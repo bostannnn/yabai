@@ -87,7 +87,10 @@ extension EpubReaderScreenState {
         do { try persist() } catch { report(error) }
         store.requestFlushPendingWrites()
     }
+    var canFinishBook: Bool { curl.isAtBookEnd }
+
     func finishBook() {
+        guard canFinishBook else { return }
         // Kotlin's explicit end tap finishes even during a note visit. The automatic
         // location callback retains its note guard in acceptLocation.
         do {

@@ -4,6 +4,19 @@ import Testing
 @testable import FeatureReaderEPUB
 
 @MainActor struct EpubCompletionPersistenceTests {
+    @Test func finishRequiresVisibleEnd() throws {
+        var completions = 0
+        let h = try EpubScreenHarness(onCompletion: { completions += 1 })
+        defer { h.close() }
+        try h.screen.acceptLocation(.init(locator: epubScreenLocator(5),
+            page: .init(pageIndex: 4, totalPages: 8), isAtBookEnd: false))
+        #expect(!h.screen.canFinishBook)
+        h.screen.finishBook()
+        #expect(!h.screen.completionRequested)
+        #expect(completions == 0)
+        #expect(h.store.getProgress(item: h.screen.item)?.isFinished != true)
+    }
+
     @Test func lastPositionBeforeBottom() throws {
         let h = try EpubScreenHarness()
         defer { h.close() }
@@ -33,6 +46,7 @@ import Testing
             page: .init(pageIndex: 0, totalPages: 1), isAtBookEnd: true)
         try h.screen.acceptLocation(last)
         try h.screen.acceptLocation(last)
+        #expect(h.screen.canFinishBook)
         h.screen.leave()
         let end = try #require(h.store.getProgress(item: h.screen.item))
         #expect(completions == 1)

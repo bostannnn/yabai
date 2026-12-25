@@ -29,6 +29,7 @@ import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopLight
 import com.example.unifiedreader.ui.theme.LoopType
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppListCover
@@ -67,13 +68,10 @@ internal fun JournalFinishedListsPanel(
     lists.firstOrNull { it.id == selectedId }?.let { selected ->
         JournalListFinishedDialog(selected, cover, onDeleteList = null, onDone = { selectedId = null })
     }
-    JournalPanel(modifier = modifier) {
-        JournalSectionHeader(
-            title = "Lists finished",
-            summary = if (lists.size == 1) "1 in $periodName" else "${lists.size} in $periodName",
-        )
+    JournalPanel(light = LoopLight.finished, modifier = modifier) {
+        JournalPanelTitle("Lists finished", line = "${lists.size} in $periodName")
         Column(
-            modifier = Modifier.padding(top = AppLayout.headingGap),
+            modifier = Modifier.padding(top = AppLayout.gridGap),
             verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
         ) {
             lists.forEach { list ->

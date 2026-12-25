@@ -36,16 +36,16 @@ struct AppThemeAddedTests {
         #expect(colors.surfaceRaised == rgb(0x252A2F))
         #expect(colors.surfaceCard == rgb(0x222427))
         #expect(colors.surfaceOverlay == rgb(0x30363C))
-        #expect(colors.surfaceSelected == rgb(0x33475E))
-        #expect(colors.onSurfaceSelected == rgb(0xD6E4F5))
+        #expect(colors.surfaceSelected == rgb(0x393646))
+        #expect(colors.onSurfaceSelected == rgb(0xE9E1FF))
         #expect(colors.readerChrome == rgb(0x000000, alpha: 0.94))
         #expect(colors.readerChromeElevated == rgb(0x3C434A, alpha: 0.98))
         #expect(colors.readerScrim == rgb(0x000000, alpha: 0.74))
         #expect(colors.readerCanvas == rgb(0x0B0D0F))
-        #expect(colors.readerAccent == rgb(0xB7C7D9))
-        #expect(colors.onReaderAccent == rgb(0x223244))
-        #expect(colors.readerAccentContainer == rgb(0x33475E))
-        #expect(colors.onReaderAccentContainer == rgb(0xD6E4F5))
+        #expect(colors.readerAccent == rgb(0xC9B6FF))
+        #expect(colors.onReaderAccent == rgb(0x211636))
+        #expect(colors.readerAccentContainer == rgb(0x393646))
+        #expect(colors.onReaderAccentContainer == rgb(0xE9E1FF))
     }
 
     @Test func addedEverySurfaceAliasMatchesKotlin() {
@@ -150,30 +150,30 @@ struct AppThemeAddedTests {
     }
 
     @Test func addedMaterialTypographyMatchesKotlin() {
-        func check(_ role: AppTextStyle, _ size: CGFloat, _ lineHeight: CGFloat, _ weight: Int,
+        func check(_ role: AppTextStyle, _ size: CGFloat, _ lineHeight: CGFloat, _ weight: Int, _ spacing: CGFloat,
                    sourceLocation: SourceLocation = #_sourceLocation) {
             #expect(role.size == size, sourceLocation: sourceLocation)
             #expect(role.lineHeight == lineHeight, sourceLocation: sourceLocation)
             #expect(role.weight == weight, sourceLocation: sourceLocation)
             #expect(role.family == .sans, sourceLocation: sourceLocation)
-            #expect(role.letterSpacingEm == nil, sourceLocation: sourceLocation)
+            #expect(role.letterSpacingEm == spacing, sourceLocation: sourceLocation)
             #expect(role.group == "material", sourceLocation: sourceLocation)
         }
-        check(AppMaterialTypography.displayLarge, 57, 64, 500)
-        check(AppMaterialTypography.displayMedium, 45, 52, 500)
-        check(AppMaterialTypography.displaySmall, 36, 44, 500)
-        check(AppMaterialTypography.headlineLarge, 32, 40, 500)
-        check(AppMaterialTypography.headlineMedium, 28, 36, 500)
-        check(AppMaterialTypography.headlineSmall, 24, 32, 500)
-        check(AppMaterialTypography.titleLarge, 22, 28, 600)
-        check(AppMaterialTypography.titleMedium, 16, 24, 600)
-        check(AppMaterialTypography.titleSmall, 14, 20, 600)
-        check(AppMaterialTypography.bodyLarge, 16, 24, 400)
-        check(AppMaterialTypography.bodyMedium, 14, 20, 400)
-        check(AppMaterialTypography.bodySmall, 12, 16, 400)
-        check(AppMaterialTypography.labelLarge, 14, 20, 500)
-        check(AppMaterialTypography.labelMedium, 12, 16, 500)
-        check(AppMaterialTypography.labelSmall, 11, 16, 500)
+        check(AppMaterialTypography.displayLarge, 57, 60, 800, -0.06)
+        check(AppMaterialTypography.displayMedium, 48, 52, 800, -0.06)
+        check(AppMaterialTypography.displaySmall, 36, 40, 800, -0.055)
+        check(AppMaterialTypography.headlineLarge, 32, 37, 800, -0.045)
+        check(AppMaterialTypography.headlineMedium, 28, 33, 790, -0.045)
+        check(AppMaterialTypography.headlineSmall, 24, 29, 790, -0.04)
+        check(AppMaterialTypography.titleLarge, 22, 27, 790, -0.038)
+        check(AppMaterialTypography.titleMedium, 16, 22, 690, -0.0225)
+        check(AppMaterialTypography.titleSmall, 14, 20, 690, -0.02)
+        check(AppMaterialTypography.bodyLarge, 16, 22, 520, -0.018)
+        check(AppMaterialTypography.bodyMedium, 14, 20, 510, -0.012)
+        check(AppMaterialTypography.bodySmall, 12, 16, 510, -0.015)
+        check(AppMaterialTypography.labelLarge, 14, 20, 690, -0.02)
+        check(AppMaterialTypography.labelMedium, 12, 16, 650, -0.015)
+        check(AppMaterialTypography.labelSmall, 11, 16, 650, -0.015)
     }
 
     @Test func addedMaterialShapesMatchKotlin() {

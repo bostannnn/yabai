@@ -1,32 +1,36 @@
 package com.example.unifiedreader.feature.settings
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
 import com.example.unifiedreader.feature.navigation.navigationIcon
 import com.example.unifiedreader.feature.translation.LocalTranslationService
 import com.example.unifiedreader.feature.translation.translationHubSummary
-import com.example.unifiedreader.ui.components.AppIcons
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.Text
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppDivider
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppSettingsGroup
 import com.example.unifiedreader.ui.components.AppSettingsRow
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.appGutter
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** The settings front page: grouped rows that each say their current value and open a page. */
 @Composable
@@ -50,8 +54,11 @@ internal fun SettingsHub(
         horizontalPadding = horizontalPadding,
     ) {
         Text(
-            "Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = LocalLoopColors.current.onBackground,
+            "Settings", Modifier.semantics { heading() },
+            style = MaterialTheme.typography.run {
+                if (currentAppWindowWidth() == AppWindowWidth.Compact) displaySmall else displayMedium
+            },
+            color = LocalLoopColors.current.onBackground,
         )
         HubSection(label = "Appearance", first = true) {
             AppSettingsRow(
@@ -81,7 +88,7 @@ internal fun SettingsHub(
             // What waits to upload belongs with the servers it goes to.
             AppSettingsRow(
                 title = SettingsPage.SyncStatus.title,
-                icon = AppIcons.Refresh,
+                icon = LoopIcons.RestartY,
                 iconTint = LocalLoopColors.current.action,
                 supporting = syncSettings.summaryLabel(),
                 supportingColor = if (syncSettings.failedCount > 0) {
@@ -157,16 +164,9 @@ internal fun SettingsHub(
 
 @Composable
 private fun HubSection(label: String, first: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    val colors = LocalLoopColors.current
-    Column {
-        if (!first) AppDivider(color = colors.hair)
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.muted,
-            modifier = Modifier.padding(vertical = AppLayout.headingGap).semantics { heading() },
-        )
-        content()
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
+        if (!first) AppDivider(color = LocalLoopColors.current.hair)
+        AppSettingsGroup(label = label, content = content)
     }
 }
 

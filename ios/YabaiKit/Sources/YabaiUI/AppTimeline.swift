@@ -28,10 +28,10 @@ public struct AppTimeline: View {
                 AppValueAction(onClick: { onToggle(entry) }, onLongClick: isLongClickEnabled(entry) ? onLongClick.map { action in { action(entry) } } : nil) {
                     HStack(spacing: AppTimelineDefaults.gap) {
                         rail(entry, first: index == 0, last: index == entries.count - 1)
-                        Text(entry.label).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(size: entry.period ? 13 : 14, weight: entry.selected ? 600 : 500))
+                        Text(entry.label).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(size: entry.period ? 13 : 14, weight: entry.selected ? AppWeight.strong : AppWeight.caption))
                             .italic(entry.period).foregroundStyle(theme.colors[entry.period && !entry.selected ? .onSurfaceVariant : .onSurface].color)
                             .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        if let count = entry.count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.labelMedium.adjusted(size: 13, weight: 400)).monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color) }
+                        if let count = entry.count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.labelMedium.adjusted(size: 13, weight: AppWeight.supporting)).monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color) }
                     }.frame(height: AppTimelineDefaults.rowHeight).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityAddTraits(entry.selected ? .isSelected : []).accessibilityValue(entry.selected ? "Checked" : "Unchecked")
             }

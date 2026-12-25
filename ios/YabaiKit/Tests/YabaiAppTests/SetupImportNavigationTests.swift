@@ -51,7 +51,9 @@ import Testing
       start.picked(second, owner: owner)
       start.picked(first, owner: owner)
       try await eventually { !start.importing }
-      #expect(start.request == nil && owner.uiState.selectedItem?.title == "Second")
+      #expect(start.request == nil && owner.uiState.activeReader == .PDF)
+      // The first catalog snapshot, read before the import, can land after it and empty the list for a moment.
+      try await eventually { owner.uiState.selectedItem?.title == "Second" }
       #expect(frame.graph.stores.documents.getImportedItems().count == 1)
     }
   }

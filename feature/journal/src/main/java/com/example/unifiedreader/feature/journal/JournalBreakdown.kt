@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,20 +25,16 @@ import com.example.unifiedreader.ui.components.AppProgressBar
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** Values and their relative bars come from one snapshot. Zero hours can still be inspected. */
 internal data class JournalValue(val label: String, val amount: Long, val open: (() -> Unit)? = null)
 
+/** The values behind a panel's chart: all of them in the sheet's own chart, the ones with something in them as rows. */
 internal class JournalBreakdown(val rows: List<JournalValue>, val pages: Boolean = false, val period: String? = null) {
     val peak = rows.maxOfOrNull { it.amount } ?: 0L
     val total = format(rows.sumOf { it.amount })
 
-    fun format(value: Long) = if (pages) {
-        if (value == 1L) "1 page" else "$value pages"
-    } else if (period != null) {
-        journalOverviewDuration(value)
-    } else {
-        exactJournalTime(value)
-    }
+    val listed = rows.filter { it.amount > 0L }
+
+    fun format(value: Long) = if (pages) value.toInt().counted("page") else journalOverviewDuration(value)
 
     fun fraction(row: JournalValue) = if (peak == 0L) 0f else row.amount.toFloat() / peak
 }
@@ -54,17 +50,17 @@ internal fun JournalValuesSheet(title: String, data: JournalBreakdown, onClose: 
                         Text(it, style = MaterialTheme.typography.titleMedium, color = LocalLoopColors.current.action)
                     }
                     Text(data.total, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                    BarChart(
+                    JournalBarChart(
                         values = data.rows.map { it.amount }, maxValue = data.peak.coerceAtLeast(1L),
-                        labels = emptyList(), highlighted = data.rows.map { it.amount == data.peak },
+                        highlighted = data.rows.map { it.amount == data.peak },
                         highlightColor = LocalLoopColors.current.highlight, height = 72.dp, gap = 4.dp,
                         description = title,
                     )
                 }
             }
-            itemsIndexed(data.rows) { _, row ->
+            items(data.listed) { row ->
                 val colors = LocalLoopColors.current
-                val isPeak = row.amount > 0 && row.amount == data.peak
+                val isPeak = row.amount == data.peak
                 val action = row.open
                 val click = if (action == null) Modifier else Modifier.clickable(role = Role.Button) {
                     onClose()

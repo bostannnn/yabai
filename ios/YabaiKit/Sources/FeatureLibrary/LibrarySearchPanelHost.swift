@@ -27,7 +27,7 @@ public func librarySearchPanelHostResult(
   case .Cancel: LibrarySearchPanelHostResult(query: queryAtOpen, filters: filters, itemToOpen: nil)
   case .Open(let item):
     LibrarySearchPanelHostResult(query: queryAtOpen, filters: filters, itemToOpen: item)
-  case .ShowAll: LibrarySearchPanelHostResult(query: query, filters: filters, itemToOpen: nil)
+  case .ShowAll: LibrarySearchPanelHostResult(query: query, filters: .init(), itemToOpen: nil)
   case .FilterByTag(let chip):
     LibrarySearchPanelHostResult(
       query: "",

@@ -7,6 +7,7 @@ struct LibraryFilterChipOption: Hashable, Sendable, ModelCopying {
   var label: String
   var count: Int?
   var selected: Bool
+  var available: Bool { selected || count != 0 }
   var toggled: LibraryFilterState
   init(key: String, label: String, count: Int?, selected: Bool, toggled: LibraryFilterState) {
     self.key = key
@@ -179,7 +180,7 @@ internal func libraryFilterChipOptions(
         toggled: state.copy { $0.readingStatuses = $0.readingStatuses.toggle(status) })
     }
   case .Format:
-    let values = ModelOrderedSet((counts?.formats.keys ?? facets.formats) + Array(state.formats))
+    let values = ModelOrderedSet(facets.formats + (counts?.formats.keys ?? []) + Array(state.formats))
     return FormatType.allCases.filter { values.contains($0) }.map { format in
       LibraryFilterChipOption(
         key: format.rawValue, label: format.rawValue, count: counts.map { $0.formats[format] ?? 0 },
@@ -188,7 +189,7 @@ internal func libraryFilterChipOptions(
     }
   case .Location:
     let values = ModelOrderedSet(
-      (counts?.fileLocations.keys ?? facets.fileLocations) + Array(state.fileLocations))
+      facets.fileLocations + (counts?.fileLocations.keys ?? []) + Array(state.fileLocations))
     return LibraryFileLocation.allCases.filter { values.contains($0) }.map { location in
       LibraryFilterChipOption(
         key: location.rawValue, label: location.label,

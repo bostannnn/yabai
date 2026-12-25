@@ -99,7 +99,7 @@ public struct AppReorderHandleIcon: View {
         ZStack {
             AppIcon(.DragHandle, size: AppSettingsDefaults.iconSize).foregroundStyle(theme.colors[.onSurfaceVariant].color)
         }
-            .frame(width: AppSettingsDefaults.iconSize + AppSettingsDefaults.handleOverhang * 2, height: AppSettingsDefaults.iconSize + AppSettingsDefaults.handleOverhang * 2)
+            .frame(width: AppLayout.iconButtonSize, height: AppLayout.iconButtonSize)
             .appReorderHandle(state: state, index: index)
             .focusable(count != 1)
             .onKeyPress(.upArrow) { move(-1); return .handled }

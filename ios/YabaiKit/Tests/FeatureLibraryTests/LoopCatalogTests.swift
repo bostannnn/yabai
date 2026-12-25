@@ -45,8 +45,7 @@ import Testing
         }
         let state = LibrarySearchPanelState(query: "", source: .GRIMMORY, sourceItems: books,
                                             results: Array(books.prefix(9)), progress: progress)
-        #expect(state.sections == [.books, .showAll])
-        #expect(state.showAllLabel == "Show all 9 in All books")
+        #expect(state.sections == [.books])
         #expect(state.shown.map { $0.id } == ["8", "7", "6", "5", "4", "3"])
         state.submit()
         #expect(!state.isClosing)
@@ -55,9 +54,8 @@ import Testing
         #expect(state.sections == [.noMatches])
         state.setQuery("")
         state.update(sourceItems: books, results: Array(books.prefix(1)), filters: .init(), panels: [], sorting: .init(), progress: progress, localIDs: [])
-        #expect(state.sections == [.hint, .showAll])
+        #expect(state.sections == [.hint])
         state.choose(.ShowAll, forQuery: "")
-        state.finishClosing()
-        #expect(state.outcome == .ShowAll && !state.controller.isOpen)
+        #expect(!state.isClosing && state.controller.isOpen)
     }
 }

@@ -72,7 +72,7 @@ public func addBooksSource(_ list: UserList, _ uiState: AppUiState) -> SourceTyp
   public func addBooks(_ list: UserList) {
     startListLibraryMode(
       .AddBooks(listId: list.id, listName: list.name, sourceType: addBooksSource(list, app.uiState),
-                inList: ModelStringSet(list.entries.map(\.itemId))), filters: nil)
+                inList: ModelStringSet(list.entries.map(\.itemId)), everySource: list.server == nil), filters: nil)
   }
 
   private func listFor(_ id: String) -> UserList? {
@@ -112,14 +112,14 @@ public func addBooksSource(_ list: UserList, _ uiState: AppUiState) -> SourceTyp
     }
   }
 
-  public func finishAddingBooks(picked: [ReadableItem], shown: [ReadableItem]) throws {
-    guard case .AddBooks(let id, _, _, let inList) = state.libraryMode else { return }
+  public func finishAddingBooks(picked: [ReadableItem], shown: [ReadableItem], returnToList: Bool = true) throws {
+    guard case .AddBooks(let id, _, _, let inList, _) = state.libraryMode else { return }
     if let list = listFor(id) {
       let change = try addingChange(picked: picked, shown: shown, inList: inList, catalog: app.uiState.items)
       if !change.added.isEmpty { model.setInList(list, items: change.added, inList: true, onFailure: onFailure) }
       if !change.removed.isEmpty { model.setInList(list, items: change.removed, inList: false, onFailure: onFailure) }
     }
-    endListLibraryMode(openListId: id)
+    endListLibraryMode(openListId: returnToList ? id : nil)
   }
 }
 

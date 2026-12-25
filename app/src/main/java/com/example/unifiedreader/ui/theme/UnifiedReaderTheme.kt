@@ -4,13 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.drawable.ColorDrawable
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -65,49 +62,12 @@ private val LightUnifiedReaderColorScheme = lightColorScheme(
     scrim = Color(0xFF1B1C1F),
 )
 
-private val DarkUnifiedReaderColorScheme = darkColorScheme(
-    primary = Color(0xFFAFCBD4),
-    onPrimary = Color(0xFF12323D),
-    primaryContainer = Color(0xFF294A55),
-    onPrimaryContainer = Color(0xFFD3E7EF),
-    secondary = Color(0xFFAFCFB9),
-    onSecondary = Color(0xFF193525),
-    secondaryContainer = Color(0xFF304C3A),
-    onSecondaryContainer = Color(0xFFCDEBDA),
-    tertiary = Color(0xFFF0B8B4),
-    onTertiary = Color(0xFF512522),
-    tertiaryContainer = Color(0xFF6B3B38),
-    onTertiaryContainer = Color(0xFFFFDAD7),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
-    background = UnifiedReaderPalette.DarkPaper,
-    onBackground = UnifiedReaderPalette.DarkInk,
-    surface = UnifiedReaderPalette.DarkSurface,
-    onSurface = UnifiedReaderPalette.DarkInk,
-    surfaceDim = Color(0xFF111417),
-    surfaceBright = Color(0xFF373A3E),
-    surfaceContainerLowest = Color(0xFF0C0F12),
-    surfaceContainerLow = Color(0xFF191C20),
-    surfaceContainer = Color(0xFF1D2125),
-    surfaceContainerHigh = Color(0xFF282C30),
-    surfaceContainerHighest = Color(0xFF33373C),
-    surfaceVariant = UnifiedReaderPalette.DarkSurfaceVariant,
-    onSurfaceVariant = Color(0xFFC3C8CC),
-    outline = UnifiedReaderPalette.DarkOutline,
-    outlineVariant = Color(0xFF424A4F),
-    inverseSurface = Color(0xFFE8E1D7),
-    inverseOnSurface = Color(0xFF2E3135),
-    inversePrimary = UnifiedReaderPalette.CoverBlue,
-    scrim = Color(0xFF000000),
-)
-
 private val GraphiteUnifiedReaderColorScheme = darkColorScheme(
-    primary = Color(0xFFB7C7D9),
-    onPrimary = Color(0xFF223244),
-    primaryContainer = Color(0xFF33475E),
-    onPrimaryContainer = Color(0xFFD6E4F5),
+    primary = Color(0xFFC9B6FF),
+    onPrimary = Color(0xFF211636),
+    // Loop's wash over a raised surface, solid.
+    primaryContainer = Color(0xFF393646),
+    onPrimaryContainer = Color(0xFFE9E1FF),
     secondary = Color(0xFFC4CFD8),
     onSecondary = Color(0xFF29333B),
     secondaryContainer = Color(0xFF3F4A54),
@@ -137,7 +97,7 @@ private val GraphiteUnifiedReaderColorScheme = darkColorScheme(
     outlineVariant = Color(0xFF4E5660),
     inverseSurface = Color(0xFFE1E5EA),
     inverseOnSurface = Color(0xFF262A2E),
-    inversePrimary = Color(0xFF405F7A),
+    inversePrimary = Color(0xFF5E4A9A),
     scrim = Color(0xFF000000),
 )
 
@@ -531,7 +491,7 @@ fun UnifiedReaderTheme(
         LocalRailStatusColor provides if (brightHeader.value && resolvedTheme.isDark) {
             resolvedTheme.colorScheme.primary
         } else Color.Unspecified,
-        LocalLoopColors provides loopColors(themeMode.storageValue, resolvedTheme.colorScheme),
+        LocalLoopColors provides loopColors(themeMode.resolved(systemDarkTheme).storageValue, resolvedTheme.colorScheme),
         LocalUnifiedReaderSemanticColors provides resolvedTheme.semanticColors,
         LocalUnifiedReaderPresentationTokens provides UnifiedReaderDefaultPresentationTokens,
         LocalUnifiedReaderThemeCharacter provides unifiedReaderThemeCharacter(themeMode),
@@ -551,12 +511,9 @@ private fun resolveUnifiedReaderTheme(
     themeMode: ThemeMode,
     systemDarkTheme: Boolean,
 ): UnifiedReaderResolvedTheme {
-    val colorScheme = if (themeMode.usesDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (systemDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        staticUnifiedReaderColorScheme(themeMode, systemDarkTheme)
-    }
-    val isDark = if (themeMode == ThemeMode.SystemDynamic) systemDarkTheme else themeMode.isDark
+    val colorScheme = wallpaperColorScheme(context, dark = systemDarkTheme).takeIf { themeMode.usesDynamicColor }
+        ?: staticUnifiedReaderColorScheme(themeMode, systemDarkTheme)
+    val isDark = if (themeMode.followsDeviceAppearance) systemDarkTheme else themeMode.isDark
     return UnifiedReaderResolvedTheme(
         colorScheme = colorScheme,
         semanticColors = colorScheme.toSemanticColors(isDark = isDark),
@@ -564,13 +521,13 @@ private fun resolveUnifiedReaderTheme(
     )
 }
 
-/** [themeMode]'s own colours, or System Dynamic's without dynamic colour (before Android 12). */
+/** [themeMode]'s own colours; wallpaper colours before Android 12 are Paper or Graphite, as the device is. */
 internal fun staticUnifiedReaderColorScheme(
     themeMode: ThemeMode,
     systemDarkTheme: Boolean,
 ): ColorScheme = when {
-    themeMode == ThemeMode.SystemDynamic && systemDarkTheme -> DarkUnifiedReaderColorScheme
-    themeMode == ThemeMode.SystemDynamic -> LightUnifiedReaderColorScheme
+    themeMode.followsDeviceAppearance ->
+        if (systemDarkTheme) GraphiteUnifiedReaderColorScheme else LightUnifiedReaderColorScheme
     themeMode == ThemeMode.Paper || themeMode == ThemeMode.Light -> LightUnifiedReaderColorScheme
     themeMode == ThemeMode.Graphite || themeMode == ThemeMode.Dark -> GraphiteUnifiedReaderColorScheme
     themeMode == ThemeMode.HighContrast -> HighContrastUnifiedReaderColorScheme

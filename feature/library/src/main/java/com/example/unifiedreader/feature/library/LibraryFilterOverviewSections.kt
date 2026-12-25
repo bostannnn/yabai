@@ -131,7 +131,10 @@ internal fun LibraryFilterTilesSection(
         AppSheetLabel(text = panel.label)
         AppTileGrid(
             tiles = content.tiles.map { option ->
-                AppTile(key = option.key, label = option.label, supporting = option.count?.let(::appCount), selected = option.selected)
+                AppTile(
+                    key = option.key, label = option.label, supporting = option.count?.let(::appCount),
+                    selected = option.selected, enabled = option.available,
+                )
             },
             onTileClick = { tile -> byKey[tile.key]?.let { option -> onFilterStateChanged(option.toggled) } },
             more = content.moreCount.takeIf { it > 0 }?.let { count ->
@@ -169,6 +172,7 @@ internal fun LibraryFilterChecksSection(
                     label = option.label,
                     checked = option.selected,
                     count = option.count,
+                    enabled = option.available,
                     onClick = { onFilterStateChanged(option.toggled) },
                 )
             }

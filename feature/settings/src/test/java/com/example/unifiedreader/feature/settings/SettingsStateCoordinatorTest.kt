@@ -43,7 +43,7 @@ class SettingsStateCoordinatorTest {
         )
 
         val selection = coordinator.selectThemeMode(
-            currentState = SettingsState(themeMode = ThemeMode.SystemDynamic),
+            currentState = SettingsState(themeMode = ThemeMode.FollowDevice),
             themeMode = ThemeMode.Graphite,
         )
 

@@ -31,7 +31,9 @@ struct EpubReaderChrome: View {
                         LoopReaderBar {
                             LoopReaderAction("list", "Table of contents", "reader-contents", action: screen.toggleContents)
                             slider
-                            LoopReaderAction("check", "Finish book", "epub-finish", action: screen.finishBook)
+                            if screen.canFinishBook {
+                                LoopReaderAction("check", "Finish book", "epub-finish", action: screen.finishBook)
+                            }
                         }
                     }
                     .accessibilityElement(children: .contain)

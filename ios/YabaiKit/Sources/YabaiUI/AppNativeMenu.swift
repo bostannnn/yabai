@@ -19,13 +19,33 @@ public struct AppNativeMenu: View {
       ForEach(sections) { section in
         Section(section.title) {
           ForEach(section.actions) { item in
-            Button(role: item.destructive ? .destructive : nil, action: item.action) {
-              HStack { VStack(alignment: .leading) { Text(item.title); if let supporting = item.supporting { Text(supporting) } }; if let icon = item.icon { AppIcon(icon) } }
-            }.disabled(!item.enabled)
+            item.nativeMenuButton
           }
         }
       }
     } label: { AppIcon(icon).frame(width: AppLayout.iconButtonSize, height: AppLayout.iconButtonSize) }
       .accessibilityLabel(label)
+  }
+}
+
+
+@MainActor extension AppContextAction {
+  private var menuTitle: some View {
+    VStack(alignment: .leading) {
+      Text(title)
+      if let supporting { Text(supporting) }
+    }
+  }
+
+  var menuImage: Image? { icon?.templateImage() }
+
+  var nativeMenuButton: some View {
+    Button(role: destructive ? .destructive : nil, action: action) {
+      if let menuImage {
+        Label { menuTitle } icon: { menuImage }
+      } else {
+        menuTitle
+      }
+    }.disabled(!enabled)
   }
 }

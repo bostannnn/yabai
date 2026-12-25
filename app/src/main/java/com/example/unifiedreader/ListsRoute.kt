@@ -191,6 +191,7 @@ internal fun ListsRoute(
                 listName = list.name,
                 sourceType = addBooksSource(list, uiState),
                 inList = list.entries.mapTo(LinkedHashSet()) { entry -> entry.itemId },
+                everySource = list.server == null,
             ),
             filters = null,
             state = state,

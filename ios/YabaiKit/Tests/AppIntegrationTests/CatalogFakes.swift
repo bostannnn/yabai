@@ -141,8 +141,11 @@ struct FakeLibraryBrowsePreferencesStore: LibraryBrowsePreferencesStore {
   func setFilters(sourceType: SourceType, filters: LibraryFilterState) async throws {
     preferencesFlow.update { $0.filtersBySource[sourceType] = filters.isEmpty ? nil : filters }
   }
-  func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode) async throws {
-    preferencesFlow.update { $0.sortsBySource[sourceType] = sortMode == defaultLibrarySortMode ? nil : sortMode }
+  func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode, reversed: Bool) async throws {
+    preferencesFlow.update {
+      $0.sortsBySource[sourceType] = sortMode == defaultLibrarySortMode ? nil : sortMode
+      $0.sortReversedBySource[sourceType] = reversed ? true : nil
+    }
   }
   func setFilterPanels(sourceType: SourceType, panels: [LibraryFilterPanel]) async throws {
     let resolved = resolveLibraryFilterPanels(sourceType: sourceType, preferredPanels: panels)

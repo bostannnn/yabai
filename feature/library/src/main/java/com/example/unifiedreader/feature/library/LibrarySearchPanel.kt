@@ -56,15 +56,16 @@ sealed interface LibrarySearchPanelOutcome {
 
 /**
  * The library's search sheet (AppSearchPanel): the tags the
- * words name, then the books that match, the first highlighted, and Show all at the foot. It
- * opens out of the bar's field ([anchor]) and is left through [onClosed], once its exit has played.
+ * words name, then the books that match, and Show all at the foot. It opens out of the bar's field
+ * ([anchor]) and is left through [onClosed], once its exit has played. While books are picked for a
+ * list ([LocalLibraryListSelection]) a result is picked instead of opened, and the panel stays.
  */
 @Composable
 fun LibrarySearchPanel(
     query: String,
     onQueryChange: (String) -> Unit,
     placeholder: String,
-    // The books the search finds, in the library's order (its filters and place apply).
+    // The books the search finds in the whole source, whatever the library's filters hide.
     results: List<ReadableItem>,
     selectedSource: SourceType,
     // The source's books, for the tags the words name; empty where tags don't apply (a series).
@@ -74,17 +75,24 @@ fun LibrarySearchPanel(
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onClosed: (LibrarySearchPanelOutcome) -> Unit,
     anchor: Rect? = null,
+    // False while [results] still belong to the words before these: they show, but the search key waits.
+    resultsAreCurrent: Boolean = true,
 ) {
+    val picks = LocalLibraryListSelection.current
     val panelState = rememberAppSearchPanelState()
     fun leave(next: LibrarySearchPanelOutcome) {
         panelState.dismiss { onClosed(next) }
     }
+    fun open(item: ReadableItem) {
+        if (picks != null) picks.toggle(item) else leave(LibrarySearchPanelOutcome.Open(item))
+    }
     val searching = query.isNotBlank()
     val tagSuggestions = searchSuggestions(query, tagPool, selectedSource)
-    val shown = if (searching) results.take(LibrarySearchPanelMaxRows) else {
-        remember(results, selectedSource, progressByItemId) { recentLibraryTitles(results, selectedSource, progressByItemId) }
+    val shown = remember(searching, results, selectedSource, progressByItemId) {
+        if (searching) results.take(LibrarySearchPanelMaxRows)
+        else recentLibraryTitles(results, selectedSource, progressByItemId)
     }
-    val showCovers = showRecentCovers(searching, LocalDensity.current.fontScale)
+    val showCovers = picks == null && showRecentCovers(searching, LocalDensity.current.fontScale)
     val listState = rememberLazyListState()
     // New words start the list from the top, where the best match is.
     LaunchedEffect(query) { listState.scrollToItem(0) }
@@ -96,17 +104,8 @@ fun LibrarySearchPanel(
         anchor = anchor,
         state = panelState,
         listState = listState,
-        onSearch = { if (searching) shown.firstOrNull()?.let { item -> leave(LibrarySearchPanelOutcome.Open(item)) } },
-        footer = if (results.isNotEmpty()) {
-            {
-                LibrarySearchShowAll(
-                    count = results.size,
-                    onClick = { leave(LibrarySearchPanelOutcome.ShowAll) },
-                )
-            }
-        } else {
-            null
-        },
+        onSearch = { shown.firstOrNull().takeIf { searching && resultsAreCurrent }?.let(::open) },
+        footer = showAllFooter(results.size.takeIf { searching && picks == null }) { leave(LibrarySearchPanelOutcome.ShowAll) },
     ) {
         if (!searching && shown.isEmpty()) {
             item(key = "hint") { LibrarySearchPanelNote("Titles, authors, series, tags and the words of a description") }
@@ -121,21 +120,14 @@ fun LibrarySearchPanel(
                 )
             }
         }
-        if (searching && results.isEmpty()) {
-            item(key = "none") {
-                LibrarySearchEmpty { onQueryChange("") }
-            }
+        if (shown.isEmpty()) {
+            if (resultsAreCurrent) item(key = "none") { LibrarySearchEmpty { onQueryChange("") } }
             return@AppSearchPanel
         }
-        item(key = "books") {
-            if (searching) AppSheetLabel(text = "Books", value = NumberFormat.getIntegerInstance().format(results.size))
-            else AppSheetLabel(text = "Recently read")
-        }
+        item(key = "books") { LibrarySearchHeading(results.size.takeIf { searching }) }
         if (showCovers) {
             item(key = "recentCovers") {
-                RecentSearchCovers(shown, progressByItemId, locallyAvailableItemIds, coverImageUrlProvider) {
-                    leave(LibrarySearchPanelOutcome.Open(it))
-                }
+                RecentSearchCovers(shown, progressByItemId, locallyAvailableItemIds, coverImageUrlProvider, ::open)
             }
             return@AppSearchPanel
         }
@@ -146,9 +138,9 @@ fun LibrarySearchPanel(
                 query = query,
                 progress = progressByItemId[item.id],
                 isDownloaded = item.id in locallyAvailableItemIds,
-                highlighted = searching && item.id == shown.first().id,
+                picked = picks?.isSelected(item.id),
                 coverImageUrlProvider = coverImageUrlProvider,
-                onClick = { leave(LibrarySearchPanelOutcome.Open(item)) },
+                onClick = { open(item) },
                 modifier = Modifier.padding(horizontal = AppSearchPanelDefaults.rowMargin),
                 contentPadding = AppSearchPanelDefaults.rowPadding,
             )
@@ -156,6 +148,16 @@ fun LibrarySearchPanel(
         item(key = "end") { Spacer(Modifier.height(AppSearchPanelDefaults.listBottom)) }
     }
 }
+
+/** What the rows are: the books found ([count]), or the last ones read when nothing is typed yet. */
+@Composable
+private fun LibrarySearchHeading(count: Int?) {
+    if (count == null) AppSheetLabel(text = "Recently read")
+    else AppSheetLabel(text = "Books", value = NumberFormat.getIntegerInstance().format(count))
+}
+
+private fun showAllFooter(count: Int?, onClick: () -> Unit): (@Composable () -> Unit)? =
+    if (count == null || count == 0) null else { { LibrarySearchShowAll(count = count, onClick = onClick) } }
 
 // Larger type needs the room of a full-width result row.
 private fun showRecentCovers(searching: Boolean, fontScale: Float) = !searching && fontScale < RecentRowFontScale

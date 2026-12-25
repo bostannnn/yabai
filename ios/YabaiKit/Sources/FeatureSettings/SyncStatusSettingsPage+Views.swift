@@ -88,12 +88,11 @@ struct SyncStatusSettingsPage: View {
             rows(group.rows, queued: true)
             if group.hidden > 0 {
               SettingsPageLine("and \(group.hidden) more", style: DesignTokens.Typography.bodySmall)
-                .padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.sheetLabelTop)
+                .appSettingsRowInset().padding(.bottom, AppLayout.sheetLabelTop)
             }
           }
           if let error = group.lastError {
             SettingsPageLine(error, error: true, style: DesignTokens.Typography.bodySmall)
-              .padding(.horizontal, AppLayout.inset)
           }
         }
       }
@@ -104,8 +103,8 @@ struct SyncStatusSettingsPage: View {
         SettingsPageLine(
           "These books left your library on the server, so what you read in them can't upload. Keep it on this device: your journal keeps it and the app stops trying.",
           style: DesignTokens.Typography.bodySmall
-        ).padding(.horizontal, AppLayout.inset)
-        AppTonalButton("Keep on this device", action: keep).padding(.horizontal, AppLayout.inset)
+        )
+        AppTonalButton("Keep on this device", action: keep)
       }
     }
   }
@@ -117,7 +116,7 @@ struct SyncStatusSettingsPage: View {
   }
 
   private func retryButton(_ retry: @escaping () -> Void) -> some View {
-    AppTextButton(contentColor: colors.positive, action: retry) {
+    AppButton(kind: .text, horizontalPadding: .zero, contentColor: colors.action, action: retry) {
       HStack(spacing: AppLayout.smallGap) {
         AppIcon(.Refresh, size: AppLayout.smallIcon).accessibilityHidden(true)
         Text("Retry now").loopText(LoopType.action)

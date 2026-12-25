@@ -76,23 +76,69 @@ struct JournalReadingModelTest {
         jDate(10, 25, 9), timeZone: journalTestZone
       ).daysLine(.YEAR) == "Of 298 so far this year")
   }
-  @Test("finished names the one book or the ones waiting for a rating") func test3() throws {
-    let now = jDate(10, 25, 9)
-    #expect(
-      jOverview(finished: [jSummary("Viewer Discretion Advised")]).summary(
-        now, timeZone: journalTestZone
-      ).finishedLine() == "Viewer Discretion Advised")
-    var rated = jSummary("rated")
-    rated.entry = jEntry(localBook("rated"), rating: 8, at: 0)
-    let several = jOverview(finished: [jSummary("a"), jSummary("b"), rated]).summary(
-      now, timeZone: journalTestZone)
-    #expect(several.finished == 3)
-    #expect(several.finishedLine() == "2 waiting for a rating")
-    var other = rated
-    other.item.itemId = "other"
-    #expect(
-      jOverview(finished: [rated, other]).summary(now, timeZone: journalTestZone).finishedLine()
-        == "All rated")
+  @Test func ratingBrowserDeduplicatesTitlesAndKeepsWaitingSeparate() throws {
+    var high = jSummary("C"), half = jSummary("A")
+    high.entry = jEntry(localBook("C"), rating: 10, at: 0)
+    half.entry = jEntry(localBook("A"), rating: 9, at: 0)
+    let waiting = jSummary("B")
+    let journal = jOverview(finished: [waiting, half], active: [high, half])
+    let reading = journal.whatYouRead(timeZone: journalTestZone)
+    #expect(journal.browserTitles(reading: reading, waitingOnly: nil).map(\.summary) == [high, half])
+    #expect(journal.browserTitles(reading: reading, waitingOnly: false).map(\.summary) == [waiting, half])
+    #expect(journal.browserTitles(reading: reading, waitingOnly: true).map(\.summary) == [waiting])
+  }
+
+  @Test func paceIsOnlySaidOfMoreThanOneDay() {
+    func pace(through last: Int) -> String? {
+      var model = jOverview(days: (20...last).map { jDay($0, millis: 1_800_000) })
+      model.stats.readingTimeMillis = Int64(last - 19) * 1_800_000
+      return model.summary(jDate(10, 25, 9), timeZone: journalTestZone).paceLine()
+    }
+    #expect(pace(through: 20) == nil)
+    #expect(pace(through: 21) == "About 30 min on a day you read")
+  }
+
+  @Test func adjustingAwayAndBackAnnouncesPeakOnlyAtPeak() throws {
+    let buckets = hours(Dictionary(uniqueKeysWithValues: (0..<24).map { ($0, $0 == 11 ? 12 : 10) }))
+    #expect(journalReadingHoursLabel(buckets) == "Spread across the day")
+    let peak = try #require(buckets.max { $0.totalMillis < $1.totalMillis })
+    let next = try #require(peak.adjustedHour(.increment, in: buckets))
+    #expect(next.spokenHour(peak: peak.key) == "12:00–13:00, 10 min")
+    let back = try #require(next.adjustedHour(.decrement, in: buckets))
+    #expect(back.spokenHour(peak: peak.key) == "Peak · 11:00–12:00, 12 min")
+  }
+
+  @Test func lastBarUsesPeriodAndLocalDate() {
+      let month = jOverview()
+      #expect(month.lastBar(jDate(9, 30, 9), timeZone: journalTestZone) == -1)
+      #expect(month.lastBar(jDate(10, 25, 9), timeZone: journalTestZone) == 24)
+      #expect(month.lastBar(jDate(12, 2, 9), timeZone: journalTestZone) == 30)
+      #expect(jOverview(period: .YEAR).lastBar(jDate(10, 25, 9), timeZone: journalTestZone) == 9)
+      #expect(jOverview(period: .YEAR).lastBar(jDate(2, 1, 9, year: 2027), timeZone: journalTestZone) == 11)
+  }
+
+  @Test func ratingsCountHalfStarsAndKeepWhatWaitsApart() throws {
+    let empty = jOverview()
+    #expect(empty.ratings(reading: empty.whatYouRead()) == nil)
+    var high = jSummary("A"), half = jSummary("B")
+    high.entry = jEntry(localBook("A"), rating: 10, at: 0)
+    half.entry = jEntry(localBook("B"), rating: 9, at: 0)
+    let waiting = jSummary("C")
+    let journal = jOverview(finished: [high, waiting], active: [high, half])
+    let model = try #require(journal.ratings(reading: journal.whatYouRead()))
+    #expect(model.average == 4.75)
+    #expect(model.spokenCounts == "Average 4.8. 4.5 stars: 1, 5 stars: 1")
+    #expect(model.waiting == [waiting])
+    #expect(model.only == nil)
+    #expect(model.halves == [0, 0, 0, 0, 0, 0, 0, 0, 1, 1])
+    let single = jOverview(finished: [high])
+    #expect(single.ratings(reading: single.whatYouRead())?.only == high)
+    #expect(single.ratings(reading: single.whatYouRead())?.waiting.isEmpty == true)
+    let unrated = jOverview(finished: [waiting])
+    let none = try #require(unrated.ratings(reading: unrated.whatYouRead()))
+    #expect(none.count == 0)
+    #expect(none.average == 0)
+    #expect(none.waiting == [waiting])
   }
   @Test("reading hours find the stretch that holds most of the time") func test4() throws {
     let october = hours([
@@ -119,11 +165,12 @@ struct JournalReadingModelTest {
     #expect(formatJournalReadingTime(204 * 60_000) == "3 h 24 min")
     #expect(formatJournalReadingTime(61 * 3_600_000 + 12 * 60_000) == "61 h")
   }
-  @Test("most read shows from one finished book and compares only counts that differ") func test6()
+  @Test("most read shows from two finished books and compares only counts that differ") func test6()
     throws
   {
     #expect(!jOverview().showsMostRead)
-    #expect(jOverview(finished: [jSummary("a")]).showsMostRead)
+    #expect(!jOverview(finished: [jSummary("a")]).showsMostRead)
+    #expect(jOverview(finished: [jSummary("a"), jSummary("b")]).showsMostRead)
     let section = JournalFacetSection(
       title: "Authors", mediaType: .BOOK, facetType: .AUTHOR, rows: [])
     let equal = JournalMostReadGroup(
@@ -135,13 +182,11 @@ struct JournalReadingModelTest {
     #expect(!equal.barsCompare)
     #expect(differing.barsCompare)
   }
-  @Test("while the books load the summary counts finishes from the events") func test7() throws {
+  @Test("pages split where both kinds were read and books load after events") func test7() throws {
     var overview = jOverview()
     overview.stats = JournalStats(
       booksFinished: 1, comicsFinished: 2, pagesRead: 1441, bookPagesRead: 1403, comicPagesRead: 38)
-    let loading = overview.summary(jDate(10, 25, 9), loading: true, timeZone: journalTestZone)
-    #expect(loading.finished == 3)
-    #expect(loading.finishedLine() == nil)
+    let loading = overview.summary(jDate(10, 25, 9), timeZone: journalTestZone)
     #expect(formatJournalCount(loading.pages) == "1,441")
     #expect(loading.pagesLine() == "Books 1,403 · comics 38")
     #expect(formatJournalCount(16_200) == "16.2K")

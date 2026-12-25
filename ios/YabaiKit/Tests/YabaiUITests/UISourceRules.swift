@@ -2,7 +2,7 @@ import Foundation
 
 /// Kept in tests: no production dependency on filesystem inspection.
 enum UISourceRules {
-    enum Rule: String, CaseIterable { case layout, design, components }
+    enum Rule: String, CaseIterable { case layout, design, components, weights }
     static let sourceRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources")
     // These targets own no views. A future target is scanned unless explicitly declared logic-only here.
     static let excluded: Set<String> = ["YabaiUI", "CoreModel", "CoreCommon", "CoreNetwork", "CoreDatabase", "DataKavita", "DataGrimmory", "DataRepository", "DataLocal", "AppCore", "AppKavita", "AppGrimmory"]
@@ -19,7 +19,8 @@ enum UISourceRules {
         var result: [String] = []
         for case let file as URL in walker {
             let relative = (isApp ? "Yabai/" : "") + String(file.path.dropFirst(root.path.count + 1))
-            if !isApp && excluded.contains(relative.split(separator: "/").first.map(String.init) ?? "") { walker.skipDescendants(); continue }
+            let target = relative.split(separator: "/").first.map(String.init) ?? ""
+            if !isApp && excluded.contains(target) && !(rule == .weights && target == "YabaiUI") { walker.skipDescendants(); continue }
             guard file.pathExtension == "swift" else { continue }
             let source = try String(contentsOf: file, encoding: .utf8)
             result += inspect(rule, source: source, path: relative).map { "\(relative): \($0)" }
@@ -36,6 +37,8 @@ enum UISourceRules {
         let code = masked(source)
         var result: [String] = []
         switch rule {
+        case .weights:
+            return weightViolations(code, path: path)
         case .layout:
             if !matches(#"\b(contentTopInset|contentInset|contentTop)\s*\+\s*\d|\d+(?:\.\d+)?\s*\+\s*(?:AppLayout\.)?(contentTopInset|contentInset|contentTop)\b"#, code).isEmpty { result.append("Own content-top offset") }
         case .design:
@@ -54,6 +57,55 @@ enum UISourceRules {
         }
         return result
     }
+    private static func weightViolations(_ code: String, path: String) -> [String] {
+        // Only book faces, jacket artwork and the EPUB font declarations/preview are exempt.
+        let exceptions = [
+            "YabaiUI/AppBookType.swift": "regular ? 400 : 500",
+            "YabaiUI/LoopReaderContents.swift": "book: true",
+            "FeatureLibrary/LibraryCoverPlaceholder+Views.swift": "",
+            "FeatureReaderEPUB/EpubNavigatorConfiguration.swift": "...",
+            "FeatureReaderEPUB/EpubNavigatorConfiguration+Readium.swift": "weight: face.weight.lowerBound",
+            "FeatureReaderEPUB/EpubReaderPreferencesControls+Views.swift": "case .Sans:"
+        ]
+        let weight = #"(?:\b[4-7]00\b|\.(?:regular|medium|semibold|bold)\b)"#
+        // Inspect only the weight argument. Sizes and line heights may be expressions,
+        // and a conditional can call a function with arguments of its own.
+        let pattern = #"\bweight\s*:(?!\s*(?:UI|NS)?Font\.Weight\s*=)|\.(?:fontWeight|weight|bold)\s*\(|\b(?:(?:LoopControlType|LoopReaderType)\s*\.\s*)?style\s*\("#
+        let ns = code as NSString
+        return matches(pattern, code).compactMap { match in
+            let prefix = ns.substring(with: match.range)
+            let line = ns.substring(with: ns.lineRange(for: match.range))
+            if line.contains(".impact(weight:") { return nil } // haptic feedback
+            if let exception = exceptions[path], exception.isEmpty || line.contains(exception) { return nil }
+            let indices: [Int]
+            if prefix.hasPrefix("LoopControlType") { indices = [1] }
+            else if prefix.hasPrefix("LoopReaderType") { indices = [2] }
+            else if prefix.hasPrefix("style") { indices = [1, 2] }
+            else { indices = [0] }
+            let legacy = indices.contains { index in
+                let value = argument(in: ns, start: NSMaxRange(match.range), index: index)
+                return !matches(weight, value).isEmpty
+            }
+            guard prefix.hasPrefix(".bold") || legacy else { return nil }
+            return "Use AppWeight for app text: " + line.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+
+    private static func argument(in code: NSString, start: Int, index: Int) -> String {
+        var depth = 0, current = 0, begin = start
+        for offset in start..<code.length {
+            let c = code.character(at: offset)
+            if depth == 0 && (c == 44 || c == 41) { // comma or closing parenthesis
+                if current == index { return code.substring(with: NSRange(location: begin, length: offset - begin)) }
+                if c == 41 { return "" }
+                current += 1
+                begin = offset + 1
+            } else if c == 40 || c == 91 { depth += 1 }
+            else if c == 41 || c == 93 { depth -= 1 }
+        }
+        return ""
+    }
+
     static func literalCount(in source: String, calls: String) -> Int {
         let ns = source as NSString
         return matches(calls, source).reduce(0) { count, match in

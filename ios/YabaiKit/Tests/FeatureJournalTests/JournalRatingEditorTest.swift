@@ -1,9 +1,23 @@
 import Foundation
 import Testing
+import YabaiUI
 
 @testable import FeatureJournal
 
 struct JournalRatingEditorTest {
+  @Test("a finger that moves up or down scrolls and only a sideways one rates")
+  func firstDirectionPastSlopWins() {
+    func first(_ x: CGFloat, _ y: CGFloat) -> AppScrubDirection {
+      AppScrubDirection.undecided.after(from: .zero, to: CGPoint(x: x, y: y), touchSlop: 10)
+    }
+    #expect(first(6, 8) == .undecided)
+    #expect(first(-11, 3) == .horizontal)
+    #expect(first(3, 11) == .vertical)
+    #expect(first(12, -12) == .vertical)
+    #expect(first(-11, 3).after(from: .zero, to: CGPoint(x: 0, y: 90), touchSlop: 10) == .horizontal)
+    #expect(first(3, 11).after(from: .zero, to: CGPoint(x: 90, y: 0), touchSlop: 10) == .vertical)
+  }
+
   @Test("rating labels use five star half steps") func test0() throws {
     #expect(journalRatingLabel(nil) == "No rating")
     for (rating, label) in [

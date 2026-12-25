@@ -51,6 +51,7 @@ internal fun LibraryFilterRow(
     filterFacets: LibraryFilterFacets,
     libraryTitlesById: Map<String, String>,
     sortMode: LibrarySortMode,
+    sortReversed: Boolean = false,
     gridCellSizeDp: Int,
     fadeReadItems: Boolean,
     showSortControl: Boolean,
@@ -103,6 +104,7 @@ internal fun LibraryFilterRow(
                         order = {
                             LibraryBrowseOptionsSelector(
                                 sortMode = sortMode,
+                                sortReversed = sortReversed,
                                 gridCellSizeDp = gridCellSizeDp,
                                 fadeReadItems = fadeReadItems,
                                 showSortOptions = showSortControl,

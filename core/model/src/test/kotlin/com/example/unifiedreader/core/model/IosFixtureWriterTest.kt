@@ -899,9 +899,15 @@ private fun sortCases(out: FixtureCases) {
         listOf(catalog(), catalog().reversed(), catalogLists().last(), emptyList()).forEachIndexed { index, items ->
             val lastRead = items.take(6).associate { it.id to FIXED_NOW }
             val pages = items.associate { it.id to it.libraryPageCount() }
-            out.case("applyLibrarySort", "${mode.name}-$index",
-                obj("items" to items, "sortMode" to mode, "lastReadAtEpochMillisByItemId" to lastRead, "pageCountById" to pages)) {
-                applyLibrarySort(items, mode, lastRead) { pages[it.id] }
+            // One list both ways is enough: the other lists only vary the input.
+            listOf(false, true).take(if (index == 0) 2 else 1).forEach { reversed ->
+                val input = obj(
+                    "items" to items, "sortMode" to mode, "lastReadAtEpochMillisByItemId" to lastRead,
+                    "pageCountById" to pages, "reversed" to reversed,
+                )
+                out.case("applyLibrarySort", "${mode.name}-$index" + if (reversed) "-reversed" else "", input) {
+                    applyLibrarySort(items, mode, lastRead, pageCountOf = { pages[it.id] }, reversed = reversed)
+                }
             }
         }
         listOf(catalog()[0], catalog()[2], catalog()[5], catalog()[7], catalog()[9]).forEachIndexed { index, item ->

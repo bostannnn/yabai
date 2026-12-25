@@ -24,15 +24,17 @@ public struct LibrarySearchTagStrip: View {
 public struct LibrarySearchResultRow: View {
     @Environment(\.loopColors) private var colors
     let item: ReadableItem; let query: String; let progress: ItemProgressSummary?; let downloaded: Bool; let highlighted: Bool
+    let picked: Bool?
     let sorting: LibraryTagSorting; let coverURL: LibraryCoverURLProvider; let onClick: () -> Void
     public init(item: ReadableItem, query: String, progress: ItemProgressSummary? = nil, isDownloaded: Bool = false,
-                highlighted: Bool = false, sorting: LibraryTagSorting = .init(),
+                highlighted: Bool = false, sorting: LibraryTagSorting = .init(), picked: Bool? = nil,
                 coverImageUrlProvider: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl }, onClick: @escaping () -> Void) {
         self.item = item; self.query = query; self.progress = progress; downloaded = isDownloaded; self.highlighted = highlighted
+        self.picked = picked
         self.sorting = sorting; coverURL = coverImageUrlProvider; self.onClick = onClick
     }
     public var body: some View {
-        AppBookRow(item.libraryPrimaryText(), titleStyle: LoopType.title.adjusted(size: 20, lineHeight: 24),
+        let row = AppBookRow(item.libraryPrimaryText(), titleStyle: LoopType.title.adjusted(size: 20, lineHeight: 24),
                    onClick: onClick, contentPadding: AppSearchPanelDefaults.rowPadding) {
             ResolvedLibraryCover(item: item, coverImageUrlProvider: coverURL, isDownloaded: downloaded, isRead: progress?.isComplete == true, showReadBadge: false)
         } supporting: {
@@ -49,7 +51,15 @@ public struct LibrarySearchResultRow: View {
                 }
             }
         } trailing: {
-            if let label = try? librarySearchReadState(progress: progress) { AppBookRowLine(label) }
+            if let picked { AppCheckBox(checked: picked) }
+            else if let label = try? librarySearchReadState(progress: progress) { AppBookRowLine(label) }
         }.background(colors.wash.opacity(highlighted ? 1 : 0), in: RoundedRectangle(cornerRadius: AppBookRowDefaults.cornerRadius))
+        if let picked {
+            row.accessibilityElement(children: .combine)
+                .accessibilityAddTraits(picked ? .isSelected : [])
+                .accessibilityValue(picked ? "Selected" : "Not selected")
+        } else {
+            row
+        }
     }
 }

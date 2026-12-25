@@ -1,21 +1,16 @@
 package com.example.unifiedreader.feature.settings
 
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Icon
-import com.example.unifiedreader.ui.components.AppIconButton
-import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppMenu
-import com.example.unifiedreader.ui.components.AppMenuItem
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,20 +27,25 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.availableLibraryFilterPanels
 import com.example.unifiedreader.core.model.defaultVisibleLibraryFilterPanels
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
-import com.example.unifiedreader.ui.components.AppReorderHandleIcon
+import com.example.unifiedreader.ui.components.AppIconButton
+import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.LoopViewTab
+import com.example.unifiedreader.ui.components.AppMenu
+import com.example.unifiedreader.ui.components.AppMenuItem
+import com.example.unifiedreader.ui.components.AppReorderHandleIcon
 import com.example.unifiedreader.ui.components.AppSettingsDefaults
 import com.example.unifiedreader.ui.components.AppSettingsGroup
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
-import com.example.unifiedreader.ui.components.LoopCheckButton
 import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.LoopCheckButton
+import com.example.unifiedreader.ui.components.LoopViewTab
 import com.example.unifiedreader.ui.components.appReorderableItem
+import com.example.unifiedreader.ui.components.appRowReach
 import com.example.unifiedreader.ui.components.movedItem
 import com.example.unifiedreader.ui.components.rememberAppReorderState
 
@@ -159,8 +159,8 @@ private fun FilterPanelRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(start = 8.dp, end = AppSettingsDefaults.horizontalPadding),
+            .appRowReach(AppSettingsDefaults.handleOverhang, 0.dp)
+            .heightIn(min = 56.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

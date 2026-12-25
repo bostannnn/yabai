@@ -255,7 +255,7 @@ struct LibraryPartTwoAddedTest {
   }
   @Test("Added: search outcomes restore keep or clear the query and conditionally filter")
   func searchHostOutcomes() {
-    let filters = LibraryFilterState()
+    let filters = LibraryFilterState(formats: [.CBZ])
     let item = book()
     let chip = LibraryBrowseChip(row: .GENRE, value: "Action")
     func result(_ outcome: LibrarySearchPanelOutcome, panels: [LibraryFilterPanel] = [])
@@ -271,7 +271,7 @@ struct LibraryPartTwoAddedTest {
     #expect(result(.Open(item)).itemToOpen == item)
     #expect(result(.Open(item)).filters == filters)
     #expect(result(.ShowAll).query == "current")
-    #expect(result(.ShowAll).filters == filters)
+    #expect(result(.ShowAll).filters.isEmpty)
     #expect(result(.ShowAll).itemToOpen == nil)
     #expect(result(.FilterByTag(chip)).query == "")
     #expect(result(.FilterByTag(chip)).filters == filters)

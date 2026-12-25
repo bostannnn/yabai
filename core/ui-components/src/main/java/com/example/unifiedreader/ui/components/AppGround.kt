@@ -57,10 +57,10 @@ internal fun appNavigationSelectedColors(): Pair<Color, Color> {
     }
 }
 
-/** `label-accent`: a character theme's label colour, `on-surface` in a quiet theme. */
+/** `label-accent`: a character theme's label colour; in a quiet theme [quiet], the ink unless a label is muted. */
 @Composable
-internal fun appLabelColor(): Color =
-    UnifiedReaderThemeTokens.character.labelColor.takeOrElse { MaterialTheme.colorScheme.onSurface }
+internal fun appLabelColor(quiet: Color = MaterialTheme.colorScheme.onSurface): Color =
+    UnifiedReaderThemeTokens.character.labelColor.takeOrElse { quiet }
 
 internal fun groundTile(pattern: AppGroundPattern, color: Color, density: Density): ImageBitmap {
     fun px(dp: Float) = with(density) { dp.dp.toPx() }

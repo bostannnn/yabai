@@ -265,7 +265,7 @@ private struct LibraryBookPageRow: View {
                              isDownloaded: state.actionContext.isDownloaded(item: book),
                              imageVariant: .Grid)
                   .aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
-                Text(book.libraryPrimaryText()).loopText(LoopBookLayout.fact).lineLimit(2)
+                Text(book.libraryPrimaryText()).loopText(AppBookType.title(book.libraryPrimaryText(), style: LoopBookLayout.fact)).lineLimit(2)
                 if let supporting = book.librarySecondaryText() {
                   Text(supporting).loopText(LoopControlType.caption).lineLimit(2)
                 }
@@ -297,7 +297,7 @@ struct LibraryBookPageHeader: View {
     AppPanelHeader(state.headerTitle ?? context,
       onBack: onBack, onClose: { if let presentation { presentation.wrappedValue = false } else { dismiss() } },
       backContentDescription: "Previous book", closeContentDescription: "Close book page",
-      contentColor: colors.onBackground)
+      contentColor: colors.onBackground, bookTitle: state.headerTitle != nil)
       .animation(reduceMotion ? nil : AppMotion.effects, value: state.heroTitleAboveViewport)
   }
 }

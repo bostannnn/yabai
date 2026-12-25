@@ -2,31 +2,10 @@
 
 package com.example.unifiedreader.feature.lists
 
-import com.example.unifiedreader.core.model.SourceType
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.ui.unit.IntOffset
-import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.fillMaxSize
-import com.example.unifiedreader.feature.library.LibraryGridMetrics
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import com.example.unifiedreader.ui.components.AppRoundCheck
-import com.example.unifiedreader.ui.components.AppWindowWidth
-import com.example.unifiedreader.ui.components.currentAppWindowWidth
-import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,9 +14,19 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,48 +40,59 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
+import com.example.unifiedreader.core.model.AllLibraryFilterPanels
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryTagKind
+import com.example.unifiedreader.core.model.ListRules
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.applyLibraryFilters
 import com.example.unifiedreader.core.model.availableLibraryFilterPanels
-import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
 import com.example.unifiedreader.core.model.buildLibraryTagFilterFacets
-import com.example.unifiedreader.core.model.withTagFacets
-import com.example.unifiedreader.feature.library.LibraryFilterSheet
-import com.example.unifiedreader.feature.library.LibraryFiltersChip
-import com.example.unifiedreader.feature.library.libraryAppliedFilterCount
-import com.example.unifiedreader.core.model.ListRules
-import com.example.unifiedreader.core.model.pill
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.libraryPrimaryText
-import com.example.unifiedreader.core.model.AllLibraryFilterPanels
+import com.example.unifiedreader.core.model.pill
+import com.example.unifiedreader.core.model.withTagFacets
 import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.LibraryFilterSheet
+import com.example.unifiedreader.feature.library.LibraryFiltersChip
+import com.example.unifiedreader.feature.library.LibraryGridMetrics
+import com.example.unifiedreader.feature.library.libraryAppliedFilterCount
 import com.example.unifiedreader.feature.library.libraryBookTitle
+import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppChip
-import com.example.unifiedreader.ui.components.AppEmptyState
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppButtonDefaults
-import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.components.LoopDetailSheet
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import com.example.unifiedreader.ui.components.AppPanel
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSwitch
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.appGutter
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+import kotlin.math.roundToInt
 
 /**
  * One list, as the library shows books: its mosaic, name, description and facts, Continue (or
@@ -230,6 +230,13 @@ fun UserListPage(
                 modifier = Modifier.padding(bottom = AppLayout.sectionGap - AppLayout.gridGap),
             )
         }
+        // Nothing to download, order or narrow in an empty list: only its header, or why nothing is in it.
+        if (books.isEmpty()) {
+            if (onAddBooks == null) {
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { UserListEmpty(list, books, narrowed = false) }
+            }
+            return@LazyVerticalGrid
+        }
         if (keepDownloadedLine != null) {
             item(key = "keep-downloaded", span = { GridItemSpan(maxLineSpan) }) {
                 AppPanel(modifier = Modifier.fillMaxWidth().padding(bottom = AppLayout.sectionGap - AppLayout.gridGap)) {
@@ -304,7 +311,7 @@ fun UserListPage(
                     }
                 }
                 if (shown.isEmpty()) {
-                    UserListEmpty(list = list, books = books, narrowed = narrowedIds != null, onAddBooks = onAddBooks)
+                    UserListEmpty(list = list, books = books, narrowed = narrowedIds != null)
                 }
             }
         }
@@ -335,15 +342,9 @@ fun UserListPage(
     }
 }
 
-/** What an empty list says, and Add books for a list you pick. */
+/** Why no book shows: the list has none, or its filters or Hide finished leave none. */
 @Composable
-private fun UserListEmpty(list: UserList, books: List<UserListBook>, narrowed: Boolean, onAddBooks: (() -> Unit)?) {
-    if (!narrowed && books.isEmpty() && onAddBooks != null) {
-        AppEmptyState(title = "No books yet", body = "Pick titles from your library.", drawing = {}) {
-            AppButton(onClick = onAddBooks, modifier = Modifier.fillMaxWidth()) { Text("Add books") }
-        }
-        return
-    }
+private fun UserListEmpty(list: UserList, books: List<UserListBook>, narrowed: Boolean) {
     val server = list.server?.sourceType?.displayName()
     AppPanel(modifier = Modifier.fillMaxWidth()) {
         AppSettingsRow(
@@ -486,7 +487,7 @@ private fun UserListBookTile(
         Text(
             text = title,
             color = LocalLoopColors.current.onBackground,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            style = AppBookType.title(title).copy(fontSize = 18.sp, lineHeight = 21.sp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

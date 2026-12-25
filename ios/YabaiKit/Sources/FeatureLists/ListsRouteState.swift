@@ -140,10 +140,15 @@ public enum ListLibraryMode: Hashable, Sendable {
   case ChangeFilters(
     listId: String, listName: String, sourceType: SourceType, previousFilters: LibraryFilterState)
   case AddBooks(
-    listId: String, listName: String, sourceType: SourceType, inList: ModelStringSet = [])
+    listId: String, listName: String, sourceType: SourceType, inList: ModelStringSet = [],
+    everySource: Bool = false)
+  public func accepts(_ source: SourceType) -> Bool {
+    if case .AddBooks(_, _, _, _, true) = self { return true }
+    return sourceType == source
+  }
   public var sourceType: SourceType {
     switch self {
-    case .NewSmart(let s, _), .ChangeFilters(_, _, let s, _), .AddBooks(_, _, let s, _): s
+    case .NewSmart(let s, _), .ChangeFilters(_, _, let s, _), .AddBooks(_, _, let s, _, _): s
     }
   }
 }
@@ -154,8 +159,8 @@ extension ListLibraryMode {
     case (.NewSmart(let a, let b), .NewSmart(let c, let d)): return a == c && b == d
     case (.ChangeFilters(let a, let b, let c, let d), .ChangeFilters(let e, let f, let g, let h)):
       return textEquals(a, e) && textEquals(b, f) && c == g && d == h
-    case (.AddBooks(let a, let b, let c, let d), .AddBooks(let e, let f, let g, let h)):
-      return textEquals(a, e) && textEquals(b, f) && c == g && d == h
+    case (.AddBooks(let a, let b, let c, let d, let x), .AddBooks(let e, let f, let g, let h, let y)):
+      return x == y && textEquals(a, e) && textEquals(b, f) && c == g && d == h
     default: return false
     }
   }
@@ -171,7 +176,8 @@ extension ListLibraryMode {
       hasher.combine(textKey(name))
       hasher.combine(s)
       hasher.combine(f)
-    case .AddBooks(let id, let name, let s, let items):
+    case .AddBooks(let id, let name, let s, let items, let everySource):
+      hasher.combine(everySource)
       hasher.combine(2)
       hasher.combine(textKey(id))
       hasher.combine(textKey(name))

@@ -7,14 +7,13 @@ package struct LoopReadingControl: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.loopOverReadingArt) private var overArt
-    @Environment(\.appTheme) private var theme
     let size: CGFloat
     let active: Bool
 
     package func body(content: Content) -> some View {
         let strong = colors.highContrast || contrast == .increased
-        let face = active ? theme.colors.primaryContainer.color : overArt ? Color.white : colors.surfaceContainer
-        content.modifier(AppForegroundColor(color: active ? theme.colors.onPrimaryContainer.color : nil))
+        let face = active ? colors.action : overArt ? Color.white : colors.surfaceContainer
+        content.modifier(AppForegroundColor(color: active ? colors.onAction : nil))
             .background {
                 Circle().fill(
                     !active && overArt && !strong && !opaque
@@ -40,47 +39,15 @@ extension EnvironmentValues {
     @Entry var loopMastButton = false
 }
 
-extension AppIcons {
-    var loopKey: String? {
-        switch self {
-        case .HideShelves: "hideShelves"
-        case .ShowShelves: "showShelves"
-        case .HidePane: "hidePane"
-        case .ShowPane: "showPane"
-        case .Search: "search"
-        case .MoreHoriz, .MoreVert: "more"
-        case .Close, .Clear: "close"
-        case .ArrowBack: "prev"
-        case .ArrowForward: "next"
-        case .KeyboardArrowLeft, .NavigateBefore: "left"
-        case .KeyboardArrowRight, .NavigateNext: "right"
-        case .KeyboardArrowDown: "down"
-        case .Check: "check"
-        case .Download: "download"
-        case .SwapVert: "sequenceY"
-        case .FilterList, .Tune: "refineY"
-        case .MenuBook: "book"
-        case .Add: "plus"
-        case .Refresh: "syncY"
-        case .ViewList: "list"
-        case .GridView: "grid"
-        case .VisibilityOff: "hiddenY"
-        case .Visibility: "eyeY"
-        default: nil
-        }
-    }
-}
-
 struct LoopControlGlyph: View {
     let icon: AppIcons
     let size: CGFloat
     @Environment(\.loopMastButton) private var mast
     var body: some View {
-        if let key = icon.loopKey {
-            let width = mast ? (key == "download" ? 20.0 : 23.0) : size
-            LoopGlyph(key, size: width, stroke: key == "more" ? 3.4 : mast ? 1.85 : 1.75)
+        if mast && (icon == .Search || icon == .Download) {
+            LoopGlyph(icon == .Download ? "download" : "search", size: icon == .Download ? 20 : 23, stroke: 1.85)
         } else {
-            AppIcon(icon, size: size)
+            AppIcon(icon, size: mast ? 23 : size)
         }
     }
 }

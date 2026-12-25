@@ -135,6 +135,7 @@ private data class LibraryPresentationViewKey(
     val filters: LibraryFilterState,
     val searchQuery: String,
     val sortMode: LibrarySortMode,
+    val sortReversed: Boolean,
 )
 
 private fun AppUiState.libraryPresentationViewKey(): LibraryPresentationViewKey = LibraryPresentationViewKey(
@@ -143,6 +144,7 @@ private fun AppUiState.libraryPresentationViewKey(): LibraryPresentationViewKey 
     filters = selectedLibraryFilters,
     searchQuery = selectedLibrarySearchQuery,
     sortMode = selectedLibrarySortMode,
+    sortReversed = selectedLibrarySortReversed,
 )
 
 /** A presentation and the catalog it was drawn from, held weakly so an old catalog isn't kept alive. */

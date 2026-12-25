@@ -146,11 +146,11 @@ class SettingsHubLabelsTest {
     @Test
     fun `the server row names the account and the backup address`() {
         assertEquals(
-            "andrew · backup 100.84.32.88:5000",
+            "andrew · backup books.example.com:5000",
             serverAccountLine(RemoteSourceConnectionUiState(
                 source = SourceType.KAVITA,
                 username = "andrew",
-                backupBaseUrl = "http://100.84.32.88:5000/",
+                backupBaseUrl = "http://books.example.com:5000/",
             )),
         )
         assertEquals(null, serverAccountLine(RemoteSourceConnectionUiState(source = SourceType.KAVITA, username = "", backupBaseUrl = "")))

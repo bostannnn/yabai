@@ -22,6 +22,7 @@ public struct LibraryScreenInput {
   public var searchPool: [ReadableItem] = []
   public var searchQuery = ""
   public var sortMode = defaultLibrarySortMode
+  public var sortReversed = false
   public var gridCellSizeDp = defaultLibraryGridCellSizeDp
   public var showSortControl = true
   public var preferIssueLabels = false
@@ -247,7 +248,7 @@ public struct LibraryScrollCommand: Equatable {
       || (input.refreshAction?.refreshing == true && showsEmptyCatalog)
   }
   public var leadingCount: Int { 1 + (input.header == nil ? 0 : 1) + (input.hasTopContent ? 1 : 0) }
-  public var hideTabBar: Bool { selectionMode }
+  public var hideTabBar: Bool { selectionMode && input.addingToList == nil }
   public var effectiveContext: LibraryItemActionContext {
     input.actionContext.withWindowBadges(badges.value)
   }
@@ -268,8 +269,9 @@ public struct LibraryScrollCommand: Equatable {
   }
   public var letters: [String] {
     if paging != nil { return alphabetSections.map(\.letter) }
-    return alphabetNavigationSections(
+    let sections = alphabetNavigationSections(
       sectionKeys: input.items.compactMap { $0.sortFilterLetter(sortMode: input.sortMode) })
+    return input.sortReversed ? sections.reversed() : sections
   }
   public var railVisible: Bool {
     input.showSortControl && input.sortMode.usesAlphabetRail && trimmed(input.searchQuery).isEmpty
@@ -316,7 +318,7 @@ public struct LibraryScrollCommand: Equatable {
   public func update(_ next: LibraryScreenInput) {
     let previous = input
     let oldLeading = leadingCount
-    if sortCache != nil && (previous.sortMode != next.sortMode
+    if sortCache != nil && (previous.sortMode != next.sortMode || previous.sortReversed != next.sortReversed
       || previous.pageCounts != next.pageCounts || (paging == nil && previous.items != next.items))
     {
       sortCache = nil
@@ -387,7 +389,7 @@ public struct LibraryScrollCommand: Equatable {
         if sanitized != selectedIds { setSelected(sanitized) }
       }
       callbacks.selectableItemsListener?(available)
-      if available.isEmpty && selectionMode && paging == nil { closeSelection() }
+      if available.isEmpty && selectionMode && paging == nil && input.addingToList == nil { closeSelection() }
     }
     if input.selectAnyItem { callbacks.onSelectionWindowChanged?() }
   }
@@ -410,7 +412,7 @@ public struct LibraryScrollCommand: Equatable {
   /// Restore the scaffold's selection, including IDs beyond the loaded paging window.
   package func restoreSelection(_ ids: [String]) {
     let available = ModelStringSet(allSelectableItems.map(\.id))
-    guard !available.isEmpty else { closeSelection(); return }
+    guard !available.isEmpty || input.addingToList != nil else { closeSelection(); return }
     selectionMode = true
     setSelected(ids.filter(available.contains))
   }

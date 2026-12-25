@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import YabaiUI
 
 public let MaxRating = 10
 public let MaxStars = 5
@@ -71,5 +72,13 @@ public func ratingFromStarRowOffset(
 extension CGPoint {
   public func isPastTouchSlopFrom(origin: CGPoint, touchSlop: CGFloat) -> Bool {
     hypot(x - origin.x, y - origin.y) > touchSlop
+  }
+}
+
+extension AppScrubDirection {
+  /// As in RatingDrag.after, a tie belongs to the page and a turn cannot reclaim a scroll.
+  func after(from origin: CGPoint, to point: CGPoint, touchSlop: CGFloat) -> Self {
+    guard self == .undecided, point.isPastTouchSlopFrom(origin: origin, touchSlop: touchSlop) else { return self }
+    return abs(point.x - origin.x) > abs(point.y - origin.y) ? .horizontal : .vertical
   }
 }

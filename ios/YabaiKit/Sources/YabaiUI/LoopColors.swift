@@ -1,18 +1,23 @@
 import SwiftUI
 
-public struct LoopColors: Sendable {
+public struct LoopColors: Equatable, Sendable {
     public let background, onBackground, raised, muted, primary, onPrimary: Color
     public let action, onAction, positive, highlight, alert, danger: Color
     public let surfaceContainerHigh, surfaceContainer, spot: Color
     public let highContrast: Bool
-    public var journalGlow: Color {
-        usesGraphite ? Self.rgb(0x9748FF) : action
-    }
-    private var usesGraphite: Bool { background == Self.palettes[.graphite]?.background }
-    public var journalHourTop: Color { usesGraphite ? Self.rgb(0x49F9FF) : positive }
-    public var journalHourBase: Color { usesGraphite ? Self.rgb(0x008DFF) : positive }
-    public var journalPeak: Color { usesGraphite ? Self.rgb(0xFFCC19) : highlight }
     public var hair: Color { onBackground.opacity(highContrast ? 0.6 : 0.11) }
+    // Match Kotlin's sRGB blends, including on the raised panel surface.
+    package var soft: Color { background.mix(with: onBackground, by: 0.06, in: .device) }
+    var key: Color { highContrast ? onBackground : onBackground.mix(with: action, by: 0.64, in: .device) }
+    public var onWash: Color { self == Self.palettes[.panelPop] ? key : action }
+    private static let mutedFadesOnWash: [AppThemeID] = [.panelPop, .blueprint, .terminal95, .vhsNight]
+    public var mutedOnWash: Color {
+        Self.mutedFadesOnWash.contains { self == Self.palettes[$0] }
+            ? onBackground.mix(with: muted, by: 0.8, in: .device) : muted
+    }
+    package func filterInk(selected: Bool) -> (label: Color, count: Color, background: Color) {
+        selected ? (onWash, mutedOnWash, wash) : (onBackground, muted, .clear)
+    }
     public var wash: Color { action.opacity(0.13) }
     public var edge: Color { action.opacity(highContrast ? 1 : 0.34) }
 

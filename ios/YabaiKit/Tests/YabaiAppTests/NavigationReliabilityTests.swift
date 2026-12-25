@@ -41,7 +41,10 @@ import YabaiUI
       }
       panel.setQuery("no match here")
       panel.submit()
-      #expect(!panel.isClosing && panel.shown.isEmpty)
+      // Return arrives before the asynchronous projection for the new query.
+      #expect(!panel.isClosing)
+      try await eventually { panel.shown.isEmpty }
+      #expect(!panel.isClosing && !owner.uiState.isReading)
       frame.cancelSearch()
       #expect(owner.uiState.selectedLibrarySearchQuery.isEmpty)
     }

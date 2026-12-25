@@ -26,7 +26,7 @@ data class ReaderOverlayColors(
 
 /**
  * Reader chrome shapes on the app's radii: buttons and controls at the control radius,
- * thumbnails at the cover radius. The bars' 28 dp shape is [ReaderChromeDefaults.barShape].
+ * thumbnails at the cover radius. The bars bring their own shape (`loopReaderBar`).
  */
 @Immutable
 data class ReaderOverlayShapes(

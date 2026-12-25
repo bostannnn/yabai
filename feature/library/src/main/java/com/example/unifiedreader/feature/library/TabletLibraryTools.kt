@@ -13,6 +13,7 @@ import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
@@ -26,30 +27,58 @@ internal class TabletLibraryTools(
     val actions: @Composable () -> Unit,
 )
 
+/**
+ * The pages that draw the app's tools beside their heading now. Changing the source draws two of them for a
+ * moment, with the same tools: the page that leaves gives up only its own place, never the arriving one's.
+ */
+internal class TabletToolsHosts {
+    private val hosts = mutableStateMapOf<Any, TabletLibraryTools>()
+
+    fun join(host: Any, tools: TabletLibraryTools) {
+        hosts[host] = tools
+    }
+
+    fun leave(host: Any) {
+        hosts.remove(host)
+    }
+
+    fun draws(tools: TabletLibraryTools): Boolean = hosts.values.any { it === tools }
+}
+
+/** Whether the toolbar beside the shelves carries "All titles" and its actions, so the grid starts with covers. */
+internal fun HeaderState?.holdsLibraryHeading(): Boolean = this?.tools?.let(toolsHosts::draws) == true
+
 @Composable
 fun bindTabletLibraryTools(
     source: SourceType,
     status: @Composable () -> Unit,
     onSearch: () -> Unit,
     onBounds: (Rect) -> Unit,
+    // Set while books are picked: the toolbar keeps its place and shows the selection.
+    selection: LibrarySelectionTools? = null,
     actions: @Composable () -> Unit,
 ): Boolean {
     return registerTabletTools(
         search = { showStatus ->
-            val ink = LocalLoopColors.current.onBackground
-            if (showStatus) status()
-            ReadingShelfButton(ink)
-            LoopIconButton(
-                icon = LoopIcons.ToolbarSearch,
-                label = "Search ${source.displayName()}",
-                iconSize = 21.dp,
-                style = LoopIconStyle.Plain,
-                onClick = onSearch,
-                modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag)
-                    .onGloballyPositioned { onBounds(it.boundsInWindow()) },
-            )
+            if (selection != null) {
+                TabletSelection(selection)
+            } else {
+                if (showStatus) status()
+                ReadingShelfButton(LocalLoopColors.current.onBackground)
+            }
+            if (selection == null || selection.addingTo != null) {
+                LoopIconButton(
+                    icon = LoopIcons.ToolbarSearch,
+                    label = "Search ${source.displayName()}",
+                    iconSize = 21.dp,
+                    style = LoopIconStyle.Plain,
+                    onClick = onSearch,
+                    modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag)
+                        .onGloballyPositioned { onBounds(it.boundsInWindow()) },
+                )
+            }
         },
-        actions = actions,
+        actions = { if (selection != null) TabletDoneAdding(selection) else actions() },
     )
 }
 
@@ -66,7 +95,7 @@ private fun registerTabletTools(
         header.tools = tools
         onDispose { if (header.tools === tools) header.tools = null }
     }
-    return header.joined === tools
+    return header.toolsHosts.draws(tools)
 }
 
 // LibraryViewport already applies the real status-bar and cutout insets to both columns.
@@ -79,9 +108,10 @@ internal fun joinedTabletTools(eligible: Boolean, dockWidth: Dp, space: Dp): Tab
     val header = LocalHeader.current
     val fits = space >= TabletCommandWidth && LocalDensity.current.fontScale <= 1.1f
     val tools = header?.tools?.takeIf { eligible && fits && dockWidth == 0.dp } ?: return null
-    DisposableEffect(header, tools) {
-        header.joined = tools
-        onDispose { if (header.joined === tools) header.joined = null }
+    val host = remember { Any() }
+    DisposableEffect(header, host, tools) {
+        header.toolsHosts.join(host, tools)
+        onDispose { header.toolsHosts.leave(host) }
     }
     return tools
 }

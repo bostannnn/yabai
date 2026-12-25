@@ -59,7 +59,7 @@ struct AppLetterStripFace: View {
         VStack(spacing: 0) {
             ForEach(Array(letters.enumerated()), id: \.offset) { _, letter in
                 let active = current.map { textEquals($0, letter) } ?? false
-                Text(letter).appTextStyle(DesignTokens.Typography.labelSmall.adjusted(size: 11, lineHeight: 12, weight: 600))
+                Text(letter).appTextStyle(DesignTokens.Typography.labelSmall.adjusted(size: 11, lineHeight: 12, weight: AppWeight.strong))
                     .foregroundStyle(active ? colors.onAction : colors.muted)
                     .frame(width: AppLetterStripDefaults.width, height: letterHeight)
                     .background { if active { Circle().fill(colors.action) } }
@@ -77,7 +77,7 @@ struct AppLetterBubble: View {
     @Environment(\.loopColors) private var colors
     let letter: String
     var body: some View {
-        Text(letter).appTextStyle(DesignTokens.Typography.panelTitle.adjusted(size: 28, lineHeight: 34, weight: 600))
+        Text(letter).appTextStyle(DesignTokens.Typography.panelTitle.adjusted(size: 28, lineHeight: 34, weight: AppWeight.strong))
             .foregroundStyle(colors.onAction).frame(width: AppLetterStripDefaults.bubbleSize, height: AppLetterStripDefaults.bubbleSize)
             .background(colors.action, in: UnevenRoundedRectangle(topLeadingRadius: 30, bottomLeadingRadius: 30, bottomTrailingRadius: 6, topTrailingRadius: 30))
             .allowsHitTesting(false).accessibilityHidden(true)

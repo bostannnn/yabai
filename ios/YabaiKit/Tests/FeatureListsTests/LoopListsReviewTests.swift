@@ -17,6 +17,24 @@ import Testing
     }
   }
 
+  @Test func emptyManualListHasOneInvitation() throws {
+    var taps = 0
+    let page = try UserListPageState(list: testList(name: "Voyages"), books: [],
+      onOpenBook: { _ in }, onEdit: {}, onAddBooks: { taps += 1 }, onFilters: { _ in })
+    #expect(page.headerSummary == "No books yet. Pick titles from your library.")
+    #expect(page.coverItems.isEmpty && !page.showsFilters)
+    page.firstBooksAction?()
+    #expect(taps == 1)
+    page.onAddBooks = nil
+    #expect(page.firstBooksAction == nil && page.headerSummary == nil)
+    #expect(AppLayout.actionMaxWidth == 360)
+  }
+
+  @Test func tileNamesCanWrapAtAccessibilitySizes() {
+    #expect(ListTile.nameLines(.large) == 1)
+    #expect(ListTile.nameLines(.accessibility1) == 2)
+  }
+
   @Test func addBooksSelection() async throws {
     var input = LibraryScreenInput(source: .LOCAL, browseContextKey: "list", items: titles)
     input.addingToList = "Voyages"

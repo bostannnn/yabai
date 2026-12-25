@@ -1,12 +1,6 @@
 import CoreModel
 import Foundation
 
-public func journalHeatLevel(_ value: Int, _ maxValue: Int) -> Int {
-  if value <= 0 { return 0 }
-  if maxValue <= 0 { return 1 }
-  let share = Float(value) / Float(maxValue)
-  return share <= 0.25 ? 1 : share <= 0.5 ? 2 : share <= 0.75 ? 3 : 4
-}
 extension JournalActivityDay {
   public var heatValue: Int { max(Int((readingMillis + 59_999) / 60_000), eventCount > 0 ? 1 : 0) }
   public var finishedCount: Int { finishedBooks + finishedComics }
@@ -18,6 +12,7 @@ extension JournalActivityDay {
     return c.date(from: DateComponents(year: year, month: month + 1, day: dayOfMonth)).map(
       journalMillis) ?? 0
   }
+  var sheetTitle: String { "\(dayOfMonth) \(longMonthName(month)) \(year)" }
   public func longLabel(timeZone: TimeZone = .current) -> String {
     journalDateText(startEpochMillis(timeZone: timeZone), "EEEE d MMMM", timeZone)
   }
@@ -209,7 +204,7 @@ extension JournalSnapshot {
   }
 }
 func counted(_ value: Int, _ noun: String) -> String {
-  value == 1 ? "1 \(noun)" : "\(value) \(noun)s"
+  value == 1 ? "1 \(noun)" : "\(journalGroupedCount(value)) \(noun)s"
 }
 
 extension JournalMostReadGroup {

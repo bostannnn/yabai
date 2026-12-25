@@ -1,9 +1,16 @@
 package com.example.unifiedreader.feature.journal
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -13,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -83,6 +92,31 @@ class JournalRatingEditorComposeTest {
             assertEquals(listOf(9), selections)
         }
         composeRule.onNodeWithText("Rated 4.5").assertExists()
+    }
+
+    @Test
+    fun swipingUpFromTheStarsScrollsThePageAndKeepsTheRating() {
+        val selections = mutableListOf<Int?>()
+        lateinit var scroll: ScrollState
+        composeRule.setContent {
+            scroll = rememberScrollState()
+            MaterialTheme {
+                Column(Modifier.height(200.dp).verticalScroll(scroll)) {
+                    JournalRatingEditor(selectedRating = 7, onRatingSelected = { selections += it })
+                    Spacer(Modifier.height(800.dp))
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag(JournalRatingStarsTag).performTouchInput {
+            swipe(start = center, end = center - Offset(0f, 300f), durationMillis = 300)
+        }
+
+        composeRule.runOnIdle {
+            assertTrue("The page must scroll", scroll.value > 0)
+            assertEquals(emptyList<Int?>(), selections)
+        }
+        composeRule.onNodeWithText("Rated 3.5").assertExists()
     }
 
     @Test

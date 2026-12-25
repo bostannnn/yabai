@@ -19,6 +19,8 @@ import com.example.unifiedreader.data.kavita.KavitaSession
 import com.example.unifiedreader.data.kavita.KavitaUnauthorizedException
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -97,6 +99,22 @@ class RemoteSourceConnectivityStartupCoordinatorTest {
         assertEquals(SourceConnectivityState.Offline, policy.reachabilityFor(SourceType.KAVITA))
         val offline = result as RemoteSourceConnectivityProbeResult.Offline
         assertEquals("timeout", offline.throwable.message)
+    }
+
+    @Test
+    fun `a retry the user asked for shows checking before a refusal`() = runTest {
+        val policy = RemoteSourceConnectivityPolicy().apply { markUnavailable(SourceType.KAVITA) }
+        val coordinator = RemoteSourceConnectivityStartupCoordinator(
+            healthChecks = listOf(FakeRemoteSourceHealthCheck(failure = IOException("refused"))),
+            remoteSourceConnectivityPolicy = policy,
+        )
+
+        backgroundScope.launch { coordinator.retrySource(SourceType.KAVITA, askedByUser = true) }
+        advanceTimeBy(500)
+        assertEquals(SourceConnectivityState.Checking, policy.reachabilityFor(SourceType.KAVITA))
+
+        advanceTimeBy(500)
+        assertEquals(SourceConnectivityState.Offline, policy.reachabilityFor(SourceType.KAVITA))
     }
 
     @Test

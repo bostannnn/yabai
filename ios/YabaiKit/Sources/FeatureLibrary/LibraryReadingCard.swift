@@ -100,11 +100,17 @@ public struct LibraryReadingCard: View {
         }.padding(LibraryReadingCardDefaults.padding).frame(
           height: typeSize > .large ? nil : LibraryReadingCardDefaults.height)
       }.accessibilityValue(spokenDetails)
-    }.overlay(alignment: .topTrailing) {
-      AppIconButton(
-        .MoreHoriz, label: "Details", iconSize: AppLayout.fieldIcon, action: openDetails
-      ).foregroundStyle(theme.colors[.onSurfaceVariant].color)
-        .accessibilityValue(item.libraryPrimaryText())
+    }.overlayPreferenceValue(ReadingOverlineCenter.self) { center in
+      GeometryReader { proxy in
+        if let center {
+          AppIconButton(
+            .MoreHoriz, label: "Details", iconSize: AppLayout.fieldIcon, action: openDetails
+          ).foregroundStyle(theme.colors[.onSurfaceVariant].color)
+            .accessibilityValue(item.libraryPrimaryText())
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .offset(y: proxy[center].y - AppLayout.iconButtonSize / 2)
+        }
+      }
     }
   }
 }

@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.journal
 
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.util.Calendar
@@ -10,19 +11,6 @@ import java.util.Locale
  * The journal's figures that the screen draws, worked out from a period overview. Kept pure so
  * they can be tested without Compose.
  */
-
-/** How strongly a calendar day is shaded: 0 for no reading, then four steps up to [maxValue]. */
-internal fun journalHeatLevel(value: Int, maxValue: Int): Int {
-    if (value <= 0) return 0
-    if (maxValue <= 0) return 1
-    val share = value.toFloat() / maxValue.toFloat()
-    return when {
-        share <= 0.25f -> 1
-        share <= 0.5f -> 2
-        share <= 0.75f -> 3
-        else -> 4
-    }
-}
 
 /**
  * A day's weight on the calendar: its minutes of reading, and at least 1 for a day with any
@@ -272,4 +260,5 @@ internal fun JournalSnapshot.lastReadAtEpochMillis(): Long? = listOfNotNull(
     sessions.maxOfOrNull(JournalReadingSession::endedAtEpochMillis),
 ).maxOrNull()
 
-internal fun Int.counted(noun: String): String = if (this == 1) "1 $noun" else "$this ${noun}s"
+internal fun Int.counted(noun: String): String =
+    if (this == 1) "1 $noun" else "${NumberFormat.getIntegerInstance(Locale.US).format(this)} ${noun}s"

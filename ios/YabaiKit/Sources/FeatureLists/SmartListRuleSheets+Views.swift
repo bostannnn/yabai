@@ -89,7 +89,7 @@ public struct ListRuleValueSheetContent: View {
       case .Under: number(state.field.values == .Year ? "Before" : "Under", high: true)
       case .Over: number(state.field.values == .Year ? "After" : "Over", high: false)
       default:
-        HStack(spacing: AppLayout.gridGap) {
+        HStack(alignment: .bottom, spacing: AppLayout.gridGap) {
           number("From", high: false)
           number("To", high: true)
         }
@@ -99,7 +99,7 @@ public struct ListRuleValueSheetContent: View {
           ? "Years the books came out; a book with no year doesn't match."
           : "A book with no page count doesn't match."
       )
-      .appTextStyle(DesignTokens.Typography.bodyMedium)
+      .loopText(DesignTokens.Typography.bodyMedium)
     }.padding(.horizontal, AppLayout.inset)
   }
   private var time: some View {
@@ -114,7 +114,7 @@ public struct ListRuleValueSheetContent: View {
       }
       if state.field == .LastRead && state.rule.operator == .NotInLast {
         Text("Books you have opened, but not for that long; a book never opened doesn't match.")
-          .appTextStyle(DesignTokens.Typography.bodyMedium)
+          .loopText(DesignTokens.Typography.bodyMedium)
       }
     }.padding(.horizontal, AppLayout.inset)
   }
@@ -135,7 +135,7 @@ public struct ListRuleValueSheetFooter: View {
   }
   public var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      Text(state.footnote).appTextStyle(DesignTokens.Typography.bodyMedium)
+      Text(state.footnote).loopText(DesignTokens.Typography.bodyMedium)
       LoopPrimaryAction("Save rule", icon: .Check, enabled: state.rule.isComplete, action: onSave)
     }
   }

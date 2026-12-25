@@ -1,47 +1,89 @@
 package com.example.unifiedreader
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.filterPanel
 import com.example.unifiedreader.core.model.filteringBy
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibrarySearchPanel
 import com.example.unifiedreader.feature.library.LibrarySearchPanelOutcome
+import com.example.unifiedreader.feature.library.buildVisibleLibraryItems
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
- * The library's search panel, open or not: the bar's field opens it, out of where the field
- * last was, and it remembers the search it opened on so Cancel can put that back.
+ * The library's search panel, open or not. It opens out of where the bar's field was then, and keeps
+ * its own words: the library behind it stays as it is until Show all.
  */
 @Stable
 internal class LibrarySearchPanelController {
     var isOpen by mutableStateOf(false)
         private set
+    var query by mutableStateOf("")
+
+    /** Where the bar's field is now; [openedFrom] is where it was when the panel opened. */
     var anchor by mutableStateOf<Rect?>(null)
-    var queryAtOpen = ""
+    var openedFrom by mutableStateOf<Rect?>(null)
         private set
 
+    private val setAside = mutableMapOf<SourceType, LibraryFilterState>()
+
     fun open(currentQuery: String) {
-        queryAtOpen = currentQuery
+        query = currentQuery
+        openedFrom = anchor
         isOpen = true
     }
 
     fun close() {
         isOpen = false
     }
+
+    /** Show all turned [filters] off, so the grid shows every match. */
+    fun setAside(source: SourceType, filters: LibraryFilterState) {
+        if (!filters.isEmpty) setAside[source] = filters
+    }
+
+    /** The filters to put back now that the library shows [query] with [filters], or null. */
+    fun filtersToRestore(source: SourceType, query: String, filters: LibraryFilterState): LibraryFilterState? {
+        val kept = setAside[source] ?: return null
+        return when {
+            // Other filters were picked since: those are the ones wanted now.
+            !filters.isEmpty && filters != kept -> null.also { setAside.remove(source) }
+            filters.isEmpty && query.isBlank() -> kept.also { setAside.remove(source) }
+            else -> null
+        }
+    }
 }
 
+/** What the panel shows: the books [query] finds. Older words' books stay up until the new ones are found. */
+internal data class LibrarySearchFindings(val query: String, val items: List<ReadableItem>)
+
+/** Every book of the open source (or series) that [query] names, whatever the library's filters hide. */
+internal fun AppUiState.searchWholeSource(query: String): List<ReadableItem> = buildVisibleLibraryItems(
+    sourceItems = sourceItems,
+    filterState = LibraryFilterState(),
+    searchQuery = query,
+    sortMode = selectedLibrarySortMode,
+    sortReversed = selectedLibrarySortReversed,
+    forceSeriesIssueOrder = isSeriesBrowseActive,
+)
+
 /**
- * Draws the open panel over the library and acts on how it was left: Cancel puts the search back,
- * a picked book opens (and the search goes back too, as Spotlight leaves nothing behind), Show all
- * keeps the search on All books, and a tag becomes a filter in its place.
+ * Draws the open panel over the library and acts on how it was left. Cancel and a picked book leave the
+ * library as it was, as Spotlight leaves nothing behind. Show all takes the search to All books, with the
+ * filters set aside until that search is cleared; a tag becomes a filter in its place.
  */
 @Composable
 internal fun LibrarySearchPanelHost(
@@ -51,30 +93,46 @@ internal fun LibrarySearchPanelHost(
     onSearchQueryChanged: (String) -> Unit,
     onFiltersChanged: (LibraryFilterState) -> Unit,
     onOpenItem: (ReadableItem) -> Unit,
+    // Filters set aside for a search and put back after it are not a new choice to remember.
+    onFiltersSetAside: (LibraryFilterState) -> Unit = onFiltersChanged,
 ) {
+    val source = uiState.selectedSource
+    val setFiltersAside by rememberUpdatedState(onFiltersSetAside)
+    LaunchedEffect(source, uiState.selectedLibrarySearchQuery, uiState.selectedLibraryFilters) {
+        controller.filtersToRestore(source, uiState.selectedLibrarySearchQuery, uiState.selectedLibraryFilters)
+            ?.let { setFiltersAside(it) }
+    }
     if (!controller.isOpen) return
     // In a series the tags don't apply (its filters keep their own facets).
     val tagPool = if (uiState.isSeriesBrowseActive) emptyList() else uiState.sourceItems
+    val query = controller.query
+    val found by produceState(LibrarySearchFindings("", emptyList()), query, uiState.sourceItems, uiState.isSeriesBrowseActive) {
+        if (query.isNotBlank()) {
+            value = LibrarySearchFindings(query, withContext(Dispatchers.Default) { uiState.searchWholeSource(query) })
+        }
+    }
     LibrarySearchPanel(
-        query = uiState.selectedLibrarySearchQuery,
-        onQueryChange = onSearchQueryChanged,
-        placeholder = "Search ${uiState.selectedLibraryContextTitle ?: uiState.selectedSource.displayName()}",
-        results = uiState.visibleItems,
-        selectedSource = uiState.selectedSource,
+        query = query,
+        onQueryChange = { controller.query = it },
+        placeholder = "Search ${uiState.selectedLibraryContextTitle ?: source.displayName()}",
+        results = if (query.isBlank()) uiState.sourceItems else found.items,
+        resultsAreCurrent = query.isBlank() || found.query == query,
+        selectedSource = source,
         tagPool = tagPool,
         progressByItemId = uiState.displayProgressByItemId,
         locallyAvailableItemIds = uiState.locallyAvailableRemoteItemIds,
         coverImageUrlProvider = coverImageUrlProvider,
-        anchor = controller.anchor,
+        anchor = controller.openedFrom,
         onClosed = { outcome ->
             controller.close()
             when (outcome) {
-                LibrarySearchPanelOutcome.Cancel -> onSearchQueryChanged(controller.queryAtOpen)
-                LibrarySearchPanelOutcome.ShowAll -> Unit
-                is LibrarySearchPanelOutcome.Open -> {
-                    onSearchQueryChanged(controller.queryAtOpen)
-                    onOpenItem(outcome.item)
+                LibrarySearchPanelOutcome.Cancel -> Unit
+                LibrarySearchPanelOutcome.ShowAll -> {
+                    controller.setAside(source, uiState.selectedLibraryFilters)
+                    onSearchQueryChanged(controller.query)
+                    if (!uiState.selectedLibraryFilters.isEmpty) onFiltersSetAside(LibraryFilterState())
                 }
+                is LibrarySearchPanelOutcome.Open -> onOpenItem(outcome.item)
                 is LibrarySearchPanelOutcome.FilterByTag -> {
                     if (outcome.chip.filterPanel in uiState.selectedLibraryFilterPanels) {
                         onFiltersChanged(uiState.selectedLibraryFilters.filteringBy(outcome.chip))

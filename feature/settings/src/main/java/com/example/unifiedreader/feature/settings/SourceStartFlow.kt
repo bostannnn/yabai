@@ -220,7 +220,7 @@ private fun SourceStartChoice(
     val colors = LocalLoopColors.current
     val mark = when (icon) {
         AppIcons.Folder -> colors.positive
-        AppIcons.CollectionsBookmark -> colors.highlight
+        AppIcons.Shelf -> colors.highlight
         else -> colors.action
     }
     AppDivider(color = colors.hair)
@@ -322,7 +322,7 @@ private fun SourceBadge(icon: ImageVector, mark: Color) {
 @Composable
 internal fun SourceHeading(source: SourceType, status: String? = null) {
     val colors = LocalLoopColors.current
-    val accent = if (source.navigationIcon() == AppIcons.CollectionsBookmark) colors.highlight else colors.action
+    val accent = if (source.navigationIcon() == AppIcons.Shelf) colors.highlight else colors.action
     Column {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
             SourceBadge(source.navigationIcon(), accent)

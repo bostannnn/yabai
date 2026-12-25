@@ -55,7 +55,7 @@ struct JournalStateComputerTest {
     #expect(hours[0].totalMillis == 120_000)
     let total = year.averageReadingTimeBuckets.reduce(Int64.zero) { $0 + $1.totalMillis }
     #expect(hours.reduce(Int64.zero) { $0 + $1.totalMillis } == total)
-    #expect(exactJournalTime(90_062_000) == "25:01:02")
+    #expect(journalOverviewDuration(90_062_000) == "25 h 1 min")
   }
   @Test("a day carries its reading time, a session past midnight split between its days")
   func test3() throws {
@@ -447,6 +447,7 @@ struct JournalStateComputerTest {
     let item = try jSingle(result.itemSummaries).item
     #expect(item.displayTitle == "Chainsaw Man")
     #expect(item.displaySubtitle == "Volume 24")
+    #expect(item.stackLabel == "Chainsaw Man, Volume 24")
     #expect(item.coverUrl == "https://example.test/catalog-cover.jpg")
   }
   @Test("period overview scopes activity to selected month") func test33() throws {

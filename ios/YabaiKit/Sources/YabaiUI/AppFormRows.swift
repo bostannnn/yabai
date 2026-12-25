@@ -58,7 +58,7 @@ public struct AppFormRow<Control: View>: View {
     public var body: some View {
         FormRowLayout(stacked: stacked, controlWidth: controlWidth) {
             VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
-                Text(label).appTextStyle(DesignTokens.Typography.bodyLarge.adjusted(weight: 500)).lineLimit(2)
+                Text(label).appTextStyle(DesignTokens.Typography.rowTitle).lineLimit(2)
                 if let supportingText { Text(supportingText).appTextStyle(DesignTokens.Typography.labelMedium).foregroundStyle(contentColor.appReplacingAlpha(0.7, in: environment)).lineLimit(2) }
             }.frame(maxWidth: .infinity, alignment: .leading)
             control.frame(maxWidth: .infinity)
@@ -103,7 +103,7 @@ public struct AppSliderRow: View {
     public var body: some View {
         VStack(spacing: AppLayout.tinyGap) {
             HStack {
-                Text(label).appTextStyle(DesignTokens.Typography.bodyLarge.adjusted(weight: 500)); Spacer()
+                Text(label).appTextStyle(DesignTokens.Typography.rowTitle); Spacer()
                 Text(valueLabel).appTextStyle(DesignTokens.Typography.button).foregroundStyle(theme.colors[.onSurfaceVariant].color)
             }
             HStack(spacing: AppLayout.smallGap) {

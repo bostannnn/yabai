@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSegment
@@ -24,7 +24,6 @@ import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppSwitch
 import com.example.unifiedreader.ui.components.LoopProgress
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 @Composable
 fun ColumnScope.TranslationSettingsContent(service: TranslationService) {
@@ -99,11 +98,8 @@ private fun ProviderSettings(
 ) {
     val account = state.deepL
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        Text(
-            "Translation service", Modifier.padding(horizontal = AppLayout.inset),
-            color = LocalLoopColors.current.muted, style = MaterialTheme.typography.titleSmall,
-        )
-        AppSegmentedRow(Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset)) {
+        AppGroupLabel("Translation service")
+        AppSegmentedRow(Modifier.fillMaxWidth()) {
             AppSegment(
                 selected = state.provider == TranslationProvider.Device, loop = true, label = { Text("On device") },
                 onClick = { onPreferences { it.copy(provider = TranslationProvider.Device) } },

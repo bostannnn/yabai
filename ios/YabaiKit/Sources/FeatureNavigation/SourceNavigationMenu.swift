@@ -5,7 +5,7 @@ import YabaiUI
 extension SourceType {
   public func navigationIcon() -> AppIcons {
     switch self {
-    case .KAVITA: .CollectionsBookmark
+    case .KAVITA: .Shelf
     case .GRIMMORY: .Cloud
     case .LOCAL: .Folder
     }
@@ -75,9 +75,9 @@ public struct SourceNavigationMenu: View {
     AppButton(kind: .text, horizontalPadding: .zero, action: { expanded = true }) {
       HStack(spacing: AppLayout.headingGap) {
         Text(currentSource.displayName()).modifier(LoopReadingTitle(source: true))
-          .foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
+          .foregroundStyle(ink).lineLimit(1).truncationMode(.tail)
           .fixedSize(horizontal: !allowsCompression, vertical: false)
-        AppIcon(.KeyboardArrowDown, size: AppLayout.smallIcon).foregroundStyle(ink)
+        AppIcon(.KeyboardArrowDown, size: AppLayout.smallIcon).foregroundStyle(ink).fixedSize()
       }
     }.accessibilityLabel(currentSource.displayName())
       .accessibilityHint("Choose a library source")

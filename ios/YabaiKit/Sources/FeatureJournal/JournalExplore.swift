@@ -2,53 +2,45 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
-struct JournalExploreActions: View {
+struct JournalReadingTimePage: View {
   let state: JournalScreenState
   var body: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: .zero) {
-        if (state.reading.read + state.reading.opened).contains(where: { $0.readingMillis > 0 }) {
-          AppTextButton("Time by title") { state.pages = [.readingTime] }
-        }
-        if state.overview.allRatingsSummary() != nil {
-          AppTextButton("Stacks") { state.pages = [.stacks] }
-        }
-        if let first = journalMostReadGroups(state.overview.topFacets, state.overview.mediaByItemId()).first {
-          AppTextButton("By category") { state.pages = [.allNames(first)] }
-        }
-      }
+    let reading = state.reading
+    let all = reading.read + reading.opened
+    let total = all.reduce(Int64.zero) { $0 + $1.readingMillis }
+    let books = reading.read.filter { $0.summary.item.itemKind == .BOOK }
+    let comics = reading.read.filter { $0.summary.item.itemKind == .COMIC }
+    let split = !books.isEmpty && !comics.isEmpty
+    LazyVStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      JournalPageTitle("What you read", summary: nil)
+      if total > 0 { Text(journalOverviewDuration(total)).loopText(AppMaterialTypography.headlineLarge) }
+      section(split ? "Books" : nil, books, all: all, total: total)
+      section(split ? "Comics" : nil, comics, all: all, total: total)
+      section("Opened for a minute or two", reading.opened, all: [], total: 0)
+    }.padding([.horizontal, .bottom], AppLayout.inset)
+  }
+
+  @ViewBuilder private func section(_ title: String?, _ rows: [JournalReadItem], all: [JournalReadItem], total: Int64) -> some View {
+    if let first = rows.first, let title {
+      let subtotal = all.filter { $0.summary.item.itemKind == first.summary.item.itemKind }.reduce(Int64.zero) { $0 + $1.readingMillis }
+      HStack {
+        Text(title).loopText(LoopType.section)
+        Spacer()
+        if subtotal > 0 { Text(journalOverviewDuration(subtotal)).loopText(LoopType.action).monospacedDigit() }
+      }.padding(.top, AppLayout.headingGap)
+      if subtotal > 0 && total > 0 { AppProgressBar(fraction: Double(subtotal) / Double(total)) }
+    }
+    ForEach(rows.map { (key: textKey($0.summary.item.itemId), row: $0) }, id: \.key) { _, row in
+      JournalSheetBookRow(summary: row.summary, line: row.browserLine(withTime: false, timeZone: state.time.timeZone),
+                          showRate: false, duration: row.amount) { state.openItem(row.summary.item.itemId) }
+      AppDivider()
     }
   }
 }
 
-struct JournalReadingTimePage: View {
-  let state: JournalScreenState
-  var body: some View {
-    let rows = (state.reading.read + state.reading.opened).filter { $0.readingMillis > 0 }
-      .sorted { $0.readingMillis > $1.readingMillis }
-    let total = rows.reduce(Int64.zero) { $0 + $1.readingMillis }
-    LazyVStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      JournalPageTitle("Reading time", summary: nil)
-      Text(journalOverviewDuration(total)).loopText(LoopReadingLayout.title).monospacedDigit()
-      section("Books", rows.filter { $0.summary.item.itemKind == .BOOK }, total: total)
-      section("Comics", rows.filter { $0.summary.item.itemKind == .COMIC }, total: total)
-    }.padding(AppLayout.inset)
-  }
-  @ViewBuilder private func section(_ title: String, _ rows: [JournalReadItem], total: Int64) -> some View {
-    if !rows.isEmpty {
-      let subtotal = rows.reduce(Int64.zero) { $0 + $1.readingMillis }
-      HStack {
-        Text(title).loopText(LoopType.section)
-        Spacer()
-        Text(journalOverviewDuration(subtotal)).loopText(LoopType.action).monospacedDigit()
-      }.padding(.top, AppLayout.headingGap)
-      AppProgressBar(fraction: Double(subtotal) / Double(total))
-      ForEach(rows, id: \.summary.item.itemId) { row in
-        JournalSheetBookRow(summary: row.summary, line: row.summary.item.format.rawValue, showRate: false,
-          duration: journalOverviewDuration(row.readingMillis)) { state.openItem(row.summary.item.itemId) }
-        AppDivider()
-      }
-    }
+extension JournalItemRef {
+  var stackLabel: String {
+    [displayTitle, displaySubtitle].compactMap { $0 }.joined(separator: ", ")
   }
 }
 
@@ -59,20 +51,10 @@ struct JournalRatingStacks: View {
     let rows = state.overview.browserTitles(reading: state.reading, waitingOnly: nil)
     let ratings = Dictionary(grouping: rows, by: { $0.summary.entry?.rating })
     let scores = ratings.keys.compactMap { $0 }.sorted(by: >)
-    VStack(alignment: .leading, spacing: AppLayout.gridGap) {
-      HStack {
-        Text("Ratings").loopText(LoopType.section).accessibilityAddTraits(.isHeader)
-        Spacer()
-        AppTextButton("\(rows.count) rated", contentColor: colors.onBackground) { state.pages = [.ratings] }
-          .accessibilityLabel("See all, Ratings")
-      }
-      if let summary = state.overview.allRatingsSummary() {
-        HStack(alignment: .lastTextBaseline, spacing: AppLayout.headingGap) {
-          Text(formatJournalAverage(summary.average)).loopText(LoopReadingLayout.title)
-            .monospacedDigit().foregroundStyle(colors.journalPeak)
-          AppIcon(.Star, size: AppLayout.smallIcon)
-          Text("Average").loopText(LoopType.action)
-        }.accessibilityElement(children: .combine)
+    LazyVStack(alignment: .leading, spacing: AppLayout.gridGap) {
+      JournalPageTitle("Ratings", summary: nil)
+      if let model = state.ratings, model.count > 0 {
+        Text("\(formatJournalAverage(model.average)) ★ Average").loopText(AppMaterialTypography.headlineLarge)
       }
       ForEach(scores, id: \.self) { score in
         let titles = ratings[score] ?? []
@@ -82,9 +64,9 @@ struct JournalRatingStacks: View {
             .monospacedDigit().fixedSize()
           ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: AppLayout.smallGap) {
-              ForEach(titles, id: \.summary.item.itemId) { title in
+              ForEach(titles.map { (key: textKey($0.summary.item.itemId), value: $0) }, id: \.key) { _, title in
                 let book = title.summary
-                AppCoverButton(book.item.itemTitle, action: { state.openItem(book.item.itemId) }) {
+                AppCoverButton(book.item.stackLabel, action: { state.openItem(book.item.itemId) }) {
                   JournalCoverArt(item: book.item, catalogItem: book.catalogItem)
                     .frame(width: 44, height: 66)
                 }
@@ -94,14 +76,8 @@ struct JournalRatingStacks: View {
           Text(String(titles.count)).loopText(LoopType.action)
         }
       }
-    }.padding(AppLayout.inset)
-      .foregroundStyle(colors.onBackground)
-      .background {
-        LinearGradient(colors: [colors.journalHourBase.opacity(colors.highContrast ? 0.12 : 0.38), colors.raised],
-                       startPoint: .topTrailing, endPoint: .bottomLeading)
-          .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl))
-      }
-      .padding(.horizontal, state.pages.last == .stacks ? AppLayout.inset : .zero)
+    }.foregroundStyle(colors.onBackground)
+      .padding(.horizontal, AppLayout.inset)
   }
 }
 

@@ -13,6 +13,7 @@ import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 fun LibraryBrowseTopBarContainer(
     modifier: Modifier = Modifier,
     surfaceVisible: Boolean = true,
+    scrimVisible: Boolean = surfaceVisible,
     // A solid color instead of the glass: the selection bar.
     containerColor: Color? = null,
     content: @Composable BoxWithConstraintsScope.() -> Unit,
@@ -21,6 +22,7 @@ fun LibraryBrowseTopBarContainer(
         modifier = modifier,
         surfaceVisible = surfaceVisible,
         showStatusScrim = containerColor != null || !brightReadingHeader(),
+        scrimVisible = scrimVisible,
         containerColor = containerColor,
         content = content,
     )

@@ -124,7 +124,7 @@ public struct LibraryCoverPlaceholder: View {
             measure.paragraph($0, style: label, size: bylineSize, maxLines: reserved)
           }
           return measure.fit(
-            spec.heading, style: LoopType.title, from: max(width * 0.15, minimum),
+            spec.heading, style: AppBookType.title(spec.heading, style: LoopType.title), from: max(width * 0.15, minimum),
             to: minimum,
             maxLines: PlaceholderLayout.titleLines,
             height: height - tag.height - gap - (byline.map { $0.height + gap } ?? 0),
@@ -141,7 +141,7 @@ public struct LibraryCoverPlaceholder: View {
         }
       case .SeriesNumber:
         var series = measure.paragraph(
-          rootUpper(spec.heading), style: label,
+          rootUpper(spec.heading), style: AppBookType.title(spec.heading, style: label),
           size: max(width * 0.095, PlaceholderLayout.minLabel), maxLines: 2)
         let prefix = spec.numberPrefix.map {
           measure.paragraph($0, style: label, size: bylineSize, maxLines: 1)
@@ -155,7 +155,7 @@ public struct LibraryCoverPlaceholder: View {
           spec.byline, style: label, size: bylineSize, height: bylineRoom())
         if spec.byline != nil && byline == nil && series.lines.count > 1 {
           series = measure.paragraph(
-            rootUpper(spec.heading), style: label,
+            rootUpper(spec.heading), style: AppBookType.title(spec.heading, style: label),
             size: max(width * 0.095, PlaceholderLayout.minLabel), maxLines: 1)
           byline = measure.within(spec.byline, style: label, size: bylineSize, height: bylineRoom())
         }

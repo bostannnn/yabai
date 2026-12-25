@@ -21,7 +21,9 @@ public struct RemoteSourceConnectionUiState: Hashable, Sendable {
   public var syncProgressFraction: Float?
   public var syncProgressLabel: String?
   public var coverPreload: CoverPreloadUiState
-  public var message: String?
+  public var message: String? { didSet { unreachable = nil } }
+  // nil for legacy messages without an underlying error.
+  package var unreachable: Bool?
   public var isError: Bool
   // A successful catalog refresh can still report a progress upload warning via isError.
   package var catalogRefreshFailed = false
@@ -78,6 +80,7 @@ public struct RemoteSourceConnectionUiState: Hashable, Sendable {
       && lhs.coverPreload == rhs.coverPreload
       && lhs.message.map(textKey) == rhs.message.map(textKey)
       && lhs.isError == rhs.isError
+      && lhs.unreachable == rhs.unreachable
       && lhs.catalogRefreshFailed == rhs.catalogRefreshFailed
   }
   public func hash(into hasher: inout Hasher) {
@@ -98,6 +101,7 @@ public struct RemoteSourceConnectionUiState: Hashable, Sendable {
     hasher.combine(self.coverPreload)
     hasher.combine(self.message.map(textKey))
     hasher.combine(self.isError)
+    hasher.combine(unreachable)
     hasher.combine(catalogRefreshFailed)
   }
   public var canSubmit: Bool {

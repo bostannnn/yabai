@@ -14,12 +14,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -66,7 +64,8 @@ val LocalRailStatusColor = compositionLocalOf { Color.Unspecified }
 /**
  * The navigation of expanded windows uses at least 88 dp at the start edge, on the screen's own
  * background with a subtle light along the leading edge. [content] (the destinations) runs from the top and
- * scrolls when the window is short; [footer] sits at the bottom.
+ * scrolls when the window is short; [footer] sits at the bottom. The keyboard covers the rail's end instead
+ * of squeezing it: nobody changes place while typing, and labels that come and go distract.
  */
 @Composable
 fun AppNavigationRail(
@@ -95,7 +94,7 @@ fun AppNavigationRail(
                 }
             }
             .windowInsetsPadding(
-                WindowInsets.appSystemBars.union(WindowInsets.ime).only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
+                WindowInsets.appSystemBars.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
             )
             .width(railItemWidth() + (AppNavigationRailDefaults.width - AppNavigationRailDefaults.itemWidth))
             .padding(vertical = AppNavigationRailDefaults.verticalPadding),

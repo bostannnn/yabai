@@ -34,7 +34,7 @@ struct LicensesSettingsPage: View {
   let open: (String) -> Void
   @State private var owner = NoticesOwner()
   var body: some View {
-    VStack(spacing: .zero) {
+    AppSettingsGroup {
       if let notices = owner.notices {
         ForEach(Array(notices.components.enumerated()), id: \.offset) { index, component in
           if index > 0 { AppDivider() }
@@ -61,7 +61,7 @@ struct LicenseNoticePage: View {
             case .rule: AppDivider().padding(.vertical, AppLayout.smallGap)
             }
           }
-        }.padding(.horizontal, AppLayout.headingGap).textSelection(.enabled)
+        }.textSelection(.enabled)
       }
     }.task(id: textKey(name)) { await owner.load(name: name) }
   }

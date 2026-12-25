@@ -26,6 +26,7 @@ val defaultLibrarySortMode: LibrarySortMode = LibrarySortMode.LAST_READ
 data class LibraryBrowsePreferences(
     val filtersBySource: Map<SourceType, LibraryFilterState> = emptyMap(),
     val sortsBySource: Map<SourceType, LibrarySortMode> = emptyMap(),
+    val reversedSorts: Set<SourceType> = emptySet(),
     val filterPanelsBySource: Map<SourceType, List<LibraryFilterPanel>> = emptyMap(),
     val gridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
     val fadeReadItems: Boolean = false,
@@ -44,6 +45,7 @@ interface LibraryBrowsePreferencesStore {
     suspend fun setSortMode(
         sourceType: SourceType,
         sortMode: LibrarySortMode,
+        reversed: Boolean = false,
     )
 
     suspend fun setFilterPanels(
@@ -120,14 +122,16 @@ class DataStoreLibraryBrowsePreferencesStore(
     override suspend fun setSortMode(
         sourceType: SourceType,
         sortMode: LibrarySortMode,
+        reversed: Boolean,
     ) {
         dataStore.edit { preferences ->
             preferences.writeSortMode(
                 sourceType = sourceType,
                 sortMode = sortMode,
+                reversed = reversed,
             )
         }
-        val updatedPreferences = latestPreferences.get().withSortMode(sourceType, sortMode)
+        val updatedPreferences = latestPreferences.get().withSortMode(sourceType, sortMode, reversed)
         latestPreferences.set(updatedPreferences)
         writeStartupPreferences(updatedPreferences)
     }
@@ -221,11 +225,13 @@ private fun LibraryBrowsePreferences.withFilters(
 private fun LibraryBrowsePreferences.withSortMode(
     sourceType: SourceType,
     sortMode: LibrarySortMode,
+    reversed: Boolean,
 ): LibraryBrowsePreferences = copy(
     sortsBySource = sortsBySource.updatedSortMode(
         sourceType = sourceType,
         sortMode = sortMode,
     ),
+    reversedSorts = reversedSorts.updatedReversedSort(sourceType, reversed),
 )
 
 private fun LibraryBrowsePreferences.withFilterPanels(

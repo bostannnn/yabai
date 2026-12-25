@@ -51,6 +51,7 @@ public struct ShelfPreviewCard: View {
   let covers: ShelfCoverLayout
   var shelfCount = 3
   let progress: Float?
+  let outOfReach: Bool
   let downloaded: Bool
   let read: Bool
   let menu: [AppContextAction]
@@ -59,7 +60,7 @@ public struct ShelfPreviewCard: View {
     item: ReadableItem, title: String, supportingText: String? = nil, trailingText: String? = nil,
     coverImageUrlProvider: @escaping LibraryCoverURLProvider, coverLoadingEnabled: Bool = true,
     covers: ShelfCoverLayout = .init(), shelfCount: Int = 3,
-    progressFraction: Float? = nil, isDownloaded: Bool = false, isRead: Bool = false,
+    progressFraction: Float? = nil, isDownloaded: Bool = false, isRead: Bool = false, outOfReach: Bool = false,
     contextActions: [AppContextAction] = [], onClick: @escaping () -> Void
   ) {
     self.item = item
@@ -71,6 +72,7 @@ public struct ShelfPreviewCard: View {
     self.covers = covers
     self.shelfCount = shelfCount
     progress = progressFraction
+    self.outOfReach = outOfReach
     downloaded = isDownloaded
     read = isRead
     menu = contextActions
@@ -79,7 +81,7 @@ public struct ShelfPreviewCard: View {
   public var body: some View {
     LibraryCoverActionCard(
       item: item, title: title, coverImageUrlProvider: { enabled ? provider($0, $1) : nil },
-      imageVariant: covers.imageVariant, isDownloaded: downloaded, isRead: read,
+      imageVariant: covers.imageVariant, isDownloaded: downloaded, isRead: read, outOfReach: outOfReach,
       supportingText: covers.showSupportingText ? supporting : nil, trailingText: trailing,
       reserveTrailingLine: true, progress: progress, shelfPreview: !pane, contextActions: menu, onClick: action
     ).shelfColumn(width: covers.width, pane: pane, count: shelfCount, largeText: type.isAccessibilitySize)

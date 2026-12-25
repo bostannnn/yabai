@@ -15,7 +15,8 @@ import com.example.unifiedreader.feature.settings.ThemeMode
  * the mark in its primary. Each [style] is `Theme.UnifiedReader.Launch.<name>`.
  */
 internal enum class AppLaunchSplash(@StyleRes val style: Int) {
-    System(R.style.Theme_UnifiedReader_Launch_System),
+    Device(R.style.Theme_UnifiedReader_Launch_Device),
+    Wallpaper(R.style.Theme_UnifiedReader_Launch_Wallpaper),
     Paper(R.style.Theme_UnifiedReader_Launch_Paper),
     SepiaReading(R.style.Theme_UnifiedReader_Launch_SepiaReading),
     PanelPop(R.style.Theme_UnifiedReader_Launch_PanelPop),
@@ -31,7 +32,8 @@ internal enum class AppLaunchSplash(@StyleRes val style: Int) {
 
 internal val ThemeMode.launchSplash: AppLaunchSplash
     get() = when (this) {
-        ThemeMode.SystemDynamic -> AppLaunchSplash.System
+        ThemeMode.FollowDevice -> AppLaunchSplash.Device
+        ThemeMode.Wallpaper -> AppLaunchSplash.Wallpaper
         ThemeMode.Paper, ThemeMode.Light -> AppLaunchSplash.Paper
         ThemeMode.SepiaReading -> AppLaunchSplash.SepiaReading
         ThemeMode.PanelPop -> AppLaunchSplash.PanelPop

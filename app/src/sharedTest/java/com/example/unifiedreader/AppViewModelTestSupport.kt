@@ -1383,8 +1383,10 @@ class FakeLibraryBrowsePreferencesStore(
     override suspend fun setSortMode(
         sourceType: SourceType,
         sortMode: com.example.unifiedreader.core.model.LibrarySortMode,
+        reversed: Boolean,
     ) {
         mutablePreferencesFlow.value = mutablePreferencesFlow.value.copy(
+            reversedSorts = mutablePreferencesFlow.value.reversedSorts.let { if (reversed) it + sourceType else it - sourceType },
             sortsBySource = if (sortMode == com.example.unifiedreader.feature.library.defaultLibrarySortMode) {
                 mutablePreferencesFlow.value.sortsBySource - sourceType
             } else {

@@ -92,6 +92,6 @@ struct ShelfStripCard: View {
       shelfCount: count, progressFraction: pane ? try? entry.progress?.tileBarFraction : nil,
       isDownloaded: context.isDownloaded(item: entry.item),
       isRead: entry.progress.map { $0.isFinished || $0.fraction >= 0.999 } == true,
-      contextActions: menu, onClick: action)
+      outOfReach: context.isOutOfReach(item: entry.item), contextActions: menu, onClick: action)
   }
 }

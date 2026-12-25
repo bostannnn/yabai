@@ -48,6 +48,8 @@ fun AppTopBar(
     modifier: Modifier = Modifier,
     surfaceVisible: Boolean = true,
     showStatusScrim: Boolean = true,
+    // The fade behind the status bar; a bar with nothing in it keeps the fade and drops the glass.
+    scrimVisible: Boolean = surfaceVisible,
     containerColor: Color? = null,
     content: @Composable BoxWithConstraintsScope.() -> Unit,
 ) {
@@ -56,6 +58,11 @@ fun AppTopBar(
         targetValue = if (surfaceVisible) 1f else 0f,
         animationSpec = AppMotion.effects(),
         label = "appTopBarSurface",
+    )
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (scrimVisible) 1f else 0f,
+        animationSpec = AppMotion.effects(),
+        label = "appTopBarScrim",
     )
     // A solid color fades in over the glass and back out (the library's selection bar), instead of
     // swapping at once; the last color stays drawn while it fades away.
@@ -72,7 +79,7 @@ fun AppTopBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (showStatusScrim) Modifier.statusScrim(background, statusBarTop) { surfaceAlpha } else Modifier)
+            .then(if (showStatusScrim) Modifier.statusScrim(background, statusBarTop) { scrimAlpha } else Modifier)
             .padding(
                 start = sideMargin,
                 end = sideMargin,
@@ -118,9 +125,9 @@ private fun Modifier.barShadow(shape: Shape): Modifier = shadow(
 private fun Modifier.statusScrim(
     background: Color,
     statusBarTop: Float,
-    surfaceAlpha: () -> Float,
+    scrimAlpha: () -> Float,
 ): Modifier = drawBehind {
-    if (surfaceAlpha() > 0f) {
+    if (scrimAlpha() > 0f) {
         val gapBottom = AppTopBarDefaults.topMargin.toPx()
         val top = -statusBarTop
         drawRect(
@@ -134,7 +141,7 @@ private fun Modifier.statusScrim(
             ),
             topLeft = Offset(0f, top),
             size = Size(size.width, gapBottom - top),
-            alpha = surfaceAlpha(),
+            alpha = scrimAlpha(),
         )
     }
 }

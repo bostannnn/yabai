@@ -53,6 +53,7 @@ public struct AppUiState: Hashable, Sendable {
   public var libraryFiltersBySource: ModelOrderedMap<SourceType, LibraryFilterState>
   public var librarySearchQueriesBySource: ModelOrderedMap<SourceType, String>
   public var librarySortsBySource: ModelOrderedMap<SourceType, LibrarySortMode>
+  public var librarySortReversedBySource: ModelOrderedMap<SourceType, Bool>
   public var libraryFilterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]>
   public var libraryGridCellSizeDp: Int
   public var libraryFadeReadItems: Bool
@@ -112,6 +113,7 @@ public struct AppUiState: Hashable, Sendable {
     libraryFiltersBySource: ModelOrderedMap<SourceType, LibraryFilterState> = [:],
     librarySearchQueriesBySource: ModelOrderedMap<SourceType, String> = [:],
     librarySortsBySource: ModelOrderedMap<SourceType, LibrarySortMode> = [:],
+    librarySortReversedBySource: ModelOrderedMap<SourceType, Bool> = [:],
     libraryFilterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]> = [:],
     libraryGridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
     libraryFadeReadItems: Bool = false,
@@ -166,6 +168,7 @@ public struct AppUiState: Hashable, Sendable {
     self.libraryFiltersBySource = libraryFiltersBySource
     self.librarySearchQueriesBySource = librarySearchQueriesBySource
     self.librarySortsBySource = librarySortsBySource
+    self.librarySortReversedBySource = librarySortReversedBySource
     self.libraryFilterPanelsBySource = libraryFilterPanelsBySource
     self.libraryGridCellSizeDp = libraryGridCellSizeDp
     self.libraryFadeReadItems = libraryFadeReadItems
@@ -243,6 +246,7 @@ public struct AppUiState: Hashable, Sendable {
         rhs.librarySearchQueriesBySource[key].map { textEquals(value, $0) } == true
       }
       && lhs.librarySortsBySource == rhs.librarySortsBySource
+      && lhs.librarySortReversedBySource == rhs.librarySortReversedBySource
       && lhs.libraryFilterPanelsBySource == rhs.libraryFilterPanelsBySource
       && lhs.libraryGridCellSizeDp == rhs.libraryGridCellSizeDp
       && lhs.libraryFadeReadItems == rhs.libraryFadeReadItems
@@ -299,6 +303,7 @@ public struct AppUiState: Hashable, Sendable {
     hasher.combine(
       ModelOrderedMap(librarySearchQueriesBySource.map { ($0.key, textKey($0.value)) }))
     hasher.combine(librarySortsBySource)
+    hasher.combine(librarySortReversedBySource)
     hasher.combine(libraryFilterPanelsBySource)
     hasher.combine(libraryGridCellSizeDp)
     hasher.combine(libraryFadeReadItems)

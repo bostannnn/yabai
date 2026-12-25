@@ -32,7 +32,7 @@ public struct UserListEditor: View {
               title: "Order", options: state.orders, selected: state.draft.order,
               label: { $0.label }, onSelected: state.setOrder)
           }
-          Text(state.orderLine).appTextStyle(DesignTokens.Typography.bodyMedium)
+          Text(state.orderLine).loopText(DesignTokens.Typography.bodyMedium)
         }
         if state.canDelete {
           AppTextButton("Delete \(state.noun)", destructive: true, action: state.requestDelete)
@@ -42,7 +42,7 @@ public struct UserListEditor: View {
             AppSectionHeading(state.canReorder ? "Reading order" : "Books", count: String(state.rows.count))
             if state.canReorder && state.rows.count > 1 {
               Text("Drag a handle to move a book, or tap a title for options.")
-                .appTextStyle(DesignTokens.Typography.bodyMedium).foregroundStyle(colors.muted)
+                .loopText(DesignTokens.Typography.bodyMedium).foregroundStyle(colors.muted)
             }
             AppPanel {
               if state.rows.isEmpty {
@@ -99,7 +99,7 @@ public struct UserListEditor: View {
             .accessibilityHidden(true)
         }
         VStack(alignment: .leading, spacing: AppLayout.smallGap) {
-          Text(row.title).loopText(LoopType.openingTitle)
+          Text(row.title).loopText(AppBookType.title(row.title, style: LoopType.openingTitle))
           Text("Book \(row.index + 1) of \(state.rows.count)")
             .loopText(LoopType.caption).foregroundStyle(colors.muted)
         }.frame(maxWidth: .infinity, alignment: .leading)

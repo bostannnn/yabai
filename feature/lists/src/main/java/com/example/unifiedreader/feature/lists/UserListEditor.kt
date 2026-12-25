@@ -40,6 +40,7 @@ import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.appTextButtonOnEdge
 import com.example.unifiedreader.ui.components.LoopNameField
 import com.example.unifiedreader.ui.components.AppTextField
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
@@ -190,7 +191,7 @@ fun UserListEditor(
     }
     val delete: @Composable () -> Unit = {
         if (canDelete) {
-            AppTextButton(onClick = { confirmDelete = true }) {
+            AppTextButton(onClick = { confirmDelete = true }, modifier = Modifier.appTextButtonOnEdge()) {
                 Text(text = "Delete $noun", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
             }
         }

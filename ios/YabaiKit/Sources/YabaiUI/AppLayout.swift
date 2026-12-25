@@ -2,6 +2,8 @@ import SwiftUI
 
 /// The phone always uses Compact, including when these views are previewed on macOS.
 public enum AppLayout {
+    public static let minimumTouch: CGFloat = 44
+    public static let actionMaxWidth: CGFloat = 360
     public static let gutter = DesignTokens.Spacing.gutterCompact
     public static let contentTop = DesignTokens.Spacing.contentTop
     public static let contentBottom = DesignTokens.Spacing.contentBottom
@@ -13,6 +15,8 @@ public enum AppLayout {
     public static let menuInset = DesignTokens.Spacing.insetMenu
     public static let sheetWidth = DesignTokens.Spacing.sheetWidth
     public static let listPaneWidth = DesignTokens.Spacing.listPaneWidth
+    public static let rowRadius: CGFloat = 16
+    public static let settingsIcon: CGFloat = 22
     public static let rowHeight = DesignTokens.Spacing.rowHeight
     public static let icon = DesignTokens.Spacing.icon
     public static let barHeight = DesignTokens.Spacing.barHeight
@@ -40,7 +44,7 @@ public enum AppLayout {
     public static let dialogLeadingSize: CGFloat = 52
     public static let dialogListMinHeight: CGFloat = 240
     public static let dialogListMaxHeight: CGFloat = 420
-    public static let fieldHeight: CGFloat = 56 // Kotlin OutlinedTextField default.
+    public static let fieldHeight: CGFloat = 48 // Loop single-line editor, excluding label and underline.
     public static let progressHeight: CGFloat = 4 // AppProgressBar/README.md (Kotlin's 6 loses).
     public static let progressRingWidth: CGFloat = 2
     public static let statusHeight: CGFloat = 28
@@ -66,3 +70,17 @@ public enum AppLayout {
 public func appGutter() -> CGFloat { AppLayout.gutter }
 
 #Preview { KitPreview { AppPanel { Text("Compact gutter").padding(AppLayout.gutter) } } }
+
+/// Use the actual space offered to the action, including in a narrow sheet.
+struct AppActionWidth: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let label = subviews.first else { return .zero }
+        let width = proposal.width.map { $0 > 480 ? AppLayout.actionMaxWidth : $0 }
+        let size = label.sizeThatFits(.init(width: width, height: proposal.height))
+        return CGSize(width: width ?? size.width, height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: .init(bounds.size))
+    }
+}

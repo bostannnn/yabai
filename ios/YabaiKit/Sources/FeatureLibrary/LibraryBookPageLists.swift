@@ -34,7 +34,7 @@ struct LibraryBookPageReading: View {
           if let direction {
             choices("Direction") {
               ForEach(ComicReadingDirection.allCases, id: \.self) { option in
-                LoopBookChoice(option.wordsLabel, icon: option == .ltr ? .ArrowForward : .ArrowBack,
+                LoopBookChoice(option.wordsLabel, glyph: Self.glyph(option),
                                selected: direction == option) {
                   state.actionContext.onSeriesDirectionSelected(item, option)
                 }
@@ -44,7 +44,7 @@ struct LibraryBookPageReading: View {
           if let mode {
             choices("Open as") {
               ForEach(ComicReaderMode.allCases, id: \.self) { option in
-                LoopBookChoice(option.label, icon: option == .paged ? .Description : .SwapVert,
+                LoopBookChoice(option.label, glyph: Self.glyph(option),
                                selected: mode == option) {
                   state.actionContext.onSeriesReaderModeSelected(item, option)
                 }
@@ -55,6 +55,9 @@ struct LibraryBookPageReading: View {
       }
     }
   }
+
+  static func glyph(_ direction: ComicReadingDirection) -> String { direction == .ltr ? "next" : "prev" }
+  static func glyph(_ mode: ComicReaderMode) -> String { mode == .paged ? "book" : "scrollY" }
 
   private func choices(_ title: String, @ViewBuilder content: () -> some View) -> some View {
     let layout = type >= .xxxLarge ? AnyLayout(VStackLayout(spacing: AppLayout.headingGap))

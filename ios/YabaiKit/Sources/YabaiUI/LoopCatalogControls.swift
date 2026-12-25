@@ -5,34 +5,26 @@ public struct LoopChoice: View {
     let label: String
     let icon: AppIcons
     let selected, enabled: Bool
+    let detail: String?
     let action: () -> Void
-    public init(_ label: String, icon: AppIcons, selected: Bool, enabled: Bool = true, action: @escaping () -> Void) {
+    public init(_ label: String, icon: AppIcons, selected: Bool, enabled: Bool = true,
+                detail: String? = nil, action: @escaping () -> Void) {
+        self.detail = detail
         self.label = label
         self.icon = icon
         self.selected = selected
         self.enabled = enabled
         self.action = action
     }
-    private var key: String? {
-        switch icon {
-        case .History: "clockY"
-        case .FormatSize: "titleY"
-        case .Edit: "authorY"
-        case .CollectionsBookmark: "stacksY"
-        case .Description: "pageY"
-        case .Toc: "layerY"
-        case .Add: "dateY"
-        default: icon.loopKey
-        }
-    }
     public var body: some View {
         let ink = selected ? colors.action : colors.onBackground
         AppCoverButton(label, action: action) {
             HStack(spacing: AppLayout.headingGap) {
-                Group {
-                    if let key { LoopGlyph(key, size: 19) } else { AppIcon(icon, size: 19) }
-                }.foregroundStyle(selected ? ink : colors.muted)
-                Text(label).loopText(LoopControlType.hint.adjusted(weight: 690)).foregroundStyle(ink)
+                AppIcon(icon, size: 19).foregroundStyle(selected ? ink : colors.muted)
+                VStack(alignment: .leading, spacing: AppLayout.smallGap) {
+                    Text(label).loopText(LoopControlType.hint.adjusted(weight: 690)).foregroundStyle(ink)
+                    if let detail { Text(detail).loopText(LoopType.caption).foregroundStyle(colors.muted) }
+                }
                 if selected { LoopGlyph("check", size: 16, stroke: 2.7).foregroundStyle(ink) }
             }.frame(maxWidth: .infinity, minHeight: AppLayout.iconTouchSize, alignment: .leading)
         }.disabled(!enabled).accessibilityAddTraits(selected ? .isSelected : [])
@@ -172,6 +164,7 @@ public struct LoopCountBands: View {
         layout {
             ForEach(options.indices, id: \.self) { i in
                 let option = options[i]
+                let ink = colors.filterInk(selected: option.selected)
                 let accent = i == 0 ? colors.action : i == 1 ? colors.positive : colors.highlight
                 let count = option.count.map { appCount(Int32(clamping: $0)) } ?? "–"
                 AppCoverButton("\(option.label), \(count)", action: { toggle(i) }) {
@@ -182,11 +175,11 @@ public struct LoopCountBands: View {
                             }
                         }.frame(height: 5)
                         HStack {
-                            Text(count).loopText(LoopReadingLayout.title).foregroundStyle(colors.onBackground)
-                            if option.selected { LoopGlyph("check", size: 16, stroke: 2.7).foregroundStyle(colors.action) }
+                            Text(count).loopText(LoopReadingLayout.title).foregroundStyle(ink.label)
+                            if option.selected { LoopGlyph("check", size: 16, stroke: 2.7).foregroundStyle(ink.label) }
                         }
-                        Text(option.label).loopText(LoopType.caption).foregroundStyle(colors.muted)
-                    }.padding(AppLayout.headingGap).background(option.selected ? colors.wash : .clear, in: RoundedRectangle(cornerRadius: 10))
+                        Text(option.label).loopText(LoopType.caption).foregroundStyle(ink.count)
+                    }.padding(AppLayout.headingGap).background(ink.background, in: RoundedRectangle(cornerRadius: 10))
                 }.accessibilityAddTraits(option.selected ? .isSelected : [])
             }
         }

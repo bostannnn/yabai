@@ -1,6 +1,7 @@
 package com.example.unifiedreader.ui.components
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.example.unifiedreader.ui.theme.AppCoverSwatches
+import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.Hsl
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.contrastRatio
@@ -99,7 +101,9 @@ internal fun readingLightTones(cover: AppCoverSwatches?, fallback: Color): List<
 @Composable
 fun LoopAmbientField(cover: AppCoverSwatches?, modifier: Modifier = Modifier, active: Boolean = true, pane: Boolean = false) {
     val colors = LocalLoopColors.current
+    // A cover's colours arrive after the first frame: the light turns to them instead of switching.
     val tones = remember(cover, colors.action) { readingLightTones(cover, colors.action) }
+        .map { tone -> animateColorAsState(tone, AppMotion.effects(), label = "Reading light tone") }
     var visible by remember { mutableStateOf(false) }
     val focused = LocalWindowInfo.current.isWindowFocused
     val allowMotion = !colors.highContrast && ValueAnimator.areAnimatorsEnabled()
@@ -116,11 +120,11 @@ fun LoopAmbientField(cover: AppCoverSwatches?, modifier: Modifier = Modifier, ac
                 0f to color, 1f to color.copy(alpha = 0f),
                 center = Offset.Zero, radius = radius,
             )
-            val glow = pool(tones[1], 0.49f * 1.55f)
-            val heat = pool(tones[2], 0.48f * if (pane) 1.65f else 1.38f)
-            val wash = pool(tones[3], 0.45f * if (pane) 0.96f else 1.23f)
+            val glow = pool(tones[1].value, 0.49f * 1.55f)
+            val heat = pool(tones[2].value, 0.48f * if (pane) 1.65f else 1.38f)
+            val wash = pool(tones[3].value, 0.45f * if (pane) 0.96f else 1.23f)
             onDrawBehind {
-                drawRect(if (colors.highContrast) colors.raised else tones[0])
+                drawRect(if (colors.highContrast) colors.raised else tones[0].value)
                 if (!colors.highContrast) {
                     val phase = drift?.value ?: 0f
                     val x = sin(phase)

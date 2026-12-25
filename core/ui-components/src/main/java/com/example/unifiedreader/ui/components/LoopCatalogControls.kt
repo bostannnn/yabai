@@ -3,18 +3,18 @@ package com.example.unifiedreader.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.roundToInt
 
+/** One of a set. A sort shows the [order] it runs in ("Newest first"): choosing it again turns that round. */
 @Composable
 fun LoopChoice(
     label: String,
@@ -53,6 +55,7 @@ fun LoopChoice(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    order: String? = null,
 ) {
     val colors = LocalLoopColors.current
     val ink = when {
@@ -62,14 +65,22 @@ fun LoopChoice(
     }
     Row(
         modifier.clip(RoundedCornerShape(AppLayout.gridGap))
+            .semantics { if (order != null) onClick("Reverse the order", null) }
             .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 50.dp).padding(vertical = AppLayout.headingGap),
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = if (selected) ink else colors.muted, modifier = Modifier.size(18.dp))
-        Text(label, Modifier.weight(1f, fill = false), color = ink, fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(label, color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+            if (order != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(order, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+                    Icon(AppIcons.SwapVert, null, tint = ink, modifier = Modifier.size(14.dp))
+                }
+            }
+        }
         if (selected) Icon(LoopIcons.Check, null, tint = ink, modifier = Modifier.size(16.dp))
     }
 }

@@ -76,10 +76,15 @@ struct FixRoundOneRenderTest {
     @Test func pressAndHeaderInheritCallerForeground() throws {
         let colour = DesignTokens.paper.colors[.error].color
         let expected = try render(colour.frame(width: 1, height: 1)).pixel(0, 0)
-        let icon = try render(AppIconButton(.Stop, label: "Stop") {}.foregroundStyle(colour))
+        // A 1.75-unit outline has no fully opaque pixel at 1x. Use the filled star
+        // for exact ink checks and separately verify the hollow Stop stroke.
+        let stop = try render(AppIconButton(.Stop, label: "Stop") {}.foregroundStyle(colour))
+        #expect(stop.pixel(20, 20)[3] == 0)
+        #expect(stop.pixel(15, 20)[3] > 0)
+        let icon = try render(AppIconButton(.Star, label: "Star") {}.foregroundStyle(colour))
         #expect(icon.pixel(20, 20) == expected)
         let header = try render(AppPanelHeader(nil, actions: {
-            AppIconButton(.Stop, label: "Stop") {}
+            AppIconButton(.Star, label: "Star") {}
         }).foregroundStyle(colour), proposal: .init(width: 300, height: nil))
         #expect(header.bytes.enumerated().filter { $0.offset % 4 == 3 && $0.element == 255 }.count > 0)
         let opaquePixels: [[UInt8]] = (0..<header.height).flatMap { y -> [[UInt8]] in
@@ -98,9 +103,9 @@ struct FixRoundOneRenderTest {
             AnyView(AppTonalButton("Later", containerColor: ground, contentColor: ink) {}),
             AnyView(AppTextButton("Clear", containerColor: ground, contentColor: ink) {}),
             AnyView(AppButton("Outline", kind: .outlined, containerColor: ground, contentColor: ink) {}),
-            AnyView(AppIconButton(.Stop, label: "Stop", containerColor: ground, contentColor: ink) {}),
-            AnyView(AppTonalIconButton(.Stop, label: "Stop", containerColor: ground, contentColor: ink) {}),
-            AnyView(Button {} label: { AppIcon(.Stop).frame(width: 40, height: 40) }
+            AnyView(AppIconButton(.Star, label: "Star", containerColor: ground, contentColor: ink) {}),
+            AnyView(AppTonalIconButton(.Star, label: "Star", containerColor: ground, contentColor: ink) {}),
+            AnyView(Button {} label: { AppIcon(.Star).frame(width: 40, height: 40) }
                 .buttonStyle(AppPress(containerColor: ground, contentColor: ink)))
         ]
         for button in buttons {
@@ -111,7 +116,7 @@ struct FixRoundOneRenderTest {
         }
         let header = try render(AppPanelHeader("Header", onBack: {}, onClose: {},
             containerColor: ground, contentColor: ink, actions: {
-                AppIconButton(.Stop, label: "Stop") {}
+                AppIconButton(.Star, label: "Star") {}
             }).foregroundStyle(Color.green), proposal: .init(width: 300, height: nil))
         #expect(header.pixel(0, 0) == expectedGround)
         let pixels = stride(from: 0, to: header.bytes.count, by: 4).map { Array(header.bytes[$0..<$0 + 4]) }
@@ -143,11 +148,11 @@ struct FixRoundOneRenderTest {
             #expect(zip(other, spines[0]).allSatisfy { abs(Int($0) - Int($1)) <= 1 })
         }
     }
-    @Test func dialogActionsRenderSemibold() throws {
+    @Test func dialogActionsAndOrdinaryButtonsRenderAtLoopWeight() throws {
         for kind in [AppButtonKind.filled, .tonal, .destructive] {
             let expected = try render(AppButton(kind: kind, height: AppLayout.dialogButtonHeight,
                 horizontalPadding: AppLayout.inset, action: {}) {
-                    Text("Continue").appTextStyle(DesignTokens.Typography.button.adjusted(weight: 600))
+                    Text("Continue").appTextStyle(DesignTokens.Typography.button.adjusted(weight: 690))
                 })
             let actual: Raster
             if kind == .tonal { actual = try render(AppDialogDismissButton("Continue") {}) }
@@ -156,12 +161,12 @@ struct FixRoundOneRenderTest {
             #expect(actual.bytes == expected.bytes)
         }
         let ordinary = try render(AppButton("Continue") {})
-        let medium = try render(AppButton(action: {}) {
-            Text("Continue").appTextStyle(DesignTokens.Typography.button.adjusted(weight: 500))
+        let strong = try render(AppButton(action: {}) {
+            Text("Continue").appTextStyle(DesignTokens.Typography.button.adjusted(weight: 690))
         })
-        #expect(ordinary.bytes == medium.bytes)
-        #expect(DesignTokens.Typography.button.weight == 500)
-        #expect(AppTypography.dialogAction.weight == 600)
+        #expect(ordinary.bytes == strong.bytes)
+        #expect(DesignTokens.Typography.button.weight == 690)
+        #expect(AppTypography.dialogAction.weight == 690)
     }
     @Test func dialogsOwnTheirMaximumWidth() throws {
         let card = try render(AppDialogCard("Question") { Text("Body") }, proposal: .init(width: 900, height: nil))

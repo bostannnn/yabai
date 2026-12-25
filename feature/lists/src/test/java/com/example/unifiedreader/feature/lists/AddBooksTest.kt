@@ -104,6 +104,55 @@ class AddBooksTest {
         assertEquals(listOf(true to listOf(added.id), false to listOf(dropped.id)), mode.writes(input.items))
     }
 
+    private fun book(id: String, source: SourceType) =
+        ReadableItem(id = id, sourceType = source, libraryId = "l", title = id, format = FormatType.EPUB)
+
+    @Test
+    fun `a list on this device keeps its picks from library to library`() {
+        val mode = ListLibraryMode.AddBooks("list", "Books", SourceType.GRIMMORY, setOf("member"), everySource = true)
+        val remote = book("remote", SourceType.GRIMMORY)
+        val local = book("local", SourceType.LOCAL)
+
+        assertTrue(SourceType.entries.all(mode::covers))
+        mode.selection.toggle(remote)
+        mode.selection.toggle(local)
+
+        assertEquals(3, mode.selection.selectedCount)
+        assertEquals(listOf(true to listOf("remote", "local")), mode.writes(listOf(local, remote)))
+    }
+
+    @Test
+    fun `a server's list takes only its own server's books`() {
+        val mode = ListLibraryMode.AddBooks("list", "Books", SourceType.KAVITA)
+        assertEquals(listOf(SourceType.KAVITA), SourceType.entries.filter(mode::covers))
+    }
+
+    @Test
+    fun `picks left behind are counted for the question`() {
+        val member = book("member", SourceType.LOCAL)
+        fun left(vararg toggled: ReadableItem) = ListLibraryMode.AddBooks("list", "Books", SourceType.LOCAL, setOf(member.id))
+            .also { mode -> toggled.forEach(mode.selection::toggle) }
+        val emptyList = UserList(
+            id = "list",
+            name = "Books",
+            description = null,
+            kind = UserListKind.User,
+            order = UserListOrder.Custom,
+            hideFinished = false,
+            createdAtEpochMillis = 1,
+            updatedAtEpochMillis = 1,
+            lastOpenedAtEpochMillis = 0,
+            entries = emptyList(),
+        )
+        fun summary(mode: ListLibraryMode.AddBooks) = UnsavedListPicks(emptyList, mode).summary
+
+        assertEquals(false, left().selection.hasChanges)
+        assertEquals(false, left(member, member).selection.hasChanges)
+        assertEquals("1 book removed", summary(left(member)))
+        assertEquals("2 books added", summary(left(book("a", SourceType.LOCAL), book("b", SourceType.LOCAL))))
+        assertEquals("1 book added, 1 removed", summary(left(book("a", SourceType.LOCAL), member)))
+    }
+
     @Test
     fun `Cancel discards both directions and reopening starts with the original list`() {
         val member = issue("member", "1")

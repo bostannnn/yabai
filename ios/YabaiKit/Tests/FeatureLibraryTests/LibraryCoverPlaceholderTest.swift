@@ -12,6 +12,10 @@ struct LibraryCoverPlaceholderTest {
     #expect(libraryReadingSwatches(book, artwork: nil).ambient == generated)
     let art = AppCoverSwatches(ambient: -1, ambientSecond: -16777216, accent: nil)
     #expect(libraryReadingSwatches(book, artwork: art) == art)
+    let pending = libraryReadingSwatches(book, artwork: nil, loading: true)
+    #expect(pending.ambient == Int32(bitPattern: 0xff000000))
+    #expect(pending.ambientSecond == pending.ambient && pending.accent == nil)
+    #expect(libraryReadingSwatches(book, artwork: art, loading: true) == art)
   }
 
   @Test("epub gets a title cover with its author") func test0() throws {

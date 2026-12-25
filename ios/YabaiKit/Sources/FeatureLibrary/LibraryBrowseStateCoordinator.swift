@@ -4,6 +4,7 @@ public struct LibraryBrowseState: Hashable, Sendable, ModelCopying {
   public var filtersBySource: ModelOrderedMap<SourceType, LibraryFilterState>
   public var searchQueriesBySource: ModelOrderedMap<SourceType, String>
   public var sortsBySource: ModelOrderedMap<SourceType, LibrarySortMode>
+  public var sortReversedBySource: ModelOrderedMap<SourceType, Bool>
   public var filterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]>
   public var gridCellSizeDp: Int
   public var fadeReadItems: Bool
@@ -12,6 +13,7 @@ public struct LibraryBrowseState: Hashable, Sendable, ModelCopying {
     filtersBySource: ModelOrderedMap<SourceType, LibraryFilterState> = [:],
     searchQueriesBySource: ModelOrderedMap<SourceType, String> = [:],
     sortsBySource: ModelOrderedMap<SourceType, LibrarySortMode> = [:],
+    sortReversedBySource: ModelOrderedMap<SourceType, Bool> = [:],
     filterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]> = [:],
     gridCellSizeDp: Int = defaultLibraryGridCellSizeDp, fadeReadItems: Bool = false,
     coverAsPrinted: Bool = false
@@ -19,6 +21,7 @@ public struct LibraryBrowseState: Hashable, Sendable, ModelCopying {
     self.filtersBySource = filtersBySource
     self.searchQueriesBySource = searchQueriesBySource
     self.sortsBySource = sortsBySource
+    self.sortReversedBySource = sortReversedBySource
     self.filterPanelsBySource = filterPanelsBySource
     self.gridCellSizeDp = gridCellSizeDp
     self.fadeReadItems = fadeReadItems
@@ -29,6 +32,7 @@ public struct LibraryBrowseState: Hashable, Sendable, ModelCopying {
       && ModelOrderedMap(lhs.searchQueriesBySource.map { ($0.key, textKey($0.value)) })
         == ModelOrderedMap(rhs.searchQueriesBySource.map { ($0.key, textKey($0.value)) })
       && lhs.sortsBySource == rhs.sortsBySource
+      && lhs.sortReversedBySource == rhs.sortReversedBySource
       && lhs.filterPanelsBySource == rhs.filterPanelsBySource
       && lhs.gridCellSizeDp == rhs.gridCellSizeDp && lhs.fadeReadItems == rhs.fadeReadItems
       && lhs.coverAsPrinted == rhs.coverAsPrinted
@@ -37,6 +41,7 @@ public struct LibraryBrowseState: Hashable, Sendable, ModelCopying {
     hasher.combine(filtersBySource)
     hasher.combine(ModelOrderedMap(searchQueriesBySource.map { ($0.key, textKey($0.value)) }))
     hasher.combine(sortsBySource)
+    hasher.combine(sortReversedBySource)
     hasher.combine(filterPanelsBySource)
     hasher.combine(gridCellSizeDp)
     hasher.combine(fadeReadItems)
@@ -55,7 +60,8 @@ public final class LibraryBrowseStateCoordinator: Sendable {
     let p = preferencesStore.preferencesFlow.value
     return LibraryBrowseState(
       filtersBySource: p.filtersBySource, searchQueriesBySource: currentSearchQueriesBySource,
-      sortsBySource: p.sortsBySource, filterPanelsBySource: p.filterPanelsBySource,
+      sortsBySource: p.sortsBySource, sortReversedBySource: p.sortReversedBySource,
+      filterPanelsBySource: p.filterPanelsBySource,
       gridCellSizeDp: p.gridCellSizeDp, fadeReadItems: p.fadeReadItems,
       coverAsPrinted: p.coverAsPrinted)
   }
@@ -99,6 +105,8 @@ public final class LibraryBrowseStateCoordinator: Sendable {
     currentState: LibraryBrowseState, selectedSource: SourceType, sortMode: LibrarySortMode
   ) -> LibraryBrowseState {
     currentState.copy {
+      let same = (currentState.sortsBySource[selectedSource] ?? defaultLibrarySortMode) == sortMode
+      $0.sortReversedBySource[selectedSource] = same && currentState.sortReversedBySource[selectedSource] != true ? true : nil
       $0.sortsBySource = $0.sortsBySource.updatedSortMode(
         sourceType: selectedSource, sortMode: sortMode)
     }
@@ -115,8 +123,8 @@ public final class LibraryBrowseStateCoordinator: Sendable {
   public func persistFilters(sourceType: SourceType, filters: LibraryFilterState) async throws {
     try await preferencesStore.setFilters(sourceType: sourceType, filters: filters)
   }
-  public func persistSortMode(sourceType: SourceType, sortMode: LibrarySortMode) async throws {
-    try await preferencesStore.setSortMode(sourceType: sourceType, sortMode: sortMode)
+  public func persistSortMode(sourceType: SourceType, sortMode: LibrarySortMode, reversed: Bool = false) async throws {
+    try await preferencesStore.setSortMode(sourceType: sourceType, sortMode: sortMode, reversed: reversed)
   }
   public func persistFilterPanels(sourceType: SourceType, panels: [LibraryFilterPanel]) async throws
   { try await preferencesStore.setFilterPanels(sourceType: sourceType, panels: panels) }

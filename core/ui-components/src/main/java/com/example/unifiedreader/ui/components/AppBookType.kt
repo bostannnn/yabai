@@ -9,32 +9,31 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.theme.LoopType
 
 /**
- * The book face: a book's title under its cover, on the reading card and on the book page is set in it,
- * so the title reads as the book's and everything around it as the app's. The device's serif (Noto Serif
- * on Android); never bolder than Medium. A comic's title stays in the app's face: comics have lettering,
- * not a book face.
+ * The book face: a title, a book's or a comic's, is set in it under a cover, in a row, on the reading card
+ * and on its own page, so the title reads as the book's and everything around it as the app's. It never
+ * takes the tight spacing of the app's face: at small sizes the serif's letters would touch.
  */
 object AppBookType {
-    val family: FontFamily = FontFamily.Serif
+    /** Loop's serif has no Cyrillic; such a title takes the device's serif whole instead of dropping to a sans. */
+    private fun family(title: String): FontFamily =
+        if (title.any { it in CyrillicLetters }) FontFamily.Serif else LoopType.book
 
-    /** [style] in the book face, at Medium unless it asks for Regular. */
-    fun title(style: TextStyle): TextStyle = style.copy(
-        fontFamily = family,
-        fontWeight = if (style.fontWeight == FontWeight.Normal) FontWeight.Normal else FontWeight.Medium,
-        letterSpacing = style.letterSpacing,
+    /** [style]'s size and colour for [title], in the book face. */
+    fun title(title: String, style: TextStyle = LoopType.title): TextStyle = style.copy(
+        fontFamily = family(title),
+        fontWeight = LoopType.title.fontWeight,
+        letterSpacing = LoopType.title.letterSpacing,
     )
 
-    /** [title] for a book; for a [comic], [style] as it is, at Medium. */
-    fun title(style: TextStyle, comic: Boolean): TextStyle =
-        if (comic) style.copy(fontWeight = FontWeight.Medium) else title(style)
+    private val CyrillicLetters = '\u0400'..'\u052F'
 }
 
 /**

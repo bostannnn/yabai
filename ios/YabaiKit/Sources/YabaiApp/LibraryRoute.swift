@@ -57,6 +57,7 @@ extension AppUiState {
   private(set) var pendingSeries: LibraryScreenState?
   private(set) var browser: LibraryShelfItemsBrowserState?
   private(set) var itemsRevision = 0
+  private(set) var sourceUnreachable = false
   private(set) var ui: AppUiState
   private(set) var key: LibraryScreenKey
   var viewMode = LibraryViewMode.Grid
@@ -101,6 +102,10 @@ extension AppUiState {
       home = nil
     }
     key = nextKey
+    // A probe is pending, so keep the previous answer only for this source.
+    if ui.selectedSource != next.selectedSource || next.selectedSourceConnectivity != .Checking {
+      sourceUnreachable = next.selectedSource != .LOCAL && next.selectedSourceConnectivity == .Offline
+    }
     ui = next
     let context = itemActions()
     updateShelves(context)
@@ -220,17 +225,17 @@ extension AppUiState {
     key = libraryScreenKey(ui, shelvesOpen: false)
   }
 
-  func seriesPage(_ series: LibrarySeriesPageState) -> LibrarySeriesPage {
+  func seriesPage(_ series: LibrarySeriesPageState, openSearch: @escaping () -> Void = {}) -> LibrarySeriesPage {
     LibrarySeriesPage(
       state: series, connectivity: connectionBadge.map { AnyView($0) },
       downloads: downloadsButton, clearSearch: clearSearch,
-      changeQuery: { [weak self, weak series, seriesKey = key.seriesKey] query in
+      openSearch: { [weak self, weak series, seriesKey = key.seriesKey] in
         guard let self, let series, self.series === series else { return }
         let current = graph.owner.routeState
         guard current.topLevel == .Library, current.activeReader == nil,
               current.selectedSource == series.series.sourceType, current.isSeriesBrowseActive,
               current.selectedSeriesKeys[current.selectedSource].map(textKey) == seriesKey else { return }
-        graph.owner.onLibrarySearchQueryChanged(query)
+        openSearch()
       })
   }
 
@@ -305,7 +310,7 @@ struct LibraryHost: View {
     ) {
       Group {
         if let series = route.series {
-          route.seriesPage(series)
+          route.seriesPage(series) { frame.select(.search) }
             .modifier(SelectionBar(route: route, screen: series.screen, clearSearch: route.clearSearch))
             .id(route.key.seriesKey)
             .transition(reduceMotion ? .identity : .phoneFadeThrough)

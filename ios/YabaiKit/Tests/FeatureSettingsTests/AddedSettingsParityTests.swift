@@ -37,7 +37,7 @@ struct AddedSettingsParityTests {
     #expect(!ThemeMode.dark.isAvailableInSettings)
     #expect(ThemeMode.allCases.filter(\.followsDevice) == [.system])
     #expect(ThemeMode.allCases.allSatisfy { !$0.usesDynamicColor })
-    #expect(ThemeMode.system.label == "System")
+    #expect(ThemeMode.system.label == "Follow device")
     #expect(
       ThemeMode.system.description
         == "Use Paper in light mode and Graphite in dark mode.")
@@ -220,7 +220,7 @@ struct AddedSettingsParityTests {
   @Test("added: connection validation and form projection preserve every field")
   func connectionValidation() {
     var connection = RemoteSourceConnectionUiState(
-      source: .KAVITA, username: "reader", password: "secret")
+      source: .KAVITA, baseUrl: "https://books.example.com", username: "reader", password: "secret")
     #expect(connection.canSubmit)
     for key in [\RemoteSourceConnectionUiState.displayName, \.baseUrl, \.username] {
       var blank = connection

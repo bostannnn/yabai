@@ -14,16 +14,6 @@ import org.junit.Test
 class JournalOverviewModelTest {
 
     @Test
-    fun `heat levels step by quarters of the busiest day`() {
-        assertEquals(0, journalHeatLevel(0, 25))
-        assertEquals(1, journalHeatLevel(2, 25))
-        assertEquals(2, journalHeatLevel(12, 25))
-        assertEquals(3, journalHeatLevel(18, 25))
-        assertEquals(4, journalHeatLevel(25, 25))
-        assertEquals(1, journalHeatLevel(3, 0))
-    }
-
-    @Test
     fun `a day weighs its minutes, and a day with reading but no time still shows`() {
         assertEquals(2, day(5, pages = 900, events = 1).copy(readingMillis = 90_000L).heatValue)
         assertEquals(1, day(5, pages = 0, events = 1).heatValue)

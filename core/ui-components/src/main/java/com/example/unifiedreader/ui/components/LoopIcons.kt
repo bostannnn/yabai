@@ -6,6 +6,8 @@ package com.example.unifiedreader.ui.components
 object LoopIcons {
     private const val AddlistPath = "M4 5h16M4 11h10M4 17h6M18 14v8m-4-4h8"
     val Addlist by loopVector(AddlistPath, 1.75f)
+    private const val AlertNPath = "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v6M12 16.4h.2"
+    val AlertN by loopVector(AlertNPath, 1.75f)
     private const val AlignYPath = "M3 5h18M3 10h14M3 15h18M3 20h10"
     val AlignY by loopVector(AlignYPath, 1.75f)
     private const val AuthorYPath = "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 20a8 6 0 0 1 16 0"
@@ -24,16 +26,22 @@ object LoopIcons {
     val Cloud by loopVector(CloudPath, 1.75f)
     private const val CollapsePath = "M10 4v6H4m16 0h-6V4M4 14h6v6m4 0v-6h6"
     val Collapse by loopVector(CollapsePath, 1.75f)
+    private const val CopyNPath = "M9 8h11v13H9ZM15 8V3H4v13h5"
+    val CopyN by loopVector(CopyNPath, 1.75f)
     private const val CurlYPath = "M4 3h16v11l-7 7H4ZM13 21v-7h7"
     val CurlY by loopVector(CurlYPath, 1.75f)
     private const val DateYPath = "M4 6h16v14H4zM8 3v5m8-5v5M4 11h16m-12 4h1"
     val DateY by loopVector(DateYPath, 1.75f)
+    private const val DescendNPath = "M12 4v16M5 13l7 7 7-7"
+    val DescendN by loopVector(DescendNPath, 1.75f)
     private const val DiagonalPath = "M6 18 18 6M7 6h11v11"
     val Diagonal by loopVector(DiagonalPath, 1.75f)
     private const val DownPath = "M5 9l7 7 7-7"
     val Down by loopVector(DownPath, 1.75f)
     private const val DownloadPath = "M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"
     val Download by loopVector(DownloadPath, 1.75f)
+    private const val DragNPath = "M5 9h14M5 15h14"
+    val DragN by loopVector(DragNPath, 1.75f)
     private const val ExitYPath = "M8 4h12v16H8M3 12h11m-4-4 4 4-4 4"
     val ExitY by loopVector(ExitYPath, 1.75f)
     private const val ExpandPath = "M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"
@@ -48,6 +56,8 @@ object LoopIcons {
     val Folder by loopVector(FolderPath, 1.75f)
     private const val GearPath = "M10 2h4l.7 2.4 2 .8 2.3-1.1L21 6l-1 2.3.8 2L23 11v2l-2.2.7-.8 2 1 2.3-2 2-2.3-1.1-2 .8L14 22h-4l-.7-2.3-2-.8L5 20l-2-2 1.1-2.3-.8-2L1 13v-2l2.3-.7.8-2L3 6l2-1.9 2.3 1.1 2-.8ZM8.1 12a3.9 3.9 0 1 0 7.8 0 3.9 3.9 0 1 0-7.8 0"
     val Gear by loopVector(GearPath, 1.75f)
+    private const val GlobeNPath = "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M3 12h18M12 3q5 4 5 9 0 5-5 9-5-4-5-9 0-5 5-9"
+    val GlobeN by loopVector(GlobeNPath, 1.75f)
     private const val GridPath = "M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z"
     val Grid by loopVector(GridPath, 1.75f)
     private const val HiddenYPath = "M3 3l18 18M5 8l-3 4q6 9 14 6M9 5Q17 2 22 12l-3 4"
@@ -62,6 +72,8 @@ object LoopIcons {
     val Home by loopVector(HomePath, 1.75f)
     private const val ImportYPath = "M5 10v10h14V10M12 2v13M8 11l4 4 4-4"
     val ImportY by loopVector(ImportYPath, 1.75f)
+    private const val InfoNPath = "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 11v5.4M12 7.6h.2"
+    val InfoN by loopVector(InfoNPath, 1.75f)
     private const val JustifyYPath = "M3 5h18M3 10h18M3 15h18M3 20h18"
     val JustifyY by loopVector(JustifyYPath, 1.75f)
     private const val LayerYPath = "M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5"
@@ -74,8 +86,12 @@ object LoopIcons {
     val ListsY by loopVector(ListsYPath, 1.75f)
     private const val LocalYPath = "M3 6q0-2 2-2h4l3 3h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 10h18"
     val LocalY by loopVector(LocalYPath, 1.75f)
+    private const val LockNPath = "M5 11h14v10H5ZM8 11V8a4 4 0 0 1 8 0v3"
+    val LockN by loopVector(LockNPath, 1.75f)
     private const val LogYPath = "M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14M6 14v1m3-6v6m6-4v4m3-7v7"
     val LogY by loopVector(LogYPath, 1.75f)
+    private const val MenuNPath = "M4 7h16M4 12h16M4 17h16"
+    val MenuN by loopVector(MenuNPath, 1.75f)
     private const val MinusYPath = "M5 12H19"
     val MinusY by loopVector(MinusYPath, 1.75f)
     private const val MorePath = "M5 12h.2M12 12h.2M19 12h.2"
@@ -94,6 +110,8 @@ object LoopIcons {
     val PauseY by loopVector(PauseYPath, 1.75f)
     private const val PencilPath = "M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4"
     val Pencil by loopVector(PencilPath, 1.75f)
+    private const val PinNPath = "M9 3h6l-1 7 4 4H6l4-4ZM12 14v7"
+    val PinN by loopVector(PinNPath, 1.75f)
     private const val PlayPath = "M6 4l13 8-13 8Z"
     val Play by loopVector(PlayPath, 1.75f)
     private const val PlusPath = "M4 12h16M12 4v16"
@@ -110,6 +128,8 @@ object LoopIcons {
     val RestartY by loopVector(RestartYPath, 1.75f)
     private const val RightPath = "M9 5l7 7-7 7"
     val Right by loopVector(RightPath, 1.75f)
+    private const val RiseNPath = "M12 20V4M5 11l7-7 7 7"
+    val RiseN by loopVector(RiseNPath, 1.75f)
     private const val SavePath = "M6 3H18V21L12 16L6 21Z"
     val Save by loopVector(SavePath, 1.75f)
     private const val SavedPath = "M5 4v16h14M5 4h14v16M9 10l2 2 4-4M5 16h14"
@@ -118,6 +138,8 @@ object LoopIcons {
     val ScrollY by loopVector(ScrollYPath, 1.75f)
     private const val SearchPath = "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"
     val Search by loopVector(SearchPath, 1.75f)
+    private const val SelectNPath = "M4 4h16v16H4ZM8 12l3 3 5-6"
+    val SelectN by loopVector(SelectNPath, 1.75f)
     private const val SequenceYPath = "M3 5h11M3 11h8M3 17h5M18 5v15l-4-4m4 4 4-4"
     val SequenceY by loopVector(SequenceYPath, 1.75f)
     private const val ServerYPath = "M4 4h16v6H4zM4 14h16v6H4zM7 7h.5M7 17h.5"
@@ -144,15 +166,27 @@ object LoopIcons {
     val StopY by loopVector(StopYPath, 1.75f)
     private const val SwapPath = "M3 7h17l-4-4M21 17H4l4 4"
     val Swap by loopVector(SwapPath, 1.75f)
+    private const val SweepNPath = "M3 7h12M7 7V4h4v3M4.5 7l1 13h7l1-13M18 11h3m-4 4h3m-4 4h2"
+    val SweepN by loopVector(SweepNPath, 1.75f)
     private const val SyncYPath = "M3 10a9 9 0 0 1 16-4l2 3M21 4v5h-5M21 14a9 9 0 0 1-16 4l-2-3M3 20v-5h5"
     val SyncY by loopVector(SyncYPath, 1.75f)
+    private const val TabletNPath = "M5 3h14v18H5ZM11 18h2"
+    val TabletN by loopVector(TabletNPath, 1.75f)
     private const val TagYPath = "M3 4v8l9 9 9-9-9-9H4ZM8 8h.2"
     val TagY by loopVector(TagYPath, 1.75f)
     private const val TitleYPath = "M4 8V5h16v3M12 5v14m-4 0h8"
     val TitleY by loopVector(TitleYPath, 1.75f)
+    private const val TopNPath = "M4 4h16M12 20V9M6 14l6-6 6 6"
+    val TopN by loopVector(TopNPath, 1.75f)
     private const val TranslateYPath = "M3 6h12M9 3v3m3 0c-1 6-4 9-9 12M6 10l5 5M13 21l4.5-11L22 21m-7-4h5"
     val TranslateY by loopVector(TranslateYPath, 1.75f)
+    private const val TrashNPath = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"
+    val TrashN by loopVector(TrashNPath, 1.75f)
+    private const val UnpinNPath = "M3 3l18 18M9 3h6l-1 6M10 10l-4 4h8M12 14v7"
+    val UnpinN by loopVector(UnpinNPath, 1.75f)
 
+    val FilledStar by loopVector(StarPath, 1.75f, fill = StarPath)
+    val HalfStar by loopVector(StarPath, 1.75f, fill = "M12 2 9 8.5 2 9.4 7.2 14.4 5.8 21.4 12 17.9Z")
     val ToolbarDownload by loopVector(DownloadPath, 1.85f)
     val ToolbarSearch by loopVector(SearchPath, 1.85f)
     val ToolbarMore by loopVector(MorePath, 3.4f)

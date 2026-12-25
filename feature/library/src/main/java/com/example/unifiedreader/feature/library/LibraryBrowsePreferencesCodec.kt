@@ -36,6 +36,7 @@ internal fun Preferences.toLibraryBrowsePreferences(): LibraryBrowsePreferences 
             }
         }
     },
+    reversedSorts = SourceType.entries.filterTo(mutableSetOf()) { source -> this[sortReversedKey(source)] == true },
     filterPanelsBySource = buildMap {
         SourceType.entries.forEach { sourceType ->
             val panels = decodePanels(
@@ -78,6 +79,7 @@ internal fun MutablePreferences.writeFilterState(
 internal fun MutablePreferences.writeSortMode(
     sourceType: SourceType,
     sortMode: LibrarySortMode,
+    reversed: Boolean,
 ) {
     val key = sortModeKey(sourceType)
     if (sortMode == defaultLibrarySortMode) {
@@ -85,6 +87,7 @@ internal fun MutablePreferences.writeSortMode(
     } else {
         this[key] = sortMode.name
     }
+    if (reversed) this[sortReversedKey(sourceType)] = true else remove(sortReversedKey(sourceType))
 }
 
 internal fun MutablePreferences.writeFilterPanels(
@@ -167,14 +170,9 @@ internal fun loadStartupLibraryBrowsePreferences(
             }
         }
     },
-    sortsBySource = buildMap {
-        SourceType.entries.forEach { sourceType ->
-            val rawValue = startupPreferences.getString(sortModeStorageKey(sourceType), null) ?: return@forEach
-            val sortMode = rawValue.toEnumOrNull<LibrarySortMode>() ?: return@forEach
-            if (sortMode != defaultLibrarySortMode) {
-                put(sourceType, sortMode)
-            }
-        }
+    sortsBySource = loadStartupSorts(startupPreferences),
+    reversedSorts = SourceType.entries.filterTo(mutableSetOf()) { source ->
+        startupPreferences.getBoolean(sortReversedStorageKey(source), false)
     },
     filterPanelsBySource = buildMap {
         SourceType.entries.forEach { sourceType ->
@@ -197,6 +195,30 @@ internal fun loadStartupLibraryBrowsePreferences(
     fadeReadItems = startupPreferences.getBoolean(fadeReadItemsStorageKey(), false),
     coverAsPrinted = startupPreferences.getBoolean(coverAsPrintedStorageKey(), false),
 )
+
+private fun loadStartupSorts(startupPreferences: SharedPreferences): Map<SourceType, LibrarySortMode> = buildMap {
+    SourceType.entries.forEach { sourceType ->
+        val rawValue = startupPreferences.getString(sortModeStorageKey(sourceType), null) ?: return@forEach
+        val sortMode = rawValue.toEnumOrNull<LibrarySortMode>() ?: return@forEach
+        if (sortMode != defaultLibrarySortMode) {
+            put(sourceType, sortMode)
+        }
+    }
+}
+
+private fun SharedPreferences.Editor.writeStartupSort(sourceType: SourceType, preferences: LibraryBrowsePreferences) {
+    val sortMode = preferences.sortsBySource[sourceType]
+    if (sortMode == null || sortMode == defaultLibrarySortMode) {
+        remove(sortModeStorageKey(sourceType))
+    } else {
+        putString(sortModeStorageKey(sourceType), sortMode.name)
+    }
+    if (sourceType in preferences.reversedSorts) {
+        putBoolean(sortReversedStorageKey(sourceType), true)
+    } else {
+        remove(sortReversedStorageKey(sourceType))
+    }
+}
 
 internal fun writeStartupLibraryBrowsePreferences(
     startupPreferences: SharedPreferences,
@@ -221,12 +243,7 @@ internal fun writeStartupLibraryBrowsePreferences(
             writeEncodedValues(timesFilterStorageKey(sourceType), filters.times)
             writeEncodedValues(moodsFilterStorageKey(sourceType), filters.moods)
 
-            val sortMode = preferences.sortsBySource[sourceType]
-            if (sortMode == null || sortMode == defaultLibrarySortMode) {
-                remove(sortModeStorageKey(sourceType))
-            } else {
-                putString(sortModeStorageKey(sourceType), sortMode.name)
-            }
+            writeStartupSort(sourceType, preferences)
 
             writeOrderedValues(
                 key = filterPanelsStorageKey(sourceType),
@@ -433,6 +450,10 @@ private fun sortModeKey(
     sourceType: SourceType,
 ): Preferences.Key<String> = stringPreferencesKey(sortModeStorageKey(sourceType))
 
+private fun sortReversedKey(
+    sourceType: SourceType,
+): Preferences.Key<Boolean> = booleanPreferencesKey(sortReversedStorageKey(sourceType))
+
 private fun formatFilterKey(
     sourceType: SourceType,
 ): Preferences.Key<String> = stringPreferencesKey(formatFilterStorageKey(sourceType))
@@ -506,6 +527,10 @@ private fun coverAsPrintedKey(): Preferences.Key<Boolean> = booleanPreferencesKe
 private fun sortModeStorageKey(
     sourceType: SourceType,
 ): String = "library_sort_mode_${sourceType.keySuffix()}"
+
+private fun sortReversedStorageKey(
+    sourceType: SourceType,
+): String = "library_sort_reversed_${sourceType.keySuffix()}"
 
 private fun formatFilterStorageKey(
     sourceType: SourceType,

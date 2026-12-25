@@ -177,6 +177,8 @@ fun EpubReaderScreen(
     // The chapter the reader is in, saved with the session so the library can name it.
     var currentChapter by remember(item.id) { mutableStateOf<ReaderChapterPosition?>(null) }
     var secondSpreadPage by remember(item.id) { mutableStateOf<Int?>(null) }
+    // Whether the last page is showing: only there the bar offers to finish the book.
+    var showsBookEnd by remember(item.id) { mutableStateOf(false) }
     // The navigator's page inside its file, of how many; 0 is a chapter's first page.
     var framePage by remember(item.id) { mutableStateOf(EpubResourcePage(pageIndex = -1, totalPages = null)) }
     val pageNumbersVisible by displayPreferences.pageNumbers.isVisibleFlow.collectAsStateWithLifecycle()
@@ -497,6 +499,7 @@ fun EpubReaderScreen(
                             if (resourcePage.totalPages == null) return@ReadiumEpubNavigatorHost
                             val wasShowingBook = initialRestoreLocked
                             initialRestoreLocked = true
+                            showsBookEnd = isAtBookEnd
                             val href = locator.href.removeFragment().toString()
                             noteReturn?.let { note ->
                                 if (currentHref == note.noteHref && href != note.noteHref) noteReturn = null
@@ -571,7 +574,7 @@ fun EpubReaderScreen(
                             continuous = state.publication.isEpubContinuousScroll(layoutMode),
                             secondSpreadPage = secondSpreadPage.takeIf { state.publication.isEpubReflowableSpread(layoutMode) },
                             isRightToLeft = state.publication.metadata.readingProgression == ReadingProgression.RTL,
-                            onFinish = finishBook,
+                            onFinish = finishBook.takeIf { showsBookEnd },
                             isTocOpen = isTocSheetOpen,
                             isPreferencesOpen = isPreferencesPaneOpen,
                             onBack = closeReader,

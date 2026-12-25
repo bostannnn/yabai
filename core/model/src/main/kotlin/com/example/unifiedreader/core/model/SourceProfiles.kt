@@ -18,6 +18,8 @@ data class SourceProfile(
     val startChoiceLine: String,
     val defaultServerUrl: String,
     val defaultBackupServerUrl: String,
+    /** What an address looks like, in the empty field: this server's usual port. */
+    val serverUrlExample: String,
     val capabilities: Set<SourceCapability>,
     val remoteStreamFormats: Set<FormatType>,
     val downloadFormats: Set<FormatType>,
@@ -47,16 +49,12 @@ val SourceType.profile: SourceProfile
         SourceType.LOCAL -> LocalProfile
     }
 
-internal const val DefaultKavitaServerUrl = "http://192.168.50.60:5000/"
-internal const val DefaultKavitaBackupServerUrl = "http://100.84.32.88:5000/"
-internal const val DefaultGrimmoryServerUrl = "http://192.168.50.60:6060/"
-internal const val DefaultGrimmoryBackupServerUrl = "http://100.84.32.88:6060/"
-
 private val KavitaProfile = SourceProfile(
     displayName = "Kavita",
     startChoiceLine = "Manga, comics and books from a Kavita server",
-    defaultServerUrl = DefaultKavitaServerUrl,
-    defaultBackupServerUrl = DefaultKavitaBackupServerUrl,
+    defaultServerUrl = "",
+    defaultBackupServerUrl = "",
+    serverUrlExample = "http://192.168.1.10:5000",
     capabilities = setOf(
         SourceCapability.LIBRARY_LIST,
         SourceCapability.FAST_SYNC,
@@ -91,8 +89,9 @@ private val KavitaProfile = SourceProfile(
 private val GrimmoryProfile = SourceProfile(
     displayName = "Grimmory",
     startChoiceLine = "Books from a Grimmory server",
-    defaultServerUrl = DefaultGrimmoryServerUrl,
-    defaultBackupServerUrl = DefaultGrimmoryBackupServerUrl,
+    defaultServerUrl = "",
+    defaultBackupServerUrl = "",
+    serverUrlExample = "http://192.168.1.10:6060",
     capabilities = setOf(
         SourceCapability.FAST_SYNC,
         SourceCapability.SERVER_SHELVES,
@@ -126,6 +125,7 @@ private val LocalProfile = SourceProfile(
     startChoiceLine = "Import EPUB, PDF, CBZ or CBR files",
     defaultServerUrl = "",
     defaultBackupServerUrl = "",
+    serverUrlExample = "",
     capabilities = emptySet(),
     remoteStreamFormats = FormatType.entries.toSet(),
     downloadFormats = emptySet(),

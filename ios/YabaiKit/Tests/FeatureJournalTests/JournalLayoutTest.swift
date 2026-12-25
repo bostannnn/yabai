@@ -12,50 +12,51 @@ struct JournalLayoutTest {
     for year in [false, true] {
       state.selectYear(year)
       let saved = state.saved
-      let compact = state.groups(hasLists: false)
-      let wide = state.groups(hasLists: false, wide: true)
-      let rows = wide.flatMap(\.rows)
-      #expect(rows.contains { $0.map(\.span) == (year ? [8, 4] : [7, 5]) })
-      #expect(rows.flatMap { $0.flatMap(\.slots) } == compact.flatMap(\.rows).flatMap { $0.flatMap(\.slots) })
+      let compact = state.rows(hasLists: false)
+      let rows = state.rows(hasLists: false, wide: true)
+      #expect(rows.contains { $0.map(\.span) == [7, 5] })
+      #expect(rows.flatMap { $0.flatMap(\.slots) } == compact.flatMap { $0.flatMap(\.slots) })
       #expect(state.saved == saved)
     }
   }
-  @Test("a full month is Time, Books and Taste in rows of twelve") func test0() throws {
-    let groups = journalLayout(month: true, wide: true, present: Set(JournalSlot.allCases))
-    #expect(groups.map(\.label) == ["Time", "Books", "Taste"])
-    #expect(
-      groups[0].rows == [
-        [JournalCellLayout(12, [.WhenYouRead])],
-        [JournalCellLayout(7, [.ReadingDays]), JournalCellLayout(5, [.Pages])],
-        [JournalCellLayout(12, [.Summary])],
-      ])
-    for row in groups.flatMap(\.rows) { #expect(row.reduce(0) { $0 + $1.span } == 12) }
+  private let everything = Set(JournalSlot.allCases)
+  typealias Cell = JournalCellLayout
+
+  @Test func fullMonthOpensWithTime() {
+    let rows = journalLayout(month: true, wide: true, present: everything.subtracting([.TimeByMonth]))
+    #expect(rows == [
+      [Cell(12, [.WhenYouRead])],
+      [Cell(7, [.ReadingDays]), Cell(5, [.Ratings, .Pages])],
+      [Cell(7, [.WhatYouRead]), Cell(5, [.Finished])],
+      [Cell(12, [.MostRead])],
+      [Cell(12, [.Lists])],
+    ])
   }
-  @Test("an empty panel steps aside and its neighbour widens") func test1() throws {
-    let groups = journalLayout(
-      month: true, wide: true, present: [.Summary, .ReadingDays, .WhenYouRead, .WhatYouRead])
-    #expect(groups.map(\.label) == ["Time", "Books"])
-    #expect(
-      groups[0].rows[1] == [
-        JournalCellLayout(12, [.ReadingDays]),
-      ])
-    #expect(groups[1].rows == [[JournalCellLayout(12, [.WhatYouRead])]])
+  @Test func emptyPanelsStepAside() {
+    let rows = journalLayout(month: true, wide: true, present: [.WhenYouRead, .ReadingDays, .Pages, .WhatYouRead])
+    #expect(rows == [[Cell(12, [.WhenYouRead])], [Cell(7, [.ReadingDays]), Cell(5, [.Pages])], [Cell(12, [.WhatYouRead])]])
   }
-  @Test("below the grid every panel is a row of its own, in the same order") func test2() throws {
-    let groups = journalLayout(month: true, wide: false, present: Set(JournalSlot.allCases))
-    #expect(
-      groups.flatMap(\.rows).flatMap { $0 }.flatMap(\.slots) == [
-        .WhenYouRead, .ReadingDays, .Pages, .Summary, .WhatYouRead, .Finished, .NeedsRating, .Lists,
-        .Ratings, .MostRead,
-      ])
-    #expect(groups.flatMap(\.rows).allSatisfy { $0.count == 1 && $0[0].slots.count == 1 })
+  @Test func everySetIsPlacedOnceInRowsOfTwelve() {
+    for mask in 0..<(1 << everything.count) {
+      let present = Set(JournalSlot.allCases.enumerated().compactMap { mask & (1 << $0.offset) != 0 ? $0.element : nil })
+      for month in [true, false] {
+        let expected = month ? present.subtracting([.TimeByMonth]) : present
+        let rows = journalLayout(month: month, wide: true, present: present)
+        for row in rows { #expect(row.map(\.span).reduce(0, +) == 12) }
+        let slots = rows.flatMap { $0.flatMap(\.slots) }
+        #expect(Set(slots) == expected)
+        #expect(slots.count == expected.count)
+      }
+    }
   }
-  @Test("the year puts its calendar beside time and pages by month") func test3() throws {
-    let groups = journalLayout(month: false, wide: true, present: Set(JournalSlot.allCases))
-    #expect(
-      groups[0].rows[1] == [
-        JournalCellLayout(8, [.ReadingDays]), JournalCellLayout(4, [.TimeByMonth, .Pages]),
-      ])
-    #expect(!groups.flatMap(\.rows).flatMap { $0 }.flatMap(\.slots).contains(.WhatYouRead))
+  @Test func compactOrder() {
+    let rows = journalLayout(month: false, wide: false, present: everything)
+    #expect(rows.allSatisfy { $0.count == 1 && $0[0].slots.count == 1 })
+    #expect(rows.flatMap { $0.flatMap(\.slots) } == [.WhenYouRead, .ReadingDays, .Ratings, .Pages, .WhatYouRead,
+      .Finished, .TimeByMonth, .MostRead, .Lists])
+  }
+  @Test func yearPairsTimeByMonthWithMostRead() {
+    let rows = journalLayout(month: false, wide: true, present: everything)
+    #expect(rows[3] == [Cell(5, [.TimeByMonth]), Cell(7, [.MostRead])])
   }
 }

@@ -11,8 +11,9 @@ class SourceProfilesTest {
             SourceProfile(
                 displayName = "Kavita",
                 startChoiceLine = "Manga, comics and books from a Kavita server",
-                defaultServerUrl = "http://192.168.50.60:5000/",
-                defaultBackupServerUrl = "http://100.84.32.88:5000/",
+                defaultServerUrl = "",
+                defaultBackupServerUrl = "",
+                serverUrlExample = "http://192.168.1.10:5000",
                 capabilities = setOf(
                     SourceCapability.LIBRARY_LIST,
                     SourceCapability.FAST_SYNC,
@@ -53,8 +54,9 @@ class SourceProfilesTest {
             SourceProfile(
                 displayName = "Grimmory",
                 startChoiceLine = "Books from a Grimmory server",
-                defaultServerUrl = "http://192.168.50.60:6060/",
-                defaultBackupServerUrl = "http://100.84.32.88:6060/",
+                defaultServerUrl = "",
+                defaultBackupServerUrl = "",
+                serverUrlExample = "http://192.168.1.10:6060",
                 capabilities = setOf(
                     SourceCapability.FAST_SYNC,
                     SourceCapability.SERVER_SHELVES,
@@ -94,6 +96,7 @@ class SourceProfilesTest {
                 startChoiceLine = "Import EPUB, PDF, CBZ or CBR files",
                 defaultServerUrl = "",
                 defaultBackupServerUrl = "",
+                serverUrlExample = "",
                 capabilities = emptySet(),
                 remoteStreamFormats = setOf(FormatType.CBZ, FormatType.CBR, FormatType.PDF, FormatType.EPUB),
                 downloadFormats = emptySet(),

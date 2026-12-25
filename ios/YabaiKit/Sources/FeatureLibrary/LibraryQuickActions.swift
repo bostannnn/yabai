@@ -70,7 +70,7 @@ struct LibraryQuickActions: ViewModifier {
 
   private func row(_ title: String, _ icon: AppIcons, enabled: Bool = true, action: @escaping () -> Void) -> some View {
     VStack(spacing: .zero) {
-      AppDivider(alpha: AppLayout.dividerAlpha).padding(.horizontal, AppLayout.inset)
+      AppSheetDivider()
       LoopMenuLink(title, key: key(icon), enabled: enabled) {
         pending = action
         state.quickBook = nil

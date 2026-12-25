@@ -43,7 +43,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -74,7 +73,6 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.librarySearchTagSuggestions
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
-import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButtonStyle
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppLayout
@@ -130,6 +128,7 @@ fun LibraryScreen(
     catalogCountKnown: Boolean = true,
     searchQuery: String = "",
     sortMode: LibrarySortMode = defaultLibrarySortMode,
+    sortReversed: Boolean = false,
     gridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
     showSortControl: Boolean = true,
     preferIssueLabels: Boolean = false,
@@ -232,7 +231,10 @@ fun LibraryScreen(
     val filterDockTransition = remember(filterDock.loaded) { MutableTransitionState(dockFilters && filterDock.open) }
     filterDockTransition.targetState = dockFilters && filterDock.open
     val filtersDocked = filterDockTransition.targetState || !filterDockTransition.isIdle
-    val shownTopContent = topContent.takeUnless { isDownloadSelectionMode || (filtersDocked && catalogKind == null) }
+    // Selecting keeps the reading card where it is, set aside: hiding it would move the book under the finger.
+    // Adding to a list opens as its own page, so there it goes and the covers have the whole width.
+    val addingToList = isDownloadSelectionMode && selectAnyItem
+    val shownTopContent = topContent.takeUnless { addingToList || (filtersDocked && catalogKind == null) }
     val shownFilterFacets = rememberLibraryFilterFacetsWithTags(
         facets = filterFacets,
         pool = filterPool,
@@ -303,6 +305,7 @@ fun LibraryScreen(
         downloadableItemIds = effectiveDownloadableItemIds,
         deletableDownloadedItemIds = effectiveDeletableDownloadedItemIds,
         downloadingItemIds = effectiveDownloadingItemIds,
+        sourceUnreachable = sourceUnreachable,
         seriesReadingDirectionFor = seriesReadingDirectionFor,
         onSeriesDirectionSelected = onSeriesDirectionSelected,
         seriesReaderModeFor = seriesReaderModeFor,
@@ -339,8 +342,8 @@ fun LibraryScreen(
     // Rail buttons + per-section scroll offsets. Both variants are computed unconditionally (remember
     // must not be called inside a branch — `isPaged` can flip when a runtime filter is applied) and the
     // paged one is selected when the grid is served by Room.
-    val inMemorySortLetters = remember(itemAlphabetSections, sortMode) {
-        alphabetNavigationSections(itemAlphabetSections.filterNotNull())
+    val inMemorySortLetters = remember(itemAlphabetSections, sortMode, sortReversed) {
+        alphabetNavigationSections(itemAlphabetSections.filterNotNull()).let { if (sortReversed) it.reversed() else it }
     }
     val inMemorySectionStarts = remember(itemAlphabetSections) { alphabetSectionStarts(itemAlphabetSections) }
     val pagedSortLetters = remember(pagedAlphabetSections) { pagedAlphabetSections.map(LibraryAlphabetSection::letter) }
@@ -386,11 +389,13 @@ fun LibraryScreen(
     // A change of picks opens the library at All books' row, the books they found, instead of at the
     // reading card above it; a combination left further down still opens there.
     val contextPicks = remember { LibraryContextPicks() }
+    val readingHeader = LocalHeader.current
     val startPosition = remember(browseContextKey, initialScrollPosition, leadingContentItemCount) {
         libraryStartScrollPosition(
             saved = initialScrollPosition,
             picksChanged = contextPicks.changedFor(browseContextKey, filterState),
-            resultsRowIndex = leadingContentItemCount - 1,
+            // The joined toolbar holds the heading, and nothing stands above the covers under it.
+            resultsRowIndex = if (readingHeader.holdsLibraryHeading()) 0 else leadingContentItemCount - 1,
         )
     }
     SideEffect { contextPicks.record(browseContextKey, filterState) }
@@ -614,6 +619,7 @@ fun LibraryScreen(
         combineTools = catalogKind != null && header == null,
         topInset = contentTopInset,
         dockWidth = dockWidth,
+        topSetAside = isDownloadSelectionMode,
         top = shownTopContent,
     ) { gridTop, tools, filterFrame, undockedMaxWidth ->
         AnimatedVisibility(
@@ -644,11 +650,9 @@ fun LibraryScreen(
         }
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
             val gridStart = if (tools != null && maxWidth < undockedMaxWidth) AppLayout.gridGap else gutter
-            val gridEndPadding = if (alphabetRailVisible) {
-                libraryGridNavigationEndPaddingDp
-            } else {
-                gutter
-            }
+            // The rail stands in a wide window's gutter, so the page keeps its edge; a phone's is too thin for it.
+            val railBesideGrid = alphabetRailVisible && isLibraryCompactWindow()
+            val gridEndPadding = if (railBesideGrid) libraryGridNavigationEndPaddingDp else gutter
             // Loop preserves the nearest full-catalog jacket width beside either pane.
             val fontScale = LocalDensity.current.fontScale
             val gridPresentation = remember(maxWidth, undockedMaxWidth, gridStart, gridEndPadding, gridCellSizeDp, fontScale) {
@@ -687,6 +691,7 @@ fun LibraryScreen(
                     rating = effectiveRatingByItemId[item.id],
                     isDownloaded = itemActionContext.isDownloaded(item),
                     fadeRead = fadeReadItems,
+                    outOfReach = itemActionContext.isOutOfReach(item),
                     imageVariant = gridCoverImageVariant,
                     coverImageUrlProvider = coverImageUrlProvider,
                     seriesIssueCount = item.issueCount,
@@ -711,7 +716,6 @@ fun LibraryScreen(
                         LibraryItemPageButton(
                             item = item,
                             actionContext = itemActionContext,
-                            buttonStyle = LibraryItemMenuButtonStyle.GridOverlay,
                             onRead = { onItemSelected(item) },
                             coverImageUrlProvider = coverImageUrlProvider,
                             onSelect = select,
@@ -769,6 +773,7 @@ fun LibraryScreen(
                     filterFacets = shownFilterFacets,
                     libraryTitlesById = libraryTitlesById,
                     sortMode = sortMode,
+                    sortReversed = sortReversed,
                     // What was picked, not what the width made of it: on a phone Small and Medium
                     // can lay out alike, and the menu still shows the pick.
                     gridCellSizeDp = gridCellSizeDp,
@@ -936,11 +941,20 @@ fun LibraryScreen(
             }
             LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
             LaunchedEffect(scrolled, dockScroll) { if (!scrolled) dockScroll?.reveal() }
-            // The rail fades in with a title sort and out without one, keeping its letters while it fades.
+            // The rail names places in All titles, so it waits until that row reaches the top instead of running
+            // over the reading card. It fades with the sort too, keeping its letters while it does.
+            val titlesRow = leadingContentItemCount - 1
+            val slack = with(density) { (AppLayout.gridGap * 2).roundToPx() }
+            val titlesAtTop by remember(gridState, titlesRow, slack) {
+                derivedStateOf {
+                    gridState.firstVisibleItemIndex >= titlesRow ||
+                        gridState.layoutInfo.visibleItemsInfo.any { it.index == titlesRow && it.offset.y <= slack }
+                }
+            }
             val railLetters = remember { mutableStateOf(sortLetters) }
             if (alphabetRailVisible) railLetters.value = sortLetters
             androidx.compose.animation.AnimatedVisibility(
-                visible = alphabetRailVisible,
+                visible = alphabetRailVisible && titlesAtTop,
                 enter = fadeIn(AppMotion.effects()),
                 exit = fadeOut(AppMotion.effects()),
                 modifier = Modifier.align(Alignment.CenterEnd),
@@ -958,7 +972,7 @@ fun LibraryScreen(
                         }
                     },
                     modifier = Modifier
-                        .padding(end = 8.dp, top = contentTopInset + AppLayout.contentTop, bottom = 8.dp + dockInset),
+                        .padding(top = contentTopInset + AppLayout.contentTop, bottom = 8.dp + dockInset),
                 )
             }
             // Plain, not the Row's: the button sits in the grid's box beside the docked filters.
@@ -969,11 +983,7 @@ fun LibraryScreen(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(
-                        end = if (alphabetRailVisible) {
-                            libraryGridNavigationEndPaddingDp + 12.dp
-                        } else {
-                            gutter
-                        },
+                        end = if (railBesideGrid) libraryGridNavigationEndPaddingDp + 12.dp else gutter,
                         bottom = AppLayout.contentBottom + dockInset,
                     ),
             ) {

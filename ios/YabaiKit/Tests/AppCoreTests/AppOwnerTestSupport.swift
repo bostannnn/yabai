@@ -59,7 +59,7 @@ struct OwnerBrowse: LibraryBrowsePreferencesStore {
   func setFilters(sourceType: SourceType, filters: LibraryFilterState) async throws {
     store.update { $0.filtersBySource[sourceType] = filters }
   }
-  func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode) async throws {}
+  func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode, reversed: Bool) async throws {}
   func setFilterPanels(sourceType: SourceType, panels: [LibraryFilterPanel]) async throws {}
   func setGridCellSizeDp(gridCellSizeDp: Int) async throws {}
   func setFadeReadItems(fadeReadItems: Bool) async throws {}

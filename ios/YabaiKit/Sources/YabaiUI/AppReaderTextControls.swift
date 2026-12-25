@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Text-reader choices share the reader palette, typography and touch sizes.
 public struct AppReaderChoiceRow<Label: View>: View {
+    @Environment(\.loopColors) private var loop
     let selected: Bool; let finished: Bool; let value: String?; let indent: CGFloat
     let action: () -> Void; let label: Label
     @Environment(\.appTheme) private var theme
@@ -18,8 +19,8 @@ public struct AppReaderChoiceRow<Label: View>: View {
                 if let value { Text(value).appTextStyle(DesignTokens.Typography.labelMedium).monospacedDigit().frame(minWidth: 32, alignment: .trailing) }
             }.padding(.leading, AppLayout.actionGap + indent).padding(.trailing, AppLayout.actionGap)
                 .padding(.vertical, 6).frame(minHeight: 48).contentShape(Capsule())
-                .foregroundStyle(theme.colors[selected ? .onPrimaryContainer : finished ? .onSurfaceVariant : .onSurface].color)
-                .background(theme.colors[.primaryContainer].color.opacity(selected ? 1 : 0), in: Capsule())
+                .foregroundStyle(selected ? loop.onWash : theme.colors[finished ? .onSurfaceVariant : .onSurface].color)
+                .background(selected ? loop.wash : Color.clear, in: Capsule())
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

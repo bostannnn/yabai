@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppLayout
@@ -42,7 +43,7 @@ internal fun RecentSearchCovers(
                         )
                         Text(
                             itemPrimaryText(book), Modifier.padding(top = AppLayout.headingGap),
-                            style = AppBookType.title(MaterialTheme.typography.labelMedium, comic = book.isComic),
+                            style = AppBookType.title(itemPrimaryText(book)).copy(fontSize = 16.sp, lineHeight = 18.sp),
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                         Text(

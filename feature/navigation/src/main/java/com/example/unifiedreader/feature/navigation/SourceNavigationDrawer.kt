@@ -140,7 +140,7 @@ fun SourceNavigationDrawer(
                         onClick = { onDestinationSelected(SourceNavigationDestination.Journal) },
                         icon = {
                             Icon(
-                                imageVector = AppIcons.History,
+                                imageVector = AppIcons.Journal,
                                 contentDescription = null,
                             )
                         },
@@ -199,7 +199,7 @@ private fun SourceNavigationItem(
 
 @Composable
 fun SourceType.navigationIcon(): ImageVector = when (this) {
-    SourceType.KAVITA -> AppIcons.CollectionsBookmark
+    SourceType.KAVITA -> AppIcons.Shelf
     SourceType.GRIMMORY -> AppIcons.Cloud
     SourceType.LOCAL -> AppIcons.Folder
 }

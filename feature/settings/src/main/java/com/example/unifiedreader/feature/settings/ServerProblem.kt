@@ -1,0 +1,53 @@
+package com.example.unifiedreader.feature.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.appTextButtonOnEdge
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+
+/** What went wrong with a server in the reader's words, and the server's or the network's own words behind Details. */
+internal data class ServerProblem(val text: String, val details: String? = null)
+
+/**
+ * A server that doesn't answer is said plainly: what still works when [signedIn], what to check when not.
+ * Any other answer (a wrong password, say) already names its cause and is shown as it is.
+ */
+internal fun serverProblem(
+    source: SourceType,
+    message: String,
+    signedIn: Boolean,
+    unreachable: Boolean = false,
+): ServerProblem {
+    if (!unreachable && UnreachableSigns.none { it in message.lowercase() }) return ServerProblem(message)
+    val next = if (signedIn) "Showing what's on this device." else "Check the address, and that the server is on."
+    return ServerProblem(text = "Can't reach ${source.displayName()}. $next", details = message)
+}
+
+private val UnreachableSigns =
+    listOf("failed to connect", "unable to resolve host", "connection refused", "timeout", "timed out", "unreachable")
+
+@Composable
+internal fun ServerProblemText(problem: ServerProblem, modifier: Modifier = Modifier) {
+    val colors = LocalLoopColors.current
+    var open by rememberSaveable(problem) { mutableStateOf(false) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        Text(problem.text, style = MaterialTheme.typography.bodyMedium, color = colors.alert)
+        if (problem.details == null) return@Column
+        if (open) Text(problem.details, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        AppTextButton(onClick = { open = !open }, modifier = Modifier.appTextButtonOnEdge()) {
+            Text(if (open) "Hide details" else "Details")
+        }
+    }
+}

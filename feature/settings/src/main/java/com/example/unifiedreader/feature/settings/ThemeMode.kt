@@ -16,17 +16,16 @@ enum class ThemeMode(
     val isDark: Boolean = false,
     val isAvailableInSettings: Boolean = true,
 ) {
-    SystemDynamic(
+    FollowDevice(
         storageValue = "system",
-        label = "System Dynamic",
-        description = "Follow the device appearance and use Android dynamic color when available.",
+        label = "Follow device",
+        description = "Use Paper in light mode and Graphite in dark mode.",
         previewSwatches = ThemePreviewSwatches(
-            surface = 0xFFE8EEF7,
-            reader = 0xFF4667A5,
-            sync = 0xFF5E6F49,
-            source = 0xFF7A5570,
+            surface = 0xFFFFF8F0,
+            reader = 0xFF405F6B,
+            sync = 0xFF476A53,
+            source = 0xFF86504E,
         ),
-        usesDynamicColor = true,
     ),
     Paper(
         storageValue = "paper",
@@ -156,6 +155,18 @@ enum class ThemeMode(
             source = 0xFF8A6B2F,
         ),
     ),
+    Wallpaper(
+        storageValue = "wallpaper",
+        label = "Wallpaper colours",
+        description = "Use the colours Android picks from your wallpaper, light or dark as the device is.",
+        previewSwatches = ThemePreviewSwatches(
+            surface = 0xFFE8EEF7,
+            reader = 0xFF4667A5,
+            sync = 0xFF5E6F49,
+            source = 0xFF7A5570,
+        ),
+        usesDynamicColor = true,
+    ),
     Light(
         storageValue = "light",
         label = "Light",
@@ -182,13 +193,24 @@ enum class ThemeMode(
         isAvailableInSettings = false,
     );
 
-    /** Light or dark as the device is (System Dynamic), so it belongs to neither group. */
+    /** Paper or Graphite, whichever the device's appearance asks for: the theme page's switch, not a tile. */
     val followsDevice: Boolean
-        get() = this == SystemDynamic
+        get() = this == FollowDevice
+
+    /** Light or dark as the device is, so it belongs to neither group of tiles. */
+    val followsDeviceAppearance: Boolean
+        get() = followsDevice || usesDynamicColor
+
+    /** The theme whose colours this one draws in: Paper or Graphite while it follows the device. */
+    fun resolved(deviceIsDark: Boolean): ThemeMode = when {
+        !followsDevice -> this
+        deviceIsDark -> Graphite
+        else -> Paper
+    }
 
     companion object {
         val settingsEntries: List<ThemeMode> = entries.filter { it.isAvailableInSettings }
 
-        fun fromStorageValue(value: String?): ThemeMode = entries.firstOrNull { it.storageValue == value } ?: SystemDynamic
+        fun fromStorageValue(value: String?): ThemeMode = entries.firstOrNull { it.storageValue == value } ?: FollowDevice
     }
 }

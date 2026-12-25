@@ -37,6 +37,7 @@ import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.appTextButtonOnEdge
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSegment
 import com.example.unifiedreader.ui.components.AppSegmentedRow
@@ -165,7 +166,7 @@ internal fun SmartListRulesPanel(
 @Composable
 private fun RuleCommands(onAddRule: () -> Unit, onAddGroup: () -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        AppTextButton(onClick = onAddRule) {
+        AppTextButton(onClick = onAddRule, modifier = Modifier.appTextButtonOnEdge()) {
             Icon(AppIcons.Add, null)
             Text("Add rule", Modifier.padding(start = AppLayout.headingGap))
         }
@@ -265,12 +266,14 @@ private fun ListRuleField.icon(): ImageVector = when (this) {
     ListRuleField.Genre, ListRuleField.Tag, ListRuleField.Mood -> AppIcons.Sell
     ListRuleField.Pages -> AppIcons.MenuBook
     ListRuleField.Status -> AppIcons.Checklist
-    ListRuleField.Published, ListRuleField.LastRead, ListRuleField.Added -> AppIcons.History
+    ListRuleField.LastRead -> AppIcons.Clock
+    ListRuleField.Published, ListRuleField.Added -> AppIcons.Date
     ListRuleField.Series, ListRuleField.Shelf -> AppIcons.CollectionsBookmark
     ListRuleField.Downloaded -> AppIcons.Download
     ListRuleField.Source -> AppIcons.Cloud
     ListRuleField.Format, ListRuleField.Library -> AppIcons.Folder
-    ListRuleField.Author, ListRuleField.Language, ListRuleField.Publisher -> AppIcons.Description
+    ListRuleField.Author -> AppIcons.Author
+    ListRuleField.Language, ListRuleField.Publisher -> AppIcons.Description
 }
 
 /**

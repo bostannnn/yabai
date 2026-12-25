@@ -11,6 +11,7 @@ internal fun AppUiState.toLibraryDerivedStateInput(): LibraryDerivedStateInput =
     selectedLibraryFilters = selectedLibraryFilters,
     selectedLibrarySearchQuery = selectedLibrarySearchQuery,
     selectedLibrarySortMode = selectedLibrarySortMode,
+    selectedLibrarySortReversed = selectedLibrarySortReversed,
     progressByItemId = progressByItemId,
     ratingByItemId = journalRatingByItemId(),
     downloadedRemoteItemIds = downloadedRemoteItemIds,

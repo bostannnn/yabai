@@ -69,20 +69,20 @@ class LoopJournalReviewTest {
     @Test
     fun readingTime() {
         journal()
-        show(hasText("Time by title"), "readtime")
+        show(hasContentDescription("See all What you read"), "readtime")
         rule.onNode(hasText("Rivers") and hasAnyAncestor(isDialog())).assertIsDisplayed()
     }
 
     @Test
     fun category() {
         journal()
-        show(hasText("By category"), "taste")
+        show(hasContentDescription("All categories"), "taste")
     }
 
     @Test
     fun scoreGroups() {
         journal()
-        show(hasText("Stacks"), "stacks")
+        show(hasContentDescription("stars:", substring = true), "stacks")
         rule.onNodeWithText("4.5 ★").assertIsDisplayed()
     }
 

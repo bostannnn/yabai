@@ -37,7 +37,8 @@ internal fun EpubDock(
     onPreview: (Float?) -> Unit,
     onSeek: (Float) -> Unit,
     onContents: () -> Unit,
-    onFinish: () -> Unit,
+    // Null until the book's last page shows: a tick within reach on every page finished books by accident.
+    onFinish: (() -> Unit)?,
     isRightToLeft: Boolean,
 ) {
     val colors = LocalLoopColors.current
@@ -54,7 +55,7 @@ internal fun EpubDock(
         Text(label, color = colors.onBackground, style = style, fontWeight = FontWeight.Bold, maxLines = 1)
         EpubSlider(progress.toFloat().coerceIn(0f, 1f), label, isRightToLeft, onPreview, onSeek, Modifier.weight(1f))
         Text(position, color = colors.onBackground, style = style, fontWeight = FontWeight(520), maxLines = 1)
-        EpubControlIcon(LoopIcons.ActionCheck, "Finish book", onFinish, tint = colors.action)
+        if (onFinish != null) EpubControlIcon(LoopIcons.ActionCheck, "Finish book", onFinish, tint = colors.action)
     }
 }
 

@@ -6,9 +6,18 @@ struct JournalSheet: View {
   @Bindable var state: JournalScreenState
   let onSave: (JournalItemRef, Int?, String) -> Void
   let onOpenInLibrary: ((ReadableItem) -> Void)?
+  var doneAction: (() -> Void)? {
+    guard case .item = state.pages.last else { return nil }
+    return state.closeSheet
+  }
   var body: some View {
-    AppSheetNavigation(pages: $state.pages) { page in
-      JournalSheetPageContent(page: page, state: state, onSave: onSave, onOpenInLibrary: onOpenInLibrary)
+    VStack(spacing: .zero) {
+      AppSheetNavigation(pages: $state.pages) { page in
+        JournalSheetPageContent(page: page, state: state, onSave: onSave, onOpenInLibrary: onOpenInLibrary)
+      }
+      if let doneAction {
+        LoopPrimaryAction("Done", icon: .Check, action: doneAction).padding(AppLayout.inset)
+      }
     }.onAppear { state.dismissMissingItem() }
   }
 }
@@ -32,8 +41,9 @@ struct JournalSheetPageContent: View {
     case .readingTime: JournalReadingTimePage(state: state)
     case .stacks: JournalRatingStacks(state: state)
     case .allNames(let group):
-      let groups = journalMostReadGroups(state.overview.topFacets, state.overview.mediaByItemId())
-      VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      let groups = state.mostRead
+      let maxCount = group.rows.lazy.map(\.row.count).max() ?? 1
+      LazyVStack(alignment: .leading, spacing: AppLayout.headingGap) {
         JournalPageTitle("Most read", summary: nil)
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: AppLayout.gridGap) {
@@ -43,18 +53,18 @@ struct JournalSheetPageContent: View {
           }
         }
         ForEach(group.rows.map { (key: textKey($0.row.label), value: $0) }, id: \.key) { _, row in
-          JournalMostReadRowItem(row: row, maxCount: group.rows.map(\.row.count).max() ?? 1) { state.pages.append(.name(group, row.row)) }
+          JournalMostReadRowItem(row: row, maxCount: maxCount) { state.pages.append(.name(group, row.row)) }
         }
       }.padding(.horizontal, AppLayout.inset).padding(.bottom, JournalSheetDefaults.bottom)
     }
   }
   private func titles(_ waitingOnly: Bool?) -> some View {
     JournalTitleBrowser(waitingOnly: waitingOnly,
-      titles: state.overview.browserTitles(reading: state.reading, waitingOnly: waitingOnly),
+      titles: waitingOnly == false ? state.finishedTitles : state.overview.browserTitles(reading: state.reading, waitingOnly: waitingOnly),
       timeZone: state.time.timeZone, select: { state.pages = [.finished(waitingOnly: $0)] }, open: state.openItem)
   }
   private func bookList(title: String, subtitle: String, items: [JournalItemSummary]) -> some View {
-    VStack(alignment: .leading, spacing: .zero) {
+    LazyVStack(alignment: .leading, spacing: .zero) {
       JournalPageTitle(title, summary: subtitle)
       ForEach(items.map { (key: textKey($0.item.itemId), value: $0) }, id: \.key) { _, summary in
         JournalSheetBookRow(summary: summary, line: summary.finishedAtEpochMillis.map { "Finished \(formatShortDate($0))" } ?? "", showRate: true,
@@ -63,7 +73,7 @@ struct JournalSheetPageContent: View {
     }.padding(.horizontal, AppLayout.inset).padding(.bottom, JournalSheetDefaults.bottom)
   }
 }
-enum JournalSheetDefaults { static let bottom: CGFloat = 28; static let star: CGFloat = 14; static let cover: CGFloat = 96 }
+enum JournalSheetDefaults { static let bottom: CGFloat = 28; static let cover: CGFloat = 96 }
 struct JournalPageTitle: View {
   let title: String; let summary: String?
   init(_ title: String, summary: String?) { self.title = title; self.summary = summary }
@@ -86,7 +96,7 @@ public struct JournalDaySheetContent: View {
   public var body: some View {
     VStack(alignment: .leading, spacing: .zero) {
       let single = entries.count == 1 && entries.first?.window != nil
-      JournalPageTitle(day.longLabel(timeZone: timeZone), summary: single ? nil : journalDaySummary(day, entries))
+      JournalPageTitle(day.sheetTitle, summary: single ? nil : journalDaySummary(day, entries))
       ForEach(entries.map { (key: textKey($0.summary.item.itemId), value: $0) }, id: \.key) { _, entry in
         let status = entry.finishedAtEpochMillis != nil ? "Finished" : "Read"
         JournalSheetBookRow(summary: entry.summary, line: single ? status : entry.line(timeZone: timeZone),
@@ -97,12 +107,12 @@ public struct JournalDaySheetContent: View {
             HStack(alignment: .top, spacing: AppLayout.gridGap) {
               VStack(alignment: .leading) {
                 Text("Reading time").loopText(LoopType.caption)
-                Text(formatJournalMinutes(entry.readingMillis)).loopText(LoopType.section).foregroundStyle(colors.positive)
+                Text(journalOverviewDuration(entry.readingMillis)).loopText(LoopType.section).foregroundStyle(colors.positive)
               }.frame(maxWidth: .infinity, alignment: .leading)
               if entry.pages > 0 {
                 VStack(alignment: .leading) {
                   Text("Pages").loopText(LoopType.caption)
-                  Text(String(entry.pages)).loopText(LoopType.section).foregroundStyle(colors.action)
+                  Text(journalGroupedCount(entry.pages)).loopText(LoopType.section).foregroundStyle(colors.action)
                 }.frame(maxWidth: .infinity, alignment: .leading)
               }
             }
@@ -119,37 +129,31 @@ public struct JournalDaySheetContent: View {
 }
 struct JournalSheetBookRow: View {
   @Environment(\.loopColors) private var colors
+  @Environment(\.dynamicTypeSize) private var type
   let summary: JournalItemSummary; let line: String; let showRate: Bool
   var duration: String? = nil
   let onClick: () -> Void
   var body: some View {
     AppBookRow(summary.item.displayTitle, titleStyle: LoopType.openingTitle, onClick: onClick, cover: {
       JournalCoverArt(item: summary.item, catalogItem: summary.catalogItem)
-    }, supporting: { if nonblank(line) != nil { AppBookRowLine(line) } }, trailing: {
-      if let duration {
+    }, supporting: {
+      if nonblank(line) != nil {
+        Text(line).loopText(AppBookRowDefaults.lineStyle).foregroundStyle(colors.muted)
+      }
+      if let duration, type.isAccessibilitySize {
+        Text(duration).loopText(LoopType.action).monospacedDigit()
+      }
+    }, trailing: {
+      if let duration, !type.isAccessibilitySize {
         Text(duration).loopText(LoopType.action).monospacedDigit().layoutPriority(1)
-      } else if let rating = summary.entry?.rating {
+      } else if duration == nil, let rating = summary.entry?.rating {
         HStack(spacing: AppLayout.tinyGap) {
           Text(journalRatingValueLabel(rating)).loopText(LoopType.action)
           AppIcon(.Star, size: AppLayout.smallIcon)
         }.foregroundStyle(colors.highlight).accessibilityElement(children: .ignore)
           .accessibilityLabel(journalRatingLabel(rating))
       }
-      else if showRate { Text("Rate").appTextStyle(DesignTokens.Typography.button).fontWeight(.semibold).foregroundStyle(colors.action) }
+      else if showRate { Text("Rate").appTextStyle(DesignTokens.Typography.button).foregroundStyle(colors.action) }
     })
-  }
-}
-public struct JournalStars: View {
-  @Environment(\.loopColors) private var colors
-  let rating: Int
-  public init(rating: Int) { self.rating = rating }
-  public var body: some View {
-    HStack(spacing: AppLayout.hairline) {
-      ForEach(0..<5, id: \.self) { index in
-        let value = min(2, max(0, rating - index * 2))
-        AppIcon(value == 2 ? .Star : value == 1 ? .StarHalf : .StarBorder, size: JournalSheetDefaults.star)
-          .foregroundStyle(value > 0 ? colors.highlight : colors.muted.opacity(0.5))
-      }
-    }.accessibilityElement(children: .ignore).accessibilityLabel(journalRatingLabel(rating))
   }
 }

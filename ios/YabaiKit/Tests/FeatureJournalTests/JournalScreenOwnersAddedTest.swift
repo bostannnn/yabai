@@ -25,8 +25,11 @@ import Testing
     let saved = try JSONDecoder().decode(JournalScreenSavedState.self, from: JSONEncoder().encode(state.saved))
     #expect(saved == state.saved)
     state.openDay(jDay(3)); #expect(state.pages == [.day(jDay(3))])
-    state.toggleAll(); state.toggleOpened(); #expect(state.saved.showAll && state.saved.showOpened)
-    state.shift(1); #expect(!state.saved.showAll && !state.saved.showOpened)
+    let legacy = Data(#"{"selectedMonth":1,"selectedYear":2,"yearSelected":true,"showAll":true,"showOpened":true}"#.utf8)
+    let old = try JSONDecoder().decode(JournalScreenSavedState.self, from: legacy)
+    #expect(old == .init(selectedMonth: 1, selectedYear: 2, yearSelected: true))
+    state.shift(1)
+    #expect(state.selected == jDate(10, 1))
   }
   @Test func addedReviewStateResetAndRestore() {
     let owner = JournalReviewOwner(itemId: "one", initialRating: 4, initialReviewText: "old")
@@ -58,7 +61,8 @@ import Testing
     #expect(owner.state.selectedRating == 6)
     owner.update(itemId: "one", initialRating: 6, initialReviewText: "New text")
     owner.update(itemId: "one", initialRating: 7, initialReviewText: "Synced text")
-    #expect(owner.state.reviewText == "Synced text")
+    #expect(owner.state.reviewText == "New text")
+    #expect(owner.state.selectedRating == 7)
     #expect(journalReviewHint(.LOCAL) == nil)
     #expect(journalReviewHint(.KAVITA) != nil)
     #expect(journalReviewHint(.GRIMMORY) != nil)
@@ -94,6 +98,11 @@ import Testing
     do { try await state.run() } catch is CancellationError { }
     #expect(state.now == jDate(10, 21))
   }
+  @Test func daySheetKeepsYearAndCalendarKeepsWeekday() {
+    let day = jDay(17)
+    #expect(day.sheetTitle == "17 October 2026")
+    #expect(journalCellDescription(day, timeZone: journalTestZone) == "Saturday 17 October")
+  }
   @Test func addedCalendarMondayPadding() {
     let cells = journalMonthCells(jDate(10, 1), timeZone: journalTestZone)
     #expect(cells.count == 35); #expect(cells.prefix(3).allSatisfy { $0 == nil }); #expect(cells[3]?.dayOfMonth == 1)
@@ -101,22 +110,17 @@ import Testing
 }
 
 extension JournalScreenOwnersAddedTest {
-  @Test func addedRealReadingSixThenAllAndShortVisits() throws {
+  @Test func addedReadingCoversAndShortVisits() throws {
     let snapshot = journalScreenSnapshot()
     let state = JournalScreenState(snapshot: snapshot, time: JournalCurrentTimeState(timeZone: journalTestZone, clock: { jDate(10, 25) }))
     #expect(state.reading.read.count == 8)
-    #expect(state.shownReading.count == 6)
-    #expect(state.shownReading.map(\.readingMillis) == state.shownReading.map(\.readingMillis).sorted(by: >))
-    state.toggleAll(); #expect(state.shownReading.count == 8)
+    #expect(state.reading.coverItems.count == 8)
+    #expect(state.reading.coverItems.map(\.readingMillis) == state.reading.coverItems.map(\.readingMillis).sorted(by: >))
     #expect(state.reading.opened.map(\.summary.item.itemId) == ["short"])
-    state.toggleOpened(); #expect(state.saved.showOpened)
-    state.toggleOpened(); #expect(!state.saved.showOpened)
-    state.toggleAll(); #expect(state.shownReading.count == 6)
-    state.toggleAll(); state.selectYear(false); #expect(state.saved.showAll) // Re-selecting Month keeps its state.
     let saved = try JSONDecoder().decode(JournalScreenSavedState.self, from: JSONEncoder().encode(state.saved))
     let restored = JournalScreenState(snapshot: snapshot, saved: saved, time: state.time)
-    #expect(restored.shownReading.count == 8)
-    restored.selectYear(true); #expect(!restored.saved.showAll)
+    #expect(restored.reading.coverItems.count == 8)
+    restored.selectYear(true); #expect(restored.reading.coverItems.count == 8)
   }
   @Test func removalWaitsForSheetDismissalAndDoesNotReplay() {
     let state = JournalScreenState(snapshot: journalScreenSnapshot())
@@ -149,6 +153,20 @@ extension JournalScreenOwnersAddedTest {
     let empty = JournalDaySheetContent(day: jDay(21, pages: 0, events: 0), overview: state.overview, timeZone: journalTestZone, onOpenItem: { _ in })
     #expect(empty.entries.isEmpty); #expect(journalDaySummary(empty.day, empty.entries).isEmpty)
   }
+  @Test func doneDismissesTheWholeBookStackAndBackPopsOnePage() throws {
+    let state = JournalScreenState(snapshot: journalScreenSnapshot())
+    let sheet = JournalSheet(state: state, onSave: { _, _, _ in }, onOpenInLibrary: nil)
+    state.pages = [.finished(waitingOnly: false)]
+    #expect(sheet.doneAction == nil)
+    state.openItem("read-0")
+    state.back()
+    #expect(state.pages == [.finished(waitingOnly: false)])
+    state.openItem("read-0")
+    let done = try #require(sheet.doneAction)
+    done()
+    #expect(state.pages.isEmpty)
+    #expect(sheet.doneAction == nil)
+  }
   @Test func addedEmptyGroupsAndMissingItemNavigation() throws {
     let state = JournalScreenState(snapshot: journalScreenSnapshot(), time: JournalCurrentTimeState(timeZone: journalTestZone, clock: { jDate(11, 25) }))
     #expect(state.overview.isEmpty); #expect(state.emptyTarget == jDate(10, 20, 12))
@@ -157,14 +175,14 @@ extension JournalScreenOwnersAddedTest {
     state.openItem("read-0"); state.update(JournalSnapshot()); #expect(state.pages == [.day(jDay(20))])
     state.pages = [.item("gone")]; state.dismissMissingItem(); #expect(state.pages.isEmpty)
     state.selectYear(true)
-    #expect(state.groups(hasLists: false).map(\.label) == ["Time"])
-    #expect(state.groups(hasLists: true).map(\.label) == ["Time", "Books"])
+    #expect(state.rows(hasLists: false).flatMap { $0.flatMap(\.slots) } == [.ReadingDays])
+    #expect(state.rows(hasLists: true).flatMap { $0.flatMap(\.slots) } == [.ReadingDays, .Lists])
   }
   @Test func addedAmountFallbackAndCompactDetails() throws {
     let item = localBook("remote pages")
     let event = jEvent(item: item, type: .CONTINUED, fromPage: 10, page: 30, at: jDate(10, 20))
     let entry = try #require(jOverview(active: [jSummary(item.id, events: [event])]).whatYouRead(timeZone: journalTestZone).read.first)
-    #expect(entry.amount == "20 pages"); #expect(entry.details == "Book"); #expect(entry.readingDays == 1)
+    #expect(entry.amount == "20 pages"); #expect(entry.browserLine(withTime: false, timeZone: journalTestZone) == "1 day"); #expect(entry.readingDays == 1)
     let glance = try #require(jOverview(active: [jSummary("short", sessions: [minuteSession("short", jDate(10, 20), 1)])]).whatYouRead(timeZone: journalTestZone).opened.first)
     #expect(glance.amount == "1 min")
   }
@@ -224,8 +242,32 @@ extension JournalScreenOwnersAddedTest {
     let updated = JournalItemSummary(item: summary.item, events: summary.events, sessions: summary.sessions,
       entry: localBook("read-0").toJournalEntry(rating: 8, reviewText: "server", reviewedAtEpochMillis: nil, updatedAtEpochMillis: jDate(10, 20)))
     state.update(updated, onSave: { _, _, _ in })
-    #expect(state.review.state.reviewText == "server" && state.rating.selectedRating == 8)
+    #expect(state.review.state.reviewText == " note " && state.rating.selectedRating == 9)
     #expect(journalItemActivityLine(summary).contains("1 session"))
+  }
+  @Test(arguments: [10, nil] as [Int?])
+  func olderSaveCannotReplaceLatestRatingOrText(latest: Int?) throws {
+    let summary = try #require(journalScreenSnapshot().itemSummaries.first { $0.item.itemId == "read-0" })
+    var writes: [(Int?, String)] = []
+    let save: (JournalItemRef, Int?, String) -> Void = { _, rating, note in writes.append((rating, note)) }
+    let page = JournalItemPageState(summary: summary, onSave: save)
+    page.review.state.reviewText = "A"
+    page.rating.select(6)
+    page.review.state.reviewText = "AB"
+    page.rating.select(latest)
+    try #require(writes.count == 2)
+    for (rating, text) in [writes[0], writes[1], writes[0]] {
+      var echo = summary
+      echo.entry = localBook("read-0").toJournalEntry(rating: rating, reviewText: text,
+        reviewedAtEpochMillis: nil, updatedAtEpochMillis: jDate(10, 20))
+      page.update(echo, onSave: save)
+      #expect(page.rating.selectedRating == latest)
+      #expect(page.review.state.selectedRating == latest)
+      #expect(page.review.state.reviewText == "AB")
+    }
+    page.saveNote()
+    #expect(writes.last?.1 == "AB")
+    #expect(writes.last?.0 == latest)
   }
   @Test func ratingEchoDoesNotReplaceNewTypingOnItemPage() throws {
     let summary = try #require(journalScreenSnapshot().itemSummaries.first { $0.item.itemId == "read-0" })
@@ -243,13 +285,15 @@ extension JournalScreenOwnersAddedTest {
   }
   @Test func addedChartHighlightsLabelsAndCalendarDescription() throws {
     let state = JournalScreenState(snapshot: journalScreenSnapshot(), time: JournalCurrentTimeState(timeZone: journalTestZone, clock: { jDate(10, 25) }))
-    let time = try #require(JournalChartData.time(state.overview))
-    #expect(time.labels.compactMap { $0 }.count == 4)
-    #expect(time.highlighted.filter { $0 }.count == 1)
-    #expect(time.description == "Reading by hour of the day. Mostly around 11:00")
+    #expect(journalReadingHoursLabel(state.hours) == "Mostly around 11:00")
+    #expect(state.hours.max { $0.totalMillis < $1.totalMillis }?.key == 11)
     let pages = try #require(JournalChartData.pages(state.overview, timeZone: journalTestZone))
     #expect(pages.labels.compactMap { $0 } == ["1", "8", "15", "22", "29"])
-    #expect(pages.highlighted.filter { $0 }.count == 1)
+    #expect(pages.summary.hasPrefix("Most on Tue 20 Oct · "))
+    state.selectYear(true)
+    let time = try #require(JournalChartData.time(state.overview))
+    #expect(time.summary == "Most in October · 3 h 9 min")
+    #expect(time.labels.compactMap { $0 }.joined() == "JFMAMJJASOND")
     #expect(journalCellDescription(jDay(20, finished: 1, millis: 60_000)) == "Tuesday 20 October, 1 min, 1 finished")
   }
   @Test func addedGridRoundingAndStackSizing() {

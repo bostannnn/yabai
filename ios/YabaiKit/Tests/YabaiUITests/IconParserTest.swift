@@ -4,28 +4,36 @@ import Testing
 
 struct IconParserTest {
     @Test func everyBundledIconParsesAndFitsItsViewport() throws {
-        #expect(AppIcons.allCases.count == 67)
+        #expect(AppIcons.allCases.count == 65)
         for icon in AppIcons.allCases {
             let definition = icon.definition
-            for part in definition.parts {
-                let path = try SVGPathParser.parse(part.data).applying(CGAffineTransform(translationX: part.translateX, y: part.translateY))
+            #expect(definition.stroke > 0)
+            for data in [definition.data, definition.fill].compactMap({ $0 }) {
+                let path = try SVGPathParser.parse(data)
                 let bounds = path.boundingRect
                 #expect(!path.isEmpty, "\(icon)")
                 #expect(bounds.minX >= -0.01 && bounds.minY >= -0.01, "\(icon): \(bounds)")
-                #expect(bounds.maxX <= definition.width + 0.01 && bounds.maxY <= definition.height + 0.01, "\(icon): \(bounds)")
+                #expect(bounds.maxX <= 24.01 && bounds.maxY <= 24.01, "\(icon): \(bounds)")
             }
         }
     }
     @Test func addIconMatchesHandComputedCross() throws {
-        // ic_add.xml starts at (440,-440); translateY=960 makes (440,520).
-        // Arms run between 200 and 760, thickness 80; the hollow corners are outside.
-        let part = try #require(AppIcons.Add.definition.parts.first)
-        let path = try SVGPathParser.parse(part.data).applying(CGAffineTransform(translationX: part.translateX, y: part.translateY))
-        #expect(path.contains(CGPoint(x: 480, y: 480)))
-        #expect(path.contains(CGPoint(x: 240, y: 480)))
-        #expect(path.contains(CGPoint(x: 480, y: 240)))
-        #expect(!path.contains(CGPoint(x: 240, y: 240)))
-        #expect(path.boundingRect == CGRect(x: 200, y: 200, width: 560, height: 560))
+        let icon = AppIcons.Add.definition
+        #expect(icon.stroke == 1.75)
+        #expect(icon.fill == nil)
+        #expect(try SVGPathParser.parse(icon.data) == SVGPathParser.parse("M4 12L20 12M12 4L12 20"))
+    }
+    @Test func loopStrokesAndRatingFills() throws {
+        #expect(AppIcons.Check.definition.stroke == 2.7)
+        #expect(AppIcons.MoreVert.definition.stroke == 3.4)
+        #expect(AppIcons.MoreVert.definition.data == AppIcons.MoreHoriz.definition.data)
+        let star = AppIcons.Star.definition
+        #expect(star.fill == star.data)
+        #expect(AppIcons.StarBorder.definition.fill == nil)
+        let half = AppIcons.StarHalf.definition
+        #expect(half.data == star.data)
+        let fill = try #require(half.fill)
+        #expect(try SVGPathParser.parse(fill).boundingRect.maxX == 12)
     }
     @Test func absoluteAndRelativeCommandsAgree() throws {
         let a = try SVGPathParser.parse("M10 10 L20 10 H30 V20 C30 25 25 30 20 30 S10 25 10 20 Q5 15 10 10 T20 10 Z")

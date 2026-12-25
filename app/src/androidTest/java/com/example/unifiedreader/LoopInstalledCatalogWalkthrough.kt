@@ -53,7 +53,7 @@ class LoopInstalledCatalogWalkthrough : LoopInstalledWalkthrough() {
         open("Journal")
         open("Year")
         find(hasText("By hour"))
-        reveal(label("Time by title"))
+        reveal(label("See all What you read"))
         find(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("Glass Meridian"))
         find(hasText("Glass Meridian") and hasAnyAncestor(isDialog())).performClick()
         capture("history", hasText("Your rating"))

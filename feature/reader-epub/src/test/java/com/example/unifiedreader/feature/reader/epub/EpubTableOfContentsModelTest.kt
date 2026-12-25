@@ -229,6 +229,12 @@ class EpubTableOfContentsModelTest {
         assertEquals("Chapter 3 · Harbour", epubReaderSubtitle("Harbour", 3))
         assertEquals("Глава 3", epubReaderSubtitle("Глава 3", null))
         assertNull(epubReaderSubtitle(" ", null))
+        // A title that names its own number is not numbered twice.
+        assertEquals("Chapter 5 · What the Ferrymen Said", epubReaderSubtitle("Chapter 5 · What the Ferrymen Said", 5))
+        assertEquals("Chapter Five", epubReaderSubtitle("Chapter Five", 5))
+        assertEquals("5. Salt", epubReaderSubtitle("5. Salt", 7))
+        assertEquals("Chapter 2 · 1984", epubReaderSubtitle("1984", 2))
+        assertEquals("Chapter 2 · 5th Avenue", epubReaderSubtitle("5th Avenue", 2))
         assertEquals("37 / 412", buildEpubDockPositionLabel(position = 37, pageCount = 412))
         assertEquals("412 pages", buildEpubDockPositionLabel(position = 0, pageCount = 412))
         assertEquals("A Short History of Rain · 6 chapters", epubTocSubtitle(bookTitle = "A Short History of Rain", chapterCount = 6))

@@ -20,9 +20,10 @@ struct JournalBreakdown {
         peak = rows.map(\.amount).max() ?? 0
     }
 
+    var listed: [JournalValue] { rows.filter { $0.amount > 0 } }
     var total: String { format(rows.reduce(0) { $0 + $1.amount }) }
     func format(_ value: Int64) -> String {
-        pages ? (value == 1 ? "1 page" : "\(value) pages") : exactJournalTime(value)
+        pages ? counted(Int(Int32(truncatingIfNeeded: value)), "page") : journalOverviewDuration(value)
     }
 
     func fraction(_ row: JournalValue) -> Double {
@@ -42,13 +43,14 @@ struct JournalBreakdownRows: View {
                     .padding(.bottom, AppLayout.headingGap)
             }
             Text(data.total).loopText(LoopReadingLayout.title).monospacedDigit()
-                .foregroundStyle(colors.onBackground).padding(.bottom, AppLayout.headingGap)
+                .foregroundStyle(colors.onBackground)
                 .accessibilityIdentifier("journal-breakdown-total")
-            AppJournalBarChart(values: data.rows.map { Double($0.amount) }, labels: [],
-                highlighted: data.rows.map { $0.amount == data.peak }, highlightColor: .tertiary,
+            AppJournalBarChart(values: data.rows.map { Double($0.amount) },
+                highlighted: data.rows.map { $0.amount == data.peak },
                 gap: AppLayout.smallGap, description: data.total)
+                .padding(.vertical, AppLayout.gridGap)
                 .accessibilityHidden(true)
-            ForEach(Array(data.rows.enumerated()), id: \.offset) { _, row in
+            ForEach(Array(data.listed.enumerated()), id: \.offset) { _, row in
                 let peak = row.amount > 0 && row.amount == data.peak
                 let label = peak ? "Peak · \(row.label)" : row.label
                 let value = data.format(row.amount)
@@ -59,8 +61,13 @@ struct JournalBreakdownRows: View {
                             .foregroundStyle(peak ? colors.highlight : colors.onBackground)
                         if row.open != nil { AppIcon(.KeyboardArrowRight).foregroundStyle(colors.muted) }
                     }
-                    AppProgressBar(fraction: data.fraction(row), progressColor: peak ? .tertiary : .primary)
-                        .accessibilityHidden(true)
+                    Capsule().fill(colors.hair).frame(height: AppLayout.progressHeight)
+                        .overlay(alignment: .leading) {
+                            GeometryReader { proxy in
+                                Capsule().fill(peak ? colors.highlight : colors.action)
+                                    .frame(width: proxy.size.width * data.fraction(row))
+                            }
+                        }.accessibilityHidden(true)
                 }.padding(.vertical, AppLayout.headingGap)
                     .frame(minHeight: AppLayout.iconTouchSize)
                     .foregroundStyle(colors.onBackground)
@@ -84,15 +91,12 @@ struct JournalBreakdownRows: View {
     }
 
     func timeBreakdown() -> JournalBreakdown {
-        JournalBreakdown(overview.averageReadingTimeBuckets.map { bucket in
-            let action: (() -> Void)? = bucket.totalMillis > 0 ? { self.openChartMonth(bucket.key) } : nil
-            return JournalValue(label: longMonthName(bucket.key), amount: bucket.totalMillis, open: action)
-        })
+        FeatureJournal.timeBreakdown(overview.averageReadingTimeBuckets, year: title, openMonth: openChartMonth)
     }
 
     func pagesBreakdown() -> JournalBreakdown {
         let bars = overview.pagesBars(timeZone: time.timeZone)
-        let days = period == .MONTH ? Dictionary(uniqueKeysWithValues: overview.activityDays.map { ($0.dayOfMonth, $0) }) : [:]
+        let days = period == .MONTH ? Dictionary(overview.activityDays.map { ($0.dayOfMonth, $0) }, uniquingKeysWith: { _, last in last }) : [:]
         return JournalBreakdown(bars.enumerated().map { index, bar in
             var action: (() -> Void)?
             if bar.pages > 0 {
@@ -102,4 +106,11 @@ struct JournalBreakdownRows: View {
             return JournalValue(label: bar.name, amount: Int64(bar.pages), open: action)
         }, pages: true, periodTitle: title)
     }
+}
+
+func timeBreakdown(_ buckets: [JournalTimeBucket], year: String, openMonth: @escaping (Int) -> Void) -> JournalBreakdown {
+    JournalBreakdown(buckets.map { bucket in
+        let action: (() -> Void)? = bucket.totalMillis > 0 ? { openMonth(bucket.key) } : nil
+        return JournalValue(label: longMonthName(bucket.key), amount: bucket.totalMillis, open: action)
+    }, periodTitle: year)
 }

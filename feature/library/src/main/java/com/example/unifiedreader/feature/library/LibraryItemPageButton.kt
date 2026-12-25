@@ -17,19 +17,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButton
-import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButtonStyle
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowLine
-import com.example.unifiedreader.ui.components.AppSheetOptions
-import com.example.unifiedreader.ui.components.AppSideSheetDefaults
-import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
+import com.example.unifiedreader.ui.components.AppSheetOptions
+import com.example.unifiedreader.ui.components.AppSideSheetDefaults
 import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopLayout
-import com.example.unifiedreader.ui.theme.LoopType
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** Tap for details. Holding the inline button exposes actions without changing long-press selection on the cover. */
@@ -38,7 +37,6 @@ fun LibraryItemPageButton(
     item: ReadableItem,
     actionContext: LibraryItemActionContext,
     modifier: Modifier = Modifier,
-    buttonStyle: LibraryItemMenuButtonStyle = LibraryItemMenuButtonStyle.CompactOverlay,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { book, _ -> book.coverUrl },
     onRead: (() -> Unit)? = null,
     onSelect: (() -> Unit)? = null,
@@ -47,9 +45,8 @@ fun LibraryItemPageButton(
     val details = rememberBookDetails(LocalBookJacket.current) { actionContext.onOpenItemPage(item) }
     LibraryItemMenuButton(
         onClick = details,
-        onInlineLongClick = if (onRead != null) ({ showActions = true }) else null,
+        onLongClick = if (onRead != null) ({ showActions = true }) else null,
         modifier = modifier,
-        style = buttonStyle,
     )
     if (showActions && onRead != null) {
         LoopDetailSheet(
@@ -60,7 +57,7 @@ fun LibraryItemPageButton(
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 AppBookRow(
                     title = itemPrimaryText(item),
-                    titleStyle = LoopType.title.copy(fontSize = 28.sp, lineHeight = 30.sp, letterSpacing = (-0.7).sp),
+                    titleStyle = AppBookType.title(itemPrimaryText(item)).copy(fontSize = 28.sp, lineHeight = 30.sp),
                     contentPadding = PaddingValues(
                         start = AppLayout.inset, end = AppLayout.inset,
                         top = LoopLayout.bookActionTopInset, bottom = AppLayout.inset,

@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 /**
@@ -79,9 +80,9 @@ object AppPanelDefaults {
     val shape: Shape
         @Composable get() = RoundedCornerShape(UnifiedReaderThemeTokens.presentation.cardCornerRadius)
 
-    /** The raised surface every grouped panel sits on (shelves, settings, journal). */
+    /** Loop's soft fill, a step off the ground, for content that needs a box of its own. */
     val containerColor: Color
-        @Composable get() = UnifiedReaderThemeTokens.colors.surfaceRaised
+        @Composable get() = LocalLoopColors.current.soft
 
     /** Container color of a Material outlined card. */
     val outlinedContainerColor: Color

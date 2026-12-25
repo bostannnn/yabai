@@ -43,6 +43,10 @@ struct LoopConnectivityReviewTests {
       let state = LibraryScreenState(input: input, callbacks: .init())
       let retry: (() -> Void)? = offline ? { retries += 1 } : nil
       let badge = LibraryConnectionBadge(name: SourceType.GRIMMORY.displayName(), retry: retry)
+      #expect(badge.word == (offline ? "Offline" : "Checking"))
+      #expect(badge.announcement == (offline
+        ? "Grimmory connection is offline. Downloaded and cached content only. Retry connection."
+        : "Grimmory connection is checking"))
       let top = LibraryPhoneTopBar(state: state, downloads: AnyView(DownloadsButton(state: .init(), open: {}))) {
         LibrarySourceHeading(badge: badge, menu:
           SourceNavigationMenu(sourceOrder: [.GRIMMORY, .LOCAL], currentSource: .GRIMMORY) { _ in }, screen: state)

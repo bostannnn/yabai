@@ -125,14 +125,14 @@ public struct AppToast: View {
     public var body: some View {
         HStack(spacing: 18) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(message.text).font(.system(size: textSize, weight: .bold)).tracking(-0.3)
+                Text(message.text).font(DesignTokens.Typography.button.adjusted(size: textSize, weight: AppWeight.heading).font).tracking(-0.3)
                 if let line = message.supportingText {
                     Text(line).font(.subheadline).foregroundStyle(loop.background.opacity(0.85))
                 }
             }.fixedSize(horizontal: false, vertical: true)
             if let label = message.actionLabel {
                 Button(action: onAction) {
-                    Text(label).underline().font(.system(size: textSize, weight: .bold))
+                    Text(label).underline().font(DesignTokens.Typography.button.adjusted(size: textSize, weight: AppWeight.heading).font)
                         .frame(minWidth: 44, minHeight: AppToastDefaults.actionHeight).contentShape(Rectangle())
                 }.buttonStyle(.plain).layoutPriority(1)
             }

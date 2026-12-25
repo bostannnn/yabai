@@ -20,6 +20,7 @@ struct LibraryPresentationViewKey: Hashable, Sendable {
   let filters: LibraryFilterState
   let searchQuery: [UInt16]
   let sortMode: LibrarySortMode
+  let sortReversed: Bool
 }
 struct AppLibraryDerivedStateSignature: Hashable, Sendable {
   let view: LibraryPresentationViewKey
@@ -44,7 +45,8 @@ extension AppUiState {
     .init(
       selectedSource: selectedSource, selectedSeriesKeys: seriesKeysForPresentation,
       filters: selectedLibraryFilters,
-      searchQuery: textKey(selectedLibrarySearchQuery), sortMode: selectedLibrarySortMode)
+      searchQuery: textKey(selectedLibrarySearchQuery), sortMode: selectedLibrarySortMode,
+      sortReversed: selectedLibrarySortReversed)
   }
   var libraryDerivedStateSignature: AppLibraryDerivedStateSignature {
     .init(

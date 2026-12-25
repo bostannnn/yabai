@@ -31,9 +31,9 @@ public struct AppCoverStack<Cover: View>: View {
                             .offset(x: CGFloat(index * 10), y: CGFloat(8 - index * 4))
                     }
                 }.frame(width: AppCoverStackDefaults.artWidth, height: AppCoverStackDefaults.artHeight, alignment: .topLeading)
-                Text(name).appTextStyle(DesignTokens.Typography.bodySmall.adjusted(size: 13, lineHeight: 16, weight: selected ? 600 : 500))
+                Text(name).appTextStyle(DesignTokens.Typography.bodySmall.adjusted(size: 13, lineHeight: 16, weight: selected ? AppWeight.strong : AppWeight.caption))
                     .foregroundStyle(theme.colors[selected ? .primary : .onSurface].color).lineLimit(2)
-                if let line { Text(line).appTextStyle(DesignTokens.Typography.labelSmall.adjusted(size: 12, lineHeight: 16, weight: 400)).monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color).lineLimit(1) }
+                if let line { Text(line).appTextStyle(DesignTokens.Typography.labelSmall.adjusted(size: 12, lineHeight: 16, weight: AppWeight.supporting)).monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color).lineLimit(1) }
             }.frame(width: AppCoverStackDefaults.width, alignment: .leading)
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }

@@ -31,6 +31,11 @@ struct AppGestureKeys: ViewModifier {
     }
 }
 
+extension LoopColors {
+    var disabledAction: Color { background.mix(with: onBackground, by: 0.10, in: .device) }
+    var onDisabledAction: Color { background.mix(with: onBackground, by: 0.68, in: .device) }
+}
+
 public struct AppPress: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var enabled
@@ -42,17 +47,22 @@ public struct AppPress: ButtonStyle {
     public var foreground: AppColorToken?
     public var containerColor: Color?
     public var contentColor: Color?
+    var minimumTouch: CGFloat?
     public var morphPill: Bool
-    public init(container: AppColorToken? = nil, foreground: AppColorToken? = nil, morphPill: Bool = false,
+    public init(minimumTouch: CGFloat? = nil, container: AppColorToken? = nil, foreground: AppColorToken? = nil, morphPill: Bool = false,
                 containerColor: Color? = nil, contentColor: Color? = nil) {
+        self.minimumTouch = minimumTouch
         self.containerColor = containerColor; self.contentColor = contentColor
         self.container = container; self.foreground = foreground; self.morphPill = morphPill
     }
     public func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .modifier(AppForegroundColor(color: contentColor ?? foreground.map { theme.colors[$0].color }))
+        let fill = containerColor ?? container.map { theme.colors[$0].color }
+        let disabledAction = !enabled && morphPill && fill == colors.action
+        let ink = contentColor ?? foreground.map { theme.colors[$0].color }
+        return configuration.label
+            .modifier(AppForegroundColor(color: disabledAction ? colors.onDisabledAction : ink))
             .background {
-                if let color = containerColor ?? container.map({ theme.colors[$0].color }) {
+                if let color = disabledAction ? colors.disabledAction : fill {
                     let shape = AppPressShape(fraction: morphPill && !reduceMotion && configuration.isPressed ? 1 : 0)
                     if sheet && morphPill && enabled && color == colors.action
                         && theme.id != .oled && !colors.highContrast && contrast != .increased {
@@ -61,9 +71,10 @@ public struct AppPress: ButtonStyle {
                     } else { shape.fill(color) }
                 }
             }
+            .frame(minWidth: minimumTouch, minHeight: minimumTouch)
             .contentShape(AppPressShape(fraction: 0))
             .scaleEffect(configuration.isPressed && !reduceMotion ? AppMotion.pressedScale : 1)
-            .opacity(enabled ? (reduceMotion && configuration.isPressed ? 0.72 : 1) : AppLayout.disabledAlpha)
+            .opacity(enabled ? (reduceMotion && configuration.isPressed ? 0.72 : 1) : (disabledAction ? 1 : AppLayout.disabledAlpha))
             .animation(reduceMotion ? nil : AppMotion.spatialFast, value: configuration.isPressed)
     }
 }

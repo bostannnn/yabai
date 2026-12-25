@@ -27,11 +27,11 @@ struct LoopDock: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            item(.library, .CollectionsBookmark, "Library")
-            item(.lists, .Checklist, "Lists")
-            item(.journal, .History, "Journal")
-            item(.settings, .Settings, "Settings")
-            item(.search, .Search, "Search")
+            item(.library, "Library")
+            item(.lists, "Lists")
+            item(.journal, "Journal")
+            item(.settings, "Settings")
+            item(.search, "Search")
         }
         .padding(.horizontal, AppLayout.headingGap)
         .padding(.vertical, AppLayout.tinyGap)
@@ -45,16 +45,16 @@ struct LoopDock: View {
         .accessibilityAddTraits(.isTabBar)
     }
 
-    private func item(_ tab: AppTab, _ icon: AppIcons, _ name: String) -> some View {
+    private func item(_ tab: AppTab, _ name: String) -> some View {
         Button {
             selection = tab
         } label: {
-            AppIcon(icon, size: AppLayout.icon)
+            AppIcon(tab.dockIcon, size: AppLayout.icon)
                 .foregroundStyle(selection == tab ? colors.onBackground : colors.muted)
                 .frame(maxWidth: .infinity, minHeight: AppLayout.iconTouchSize)
                 .overlay(alignment: .bottom) {
                     if selection == tab {
-                        Circle().fill(colors.primary).frame(width: 4, height: 4)
+                        Circle().fill(colors.action).frame(width: 4, height: 4)
                     }
                 }
                 .contentShape(Rectangle())
@@ -97,7 +97,7 @@ struct LoopRail: View {
                     Spacer(minLength: AppLayout.sectionGap)
                     tab(.search, .Search, "Search")
                     tab(.lists, .Checklist, "Lists")
-                    tab(.journal, .History, "Journal")
+                    tab(.journal, .Journal, "Journal")
                     tab(.settings, .Settings, "Settings")
                 }
                 .padding(.vertical, AppLayout.gridGap)
@@ -120,12 +120,12 @@ struct LoopRail: View {
                 AppIcon(icon, size: AppLayout.icon)
                 Text(name).loopText(LoopType.caption).multilineTextAlignment(.center)
             }
-            .foregroundStyle(selected ? colors.primary : colors.muted)
+            .foregroundStyle(selected ? colors.onWash : colors.muted)
             .padding(.vertical, AppLayout.controlInset)
             .frame(maxWidth: .infinity, minHeight: AppLayout.iconTouchSize)
-            .background(selected ? colors.primary.opacity(0.10) : .clear)
+            .background(selected ? colors.wash : .clear)
             .overlay(alignment: .leading) {
-                if selected { Capsule().fill(colors.primary).frame(width: 3) }
+                if selected { Capsule().fill(colors.action).frame(width: 3) }
             }
         }.accessibilityAddTraits(selected ? .isSelected : [])
     }

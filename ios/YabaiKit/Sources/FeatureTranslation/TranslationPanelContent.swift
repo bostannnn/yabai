@@ -95,7 +95,6 @@ struct TranslationLanguageRow: View {
   let panel: TranslationPanelModel
   var inSheet = false
   @Environment(\.loopColors) private var colors
-  @Environment(\.appTheme) private var theme
   var body: some View {
     HStack(spacing: .zero) {
       TranslationLanguageMenu(
@@ -127,8 +126,8 @@ struct TranslationLanguageRow: View {
   ) -> some View {
     AppButton(
       kind: inSheet ? .text : .tonal, horizontalPadding: AppLayout.controlInset,
-      containerColor: emphasised ? theme.colors[.primaryContainer].color : nil,
-      contentColor: emphasised ? theme.colors[.onPrimaryContainer].color : nil,
+      containerColor: emphasised ? colors.wash : nil,
+      contentColor: emphasised ? colors.onWash : nil,
       action: { owner.menu.show(purpose) }
     ) {
       HStack(spacing: AppLayout.smallGap) {

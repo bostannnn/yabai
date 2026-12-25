@@ -16,7 +16,7 @@ private final class RecordingBrowseStore: LibraryBrowsePreferencesStore {
     try await gate.wait()
     writes.withLock { $0.append(filters.isEmpty ? "clear" : "filter") }
   }
-  func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode) async throws {
+  func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode, reversed: Bool) async throws {
     writes.withLock { $0.append(sortMode.rawValue) }
   }
   func setFilterPanels(sourceType: SourceType, panels: [LibraryFilterPanel]) async throws {

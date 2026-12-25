@@ -1,5 +1,9 @@
 package com.example.unifiedreader
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.LinearEasing
@@ -38,7 +42,8 @@ fun SettingsTopBar(
     onBack: (() -> Unit)?,
     scrolled: Boolean = false,
 ) {
-    ThemedTopBarContainer(surfaceVisible = scrolled) {
+    val empty = title == null && onDrawerClick == null && onBack == null
+    ThemedTopBarContainer(surfaceVisible = scrolled && !empty, scrimVisible = scrolled) {
         // A settings page's title and back arrow change with the page, in step with its slide.
         AnimatedContent(
             targetState = title to onBack,
@@ -94,22 +99,23 @@ internal fun topBarFadeThrough(): ContentTransform = ContentTransform(
 )
 
 /**
- * The journal's bar: only the menu while the drawer is the navigation (the journal's period is its
- * title, and the rail or the drawer already says Journal). No glass until something scrolls under
- * it. Importing a file is the library's.
+ * The journal's bar: only the menu button, and only where neither the rail nor the dock shows (a phone on
+ * its side); the journal's period is its title. The button gets its own round ground once something scrolls
+ * under it: a whole bar would cover the journal to hold one button.
  */
 @Composable
 fun JournalTopBar(
     onDrawerClick: (() -> Unit)?,
     scrolled: Boolean = false,
 ) {
-    ThemedTopBarContainer(surfaceVisible = scrolled) {
+    ThemedTopBarContainer(surfaceVisible = false, scrimVisible = scrolled) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onDrawerClick != null) {
-                DrawerMenuButton(onClick = onDrawerClick)
+                val ground = if (scrolled) LocalLoopColors.current.raised else Color.Transparent
+                Box(Modifier.background(ground, CircleShape)) { DrawerMenuButton(onClick = onDrawerClick) }
             }
         }
     }
@@ -119,12 +125,14 @@ fun JournalTopBar(
 internal fun ThemedTopBarContainer(
     modifier: Modifier = Modifier,
     surfaceVisible: Boolean = true,
+    scrimVisible: Boolean = surfaceVisible,
     containerColor: Color? = null,
     content: @Composable BoxWithConstraintsScope.() -> Unit,
 ) {
     LibraryBrowseTopBarContainer(
         modifier = modifier,
         surfaceVisible = surfaceVisible,
+        scrimVisible = scrimVisible,
         containerColor = containerColor,
         content = content,
     )

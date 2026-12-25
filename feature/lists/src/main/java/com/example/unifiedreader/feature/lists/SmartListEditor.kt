@@ -36,6 +36,7 @@ import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.appTextButtonOnEdge
 import com.example.unifiedreader.ui.components.LoopNameField
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.appGutter
@@ -201,7 +202,7 @@ fun SmartListEditor(
             }
             if (!expanded) matchesSection(false)
             if (canDelete) {
-                AppTextButton(onClick = { confirmDelete = true }) {
+                AppTextButton(onClick = { confirmDelete = true }, modifier = Modifier.appTextButtonOnEdge()) {
                     Text(text = "Delete $noun", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                 }
             }

@@ -174,6 +174,7 @@ struct ShelfBrowserGridCard: View {
     let status = reading ? entry.trailingText + " read" : entry.trailingText
     LibraryCoverActionCard(item: entry.item, title: entry.title, coverImageUrlProvider: state.coverURL,
       imageVariant: state.coverVariant, isDownloaded: state.actionContext.isDownloaded(item: entry.item), isRead: entry.isRead,
+      outOfReach: state.actionContext.isOutOfReach(item: entry.item),
       showTitle: size.showsTitle, supportingText: byline,
       trailingText: status, reserveTrailingLine: true, gridSize: size, progress: entry.progressFraction,
       contextActions: state.contextActions(for: entry.item)) { state.onItemSelected(entry.item) }

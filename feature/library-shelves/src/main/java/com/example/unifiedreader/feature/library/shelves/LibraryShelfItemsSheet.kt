@@ -3,15 +3,10 @@ package com.example.unifiedreader.feature.library.shelves
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.example.unifiedreader.feature.library.LibraryCaptionStyle
-import com.example.unifiedreader.feature.library.LibraryCoverAspectRatio
-import com.example.unifiedreader.feature.library.LocalLibraryDockInset
-import com.example.unifiedreader.ui.components.AppSectionHeading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -20,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import com.example.unifiedreader.feature.library.LibraryGridMetrics
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -36,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -46,20 +41,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.library.LibraryCaptionStyle
 import com.example.unifiedreader.feature.library.LibraryCoverActionCard
+import com.example.unifiedreader.feature.library.LibraryCoverAspectRatio
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryCoverSize
+import com.example.unifiedreader.feature.library.LibraryGridMetrics
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 import com.example.unifiedreader.feature.library.LibraryItemPageButton
+import com.example.unifiedreader.feature.library.LocalLibraryDockInset
 import com.example.unifiedreader.feature.library.defaultLibraryGridCellSizeDp
 import com.example.unifiedreader.feature.library.isDownloaded
+import com.example.unifiedreader.feature.library.isOutOfReach
 import com.example.unifiedreader.feature.library.libraryGridCoverImageVariant
-import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButtonStyle
 import com.example.unifiedreader.feature.library.sanitizeLibraryGridCellSizeDp
 import com.example.unifiedreader.ui.components.AppBackground
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppEmptyState
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppTabPill
 import com.example.unifiedreader.ui.components.AppTonalButton
 import com.example.unifiedreader.ui.components.AppWindowWidth
@@ -406,7 +406,6 @@ private fun ShelfBrowserList(
                         LibraryItemPageButton(
                             item = entry.item,
                             actionContext = itemActionContext,
-                            buttonStyle = LibraryItemMenuButtonStyle.CompactInline,
                         )
                     },
                     progressFraction = entry.progressFraction,
@@ -440,6 +439,7 @@ private fun ShelfBrowserGridCard(
         imageVariant = imageVariant,
         isDownloaded = itemActionContext.isDownloaded(entry.item),
         isRead = entry.isRead,
+        outOfReach = itemActionContext.isOutOfReach(entry.item),
         onClick = onItemSelected,
         titleStyle = if (coverSize <= LibraryCoverSize.Medium) {
             MaterialTheme.typography.labelMedium
@@ -452,7 +452,6 @@ private fun ShelfBrowserGridCard(
             LibraryItemPageButton(
                 item = entry.item,
                 actionContext = itemActionContext,
-                buttonStyle = LibraryItemMenuButtonStyle.GridOverlay,
             )
         },
         modifier = modifier.fillMaxWidth(),

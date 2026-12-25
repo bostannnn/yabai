@@ -264,38 +264,38 @@ public func applyLibrarySearch(
     tokens: tokens, tieBreaker: tieBreaker, preserveInputOrder: preserveInputOrder)
 }
 public func applyLibrarySort(
-  items: [ReadableItem], sortMode: LibrarySortMode,
+  items: [ReadableItem], sortMode: LibrarySortMode, reversed: Bool = false,
   lastReadAtEpochMillisByItemId: ModelStringMap<Int64> = [:],
   pageCountOf: (ReadableItem) -> Int? = { $0.libraryPageCount() }
 ) -> [ReadableItem] {
-  items.enumerated().sorted { a, b in
+  func precedes<T: Comparable>(_ x: T?, _ y: T?, descending: Bool) -> Bool? {
+    guard x != y else { return nil }
+    guard let x, let y else { return x != nil }
+    return descending != reversed ? x > y : x < y
+  }
+  return items.enumerated().sorted { a, b in
     let left = a.element
     let right = b.element
+    let primary: Bool?
     switch sortMode {
     case .DATE_ADDED:
-      let x = left.addedAtEpochMillis ?? Int64.min
-      let y = right.addedAtEpochMillis ?? Int64.min
-      return x == y ? a.offset < b.offset : x > y
+      primary = precedes(left.addedAtEpochMillis, right.addedAtEpochMillis, descending: true)
+      // Keep the import order for an entire batch in either direction.
+      if primary == nil { return a.offset < b.offset }
     case .LAST_READ:
-      let x = lastReadAtEpochMillisByItemId[left.id] ?? Int64.min
-      let y = lastReadAtEpochMillisByItemId[right.id] ?? Int64.min
-      if x != y { return x > y }
+      primary = precedes(lastReadAtEpochMillisByItemId[left.id], lastReadAtEpochMillisByItemId[right.id], descending: true)
     case .ISSUE_COUNT:
-      let x = left.issueCount ?? Int(Int32.min)
-      let y = right.issueCount ?? Int(Int32.min)
-      if x != y { return x > y }
+      primary = precedes(left.issueCount, right.issueCount, descending: true)
     case .PAGES:
-      let x = pageCountOf(left)
-      let y = pageCountOf(right)
-      if x != y {
-        if let x, let y { return x < y }
-        return x != nil
-      }
+      primary = precedes(pageCountOf(left), pageCountOf(right), descending: false)
     case .AUTHOR, .TITLE, .SERIES:
-      let order = caseInsensitiveCompare(
-        left.libraryAlphabetKey(sortMode) ?? "", right.libraryAlphabetKey(sortMode) ?? "")
-      if order != 0 { return order < 0 }
+      let x = left.libraryAlphabetKey(sortMode) ?? ""
+      let y = right.libraryAlphabetKey(sortMode) ?? ""
+      if reversed && trimmed(x).isEmpty != trimmed(y).isEmpty { return !trimmed(x).isEmpty }
+      let order = caseInsensitiveCompare(x, y)
+      primary = order == 0 ? nil : (reversed ? order > 0 : order < 0)
     }
+    if let primary { return primary }
     let order = caseInsensitiveCompare(left.title, right.title)
     return order == 0 ? a.offset < b.offset : order < 0
   }.map(\.element)

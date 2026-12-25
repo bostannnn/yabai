@@ -147,9 +147,14 @@ func screenServer(
     for dark in [true, false] {
       for mode in ThemeMode.allCases {
         let groups = ThemeTileGroup.groups(selected: mode, systemIsDark: dark)
-        #expect(groups.map(\.label) == ["Device", "Light", "Dark"])
+        #expect(groups.map(\.label) == ["Device", "Dark", "Light"])
         let tiles = groups.flatMap(\.tiles)
-        #expect(tiles.filter(\.selected).map(\.mode) == [mode])
+        let current: ThemeMode = mode.followsDevice ? (dark ? .graphite : .paper) : mode
+        #expect(tiles.filter(\.selected).map(\.mode) == [current])
+        if mode.followsDevice {
+          #expect(tiles.first { $0.mode == .paper }?.value == (dark ? "Used by day" : "In use now"))
+          #expect(tiles.first { $0.mode == .graphite }?.value == (dark ? "In use now" : "Used at night"))
+        }
         #expect(Set(tiles.map(\.preview.id)) == Set(DesignTokens.themes.map(\.id)))
         for tile in tiles {
           #expect(tile.preview.id.rawValue == tile.mode.designSystemID(systemIsDark: dark))
@@ -223,7 +228,9 @@ func screenServer(
     #expect(
       form.fields.map(\.rawValue) == ["Name", "Server URL", "Backup URL", "Username", "Password"])
     #expect(!form.state.canConnect && form.button == "Connect")
-    #expect(Field.backup.placeholder(form.state) == "Optional")
+    #expect(Field.backup.placeholder(form.state) == "https://books.example.com")
+    #expect(ServerFormOwner.Presentation(.init(source: .KAVITA)).serverExample == "http://192.168.1.10:5000")
+    #expect(ServerFormOwner.Presentation(.init(source: .GRIMMORY)).serverExample == "http://192.168.1.10:6060")
     #expect(form.fields.map(\.contentType) == [nil, .URL, .URL, .username, .password])
     #if os(iOS)
       #expect(Field.server.contentType?.native == .URL)

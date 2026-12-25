@@ -84,7 +84,7 @@ fun LoopBookHeading(
                 )
                 Text(
                     title, color = colors.onBackground,
-                    style = if (wide) LoopType.wideTitle.copy(lineHeight = 49.sp, letterSpacing = (-1.45).sp) else LoopType.title,
+                    style = AppBookType.title(title, if (wide) LoopType.wideTitle.copy(lineHeight = 49.sp) else LoopType.title),
                     modifier = Modifier.semantics { heading() },
                 )
                 byline?.let {
@@ -130,7 +130,7 @@ fun LoopPrimaryAction(
     val colors = LocalLoopColors.current
     AppButton(
         onClick = onClick, enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = if (bookAction) 56.dp else AppButtonDefaults.height)
+        modifier = modifier.appActionWidth().heightIn(min = if (bookAction) 56.dp else AppButtonDefaults.height)
             .primaryActionDepth(enabled),
         colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
     ) {
@@ -153,7 +153,7 @@ fun LoopPrimaryAction(
 fun LoopSecondaryAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     AppTextButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = AppButtonDefaults.height),
+        modifier = modifier.appActionWidth().heightIn(min = AppButtonDefaults.height),
         colors = AppButtonDefaults.textColors(LocalLoopColors.current.key),
     ) {
         Text(

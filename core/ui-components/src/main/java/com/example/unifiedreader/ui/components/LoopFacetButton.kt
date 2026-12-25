@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -33,6 +34,7 @@ fun LoopFacetButton(
     modifier: Modifier = Modifier,
     expanded: Boolean = false,
     jacket: (@Composable (Modifier) -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     val colors = LocalLoopColors.current
     val shape = RoundedCornerShape(10.dp)
@@ -43,8 +45,8 @@ fun LoopFacetButton(
     }
     val ink = if (selected) colors.onWash else colors.onBackground
     Box(
-        modifier.clip(shape).toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() })
-            .heightIn(min = 48.dp),
+        modifier.clip(shape).toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onToggle() })
+            .heightIn(min = 48.dp).alpha(if (enabled) 1f else AppChoiceDefaults.unavailableAlpha),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(

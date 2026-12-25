@@ -5,12 +5,12 @@ public enum LoopType {
     public static let wideTitle = book(size: 50, height: 50, weight: 550)
     public static let synopsis = book(size: 20, height: 27, weight: 450)
     public static let section = DesignTokens.Typography.panelTitle.adjusted(size: 20, lineHeight: 26, weight: 790)
-    public static let caption = DesignTokens.Typography.labelMedium.adjusted(size: 13, lineHeight: 18, weight: 700)
+    public static let caption = DesignTokens.Typography.labelMedium.adjusted(size: 13, lineHeight: 18, weight: AppWeight.heading)
     public static let body = DesignTokens.Typography.bodyMedium.adjusted(size: 16, lineHeight: 22, weight: 520)
-    public static let action = body.adjusted(weight: 800)
-    public static let sourceTitle = section.adjusted(size: 46, lineHeight: 50, weight: 800)
+    public static let action = body.adjusted(weight: AppWeight.heavy)
+    public static let sourceTitle = section.adjusted(size: 46, lineHeight: 50, weight: AppWeight.heavy)
     public static let sourceDescription = body.adjusted(size: 14, lineHeight: 20)
-    public static let connectionTitle = section.adjusted(size: 40, lineHeight: 42, weight: 800)
+    public static let connectionTitle = section.adjusted(size: 40, lineHeight: 42, weight: AppWeight.heavy)
     public static let readerTitle = synopsis.adjusted(size: 18, lineHeight: 21)
     public static let chapterTitle = synopsis.adjusted(size: 18, lineHeight: 22)
     public static let openingTitle = title.adjusted(size: 22, lineHeight: 28)
@@ -40,7 +40,8 @@ private struct LoopText: ViewModifier {
             if naturalHeight {
                 content.font(scaled.font).tracking(scaled.letterSpacing)
             } else {
-                content.appTextStyle(scaled)
+                // This style already includes Dynamic Type, even inside an appDynamicType container.
+                content.appTextStyle(scaled).environment(\.appTypeScale, 1)
             }
         }.fixedSize(horizontal: false, vertical: true)
     }
@@ -89,7 +90,7 @@ public struct LoopBookHeading<Cover: View>: View {
                 onSeries: (() -> Void)?, onTitleVisibilityChange: ((Bool) -> Void)? = nil,
                 @ViewBuilder cover: () -> Cover) {
         self.title = title
-        self.titleStyle = titleStyle
+        self.titleStyle = AppBookType.title(title, style: titleStyle)
         self.metadata = metadata
         self.byline = byline
         self.series = series
@@ -101,7 +102,7 @@ public struct LoopBookHeading<Cover: View>: View {
     // Keep the entire name scrollable, even at accessibility sizes.
     private var phoneTitle: AppTextStyle {
         let lines = appMeasuredTextLines(title, style: titleStyle, width: titleStyle.size * 5)
-        return lines.count > 10 ? LoopType.compactTitle : titleStyle
+        return lines.count > 10 ? AppBookType.title(title, style: LoopType.compactTitle) : titleStyle
     }
     public var body: some View {
         JacketLayout(largeText: type >= .xxxLarge) {
@@ -110,7 +111,7 @@ public struct LoopBookHeading<Cover: View>: View {
             VStack(alignment: .leading, spacing: AppLayout.headingGap) {
                 Text(metadata).loopText(LoopBookLayout.overline).foregroundStyle(colors.action)
                 ViewThatFits(in: .horizontal) {
-                    Text(title).loopText(LoopType.wideTitle, naturalHeight: true).frame(minWidth: 250)
+                    Text(title).loopText(AppBookType.title(title, style: LoopType.wideTitle), naturalHeight: true).frame(minWidth: 250)
                     Text(title).loopText(phoneTitle)
                 }.accessibilityAddTraits(.isHeader)
                 .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY <= 0 } action: { above in
@@ -146,16 +147,20 @@ public struct LoopPrimaryAction: View {
         self.bookAction = bookAction
         self.action = action
     }
+    var endGlyph: some View {
+        LoopGlyph(icon == .Check ? "check" : "next", size: 19, stroke: 2.1)
+    }
     public var body: some View {
         Button(action: action) {
-            HStack(spacing: AppLayout.actionGap) {
+            AppActionWidth {
+              HStack(spacing: AppLayout.actionGap) {
                 if bookAction { LoopGlyph(icon == .GridView ? "grid" : "book", size: 21) }
                 Text(label).loopText(bookAction ? LoopControlType.action : LoopType.action).multilineTextAlignment(bookAction ? .leading : .center)
                 if bookAction { Spacer(minLength: .zero) }
-                if bookAction { LoopGlyph("next", size: 19) }
-                else { AppIcon(icon == .Check ? .Check : .ArrowForward, size: AppLayout.fieldIcon).accessibilityHidden(true) }
+                if icon == .Add { AppIcon(.Add, size: AppLayout.fieldIcon) } else { endGlyph }
             }.padding(.horizontal, bookAction ? LoopBookLayout.inset : AppLayout.inset).padding(.vertical, AppLayout.headingGap)
-             .frame(maxWidth: .infinity, minHeight: bookAction ? 56 : 52)
+              .frame(maxWidth: .infinity, minHeight: bookAction ? 56 : 52)
+            }
         }.buttonStyle(AppPress(morphPill: true, containerColor: colors.action, contentColor: colors.onAction))
             .disabled(!enabled)
     }
@@ -179,7 +184,7 @@ public struct LoopActionKey: View {
         case .History: LoopGlyph("redo", size: 23)
         case .Download: LoopGlyph("download", size: 23)
         case .DownloadDone: LoopGlyph("saved", size: 23)
-        case .HourglassTop: LoopGlyph("history", size: 23)
+        case .Clock: LoopGlyph("history", size: 23)
         case .Checklist: LoopGlyph("addlist", size: 23)
         default: AppIcon(icon, size: 23)
         }

@@ -25,6 +25,10 @@ import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppScreenBack
+import com.example.unifiedreader.ui.components.AppScreenBackHandler
+import com.example.unifiedreader.ui.components.AppScreenHost
+import com.example.unifiedreader.ui.components.AppScreenTransition
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTonalButton
 import com.example.unifiedreader.ui.components.LoopIcons
@@ -127,5 +131,28 @@ internal fun FilterDetailDone(range: Boolean, onDone: () -> Unit) {
     ) {
         Text(if (range) "Apply range" else "Done", fontWeight = FontWeight.Bold)
         Icon(if (range) LoopIcons.Next else LoopIcons.Check, null, Modifier.padding(start = AppLayout.headingGap))
+    }
+}
+
+/** AppScreenHost fills its window. A sheet detail instead measures only its current rows. */
+@Composable
+internal fun FilterPageHost(
+    page: LibraryFilterPanel?,
+    docked: Boolean,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (LibraryFilterPanel?) -> Unit,
+) {
+    if (!docked && page != null) {
+        AppScreenBackHandler(onBack = onBack)
+        Box(modifier.fillMaxWidth()) { content(page) }
+    } else {
+        AppScreenHost(
+            screen = page,
+            modifier = modifier,
+            back = page?.let { AppScreenBack(target = null, onBack = onBack) },
+            transitionFor = { _, to -> if (to != null) AppScreenTransition.Forward else AppScreenTransition.Backward },
+            content = content,
+        )
     }
 }

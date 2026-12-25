@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.dp
 
 private const val ViewBox = 24f
 
-/** SVG paths stay in Loop's viewBox so the stroke scales with the glyph. */
-internal fun loopVector(data: String, width: Float): Lazy<ImageVector> = lazy {
+/** SVG paths stay in Loop's viewBox so the stroke scales with the glyph. [fill] is a shape drawn solid inside it. */
+internal fun loopVector(data: String, width: Float, fill: String? = null): Lazy<ImageVector> = lazy {
     ImageVector.Builder(
         defaultWidth = ViewBox.dp,
         defaultHeight = ViewBox.dp,
@@ -23,5 +23,7 @@ internal fun loopVector(data: String, width: Float): Lazy<ImageVector> = lazy {
         strokeLineWidth = width,
         strokeLineCap = StrokeCap.Round,
         strokeLineJoin = StrokeJoin.Round,
-    ).build()
+    ).apply {
+        if (fill != null) addPath(pathData = PathParser().parsePathString(fill).toNodes(), fill = SolidColor(Color.White))
+    }.build()
 }

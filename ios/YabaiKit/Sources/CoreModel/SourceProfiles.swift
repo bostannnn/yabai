@@ -140,16 +140,12 @@ extension SourceType {
   }
 }
 
-let DefaultKavitaServerUrl = "http://192.168.50.60:5000/"
-let DefaultKavitaBackupServerUrl = "http://100.84.32.88:5000/"
-let DefaultGrimmoryServerUrl = "http://192.168.50.60:6060/"
-let DefaultGrimmoryBackupServerUrl = "http://100.84.32.88:6060/"
 
 private let KavitaProfile = SourceProfile(
     displayName: "Kavita",
     startChoiceLine: "Manga, comics and books from a Kavita server",
-    defaultServerUrl: DefaultKavitaServerUrl,
-    defaultBackupServerUrl: DefaultKavitaBackupServerUrl,
+    defaultServerUrl: "",
+    defaultBackupServerUrl: "",
     capabilities: [
         .LIBRARY_LIST,
         .FAST_SYNC,
@@ -184,8 +180,8 @@ private let KavitaProfile = SourceProfile(
 private let GrimmoryProfile = SourceProfile(
     displayName: "Grimmory",
     startChoiceLine: "Books from a Grimmory server",
-    defaultServerUrl: DefaultGrimmoryServerUrl,
-    defaultBackupServerUrl: DefaultGrimmoryBackupServerUrl,
+    defaultServerUrl: "",
+    defaultBackupServerUrl: "",
     capabilities: [
         .FAST_SYNC,
         .SERVER_SHELVES,

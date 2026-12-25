@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -27,31 +26,12 @@ import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppProgressBar
-import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.LoopViewTab
 
-@Composable
-internal fun JournalExploreActions(overview: JournalPeriodOverview, open: (JournalSheetPage) -> Unit) {
-    val hasTime = remember(overview) {
-        val reading = overview.whatYouRead()
-        (reading.read + reading.opened).any { it.readingMillis > 0 }
-    }
-    Row(Modifier.horizontalScroll(rememberScrollState())) {
-        if (hasTime) {
-            AppTextButton(onClick = { open(JournalSheetPage.ReadingTime) }) { Text("Time by title") }
-        }
-        if (overview.allRatingsSummary() != null) {
-            AppTextButton(onClick = { open(JournalSheetPage.Stacks) }) { Text("Stacks") }
-        }
-        if (overview.showsMostRead) {
-            val groups = remember(overview) { journalMostReadGroups(overview.topFacets, overview.mediaByItemId()) }
-            groups.firstOrNull()?.let { group ->
-                AppTextButton(onClick = { open(JournalSheetPage.AllNames(group)) }) { Text("By category") }
-            }
-        }
-    }
-}
-
+/**
+ * Everything read in the period, behind What you read: the time in all, books and comics apart with their
+ * share of it, and last the ones only opened for a moment. Reading done on another device counts its pages.
+ */
 internal fun LazyListScope.readingTimeRows(
     overview: JournalPeriodOverview,
     provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
@@ -59,30 +39,42 @@ internal fun LazyListScope.readingTimeRows(
     open: (String) -> Unit,
 ) {
     val reading = overview.whatYouRead()
-    val timed = (reading.read + reading.opened).filter { it.readingMillis > 0 }.sortedByDescending { it.readingMillis }
-    val total = timed.sumOf { it.readingMillis }
-    item { Text(journalOverviewDuration(total), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold) }
-    timed.groupBy { it.summary.item.itemKind }.toSortedMap().forEach { (kind, titles) ->
-        val label = if (kind == ReadableItemKind.COMIC) "Comics" else "Books"
-        val subtotal = titles.sumOf { it.readingMillis }
-        item {
-            Column(Modifier.padding(vertical = AppLayout.gridGap), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(journalOverviewDuration(subtotal), style = MaterialTheme.typography.titleMedium)
-                }
-                AppProgressBar(fraction = subtotal.toFloat() / total, modifier = Modifier.fillMaxWidth())
-            }
-        }
+    val all = reading.read + reading.opened
+    val total = all.sumOf(JournalReadItem::readingMillis)
+    if (total > 0L) {
+        item { Text(journalOverviewDuration(total), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold) }
+    }
+    val rows = { titles: List<JournalReadItem> ->
         items(titles, key = { it.summary.item.itemId }) { title ->
             Column {
                 JournalSheetBookRow(
-                    title.summary, title.summary.item.format.name, false, provider, visible,
-                    duration = journalOverviewDuration(title.readingMillis),
+                    title.summary, title.browserLine(withTime = false), false, provider, visible, duration = title.amount(),
                 ) { open(title.summary.item.itemId) }
                 AppDivider()
             }
         }
+    }
+    val kinds = reading.read.groupBy { it.summary.item.itemKind }.toSortedMap()
+    kinds.forEach { (kind, titles) ->
+        val subtotal = all.filter { it.summary.item.itemKind == kind }.sumOf(JournalReadItem::readingMillis)
+        // One kind alone has nothing to be told apart from.
+        if (kinds.size > 1) item { BrowserGroup(if (kind == ReadableItemKind.COMIC) "Comics" else "Books", subtotal, total) }
+        rows(titles)
+    }
+    if (reading.opened.isNotEmpty()) {
+        item { BrowserGroup("Opened for a minute or two", 0L, 0L) }
+        rows(reading.opened)
+    }
+}
+
+@Composable
+private fun BrowserGroup(label: String, millis: Long, total: Long) {
+    Column(Modifier.padding(vertical = AppLayout.gridGap), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (millis > 0L) Text(journalOverviewDuration(millis), style = MaterialTheme.typography.titleMedium)
+        }
+        if (millis > 0L) AppProgressBar(fraction = millis.toFloat() / total, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -93,8 +85,8 @@ internal fun LazyListScope.ratingStacks(
     open: (String) -> Unit,
 ) {
     val groups = overview.browserTitles(null).groupBy { it.summary.entry?.rating }
-    overview.allRatingsSummary()?.let { summary ->
-        item { Text("${formatJournalAverage(summary.average)} ★ Average", style = MaterialTheme.typography.headlineLarge) }
+    overview.ratings()?.takeIf { it.count > 0 }?.let { ratings ->
+        item { Text("${formatJournalAverage(ratings.average)} ★ Average", style = MaterialTheme.typography.headlineLarge) }
     }
     groups.forEach { (rating, books) ->
         if (rating != null) item {

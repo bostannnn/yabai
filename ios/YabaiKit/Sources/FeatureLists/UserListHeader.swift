@@ -21,6 +21,17 @@ struct UserListHeader: View {
           title
         }
       }
+      if let add = state.firstBooksAction {
+        LoopPrimaryAction("Add books", icon: .Add, action: add)
+          .accessibilityIdentifier("empty-list-add-books")
+          .padding(.top, AppLayout.headingGap)
+      } else {
+        listActions
+      }
+    }
+  }
+
+  @ViewBuilder private var listActions: some View {
       if !state.pills.isEmpty {
         AppFlowRow {
           ForEach(Array(state.pills.enumerated()), id: \.offset) { _, pill in
@@ -60,7 +71,6 @@ struct UserListHeader: View {
           }
         }
       }
-    }
   }
 
   private var mosaic: some View {
@@ -71,12 +81,12 @@ struct UserListHeader: View {
   private var title: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
       Text(state.caption).loopText(LoopType.caption).foregroundStyle(colors.action)
-      Text(state.list.name).loopText(LoopType.compactTitle, naturalHeight: true)
+      Text(state.list.name).loopText(LoopType.section.adjusted(size: LoopType.compactTitle.size, lineHeight: LoopType.compactTitle.lineHeight), naturalHeight: true)
         .accessibilityAddTraits(.isHeader)
       if state.list.kind != .Stalled, let description = state.list.description {
         Text(description).loopText(LoopType.body).foregroundStyle(colors.muted)
       }
-      Text(state.summary).loopText(LoopType.caption)
+      if let summary = state.headerSummary { Text(summary).loopText(LoopType.caption) }
     }.foregroundStyle(colors.onBackground).frame(maxWidth: .infinity, alignment: .leading)
   }
 
@@ -94,7 +104,7 @@ struct UserListHeader: View {
             .clipped()
           VStack(alignment: .leading, spacing: .zero) {
             Text(action).loopText(LoopType.caption).foregroundStyle(colors.action)
-            Text(title).loopText(LoopType.synopsis, naturalHeight: true)
+            Text(title).loopText(AppBookType.title(title, style: LoopType.synopsis), naturalHeight: true)
               .lineLimit(type.isAccessibilitySize ? nil : 3).foregroundStyle(colors.onBackground)
           }.frame(maxWidth: .infinity, alignment: .leading)
           AppIcon(.ArrowForward, size: AppLayout.fieldIcon).foregroundStyle(colors.onAction)

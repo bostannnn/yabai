@@ -281,7 +281,7 @@ import Testing
     #expect(model.uiState.selectedLibrarySortMode == .LAST_READ)
     #expect(model.uiState.visibleItems == [akira, leftHand, neuromancer])
     model.onLibrarySortModeChanged(.LAST_READ)
-    #expect(model.uiState.visibleItems == [akira, leftHand, neuromancer])
+    #expect(model.uiState.visibleItems == [leftHand, akira, neuromancer])
     model.onLibrarySortModeChanged(.DATE_ADDED)
     #expect(model.uiState.visibleItems == [leftHand, akira, neuromancer])
     model.onLibrarySortModeChanged(.AUTHOR)
@@ -543,7 +543,7 @@ import Testing
     #expect(store.sessionFlow.value?.refreshToken == "refresh-token")
     #expect(store.sessionFlow.value?.apiKey == "api-key")
     #expect(model.uiState.topLevel == .Library)
-    #expect(connection.message == "Connected to Kavita. Tap Sync now to get your library. \(HTTP_WARNING_MESSAGE)")
+    #expect(connection.message == "Connected to Kavita. Tap Sync now to get your library.")
     #expect(connection.hasStoredSession)
     #expect(!connection.isError)
     #expect(connection.password == "")
@@ -763,7 +763,7 @@ import Testing
     #expect(connection.password == "")
     #expect(connection.hasStoredSession)
     #expect(!connection.isError)
-    #expect(connection.message == "Connected to Grimmory. Tap Sync now to get your library. \(HTTP_WARNING_MESSAGE)")
+    #expect(connection.message == "Connected to Grimmory. Tap Sync now to get your library.")
   }
 
   @Test("connect grimmory with stored session reuses saved credentials for quick connect")

@@ -15,7 +15,7 @@ public struct AppEmptyState<Drawing: View, Actions: View>: View {
     public var body: some View {
         VStack(spacing: 0) {
             drawing
-            Text(title).appTextStyle(DesignTokens.Typography.panelTitle.adjusted(size: 28, lineHeight: 34, weight: 600))
+            Text(title).appTextStyle(DesignTokens.Typography.panelTitle.adjusted(size: 28, lineHeight: 34, weight: AppWeight.strong))
                 .multilineTextAlignment(.center).padding(.top, AppLayout.dialogInset).accessibilityAddTraits(.isHeader)
             Text(message).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(size: 14, lineHeight: 20))
                 .foregroundStyle(theme.colors[.onSurfaceVariant].color).multilineTextAlignment(.center)

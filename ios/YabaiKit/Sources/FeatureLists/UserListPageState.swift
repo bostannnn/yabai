@@ -12,6 +12,11 @@ import YabaiUI
   public private(set) var summary = ""
   public private(set) var pills: [String] = []
   public private(set) var shown: [Book] = []
+  var firstBooksAction: (() -> Void)? { books.isEmpty ? onAddBooks : nil }
+  var headerSummary: String? {
+    if firstBooksAction != nil { return "No books yet. Pick titles from your library." }
+    return books.isEmpty ? nil : summary
+  }
   public private(set) var emptyTitle = ""
   public private(set) var emptyLine = ""
   public private(set) var headingCount = ""

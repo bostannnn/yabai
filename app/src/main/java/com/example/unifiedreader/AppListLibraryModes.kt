@@ -22,6 +22,7 @@ import com.example.unifiedreader.feature.library.LibraryFilterListMode
 import com.example.unifiedreader.feature.lists.ListDeleteActions
 import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.lists.ListsRouteState
+import com.example.unifiedreader.feature.lists.UnsavedListPicks
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.UserListKind
 import com.example.unifiedreader.feature.lists.finishSelection
@@ -76,6 +77,15 @@ internal fun endListLibraryMode(
         state.openList(openListId)
         viewModel.onTopLevelSelected(TopLevelDestination.Lists)
     }
+}
+
+/** Ends the mode because its library was left another way (the rail, a server's list on another source); picks are asked about. */
+internal fun leaveListLibraryMode(state: ListsRouteState, viewModel: AppViewModel, listsViewModel: AppListsViewModel?) {
+    val adding = state.libraryMode as? ListLibraryMode.AddBooks
+    if (adding != null && adding.selection.hasChanges) {
+        state.unsavedPicks = listsViewModel?.listFor(adding.listId, state)?.let { list -> UnsavedListPicks(list, adding) }
+    }
+    endListLibraryMode(state, viewModel, openListId = null)
 }
 
 /** The list whose mode this is: the page it was opened from, or what Lists keeps on this device. */
@@ -138,6 +148,34 @@ internal fun finishAddingBooks(
         }
     }
     endListLibraryMode(state, viewModel, openListId = mode.listId)
+}
+
+/** Books were picked and the library left without Done: save them, or let them go. */
+@Composable
+internal fun UnsavedListPicksDialog(
+    state: ListsRouteState,
+    catalog: () -> List<ReadableItem>,
+    listsViewModel: AppListsViewModel,
+    onFailure: (String) -> Unit,
+) {
+    val picks = state.unsavedPicks ?: return
+    AppDialogCard(
+        onDismissRequest = {},
+        title = "Save changes to “${picks.list.name}”?",
+        subtitle = picks.summary,
+        actions = {
+            AppDialogDismissButton(text = "Discard", onClick = { state.unsavedPicks = null })
+            AppDialogConfirmButton(
+                text = "Save",
+                onClick = {
+                    state.unsavedPicks = null
+                    picks.mode.finishSelection(saveChanges = true, catalog()) { items, inList ->
+                        listsViewModel.setInList(picks.list, items, inList, onFailure)
+                    }
+                },
+            )
+        },
+    )
 }
 
 /** The library Add books opens for [list]: its server's for a server's list, else the one last open. */

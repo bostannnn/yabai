@@ -6,19 +6,23 @@ import YabaiUI
 @MainActor struct LibraryReadingTitleFixTests {
   @Test func fix_reading_title_measures_full_text_before_truncating() throws {
     let title = "Harry Potter and the Goblet of Fire"
-    let tooLarge = Text(title).appTextStyle(AppBookType.title(
-      DesignTokens.Typography.panelTitle.adjusted(size: 26, lineHeight: 29.9, weight: 500), comic: false))
-      .fixedSize(horizontal: false, vertical: true).frame(width: 197)
-    #expect(try #require(ImageRenderer(content: tooLarge).cgImage).height > 60)
-    let expected = Text(title).appTextStyle(
-      AppBookType.title(DesignTokens.Typography.panelTitle.adjusted(size: 24, lineHeight: CGFloat(24) * 1.15, weight: 500), comic: false)
-    ).fixedSize(horizontal: false, vertical: true)
-    let reference = ImageRenderer(content: expected.frame(width: 197))
-    #expect(try #require(reference.cgImage).height <= 56)
+    // Find a width at which the installed serif needs the second step.
+    func candidate(_ size: CGFloat) -> some View {
+      Text(title).appTextStyle(AppBookType.title(title, style:
+        DesignTokens.Typography.panelTitle.adjusted(size: size, lineHeight: size * 1.15)))
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    func height(_ size: CGFloat, _ width: CGFloat) throws -> Int {
+      try #require(ImageRenderer(content: candidate(size).frame(width: width)).cgImage).height
+    }
+    let width = try #require(try stride(from: CGFloat(220), through: 140, by: -2).first { width in
+      try height(26, width) > 60 && height(24, width) <= 56
+    })
+    let expected = candidate(24)
     let actual = try screenPixels(
       LibraryReadingCardTitle(title: title, comic: false)
-        .frame(width: 197, height: 60, alignment: .topLeading))
-    let expectedPixels = try screenPixels(expected.frame(width: 197, height: 60, alignment: .topLeading))
+        .frame(width: width, height: 60, alignment: .topLeading))
+    let expectedPixels = try screenPixels(expected.frame(width: width, alignment: .leading).clipped().frame(height: 60, alignment: .topLeading))
     let difference = screenPixelDifference(actual, expectedPixels)
     #expect(difference <= 1)
   }
@@ -33,10 +37,11 @@ import YabaiUI
         size: CGFloat(size), lineHeight: CGFloat(size) * 1.15, weight: 500), comic: false)
       let actual = try screenPixels(LibraryReadingCardTitle(title: title, comic: false, tall: tall)
         .frame(width: 197, height: 140, alignment: .topLeading))
-      let reference = try screenPixels(Text(title).appTextStyle(style).lineLimit(lines)
+      let reference = try screenPixels(Text(title).appTextStyle(style).lineLimit(lines).truncationMode(.tail)
         .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 197, alignment: .leading).clipped()
         .frame(width: 197, height: 140, alignment: .topLeading))
-      #expect(screenPixelDifference(actual, reference) <= 1)
+      #expect(screenPixelDifference(actual, reference) <= 1, "Size \(size), lines \(lines)")
     }
   }
 

@@ -29,7 +29,7 @@ import YabaiUI
     }
     func placeholder(_ state: ServerConnectionFormState) -> String {
       switch self {
-      case .backup: "Optional"
+      case .backup: "https://books.example.com"
       case .password where state.hasStoredSession: "Saved"
       default: ""
       }
@@ -48,9 +48,11 @@ import YabaiUI
   }
 
   struct Presentation {
+    let serverExample: String
     let state: ServerConnectionFormState
     let fields: [Field]
     let fullWidth: Bool
+    let problem: ServerProblem?
     let status: String
     let button: String
     let connecting: Bool
@@ -61,9 +63,13 @@ import YabaiUI
       if state.canConnect { connect() }
     }
     init(_ connection: RemoteSourceConnectionUiState, firstLaunch: Bool = false) {
+      serverExample = connection.source == .GRIMMORY ? "http://192.168.1.10:6060" : "http://192.168.1.10:5000"
       state = connection.toFormState()
       fields = Field.allCases.filter { !firstLaunch || $0 != .name }
       fullWidth = firstLaunch || !state.hasStoredSession
+      problem = connection.isError ? connection.message.map {
+        serverProblem(connection.source, $0, signedIn: connection.hasStoredSession, unreachable: connection.unreachable)
+      } : nil
       status =
         state.message
         ?? (state.hasStoredSession
@@ -82,13 +88,14 @@ struct ServerConnectionForm: View {
   var cancel: () -> Void = {}
   @State private var backup = false
   @State private var owner = ServerFormOwner()
-  @Environment(\.appTheme) private var theme
   @Environment(\.dynamicTypeSize) private var textSize
   private static let launchHeight: CGFloat = 46
 
   private var status: some View {
-    SettingsPageLine(model.status, error: model.state.isError && model.state.message != nil)
-      .frame(maxWidth: .infinity, alignment: .leading)
+    Group {
+      if let problem = model.problem { ServerProblemText(problem: problem) }
+      else { SettingsPageLine(model.status) }
+    }.frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private var button: some View {
@@ -106,24 +113,22 @@ struct ServerConnectionForm: View {
     VStack(alignment: .leading, spacing: AppLayout.controlInset) {
       ForEach(model.fields, id: \.self) { field in
         if model.fullWidth && field == .backup && !backup && model.state.backupBaseUrl.isEmpty {
-          AppTextButton("Add backup URL", enabled: !model.state.isConnecting) { backup = true }
+          AppButton("Add backup URL", enabled: !model.state.isConnecting, kind: .text, horizontalPadding: .zero) { backup = true }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-          AppTextField(
+          LoopNameField(
             field.rawValue, value: field.binding(model.state, actions),
-            placeholder: field.placeholder(model.state), enabled: !model.state.isConnecting,
+            placeholder: field == .server ? model.serverExample : field.placeholder(model.state),
+            enabled: !model.state.isConnecting,
             secure: field == .password && !owner.passwordVisible,
-            labelBackground: model.fullWidth ? theme.colors[.background].color : theme.colors.surfaceRaised.color,
             contentType: field.contentType,
-            singleLine: true,
             onSubmit: { if field == .password { model.submitPassword(connect) } },
             trailing: {
               if field == .password {
-                AppTextButton(
-                  owner.passwordVisible ? "Hide" : "Show",
-                  enabled: ServerFormOwner.canReveal(model.state)
-                ) {
-                  owner.togglePassword(model.state)
+                AppButton(enabled: ServerFormOwner.canReveal(model.state), kind: .text, horizontalPadding: .zero,
+                          action: { owner.togglePassword(model.state) }) {
+                  Text(owner.passwordVisible ? "Hide" : "Show")
+                    .frame(minWidth: AppLayout.minimumTouch, minHeight: AppLayout.minimumTouch, alignment: .trailing)
                 }.accessibilityLabel(owner.revealLabel).fixedSize()
               }
             })
@@ -132,7 +137,7 @@ struct ServerConnectionForm: View {
       if model.fullWidth {
         if model.state.message != nil { status }
         if model.connecting {
-          AppTextButton("Cancel", action: cancel)
+          AppButton("Cancel", kind: .text, horizontalPadding: .zero, action: cancel)
         } else {
           LoopPrimaryAction(
             model.state.isError ? "Try again" : model.button, icon: .Cloud,
@@ -140,7 +145,7 @@ struct ServerConnectionForm: View {
         }
       } else if model.connecting {
         status
-        AppTextButton("Cancel", action: cancel)
+        AppButton("Cancel", kind: .text, horizontalPadding: .zero, action: cancel)
       } else if textSize > .large {
         status
         button.padding(.top, AppLayout.smallGap)
@@ -150,6 +155,6 @@ struct ServerConnectionForm: View {
           button
         }.padding(.top, AppLayout.smallGap)
       }
-    }.padding(model.fullWidth ? .zero : AppLayout.inset)
+    }.padding(.vertical, model.fullWidth ? .zero : AppLayout.inset)
   }
 }

@@ -23,50 +23,51 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.LibraryBrowseChip
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
+import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppButtonDefaults
-import com.example.unifiedreader.ui.components.AppSegment
-import com.example.unifiedreader.ui.components.AppSegmentedRow
-import androidx.compose.ui.platform.LocalDensity
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppScreenBackHandler
+import com.example.unifiedreader.ui.components.AppSegment
+import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
-import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.AppSheetOptions
+import com.example.unifiedreader.ui.components.AppSideSheetDefaults
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.LocalAppScreenBackGesture
 import com.example.unifiedreader.ui.components.LocalAppToastState
-import com.example.unifiedreader.ui.components.LoopProgress
-import com.example.unifiedreader.ui.components.LoopIcons
-import com.example.unifiedreader.ui.components.LoopLayout
-import com.example.unifiedreader.ui.components.AppSheetOptions
-import com.example.unifiedreader.ui.components.AppSideSheetDefaults
-import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.LoopActionKey
 import com.example.unifiedreader.ui.components.LoopBookHeading
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.components.LoopProgress
 import com.example.unifiedreader.ui.components.LoopSectionTitle
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlinx.coroutines.Dispatchers
@@ -525,7 +526,8 @@ private fun LibraryBookPageRow(
                                 .clearAndSetSemantics { contentDescription = book.libraryDisplayLabel() },
                         )
                         Text(
-                            book.libraryBookTitle(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                            book.libraryBookTitle(),
+                            style = AppBookType.title(book.libraryBookTitle()).copy(fontSize = 17.sp, lineHeight = 19.sp),
                             maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics {},
                         )
                     }

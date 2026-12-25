@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -38,6 +39,7 @@ data class AppTile(
     val label: String,
     val supporting: String? = null,
     val selected: Boolean = false,
+    val enabled: Boolean = true,
 )
 
 /**
@@ -93,6 +95,7 @@ private fun AppTileCell(tile: AppTile, isMore: Boolean, onClick: () -> Unit, mod
     Column(
         modifier = modifier
             .heightIn(min = AppTileGridDefaults.minHeight)
+            .alpha(if (tile.enabled) 1f else AppChoiceDefaults.unavailableAlpha)
             .appPressScale(interactionSource)
             .clip(shape)
             .then(
@@ -102,7 +105,7 @@ private fun AppTileCell(tile: AppTile, isMore: Boolean, onClick: () -> Unit, mod
                     else -> Modifier.background(colors.surfaceContainer)
                 },
             )
-            .clickable(interactionSource = interactionSource, indication = null, role = if (isMore) Role.Button else Role.Checkbox, onClick = onClick)
+            .clickable(interactionSource = interactionSource, indication = null, enabled = tile.enabled, role = if (isMore) Role.Button else Role.Checkbox, onClick = onClick)
             .semantics { if (!isMore) this.selected = selected }
             .padding(horizontal = AppTileGridDefaults.horizontalPadding, vertical = AppTileGridDefaults.verticalPadding),
         verticalArrangement = Arrangement.spacedBy(AppTileGridDefaults.lineGap, androidx.compose.ui.Alignment.CenterVertically),

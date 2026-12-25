@@ -11,7 +11,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * Use [prominent] for the paired reading and catalog headings. Keep other sections compact.
@@ -34,11 +36,7 @@ fun AppSectionHeading(
             fontWeight = FontWeight.ExtraBold,
         )
     } else {
-        title.copy(
-            fontSize = if (compact) 18.sp else 20.sp,
-            lineHeight = if (compact) 24.sp else 26.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
+        title.copy(fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = (-0.041).em)
     }
     Row(
         modifier = modifier.semantics(mergeDescendants = true) { heading() },
@@ -54,12 +52,8 @@ fun AppSectionHeading(
         count?.let {
             Text(
                 text = it,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = if (compact) 14.sp else 15.sp,
-                    fontWeight = FontWeight.Normal,
-                    fontFeatureSettings = "tnum",
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp, lineHeight = 20.sp, fontFeatureSettings = "tnum"),
+                color = LocalLoopColors.current.muted,
                 maxLines = 1,
             )
         }

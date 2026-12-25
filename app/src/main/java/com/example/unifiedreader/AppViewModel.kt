@@ -817,7 +817,7 @@ class AppViewModel @Inject constructor(
         val sourceType = uiState.selectedSource
         if (!remoteSourceConnectivityPolicy.canRunExplicitProbe(sourceType)) return
         viewModelScope.launch {
-            remoteSourceConnectivityStartupCoordinator.retrySource(sourceType)
+            remoteSourceConnectivityStartupCoordinator.retrySource(sourceType, askedByUser = true)
         }
     }
 

@@ -8,10 +8,10 @@ import Testing
     @ViewBuilder private var labels: some View {
         Text("All books").appTextStyle(AppTypography.sectionHeading).foregroundStyle(theme.colors[.labelAccent].color)
         Text("1,234 of 2,190").appTextStyle(AppTypography.sectionCount).monospacedDigit()
-            .foregroundStyle(theme.colors[.onSurfaceVariant].color)
+            .foregroundStyle(LoopColors.palettes[.paper]?.muted ?? .clear)
     }
 
-    @Test func defaultMatchesOriginalInlineHeading() throws {
+    @Test func defaultMatchesLoopInlineHeading() throws {
         try compare(AppSectionHeading("All books", count: "1,234 of 2,190"),
                     with: HStack(spacing: AppLayout.headingGap) { labels }.lineLimit(1))
     }

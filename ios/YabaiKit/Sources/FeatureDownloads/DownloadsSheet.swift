@@ -477,7 +477,7 @@ private struct DownloadRow: View {
             Text(button == .retry ? "Retry" : "Read")
           }
         }
-        .fontWeight(.semibold).fixedSize(horizontal: !wraps, vertical: true)
+        .fixedSize(horizontal: !wraps, vertical: true)
         .accessibilityValue(model.title)
       }
     }

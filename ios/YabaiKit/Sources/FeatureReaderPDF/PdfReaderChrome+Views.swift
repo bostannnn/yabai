@@ -76,7 +76,7 @@ private struct PdfPagePreviewItem: View {
       }.frame(width: PdfPreviewLayout.width, height: PdfPreviewLayout.height)
       .accessibilityLabel("PDF page \(index + 1)")
       .accessibilityIdentifier("reader-page-preview-\(index + 1)")
-      Text("\(index + 1)").appTextStyle(PdfPreviewLayout.labelStyle.adjusted(weight: selected ? 600 : 500))
+      Text("\(index + 1)").appTextStyle(PdfPreviewLayout.labelStyle.adjusted(weight: selected ? AppWeight.strong : AppWeight.caption))
         .foregroundStyle(selected ? colors.action : tokens.colors.secondaryText.color).monospacedDigit()
     }.frame(width: PdfPreviewLayout.width)
       .task(id: PreviewKey(revision: screen.documentRevision, index: index)) { try? await preview.load(screen: screen, index: index) }

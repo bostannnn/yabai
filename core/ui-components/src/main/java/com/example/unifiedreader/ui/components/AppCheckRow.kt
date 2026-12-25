@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -38,6 +39,7 @@ fun AppCheckRow(
     count: Int? = null,
     share: Float? = null,
     indent: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val start = if (indent) AppCheckRowDefaults.indent else 0.dp
@@ -47,7 +49,8 @@ fun AppCheckRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = if (indent) AppCheckRowDefaults.indentedHeight else AppCheckRowDefaults.height)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onClick() })
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
+            .alpha(if (enabled) 1f else AppChoiceDefaults.unavailableAlpha)
             .then(
                 if (share == null) {
                     Modifier

@@ -7,11 +7,8 @@ fun applyAndroidThemeMode(themeMode: ThemeMode) {
     AppCompatDelegate.setDefaultNightMode(themeMode.toNightMode())
 }
 
-private fun ThemeMode.toNightMode(): Int = when (this) {
-    ThemeMode.SystemDynamic -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-    else -> if (isDark) {
-        AppCompatDelegate.MODE_NIGHT_YES
-    } else {
-        AppCompatDelegate.MODE_NIGHT_NO
-    }
+private fun ThemeMode.toNightMode(): Int = when {
+    followsDeviceAppearance -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+    isDark -> AppCompatDelegate.MODE_NIGHT_YES
+    else -> AppCompatDelegate.MODE_NIGHT_NO
 }

@@ -199,7 +199,9 @@ public final class AppKavitaCoordinator: Sendable {
     try Task.checkCancellation()
     policy.markFromFailure(.KAVITA, throwable: error)
     let message = "\(preparation.failurePrefix): \(error.userFacingMessage())"
-    return (message, preparation.completed(message: message, isError: true, failed: true))
+    var state = preparation.completed(message: message, isError: true, failed: true)
+    state.unreachable = error.serverUnreachable
+    return (message, state)
   }
 }
 

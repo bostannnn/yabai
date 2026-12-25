@@ -20,9 +20,9 @@ public enum ReaderChromeDefaults {
   public static let dockEnd: CGFloat = 18
   public static let noGap: CGFloat = 0
   public static let titleStyle = DesignTokens.Typography.labelMedium.adjusted(
-    size: 15, lineHeight: 24, weight: 800)
+    size: 15, lineHeight: 24, weight: AppWeight.heavy)
   public static let subtitleStyle = DesignTokens.Typography.labelMedium.adjusted(
-    size: 12, lineHeight: 16, weight: 600)
+    size: 12, lineHeight: 16, weight: AppWeight.strong)
   public static func stripThumbnailHeight(screenWidthDp: Int, screenHeightDp: Int) -> CGFloat {
     screenWidthDp < 600 ? 70 : screenWidthDp > screenHeightDp ? 96 : 110
   }
@@ -34,7 +34,7 @@ public struct ReaderTopBar<Actions: View>: View {
   let onBack: () -> Void
   let actions: Actions
   @ScaledMetric private var textScale: CGFloat = 1
-  @Environment(\.appTheme) private var theme
+  @Environment(\.readerBarTokens) private var tokens
   public init(
     title: String, subtitle: String? = nil, titleIdentifier: String = "reader-title", onBack: @escaping () -> Void,
     @ViewBuilder actions: () -> Actions = { EmptyView() }
@@ -46,7 +46,6 @@ public struct ReaderTopBar<Actions: View>: View {
     self.actions = actions()
   }
   public var body: some View {
-    let tokens = readerOverlayTokens(theme: theme)
     ZStack {
       HStack(spacing: ReaderChromeDefaults.noGap) {
         ReaderBarButton(.back, onClick: onBack)
@@ -115,12 +114,11 @@ public struct ReaderBarControl: Sendable {
   public static let next = Self(icon: .NavigateNext, label: "Next page", identifier: "reader-next-page")
 }
 public struct ReaderBarButton: View {
-  @Environment(\.loopColors) private var colors
   let control: ReaderBarControl
   let onClick: () -> Void
   let active: Bool
   let enabled: Bool
-  @Environment(\.appTheme) private var theme
+  @Environment(\.readerBarTokens) private var tokens
   public init(
     _ control: ReaderBarControl, onClick: @escaping () -> Void, active: Bool = false,
     enabled: Bool = true
@@ -131,21 +129,20 @@ public struct ReaderBarButton: View {
     self.enabled = enabled
   }
   public var body: some View {
-    let tokens = readerOverlayTokens(theme: theme)
     Group {
       if control.icon == .FormatSize {
         AppCoverButton(control.label, action: onClick) {
           Text("Aa").loopText(LoopType.openingTitle).lineLimit(1).minimumScaleFactor(0.7)
-            .foregroundStyle(active ? colors.onAction : tokens.colors.accent.color)
+            .foregroundStyle(active ? tokens.colors.onAccent.color : tokens.colors.accent.color)
             .frame(width: ReaderChromeDefaults.buttonSize, height: ReaderChromeDefaults.buttonSize)
-            .background { if active { Circle().fill(colors.action) } }
+            .background { if active { Circle().fill(tokens.colors.accent.color) } }
         }.disabled(!enabled)
       } else {
         AppIconButton(
           control.icon, label: control.label, enabled: enabled, size: ReaderChromeDefaults.buttonSize,
-          containerColor: active ? colors.action : nil,
+          containerColor: active ? tokens.colors.accent.color : nil,
           contentColor: active
-            ? colors.onAction : tokens.colors.primaryText.color, action: onClick
+            ? tokens.colors.onAccent.color : tokens.colors.primaryText.color, action: onClick
         )
       }
     }
@@ -307,12 +304,16 @@ public struct ReaderPanel<Content: View>: View {
   }
 }
 private struct ReaderChromeSurface: ViewModifier {
-  @Environment(\.appTheme) private var theme
+  @Environment(\.readerBarTokens) private var tokens
+  @Environment(\.readerBarsOverDark) private var overDark
   @Environment(\.readerGlassEnabled) private var glass
   func body(content: Content) -> some View {
-    let tokens = readerOverlayTokens(theme: theme)
     let shape = RoundedRectangle(cornerRadius: ReaderChromeDefaults.cornerRadius)
-    if glass {
+    if overDark {
+      content.modifier(LoopReaderMaterial(ground: tokens.colors.fallbackPage.color,
+                                         ink: tokens.colors.primaryText.color))
+        .environment(\.colorScheme, .dark)
+    } else if glass {
       content.appGlass(in: shape, container: tokens.containerToken)
     } else {
       content.background(tokens.colors.container.color, in: shape)

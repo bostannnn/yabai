@@ -137,7 +137,11 @@ internal fun SheetBody(
     dismissEnabled: Boolean,
     content: @Composable AppSideSheetScope.() -> Unit,
 ) {
-    CompositionLocalProvider(LocalSheetPresented provides true, LocalAppScreenBackGesture provides null) {
+    CompositionLocalProvider(
+        LocalSheetPresented provides true,
+        LocalRowsOnGround provides false,
+        LocalAppScreenBackGesture provides null,
+    ) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
                 val body = object : AppSideSheetScope, ColumnScope by this {

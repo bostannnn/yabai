@@ -94,7 +94,7 @@ public struct AppMenuChoiceItem: View {
             HStack(spacing: AppLayout.headingGap) {
                 AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(loop.action)
                     .opacity(selected ? 1 : 0).frame(width: AppLayout.fieldIcon)
-                Text(text).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(weight: selected ? 600 : 400))
+                Text(text).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(weight: selected ? AppWeight.strong : AppWeight.supporting))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }.padding(.horizontal, AppLayout.menuInset).frame(minHeight: AppLayout.menuItemHeight).contentShape(Rectangle())
                 .foregroundStyle(theme.colors[.onSurface].color)

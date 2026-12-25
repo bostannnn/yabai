@@ -49,6 +49,7 @@ class LibraryDerivedStateComputer @Inject constructor() {
             selectedLibraryFilters = input.selectedLibraryFilters,
             selectedLibrarySearchQuery = input.selectedLibrarySearchQuery,
             selectedLibrarySortMode = input.selectedLibrarySortMode,
+            selectedLibrarySortReversed = input.selectedLibrarySortReversed,
             progressByItemId = input.progressByItemId,
             ratingByItemId = input.ratingByItemId,
             downloadedRemoteItemIds = input.downloadedRemoteItemIds,
@@ -110,6 +111,7 @@ class LibraryDerivedStateComputer @Inject constructor() {
                     filterState = input.selectedLibraryFilters,
                     searchQuery = input.selectedLibrarySearchQuery,
                     sortMode = input.selectedLibrarySortMode,
+                    sortReversed = input.selectedLibrarySortReversed,
                     downloadedRemoteItemIds = input.locallyAvailableRemoteItemIds,
                     lastReadAtEpochMillisByItemId = lastReadAtEpochMillisByItemId(
                         input = input,
@@ -192,6 +194,7 @@ class LibraryDerivedStateComputer @Inject constructor() {
                     filterState = input.selectedLibraryFilters,
                     searchQuery = input.selectedLibrarySearchQuery,
                     sortMode = input.selectedLibrarySortMode,
+                    sortReversed = input.selectedLibrarySortReversed,
                     downloadedRemoteItemIds = input.locallyAvailableRemoteItemIds,
                     lastReadAtEpochMillisByItemId = lastReadAtEpochMillisByItemId(
                         input = input,
@@ -417,6 +420,7 @@ private fun libraryBrowseStateKeySuffix(
     append(input.selectedLibrarySearchQuery.keyComponent())
     append("|sort=")
     append(input.selectedLibrarySortMode.name)
+    if (input.selectedLibrarySortReversed) append("-reversed")
     append("|filters=")
     append(input.selectedLibraryFilters.keyFragment())
 }
@@ -531,6 +535,7 @@ private data class LibraryDerivedStateCacheKey(
     val selectedLibraryFilters: LibraryFilterState,
     val selectedLibrarySearchQuery: String,
     val selectedLibrarySortMode: com.example.unifiedreader.core.model.LibrarySortMode,
+    val selectedLibrarySortReversed: Boolean,
     val progressByItemId: IdentityBox<Map<*, *>>,
     val ratingByItemId: Map<*, *>,
     val downloadedRemoteItemIds: IdentityBox<Set<*>>,
@@ -548,6 +553,7 @@ private data class LibraryDerivedStateCacheKey(
         selectedLibraryFilters: LibraryFilterState,
         selectedLibrarySearchQuery: String,
         selectedLibrarySortMode: com.example.unifiedreader.core.model.LibrarySortMode,
+        selectedLibrarySortReversed: Boolean,
         progressByItemId: Map<*, *>,
         ratingByItemId: Map<*, *>,
         downloadedRemoteItemIds: Set<*>,
@@ -562,6 +568,7 @@ private data class LibraryDerivedStateCacheKey(
         selectedLibraryFilters = selectedLibraryFilters,
         selectedLibrarySearchQuery = selectedLibrarySearchQuery,
         selectedLibrarySortMode = selectedLibrarySortMode,
+        selectedLibrarySortReversed = selectedLibrarySortReversed,
         progressByItemId = IdentityBox(progressByItemId),
         ratingByItemId = ratingByItemId,
         downloadedRemoteItemIds = IdentityBox(downloadedRemoteItemIds),

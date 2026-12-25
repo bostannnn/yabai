@@ -1,7 +1,10 @@
 package com.example.unifiedreader.ui.components
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -47,6 +50,9 @@ object AppLayout {
     /** The list pane of a two-pane screen (the settings hub beside its open page). */
     val listPaneWidth: Dp = 320.dp
 
+    /** A page's one wide button on tablets; on a phone, and in a sheet, it fills the width. */
+    val actionMaxWidth: Dp = 360.dp
+
     fun gutter(width: AppWindowWidth): Dp = if (width == AppWindowWidth.Compact) gutterCompact else gutterWide
 }
 
@@ -54,6 +60,15 @@ object AppLayout {
 @Composable
 @ReadOnlyComposable
 fun appGutter(): Dp = AppLayout.gutter(currentAppWindowWidth())
+
+/** The width of a page's wide button: all of it on a phone or in a sheet, else [AppLayout.actionMaxWidth] at most. */
+@Composable
+fun Modifier.appActionWidth(): Modifier =
+    if (LocalSheetPresented.current || currentAppWindowWidth() == AppWindowWidth.Compact) {
+        fillMaxWidth()
+    } else {
+        widthIn(max = AppLayout.actionMaxWidth).fillMaxWidth()
+    }
 
 /** The integrated reading surface and the recessed controls across Loop screens. */
 object LoopLayout {
@@ -69,6 +84,7 @@ object LoopLayout {
     val readingTitleAuthorGap = 10.dp
     val readingAuthorPlaceGap = 12.dp
     val controlRadius = 12.dp
+    val rowRadius = 16.dp
     val segmentInset = 3.dp
     val tabVerticalInset = 14.dp
     val bookActionTopInset = 12.dp

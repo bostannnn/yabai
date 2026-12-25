@@ -88,6 +88,7 @@ class AppLibraryBrowseController @Inject constructor(
         }
     }
 
+    /** Another sort starts in its own order; the current one picked again turns round. */
     fun onLibrarySortModeChanged(
         currentState: AppUiState,
         updateState: AppUiStateUpdater,
@@ -95,6 +96,7 @@ class AppLibraryBrowseController @Inject constructor(
         sortMode: LibrarySortMode,
     ) {
         val sourceType = currentState.selectedSource
+        val reversed = sortMode == currentState.selectedLibrarySortMode && !currentState.selectedLibrarySortReversed
         updateLibraryBrowseState(
             updateState = updateState,
         ) { state ->
@@ -102,12 +104,14 @@ class AppLibraryBrowseController @Inject constructor(
                 currentState = state,
                 selectedSource = sourceType,
                 sortMode = sortMode,
+                reversed = reversed,
             )
         }
         scope.launch {
             libraryBrowseStateCoordinator.persistSortMode(
                 sourceType = sourceType,
                 sortMode = sortMode,
+                reversed = reversed,
             )
         }
     }

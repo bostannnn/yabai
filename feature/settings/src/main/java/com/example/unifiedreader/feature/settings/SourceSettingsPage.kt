@@ -2,22 +2,16 @@ package com.example.unifiedreader.feature.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import com.example.unifiedreader.ui.theme.AppMotion
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.feature.navigation.SourceBookPreview
-import com.example.unifiedreader.ui.components.AppGroupLabel
-import com.example.unifiedreader.ui.components.AppLayout
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,18 +22,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.feature.navigation.SourceBookPreview
 import com.example.unifiedreader.feature.navigation.navigationIcon
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsGroup
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppStatusPill
 import com.example.unifiedreader.ui.components.AppStatusTone
 import com.example.unifiedreader.ui.components.AppTonalButton
+import com.example.unifiedreader.ui.theme.AppMotion
 
 /**
  * One remote source. Connected: the server (address, account, state, Edit opening the form in
@@ -90,7 +90,8 @@ internal fun SourceSettingsPage(
         }
         // A sync or a connection that went wrong says so here, above everything it affects.
         entry.connection.message?.takeIf { entry.connection.isError }?.let { message ->
-            Text(text = message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            val offline = entry.connectivity == SourceConnectivityState.Offline
+            ServerProblemText(serverProblem(entry.sourceType, message, signedIn = true, unreachable = offline))
         }
         var editing by rememberSaveable(entry.sourceType) { mutableStateOf(false) }
         ServerGroup(entry = entry, editing = editing, onEditingChange = { editing = it }, form = form)
@@ -117,7 +118,7 @@ internal fun serverConnectionStatus(connectivity: SourceConnectivityState): Sour
     else -> SourceHubStatus("Connected", AppStatusTone.Good)
 }
 
-/** "andrew · backup 100.84.32.88": who is signed in, and the second address if there is one. */
+/** "andrew · backup books.example.com": who is signed in, and the second address if there is one. */
 internal fun serverAccountLine(connection: RemoteSourceConnectionUiState): String? = listOfNotNull(
     connection.username.takeIf(String::isNotBlank),
     connection.backupBaseUrl.takeIf(String::isNotBlank)?.let { "backup ${settingsHostLabel(it)}" },
@@ -185,7 +186,7 @@ internal fun ServerStatus(entry: SourceSettingsEntry) {
             )
         }
         connection.message?.takeIf { connection.isError }?.let { message ->
-            Text(text = message, style = MaterialTheme.typography.bodyMedium, color = scheme.error)
+            ServerProblemText(serverProblem(entry.sourceType, message, signedIn = true))
         }
     }
 }
@@ -208,7 +209,7 @@ private fun SourceLibraryPreview(
 ) {
     val preview = remember(entry.sourceType, catalog) { SourceBookPreview(entry.sourceType, catalog) }
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        AppGroupLabel("Library", count = preview.label)
+        AppSectionHeading("Library", count = preview.label)
         if (cover != null && preview.sample.isNotEmpty()) {
             Row(
                 Modifier.fillMaxWidth().clearAndSetSemantics {},

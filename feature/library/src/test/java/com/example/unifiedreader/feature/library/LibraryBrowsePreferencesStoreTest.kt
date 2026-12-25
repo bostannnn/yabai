@@ -73,6 +73,21 @@ class LibraryBrowsePreferencesStoreTest {
     }
 
     @Test
+    fun `keeps a reversed sort apart for each source and drops it with the next sort`() = storeTest {
+        val store = readyStore("library-browse-reversed-sort")
+
+        store.setSortMode(SourceType.LOCAL, defaultLibrarySortMode, reversed = true)
+        store.setSortMode(SourceType.KAVITA, LibrarySortMode.TITLE, reversed = true)
+        store.preferencesFlow.first { current -> current.reversedSorts == setOf(SourceType.LOCAL, SourceType.KAVITA) }
+        store.setSortMode(SourceType.KAVITA, LibrarySortMode.AUTHOR)
+
+        val preferences = store.preferencesFlow.first { current ->
+            current.sortsBySource[SourceType.KAVITA] == LibrarySortMode.AUTHOR
+        }
+        assertEquals(setOf(SourceType.LOCAL), preferences.reversedSorts)
+    }
+
+    @Test
     fun `default sort mode is last read and is not stored explicitly`() = storeTest {
         val store = readyStore("library-browse-default-sort")
 

@@ -13,12 +13,12 @@ struct SettingsHubRow {
   let title: String
   let supporting: String?
   let page: SettingsPage?
-  let icon: AppIcons
+  let icon: AppIcons?
   let tone: AppStatusTone?
   let error: Bool
 
   init(
-    _ page: SettingsPage?, _ icon: AppIcons, _ supporting: String? = nil,
+    _ page: SettingsPage?, _ icon: AppIcons?, _ supporting: String? = nil,
     tone: AppStatusTone? = nil, error: Bool = false
   ) {
     self.page = page
@@ -133,7 +133,7 @@ struct SettingsHubRow {
     version: String, translation: TranslationState?
   ) -> [SettingsHubGroup] {
     var servers = rows
-    servers.append(.init(.syncStatus, .Refresh, sync.summaryLabel(), error: sync.failedCount > 0))
+    servers.append(.init(.syncStatus, nil, sync.summaryLabel(), error: sync.failedCount > 0))
     var library = [
       SettingsHubRow(.filterChips, .FilterList, filterChipsSummary(sourceOrder, panels))
     ]
@@ -197,29 +197,31 @@ struct SettingsHub: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-      Text("Settings").loopText(LoopType.connectionTitle, naturalHeight: true).accessibilityAddTraits(.isHeader)
+      Text("Settings").appTextStyle(AppMaterialTypography.displaySmall)
+        .foregroundStyle(colors.onBackground).accessibilityAddTraits(.isHeader)
       ForEach(state.groups, id: \.label) { group in
-        VStack(alignment: .leading, spacing: .zero) {
-          if group.label != state.groups.first?.label { AppDivider().padding(.bottom, AppLayout.gridGap) }
-          Text(group.label).loopText(LoopType.caption).foregroundStyle(colors.muted)
-            .accessibilityAddTraits(.isHeader)
-          ForEach(group.rows, id: \.page) { row in
-            let supporting = state.supporting(row, service: service)
-            let entry = AppSettingsRow(
-              row.title, supporting: supporting, icon: row.icon,
-              onClick: row.page.map { page in { open(page) } },
-              buttonLabel: row.title + (supporting.map { ", " + $0 } ?? ""),
-              supportingColor: row.error ? theme.colors.error.color : nil,
-              supportingTone: row.tone, iconTint: colors.action,
-              trailing: {
-                if row.page == .theme { ThemeDot() }
-              })
-            if row.page == nil {
-              // Keep the installed version with its label as one non-interactive value.
-              entry.accessibilityElement(children: .ignore)
-                .accessibilityLabel(row.title).accessibilityValue(supporting ?? "")
-            } else {
-              entry
+        VStack(alignment: .leading, spacing: AppLayout.gridGap) {
+          if group.label != state.groups.first?.label { AppSettingsRowDivider(inset: .zero) }
+          AppSettingsGroup(label: group.label) {
+            ForEach(group.rows, id: \.page) { row in
+              let supporting = state.supporting(row, service: service)
+              let entry = AppSettingsRow(
+                row.title, supporting: supporting, icon: row.icon,
+                glyph: row.page == .syncStatus ? "restartY" : nil,
+                onClick: row.page.map { page in { open(page) } },
+                buttonLabel: row.title + (supporting.map { ", " + $0 } ?? ""),
+                supportingColor: row.error ? theme.colors.error.color : nil,
+                supportingTone: row.tone, iconTint: colors.action,
+                trailing: {
+                  if row.page == .theme { ThemeDot() }
+                })
+              if row.page == nil {
+                // Keep the installed version with its label as one non-interactive value.
+                entry.accessibilityElement(children: .ignore)
+                  .accessibilityLabel(row.title).accessibilityValue(supporting ?? "")
+              } else {
+                entry
+              }
             }
           }
         }

@@ -179,8 +179,10 @@ private class FakeLibraryBrowsePreferencesStore(
     override suspend fun setSortMode(
         sourceType: SourceType,
         sortMode: LibrarySortMode,
+        reversed: Boolean,
     ) {
         state.value = state.value.copy(
+            reversedSorts = state.value.reversedSorts.updatedReversedSort(sourceType, reversed),
             sortsBySource = state.value.sortsBySource.updatedSortMode(
                 sourceType = sourceType,
                 sortMode = sortMode,

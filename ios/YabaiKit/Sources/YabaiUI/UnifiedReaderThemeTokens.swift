@@ -102,14 +102,12 @@ public extension AppTextStyle {
 }
 public enum AppTypography {
     // Phone overrides in project/tokens.json usage prose and components/bundle.css; layout.md fixes Compact.
-    public static let displayTitle = DesignTokens.Typography.displayTitle.adjusted(size: 32, lineHeight: 36)
+    public static let displayTitle = DesignTokens.Typography.displayTitle.adjusted(size: 26, lineHeight: 30)
     public static let periodTitle = DesignTokens.Typography.periodTitle.adjusted(size: 26, lineHeight: 32)
-    public static let sectionHeading = DesignTokens.Typography.sectionHeading.adjusted(size: 18, lineHeight: 24)
-    public static let sectionCount = DesignTokens.Typography.count.adjusted(size: 15, lineHeight: 20)
-    public static let chip = DesignTokens.Typography.button.adjusted(weight: 600)
-    // AppDialog.kt:369 uses SemiBold; ordinary buttons keep the generated Medium style.
-    public static let dialogAction = DesignTokens.Typography.button.adjusted(weight: 600)
-    // AppDialog/README.md and AppDialog.kt, title 24/28 SemiBold.
+    public static let sectionHeading = DesignTokens.Typography.sectionHeading
+    public static let sectionCount = DesignTokens.Typography.labelMedium.adjusted(size: 15, lineHeight: 20)
+    public static let chip = DesignTokens.Typography.button
+    public static let dialogAction = DesignTokens.Typography.button
     public static let dialogTitle = DesignTokens.Typography.panelTitle.adjusted(size: 24, lineHeight: 28)
 }
 

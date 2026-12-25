@@ -3,8 +3,8 @@ import Testing
 
 struct AppCoverColorsTest {
     private let dusk = AppCoverSwatches(ambient: Int32(bitPattern: 0xFF2B2F4E), ambientSecond: Int32(bitPattern: 0xFF5D3C50), accent: Int32(bitPattern: 0xFFE07A62))
-    private let themePrimary = AppRGBA(argb: Int32(bitPattern: 0xFFB7C7D9))
-    private let themeOnPrimary = AppRGBA(argb: Int32(bitPattern: 0xFF1B2733))
+    private let themePrimary = AppRGBA(argb: Int32(bitPattern: 0xFFC9B6FF))
+    private let themeOnPrimary = AppRGBA(argb: Int32(bitPattern: 0xFF211636))
     private func colors(_ dark: Bool, swatches: AppCoverSwatches? = nil) -> AppCoverColors { appCoverColors(swatches ?? dusk, dark: dark, fallbackAccent: themePrimary, fallbackOnAccent: themeOnPrimary) }
     @Test("hsl survives a round trip") func hslSurvivesARoundTrip() {
         for value: UInt32 in [0xFF2B2F4E, 0xFFF0AA9E, 0xFF000000, 0xFFFFFFFF, 0xFF3A8F2C] {

@@ -43,6 +43,14 @@ internal func appliedLibraryFilters(
         LibraryAppliedFilter(
           panel: panel, label: value.label, without: state.copy { $0.fileLocations.remove(value) })
       }
+    case .Language:
+      let ordered = state.languages.sorted { textLess(rootLower($0), rootLower($1)) }
+      return LibraryFilterLanguages.grouped(ordered).values.compactMap { codes in
+        guard let first = codes.first else { return nil }
+        return LibraryAppliedFilter(panel: panel, label: libraryLanguageName(first), without: state.copy {
+          for code in codes { $0.languages.remove(code) }
+        })
+      }
     case .Pages:
       return state.pages.map {
         [

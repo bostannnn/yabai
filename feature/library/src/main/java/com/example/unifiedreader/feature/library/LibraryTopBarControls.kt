@@ -1,31 +1,23 @@
 package com.example.unifiedreader.feature.library
 
 import android.content.Context
-import com.example.unifiedreader.ui.components.LoopOptionRow
-import com.example.unifiedreader.ui.components.AppAdaptiveSheet
-import com.example.unifiedreader.ui.components.LoopIcons
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.unit.sp
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import com.example.unifiedreader.ui.components.appSystemBars
-import com.example.unifiedreader.ui.components.LoopDetailSheet
-import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,9 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,16 +35,25 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.ui.components.AppAdaptiveSheet
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppMenuItem
+import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.LoopOptionRow
+import com.example.unifiedreader.ui.components.appActionWidth
+import com.example.unifiedreader.ui.components.appSystemBars
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -158,8 +159,8 @@ fun LibrarySelectionTopBar(
     // Picking books for a list: the bar names it ("Adding to “Gothic before bed”") and ends with Done.
     addingTo: String? = null,
     onDoneAdding: () -> Unit = {},
+    onSearchToAdd: (() -> Unit)? = null,
 ) {
-    val selected = UnifiedReaderThemeTokens.colors.surfaceSelected
     val onSelected = UnifiedReaderThemeTokens.colors.onSurfaceSelected
     if (addingTo != null) {
         Row(
@@ -178,9 +179,14 @@ fun LibrarySelectionTopBar(
                 )
                 Text("$selectedCount picked", style = MaterialTheme.typography.labelMedium, color = onSelected)
             }
+            if (onSearchToAdd != null) {
+                LoopIconButton(
+                    LoopIcons.ToolbarSearch, "Search for books to add", onSearchToAdd,
+                    style = LoopIconStyle.Plain, iconSize = 21.dp, tint = onSelected,
+                )
+            }
             AppButton(
                 onClick = onDoneAdding,
-                colors = AppButtonDefaults.filledColors(containerColor = onSelected, contentColor = selected),
                 modifier = Modifier.padding(start = AppLayout.headingGap),
             ) {
                 Text(text = "Done", fontWeight = FontWeight.SemiBold)
@@ -229,13 +235,13 @@ fun LibrarySelectionBottomBar(
         modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.appSystemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(horizontal = AppLayout.inset, vertical = AppLayout.headingGap),
-        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         (onAddToList ?: onDownload)?.let { primary ->
             AppButton(
                 onClick = primary, enabled = enabled,
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                modifier = Modifier.weight(1f, fill = false).appActionWidth().heightIn(min = 52.dp),
                 colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
             ) {
                 Text(if (onAddToList != null) "Add to list" else "Download $selectedCount", fontWeight = FontWeight.Bold)

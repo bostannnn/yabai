@@ -1,3 +1,4 @@
+import CoreModel
 import FeatureLibrary
 import FeatureSettings
 import SwiftUI
@@ -67,6 +68,11 @@ public struct YabaiRoot: View {
   @State private var screenIsDark: Bool?
   public init() {}
 
+  private var comicOpen: Bool {
+    guard let route = bootstrap.graph?.owner.routeState else { return false }
+    return route.isReading && route.activeReader?.isComicReaderFormat() == true
+  }
+
   public var body: some View {
     Group {
       if bootstrap.failed {
@@ -85,7 +91,7 @@ public struct YabaiRoot: View {
       }
     }
     .modifier(AppSheetBackdropHost())
-    .unifiedReaderTheme(bootstrap.theme)
+    .unifiedReaderTheme(bootstrap.theme, comicOpen: comicOpen, deviceIsDark: screenIsDark)
     .task { await bootstrap.load() }
   }
 }

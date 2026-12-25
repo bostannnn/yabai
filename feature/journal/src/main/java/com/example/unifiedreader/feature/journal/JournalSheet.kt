@@ -173,7 +173,7 @@ private fun JournalSheetFrame(
                 is JournalSheetPage.Finished -> "Finished"
                 is JournalSheetPage.Item -> "Reading journal"
                 JournalSheetPage.Ratings, JournalSheetPage.Stacks -> "Ratings"
-                JournalSheetPage.ReadingTime -> "Reading time"
+                JournalSheetPage.ReadingTime -> "What you read"
                 is JournalSheetPage.AllNames -> "Most read"
                 else -> null
             },
@@ -185,7 +185,7 @@ private fun JournalSheetFrame(
         // the back gesture scrubs to the page before, and the journal under the sheet stays put.
         AppScreenHost(
             screen = pages,
-            modifier = journalPageSize(pages.singleOrNull(), overview),
+            modifier = Modifier.sheetPage(this, journalPageHeight(pages.singleOrNull(), overview)),
             back = if (pages.size > 1) AppScreenBack(target = pages.dropLast(1), onBack = onBack) else null,
             transitionFor = { from, to -> if (to.size > from.size) AppScreenTransition.Forward else AppScreenTransition.Backward },
         ) { shown ->
@@ -197,19 +197,26 @@ private fun JournalSheetFrame(
     }
 }
 
-private const val MaxVisibleFinishedBooks = 8
+private const val MaxVisibleBooks = 8
 
-// The animated host fills its constraints. Keep short shelves compact while leaving
-// longer titles and larger text scrollable inside the same LazyColumn.
-private fun ColumnScope.journalPageSize(page: JournalSheetPage?, overview: JournalPeriodOverview): Modifier =
-    when (page) {
-        is JournalSheetPage.Day -> Modifier.weight(1f, fill = false).heightIn(max = 310.dp)
-        is JournalSheetPage.Finished -> {
-            val count = if (page.waitingOnly) finishedItemsNeedingRating(overview).size else overview.finishedItems.size
-            Modifier.weight(1f, fill = false).heightIn(max = 104.dp + 84.dp * count.coerceAtMost(MaxVisibleFinishedBooks))
-        }
-        else -> Modifier.weight(1f)
+private fun Modifier.sheetPage(column: ColumnScope, height: Dp?): Modifier = with(column) {
+    if (height == null) weight(1f) else weight(1f, fill = false).heightIn(max = height)
+}
+
+/**
+ * How tall a short list of books keeps its sheet, or null for a page that takes the full height: the animated
+ * host fills its constraints. A longer list, or larger text, scrolls inside the same LazyColumn.
+ */
+private fun journalPageHeight(page: JournalSheetPage?, overview: JournalPeriodOverview): Dp? {
+    // What stands above and below the books, and how many there are.
+    val (around, books) = when (page) {
+        is JournalSheetPage.Day -> 60.dp to overview.dayEntries(page.day).size
+        is JournalSheetPage.Finished -> 104.dp to overview.browserTitles(page.waitingOnly).size
+        JournalSheetPage.Ratings -> 36.dp to overview.browserTitles(waitingOnly = null).size
+        else -> return null
     }
+    return around + 84.dp * books.coerceIn(1, MaxVisibleBooks)
+}
 
 private fun LazyListScope.pageTitle(title: String, summary: String?) {
     item(key = "title") {
@@ -422,7 +429,7 @@ private fun JournalItemPage(
                         Text(
                             text = listOfNotNull(
                                 session.positivePageDelta().takeIf { it > 0 }?.counted("page"),
-                                session.durationMillis.takeIf { it > 0L }?.let(::exactJournalTime),
+                                session.durationMillis.takeIf { it > 0L }?.let(::journalOverviewDuration),
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

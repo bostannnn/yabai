@@ -80,7 +80,7 @@ struct LibraryMeasure: ViewModifier {
   private weak var screen: LibraryScreenState?
   private var inset: CGFloat = 0
   private var scale: CGFloat = 1
-  var pendingRestore: (LibraryScrollPosition, Binding<ScrollPosition>)?
+  var pendingRestore: (LibraryScrollPosition, LibraryRowID, Binding<ScrollPosition>)?
   var headerTitleHeight: CGFloat = 0
   var geometry: LibraryViewport?
   var moving = false
@@ -185,13 +185,20 @@ struct LibraryMeasure: ViewModifier {
   }
 
   func finishRestore() {
-    guard let (pending, scroll) = pendingRestore, let screen, screen.viewportID == viewportID,
+    guard let (pending, row, scroll) = pendingRestore, let screen, screen.viewportID == viewportID,
           !rowsChanged, removals.isEmpty,
           let frame = frames.first(where: { $0.index == pending.index }) else { return }
     pendingRestore = nil
     if pending.offset != 0 {
       scroll.wrappedValue.scrollTo(
         y: frame.frame.minY + CGFloat(pending.offset) / max(1, scale) + inset + AppLayout.contentTop)
+    } else if pending.index > 0 {
+      // A whole row was asked for: a letter's first book, or the heading after a filter. The top
+      // edge is behind the bar, so rest the row under it. Hold the row, not a distance in points:
+      // selecting takes the shelf away above it.
+      let covered = inset + AppLayout.contentTop, room = (geometry?.height ?? 0) - frame.frame.height
+      guard room > covered else { return }
+      scroll.wrappedValue.scrollTo(id: row, anchor: UnitPoint(x: 0.5, y: covered / room))
     }
   }
 }

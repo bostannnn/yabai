@@ -135,6 +135,7 @@ import Testing
       frame.select(.journal)
       try await eventually { frame.tab == .journal }
       frame.select(.search)
+      frame.search?.setQuery("book")
       frame.search?.leave(.ShowAll)
       frame.search?.finishClosing()
       try await eventually { frame.tab == .library }
@@ -425,10 +426,9 @@ import Testing
       let panel = try #require(frame.search)
       panel.setQuery("петербурга")
       var ui = frame.graph.owner.uiState
-      ui.sourceItems = items
-      ui.visibleItems = applyLibrarySearch(items: items, query: panel.query)
+      ui.items = items
       frame.updateSearch(ui)
-      #expect(panel.shown.map(\.title) == ["Некрополи Петербурга"])
+      try await eventually { panel.shown.map(\.title) == ["Некрополи Петербурга"] }
     }
   }
 
@@ -495,9 +495,16 @@ import Testing
       let page = frame.library.book
       page.open(book)
       frame.library.configure(page)
+      try #require(page.item?.id == book.id)
+      try #require(frame.graph.stores.documents.getImportedItems().contains { $0.id == book.id })
       page.confirmRemove = true
       page.removeImported()
-      try await eventually { !owner.uiState.items.contains(book) }
+      #expect(!page.isPresented)
+      // Progress and metadata can change while leaving the reader. Track the import by ID.
+      try await eventually {
+        !owner.uiState.items.contains { $0.id == book.id }
+          && frame.graph.stores.documents.getImportedItems().isEmpty
+      }
       #expect(!page.isPresented && frame.graph.stores.documents.getImportedItems().isEmpty)
     }
   }

@@ -8,9 +8,13 @@ struct ServerStatusPresentation {
   let status: SourceHubStatus
   let signedInLine: String
   let error: String?
+  let source: SourceType
+  let unreachable: Bool?
 
   init(_ entry: SourceSettingsEntry) {
     let connection = entry.connection
+    unreachable = connection.unreachable
+    source = entry.sourceType
     status = serverConnectionStatus(entry.connectivity)
     signedInLine = [
       nonblank(settingsHostLabel(connection.baseUrl)),
@@ -103,7 +107,9 @@ struct SourceSettingsPage: View {
       model: model.form, actions: entry.actions, connect: entry.actions.onConnect,
       cancel: entry.actions.onCancelConnect)
     if let library = model.library {
-      if let error = model.error { SettingsPageLine(error, error: true) }
+      if let error = model.error {
+        ServerProblemText(problem: serverProblem(entry.sourceType, error, signedIn: true, unreachable: entry.connection.unreachable ?? (entry.connectivity == .Offline ? true : nil)))
+      }
       AppSettingsGroup(label: "Server") {
         AppSettingsRow(
           model.address, supporting: model.account, icon: entry.sourceType.navigationIcon(),
@@ -117,7 +123,7 @@ struct SourceSettingsPage: View {
       }.animation(reduceMotion ? nil : AppMotion.spatial, value: owner.editing)
       let preview = SourceBookPreview(source: entry.sourceType, items: catalog)
       VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-        AppGroupLabel("Library", count: preview.label)
+        AppSectionHeading("Library", count: preview.label)
         if let cover, !preview.sample.isEmpty {
           HStack(spacing: AppLayout.headingGap) {
             ForEach(preview.sample, id: \.id) { item in
@@ -151,7 +157,9 @@ struct ServerStatus: View {
         AppStatusPill(model.status.label, tone: model.status.tone).fixedSize(horizontal: textSize <= .large, vertical: true)
         SettingsPageLine(model.signedInLine)
       }
-      if let error = model.error { SettingsPageLine(error, error: true) }
+      if let error = model.error {
+        ServerProblemText(problem: serverProblem(model.source, error, signedIn: true, unreachable: model.unreachable))
+      }
     }
   }
 }

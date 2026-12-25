@@ -74,6 +74,8 @@ internal fun generatedJacketSwatches(item: ReadableItem): AppCoverSwatches {
     return AppCoverSwatches(ink, ink, null)
 }
 
+private val UnreadCoverSwatches = Color.Black.toArgb().let { AppCoverSwatches(it, it, null) }
+
 @Composable
 private fun readingLight(
     item: ReadableItem,
@@ -81,7 +83,13 @@ private fun readingLight(
 ): AppCoverSwatches? {
     if (LocalLoopColors.current.highContrast) return null
     return key(item.id, LocalLibraryCoverGeneration.current) {
-        rememberLibraryCoverSwatches(item, provider) ?: remember(item) { generatedJacketSwatches(item) }
+        val cover = rememberLibraryCoverSwatches(item, provider)
+        when {
+            cover.swatches != null -> cover.swatches
+            // Silver until the cover is read. The drawn jacket's own ink would be another book's colour.
+            cover.loading -> UnreadCoverSwatches
+            else -> remember(item) { generatedJacketSwatches(item) }
+        }
     }
 }
 

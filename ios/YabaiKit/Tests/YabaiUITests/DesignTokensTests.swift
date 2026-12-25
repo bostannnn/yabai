@@ -81,8 +81,8 @@ struct DesignTokensTests {
         #expect(DesignTokens.paper.colors.surfaceSelected == DesignTokens.paper.colors.primaryContainer)
         #expect(DesignTokens.blueprint.colors.barEdge.alpha == 0.35)
         #expect(DesignTokens.Radius.radiusPill == 999)
-        #expect(DesignTokens.Typography.displayTitle.letterSpacingEm == -0.02)
-        #expect(DesignTokens.Typography.bodyLarge.letterSpacingEm == nil)
+        #expect(DesignTokens.Typography.displayTitle.letterSpacingEm == -0.05)
+        #expect(DesignTokens.Typography.bodyLarge.letterSpacingEm == -0.018)
         #expect(DesignTokens.Spacing.gutterCompact == 16)
         #expect(DesignTokens.blueprint.groundPattern == .grid(
             spacing: 24, lineWidth: 1,

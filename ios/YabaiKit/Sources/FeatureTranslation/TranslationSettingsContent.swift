@@ -135,11 +135,11 @@ private struct TranslationSettingsBody: View {
         })
       AppSettingsRowDivider()
       if state.hasAccount {
-        Text("Translation service").loopText(LoopType.caption).padding(.horizontal, AppLayout.inset)
+        Text("Translation service").loopText(LoopType.caption).appSettingsRowInset()
         AppSegmentedRow {
           AppSegment("On device", selected: !state.onDeepL, loop: true) { state.pick(.Device) }
           AppSegment(TranslationCopy.DeepL, selected: state.onDeepL, loop: true) { state.pick(.DeepL) }
-        }.padding(.horizontal, AppLayout.inset)
+        }.appSettingsRowInset()
         AppSettingsRow("DeepL key", supporting: state.keyLine ?? "No key saved", icon: .Public, onClick: state.editKey)
         if let usage = state.usage {
           AppSettingsRow(TranslationCopy.ThisMonth, supporting: usage.line, supportingContent: {
@@ -152,6 +152,7 @@ private struct TranslationSettingsBody: View {
         supporting: state.languages.isEmpty ? "Manage downloads" : state.languages.map { $0.language.name }.joined(separator: ", "),
         icon: .Download, onClick: { showLanguages = true })
     }
+    .appSettingsRowsOnGround()
     .modifier(AppSideSheet(isPresented: $showLanguages, title: "Device languages", loop: true) {
       DeviceLanguagesContent(state: state)
     })

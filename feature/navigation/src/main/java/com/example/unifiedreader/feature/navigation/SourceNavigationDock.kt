@@ -32,10 +32,14 @@ import com.example.unifiedreader.ui.components.loopDockGlass
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun sourceNavigationUsesDock(): Boolean =
-    !sourceNavigationUsesRail() && currentAppWindowHeight() != AppWindowHeight.Compact && !WindowInsets.isImeVisible
+fun sourceNavigationUsesDock(): Boolean = sourceNavigationHasDock() && !WindowInsets.isImeVisible
 
-/** Compact phones and medium windows keep the drawer for switching sources. */
+/** Whether this window gets the dock at all: it steps aside for the keyboard, but the screens keep their layout. */
+@Composable
+fun sourceNavigationHasDock(): Boolean =
+    !sourceNavigationUsesRail() && currentAppWindowHeight() != AppWindowHeight.Compact
+
+/** The app's places on phones and upright tablets; sources are switched from the library's own bar. */
 @Composable
 fun SourceNavigationDock(
     selected: DockTab,

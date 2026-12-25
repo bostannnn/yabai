@@ -70,7 +70,7 @@ struct SmartListRulesPanel: View {
   private func join(_ title: String, all: Bool, group: Int?) -> some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
       HStack {
-        Text(title).appTextStyle(DesignTokens.Typography.rowTitle)
+        Text(title).loopText(DesignTokens.Typography.rowTitle)
         Spacer(minLength: .zero)
         if let group {
           AppIconButton(.Close, label: "Remove the group") { try? state.removeGroup(group) }
@@ -89,12 +89,12 @@ struct SmartListRulesPanel: View {
   private func setJoin(_ all: Bool, group: Int?) {
     try? state.setMatchAll(all, group: group)
   }
-  private func ruleRow(_ rule: ListRule, slot: RuleSlot, inset: CGFloat) -> some View {
+  func ruleRow(_ rule: ListRule, slot: RuleSlot, inset: CGFloat) -> some View {
     AppSettingsRow(
-      rule.field.label, supporting: state.ruleLine(rule),
+      rule.field.label, supporting: state.ruleLine(rule), icon: rule.field.listIcon,
       onClick: { state.edit(slot) }, showChevron: false,
       supportingColor: state.draft.onServer != nil && rule.field.onDeviceOnly
-        ? theme.colors.error.color : nil, horizontalInset: slot.group == nil ? .zero : inset,
+        ? theme.colors.error.color : nil, horizontalInset: inset,
       trailing: {
         AppIconButton(.Close, label: "Remove the \(rule.field.label) rule") {
           try? state.removeRule(slot)
@@ -108,12 +108,14 @@ extension ListRuleField {
     case .Genre, .Tag, .Mood: .Sell
     case .Pages: .MenuBook
     case .Status: .Checklist
-    case .Published, .LastRead, .Added: .History
+    case .LastRead: .Clock
+    case .Published, .Added: .Date
     case .Series, .Shelf: .CollectionsBookmark
     case .Downloaded: .Download
     case .Source: .Cloud
     case .Format, .Library: .Folder
-    case .Author, .Language, .Publisher: .Description
+    case .Author: .Author
+    case .Language, .Publisher: .Description
     }
   }
 }
@@ -148,7 +150,7 @@ struct SmartListMatches: View {
         }
       } else if state.matches.isEmpty {
         VStack(spacing: AppLayout.headingGap) {
-          Text("No matching books").loopText(LoopType.compactTitle)
+          Text("No matching books").loopText(LoopType.section)
           Text(state.emptiedBy.map {
               "Without “\($0.first.field.label): \($0.first.phrase())”, \(appCount(Int32(clamping: $0.second))) \($0.second == 1 ? "book" : "books") would match."
             } ?? "Try changing a rule or removing a group.")
@@ -166,7 +168,7 @@ struct SmartListMatches: View {
         if state.matches.count > state.matchItems.count {
           Text(
             "and \(appCount(Int32(clamping: state.matches.count - state.matchItems.count))) more"
-          ).appTextStyle(DesignTokens.Typography.bodyMedium)
+          ).loopText(DesignTokens.Typography.bodyMedium)
         }
       }
     }

@@ -27,6 +27,23 @@ struct ComponentRenderTest {
             try render(AppButton("Disabled", enabled: false) {}, height: 40, theme: theme, source: "AppButton/README.md: 40")
         }
     }
+    @Test func sharedLookTouchAndWidth() throws {
+        try render(AppButton("Done") {}.minimumTouchTarget(), height: 44, source: "Done hit target")
+        try render(AppButton("Details", kind: .text, horizontalPadding: .zero) {}.minimumTouchTarget(), height: 44, source: "Details hit target")
+        let letters = AppLetterGrid(alphabets: [AppLetterGridDefaults.latin], available: ["A"], onLetter: { _ in })
+        try render(letters.frame(width: 350), height: 188, source: "Four rows of seven 44 pt targets")
+        try render(letters.frame(width: 300), height: 236, source: "Five rows of six")
+        for width in [370, 480, 481] {
+            let action = LoopPrimaryAction("Connect", icon: .Cloud) {}
+            let renderer = ImageRenderer(content: action)
+            renderer.proposedSize = .init(width: CGFloat(width), height: nil)
+            #expect(try #require(renderer.cgImage).width == (width > 480 ? 360 : width))
+        }
+        let row = AppCheckRow("Saint Vincent and the Grenadines", checked: false, count: 42, share: 0.5) {}
+        let large = ImageRenderer(content: row.frame(width: 190).dynamicTypeSize(.accessibility2))
+        #expect(try #require(large.cgImage).height > 52)
+    }
+
     @Test func chipStates() throws {
         for selected in [true, false] { for enabled in [true, false] {
             try render(AppChip("EPUB", selected: selected, enabled: enabled, count: 12345) {}, height: 36, source: "AppChip/README.md: 36")
@@ -50,7 +67,10 @@ struct ComponentRenderTest {
         try render(AppTopBarCentredRow { AppIcon(.ArrowBack) } trailing: { AppIcon(.MoreHoriz) } centre: { Text("Title") }.frame(width: 380), height: 56, width: 380, source: "AppTopBar/README.md: custom frame 56; native toolbar uses OS sizing")
     }
     @Test func fields() throws {
-        try render(AppTextField("Server", value: .constant("https://books.example"), singleLine: true).frame(width: 300), height: 56, source: "OutlinedTextField default minimum: 56")
+        let reference = LoopNameField("Server", value: .constant("")).frame(width: 300)
+        let height = try #require(ImageRenderer(content: reference).cgImage).height
+        try render(AppTextField("Server", value: .constant("https://books.example"), singleLine: true).frame(width: 300), height: height, source: "Loop label, editor and rule")
+        try render(AppTextField("Password", value: .constant(""), secure: true, trailing: { AppTextButton("Show") {} }).frame(width: 300), height: height, source: "Shared baseline")
         try render(AppSearchField(query: .constant(""), placeholder: "Search library").frame(width: 300), height: 46, source: "Loop inputsKit search: 46")
         try render(AppSearchField(query: .constant("lantern"), placeholder: "Search library").frame(width: 300), height: 46, source: "Loop inputsKit with clear button: 46")
         try render(AppSearchField(query: .constant(""), placeholder: "Search library", onClick: {}).frame(width: 300), height: 46, source: "Loop search entry: 46")

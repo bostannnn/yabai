@@ -23,7 +23,7 @@ class AppLaunchSplashThemeTest {
 
     @Test
     fun `every theme's splash has its background and its primary for the mark`() {
-        ThemeMode.entries.filterNot { it == ThemeMode.SystemDynamic }.forEach { mode ->
+        ThemeMode.entries.filterNot { it.followsDeviceAppearance }.forEach { mode ->
             val style = "Theme.UnifiedReader.Launch.${mode.launchSplash.name}"
             val scheme = staticUnifiedReaderColorScheme(mode, systemDarkTheme = mode.isDark)
             assertEquals("$style background", scheme.background.toArgb(), color(style, "windowSplashScreenBackground", colors))
@@ -34,16 +34,20 @@ class AppLaunchSplashThemeTest {
     }
 
     @Test
-    fun `System Dynamic without dynamic colour follows the device's light and dark schemes`() {
-        val style = "Theme.UnifiedReader.Launch.System"
-        val light = staticUnifiedReaderColorScheme(ThemeMode.SystemDynamic, systemDarkTheme = false)
-        val dark = staticUnifiedReaderColorScheme(ThemeMode.SystemDynamic, systemDarkTheme = true)
-        assertEquals(light.background.toArgb(), color(style, "windowSplashScreenBackground", colors))
-        assertEquals(light.primary.toArgb(), color(style, "launchMarkColor", colors))
-        assertEquals(light.background.toArgb(), color(style, "launchPaperColor", colors))
-        assertEquals(dark.background.toArgb(), color(style, "windowSplashScreenBackground", nightColors))
-        assertEquals(dark.primary.toArgb(), color(style, "launchMarkColor", nightColors))
-        assertEquals(dark.background.toArgb(), color(style, "launchPaperColor", nightColors))
+    fun `following the device, and wallpaper colours before Android 12, are Paper or Graphite`() {
+        val light = staticUnifiedReaderColorScheme(ThemeMode.Paper, systemDarkTheme = false)
+        val dark = staticUnifiedReaderColorScheme(ThemeMode.Graphite, systemDarkTheme = true)
+        listOf(ThemeMode.FollowDevice, ThemeMode.Wallpaper).forEach { mode ->
+            val style = "Theme.UnifiedReader.Launch.${mode.launchSplash.name}"
+            assertEquals(light, staticUnifiedReaderColorScheme(mode, systemDarkTheme = false))
+            assertEquals(dark, staticUnifiedReaderColorScheme(mode, systemDarkTheme = true))
+            assertEquals(light.background.toArgb(), color(style, "windowSplashScreenBackground", colors))
+            assertEquals(light.primary.toArgb(), color(style, "launchMarkColor", colors))
+            assertEquals(light.background.toArgb(), color(style, "launchPaperColor", colors))
+            assertEquals(dark.background.toArgb(), color(style, "windowSplashScreenBackground", nightColors))
+            assertEquals(dark.primary.toArgb(), color(style, "launchMarkColor", nightColors))
+            assertEquals(dark.background.toArgb(), color(style, "launchPaperColor", nightColors))
+        }
     }
 
     @Test

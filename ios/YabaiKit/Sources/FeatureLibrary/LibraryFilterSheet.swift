@@ -31,6 +31,13 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
 }
 
 @MainActor @Observable public final class LibraryFilterSheetState {
+    @ObservationIgnored private var offered = LibraryFilterOffered()
+    @ObservationIgnored private var languages: LibraryFilterLanguages
+    public private(set) var sections: [LibraryFilterPanel] = []
+    private func rememberSections() {
+        let current = withChoice
+        sections = panels.filter { sections.contains($0) || current.contains($0) }
+    }
     public private(set) var panels: [LibraryFilterPanel]
     public private(set) var filters: LibraryFilterState
     public private(set) var facets: LibraryFilterFacets
@@ -56,12 +63,17 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
                 source: SourceType? = nil, initialPanel: LibraryFilterPanel? = nil, saved: LibraryFilterSheetSavedState? = nil,
                 listMode: LibraryFilterListMode? = nil, onFilterStateChanged: @escaping (LibraryFilterState) -> Void = { _ in },
                 onClearFilters: @escaping () -> Void = {}, onDismiss: @escaping () -> Void = {}, onSaveAsList: (() -> Void)? = nil) {
-        self.panels = panels; self.filters = filters; self.facets = facets; self.libraryTitlesById = libraryTitlesById
+        var initial = LibraryFilterOffered()
+        let display = LibraryFilterLanguages(initial.steady(facets), filters)
+        self.offered = initial
+        self.languages = display
+        self.panels = panels; self.filters = display.state; self.facets = display.facets; self.libraryTitlesById = libraryTitlesById
         self.source = source
         self.shownCount = shownCount; self.totalCount = totalCount; self.saved = saved ?? .init(); self.listMode = listMode
         self.onFilterStateChanged = onFilterStateChanged; self.onClearFilters = onClearFilters; self.onDismiss = onDismiss; self.onSaveAsList = onSaveAsList
         pagesState = .init(range: filters.pages, histogram: facets.pages)
         pagesState.onRangeChanged = { [weak self] range in guard let self else { return }; self.apply(self.filters.copy { $0.pages = range }) }
+        rememberSections()
         if saved == nil {
             open(at: initialPanel)
             if page == nil && libraryLengthBuckets(range: filters.pages) == nil { showExactPages() }
@@ -121,7 +133,7 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
     }
     public var showLabel: String { libraryFilterShowButtonLabel(shownCount: shownCount) }
     public var anyApplied: Bool { panels.contains { $0.selectedCount(filterState: filters) > 0 } }
-    public var sections: [LibraryFilterPanel] {
+    var withChoice: [LibraryFilterPanel] {
         panels.filter { panel in
             let available = [.ReadingStatus, .Format, .Location].contains(panel)
                 ? !libraryFilterChipOptions(panel: panel, state: filters, facets: facets).isEmpty
@@ -168,9 +180,10 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
     public func showExactPages() { saved.exactPages = true; push(.Pages) }
     public func toggle(_ panel: LibraryFilterPanel, value: String) { apply(filters.toggling(panel: panel, value: value)) }
     public func apply(_ value: LibraryFilterState) {
-        filters = value; pagesState.update(range: value.pages, histogram: facets.pages); onFilterStateChanged(value)
+        filters = value; pagesState.update(range: value.pages, histogram: facets.pages); rememberSections()
+        onFilterStateChanged(languages.restore(value))
     }
-    public func clearAll() { filters = .init(); pagesState.update(range: nil, histogram: facets.pages); onClearFilters() }
+    public func clearAll() { filters = .init(); _ = languages.restore(filters); pagesState.update(range: nil, histogram: facets.pages); onClearFilters() }
     public func clearPage() {
         if let page { apply(filters.visibleInPanels(LibraryFilterPanel.allCases.filter { $0 != page })) }
     }
@@ -180,8 +193,14 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
     public func update(panels: [LibraryFilterPanel], filters: LibraryFilterState, facets: LibraryFilterFacets,
                        libraryTitlesById: ModelStringMap<String>, shownCount: Int, totalCount: Int?) {
         let previousRange = self.filters.pages
-        self.panels = panels; self.filters = filters; self.facets = facets; self.libraryTitlesById = libraryTitlesById
+        if self.panels != panels || self.libraryTitlesById != libraryTitlesById || self.totalCount != totalCount {
+            offered = .init()
+            sections = []
+        }
+        languages = LibraryFilterLanguages(offered.steady(facets), filters)
+        self.panels = panels; self.filters = languages.state; self.facets = languages.facets; self.libraryTitlesById = libraryTitlesById
         self.shownCount = shownCount; self.totalCount = totalCount
+        rememberSections()
         pagesState.update(range: filters.pages, histogram: facets.pages)
         if previousRange != filters.pages && page == nil && libraryLengthBuckets(range: filters.pages) == nil { showExactPages() }
     }

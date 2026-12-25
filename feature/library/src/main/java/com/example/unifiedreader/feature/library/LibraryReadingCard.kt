@@ -128,7 +128,6 @@ fun LibraryReadingCard(
                 timeLeftMillis = timeLeftMillis,
                 colors = colors,
                 tall = tall,
-                comic = item.isComic,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),

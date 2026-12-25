@@ -52,8 +52,7 @@ public struct JournalFinishedSavedState: Codable, Hashable, Sendable {
   public func noteFocusChanged(_ focused: Bool) { if focused { focusNote = false } }
   public func updateEntry(rating: Int?, reviewText: String) {
     guard initialRating != rating || textKey(initialReviewText) != textKey(reviewText) else { return }
-    review.mergeSnapshot(previousRating: initialRating, previousText: initialReviewText,
-                         rating: rating, text: reviewText)
+    review.applySnapshot(rating: rating, text: reviewText)
     initialRating = rating; initialReviewText = reviewText
     self.rating.updateSelected(review.selectedRating)
   }

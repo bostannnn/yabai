@@ -311,7 +311,7 @@ struct SourceStartChoices: View {
 
   private func sourceRow(_ choice: SourceStartOwner.Choice) -> some View {
     let icon = choice.source.navigationIcon()
-    let mark = icon == .Folder ? colors.positive : icon == .CollectionsBookmark ? colors.highlight : colors.action
+    let mark = icon == .Folder ? colors.positive : icon == .Shelf ? colors.highlight : colors.action
     return AppCoverButton(choice.buttonLabel, action: { select(choice.source) }) {
       HStack(spacing: AppLayout.gridGap) {
         SourceBadge(icon: icon, mark: mark)
@@ -369,7 +369,7 @@ struct SourceConnectPage: View {
   private var heading: some View {
     let source = entry.sourceType
     let icon = source.navigationIcon()
-    let mark = icon == .CollectionsBookmark ? colors.highlight : colors.action
+    let mark = icon == .Shelf ? colors.highlight : colors.action
     return VStack(alignment: .leading, spacing: AppLayout.gridGap) {
       HStack(spacing: AppLayout.headingGap) {
         SourceBadge(icon: icon, mark: mark)

@@ -56,7 +56,7 @@ private struct ComicPagesGridItem: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }.aspectRatio(2/3, contentMode: .fit)
         .accessibilityLabel("Go to page \(page.pageIndex + 1)")
-      Text("\(page.pageIndex + 1)").appTextStyle(ComicPreviewLayout.labelStyle.adjusted(weight: selected ? 600 : 500))
+      Text("\(page.pageIndex + 1)").appTextStyle(ComicPreviewLayout.labelStyle.adjusted(weight: selected ? AppWeight.strong : AppWeight.caption))
         .monospacedDigit().foregroundStyle(selected ? colors.action : tokens.colors.secondaryText.color)
         .accessibilityIdentifier(selected ? ComicPagesCurrentTag : "")
     }

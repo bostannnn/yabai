@@ -141,12 +141,14 @@ internal fun LibraryRoute(
             onBookPageRequestHandled()
         }
     }
+    val sourceUnreachable = rememberSourceUnreachable(uiState)
     fun itemActionContextFor(state: AppUiState) = LibraryItemActionContext(
         progressByItemId = state.displayProgressByItemId,
         locallyAvailableItemIds = state.locallyAvailableRemoteItemIds,
         downloadableItemIds = state.remoteDownloadActionAvailability.downloadableItemIds,
         deletableDownloadedItemIds = state.remoteDownloadActionAvailability.deletableDownloadedItemIds,
         downloadingItemIds = state.remoteDownloadActionAvailability.activeDownloadingItemIds,
+        sourceUnreachable = sourceUnreachable,
         seriesReadingDirectionFor = seriesReadingDirectionFor,
         onSeriesDirectionSelected = onSeriesDirectionSelected,
         seriesReaderModeFor = seriesReaderModeFor,
@@ -290,6 +292,7 @@ internal fun LibraryRoute(
                     catalogCountKnown = frame.uiState.isSelectedSourceHydrated,
                     searchQuery = frame.uiState.selectedLibrarySearchQuery,
                     sortMode = frame.uiState.selectedLibrarySortMode,
+                    sortReversed = frame.uiState.selectedLibrarySortReversed,
                     gridCellSizeDp = frame.uiState.libraryGridCellSizeDp,
                     showSortControl = frame.showSortControl,
                     preferIssueLabels = frame.uiState.isSeriesBrowseActive,
@@ -341,8 +344,7 @@ internal fun LibraryRoute(
                     filterListMode = filterListMode,
                     filterPanelRequest = filterPanelRequest,
                     selectAnyItem = selectAnyItem,
-                    sourceUnreachable = frame.uiState.selectedSource != SourceType.LOCAL &&
-                        frame.uiState.selectedSourceConnectivity == SourceConnectivityState.Offline,
+                    sourceUnreachable = sourceUnreachable,
                     sourceNotConnected = !frame.uiState.hasStoredSessionFor(frame.uiState.selectedSource),
                     onImportLocalFile = onImportLocalFile,
                     onConnectServer = { onConnectSource(frame.uiState.selectedSource.takeIf { it != SourceType.LOCAL }) },
@@ -490,4 +492,15 @@ internal fun AppUiState.libraryCatalogKind(): LibraryCatalogKind? =
 private fun AppUiState.availableLibrarySync(sync: () -> Unit): (() -> Unit)? {
     val refresh = libraryRefreshTopBarState()
     return sync.takeIf { refresh.isVisible && refresh.isEnabled }
+}
+
+/** Whether the shown source's server is away. A new check keeps the last answer until it has one, so covers don't blink. */
+@Composable
+private fun rememberSourceUnreachable(state: AppUiState): Boolean {
+    var unreachable by remember(state.selectedSource) { mutableStateOf(false) }
+    if (state.selectedSourceConnectivity != SourceConnectivityState.Checking) {
+        unreachable = state.selectedSource != SourceType.LOCAL &&
+            state.selectedSourceConnectivity == SourceConnectivityState.Offline
+    }
+    return unreachable
 }

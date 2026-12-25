@@ -4,13 +4,15 @@ public struct AppPanelHeader<Actions: View>: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.loopSheet) private var loop
     let containerColor: Color?; let contentColor: Color?
+    let bookTitle: Bool
     let title: String?; let subtitle: String?; let onBack: (() -> Void)?; let onClose: (() -> Void)?
     let closeIdentifier: String?; let backIdentifier: String?
     let backLabel: String; let closeLabel: String; let actions: Actions
     public init(_ title: String?, subtitle: String? = nil, onBack: (() -> Void)? = nil, onClose: (() -> Void)? = nil,
                 backContentDescription: String = "Back", closeContentDescription: String = "Close", closeIdentifier: String? = nil, backIdentifier: String? = nil,
-                containerColor: Color? = nil, contentColor: Color? = nil,
+                containerColor: Color? = nil, contentColor: Color? = nil, bookTitle: Bool = false,
                 @ViewBuilder actions: () -> Actions = { EmptyView() }) {
+        self.bookTitle = bookTitle
         self.containerColor = containerColor; self.contentColor = contentColor
         self.title = title; self.subtitle = subtitle; self.onBack = onBack; self.onClose = onClose
         self.closeIdentifier = closeIdentifier; self.backIdentifier = backIdentifier
@@ -24,13 +26,15 @@ public struct AppPanelHeader<Actions: View>: View {
             } else if let onBack { AppIconButton(.ArrowBack, label: backLabel, contentColor: contentColor, action: onBack) }
             VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
                 if let title {
+                    let base = loop ? LoopControlType.heading : DesignTokens.Typography.panelTitle
+                    let style = bookTitle ? AppBookType.title(title, style: base) : base
                     if loop {
                         Text(title)
-                            .loopText(LoopControlType.heading,
+                            .loopText(style,
                                       naturalHeight: true, relativeTo: .title)
                             .accessibilityAddTraits(.isHeader)
                     } else {
-                        Text(title).appTextStyle(DesignTokens.Typography.panelTitle)
+                        Text(title).appTextStyle(style)
                             .lineLimit(1).accessibilityAddTraits(.isHeader)
                     }
                 }

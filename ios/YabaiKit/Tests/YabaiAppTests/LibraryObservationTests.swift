@@ -14,6 +14,25 @@ import Testing
     return { flag.withLock { $0 } }
   }
 
+  @Test func checkingHoldsOnlyTheCurrentSourcesLastAnswer() async throws {
+    try await withFrame { frame, _ in
+      let route = frame.library
+      var ui = AppUiState(selectedSource: .KAVITA, sourceConnectivityBySource: [.KAVITA: .Offline])
+      route.update(ui)
+      #expect(route.itemActions().sourceUnreachable)
+      ui.sourceConnectivityBySource[.KAVITA] = .Checking
+      route.update(ui)
+      #expect(route.itemActions().sourceUnreachable)
+      ui.selectedSource = .GRIMMORY
+      ui.sourceConnectivityBySource[.GRIMMORY] = .Checking
+      route.update(ui)
+      #expect(!route.itemActions().sourceUnreachable)
+      ui.sourceConnectivityBySource[.GRIMMORY] = .Online
+      route.update(ui)
+      #expect(!route.itemActions().sourceUnreachable)
+    }
+  }
+
   @Test func viewportAndReadingLeaveLibraryInputsAlone() async throws {
     try await withFrame { frame, _ in
       let route = frame.library

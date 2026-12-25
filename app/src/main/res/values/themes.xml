@@ -31,10 +31,17 @@
         <item name="android:windowLightNavigationBar">false</item>
     </style>
 
-    <style name="Theme.UnifiedReader.Launch.System" parent="Theme.UnifiedReader.Launch">
-        <item name="windowSplashScreenBackground">@color/launch_system_background</item>
-        <item name="launchMarkColor">@color/launch_system_mark</item>
-        <item name="launchPaperColor">@color/launch_system_background</item>
+    <!-- Follows the device: Paper, or Graphite on a dark device. -->
+    <style name="Theme.UnifiedReader.Launch.Device" parent="Theme.UnifiedReader.Launch">
+        <item name="windowSplashScreenBackground">@color/launch_device_background</item>
+        <item name="launchMarkColor">@color/launch_device_mark</item>
+        <item name="launchPaperColor">@color/launch_device_background</item>
+    </style>
+
+    <style name="Theme.UnifiedReader.Launch.Wallpaper" parent="Theme.UnifiedReader.Launch">
+        <item name="windowSplashScreenBackground">@color/launch_wallpaper_background</item>
+        <item name="launchMarkColor">@color/launch_wallpaper_mark</item>
+        <item name="launchPaperColor">@color/launch_wallpaper_background</item>
     </style>
 
     <style name="Theme.UnifiedReader.Launch.Paper" parent="Theme.UnifiedReader.Launch.Light">

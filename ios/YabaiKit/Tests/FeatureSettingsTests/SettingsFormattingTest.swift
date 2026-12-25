@@ -16,7 +16,7 @@ struct SettingsFormattingTest {
   }
   @Test("a host drops the scheme and the trailing slash")
   func test2() {
-    #expect(settingsHostLabel("http://192.168.50.60:5000/") == "192.168.50.60:5000")
+    #expect(settingsHostLabel("http://192.168.1.10:5000/") == "192.168.1.10:5000")
     #expect(settingsHostLabel(" https://books.example.org ") == "books.example.org")
   }
 }

@@ -30,12 +30,17 @@ import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.LibraryCoverAspectRatio
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
+import com.example.unifiedreader.ui.components.AppBookType
+import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.appTextButtonOnEdge
 import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.appActionWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
@@ -55,7 +60,8 @@ internal fun UserListHeader(
 ) {
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
     val stack = LocalDensity.current.fontScale > 1.3f
-    val colors = LocalLoopColors.current
+    // A list you fill by hand and haven't yet: the header is the invitation, with the one thing to do.
+    val invite = onAddBooks.takeIf { books.isEmpty() }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         val mosaic = @Composable {
             val width = if (compact) UserListPageDefaults.mosaicWidthCompact else UserListPageDefaults.mosaicWidth
@@ -68,44 +74,71 @@ internal fun UserListHeader(
         }
         if (stack) {
             mosaic()
-            ListTitle(list, books)
+            ListTitle(list, books, invited = invite != null)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
                 mosaic()
-                ListTitle(list, books, Modifier.weight(1f))
-            }
-        }
-        val rules = list.smart?.rules
-        if (rules != null) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-                rules.pills().forEach { pill ->
-                    AppChip(selected = false, enabled = list.isEditable, onClick = onEdit, label = { Text(pill) })
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
+                    ListTitle(list, books, invited = invite != null)
+                    if (!compact && invite != null) FirstBooksButton(invite)
                 }
             }
         }
+        if (invite != null) {
+            if (compact || stack) FirstBooksButton(invite, Modifier.padding(top = AppLayout.headingGap))
+            return@Column
+        }
+        ListRules(list, onEdit)
         if (next != null && list.kind != UserListKind.ServerCollection) {
             NextListBook(next, cover) { onOpenBook(next) }
         }
-        if (list.kind == UserListKind.Stalled) {
-            Text("Started, then left for ${TimeUnit.MILLISECONDS.toDays(StalledAfterMillis)} days.", color = colors.muted)
-        } else if (list.kind == UserListKind.ServerMagicShelf && rules == null) {
-            list.server?.let { Text("Change these rules in ${it.sourceType.displayName()}'s web app.", color = colors.muted) }
-        }
+        list.howItFills()?.let { Text(it, color = LocalLoopColors.current.muted) }
         if (list.isEditable) ListActions(list, onEdit, onAddBooks)
+    }
+}
+
+@Composable
+private fun ListRules(list: UserList, onEdit: () -> Unit) {
+    val rules = list.smart?.rules ?: return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        rules.pills().forEach { pill ->
+            AppChip(selected = false, enabled = list.isEditable, onClick = onEdit, label = { Text(pill) })
+        }
+    }
+}
+
+/** What puts books into a list you can't edit here; null for the ones you can. */
+private fun UserList.howItFills(): String? = when {
+    kind == UserListKind.Stalled -> "Started, then left for ${TimeUnit.MILLISECONDS.toDays(StalledAfterMillis)} days."
+    kind == UserListKind.ServerMagicShelf && smart?.rules == null ->
+        server?.let { "Change these rules in ${it.sourceType.displayName()}'s web app." }
+    else -> null
+}
+
+@Composable
+private fun FirstBooksButton(onAddBooks: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalLoopColors.current
+    AppButton(
+        onClick = onAddBooks,
+        modifier = modifier.appActionWidth(),
+        colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
+    ) {
+        Icon(AppIcons.Add, null)
+        Text("Add books", Modifier.padding(start = AppLayout.headingGap))
     }
 }
 
 @Composable
 private fun ListActions(list: UserList, onEdit: () -> Unit, onAddBooks: (() -> Unit)?) {
     if (list.smart != null) {
-        AppTextButton(onClick = onEdit) {
+        AppTextButton(onClick = onEdit, modifier = Modifier.appTextButtonOnEdge()) {
             Icon(AppIcons.Tune, null)
             Text("Change filters", Modifier.padding(start = AppLayout.headingGap))
         }
     } else if (list.kind != UserListKind.ServerMagicShelf) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             if (onAddBooks != null) {
-                AppTextButton(onClick = onAddBooks) {
+                AppTextButton(onClick = onAddBooks, modifier = Modifier.appTextButtonOnEdge()) {
                     Icon(AppIcons.Add, null)
                     Text("Add books", Modifier.padding(start = AppLayout.headingGap))
                 }
@@ -119,9 +152,9 @@ private fun ListActions(list: UserList, onEdit: () -> Unit, onAddBooks: (() -> U
 }
 
 @Composable
-private fun ListTitle(list: UserList, books: List<UserListBook>, modifier: Modifier = Modifier) {
+private fun ListTitle(list: UserList, books: List<UserListBook>, invited: Boolean) {
     val colors = LocalLoopColors.current
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         Text(list.headerCaption(books), color = colors.action, style = MaterialTheme.typography.labelMedium)
         Text(
             list.name, Modifier.semantics { heading() }, color = colors.onBackground,
@@ -130,10 +163,14 @@ private fun ListTitle(list: UserList, books: List<UserListBook>, modifier: Modif
         if (list.kind != UserListKind.Stalled) {
             list.description?.let { Text(it, color = colors.muted, style = MaterialTheme.typography.bodyMedium) }
         }
-        Text(
-            if (list.kind == UserListKind.ServerCollection) books.seriesSummaryLine() else books.summaryLine(),
-            color = colors.onBackground, style = MaterialTheme.typography.bodyMedium,
-        )
+        // An empty list that fills itself says why below; it needs no "No books yet" here as well.
+        val line = when {
+            invited -> "No books yet. Pick titles from your library."
+            books.isEmpty() -> null
+            list.kind == UserListKind.ServerCollection -> books.seriesSummaryLine()
+            else -> books.summaryLine()
+        }
+        if (line != null) Text(line, color = colors.onBackground, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -151,7 +188,10 @@ private fun NextListBook(book: UserListBook, cover: ListCover, open: () -> Unit)
             cover(item, Modifier.width(AppBookRowDefaults.coverWidth).aspectRatio(LibraryCoverAspectRatio))
             Column(Modifier.weight(1f)) {
                 Text(action, color = colors.action, style = MaterialTheme.typography.labelMedium)
-                Text(item.libraryBookTitle(), style = LoopType.synopsis, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(
+                    item.libraryBookTitle(), style = AppBookType.title(item.libraryBookTitle(), LoopType.synopsis),
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                )
             }
             Icon(
                 AppIcons.ArrowForward, null, tint = colors.onAction,

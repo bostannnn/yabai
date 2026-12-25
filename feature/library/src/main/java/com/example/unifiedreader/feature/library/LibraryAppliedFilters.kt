@@ -53,8 +53,9 @@ internal fun appliedLibraryFilters(
         LibraryFilterPanel.Tag -> state.tags.byLabel().map { value ->
             LibraryAppliedFilter(panel, value, state.copy(tags = state.tags - value))
         }
-        LibraryFilterPanel.Language -> state.languages.byLabel().map { value ->
-            LibraryAppliedFilter(panel, value, state.copy(languages = state.languages - value))
+        // By name, as the filters list them: "en" and "eng" are one "English".
+        LibraryFilterPanel.Language -> state.languages.byLabel().groupBy(::libraryLanguageName).map { (name, codes) ->
+            LibraryAppliedFilter(panel, name, state.copy(languages = state.languages - codes.toSet()))
         }
         LibraryFilterPanel.SetIn -> state.places.byLabel().map { value ->
             LibraryAppliedFilter(panel, value, state.copy(places = state.places - value))

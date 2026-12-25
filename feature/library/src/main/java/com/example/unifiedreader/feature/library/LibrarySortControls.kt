@@ -9,6 +9,7 @@ private const val LibraryBrowseSortSectionId = "sort"
 @Composable
 internal fun LibraryBrowseOptionsSelector(
     sortMode: LibrarySortMode,
+    sortReversed: Boolean = false,
     gridCellSizeDp: Int,
     fadeReadItems: Boolean,
     showSortOptions: Boolean,
@@ -22,7 +23,7 @@ internal fun LibraryBrowseOptionsSelector(
     val sanitizedGridCellSizeDp = sanitizeLibraryGridCellSizeDp(gridCellSizeDp)
     LibraryBrowseOptionsMenu(
         catalogCommand = true,
-        sortMode = sortMode.takeIf { showSortOptions && lockedSortLabel == null },
+        sortOrder = sortMode.orderDescription(sortReversed).takeIf { showSortOptions && lockedSortLabel == null },
         label = if (lockedSortLabel != null) {
             "Order"
         } else if (showSortOptions) {
@@ -32,7 +33,7 @@ internal fun LibraryBrowseOptionsSelector(
         },
         selected = sanitizedGridCellSizeDp != defaultLibraryGridCellSizeDp ||
             fadeReadItems ||
-            (showSortOptions && sortMode != defaultLibrarySortMode) ||
+            (showSortOptions && (sortMode != defaultLibrarySortMode || sortReversed)) ||
             lockedSortLabel != null,
         optionSections = if (showSortOptions && lockedSortLabel == null) {
             listOf(
@@ -44,6 +45,7 @@ internal fun LibraryBrowseOptionsSelector(
                             id = mode.name,
                             label = mode.label,
                             selected = mode == sortMode,
+                            order = mode.orderDescription(sortReversed).takeIf { mode == sortMode },
                         )
                     },
                 ),

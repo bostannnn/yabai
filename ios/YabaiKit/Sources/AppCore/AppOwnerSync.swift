@@ -34,7 +34,7 @@ import DataRepository
   func retrySelected() {
     let source = state.uiState.selectedSource
     guard !state.scope.isCancelled, !Task.isCancelled, services.policy.canRunExplicitProbe(source),
-          case .pending(let probe) = services.checks.beginRetry(source) else { return }
+          case .pending(let probe) = services.checks.beginRetry(source, askedByUser: true) else { return }
     state.scope.launch { _ = try await probe() }
   }
 
@@ -99,6 +99,7 @@ extension AppUiState {
       let source = connection.source
       guard let error = errors[source], !isCancellation(error) else { continue }
       connection.message = "Unable to check \(source.displayName()): \(error.userFacingMessage())"
+      connection.unreachable = error.serverUnreachable
       connection.isError = true
       next = next.withConnection(source, connection)
     }

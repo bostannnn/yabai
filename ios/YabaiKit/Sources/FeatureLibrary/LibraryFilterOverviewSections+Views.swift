@@ -46,7 +46,7 @@ struct LibraryFilterTilesSection: View {
             }
         } else {
             AppSheetLabel(panel.label)
-            AppTileGrid(tiles: content.tiles.map { .init(key: $0.key, label: $0.label, supporting: $0.count.map { appCount(Int32(clamping: $0)) }, selected: $0.selected) }, onTileClick: { tile in
+            AppTileGrid(tiles: content.tiles.map { .init(key: $0.key, label: $0.label, supporting: $0.count.map { appCount(Int32(clamping: $0)) }, selected: $0.selected, enabled: $0.available) }, onTileClick: { tile in
                 if let option = content.tiles.first(where: { textEquals($0.key, tile.key) }) { state.apply(option.toggled) }
             }, more: content.moreCount > 0 ? .init(key: "more", label: "\(content.moreCount) more", supporting: content.moreNames.joined(separator: ", ") + "…") : nil,
                         onMoreClick: { state.push(panel) }).padding(.horizontal, AppLayout.inset)
@@ -65,6 +65,7 @@ struct LibraryFilterChecksSection: View {
             VStack(spacing: .zero) {
                 ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                     AppCheckRow(option.label, checked: option.selected, count: option.count.map { Int32(clamping: $0) }) { state.apply(option.toggled) }
+                        .disabled(!option.available).opacity(option.available ? 1 : 0.38)
                 }
             }.padding(.horizontal, AppLayout.inset)
         }

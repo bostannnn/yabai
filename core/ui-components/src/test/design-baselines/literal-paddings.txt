@@ -2,13 +2,7 @@
 1 app/src/main/java/com/example/unifiedreader/LibraryTopBar.kt
 8 feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/DownloadsSheet.kt
 2 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalFinishedScreen.kt
-5 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalFinishedShelves.kt
 5 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalSheet.kt
-6 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalStatsCalendars.kt
-1 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalStatsContent.kt
-8 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalStatsDashboard.kt
-6 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalStatsSections.kt
-11 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalWhatYouRead.kt
 2 feature/library-shelves/src/main/java/com/example/unifiedreader/feature/library/shelves/LibraryShelvesPlaceholders.kt
 4 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookDescription.kt
 7 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookPage.kt
@@ -17,7 +11,7 @@
 1 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryHeader.kt
 4 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryNavigationControls.kt
 2 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryReadingCardText.kt
-3 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryScreen.kt
+2 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryScreen.kt
 10 feature/navigation/src/main/java/com/example/unifiedreader/feature/navigation/SourceNavigationDrawer.kt
 2 feature/reader-comics/src/main/java/com/example/unifiedreader/feature/reader/comics/ComicPagePreviewStrip.kt
 5 feature/reader-comics/src/main/java/com/example/unifiedreader/feature/reader/comics/ComicPagesPanel.kt
@@ -31,10 +25,9 @@
 4 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubFootnoteSheet.kt
 3 feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderChrome.kt
 1 feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderEntry.kt
-1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/FilterChipsSettingsPage.kt
 1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/LicensesSettingsPage.kt
 2 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ReadingDefaultsGroup.kt
-2 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ServerConnectionForm.kt
+1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ServerConnectionForm.kt
 1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceLibraryGroup.kt
 6 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceStartFlow.kt
 1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SyncStatusSettingsPage.kt

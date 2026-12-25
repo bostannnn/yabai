@@ -34,7 +34,9 @@ internal fun LibraryFacetButtons(
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
         options.forEach { option ->
-            LoopFacetButton(option.label, option.selected, option.count, { onChange(option.toggled) })
+            LoopFacetButton(
+                option.label, option.selected, option.count, { onChange(option.toggled) }, enabled = option.available,
+            )
         }
     }
 }

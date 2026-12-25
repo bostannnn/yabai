@@ -4,11 +4,15 @@ public enum AppBookType {
     // Cover art's shading does not follow the theme (AppBookType.kt black/white stops).
     public static let coverShadow = Color.black
     static let coverHighlight = Color.white
-    public static func title(_ style: AppTextStyle) -> AppTextStyle {
-        style.adjusted(weight: style.weight == 400 ? 400 : 500, family: .book)
+    public static func title(_ text: String, style: AppTextStyle) -> AppTextStyle {
+        // Use one face for the whole title. Crimson Pro has no Cyrillic glyphs.
+        let system = text.unicodeScalars.contains { (0x0400...0x052F).contains($0.value) }
+        return AppTextStyle(size: style.size, lineHeight: style.lineHeight, weight: LoopType.title.weight,
+                            letterSpacingEm: style.family == .book ? style.letterSpacingEm : nil,
+                            family: .book, group: system ? "System" : LoopType.title.group)
     }
-    public static func title(_ style: AppTextStyle, comic: Bool) -> AppTextStyle {
-        comic ? style.adjusted(weight: 500) : title(style)
+    public static func title(_ style: AppTextStyle, comic: Bool = false) -> AppTextStyle {
+        title("", style: style)
     }
 }
 public struct AppCoverShape: Shape {

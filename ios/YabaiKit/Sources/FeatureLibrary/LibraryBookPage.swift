@@ -34,7 +34,7 @@ public enum LibraryBookPageAction: Hashable, Sendable {
     case .markFinished: .Check
     case .markUnread: .History
     case .download: .Download
-    case .downloading: .HourglassTop
+    case .downloading: .Clock
     case .onDevice: .DownloadDone
     case .addToList: .Checklist
     }

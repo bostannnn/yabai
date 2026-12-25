@@ -12,7 +12,7 @@ struct ReadingDefaultsGroup: View {
   var body: some View {
     AppSettingsGroup() {
       AppSettingsRow(
-        "Reading defaults", supporting: "Layout and direction by library", icon: .CollectionsBookmark,
+        "Reading defaults", supporting: "Layout and direction by library", icon: .MenuBook,
         onClick: { presented = true })
     }
     .modifier(AppSideSheet(isPresented: $presented, title: "Reading defaults", height: .content, loop: true) {

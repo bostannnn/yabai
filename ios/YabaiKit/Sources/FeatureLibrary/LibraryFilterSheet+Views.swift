@@ -35,10 +35,8 @@ public struct LibraryFilterSheet: View {
         guard !docked, let page = state.page, page == .SetIn || page == .When else { return false }
         return state.valueCount(page) <= 10
     }
-    private var sheetHeight: AppSheetHeight {
-        if compactFacet || showsSummary { return .content }
-        return state.page == .Pages ? .halfToFull : .full
-    }
+    private var fitsContent: Bool { compactFacet || (!docked && state.page == .Pages) }
+    private var sheetHeight: AppSheetHeight { fitsContent || showsSummary ? .content : .full }
     public var body: some View {
         Group {
             if docked {
@@ -78,8 +76,8 @@ public struct LibraryFilterSheet: View {
                 LibrarySavedListSummary(
                     state: state, name: Binding(get: { editedName ?? mode.title }, set: { editedName = $0 }),
                     edit: { editingRules = true }, discard: mode.onCancel)
-            } else if compactFacet {
-                LibraryFilterFacetPage(state: state, covers: covers).shortList
+            } else if fitsContent {
+                LibraryFilterFacetPage(state: state, covers: covers, fitsContent: true)
             } else {
                 LibraryFilterContent(state: state, seriesCovers: covers)
             }
@@ -132,12 +130,14 @@ public struct LibraryFilterSheet: View {
             }
         } else {
             VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-                if state.onSaveAsList != nil && !state.filters.isEmpty {
+                // The arrow gives its room to the count when two buttons share the row, as on Android.
+                let savesList = state.onSaveAsList != nil && !state.filters.isEmpty
+                if savesList {
                     Text("Save as list keeps these filters, so the list changes as your library does.").appTextStyle(DesignTokens.Typography.bodySmall)
                 }
                 HStack(spacing: AppLayout.headingGap) {
-                    if state.onSaveAsList != nil && !state.filters.isEmpty { AppTonalButton("Save as list", action: state.saveAsList) }
-                    LoopFooterButton(state.showLabel, icon: "next", action: state.showBooks)
+                    if savesList { AppTonalButton("Save as list", action: state.saveAsList) }
+                    LoopFooterButton(state.showLabel, icon: savesList ? nil : "next", action: state.showBooks)
                 }
             }
         }
@@ -178,7 +178,12 @@ struct LibraryFilterOverview: View {
                     if let heading = state.groupHeadings[index] {
                         AppGroupLabel(heading).padding(.horizontal, AppLayout.inset).padding(.top, AppLayout.gridGap)
                     }
-                    LibraryFilterOverviewSection(panel: panel, state: state, covers: covers)
+                    if state.withChoice.contains(panel) {
+                        LibraryFilterOverviewSection(panel: panel, state: state, covers: covers)
+                    } else {
+                        AppSheetLabel(panel.label)
+                        Text("None with these filters").loopText(LoopType.caption).padding(.horizontal, AppLayout.inset)
+                    }
                     AppSheetSectionEnd()
                 }.id(panel.rawValue)
             }

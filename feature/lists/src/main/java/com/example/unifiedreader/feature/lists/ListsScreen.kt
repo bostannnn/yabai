@@ -214,12 +214,12 @@ fun ListsScreen(
                             val selected = place == shown
                             Text(
                                 listOfNotNull(place.label(), count).joinToString(" "),
-                                color = if (selected) colors.primary else colors.muted,
+                                color = if (selected) colors.action else colors.muted,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.selectable(selected, role = Role.Tab) { actions.onFilterChange(place) }
                                     .drawBehind {
                                         if (selected) drawLine(
-                                            colors.primary, androidx.compose.ui.geometry.Offset(0f, size.height),
+                                            colors.action, androidx.compose.ui.geometry.Offset(0f, size.height),
                                             androidx.compose.ui.geometry.Offset(size.width, size.height), 3.dp.toPx(),
                                         )
                                     }.padding(horizontal = AppLayout.headingGap, vertical = LoopLayout.tabVerticalInset),

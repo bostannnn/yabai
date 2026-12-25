@@ -70,6 +70,18 @@ struct RemoteSourceConnectivityStartupCoordinatorTest {
     #expect(c.sourceErrorsFlow.value[.KAVITA] == nil)
   }
 
+  @Test func userRetryShowsCheckingBeforeRefusal() async throws {
+    policy.markUnavailable(.KAVITA)
+    let c = coordinator(FakeRemoteSourceHealthCheck { throw timeout })
+    let start = ContinuousClock.now
+    async let result = c.retrySource(sourceType: .KAVITA, askedByUser: true)
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(policy.reachabilityFor(.KAVITA) == .Checking)
+    guard case .offline = try await result else { Issue.record("Expected offline"); return }
+    #expect(start.duration(to: .now) >= .milliseconds(600))
+    #expect(policy.reachabilityFor(.KAVITA) == .Offline)
+  }
+
   @Test("retry source returns offline probe failure")
   func retrySourceReturnsOfflineProbeFailure() async throws {
     let c = coordinator(FakeRemoteSourceHealthCheck { throw timeout })

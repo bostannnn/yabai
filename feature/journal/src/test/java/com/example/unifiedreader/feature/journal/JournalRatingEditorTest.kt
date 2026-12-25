@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.journal
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -113,6 +114,17 @@ class JournalRatingEditorTest {
         // A phone sheet narrow enough to squeeze them keeps the 4 dp gap and shrinks the slots.
         assertEquals(48.dp, finishedStarSlotSizeFor(256.dp))
         assertEquals(4.dp, finishedStarSpreadGap(256.dp, 48.dp))
+    }
+
+    @Test
+    fun `a finger that moves up or down scrolls and only a sideways one rates`() {
+        fun first(x: Float, y: Float) = RatingDrag.Undecided.after(Offset(x, y), touchSlop = 10f)
+        assertEquals(RatingDrag.Undecided, first(6f, 8f))
+        assertEquals(RatingDrag.Rate, first(-11f, 3f))
+        assertEquals(RatingDrag.Scroll, first(3f, 11f))
+        assertEquals("a true diagonal belongs to the page", RatingDrag.Scroll, first(12f, -12f))
+        assertEquals("a later turn changes nothing", RatingDrag.Rate, RatingDrag.Rate.after(Offset(0f, 90f), 10f))
+        assertEquals(RatingDrag.Scroll, RatingDrag.Scroll.after(Offset(90f, 0f), 10f))
     }
 
     private fun mappedRating(

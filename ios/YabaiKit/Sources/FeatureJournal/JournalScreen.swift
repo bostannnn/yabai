@@ -54,6 +54,7 @@ public struct JournalScreen: View {
 public struct JournalStatsContent: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var type
+  @Environment(\.loopAmbientActive) private var ambientActive
   @State private var showingBreakdown = false
   @State private var columnWidth: CGFloat = 0
   // Match the native Journal grid after gutters. Keep a single column for larger type.
@@ -61,7 +62,6 @@ public struct JournalStatsContent: View {
   let state: JournalScreenState; let contentTopInset: CGFloat
   let finishedLists: [JournalFinishedList]; let listCover: JournalListCover?
   let onOpenLibrary: (() -> Void)?
-  @Environment(\.loopColors) private var colors
   public init(state: JournalScreenState, contentTopInset: CGFloat = 0, finishedLists: [JournalFinishedList] = [], listCover: JournalListCover? = nil, onOpenLibrary: (() -> Void)? = nil) {
     self.onOpenLibrary = onOpenLibrary
     self.state = state; self.contentTopInset = contentTopInset; self.finishedLists = finishedLists; self.listCover = listCover
@@ -70,47 +70,28 @@ public struct JournalStatsContent: View {
     finishedLists.filter { $0.finishedAtEpochMillis >= state.overview.periodStartEpochMillis && $0.finishedAtEpochMillis < state.overview.periodEndEpochMillis }
   }
   public var body: some View {
-    let groups = state.groups(hasLists: listCover != nil && !periodLists.isEmpty, wide: wide)
-    let heading = wide ? AnyLayout(HStackLayout(spacing: AppLayout.gridGap)) : AnyLayout(VStackLayout(spacing: AppLayout.headingGap))
+    let rows = state.rows(hasLists: listCover != nil && !periodLists.isEmpty, wide: wide)
     return VStack(alignment: .leading, spacing: AppLayout.gridGap) {
       if state.overview.isEmpty && !state.snapshot.booksLoading && state.snapshot.firstJournalAtEpochMillis() == nil {
         firstVisit
       } else {
-        heading {
-          HStack {
-            Text(state.title).appTextStyle(AppTypography.periodTitle).lineLimit(1).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: .zero) {
-              AppIconButton(.KeyboardArrowLeft, label: "Previous period", enabled: state.canPrevious) { state.shift(-1) }
-              AppIconButton(.KeyboardArrowRight, label: "Next period", enabled: state.canNext) { state.shift(1) }
-            }.offset(x: AppLayout.headingGap)
-          }
-          AppSegmentedRow {
-            AppSegment("Month", selected: !state.saved.yearSelected, loop: true) { state.selectYear(false) }
-            AppSegment("Year", selected: state.saved.yearSelected, loop: true) { state.selectYear(true) }
-          }.frame(width: wide ? 240 : nil)
+        JournalHeader(state: state, wide: wide)
+        if state.overview.isEmpty {
+          if state.snapshot.booksLoading { JournalWhatYouReadPanel(state: state) }
+          else { emptyPeriod }
         }
-        if state.overview.isEmpty { emptyPeriod }
-        else {
-          ForEach(groups, id: \.label) { group in
-            VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-              if group.label != "Time" { AppGroupLabel(group.label) }
-              VStack(spacing: AppLayout.gridGap) {
-                if wide {
-                  ForEach(group.rows, id: \.self) { row in
-                    HStack(alignment: .top, spacing: AppLayout.gridGap) {
-                      ForEach(row, id: \.self) { cell in
-                        VStack(spacing: AppLayout.gridGap) {
-                          ForEach(cell.slots, id: \.self) { slot in panel(slot) }
-                        }.frame(width: (columnWidth + AppLayout.gridGap) * CGFloat(cell.span) / 12 - AppLayout.gridGap)
-                      }
-                    }
-                  }
-                } else {
-                  ForEach(group.rows.flatMap { $0.flatMap(\.slots) }, id: \.self) { slot in panel(slot) }
-                }
+        else if wide {
+          ForEach(rows, id: \.self) { row in
+            HStack(alignment: .top, spacing: AppLayout.gridGap) {
+              ForEach(row, id: \.self) { cell in
+                VStack(spacing: AppLayout.gridGap) {
+                  ForEach(cell.slots, id: \.self) { slot in panel(slot) }
+                }.frame(width: (columnWidth + AppLayout.gridGap) * CGFloat(cell.span) / 12 - AppLayout.gridGap)
               }
-            }.padding(.top, group.label == "Time" ? .zero : AppLayout.sectionGap - AppLayout.gridGap)
+            }
           }
+        } else {
+          ForEach(rows.flatMap { $0.flatMap(\.slots) }, id: \.self) { slot in panel(slot) }
         }
       }
     // Measure the proposed viewport even if the previous landscape row is wider.
@@ -118,73 +99,42 @@ public struct JournalStatsContent: View {
     }.frame(minWidth: 0, maxWidth: 1140)
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { columnWidth = $0 }
       .padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop).padding(.bottom, AppLayout.contentBottom)
-      .environment(\.loopAmbientActive, !showingBreakdown && state.pages.isEmpty && state.deleteItemId == nil)
+      .environment(\.loopAmbientActive, ambientActive && !showingBreakdown && state.pages.isEmpty && state.deleteItemId == nil)
       .onPreferenceChange(JournalBreakdownPresented.self) { showingBreakdown = $0 }
-      .animation(reduceMotion ? nil : AppMotion.spatial, value: groups)
+      .animation(reduceMotion ? nil : AppMotion.spatial, value: rows)
+  }
+  private var libraryAction: (String, () -> Void)? {
+    onOpenLibrary.map { ("Open library", $0) }
   }
   private var firstVisit: some View {
-    VStack(spacing: AppLayout.gridGap) {
-      Text("Journal").appTextStyle(AppTypography.periodTitle)
-        .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
-      Text("Your first page awaits").loopText(LoopType.compactTitle)
-        .padding(.top, AppLayout.sectionGap)
-      Text("Reading days, finished books and reviews will appear here.")
-        .loopText(LoopType.action).foregroundStyle(colors.muted)
-      if let onOpenLibrary {
-        LoopPrimaryAction("Open library", icon: .MenuBook, action: onOpenLibrary)
-      }
-    }.multilineTextAlignment(.center)
+    JournalWaitingPanel(title: "Your first page awaits",
+      message: "Your reading days and finished books light up here.", action: libraryAction)
   }
   private var emptyPeriod: some View {
-    VStack(spacing: AppLayout.gridGap) {
-      Text(state.snapshot.lastReadAtEpochMillis() == nil
-        ? "Nothing in your journal yet" : "No reading in \(state.periodName)")
-        .loopText(LoopType.compactTitle).accessibilityAddTraits(.isHeader)
-      if let target = state.emptyTarget {
-        Text("Your latest reading was in \(journalDateText(target, "MMMM yyyy", state.time.timeZone)).")
-          .loopText(LoopType.body).foregroundStyle(colors.muted)
-        LoopPrimaryAction(
-          "Go to \(journalDateText(target, state.period == .MONTH ? "MMMM" : "yyyy", state.time.timeZone))",
-          icon: .ArrowForward
-        ) { state.select(target) }
-      } else {
-        Text("Books and comics you read show up here.").loopText(LoopType.body).foregroundStyle(colors.muted)
-      }
-    }.frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, AppLayout.sectionGap)
+    let noReading = state.snapshot.lastReadAtEpochMillis() == nil
+    let target = state.emptyTarget
+    let action: (String, () -> Void)? = target.map { date in
+      let name = journalDateText(date, state.period == .MONTH ? "MMMM" : "yyyy", state.time.timeZone)
+      return ("Go to \(name)", { state.select(date) })
+    } ?? (noReading ? libraryAction : nil)
+    return JournalWaitingPanel(
+      title: noReading ? "Nothing in your journal yet" : "No reading in \(state.periodName)",
+      message: target.map { "Your latest reading was in \(journalDateText($0, "MMMM yyyy", state.time.timeZone))." }
+        ?? "Books and comics you read show up here.", action: action)
   }
   @ViewBuilder private func panel(_ slot: JournalSlot) -> some View {
     switch slot {
-    case .Summary:
-      JournalSummaryPanel(overview: state.overview, now: state.time.now, loading: state.snapshot.booksLoading, timeZone: state.time.timeZone)
-      JournalExploreActions(state: state)
     case .ReadingDays: JournalReadingDaysPanel(state: state)
-    case .WhenYouRead:
-      let summary = state.overview.summary(state.time.now, loading: state.snapshot.booksLoading, timeZone: state.time.timeZone)
-      JournalAurora(hours: state.hours, pace: summary.millisPerReadingDay.map {
-        journalOverviewDuration($0) + " per reading day"
-      })
-    case .TimeByMonth:
-      if let chart = JournalChartData.time(state.overview) {
-        JournalChartPanel(chart: chart, rows: state.timeBreakdown)
-      }
-    case .Pages:
-      if let chart = JournalChartData.pages(state.overview, timeZone: state.time.timeZone) {
-        JournalChartPanel(chart: chart, rows: state.pagesBreakdown)
-      }
-    case .WhatYouRead: JournalWhatYouReadPanel(state: state, open: state.openItem)
-    case .Finished: JournalCoverShelfPanel(title: "Finished", summary: "\(state.overview.finishedItems.count) in \(state.periodName), newest first", items: state.overview.finishedItems, onOpen: state.openItem, onSeeAll: { state.pages = [.finished(waitingOnly: false)] })
-    case .NeedsRating:
-      let waiting = finishedItemsNeedingRating(state.overview)
-      JournalCoverShelfPanel(title: "Needs rating", summary: "\(waiting.count) to rate", items: waiting, onOpen: state.openItem, onSeeAll: { state.pages = [.finished(waitingOnly: true)] })
+    case .WhenYouRead: JournalAurora(hours: state.hours, pace: state.summary.paceLine())
+    case .TimeByMonth: JournalCurvePanel(state: state, pages: false)
+    case .Pages: JournalCurvePanel(state: state, pages: true)
+    case .WhatYouRead: JournalWhatYouReadPanel(state: state)
+    case .Finished: JournalFinishedPanel(state: state)
     case .Lists:
       if let listCover { JournalFinishedListsPanel(lists: periodLists, periodName: state.periodName, now: state.time.now, cover: listCover) }
     case .Ratings:
-      if state.period == .YEAR {
-        JournalRatingStacks(state: state)
-      } else {
-        JournalRatingsPanel(overview: state.overview) { state.pages = [.ratings] }
-      }
-    case .MostRead: JournalMostReadPanel(onOpen: { state.pages = [$0] }, overview: state.overview)
+      if let model = state.ratings { JournalRatingsPanel(state: state, model: model) }
+    case .MostRead: JournalMostReadPanel(state: state)
     }
   }
 }

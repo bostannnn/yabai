@@ -11,7 +11,7 @@ public struct AppProgressBar: View {
         self.fraction = fraction.flatMap { $0.isFinite ? $0 : nil }; self.height = height; self.progressOpacity = progressOpacity; self.progressColor = progressColor; self.trackColor = trackColor
     }
     private var fill: Color {
-        if isReadingProgress { return loop.primary }
+        if isReadingProgress { return loop.action }
         return progressColor == .primary ? loop.action : theme.colors[progressColor].color
     }
     private var track: Color {

@@ -1,7 +1,15 @@
 import SwiftUI
 import YabaiUI
 
+struct ReadingOverlineCenter: PreferenceKey {
+  static var defaultValue: Anchor<CGPoint>? { nil }
+  static func reduce(value: inout Anchor<CGPoint>?, nextValue: () -> Anchor<CGPoint>?) {
+    value = nextValue() ?? value
+  }
+}
+
 struct LibraryReadingCardText: View {
+  @Environment(\.loopColors) private var colors
   @Environment(\.appTheme) private var theme
   @Environment(\.dynamicTypeSize) private var typeSize
   private var wraps: Bool { typeSize > .large }
@@ -14,13 +22,15 @@ struct LibraryReadingCardText: View {
   var body: some View {
     VStack(alignment: .leading, spacing: .zero) {
       Text(overline).appTextStyle(
-        DesignTokens.Typography.labelSmall.adjusted(size: 12, lineHeight: 16, weight: 600)
+        DesignTokens.Typography.labelSmall.adjusted(size: 12, lineHeight: 16, weight: AppWeight.strong)
       )
-      .foregroundStyle(theme.colors[.primary].color).lineLimit(wraps ? nil : 1).padding(
+      .foregroundStyle(colors.action).lineLimit(wraps ? nil : 1)
+      .anchorPreference(key: ReadingOverlineCenter.self, value: .center) { $0 }
+      .padding(
         .trailing, LibraryReadingCardDefaults.menuClearance)
       Group {
         if wraps {
-          Text(title).appTextStyle(AppBookType.title(DesignTokens.Typography.panelTitle, comic: comic))
+          Text(title).appTextStyle(AppBookType.title(title, style: DesignTokens.Typography.panelTitle))
         } else {
           LibraryReadingCardTitle(title: title, comic: comic)
         }
@@ -28,7 +38,7 @@ struct LibraryReadingCardText: View {
         .trailing, LibraryReadingCardDefaults.menuClearance)
       ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
         Text(line).appTextStyle(
-          DesignTokens.Typography.bodyMedium.adjusted(size: 13, lineHeight: 18, weight: 500)
+          DesignTokens.Typography.bodyMedium.adjusted(size: 13, lineHeight: 18, weight: AppWeight.caption)
         )
         .foregroundStyle(theme.colors[.onSurface].color.opacity(0.74)).lineLimit(wraps ? nil : 1).padding(
           .top, AppLayout.tinyGap)
@@ -40,14 +50,14 @@ struct LibraryReadingCardText: View {
       layout {
         AppSegmentedProgress(
           fraction: progress?.fraction ?? 0, segments: libraryReadingCardSegments(progress),
-          accent: theme.colors[.primary].color,
+          accent: colors.action,
           track: theme.colors[.onSurface].color.opacity(LibraryReadingCardDefaults.trackAlpha))
         Text(
           (try? libraryReadingCardBarLabel(progress: progress, timeLeftMillis: timeLeftMillis))
             ?? ""
         )
         .appTextStyle(
-          DesignTokens.Typography.labelMedium.adjusted(size: 12, lineHeight: 18, weight: 500)
+          DesignTokens.Typography.labelMedium.adjusted(size: 12, lineHeight: 18, weight: AppWeight.caption)
         )
         .foregroundStyle(theme.colors[.onSurface].color.opacity(0.82)).lineLimit(wraps ? nil : 1)
       }
@@ -63,9 +73,9 @@ struct LibraryReadingCardTitle: View {
     AppAutoSizedText(
       title,
       styles: (tall ? [28, 26, 24, 22] : [26, 24, 22, 20]).map { size in
-        AppBookType.title(
+        AppBookType.title(title, style:
           DesignTokens.Typography.panelTitle.adjusted(
-            size: CGFloat(size), lineHeight: CGFloat(size) * 1.15, weight: 500), comic: comic)
+            size: CGFloat(size), lineHeight: CGFloat(size) * 1.15))
       }, maxLines: tall ? 4 : 2)
   }
 }

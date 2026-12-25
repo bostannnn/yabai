@@ -189,53 +189,55 @@ private fun librarySearchMatchComparator(
         }
 }
 
+/** [reversed] turns the sort's own order round. Books without the sorted value stay last, and ties stay by title. */
 fun applyLibrarySort(
     items: List<ReadableItem>,
     sortMode: LibrarySortMode,
     lastReadAtEpochMillisByItemId: Map<String, Long> = emptyMap(),
     // An item's length for the Pages sort (a series tile's is all its issues together).
     pageCountOf: (ReadableItem) -> Int? = ReadableItem::libraryPageCount,
+    reversed: Boolean = false,
 ): List<ReadableItem> {
     return items
         .withIndex()
-        .sortedWith(sortComparator(sortMode, lastReadAtEpochMillisByItemId, pageCountOf))
+        .sortedWith(sortComparator(sortMode, reversed, lastReadAtEpochMillisByItemId, pageCountOf))
         .map { it.value }
 }
 
 private fun sortComparator(
     sortMode: LibrarySortMode,
+    reversed: Boolean,
     lastReadAtEpochMillisByItemId: Map<String, Long>,
     pageCountOf: (ReadableItem) -> Int?,
 ): Comparator<IndexedValue<ReadableItem>> = when (sortMode) {
-    LibrarySortMode.DATE_ADDED -> compareByDescending<IndexedValue<ReadableItem>> {
-        it.value.addedAtEpochMillis ?: Long.MIN_VALUE
-    }
+    LibrarySortMode.DATE_ADDED -> knownFirst(descending = !reversed) { it.addedAtEpochMillis }
         .thenBy { it.index }
 
-    LibrarySortMode.LAST_READ -> compareByDescending<IndexedValue<ReadableItem>> {
-        lastReadAtEpochMillisByItemId[it.value.id] ?: Long.MIN_VALUE
-    }
-        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.value.title }
-        .thenBy { it.index }
+    LibrarySortMode.LAST_READ -> knownFirst(descending = !reversed) { lastReadAtEpochMillisByItemId[it.id] }
+        .thenByTitle()
 
-    LibrarySortMode.ISSUE_COUNT -> compareByDescending<IndexedValue<ReadableItem>> {
-        it.value.issueCount ?: Int.MIN_VALUE
-    }
-        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.value.title }
-        .thenBy { it.index }
+    LibrarySortMode.ISSUE_COUNT -> knownFirst(descending = !reversed) { it.issueCount }
+        .thenByTitle()
 
-    LibrarySortMode.PAGES -> compareBy<IndexedValue<ReadableItem>, Int?>(nullsLast()) { pageCountOf(it.value) }
-        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.value.title }
-        .thenBy { it.index }
+    LibrarySortMode.PAGES -> knownFirst(descending = reversed, pageCountOf)
+        .thenByTitle()
 
     LibrarySortMode.AUTHOR,
     LibrarySortMode.TITLE,
-    LibrarySortMode.SERIES -> compareBy<IndexedValue<ReadableItem>, String>(String.CASE_INSENSITIVE_ORDER) {
-        it.value.librarySortKey(sortMode)
-    }
-        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.value.title }
-        .thenBy { it.index }
+    LibrarySortMode.SERIES -> compareBy<IndexedValue<ReadableItem>, String>(
+        if (reversed) String.CASE_INSENSITIVE_ORDER.reversed() else String.CASE_INSENSITIVE_ORDER,
+    ) { it.value.librarySortKey(sortMode) }
+        .thenByTitle()
 }
+
+private fun <T : Comparable<T>> knownFirst(
+    descending: Boolean,
+    valueOf: (ReadableItem) -> T?,
+): Comparator<IndexedValue<ReadableItem>> =
+    compareBy(nullsLast(if (descending) reverseOrder<T>() else naturalOrder<T>())) { valueOf(it.value) }
+
+private fun Comparator<IndexedValue<ReadableItem>>.thenByTitle(): Comparator<IndexedValue<ReadableItem>> =
+    thenBy(String.CASE_INSENSITIVE_ORDER) { it.value.title }.thenBy { it.index }
 
 fun buildLibraryFilterFacets(
     items: List<ReadableItem>,

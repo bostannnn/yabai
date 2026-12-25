@@ -350,6 +350,7 @@ private data class AppLibraryDerivedStateSignature(
     val selectedLibraryFilters: com.example.unifiedreader.core.model.LibraryFilterState,
     val selectedLibrarySearchQuery: String,
     val selectedLibrarySortMode: com.example.unifiedreader.core.model.LibrarySortMode,
+    val selectedLibrarySortReversed: Boolean,
     // Compared by content (not instance identity): these small maps/sets are frequently rebuilt with
     // identical content (e.g. a new JournalSnapshot on every reading event rebuilds entryByItemId),
     // and identity comparison would force a full catalog recompute for a change that isn't there.
@@ -374,6 +375,7 @@ private fun AppUiState.libraryDerivedStateSignature(): AppLibraryDerivedStateSig
     selectedLibraryFilters = selectedLibraryFilters,
     selectedLibrarySearchQuery = selectedLibrarySearchQuery,
     selectedLibrarySortMode = selectedLibrarySortMode,
+    selectedLibrarySortReversed = selectedLibrarySortReversed,
     progressByItemId = progressByItemId,
     journalEntryByItemId = journalSnapshot.entryByItemId,
     downloadedRemoteItemIds = downloadedRemoteItemIds,

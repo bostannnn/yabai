@@ -22,7 +22,17 @@ struct ListJackets: View {
   private let jacketFraction: CGFloat = 0.76
 
   var body: some View {
-    if (2..<AppListCoverDefaults.mosaicCount).contains(items.count) {
+    if items.isEmpty {
+      GeometryReader { bounds in
+        let shape = RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover)
+        ForEach(0..<3, id: \.self) { index in
+          shape.fill(colors.background)
+            .overlay(shape.strokeBorder(colors.edge, lineWidth: AppListCoverDefaults.gap))
+            .frame(width: bounds.size.width * jacketFraction, height: bounds.size.height * jacketFraction)
+            .frame(width: bounds.size.width, height: bounds.size.height, alignment: anchor(index))
+        }
+      }.aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit).accessibilityHidden(true)
+    } else if (2..<AppListCoverDefaults.mosaicCount).contains(items.count) {
       GeometryReader { bounds in
         let shape = RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover)
         ForEach(items.indices, id: \.self) { index in
@@ -36,20 +46,18 @@ struct ListJackets: View {
     } else {
       AppListCover(count: items.count) { index in
         if items.indices.contains(index) { cover(items[index]) }
-      }.overlay {
-        if items.isEmpty {
-          AppIcon(.ViewList, size: AppLayout.fieldIcon).foregroundStyle(colors.action).accessibilityHidden(true)
-        }
       }
     }
   }
 
   private func anchor(_ index: Int) -> Alignment {
     if index == 0 { return .topLeading }
-    return index == items.count - 1 ? .bottomTrailing : .center
+    return index == (items.isEmpty ? 3 : items.count) - 1 ? .bottomTrailing : .center
   }
 }
 struct ListTile: View {
+  @Environment(\.dynamicTypeSize) private var type
+  static func nameLines(_ size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 2 : 1 }
   @State private var showsActions = false
   @Environment(\.loopColors) private var colors
   let presentation: ListPresentation
@@ -72,11 +80,11 @@ struct ListTile: View {
           }.overlay(alignment: .topLeading) {
             if let selected { AppRoundCheck(checked: selected).padding(ListBadgeInset) }
           }
-        Text(presentation.list.name).appTextStyle(AppListCoverDefaults.titleStyle).lineLimit(1)
+        Text(presentation.list.name).loopText(AppListCoverDefaults.titleStyle).lineLimit(Self.nameLines(type))
           .foregroundStyle(selected == true ? colors.action : colors.onBackground)
-        Text(caption).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(
+        Text(caption).loopText(DesignTokens.Typography.bodySmall).foregroundStyle(
           colors.muted
-        ).lineLimit(1)
+        ).lineLimit(Self.nameLines(type))
         if let fraction = presentation.fraction { AppProgressBar(fraction: Double(fraction)) }
       }.background(
         selected == true
@@ -109,8 +117,8 @@ struct ListActionChoices: View {
       HStack(spacing: AppLayout.headingGap) {
         ListJackets(items: presentation.coverItems, cover: cover).frame(width: UnderWayCoverWidth)
         VStack(alignment: .leading, spacing: UnderWayLineGap) {
-          Text(presentation.list.name).appTextStyle(DesignTokens.Typography.bodyLarge)
-          Text(presentation.tileCaption).appTextStyle(DesignTokens.Typography.bodySmall)
+          Text(presentation.list.name).loopText(DesignTokens.Typography.bodyLarge)
+          Text(presentation.tileCaption).loopText(DesignTokens.Typography.bodySmall)
         }
         Spacer()
       }.padding(AppLayout.inset)
@@ -183,12 +191,15 @@ public struct ListUnderWayCard: View {
         cover(underWay.next.item ?? underWay.next.entry.asReadableItem())
           .frame(width: UnderWayCoverWidth, height: UnderWayCoverWidth * 1.5)
         VStack(alignment: .leading, spacing: UnderWayLineGap) {
-          Text("Reading order · book \(underWay.position) of \(underWay.count)").appTextStyle(
+          Text("Reading order · book \(underWay.position) of \(underWay.count)").loopText(
             DesignTokens.Typography.labelMedium)
-          Text(underWay.list.name).appTextStyle(AppListCoverDefaults.underWayTitleStyle).lineLimit(
+          Text(underWay.list.name).loopText(AppListCoverDefaults.underWayTitleStyle).lineLimit(
             2)
-          Text("Next: \(underWay.next.item?.libraryBookTitle() ?? underWay.next.entry.title)")
-            .appTextStyle(DesignTokens.Typography.bodyMedium).foregroundStyle(
+          let nextTitle = underWay.next.item?.libraryBookTitle() ?? underWay.next.entry.title
+          HStack(spacing: AppLayout.smallGap) {
+            Text("Next:").loopText(DesignTokens.Typography.bodyMedium)
+            Text(nextTitle).loopText(AppBookType.title(nextTitle, style: DesignTokens.Typography.bodyMedium))
+          }.foregroundStyle(
               theme.colors.onSurfaceVariant.color
             ).lineLimit(1)
           AppProgressBar(fraction: Double(underWay.finishedCount) / Double(max(1, underWay.count)))

@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import com.example.unifiedreader.feature.navigation.sourceNavigationHasDock
 import com.example.unifiedreader.feature.navigation.sourceNavigationUsesDock
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -125,8 +126,10 @@ fun UnifiedReaderScaffold(
     val themeColors = UnifiedReaderThemeTokens.colors
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
-    // With the rail beside the screens, the bars have no menu button.
-    val openDrawer: (() -> Unit)? = if (sourceNavigationUsesRail()) {
+    // The rail and the dock hold everything the drawer does (the library's own name picks its source), so only a
+    // window with neither, a phone on its side, has the menu button and the drawer.
+    val usesRail = sourceNavigationUsesRail()
+    val openDrawer: (() -> Unit)? = if (usesRail || sourceNavigationHasDock()) {
         null
     } else {
         { drawerScope.launch { drawerState.open() } }
@@ -174,7 +177,7 @@ fun UnifiedReaderScaffold(
     // The library opened on a list's behalf (a new smart list, a smart list's filters, books to add).
     val listMode = listsState.libraryMode
     val adding = (listMode as? ListLibraryMode.AddBooks)?.takeIf {
-        uiState.topLevel == TopLevelDestination.Library && uiState.selectedSource == it.sourceType
+        uiState.topLevel == TopLevelDestination.Library && it.covers(uiState.selectedSource)
     }
     val isLibraryDownloadSelectionMode = selectingDownloads || adding != null
     var listFilterRequest by remember { mutableStateOf(0) }
@@ -183,11 +186,11 @@ fun UnifiedReaderScaffold(
     var listModeSeenInLibrary by remember(listMode) { mutableStateOf(false) }
     LaunchedEffect(listMode, uiState.topLevel, uiState.selectedSource) {
         val mode = listMode ?: return@LaunchedEffect
-        val inside = uiState.topLevel == TopLevelDestination.Library && uiState.selectedSource == mode.sourceType
+        val inside = uiState.topLevel == TopLevelDestination.Library && mode.covers(uiState.selectedSource)
         if (inside) {
             listModeSeenInLibrary = true
         } else if (listModeSeenInLibrary) {
-            endListLibraryMode(listsState, viewModel, openListId = null)
+            leaveListLibraryMode(listsState, viewModel, listsViewModel)
         }
     }
     val openListOnLists: (String) -> Unit = { listId ->
@@ -637,7 +640,9 @@ fun UnifiedReaderScaffold(
                                         pendingBookPageItemId = item.id
                                         viewModel.openLibrarySource(item.sourceType)
                                     },
-                                    contentTopInset = AppTopBarDefaults.contentInset,
+                                    // The bar holds the menu button at most, so the journal's own header starts in its place.
+                                    contentTopInset = AppTopBarDefaults.topMargin,
+                                    besideMenuButton = openDrawer != null,
                                     onScrolledChanged = { scrolled -> journalScrolled = scrolled },
                                     modifier = Modifier.fillMaxSize(),
                                     finishedLists = listsViewModel?.let { rememberJournalFinishedLists(it, uiState) }.orEmpty(),
@@ -673,6 +678,7 @@ fun UnifiedReaderScaffold(
                                 updateActions = updateActions,
                                 onScrolledChanged = { scrolled -> settingsScrolled = scrolled },
                                 contentTopInset = AppTopBarDefaults.contentInset,
+                                hubHasMenuButton = openDrawer != null,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -730,7 +736,7 @@ fun UnifiedReaderScaffold(
                                             refreshState = uiState.libraryRefreshTopBarState(),
                                             onSourceConnectivityClick = viewModel::retrySelectedSourceConnection,
                                             onDrawerClick = openDrawer,
-                                            onSourceClick = if (openDrawer == null) null else { { choosingSource = true } },
+                                            onSourceClick = if (usesRail) null else { { choosingSource = true } },
                                             onSearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
                                             onSearchFieldClick = { librarySearchPanel.open(uiState.selectedLibrarySearchQuery) },
                                             onSearchFieldBounds = { bounds -> librarySearchPanel.anchor = bounds },
@@ -789,9 +795,11 @@ fun UnifiedReaderScaffold(
                         onSearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
                         onFiltersChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },
                         onOpenItem = viewModel::onItemSelected,
+                        onFiltersSetAside = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = false) },
                     )
                 }
                 if (listsViewModel != null) {
+                    UnsavedListPicksDialog(listsState, catalog = { viewModel.uiState.items }, listsViewModel, onListFailure)
                     KeepListBooksDownloaded(listsViewModel, uiState, onQueue = viewModel::onKeepDownloaded)
                 }
                 val saving = filtersToSave
@@ -875,6 +883,7 @@ private fun SettingsRoute(
     updateActions: AppUpdateActions,
     onScrolledChanged: (Boolean) -> Unit,
     contentTopInset: Dp = 0.dp,
+    hubHasMenuButton: Boolean = true,
     modifier: Modifier = Modifier,
     tagsPage: SettingsTagsPage? = null,
 ) {
@@ -911,7 +920,8 @@ private fun SettingsRoute(
             onLibraryDirectionSelected = onLibraryDirectionSelected,
             onLibraryReaderModeSelected = onLibraryReaderModeSelected,
             versionName = versionName,
-            contentTopInset = contentTopInset,
+            barInset = contentTopInset,
+            hubHasMenuButton = hubHasMenuButton,
             updateState = updateState,
             updateActions = updateActions,
             onScrolledChanged = onScrolledChanged,

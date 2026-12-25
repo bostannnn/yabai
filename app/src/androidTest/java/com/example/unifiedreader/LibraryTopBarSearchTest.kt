@@ -99,7 +99,7 @@ private fun LibraryTopBarUnderTest(
                 progressByItemId = emptyMap(), locallyAvailableItemIds = emptySet(),
                 coverImageUrlProvider = { _, _ -> null },
                 onClosed = {
-                    onSearchQueryChanged(panel.queryAtOpen)
+                    onSearchQueryChanged("")
                     panel.close()
                 },
             )

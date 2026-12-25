@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ enum class AppStatusTone { Good, Neutral, Problem }
  * it lines up with the controls beside it. [AppStatusTone.Good] is the dot in `positive` with
  * `onSurface` text, [AppStatusTone.Neutral] a ring in `outline` with `onSurfaceVariant` text (a
  * ring, because some themes' `outline` sits close to `positive`), [AppStatusTone.Problem] both in `alert`.
+ * Without room for the whole word only the dot shows, so give the pill a content description where it may be squeezed.
  */
 @Composable
 fun AppStatusPill(
@@ -50,11 +52,22 @@ fun AppStatusPill(
         AppStatusDot(color = ink ?: dot, hollow = tone == AppStatusTone.Neutral)
         Text(
             text = label,
+            modifier = Modifier.wholeOrNothing(),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Medium,
             color = ink ?: text,
             maxLines = 1,
         )
+    }
+}
+
+/** Half a word says less than the dot alone. */
+private fun Modifier.wholeOrNothing() = layout { measurable, constraints ->
+    if (measurable.maxIntrinsicWidth(constraints.maxHeight) > constraints.maxWidth) {
+        layout(0, 0) {}
+    } else {
+        val word = measurable.measure(constraints)
+        layout(word.width, word.height) { word.place(0, 0) }
     }
 }
 

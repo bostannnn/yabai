@@ -7,33 +7,38 @@ public let FinishedListCoverSlots = 14
 
 public struct JournalFinishedListsPanel: View {
   let lists: [JournalFinishedList]; let periodName: String; let now: Int64; let cover: JournalListCover
-  @State private var selected: JournalFinishedList?
+  @State private var selectedID: String?
+  private var selected: JournalFinishedList? { lists.selectedList(selectedID) }
   public init(lists: [JournalFinishedList], periodName: String, now: Int64, cover: @escaping JournalListCover) {
     self.lists = lists; self.periodName = periodName; self.now = now; self.cover = cover
   }
   public var body: some View {
     if !lists.isEmpty {
-      JournalPanel("Lists finished", summary: "\(lists.count) in \(periodName)") {
+      AppJournalPanel(.finished) { colors in
+        JournalHeading(title: "Lists finished", line: "\(lists.count) in \(periodName)") { EmptyView() }
         ForEach(lists.map { (key: textKey($0.id), value: $0) }, id: \.key) { _, list in
-          AppCoverButton("\(list.name), \(list.figuresLine()), \(list.datesLine(now))", action: { selected = list }) {
+          AppCoverButton("\(list.name), \(list.figuresLine()), \(list.datesLine(now))", action: { selectedID = list.id }) {
             HStack(spacing: AppLayout.gridGap) {
               mosaic(list).frame(width: JournalFinishedListDefaults.mosaicWidth)
               VStack(alignment: .leading, spacing: .zero) {
-                Text(list.name).appTextStyle(AppJournalTypography.panelHeading).lineLimit(1)
-                AppBookRowLine(list.figuresLine(), maxLines: 2)
-                AppBookRowLine(list.datesLine(now), maxLines: 2)
+                Text(list.name).loopText(AppJournalTypography.label).lineLimit(1)
+                Text(list.figuresLine()).loopText(AppMaterialTypography.bodyMedium).foregroundStyle(colors.muted)
+                Text(list.datesLine(now)).loopText(AppMaterialTypography.bodySmall).foregroundStyle(colors.muted)
               }.frame(maxWidth: .infinity, alignment: .leading)
-              AppIcon(.NavigateNext, size: AppLayout.smallIcon)
             }
-          }
+          }.padding(.top, AppLayout.gridGap)
         }
       }
+      .onChange(of: lists) { _, current in
+        if current.selectedList(selectedID) == nil { selectedID = nil }
+      }
+      .preference(key: JournalBreakdownPresented.self, value: selected != nil)
       .modifier(AppSideSheet(
-        isPresented: Binding(get: { selected != nil }, set: { if !$0 { selected = nil } }),
+        isPresented: Binding(get: { selected != nil }, set: { if !$0 { selectedID = nil } }),
         title: "List finished", height: .content, loop: true
       ) {
         if let selected {
-          JournalListFinishedDialog(list: selected, cover: cover, now: now) { self.selected = nil }
+          JournalListFinishedDialog(list: selected, cover: cover, now: now) { self.selectedID = nil }
         }
       })
     }
@@ -59,13 +64,13 @@ public struct JournalListFinishedDialog: View {
       Text(list.datesLine(now)).loopText(LoopType.caption).foregroundStyle(colors.muted)
       ForEach(Array(list.figures().enumerated()), id: \.offset) { _, figure in
         HStack {
-          Text(figure.1.capitalized).loopText(LoopType.caption)
+          Text(figure.1 == "read" ? "Reading time" : figure.1.capitalized).loopText(LoopType.caption)
           Spacer()
           Text(figure.0).loopText(LoopType.action)
         }
         AppDivider()
       }
-      Text("Saved in your \(journalDateText(list.finishedAtEpochMillis, "MMMM", .current)) journal.")
+      Text("Saved in your journal for \(journalDateText(list.finishedAtEpochMillis, "MMMM", .current)).")
         .loopText(LoopType.caption).foregroundStyle(colors.muted)
       if let onDeleteList { AppTextButton("Delete the list", destructive: true, action: onDeleteList) }
       LoopPrimaryAction("Done", icon: .Check, action: onDone).padding(.top, AppLayout.inset)

@@ -40,6 +40,6 @@ fun formatSettingsShortMoment(
     }
 }
 
-/** A server address without its scheme or trailing slash: "192.168.50.60:5000". */
+/** A server address without its scheme or trailing slash: "books.example.com:5000". */
 internal fun settingsHostLabel(baseUrl: String): String =
     baseUrl.trim().substringAfter("://").trimEnd('/')

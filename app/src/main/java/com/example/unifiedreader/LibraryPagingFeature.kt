@@ -19,6 +19,8 @@ internal object LibraryPagingFeature {
         if (!state.selectedSource.profile.libraryGridPagesFromDatabase) return false
         if (state.isSeriesBrowseActive) return false
         if (state.selectedLibrarySearchQuery.isNotBlank()) return false
+        // The queries, their indexes and the rail's offsets are for each sort's own order.
+        if (state.selectedLibrarySortReversed) return false
         val filters = state.selectedLibraryFilters
         return when (state.selectedLibrarySortMode) {
             // Rail-less sorts page unfiltered or with content filters (buildFilteredGridRootsQuery); the

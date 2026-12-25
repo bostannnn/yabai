@@ -10,7 +10,7 @@ package enum LoopSelectionLayout {
 
 /// Loop’s empty Library and connection retry controls.
 package enum LoopRecoveryLayout {
-    package static let title = LoopControlType.style(29, 800, -1.9).adjusted(lineHeight: 33)
+    package static let title = LoopControlType.style(29, AppWeight.heavy, -1.9).adjusted(lineHeight: 33)
     package static let message = LoopControlType.style(15, 570, -0.2).adjusted(lineHeight: 23)
     package static let status = LoopControlType.style(15, 780, -0.3)
     package static let statusRadius: CGFloat = 14
@@ -35,6 +35,7 @@ package struct ReadingAction: ViewModifier {
         content.environment(\.loopMastButton, true)
             .frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize)
             .modifier(LoopReadingControl(size: size, active: active))
+            .fixedSize().layoutPriority(1)
     }
 }
 
@@ -99,7 +100,7 @@ package struct LoopCoverBadge: View {
         case .rating(let score, _): "\(score) ★"
         }
         Text(text)
-            .font(.system(size: 12, weight: .regular)).frame(height: 13.2)
+            .font(DesignTokens.Typography.bodySmall.font).frame(height: 13.2)
             .lineLimit(1).minimumScaleFactor(0.75)
             .padding(.horizontal, 6).padding(.vertical, 4)
             .foregroundStyle(.white)
@@ -136,7 +137,7 @@ package struct LoopJacketMarks: ViewModifier {
             }
             .overlay(alignment: .topTrailing) {
                 if let selection {
-                    AppRoundCheck(checked: selection, size: 30, ringColor: .onSurfaceSelected, ringBackdrop: .scrim)
+                    AppRoundCheck(checked: selection, size: 30, overCover: true)
                         .padding(9).allowsHitTesting(false)
                 }
             }

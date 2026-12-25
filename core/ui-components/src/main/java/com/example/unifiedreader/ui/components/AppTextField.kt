@@ -80,7 +80,8 @@ fun AppTextField(
         Column(verticalArrangement = Arrangement.spacedBy(if (singleLine) 0.dp else AppLayout.headingGap)) {
             if (label != null) FieldLabel(colors, enabled, isError, focused, label)
             // The decorator measures its contents. Forward the editor width even when only a short hint is visible.
-            Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) {
+            // One height with or without a trailing button, so fields side by side share a baseline and an underline.
+            Box(Modifier.fillMaxWidth().heightIn(min = if (singleLine) FieldHeight else 0.dp), propagateMinConstraints = true) {
                 TextFieldDefaults.DecorationBox(
                     value = value, innerTextField = editor, enabled = enabled, singleLine = singleLine,
                     visualTransformation = visualTransformation, interactionSource = source, isError = isError,
@@ -92,6 +93,8 @@ fun AppTextField(
         }
     }
 }
+
+private val FieldHeight = 48.dp
 
 @Composable
 private fun FieldLabel(

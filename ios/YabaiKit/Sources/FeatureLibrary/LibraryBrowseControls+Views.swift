@@ -28,7 +28,8 @@ public struct LibraryBrowseOptionsMenu: View {
 
     public var body: some View {
         Group {
-            if iconOnly { AppIconButton(icon, label: "Sort and view: \(state.label)", action: state.open) }
+            if iconOnly { AppIconButton(icon, label: "Sort and view: \(state.label)", action: state.open)
+                .accessibilityValue(state.catalogOrder?.description ?? "") }
             else if catalogCommand { catalogButton }
             else { AppChip(state.label, selected: state.selected, leadingIcon: .Tune, onClick: state.open) }
         }.modifier(AppSideSheet(isPresented: Binding(get: { state.saved.expanded }, set: { state.saved.expanded = $0 }),
@@ -50,13 +51,13 @@ public struct LibraryBrowseOptionsContent: View {
     }
     private func icon(_ id: String) -> AppIcons {
         switch id {
-        case "LAST_READ": .History
+        case "LAST_READ": .Clock
         case "TITLE", "Title": .FormatSize
-        case "AUTHOR", "Author": .Edit
+        case "AUTHOR", "Author": .Author
         case "SERIES": .CollectionsBookmark
         case "PAGES": .Description
-        case "ISSUE_COUNT": .Toc
-        case "DATE_ADDED": .Add
+        case "ISSUE_COUNT": .Issues
+        case "DATE_ADDED": .Date
         case "grid": .GridView
         default: .ViewList
         }
@@ -72,10 +73,14 @@ public struct LibraryBrowseOptionsContent: View {
                     if state.optionSections.count > 1 { AppSheetLabel(section.title) }
                     LazyVGrid(columns: columns, spacing: AppLayout.smallGap) {
                         ForEach(Array(section.options.enumerated()), id: \.offset) { _, option in
-                            LoopChoice(option.label, icon: icon(option.id), selected: option.selected, enabled: option.enabled) {
+                            let order = option.selected && section.id == "sort" ? state.catalogOrder?.description : nil
+                            LoopChoice(option.label, icon: icon(option.id), selected: option.selected,
+                                       enabled: option.enabled, detail: order) {
                                 state.select(sectionID: section.id, optionID: option.id)
                                 onSelection()
                             }
+                            .accessibilityValue(order ?? "")
+                            .accessibilityHint(order == nil ? "" : "Reverses the order")
                         }
                     }.padding(.horizontal, AppLayout.inset)
                 }

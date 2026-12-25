@@ -66,7 +66,10 @@ fun AppSegmentedRow(
 private class AppSegmentedRowScopeImpl(rowScope: RowScope, override val graphic: Boolean) :
     AppSegmentedRowScope, RowScope by rowScope
 
-/** Use graphic mode for illustrated layout choices and the continuous track for short text options. */
+/**
+ * Use graphic mode for illustrated layout choices and the continuous track for short text options. [solid] fills
+ * the selected segment with the action colour: for the one switch that decides what the whole page shows.
+ */
 @Composable
 fun AppSegmentedRowScope.AppSegment(
     selected: Boolean,
@@ -75,16 +78,20 @@ fun AppSegmentedRowScope.AppSegment(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loop: Boolean = true,
+    solid: Boolean = false,
     icon: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalLoopColors.current
     val semanticColors = UnifiedReaderThemeTokens.colors
     val shape = if (graphic) RoundedCornerShape(14.dp) else CircleShape
-    val selectedFill = if (loop) colors.wash else semanticColors.surfaceSelected
-    val selectedInk = if (loop) colors.onWash else semanticColors.onSurfaceSelected
+    val (selectedFill, selectedInk) = when {
+        solid -> colors.action to colors.onAction
+        loop -> colors.wash to colors.onWash
+        else -> semanticColors.surfaceSelected to semanticColors.onSurfaceSelected
+    }
     val inactiveInk = if (graphic) colors.onBackground else colors.muted
     val inactiveFill = if (graphic) colors.soft else Color.Transparent
-    val outline = if (selected && loop) Modifier.border(1.dp, colors.edge, shape) else Modifier
+    val outline = if (selected && loop && !solid) Modifier.border(1.dp, colors.edge, shape) else Modifier
     val containerColor by animateColorAsState(
         targetValue = if (selected) selectedFill else inactiveFill,
         animationSpec = AppMotion.effects(),

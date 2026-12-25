@@ -51,7 +51,7 @@ public struct AppChip: View {
             if let trailingIcon { AppIcon(trailingIcon, size: AppLayout.smallIcon) }
         }.lineLimit(sheet ? nil : 1).padding(.horizontal, sheet ? 10 : AppLayout.gridGap)
             .frame(minHeight: sheet ? 40 : AppLayout.chipHeight)
-            .background(sheet ? (selected ? loop.wash : loop.soft) : theme.colors[.primaryContainer].color.opacity(selected ? 1 : 0),
+            .background(selected ? loop.wash : sheet ? loop.soft : .clear,
                         in: RoundedRectangle(cornerRadius: sheet ? 11 : AppLayout.chipHeight / 2))
             .overlay {
                 if sheet && (selected || loop.highContrast) {
@@ -60,8 +60,7 @@ public struct AppChip: View {
                     Capsule().strokeBorder(theme.colors[.outlineVariant].color, lineWidth: AppLayout.hairline)
                 }
             }
-            .foregroundStyle(sheet ? (selected ? loop.action : loop.onBackground)
-                                   : (joined && !selected ? loop.onBackground : theme.colors[selected ? .onPrimaryContainer : .onSurfaceVariant].color))
+            .foregroundStyle(selected ? loop.onWash : sheet || joined ? loop.onBackground : loop.muted)
     }
     public var body: some View {
         Group {
@@ -78,7 +77,7 @@ public struct AppChip: View {
                     .accessibilityAddTraits(.isButton).accessibilityAction { if enabled { onClick() } }
                     .accessibilityAction(named: Text(onLongClickLabel)) { if enabled { onLongClick() } }
             } else {
-                Button(action: onClick) { face }.buttonStyle(AppPress(foreground: selected ? .onPrimaryContainer : .onSurfaceVariant))
+                Button(action: onClick) { face }.buttonStyle(AppPress())
             }
         }.disabled(!enabled)
             .accessibilityElement(children: .combine).accessibilityAddTraits(selected ? .isSelected : [])

@@ -85,19 +85,6 @@ class JournalReadingModelTest {
     }
 
     @Test
-    fun `finished names the one book or the ones waiting for a rating`() {
-        val now = epochMillis(2026, Calendar.OCTOBER, 25, 9)
-        val one = overview(finished = listOf(summary("Viewer Discretion Advised"))).summary(now)
-        assertEquals("Viewer Discretion Advised", one.finishedLine())
-
-        val rated = summary("rated").copy(entry = entry("rated", rating = 8))
-        val several = overview(finished = listOf(summary("a"), summary("b"), rated)).summary(now)
-        assertEquals(3, several.finished)
-        assertEquals("2 waiting for a rating", several.finishedLine())
-        assertEquals("All rated", overview(finished = listOf(rated, rated.copy(item = rated.item.copy(itemId = "other")))).summary(now).finishedLine())
-    }
-
-    @Test
     fun `reading hours find the stretch that holds most of the time`() {
         // The tablet's October: mostly after midnight.
         val october = hours(0 to 100, 1 to 43, 8 to 5, 11 to 5, 12 to 5, 13 to 5, 15 to 5, 17 to 14, 20 to 5, 21 to 5, 22 to 5, 23 to 21)
@@ -124,9 +111,10 @@ class JournalReadingModelTest {
     }
 
     @Test
-    fun `most read shows from one finished book and compares only counts that differ`() {
+    fun `most read shows from two finished books and compares only counts that differ`() {
         assertFalse(overview().showsMostRead)
-        assertTrue(overview(finished = listOf(summary("a"))).showsMostRead)
+        assertFalse(overview(finished = listOf(summary("a"))).showsMostRead)
+        assertTrue(overview(finished = listOf(summary("a"), summary("b"))).showsMostRead)
 
         val section = JournalFacetSection("Authors", JournalMediaType.BOOK, JournalFacetType.AUTHOR, emptyList())
         val equal = JournalMostReadGroup("Authors", section, listOf(mostRead("Tartt", "b1"), mostRead("Rooney", "b2")))
@@ -136,14 +124,11 @@ class JournalReadingModelTest {
     }
 
     @Test
-    fun `while the books load the summary counts finishes from the events`() {
+    fun `pages are split where both kinds were read, and the books load after the events`() {
         val now = epochMillis(2026, Calendar.OCTOBER, 25, 9)
-        val loading = overview().copy(stats = JournalStats(booksFinished = 1, comicsFinished = 2, pagesRead = 1_441, bookPagesRead = 1_403, comicPagesRead = 38))
-            .summary(now, loading = true)
-        assertEquals(3, loading.finished)
-        assertNull(loading.finishedLine())
-        assertEquals("1,441", formatJournalCount(loading.pages))
-        assertEquals("Books 1,403 · comics 38", loading.pagesLine())
+        val both = overview().copy(stats = JournalStats(pagesRead = 1_441, bookPagesRead = 1_403, comicPagesRead = 38)).summary(now)
+        assertEquals("1,441", formatJournalCount(both.pages))
+        assertEquals("Books 1,403 · comics 38", both.pagesLine())
         assertEquals("16.2K", formatJournalCount(16_200))
 
         assertTrue(JournalSnapshot(events = listOf(event("a", now, JournalReadingEventType.STARTED))).booksLoading)
@@ -183,6 +168,54 @@ class JournalReadingModelTest {
         assertEquals(listOf(high, half), journal.browserTitles(null).map { it.summary })
         assertEquals(listOf(waiting, half), journal.browserTitles(false).map { it.summary })
         assertEquals(listOf(waiting), journal.browserTitles(true).map { it.summary })
+    }
+
+    @Test
+    fun `the pace is only said of more than one day`() {
+        val now = epochMillis(2026, Calendar.OCTOBER, 25, 9)
+        val days = { last: Int -> overview(days = (20..last).map { day(it, minutes = 30) }) }
+        assertNull(days(20).copy(stats = JournalStats(readingTimeMillis = 30 * 60_000L)).summary(now).paceLine())
+        assertEquals(
+            "About 30 min on a day you read",
+            days(21).copy(stats = JournalStats(readingTimeMillis = 60 * 60_000L)).summary(now).paceLine(),
+        )
+    }
+
+    @Test
+    fun `the curve ends today, or where the period ends`() {
+        val month = overview()
+        assertEquals(24, month.lastBar(epochMillis(2026, Calendar.OCTOBER, 25, 9)))
+        assertEquals(30, month.lastBar(epochMillis(2026, Calendar.DECEMBER, 2, 9)))
+        assertEquals(-1, month.lastBar(epochMillis(2026, Calendar.SEPTEMBER, 30, 9)))
+
+        val year = overview(period = JournalPeriod.YEAR)
+        assertEquals(9, year.lastBar(epochMillis(2026, Calendar.OCTOBER, 25, 9)))
+        assertEquals(11, year.lastBar(epochMillis(2027, Calendar.FEBRUARY, 1, 9)))
+    }
+
+    @Test
+    fun `ratings count half stars and keep what waits apart`() {
+        assertNull(overview().ratings())
+
+        val high = summary("A").copy(entry = entry("A", 10))
+        val half = summary("B").copy(entry = entry("B", 9))
+        val waiting = summary("C")
+        val several = overview(finished = listOf(high, waiting), active = listOf(high, half)).ratings()!!
+        assertEquals(listOf(0, 0, 0, 0, 0, 0, 0, 0, 1, 1), several.halves)
+        assertEquals(4.75, several.average, 0.001)
+        assertNull(several.only)
+        assertEquals(listOf(waiting), several.waiting)
+        assertEquals("Average ${formatJournalAverage(4.75)}. 4.5 stars: 1, 5 stars: 1", several.spokenCounts())
+
+        val one = overview(finished = listOf(high)).ratings()!!
+        assertEquals(high, one.only)
+        assertEquals(emptyList<JournalItemSummary>(), one.waiting)
+
+        // Nothing rated yet: the panel stays for the ones that wait.
+        val none = overview(finished = listOf(waiting)).ratings()!!
+        assertEquals(0, none.count)
+        assertEquals(0.0, none.average, 0.0)
+        assertEquals(listOf(waiting), none.waiting)
     }
 
     private fun hours(vararg minutes: Pair<Int, Int>): List<JournalTimeBucket> {

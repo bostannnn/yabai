@@ -24,14 +24,14 @@ public struct LibrarySearchPanel: View {
             LibrarySearchPanelResults(state: state, inlineAction: inlineAction)
         }.safeAreaInset(edge: .bottom, spacing: .zero) {
             if !inlineAction && state.sections.contains(.showAll) {
-                SearchAllAction(state: state, displayed: state.query)
+                SearchAllAction(state: state, displayed: state.resultsQuery)
             }
         }.task { state.requestFocus() }
             .task(id: state.revision) { try? await state.resolveSuggestions() }
     }
 }
 private struct SearchAllAction: View {
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var loop
     let state: LibrarySearchPanelState
     let displayed: String
     var body: some View {
@@ -39,7 +39,7 @@ private struct SearchAllAction: View {
             AppSheetDivider()
             LoopPrimaryAction(state.showAllLabel, icon: .GridView) { state.choose(.ShowAll, forQuery: displayed) }
                 .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)
-        }.background(theme.colors[.surfaceContainer].color)
+        }.background(loop.background)
     }
 }
 
@@ -53,7 +53,7 @@ public struct LibrarySearchPanelResults: View {
         self.inlineAction = inlineAction
     }
     public var body: some View {
-        let displayed = state.query
+        let displayed = state.resultsQuery
         VStack(alignment: .leading, spacing: .zero) {
             ForEach(state.sections, id: \.self) { section in
                 switch section {
@@ -64,20 +64,20 @@ public struct LibrarySearchPanelResults: View {
                     VStack(spacing: AppLayout.headingGap) {
                         Text("No matches").loopText(LoopType.section).accessibilityAddTraits(.isHeader)
                         Text("Try part of a title or a name.").appTextStyle(DesignTokens.Typography.bodyMedium)
-                        LoopPrimaryAction("Clear search", icon: .Close) { state.setQuery("") }
+                        LoopPrimaryAction("Clear search", icon: .Close) { state.clearNoMatches(forQuery: displayed) }
                     }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(AppLayout.inset)
                 case .tags:
                     LibrarySearchTagStrip(suggestions: state.suggestions) { state.choose(.FilterByTag($0), forQuery: displayed) }
                         .padding(.horizontal, AppLayout.inset).padding(.top, AppLayout.headingGap)
                 case .books:
-                    if state.searching { AppSheetLabel("Books", value: appCount(Int32(clamping: state.model.results.count))) }
+                    if state.displayingSearch { AppSheetLabel("Books", value: appCount(Int32(clamping: state.model.results.count))) }
                     else { AppSheetLabel("Recently read") }
-                    if !state.searching && !typeSize.isAccessibilitySize {
+                    if state.picks == nil && !state.displayingSearch && !typeSize.isAccessibilitySize {
                         recentCovers(displayed: displayed)
                     } else {
-                        ForEach(Array(state.shown.enumerated()), id: \.offset) { index, item in
-                            LibrarySearchResultRow(item: item, query: state.query, progress: state.progress[item.id],
-                                                   isDownloaded: state.localIDs.contains(item.id), highlighted: state.searching && index == 0, sorting: state.sorting,
+                        ForEach(Array(state.shown.enumerated()), id: \.offset) { _, item in
+                            LibrarySearchResultRow(item: item, query: displayed, progress: state.progress[item.id],
+                                                   isDownloaded: state.localIDs.contains(item.id), sorting: state.sorting, picked: state.picks?.contains(item.id),
                                                    coverImageUrlProvider: state.coverURL) { state.choose(.Open(item), forQuery: displayed) }.padding(.horizontal, AppSearchPanelDefaults.rowMargin)
                         }
                     }
@@ -101,7 +101,7 @@ public struct LibrarySearchPanelResults: View {
                             LibraryCoverActionCard(
                                 item: book, title: itemPrimaryText(item: book), coverImageUrlProvider: state.coverURL,
                                 isDownloaded: state.localIDs.contains(book.id), isRead: progress?.isComplete == true,
-                                supportingText: itemSecondaryText(item: book), trailingText: progress?.label
+                                supportingText: itemSecondaryText(item: book), trailingText: progress?.label, trailingLines: 2
                             ) { state.choose(.Open(book), forQuery: displayed) }
                             .frame(minWidth: .zero, maxWidth: .infinity)
                         } else {

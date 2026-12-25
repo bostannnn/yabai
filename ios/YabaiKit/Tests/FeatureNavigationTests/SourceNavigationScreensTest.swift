@@ -30,7 +30,7 @@ struct SourceNavigationScreensTest {
     let items = sourceNavigationMenuItems(
       sourceOrder: order, currentSource: .GRIMMORY, showAddSource: false)
     #expect(items.map(\.destination) == order.map { .source(sourceType: $0) })
-    #expect(items.map(\.icon) == [.Cloud, .Folder, .CollectionsBookmark])
+    #expect(items.map(\.icon) == [.Cloud, .Folder, .Shelf])
     #expect(items.map(\.selected) == [true, false, false])
     let added = sourceNavigationMenuItems(
       sourceOrder: order, currentSource: .GRIMMORY, showAddSource: true)

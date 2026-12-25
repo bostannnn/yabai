@@ -40,6 +40,7 @@ public struct LibraryBrowseControlsSavedState: Codable, Equatable, Sendable {
     public var saved: LibraryBrowseControlsSavedState
     public var label: String
     public var selected: Bool
+    var sortReversed = false
     public var optionSections: [LibraryBrowseOptionSection]
     public var lockedOption: LibraryBrowseLockedOption?
     public private(set) var gridCellSizeDp: Int
@@ -75,7 +76,7 @@ public struct LibraryBrowseControlsSavedState: Codable, Equatable, Sendable {
         guard lockedOption == nil,
               let section = optionSections.first(where: { textEquals($0.id, sectionID) }),
               let option = section.options.first(where: { textEquals($0.id, optionID) }), option.enabled else { return }
-        dismiss()
+        if catalogOrder == nil { dismiss() }
         onOptionSelected(sectionID, optionID)
     }
     public func setCoverSize(position: Double) {

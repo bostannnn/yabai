@@ -6,27 +6,35 @@ public struct LibraryFilterFacetPage: View {
     let state: LibraryFilterSheetState
     @Environment(\.loopColors) private var colors
     let covers: LibraryFilterSeriesCovers?
-    public init(state: LibraryFilterSheetState, covers: LibraryFilterSeriesCovers? = nil) {
+    /// The sheet scrolls and measures a page that fits its content.
+    let fitsContent: Bool
+    public init(state: LibraryFilterSheetState, covers: LibraryFilterSeriesCovers? = nil, fitsContent: Bool = false) {
         self.state = state
         self.covers = covers
+        self.fitsContent = fitsContent
     }
     private var search: some View {
         AppSearchField(query: Binding(get: { state.saved.facetQuery }, set: state.setFacetQuery),
                        placeholder: state.facetSearchPlaceholder).padding(.horizontal, AppLayout.inset)
     }
-    var shortList: some View {
+    private var shortList: some View {
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
             search
             facetRows
         }
     }
+    private var pageRange: some View {
+        VStack(spacing: .zero) {
+            LibraryPagesFilterSection(state: state.pagesState).padding(.top, AppLayout.headingGap)
+            Text(state.shownCount == 1 ? "1 book" : "\(state.shownCount) books")
+                .loopText(LoopType.caption).foregroundStyle(colors.action)
+        }
+    }
     public var body: some View {
         if state.page == .Pages {
-            ScrollView {
-                LibraryPagesFilterSection(state: state.pagesState).padding(.top, AppLayout.headingGap)
-                Text(state.shownCount == 1 ? "1 book" : "\(state.shownCount) books")
-                    .loopText(LoopType.caption).foregroundStyle(colors.action)
-            }.appSheetScrollContent()
+            if fitsContent { pageRange } else { ScrollView { pageRange }.appSheetScrollContent() }
+        } else if fitsContent {
+            shortList
         } else {
             VStack(spacing: AppLayout.headingGap) {
                 search
@@ -63,6 +71,8 @@ public struct LibraryFilterFacetPage: View {
                                          onLongClick: state.tagSortAction(panel, value: value.value)) {
                             state.toggle(panel, value: value.value)
                         }.accessibilityLabel(spokenLabel(value))
+                        .disabled(!value.selected && value.count == 0)
+                        .opacity(!value.selected && value.count == 0 ? 0.38 : 1)
                     }
                 }
             }

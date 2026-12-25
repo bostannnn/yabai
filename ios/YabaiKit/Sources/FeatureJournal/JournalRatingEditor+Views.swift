@@ -11,7 +11,8 @@ public typealias JournalSleep = @MainActor @Sendable (Int64) async throws -> Voi
   public private(set) var feedbackRating: Int?
   public private(set) var feedbackGeneration = 0
   public private(set) var clearFeedbackGeneration = 0
-  public private(set) var movedPastTouchSlop = false
+  private(set) var direction = AppScrubDirection.undecided
+  public var movedPastTouchSlop: Bool { direction == .horizontal }
   public var onSelected: (Int?) -> Void
   public init(selectedRating: Int? = nil, onSelected: @escaping (Int?) -> Void = { _ in }) {
     self.selectedRating = selectedRating.map { min(MaxRating, max(1, $0)) }
@@ -31,7 +32,12 @@ public typealias JournalSleep = @MainActor @Sendable (Int64) async throws -> Voi
     return rating
   }
   public func drag(to location: CGPoint, from origin: CGPoint, slot: CGFloat, gap: CGFloat) {
-    movedPastTouchSlop = movedPastTouchSlop || location.isPastTouchSlopFrom(origin: origin, touchSlop: JournalRatingViewDefaults.touchSlop)
+    direction = direction.after(from: origin, to: location, touchSlop: JournalRatingViewDefaults.touchSlop)
+    if direction == .vertical {
+      previewRating = nil
+      feedbackRating = nil
+      return
+    }
     updatePreview(offsetX: Float(location.x), slot: Float(slot), gap: Float(gap))
   }
   public func releaseDrag() { release(movedPastTouchSlop: movedPastTouchSlop) }
@@ -44,7 +50,7 @@ public typealias JournalSleep = @MainActor @Sendable (Int64) async throws -> Voi
     }
     cancelPreview()
   }
-  public func cancelPreview() { previewRating = nil; feedbackRating = nil; movedPastTouchSlop = false }
+  public func cancelPreview() { previewRating = nil; feedbackRating = nil; direction = .undecided }
   public func accessibilityClick() { if selectedRating != nil && displayedRating == selectedRating { clearFeedbackGeneration += 1; select(nil) } }
   public func appear(animate: Bool, reduceMotion: Bool, sleep: JournalSleep = { try await Task.sleep(for: .milliseconds($0)) }) async throws {
     if !animate || reduceMotion { appearedStars = MaxStars; return }
@@ -62,7 +68,7 @@ public enum JournalRatingViewDefaults {
   public static let previewScale: CGFloat = 1.08
   public static let rowHeight: CGFloat = 54
   public static let iconInset: CGFloat = 4
-  // SwiftUI drag distance corresponding to the native gesture's touch-slop threshold.
+  // Distance in points from the initial touch.
   public static let touchSlop: CGFloat = 10
 }
 
@@ -105,7 +111,6 @@ public struct JournalRatingStars: View {
   @Environment(\.appCoverColors) private var coverColors
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
-  @GestureState private var gestureActive = false
   let state: JournalRatingEditorState
   let slot: CGFloat
   let gap: CGFloat
@@ -136,23 +141,29 @@ public struct JournalRatingStars: View {
           .animation(reduceMotion ? nil : AppMotion.effects, value: state.previewRating)
       }
     }.frame(width: ratingStarRowWidth(starSlotSize: slot, starGap: gap), height: JournalRatingViewDefaults.rowHeight)
-      .contentShape(Rectangle())
-      .gesture(DragGesture(minimumDistance: 0).updating($gestureActive) { _, active, _ in active = true }.onChanged { value in
-        state.drag(to: value.location, from: value.startLocation, slot: slot, gap: gap)
-      }.onEnded { value in
-        state.drag(to: value.location, from: value.startLocation, slot: slot, gap: gap)
-        state.releaseDrag()
-      })
-      // GestureState resets on cancellation as well as a release (onEnded is not sent on cancel).
-      .onChange(of: gestureActive) { _, active in if !active { state.cancelPreview() } }
       .onChange(of: scenePhase) { _, phase in if phase != .active { state.cancelPreview() } }
       .onDisappear { state.cancelPreview() }
       .sensoryFeedback(.selection, trigger: state.feedbackGeneration)
       .sensoryFeedback(.impact(weight: .medium), trigger: state.clearFeedbackGeneration)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(state.contentDescription)
+      .contentShape(Rectangle())
+      .modifier(AppHorizontalScrub(began: { start in
+        state.drag(to: start, from: start, slot: slot, gap: gap)
+      }, moved: { origin, location in
+        // Scene deactivation or an external update may have cancelled this touch.
+        guard state.previewRating != nil else { return .vertical }
+        state.drag(to: location, from: origin, slot: slot, gap: gap)
+        return state.direction
+      }, ended: { _ in state.releaseDrag() }, cancelled: state.cancelPreview))
+      // Only the VoiceOver representation may change branches during a scrub.
+      .accessibilityRepresentation {
+        let label = Text(state.contentDescription)
+        if state.selectedRating != nil && state.displayedRating == state.selectedRating {
+          label.accessibilityAction(.default, state.accessibilityClick)
+        } else {
+          label
+        }
+      }
       .accessibilityIdentifier(JournalRatingStarsTag)
-      .modifier(JournalRatingClick(state: state))
       .accessibilityActions {
         ForEach(journalRatingAccessibilityActions(selectedRating: state.selectedRating), id: \.label) { action in
           AppTextButton(action.label) { state.select(action.rating) }
@@ -163,12 +174,4 @@ public struct JournalRatingStars: View {
 struct RatingStarStyle {
   let finished: Bool; let active: Bool
   var opacity: Double { finished ? (active ? 0.4 : 0.28) : (active ? 0.58 : 0.45) }
-}
-private struct JournalRatingClick: ViewModifier {
-  let state: JournalRatingEditorState
-  @ViewBuilder func body(content: Content) -> some View {
-    if state.selectedRating != nil && state.displayedRating == state.selectedRating {
-      content.accessibilityAction(.default, state.accessibilityClick)
-    } else { content }
-  }
 }

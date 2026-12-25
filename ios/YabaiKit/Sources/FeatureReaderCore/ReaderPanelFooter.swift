@@ -20,7 +20,7 @@ public struct ReaderPanelFooter<Below: View>: View {
         HStack {
           Text(position).foregroundStyle(c.secondaryText.color).frame(
             maxWidth: .infinity, alignment: .leading)
-          Text(percent).fontWeight(.semibold).monospacedDigit().foregroundStyle(c.primaryText.color)
+          Text(percent).monospacedDigit().foregroundStyle(c.primaryText.color)
         }.appTextStyle(DesignTokens.Typography.button).lineLimit(1)
         below
       }.padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.sheetLabelTop)

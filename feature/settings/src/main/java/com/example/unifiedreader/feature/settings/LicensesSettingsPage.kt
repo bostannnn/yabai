@@ -72,7 +72,6 @@ fun LicenseNoticePage(
         if (notices == null) return@SettingsPageContainer
         SelectionContainer(modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.padding(horizontal = AppLayout.headingGap),
                 verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
             ) {
                 val blocks = component?.let { found ->

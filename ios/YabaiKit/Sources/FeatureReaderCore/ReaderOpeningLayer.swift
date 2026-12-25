@@ -18,7 +18,7 @@ public enum ReaderOpeningDefaults {
   public static let lineDuration: Double = 1.2
   public static let wordsHeight: CGFloat = 36
   public static let titleStyle = DesignTokens.Typography.panelTitle.adjusted(
-    size: 22, lineHeight: 28, weight: 600)
+    size: 22, lineHeight: 28, weight: AppWeight.strong)
 }
 public func appReaderPageColors(theme: AppTheme) -> ReaderPageColors {
   .init(

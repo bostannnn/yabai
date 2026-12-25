@@ -16,7 +16,7 @@ package enum LoopBookLayout {
     package static let label = LoopControlType.style(14, 540, -0.3)
     package static let fact = LoopControlType.style(14, 690, -0.3)
     package static let heading = LoopControlType.style(20, 790, -0.8)
-    package static let percentage = LoopControlType.style(22, 800, -0.75)
+    package static let percentage = LoopControlType.style(22, AppWeight.heavy, -0.75)
     package static let sectionTitleGap: CGFloat = 8
 }
 
@@ -28,12 +28,12 @@ extension EnvironmentValues {
 package struct LoopBookChoice: View {
     @Environment(\.loopColors) private var colors
     let label: String
-    let icon: AppIcons
+    let glyph: String
     let selected: Bool
     let action: () -> Void
-    package init(_ label: String, icon: AppIcons, selected: Bool, action: @escaping () -> Void) {
+    package init(_ label: String, glyph: String, selected: Bool, action: @escaping () -> Void) {
         self.label = label
-        self.icon = icon
+        self.glyph = glyph
         self.selected = selected
         self.action = action
     }
@@ -42,7 +42,7 @@ package struct LoopBookChoice: View {
         let shape = RoundedRectangle(cornerRadius: 16)
         AppCoverButton(label, action: action) {
             HStack(spacing: 8) {
-                AppIcon(icon, size: 19).accessibilityHidden(true)
+                LoopGlyph(glyph, size: 19)
                 Text(label).loopText(LoopBookLayout.fact).multilineTextAlignment(.center)
             }
             .foregroundStyle(selected ? colors.action : colors.onBackground)

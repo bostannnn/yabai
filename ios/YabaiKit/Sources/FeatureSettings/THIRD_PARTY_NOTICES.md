@@ -6,13 +6,6 @@ Bundled as `YabaiUI/Resources/Manrope.ttf` (variable font, weight axis). Copyrig
 Project Authors (https://github.com/googlefonts/manrope). Licensed under the SIL Open Font License,
 Version 1.1; the full text follows.
 
-## Material Symbols Rounded (UI icons)
-
-The vector drawables in `core/ui-components/src/main/res/drawable/ic_*.xml` are converted from
-https://github.com/google/material-design-icons (Apache License 2.0).
-
-The full text follows under DifferenceKit.
-
 ## GRDB.swift (SQLite database)
 
 GRDB.swift 7.12.1

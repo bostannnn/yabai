@@ -16,6 +16,7 @@ fun buildVisibleLibraryItems(
     filterState: LibraryFilterState,
     searchQuery: String,
     sortMode: LibrarySortMode,
+    sortReversed: Boolean = false,
     downloadedRemoteItemIds: Set<String> = emptySet(),
     lastReadAtEpochMillisByItemId: Map<String, Long> = emptyMap(),
     readingStatusByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
@@ -53,6 +54,7 @@ fun buildVisibleLibraryItems(
         applyLibrarySort(
             items = searchedItems,
             sortMode = sortMode,
+            reversed = sortReversed,
             lastReadAtEpochMillisByItemId = lastReadAtEpochMillisByItemId,
             pageCountOf = { item -> pageCountByItemId[item.id] ?: item.libraryPageCount() },
         )

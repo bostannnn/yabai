@@ -26,6 +26,7 @@ private func decodeLibraryPreferences(
     {
       result.sortsBySource[source] = mode
     }
+    if boolean(storageKey("sort_reversed", source)) == true { result.sortReversedBySource[source] = true }
     result.filterPanelsBySource[source] = decodePanels(
       source, string(storageKey("filter_panels", source)),
       string(storageKey("filter_panels_known", source)))
@@ -177,7 +178,8 @@ extension MutablePreferences {
     self[storageKey("filter_moods", sourceType)] = encodeValues(filters.moods).map(
       PreferenceValue.string)
   }
-  internal mutating func writeSortMode(sourceType: SourceType, sortMode: LibrarySortMode) {
+  internal mutating func writeSortMode(sourceType: SourceType, sortMode: LibrarySortMode, reversed: Bool = false) {
+    self[storageKey("sort_reversed", sourceType)] = reversed ? .boolean(true) : nil
     self[storageKey("sort_mode", sourceType)] =
       sortMode == defaultLibrarySortMode ? nil : .string(sortMode.rawValue)
   }
@@ -228,6 +230,9 @@ internal func writeStartupLibraryBrowsePreferences(
     string(storageKey("filter_places", source), encodeValues(filters.places))
     string(storageKey("filter_times", source), encodeValues(filters.times))
     string(storageKey("filter_moods", source), encodeValues(filters.moods))
+    let reversedKey = storageKey("sort_reversed", source)
+    edit.changes.append(preferences.sortReversedBySource[source] == true
+      ? .putBoolean(key: reversedKey, value: true) : .remove(key: reversedKey))
     let sort = preferences.sortsBySource[source]
     string(storageKey("sort_mode", source), sort == defaultLibrarySortMode ? nil : sort?.rawValue)
     let panels = preferences.filterPanelsBySource[source]

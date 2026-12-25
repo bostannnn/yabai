@@ -25,6 +25,9 @@ public struct AppSheetNavigation<Page: Hashable, PageContent: View>: View {
         }
       }.appSheetScrollContent().onAppear { reader.scrollTo("sheet-page-top", anchor: .top) }
         #if os(iOS)
+        // The enclosing LoopPanelFill spans the header, navigation and footer.
+        // Restarting its gradient inside each destination would leave seams.
+        .containerBackground(.clear, for: .navigation)
         .toolbarVisibility(.hidden, for: .navigationBar)
         #endif
     }

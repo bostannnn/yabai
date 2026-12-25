@@ -97,7 +97,7 @@ fun AppProgressBar(
 @Composable
 fun LoopReadingProgressBar(fraction: Float, modifier: Modifier = Modifier) {
     val colors = LocalLoopColors.current
-    AppProgressBar(fraction, modifier, height = 3.dp, progressColor = colors.primary, trackColor = colors.surfaceContainerHigh)
+    AppProgressBar(fraction, modifier, height = 3.dp, progressColor = colors.action, trackColor = colors.surfaceContainerHigh)
 }
 
 object AppProgressBarDefaults {

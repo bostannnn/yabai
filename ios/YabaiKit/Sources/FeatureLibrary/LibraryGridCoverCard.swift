@@ -13,6 +13,7 @@ struct LibraryGridCellModel: Equatable {
   private let placeholder: JacketInputs
   let comic: Bool
   let series: Bool
+  let outOfReach: Bool
   let downloaded: Bool
   let read: Bool
   let fadeRead: Bool
@@ -48,6 +49,7 @@ struct LibraryGridCellModel: Equatable {
     placeholder = JacketInputs(item)
     comic = item.isComic
     series = (item.issueCount ?? 0) > 1
+    outOfReach = context.isOutOfReach(item: item)
     downloaded = context.isDownloaded(item: item)
     read = summary?.isComplete == true
     fadeRead = input.fadeReadItems
@@ -94,7 +96,7 @@ struct LibraryGridCellModel: Equatable {
       && lhs.coverURL.map(textKey) == rhs.coverURL.map(textKey)
       && lhs.variant == rhs.variant && lhs.placeholder == rhs.placeholder
       && lhs.comic == rhs.comic && lhs.series == rhs.series && lhs.downloaded == rhs.downloaded
-      && lhs.read == rhs.read && lhs.fadeRead == rhs.fadeRead && lhs.size == rhs.size
+      && lhs.outOfReach == rhs.outOfReach && lhs.read == rhs.read && lhs.fadeRead == rhs.fadeRead && lhs.size == rhs.size
       && lhs.progress == rhs.progress && lhs.rating == rhs.rating && lhs.selection == rhs.selection
       && lhs.selectionUnavailable == rhs.selectionUnavailable && lhs.menu == rhs.menu
   }
@@ -155,7 +157,7 @@ public struct LibraryGridCoverCard: View, Equatable {
       LibraryCoverActionCard(
         item: item, title: title, coverImageUrlProvider: { _, _ in model.coverURL },
         imageVariant: model.variant, isDownloaded: model.downloaded, isRead: model.read,
-        fadeRead: model.fadeRead, showReadBadge: model.selection == nil,
+        fadeRead: model.fadeRead, outOfReach: model.outOfReach, showReadBadge: model.selection == nil,
         showTitle: model.showTitle, supportingText: model.size.byline(for: item, title: title),
         trailingText: metaLabel, reserveTrailingLine: true, gridSize: model.size,
         coverPile: model.series && model.comic, progress: model.progress, rating: model.rating,

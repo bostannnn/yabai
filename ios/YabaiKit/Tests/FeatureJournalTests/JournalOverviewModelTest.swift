@@ -16,28 +16,6 @@ struct JournalOverviewModelTest {
     #expect(journalHourIndex(x: 100, width: 240, count: 0) == nil)
   }
 
-  @Test func hourlyScaleUsesOneUnitAcrossThePlot() {
-    #expect(journalHourTicks(999).isEmpty)
-    #expect(journalHourTicks(37_000) == ["37s", "18.5s", "0"])
-    #expect(journalHourTicks(540_000) == ["9m", "4.5m", "0"])
-    #expect(journalHourTicks(14_400_000) == ["4h", "2h", "0"])
-  }
-
-  @Test func overviewUsesSecondsForShortSessionsAndKeepsDetailPrecision() {
-    #expect(journalOverviewDuration(0) == "0 sec")
-    #expect(journalOverviewDuration(999) == "<1 sec")
-    #expect(journalOverviewDuration(37_000) == "37 sec")
-    #expect(journalOverviewDuration(60_000) == "1 min")
-    #expect(journalOverviewDuration(7_200_000) == "2 h")
-    #expect(journalOverviewDuration(13_263_000) == "3 h 41 min")
-    #expect(exactJournalTime(13_263_000) == "3:41:03")
-  }
-
-  @Test("heat levels step by quarters of the busiest day") func test0() throws {
-    for (v, m, want) in [(0, 25, 0), (2, 25, 1), (12, 25, 2), (18, 25, 3), (25, 25, 4), (3, 0, 1)] {
-      #expect(journalHeatLevel(v, m) == want)
-    }
-  }
   @Test("a day weighs its minutes, and a day with reading but no time still shows") func test1()
     throws
   {

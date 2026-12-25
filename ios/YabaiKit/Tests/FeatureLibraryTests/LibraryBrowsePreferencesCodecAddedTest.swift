@@ -6,6 +6,27 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryBrowsePreferencesCodecAddedTest {
+  @Test func reversedSortRoundTripsAndOldKeyStaysNatural() async throws {
+    try await withLibraryStore { fixture in
+      let store = try await fixture.readyStore()
+      try await store.setSortMode(sourceType: .LOCAL, sortMode: .TITLE)
+      let old = try await librarySnapshot(fixture.dataStore)
+      #expect(old.boolean("library_sort_reversed_local") == nil)
+      #expect(old.toLibraryBrowsePreferences().sortReversedBySource.isEmpty)
+      try await store.setSortMode(sourceType: .KAVITA, sortMode: .LAST_READ, reversed: true)
+      let saved = try await librarySnapshot(fixture.dataStore)
+      #expect(saved.boolean("library_sort_reversed_kavita") == true)
+      #expect(saved.toLibraryBrowsePreferences().sortReversedBySource == [.KAVITA: true])
+      // The store also writes its startup copy on hearing its own saves. Wait for the second one:
+      // until then a late echo of the first can still stand there.
+      _ = try await libraryFirst(store.preferencesFlow) { $0.sortReversedBySource == [.KAVITA: true] }
+      #expect(loadStartupLibraryBrowsePreferences(startupPreferences: fixture.startup).sortReversedBySource == [.KAVITA: true])
+      try await store.setSortMode(sourceType: .KAVITA, sortMode: .AUTHOR, reversed: false)
+      let natural = try await librarySnapshot(fixture.dataStore)
+      #expect(natural.boolean("library_sort_reversed_kavita") == nil)
+    }
+  }
+
   @Test func missingGridKeyReadsLargeAndPickingSmallPersistsInBothStores() async throws {
     #expect(LibraryBrowsePreferences().gridCellSizeDp == 176)
     #expect(LibraryBrowseState().gridCellSizeDp == 176)

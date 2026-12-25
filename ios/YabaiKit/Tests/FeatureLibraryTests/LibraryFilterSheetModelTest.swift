@@ -5,6 +5,96 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryFilterSheetModelTest {
+  private let coded = LibraryFilterFacets(
+    languages: ["en", "ja", "English", "eng"],
+    counts: .init(languages: ["en": 4, "ja": 2, "english": 3, "eng": 1]))
+
+  @Test func languagesReadAsNamesAndOneNameIsOneChoice() {
+    var languages = LibraryFilterLanguages(coded, .init())
+    #expect(languages.facets.languages == ["English", "Japanese"])
+    #expect(languages.facets.counts.countOf(.Language, "English") == 8)
+    let restored = languages.restore(.init(languages: ["English"]))
+    #expect(restored.languages == ["en", "English", "eng"])
+  }
+
+  @Test @MainActor func anotherPickKeepsSavedLanguageCodes() {
+    var saved = LibraryFilterState(languages: ["en"])
+    let sheet = LibraryFilterSheetState(panels: [.Language, .Format], filters: saved, facets: coded,
+                                        shownCount: 4, onFilterStateChanged: { saved = $0 })
+    #expect(sheet.filters.languages == ["English"])
+    sheet.apply(sheet.filters.copy { $0.formats = [.EPUB] })
+    #expect(saved.languages == ["en"] && saved.formats == [.EPUB])
+    sheet.apply(.init())
+    #expect(saved == .init())
+  }
+
+  @Test func appliedLanguageChipRemovesAllCodes() {
+    let chips = appliedLibraryFilters(state: .init(languages: ["en", "English", "ja"]),
+                                      panels: [.Language], libraryTitlesById: [:])
+    #expect(chips.map(\.label) == ["English", "Japanese"])
+    #expect(chips.first?.without.languages == ["ja"])
+  }
+
+  @Test func aPickChangesTheCountsAndNotTheOrder() throws {
+    var offered = LibraryFilterOffered()
+    _ = offered.steady(.init(languages: ["en", "eng", "ja", "ru"]))
+    func languages(_ counts: ModelStringMap<Int>) throws -> [LibraryFilterChipOption] {
+      let raw = LibraryFilterFacets(languages: counts.keys.sorted(by: textLess), counts: .init(languages: counts))
+      let named = LibraryFilterLanguages(offered.steady(raw), .init())
+      return try libraryFilterTopChips(panel: .Language, state: named.state, facets: named.facets, limit: 6)
+    }
+    let first = try languages(["ja": 5, "ru": 1, "en": 4, "eng": 3])
+    #expect(first.map(\.label) == ["English", "Japanese", "Russian"])
+    #expect(first.map(\.count) == [7, 5, 1])
+    let next = try languages(["ja": 5, "ru": 1, "fr": 9])
+    #expect(next.map(\.label) == ["English", "Japanese", "Russian", "French"])
+    #expect(next.map(\.count) == [0, 5, 1, 9])
+  }
+
+  @Test func shortSectionsRankOnceAndAppendNewValues() throws {
+    var offered = LibraryFilterOffered()
+    var raw = LibraryFilterFacets(libraries: ["A", "B"], genres: ["A", "B"],
+                                  languages: ["ja", "en", "eng"], moods: ["A", "B"])
+    _ = offered.steady(raw)
+    raw.counts = .init(libraries: ["b": 3], genres: ["b": 3], languages: ["ja": 5, "en": 3, "eng": 3], moods: ["b": 3])
+    let first = LibraryFilterLanguages(offered.steady(raw), .init()).facets
+    #expect(first.languages == ["English", "Japanese"])
+    #expect(first.libraries == ["B", "A"] && first.moods == ["B", "A"])
+    raw.languages = ["ja", "fr"]
+    raw.libraries = ["A", "C"]
+    raw.moods = ["A", "C"]
+    raw.counts = .init(libraries: ["a": 8, "c": 9], genres: ["a": 8], languages: ["ja": 8, "fr": 9], moods: ["a": 8, "c": 9])
+    let next = LibraryFilterLanguages(offered.steady(raw), .init()).facets
+    for panel in [LibraryFilterPanel.Library, .Language, .Mood, .Genre] {
+      let chips = try libraryFilterTopChips(panel: panel, state: .init(), facets: next, limit: 3)
+      let expected = panel == .Language ? ["English", "Japanese", "French"] : panel == .Genre ? ["A", "B"] : ["B", "A", "C"]
+      #expect(chips.map(\.label) == expected)
+      #expect(chips.first?.count == (panel == .Genre ? 8 : 0))
+    }
+  }
+
+  @Test func previouslyOfferedValuesStayWithZeroCounts() {
+    var offered = LibraryFilterOffered()
+    _ = offered.steady(.init(formats: [.EPUB, .PDF], libraries: ["Home"], genres: ["Mystery"],
+                             languages: ["ja"], moods: ["Quiet"]))
+    let narrowed = offered.steady(.init(formats: [.EPUB], counts: .init(formats: [.EPUB: 5])))
+    let options = libraryFilterChipOptions(panel: .Format, state: .init(formats: [.EPUB]), facets: narrowed)
+    #expect(options.map(\.label) == ["PDF", "EPUB"])
+    #expect(options.map(\.available) == [false, true])
+    #expect(narrowed.genres.isEmpty && narrowed.libraries == ["Home"])
+    #expect(narrowed.languages == ["ja"] && narrowed.moods == ["Quiet"])
+  }
+
+  @Test @MainActor func aSectionOnceShownKeepsItsPlace() {
+    let panels: [LibraryFilterPanel] = [.Genre, .Language, .Author]
+    let sheet = LibraryFilterSheetState(panels: panels, facets: .init(authors: ["A"], genres: ["Mystery"]), shownCount: 1)
+    #expect(sheet.sections == [.Genre, .Author])
+    sheet.update(panels: panels, filters: .init(), facets: .init(authors: ["A"]),
+                 libraryTitlesById: [:], shownCount: 1, totalCount: nil)
+    #expect(sheet.sections == [.Genre, .Author])
+    #expect(sheet.withChoice == [.Author])
+  }
+
   private let authorFacets = LibraryFilterFacets(
     authors: ["Ruth Amari", "Lena Aster", "Tomas Ellery", "Анна Лесная", "Илья Горский"],
     counts: LibraryFilterFacetCounts(authors: [

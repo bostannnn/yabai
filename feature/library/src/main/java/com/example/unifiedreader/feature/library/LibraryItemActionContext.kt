@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 
@@ -11,6 +12,8 @@ data class LibraryItemActionContext(
     val downloadableItemIds: Set<String> = emptySet(),
     val deletableDownloadedItemIds: Set<String> = emptySet(),
     val downloadingItemIds: Set<String> = emptySet(),
+    // The source's server can't be reached, so only what is on the device opens (isOutOfReach).
+    val sourceUnreachable: Boolean = false,
     val seriesReadingDirectionFor: (ReadableItem) -> ComicReadingDirection? = { null },
     val onSeriesDirectionSelected: (ReadableItem, ComicReadingDirection) -> Unit = { _, _ -> },
     val seriesReaderModeFor: (ReadableItem) -> ComicReaderMode? = { null },
@@ -56,3 +59,7 @@ data class LibraryItemListMembership(
 fun LibraryItemActionContext.isDownloaded(
     item: ReadableItem,
 ): Boolean = item.id in locallyAvailableItemIds
+
+/** The server is away and the book isn't on the device: its cover fades. A series still opens to its issues. */
+fun LibraryItemActionContext.isOutOfReach(item: ReadableItem): Boolean =
+    sourceUnreachable && item.sourceType != SourceType.LOCAL && item.issueCount == null && !isDownloaded(item)

@@ -69,28 +69,28 @@ public struct LibrarySeriesPage: View {
   let connectivity: AnyView?
   let downloads: AnyView?
   let clearSearch: (() -> Void)?
-  let changeQuery: ((String) -> Void)?
+  let openSearch: (() -> Void)?
   public init(
     state: LibrarySeriesPageState, connectivity: AnyView? = nil, downloads: AnyView? = nil,
-    clearSearch: (() -> Void)? = nil, changeQuery: ((String) -> Void)? = nil
+    clearSearch: (() -> Void)? = nil, openSearch: (() -> Void)? = nil
   ) {
     self.state = state
     self.connectivity = connectivity
     self.downloads = downloads
     self.clearSearch = clearSearch
-    self.changeQuery = changeQuery
+    self.openSearch = openSearch
   }
   private var slots: LibraryScreenSlots {
     var slots = LibraryScreenSlots()
     slots.topContent = { _ in AnyView(LibrarySeriesPageTopContent(state: state)) }
-    if let changeQuery {
+    if let openSearch {
       slots.headingActions = { screen in
         let layout = type >= .xxxLarge || screen.filtersEnabled
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.headingGap))
           : AnyLayout(HStackLayout(spacing: AppLayout.headingGap))
         return AnyView(layout {
-          AppSearchField(query: Binding(get: { screen.input.searchQuery }, set: changeQuery),
-                         placeholder: "Title or number", contentDescription: "Search this series")
+          AppSearchField(query: Binding(get: { screen.input.searchQuery }, set: { _ in clearSearch?() }),
+                         placeholder: "Title or number", contentDescription: "Search this series", onClick: openSearch)
           LibraryFilterRow(state: screen)
         })
       }

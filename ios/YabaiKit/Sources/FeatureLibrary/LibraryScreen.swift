@@ -23,7 +23,7 @@ extension EnvironmentValues {
     filterSheet = { AnyView(LibraryFilterSheetHost(screen: $0)) }
   }
 }
-private enum LibraryRowID: Hashable {
+enum LibraryRowID: Hashable, Sendable {
   case header, top, heading, filters, tags, empty
   case tile([UInt16])
   case placeholder(Int)
@@ -123,7 +123,7 @@ public struct LibraryScreen: View {
     .task(
       id: AlphabetTaskKey(
         context: textKey(state.input.browseContextKey), window: state.paging.map(ObjectIdentifier.init),
-        sort: state.input.sortMode)
+        sort: state.input.sortMode, reversed: state.input.sortReversed)
     ) {
       try? await state.observeAlphabet()
     }
@@ -244,6 +244,16 @@ private struct LibraryScrollTracking: ViewModifier {
         viewport.schedule(state, inset: contentTopInset, scale: scale)
       }
       .onChange(of: state.scrollCommand) { _, command in if let command { execute(command) } }
+      .onChange(of: state.selectionMode) { _, selecting in
+        // Selecting takes the shelf away. A scroll still resting on it, such as the jump to the
+        // results of a filter, has no row left to hold and would end anywhere in the grid.
+        if selecting, state.input.header == nil, state.input.hasTopContent,
+          state.scrollPosition.index < state.leadingCount { restAtTop() }
+      }
+  }
+  private func restAtTop() {
+    viewport.pendingRestore = nil
+    withTransaction(Transaction(animation: nil)) { scroll.scrollTo(edge: .top) }
   }
   private func rowID(_ index: Int) -> LibraryRowID {
     if index == 0 && state.input.header != nil { return .header }
@@ -255,12 +265,11 @@ private struct LibraryScrollTracking: ViewModifier {
   private func execute(_ command: LibraryScrollCommand) {
     if command.targetsTopEdge || (state.shelvesHidden && command.position == .init()) {
       // The first row starts below the content padding. Target the actual scroll edge.
-      viewport.pendingRestore = nil
       Logger(subsystem: "com.example.unifiedreader", category: "library").debug("Library handling scroll to top")
-      withTransaction(Transaction(animation: nil)) { scroll.scrollTo(edge: .top) }
+      restAtTop()
       return
     }
-    viewport.pendingRestore = (command.position, $scroll)
+    viewport.pendingRestore = (command.position, rowID(command.position.index), $scroll)
     if command.animated && !reduceMotion {
       withAnimation(AppMotion.spatial) {
         scroll.scrollTo(id: rowID(command.position.index), anchor: .top)
@@ -338,6 +347,7 @@ private struct AlphabetTaskKey: Hashable {
   let context: [UInt16]
   let window: ObjectIdentifier?
   let sort: LibrarySortMode
+  let reversed: Bool
 }
 private struct SuggestionTaskKey: Hashable {
   let revision: Int
@@ -382,12 +392,13 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
     content.environment(\.readingShelfToggle, toggle ? hidden : nil)
       .modifier(ReadingHeaderBar(selecting: state.selectionMode) {
       if state.selectionMode {
+        if state.input.addingToList != nil { leading }
         LibrarySelectionTopBar(state: state)
       } else {
         leading
         if let status {
           AppCoverButton(status, action: { state.callbacks.onRetrySource?() }) {
-            AppStatusPill(status, tone: .neutral)
+            AppStatusPill(status, tone: .neutral, collapsible: true)
           }
         }
         Spacer(minLength: .zero)

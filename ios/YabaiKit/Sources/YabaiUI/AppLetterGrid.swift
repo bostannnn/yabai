@@ -2,8 +2,7 @@ import SwiftUI
 import CoreModel
 
 public enum AppLetterGridDefaults {
-    public static let columns = 9
-    public static let keyHeight: CGFloat = 34
+    public static let keyHeight = AppLayout.minimumTouch
     public static let gap: CGFloat = 4
     public static let emptyAlpha = 0.35
     public static let latin = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ").map(String.init)
@@ -19,22 +18,16 @@ public struct AppLetterGrid: View {
         let shown = alphabets.filter { $0.contains(where: available.contains) }
         VStack(spacing: AppLetterGridDefaults.gap) {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, letters in
-                Grid(horizontalSpacing: AppLetterGridDefaults.gap, verticalSpacing: AppLetterGridDefaults.gap) {
-                    ForEach(0..<(letters.count + 8) / 9, id: \.self) { row in
-                        GridRow {
-                            ForEach(0..<9, id: \.self) { col in
-                                if row * 9 + col < letters.count { key(letters[row * 9 + col]) }
-                                else { Color.clear.gridCellUnsizedAxes(.vertical) }
-                            }
-                        }
-                    }
+                let gap = AppLetterGridDefaults.gap
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: AppLayout.minimumTouch), spacing: gap)], spacing: gap) {
+                    ForEach(letters, id: \.self) { letter in key(letter) }
                 }
             }
         }
     }
     private func key(_ letter: String) -> some View {
         Button { onLetter(letter) } label: {
-            Text(letter).appTextStyle(DesignTokens.Typography.button.adjusted(size: 13, weight: 500))
+            Text(letter).appTextStyle(DesignTokens.Typography.button.adjusted(size: 13, weight: AppWeight.caption))
                 .frame(maxWidth: .infinity).frame(height: AppLetterGridDefaults.keyHeight)
                 .background(theme.colors[.surfaceContainerLow].color, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusInner))
         }.buttonStyle(.plain).disabled(!available.contains(letter)).opacity(available.contains(letter) ? 1 : AppLetterGridDefaults.emptyAlpha).accessibilityLabel(letterLabel(letter))

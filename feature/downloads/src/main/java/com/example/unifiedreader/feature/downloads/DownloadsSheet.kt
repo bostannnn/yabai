@@ -1,9 +1,6 @@
 package com.example.unifiedreader.feature.downloads
 
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.ui.unit.IntOffset
-import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,20 +13,22 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
@@ -37,24 +36,26 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.ResolvedLibraryCover
+import com.example.unifiedreader.ui.components.AppAdaptiveSheet
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
+import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppDivider
-import com.example.unifiedreader.ui.components.LoopLayout
-import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.LoopType
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.components.appProgressRing
 import com.example.unifiedreader.ui.components.AppSheetLabel
-import com.example.unifiedreader.ui.components.AppAdaptiveSheet
-import com.example.unifiedreader.ui.components.AppSideSheetDefaults
 import com.example.unifiedreader.ui.components.AppSheetOptions
+import com.example.unifiedreader.ui.components.AppSideSheetDefaults
 import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.LoopLayout
+import com.example.unifiedreader.ui.components.appProgressRing
+import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopType
 
 /**
  * The Downloads sheet: what is downloading now (a raised block with the file it is on and a progress ring),
@@ -305,9 +306,9 @@ private fun DownloadRunningBlock(
                     "Downloading",
                     color = colors.action, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                 )
+                val title = entry.currentItemTitle?.takeIf(String::isNotBlank) ?: item?.libraryPrimaryText() ?: entry.selectedItemTitle
                 Text(
-                    entry.currentItemTitle?.takeIf(String::isNotBlank) ?: item?.libraryPrimaryText() ?: entry.selectedItemTitle,
-                    style = LoopType.title.copy(fontSize = 26.sp, lineHeight = 29.sp), color = colors.onBackground,
+                    title, style = AppBookType.title(title).copy(fontSize = 26.sp, lineHeight = 29.sp), color = colors.onBackground,
                     maxLines = 3, overflow = TextOverflow.Ellipsis,
                 )
                 (detail.takeIf(String::isNotBlank) ?: downloadItemDetail(item))?.let {

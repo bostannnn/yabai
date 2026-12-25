@@ -1,8 +1,6 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -25,24 +25,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.LibraryBrowseChip
 import com.example.unifiedreader.core.model.LibraryBrowseRow
 import com.example.unifiedreader.core.model.LibrarySearchMatchSource
-import com.example.unifiedreader.core.model.LibraryTagKind
-import com.example.unifiedreader.core.model.LibraryTagSorting
-import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.core.model.LibrarySearchSnippet
 import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
+import com.example.unifiedreader.core.model.LibraryTagKind
+import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.librarySearchSnippet
 import com.example.unifiedreader.core.model.librarySecondaryText
+import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
+import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppChip
-import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.LoopType
+import com.example.unifiedreader.ui.components.AppRoundCheck
 
 /**
  * The tags a search names, above its results: "Set in Japan 96". Picking one filters the library by
@@ -92,7 +92,7 @@ internal fun LibrarySearchTagStrip(
  * A search result in the search panel: the cover, the title, who wrote it, and why it matched
  * when that isn't the title or a name: the sentence of its description (or the tag) with the
  * searched words marked, two lines at most, and where that came from. Its read state sits at the
- * end. The [highlighted] row is the one the keyboard's search key opens.
+ * end, or while books are picked for a list, whether it is [picked].
  */
 @Composable
 internal fun LibrarySearchResultRow(
@@ -101,7 +101,7 @@ internal fun LibrarySearchResultRow(
     query: String,
     progress: ItemProgressSummary?,
     isDownloaded: Boolean,
-    highlighted: Boolean,
+    picked: Boolean?,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -113,17 +113,10 @@ internal fun LibrarySearchResultRow(
     val snippetText = remember(snippet, marked) {
         snippet?.marked(SpanStyle(background = marked.primaryContainer, color = marked.onPrimaryContainer, fontWeight = FontWeight.SemiBold))
     }
-    val colors = LocalLoopColors.current
     AppBookRow(
         title = title,
-        titleStyle = LoopType.title.copy(fontSize = 20.sp, lineHeight = 24.sp),
-        modifier = modifier.then(
-            if (highlighted) {
-                Modifier.background(colors.wash, RoundedCornerShape(AppBookRowDefaults.cornerRadius))
-            } else {
-                Modifier
-            },
-        ),
+        titleStyle = AppBookType.title(title).copy(fontSize = 20.sp, lineHeight = 24.sp),
+        modifier = if (picked == null) modifier else modifier.semantics { selected = picked },
         onClick = onClick,
         contentPadding = contentPadding,
         cover = {
@@ -170,6 +163,10 @@ internal fun LibrarySearchResultRow(
             }
         },
     ) {
+        if (picked != null) {
+            AppRoundCheck(checked = picked)
+            return@AppBookRow
+        }
         librarySearchReadState(progress)?.let { state ->
             Text(
                 text = state,

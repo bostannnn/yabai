@@ -46,8 +46,9 @@ struct LibraryFilterGroupsTest {
     let facets = LibraryFilterFacets(
       libraries: ["1", "2"], counts: LibraryFilterFacetCounts(libraries: ["1": 3, "2": 9]))
 
+    var offered = LibraryFilterOffered()
     let chips = try libraryFilterTopChips(
-      panel: LibraryFilterPanel.Library, state: LibraryFilterState(), facets: facets,
+      panel: LibraryFilterPanel.Library, state: LibraryFilterState(), facets: offered.steady(facets),
       limit: LibraryFilterPanel.Library.topChipLimit,
       libraryTitlesById: ["1": "Books", "2": "Comics"])
 

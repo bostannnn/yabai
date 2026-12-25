@@ -18,15 +18,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LoopType
 
 /**
  * A book in a list (the journal's What you read, a journal day, downloads): its [cover] (40 dp
- * wide, 2:3), the title at 15 sp SemiBold, whatever [supporting] adds under it ([AppBookRowLine]
+ * wide, 2:3), the title in the book face, whatever [supporting] adds under it ([AppBookRowLine]
  * for the usual one line), and a [trailing] value or action. A list in an order you set puts
  * its number in [leading], before the cover. The ripple is clipped to the control radius.
  */
@@ -37,7 +39,8 @@ fun AppBookRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = AppBookRowDefaults.contentPadding,
-    titleStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
+    // Its size and colour; the face is always the book face ([AppBookType]).
+    titleStyle: TextStyle = LoopType.title.copy(fontSize = 18.sp, lineHeight = 22.sp),
     supporting: @Composable ColumnScope.() -> Unit = {},
     leading: (@Composable RowScope.() -> Unit)? = null,
     // Keep trailing last so a call-site lambda follows the title and cover.
@@ -57,8 +60,7 @@ fun AppBookRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = titleStyle,
-                fontWeight = FontWeight.SemiBold,
+                style = AppBookType.title(title, titleStyle),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

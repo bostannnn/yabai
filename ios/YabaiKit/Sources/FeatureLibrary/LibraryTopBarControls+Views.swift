@@ -43,7 +43,7 @@ public struct LibraryTopBarMoreMenu: View {
       // Sort is a page in the open menu. Keep the same presenter and backdrop.
       if let sorting {
         AppSheetLayout(title: "Sort and display", height: .content, onBack: { self.sorting = nil }) {
-          LibraryBrowseOptionsContent(state: sorting, onSelection: { expanded = false })
+          LibraryBrowseOptionsContent(state: sorting)
         } primaryAction: { LoopDoneButton { expanded = false } }
       } else {
         AppSheetLayout(title: "Library options", height: .content) {

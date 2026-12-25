@@ -20,6 +20,7 @@ public struct AppCheckBox: View {
     public var body: some View { LoopCheckMark(checked: checked) }
 }
 public struct AppCheckRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.loopColors) private var colors
     @Environment(\.appTheme) private var theme
     let label: String; let checked: Bool; let count: Int32?; let share: Double?; let indent: Bool; let onLongClick: (() -> Void)?; let onClick: () -> Void
@@ -31,11 +32,12 @@ public struct AppCheckRow: View {
             HStack(spacing: AppCheckRowDefaults.gap) {
                 Text(label).loopText(LoopControlType.row)
                     .foregroundStyle(checked ? colors.action : colors.onBackground)
-                    .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.labelMedium.adjusted(size: 13, weight: 400)).monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color) }
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.labelMedium.adjusted(size: 13, weight: AppWeight.supporting)).monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color) }
                 AppCheckBox(checked: checked)
             }.padding(.leading, (indent ? AppCheckRowDefaults.indent : 0) + (share == nil ? 0 : AppCheckRowDefaults.barPadding))
-                .frame(height: indent ? AppCheckRowDefaults.indentedHeight : AppCheckRowDefaults.height)
+                .frame(minHeight: indent ? AppCheckRowDefaults.indentedHeight : AppCheckRowDefaults.height)
                 .background(alignment: .leading) {
                     if let share {
                         GeometryReader { proxy in

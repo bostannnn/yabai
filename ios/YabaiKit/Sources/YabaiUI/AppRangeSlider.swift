@@ -7,7 +7,6 @@ public struct AppRangeSlider: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.layoutDirection) private var direction
     @State private var activeUpper: Bool?
-    @GestureState private var tracking = false
     public init(values: Binding<ClosedRange<Double>>, label: String, enabled: Bool = true, valueRange: ClosedRange<Double> = 0...1,
                 steps: Int = 0, onValueChangeFinished: (() -> Void)? = nil) {
         _values = values; self.label = label; self.enabled = enabled; self.valueRange = valueRange; self.steps = max(0, steps); self.onValueChangeFinished = onValueChangeFinished
@@ -32,19 +31,20 @@ public struct AppRangeSlider: View {
                 thumb(upper: false).offset(x: width * (direction == .rightToLeft ? 1 - start : start))
                 thumb(upper: true).offset(x: width * (direction == .rightToLeft ? 1 - end : end))
             }.environment(\.layoutDirection, .leftToRight).frame(height: AppLayout.iconButtonSize)
-                .contentShape(Rectangle()).gesture(DragGesture(minimumDistance: 0).updating($tracking) { _, flag, _ in flag = true }.onChanged { event in
+                .contentShape(Rectangle()).modifier(SliderScrub(changed: { x in
                     guard enabled, width > 0 else { return }
-                    let physical = (event.location.x - AppLayout.sliderHandleWidth / 2) / width
+                    let physical = (x - AppLayout.sliderHandleWidth / 2) / width
                     let f = direction == .rightToLeft ? 1 - physical : physical
                     if activeUpper == nil {
                         // When overlapped, dragging toward the end selects the upper handle.
                         activeUpper = abs(f - start) == abs(f - end) ? f >= start : abs(f - end) < abs(f - start)
                     }
                     update(fraction: f, upper: activeUpper ?? false)
-                }.onEnded { _ in if activeUpper != nil { activeUpper = nil; onValueChangeFinished?() } })
+                }, ended: { _ in
+                    if activeUpper != nil { activeUpper = nil; onValueChangeFinished?() }
+                }, cancelled: { activeUpper = nil }))
         }.frame(height: AppLayout.iconButtonSize).opacity(enabled ? 1 : AppLayout.disabledAlpha).disabled(!enabled)
             .accessibilityElement(children: .contain).accessibilityLabel(label)
-            .onChange(of: tracking) { _, value in if !value { activeUpper = nil } }
     }
     private func adjust(_ delta: Double, upper: Bool) {
         guard enabled else { return }

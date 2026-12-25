@@ -66,7 +66,6 @@ import com.example.unifiedreader.feature.library.LibraryCoverMarks
 import com.example.unifiedreader.feature.library.LibraryFiltersChip
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
 import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButton
-import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButtonStyle
 import com.example.unifiedreader.feature.library.ratingBadgeState
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.components.AppBookRow
@@ -82,7 +81,6 @@ import com.example.unifiedreader.ui.components.AppToastHost
 import com.example.unifiedreader.ui.components.AppToastMessage
 import com.example.unifiedreader.ui.components.AppToastState
 import com.example.unifiedreader.ui.components.LocalAppToastState
-import com.example.unifiedreader.core.model.LibrarySortMode
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.foundation.layout.heightIn
@@ -94,12 +92,12 @@ import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSwitch
 import com.example.unifiedreader.ui.components.AppTabPill
+import com.example.unifiedreader.ui.components.AppTabTrack
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTextField
 import com.example.unifiedreader.ui.components.AppTonalButton
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
-import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.ui.components.LoopMembershipRow
 import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.LoopSecondaryAction
@@ -141,11 +139,7 @@ class LoopPrimitivesTest {
             Gap(24.dp)
             var finished by remember { mutableStateOf(false) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.weight(1f).background(LocalLoopColors.current.raised, RoundedCornerShape(LoopLayout.controlRadius))
-                        .padding(LoopLayout.segmentInset),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
+                AppTabTrack(Modifier.weight(1f)) {
                     AppTabPill("In progress", !finished, { finished = false }, count = 7, segmented = true)
                     AppTabPill("Finished", finished, { finished = true }, count = 1, segmented = true)
                 }
@@ -158,7 +152,7 @@ class LoopPrimitivesTest {
                 LoopCatalogCommands(filter = { LibraryFiltersChip(0, true, {}) }) {
                     LibraryBrowseOptionsMenu(
                         "Last read", false, emptyList(), 176, false, { _, _ -> }, {}, {},
-                        catalogCommand = true, sortMode = LibrarySortMode.LAST_READ,
+                        catalogCommand = true, sortOrder = "Most recent first",
                     )
                 }
             }
@@ -440,7 +434,7 @@ private fun MarkSample(label: String, modifier: Modifier = Modifier) {
                     LibraryCoverMarks(book, rating = ratingBadgeState(10).takeIf { label == "Rated" },
                         selected = true.takeIf { label == "Selected" }, read = label == "Rated")
                     if (label != "Selected") {
-                        LibraryItemMenuButton({}, Modifier.align(Alignment.TopEnd), LibraryItemMenuButtonStyle.GridOverlay)
+                        LibraryItemMenuButton({}, Modifier.align(Alignment.TopEnd))
                     }
                 })
         }

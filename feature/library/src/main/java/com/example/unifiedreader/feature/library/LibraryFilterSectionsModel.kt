@@ -73,8 +73,12 @@ internal fun libraryFilterTopChips(
 ): List<LibraryFilterChipOption> {
     val counts = facets.counts.takeUnless { it.isEmpty }
     val selected = state.selectedValues(panel)
-    val values = (facets.values(panel) + selected).distinctBy(String::lowercase)
-        .sortedWith(compareByDescending<String> { value -> counts?.countOf(panel, value) ?: 0 }.thenBy(String::lowercase))
+    val offered = (facets.values(panel) + selected).distinctBy(String::lowercase)
+    val values = if (panel in RankedOncePanels) {
+        offered
+    } else {
+        offered.sortedWith(compareByDescending<String> { value -> counts?.countOf(panel, value) ?: 0 }.thenBy(String::lowercase))
+    }
     return (values.take(limit) + values.filter { it in selected }).distinct().map { value ->
         LibraryFilterChipOption(
             key = value.lowercase(),
@@ -85,6 +89,9 @@ internal fun libraryFilterTopChips(
         )
     }
 }
+
+/** Short sections whose values keep the place [LibraryFilterOffered] gave them when they were first shown. */
+private val RankedOncePanels = setOf(LibraryFilterPanel.Library, LibraryFilterPanel.Language, LibraryFilterPanel.Mood)
 
 /** How many chips a top-chips section shows before "All N". */
 internal val LibraryFilterPanel.topChipLimit: Int

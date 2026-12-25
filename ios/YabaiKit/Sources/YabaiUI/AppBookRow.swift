@@ -6,7 +6,7 @@ public enum AppBookRowDefaults {
     public static let coverGap: CGFloat = 14
     public static let cornerRadius = DesignTokens.Radius.radiusControl
     public static let contentPadding = EdgeInsets(top: 10, leading: 0, bottom: 10, trailing: 0)
-    public static let titleStyle = DesignTokens.Typography.rowTitle.adjusted(size: 15, lineHeight: 20, weight: 600)
+    public static let titleStyle = AppMaterialTypography.titleSmall.adjusted(size: 15)
     public static let lineStyle = DesignTokens.Typography.bodySmall.adjusted(size: 13, lineHeight: 18)
 }
 public struct AppBookRow<Cover: View, Supporting: View, Trailing: View, Leading: View>: View {
@@ -19,7 +19,7 @@ public struct AppBookRow<Cover: View, Supporting: View, Trailing: View, Leading:
                 coverWidth: CGFloat = AppBookRowDefaults.coverWidth, titleLineLimit: Int? = 1,
                 @ViewBuilder cover: () -> Cover, @ViewBuilder supporting: () -> Supporting = { EmptyView() },
                 @ViewBuilder trailing: () -> Trailing = { EmptyView() }, @ViewBuilder leading: () -> Leading = { EmptyView() }) {
-        self.titleStyle = titleStyle
+        self.titleStyle = AppBookType.title(title, style: titleStyle)
         self.coverWidth = coverWidth
         self.titleLineLimit = titleLineLimit
         self.title = title; self.onClick = onClick; self.contentPadding = contentPadding
@@ -30,7 +30,7 @@ public struct AppBookRow<Cover: View, Supporting: View, Trailing: View, Leading:
             leading
             cover.frame(width: coverWidth, height: coverWidth * 1.5).clipped()
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).appTextStyle(titleStyle).lineLimit(titleLineLimit)
+                Text(title).loopText(titleStyle).lineLimit(titleLineLimit)
                 supporting
             }.frame(maxWidth: .infinity, alignment: .leading)
             trailing

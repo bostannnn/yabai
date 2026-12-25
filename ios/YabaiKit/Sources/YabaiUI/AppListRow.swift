@@ -10,7 +10,6 @@ public enum AppListRowDefaults {
     public static let progressHeight: CGFloat = 4
     public static let progressTop: CGFloat = 6
     public static let progressMaxWidth: CGFloat = 220
-    public static let selectedSecondaryAlpha = 0.72
     public static let dividerInset = AppLayout.inset + coverWidth + coverGap
     public static let panelPadding: CGFloat = 4
     public static func segmentShape(top: Bool, bottom: Bool) -> UnevenRoundedRectangle {
@@ -33,7 +32,7 @@ func appListHighlightRanges(_ text: String, query: String?) -> [NSRange] {
     return result
 }
 public struct AppListRow<Cover: View, Menu: View>: View {
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var loop
     let name: String; let line: String; let onClick: () -> Void; let onLongClick: (() -> Void)?; let onLongClickLabel: String?
     let progress: Double?; let pinned: Bool; let updatesItself: Bool; let selected: Bool?; let pressed: Bool; let highlight: String?
     let cover: Cover; let menu: Menu
@@ -51,13 +50,13 @@ public struct AppListRow<Cover: View, Menu: View>: View {
             if let stringRange = Range(range, in: name),
                let start = AttributedString.Index(stringRange.lowerBound, within: attributed),
                let end = AttributedString.Index(stringRange.upperBound, within: attributed) {
-                attributed[start..<end].foregroundColor = theme.colors[.primary].color
+                attributed[start..<end].foregroundColor = loop.action
             }
         }
         return Text(attributed)
     }
     private var row: some View {
-        let secondary = theme.colors[selected == true ? .onSurfaceSelected : .onSurfaceVariant].color.opacity(selected == true ? AppListRowDefaults.selectedSecondaryAlpha : 1)
+        let secondary = selected == true ? loop.mutedOnWash : loop.muted
         return Button(action: onClick) {
             HStack(spacing: AppListRowDefaults.coverGap) {
                 if let selected { AppRoundCheck(checked: selected) }
@@ -70,10 +69,10 @@ public struct AppListRow<Cover: View, Menu: View>: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 if pinned { AppIcon(.Keep, size: AppListRowDefaults.markSize).foregroundStyle(secondary).accessibilityLabel("Pinned") }
                 if updatesItself { AppIcon(.Tune, size: AppListRowDefaults.markSize).foregroundStyle(secondary).accessibilityLabel("Updates itself") }
-                if selected == nil { AppIcon(.NavigateNext).foregroundStyle(secondary) }
-            }.foregroundStyle(theme.colors[selected == true ? .onSurfaceSelected : .onSurface].color)
+                if selected == nil { AppIcon(.NavigateNext, size: AppSettingsDefaults.chevronSize).foregroundStyle(secondary) }
+            }.foregroundStyle(selected == true ? loop.onWash : loop.onBackground)
                 .padding(AppListRowDefaults.contentPadding).frame(minHeight: AppListRowDefaults.minHeight)
-                .background(theme.colors[selected == true ? .surfaceSelected : .surfaceContainerHighest].color.opacity(selected == true || pressed ? 1 : 0))
+                .background(selected == true ? loop.wash : pressed ? loop.soft : Color.clear)
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(selected == true ? .isSelected : [])
     }

@@ -14,6 +14,7 @@ data class LibraryDerivedStateInput(
     val selectedLibraryFilters: LibraryFilterState = LibraryFilterState(),
     val selectedLibrarySearchQuery: String = "",
     val selectedLibrarySortMode: LibrarySortMode = defaultLibrarySortMode,
+    val selectedLibrarySortReversed: Boolean = false,
     val progressByItemId: Map<String, ItemProgressSummary> = emptyMap(),
     val ratingByItemId: Map<String, Int> = emptyMap(),
     val downloadedRemoteItemIds: Set<String> = emptySet(),

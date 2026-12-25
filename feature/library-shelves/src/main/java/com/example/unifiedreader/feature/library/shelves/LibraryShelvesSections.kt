@@ -1,31 +1,20 @@
 package com.example.unifiedreader.feature.library.shelves
 
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.clickable
-import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.appCount
-import com.example.unifiedreader.ui.components.LoopLayout
-import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.FlowRow
-import com.example.unifiedreader.feature.library.LocalLibraryReadingPane
-import com.example.unifiedreader.ui.theme.LocalLoopColors
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -43,12 +36,16 @@ import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
-import com.example.unifiedreader.feature.library.LibraryItemPageButton
+import com.example.unifiedreader.feature.library.LocalLibraryReadingPane
 import com.example.unifiedreader.feature.library.isDownloaded
-import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButtonStyle
+import com.example.unifiedreader.feature.library.isOutOfReach
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppTabPill
+import com.example.unifiedreader.ui.components.AppTabTrack
 import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.appCount
 import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** The three shelves as tabs, in their fixed order. */
 internal enum class LibraryShelfTab(
@@ -100,23 +97,11 @@ private fun LibraryShelfTabs(
                 )
             }
         } else {
-            // A third shelf or larger labels may wrap. No tab is hidden beyond a horizontal clip.
-            val inset = if (tabs.size > 2) 6.dp else 16.dp
-            FlowRow(
-                modifier = Modifier
-                    .weight(1f)
-                    .selectableGroup()
-                    .background(
-                        LocalLoopColors.current.raised,
-                        androidx.compose.foundation.shape.RoundedCornerShape(LoopLayout.controlRadius),
-                    )
-                    .padding(LoopLayout.segmentInset),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
+            AppTabTrack(Modifier.weight(1f)) {
                 tabs.forEach { (tab, count) ->
                     AppTabPill(
                         label = tab.label, segmented = true,
-                        contentPadding = PaddingValues(horizontal = inset),
+                        contentPadding = PaddingValues(horizontal = AppLayout.headingGap),
                         count = count,
                         selected = tab == selectedTab,
                         onClick = { onTabSelected(tab) },
@@ -227,18 +212,11 @@ private fun ShelfStripCard(
         covers = covers,
         onClick = { onItemSelected(item) },
         accentColor = accentColor,
-        menuContent = {
-            LibraryItemPageButton(
-                item = item,
-                actionContext = itemActionContext,
-                buttonStyle = LibraryItemMenuButtonStyle.ShelfOverlay,
-                coverImageUrlProvider = coverImageUrlProvider,
-                onRead = { onItemSelected(item) },
-            )
-        },
+        onOpenDetails = { itemActionContext.onOpenItemPage(item) },
         progressFraction = progress?.tileBarFraction,
         isDownloaded = itemActionContext.isDownloaded(item),
         isRead = isComplete,
+        outOfReach = itemActionContext.isOutOfReach(item),
     )
 }
 

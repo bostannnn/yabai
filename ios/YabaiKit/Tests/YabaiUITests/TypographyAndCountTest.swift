@@ -26,12 +26,23 @@ struct TypographyAndCountTest {
         }
         #expect(DesignTokens.Typography.bodyMedium.lineHeight == 20)
         #expect(DesignTokens.Typography.panelTitle.lineHeight == 26)
-        #expect(AppTypography.displayTitle.lineHeight == 36)
+        #expect(AppTypography.displayTitle.lineHeight == 30)
     }
+    @Test func compactRolesKeepLoopTrackingAndWeights() {
+        #expect(AppTypography.displayTitle == DesignTokens.Typography.displayTitle.adjusted(size: 26, lineHeight: 30))
+        #expect(AppTypography.periodTitle == DesignTokens.Typography.periodTitle.adjusted(size: 26, lineHeight: 32))
+        #expect(AppTypography.sectionHeading == DesignTokens.Typography.sectionHeading)
+        #expect(AppTypography.sectionCount.size == 15)
+        #expect(AppTypography.sectionCount.lineHeight == 20)
+        #expect(AppTypography.sectionCount.weight == 650)
+        #expect(AppTypography.chip == DesignTokens.Typography.button)
+        #expect(AppTypography.dialogAction == DesignTokens.Typography.button)
+    }
+
     @Test func manropeRegistersIdempotently() {
         #expect(AppFonts.register()); #expect(AppFonts.register())
         #expect(AppFonts.postScriptName == "Manrope-ExtraLight")
-        for weight in [400, 500, 600, 700] {
+        for weight in [510, 560, 690, 780, 800] {
             let face = AppFonts.face(size: 14, weight: weight)
             #expect(face != nil)
             if let face {
@@ -41,11 +52,16 @@ struct TypographyAndCountTest {
             }
         }
     }
-    @Test func bookTitlesKeepRegularOtherwiseMedium() {
-        #expect(AppBookType.title(DesignTokens.Typography.bodyMedium).weight == 400)
-        #expect(AppBookType.title(AppTypography.displayTitle).weight == 500)
-        #expect(AppBookType.title(AppTypography.displayTitle).family == .book)
-        #expect(AppBookType.title(AppTypography.displayTitle, comic: true).family == .sans)
-        #expect(AppBookType.title(DesignTokens.Typography.bodyMedium, comic: true).weight == 500)
+    @Test func bookAndComicTitlesShareOneFaceAndCyrillicUsesSystemSerif() {
+        let base = DesignTokens.Typography.panelTitle
+        let book = AppBookType.title("Salt", style: base)
+        #expect(book.family == .book && book.weight == LoopType.title.weight)
+        #expect(book.letterSpacingEm == nil)
+        #expect(book.loopBookFace != nil)
+        #expect(AppBookType.title(base, comic: true) == book)
+        let mixed = AppBookType.title("Salt · Соль", style: LoopType.title)
+        #expect(mixed.family == .book && mixed.loopBookFace == nil)
+        #expect(mixed.letterSpacingEm == LoopType.title.letterSpacingEm)
+        #expect(LoopType.caption.family == .sans)
     }
 }

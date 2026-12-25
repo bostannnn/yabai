@@ -8,12 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,14 +22,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -37,101 +37,171 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.components.AppPanelDefaults
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopLight
+import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Reading days in Month: each day a square shaded in the accent by its minutes of reading (four
- * steps, scaled to the month's longest day) with the minutes written in it on a tablet, today
- * ringed, a dot on a day something was finished. A day without reading is only an outline, and a
- * day still to come is fainter still. The days share the panel's width, so the calendar fills it.
+ * The days read in Month: every day a square lit by its share of the month's longest day, with its minutes
+ * on a tablet and a line as long as that share, so the amount never rests on colour alone. A day something
+ * was finished is peach with a star, today is ringed, and the days to come are faint.
  */
 @Composable
 internal fun JournalMonthReadingDaysPanel(
     overview: JournalPeriodOverview,
+    summary: JournalSummary,
     nowEpochMillis: Long,
     onDaySelected: (JournalActivityDay) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val daysByKey = remember(overview) { overview.activityDays.associateBy(JournalActivityDay::localDayKey) }
-    val maxValue = overview.activityDays.maxOfOrNull { day -> day.heatValue } ?: 0
+    val most = overview.activityDays.maxOfOrNull { day -> day.heatValue } ?: 0
+    val today = localDateKey(nowEpochMillis)
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
-    JournalPanel(modifier = modifier, calendar = true) {
-        JournalCalendarHeading(overview, compact)
-        MonthGrid(
-            monthStartEpochMillis = overview.periodStartEpochMillis,
-            daysByKey = daysByKey,
-            maxValue = maxValue,
-            todayKey = localDateKey(nowEpochMillis),
+    JournalPanel(light = LoopLight.days, modifier = modifier) {
+        DaysHeading(overview, summary)
+        Column(Modifier.padding(top = AppLayout.gridGap), verticalArrangement = Arrangement.spacedBy(MonthCellGap)) {
+            JournalEqualRow(count = DaysInWeek, gap = MonthCellGap) {
+                listOf("M", "T", "W", "T", "F", "S", "S").forEach { label ->
+                    Text(
+                        text = label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                        color = LocalLoopColors.current.muted, textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            val cells = remember(overview.periodStartEpochMillis) { monthCells(overview.periodStartEpochMillis) }
             // Phones' days are about 44 wide: square, without their minutes.
-            cellAspect = if (compact) 1f else MonthCellAspect,
-            cellMaxHeight = MonthCellMaxHeight,
-            gap = MonthCellGap,
-            corner = if (compact) 10.dp else 12.dp,
-            showNumbers = true,
-            showMinutes = !compact,
-            showFinished = true,
-            onDaySelected = onDaySelected,
-            modifier = Modifier.padding(top = 14.dp),
-        )
-        HeatLegend(showFinished = true, modifier = Modifier.padding(top = 14.dp))
-    }
-}
-
-/** Reading days in Year: the twelve months, [columns] across, as squares without day numbers. */
-@Composable
-internal fun JournalYearReadingDaysPanel(
-    overview: JournalPeriodOverview,
-    nowEpochMillis: Long,
-    onDaySelected: (JournalActivityDay) -> Unit,
-    modifier: Modifier = Modifier,
-    columns: Int = journalYearMonthColumns(compact = currentAppWindowWidth() == AppWindowWidth.Compact),
-) {
-    val daysByKey = remember(overview) { overview.activityDays.associateBy(JournalActivityDay::localDayKey) }
-    val maxValue = overview.activityDays.maxOfOrNull { day -> day.heatValue } ?: 0
-    JournalPanel(modifier = modifier, calendar = true) {
-        JournalCalendarHeading(overview, compact = true)
-        Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            (Calendar.JANUARY..Calendar.DECEMBER).chunked(columns).forEach { months ->
-                JournalEqualRow(count = columns, gap = YearMonthGap) {
-                    months.forEach { month ->
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = longMonthName(month),
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            MonthGrid(
-                                monthStartEpochMillis = monthStartInYear(overview.periodStartEpochMillis, month),
-                                daysByKey = daysByKey,
-                                maxValue = maxValue,
-                                todayKey = localDateKey(nowEpochMillis),
-                                cellAspect = 1f,
-                                cellMaxHeight = YearCellMaxHeight,
-                                gap = YearCellGap,
-                                corner = 4.dp,
-                                showNumbers = false,
-                                showMinutes = false,
-                                showFinished = false,
-                                onDaySelected = onDaySelected,
+            val cellSize = Modifier.cellSize(if (compact) 1f else MonthCellAspect, MonthCellMaxHeight)
+            cells.chunked(DaysInWeek).forEach { week ->
+                JournalEqualRow(count = DaysInWeek, gap = MonthCellGap) {
+                    week.forEach { day ->
+                        if (day == null) {
+                            Spacer(cellSize)
+                        } else {
+                            val activity = daysByKey[day.localDayKey]?.takeIf { it.heatValue > 0 }
+                            DayCell(
+                                day = day, activity = activity, share = (activity?.heatValue ?: 0).toFloat() / most.coerceAtLeast(1),
+                                today = day.localDayKey == today, future = day.localDayKey > today, showMinutes = !compact,
+                                onClick = activity?.let { { onDaySelected(it) } }, modifier = cellSize,
                             )
                         }
                     }
-                    repeat(columns - months.size) { Spacer(modifier = Modifier) }
                 }
             }
         }
-        HeatLegend(showFinished = false, modifier = Modifier.padding(top = 18.dp))
     }
 }
 
-/** Months across in Year: four on a tablet (the panel spans eight twelfths, or a portrait window), three on phones. */
+/**
+ * The days read in Year: the twelve months, [columns] across, every day a dot lit by its share of the
+ * longest day. A month opens on a tap: its days are too small to touch one by one.
+ */
+@Composable
+internal fun JournalYearReadingDaysPanel(
+    overview: JournalPeriodOverview,
+    summary: JournalSummary,
+    onMonthSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    columns: Int = journalYearMonthColumns(compact = currentAppWindowWidth() == AppWindowWidth.Compact),
+) {
+    val byMonth = remember(overview) { overview.activityDays.groupBy(JournalActivityDay::month) }
+    val most = overview.activityDays.maxOfOrNull { day -> day.heatValue } ?: 0
+    JournalPanel(light = LoopLight.days, modifier = modifier) {
+        DaysHeading(overview, summary)
+        Column(Modifier.padding(top = AppLayout.gridGap), verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
+            (Calendar.JANUARY..Calendar.DECEMBER).chunked(columns).forEach { months ->
+                JournalEqualRow(count = columns, gap = AppLayout.gridGap) {
+                    months.forEach { month ->
+                        MonthOfDots(
+                            monthStartEpochMillis = monthStartInYear(overview.periodStartEpochMillis, month), month = month,
+                            days = byMonth[month].orEmpty(), most = most, onClick = { onMonthSelected(month) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "12 days read", the run they make, and what the star means when a day has one. */
+@Composable
+private fun DaysHeading(overview: JournalPeriodOverview, summary: JournalSummary) {
+    val finished = overview.activityDays.any { it.finishedCount > 0 }
+    JournalFigure(
+        value = summary.readingDays.toString(),
+        label = if (summary.readingDays == 1) "day read" else "days read",
+        line = summary.daysLine(overview.period),
+        trailing = if (finished) {
+            {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap / 2),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(AppIcons.Star, contentDescription = null, modifier = Modifier.size(14.dp), tint = finishedDayColors().first)
+                    Text("Finished", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        } else {
+            null
+        },
+    )
+}
+
+/** A month's name, how many days were read in it, and its days as dots, Monday first. */
+@Composable
+private fun MonthOfDots(monthStartEpochMillis: Long, month: Int, days: List<JournalActivityDay>, most: Int, onClick: () -> Unit) {
+    val read = days.count { it.heatValue > 0 }
+    val byDay = remember(days) { days.associateBy(JournalActivityDay::localDayKey) }
+    val cells = remember(monthStartEpochMillis) { monthCells(monthStartEpochMillis) }
+    val empty = LocalLoopColors.current.onBackground.copy(alpha = EmptyDotAlpha)
+    val colors = cells.map { cell ->
+        val day = cell?.let { byDay[it.localDayKey] }
+        when {
+            cell == null -> null
+            day == null || day.heatValue <= 0 -> empty
+            day.finishedCount > 0 -> finishedDayColors().first
+            else -> dotColor(day.heatValue.toFloat() / most.coerceAtLeast(1))
+        }
+    }
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(UnifiedReaderThemeTokens.presentation.coverCornerRadius))
+            .then(
+                if (read > 0) {
+                    Modifier.clickable(role = Role.Button, onClickLabel = "Open the month", onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
+            .semantics(mergeDescendants = true) { contentDescription = "${longMonthName(month)}, ${read.counted("day")} read" },
+        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap / 2),
+    ) {
+        Row(Modifier.clearAndSetSemantics {}) {
+            Text(shortMonthName(month), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            if (read > 0) Text("${read}d", style = MaterialTheme.typography.labelMedium, color = LocalLoopColors.current.muted)
+        }
+        // Six weeks high for every month, so the months of a row line up.
+        Spacer(
+            Modifier.fillMaxWidth().aspectRatio(DaysInWeek.toFloat() / WeeksInMonth).drawBehind {
+                val pitch = size.width / DaysInWeek
+                colors.forEachIndexed { index, color ->
+                    val center = Offset(pitch * (index % DaysInWeek + 0.5f), pitch * (index / DaysInWeek + 0.5f))
+                    if (color != null) drawCircle(color, radius = pitch * DotShare, center = center)
+                }
+            },
+        )
+    }
+}
+
+/** Months across in Year: four on a tablet, three on phones. */
 internal fun journalYearMonthColumns(compact: Boolean): Int = if (compact) 3 else 4
 
 /** A day's minutes in its square: "22m", "1h 27", "2h", and whole hours from ten: "10h". */
@@ -140,71 +210,6 @@ internal fun formatJournalCellMinutes(millis: Long): String {
     if (minutes < 60L) return "${minutes}m"
     val rest = minutes % 60L
     return if (rest == 0L || minutes >= 600L) "${minutes / 60L}h" else "${minutes / 60L}h ${rest.toString().padStart(2, '0')}"
-}
-
-/**
- * A month's days in weeks of seven, each day an equal share of the width at [cellAspect]
- * (width over height), laid out by [JournalEqualRow] so a row of panels can ask for its height.
- */
-@Composable
-private fun MonthGrid(
-    monthStartEpochMillis: Long,
-    daysByKey: Map<Int, JournalActivityDay>,
-    maxValue: Int,
-    todayKey: Int,
-    cellAspect: Float,
-    cellMaxHeight: Dp,
-    gap: Dp,
-    corner: Dp,
-    showNumbers: Boolean,
-    showMinutes: Boolean,
-    showFinished: Boolean,
-    onDaySelected: (JournalActivityDay) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val cells = remember(monthStartEpochMillis) { monthCells(monthStartEpochMillis) }
-    val cellSize = Modifier.cellSize(cellAspect, cellMaxHeight)
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
-        if (showNumbers) {
-            JournalEqualRow(count = 7, gap = gap) {
-                listOf("M", "T", "W", "T", "F", "S", "S").forEach { label ->
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-        cells.chunked(7).forEach { week ->
-            JournalEqualRow(count = 7, gap = gap) {
-                week.forEach { day ->
-                    if (day == null) {
-                        Spacer(modifier = cellSize)
-                    } else {
-                        val activity = daysByKey[day.localDayKey]?.takeIf { it.heatValue > 0 }
-                        HeatCell(
-                            dayOfMonth = day.dayOfMonth.takeIf { showNumbers },
-                            minutes = activity?.readingMillis?.takeIf { showMinutes && it > 0L }?.let(::formatJournalCellMinutes),
-                            cornerLayout = showMinutes,
-                            level = activity?.let { journalHeatLevel(it.heatValue, maxValue) } ?: 0,
-                            future = day.localDayKey > todayKey,
-                            finished = showFinished && (activity?.finishedCount ?: 0) > 0,
-                            today = day.localDayKey == todayKey,
-                            corner = corner,
-                            onClick = activity?.let { { onDaySelected(it) } },
-                            description = activity?.cellDescription(),
-                            modifier = cellSize,
-                        )
-                    }
-                }
-                // The last week keeps its days the width of the others.
-                repeat(7 - week.size) { Spacer(modifier = cellSize) }
-            }
-        }
-    }
 }
 
 /**
@@ -219,89 +224,76 @@ private fun Modifier.cellSize(aspect: Float, maxHeight: Dp): Modifier = layout {
 }
 
 @Composable
-private fun HeatCell(
-    dayOfMonth: Int?,
-    minutes: String?,
-    cornerLayout: Boolean,
-    level: Int,
-    future: Boolean,
-    finished: Boolean,
+private fun DayCell(
+    day: CalendarCell,
+    activity: JournalActivityDay?,
+    share: Float,
     today: Boolean,
-    corner: Dp,
+    future: Boolean,
+    showMinutes: Boolean,
     onClick: (() -> Unit)?,
-    description: String?,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val ring = scheme.onSurface
-    val dot = scheme.tertiary
-    val shape = if (dayOfMonth == null) CircleShape else RoundedCornerShape(corner)
-    val outline = scheme.onSurface.copy(alpha = if (future) 0.04f else 0.10f)
+    val colors = LocalLoopColors.current
+    val finished = activity != null && activity.finishedCount > 0
+    val (square, ink) = if (activity == null) emptyDayColors(future) else readDayColors(finished, share)
+    val shape = RoundedCornerShape(UnifiedReaderThemeTokens.presentation.controlCornerRadius)
+    val edge = when {
+        today -> Modifier.border(2.dp, colors.onBackground, shape)
+        activity != null && !finished -> Modifier.border(1.dp, colors.action.copy(alpha = DayEdgeAlpha), shape)
+        else -> Modifier
+    }
+    val read = activity?.let { read ->
+        Modifier.timeLine(share, ink).semantics { contentDescription = read.cellDescription() }
+    } ?: Modifier
     Box(
         modifier = modifier
-            .drawWithContent {
-                drawContent()
-                if (today) {
-                    // Outside the square, clear of it by 2 dp.
-                    val inset = -3.dp.toPx()
-                    drawRoundRect(
-                        color = ring,
-                        topLeft = Offset(inset, inset),
-                        size = Size(size.width - inset * 2, size.height - inset * 2),
-                        cornerRadius = CornerRadius(if (dayOfMonth == null) size.minDimension else (corner + 3.dp).toPx()),
-                        style = Stroke(width = 2.dp.toPx()),
-                    )
-                }
-                if (finished) {
-                    val radius = 3.5.dp.toPx()
-                    drawCircle(color = dot, radius = radius, center = Offset(size.width - 6.dp.toPx() - radius, 6.dp.toPx() + radius))
-                }
-            }
             .clip(shape)
-            .then(
-                when {
-                    level > 0 -> Modifier.background(heatColor(level))
-                    dayOfMonth == null -> Modifier.background(outline)
-                    else -> Modifier.border(1.dp, outline, shape)
-                },
-            )
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
+            .background(square)
+            .then(edge)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .then(read),
     ) {
-        val textColor = when {
-            level >= 3 -> scheme.onPrimary
-            level > 0 -> scheme.onSurface
-            future -> scheme.onSurfaceVariant.copy(alpha = 0.5f)
-            else -> scheme.onSurfaceVariant
+        if (finished) {
+            Icon(
+                AppIcons.Star, contentDescription = null, tint = ink,
+                modifier = Modifier.align(Alignment.TopEnd).padding(AppLayout.headingGap / 2).size(if (showMinutes) 14.dp else 10.dp),
+            )
         }
-        when {
-            dayOfMonth == null -> Unit
-            // The number in the corner and the minutes under it, in every square alike.
-            cornerLayout -> Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                CellText(text = dayOfMonth.toString(), color = textColor.copy(alpha = 0.85f), size = 11.5f, weight = FontWeight.SemiBold)
-                minutes?.let { CellText(text = it, color = textColor, size = 12f, weight = FontWeight.SemiBold) }
-            }
-            else -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CellText(text = dayOfMonth.toString(), color = textColor, size = 13f, weight = FontWeight.SemiBold)
-            }
+        if (showMinutes) {
+            DayAndMinutes(day.dayOfMonth, activity?.readingMillis ?: 0L, ink)
+        } else {
+            CellText(day.dayOfMonth.toString(), ink, size = 14f, Modifier.align(Alignment.Center))
         }
     }
 }
 
 @Composable
-private fun CellText(
-    text: String,
-    color: Color,
-    size: Float,
-    weight: FontWeight,
-) {
+private fun DayAndMinutes(dayOfMonth: Int, readingMillis: Long, color: Color) {
+    Column(
+        Modifier.fillMaxSize().padding(start = AppLayout.headingGap, top = AppLayout.headingGap / 2, bottom = MinutesBottom),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        CellText(dayOfMonth.toString(), color, size = 13f)
+        if (readingMillis > 0L) CellText(formatJournalCellMinutes(readingMillis), color, size = 12f)
+    }
+}
+
+/** The line at a day's foot, as long as its [share] of the longest day. */
+private fun Modifier.timeLine(share: Float, color: Color): Modifier = drawBehind {
+    val inset = size.width * LineInset
+    val bottom = size.height - 6.dp.toPx()
+    val length = (size.width - inset * 2) * share.coerceIn(MinLine, 1f)
+    drawLine(color, Offset(inset, bottom), Offset(inset + length, bottom), 3.dp.toPx(), StrokeCap.Round)
+}
+
+@Composable
+private fun CellText(text: String, color: Color, size: Float, modifier: Modifier = Modifier) {
     Text(
         text = text,
+        modifier = modifier,
         style = MaterialTheme.typography.labelMedium.copy(fontSize = size.sp, lineHeight = (size + 2.5f).sp, fontFeatureSettings = "tnum"),
-        fontWeight = weight,
+        fontWeight = FontWeight.Bold,
         color = color,
         maxLines = 1,
         softWrap = false,
@@ -309,41 +301,32 @@ private fun CellText(
 }
 
 @Composable
-private fun heatColor(level: Int): Color {
-    val base = AppPanelDefaults.containerColor
-    val accent = com.example.unifiedreader.ui.theme.LocalLoopColors.current.positive
-    return when (level) {
-        0 -> base
-        1 -> lerp(base, accent, 0.2f)
-        2 -> lerp(base, accent, 0.4f)
-        3 -> lerp(base, accent, 0.66f)
-        else -> accent
-    }
+private fun emptyDayColors(future: Boolean): Pair<Color, Color> {
+    val colors = LocalLoopColors.current
+    return colors.onBackground.copy(alpha = EmptyDayAlpha) to if (future) colors.muted.copy(alpha = FutureAlpha) else colors.muted
 }
 
-/** "None ▢ ▢▢▢▢ More", and the finished dot where the calendar shows it. */
 @Composable
-private fun HeatLegend(
-    showFinished: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val textStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp)
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    val swatch = RoundedCornerShape(4.dp)
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.size(12.dp).border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), swatch))
-        Text(text = "None", style = textStyle, color = color)
-        Spacer(modifier = Modifier.width(6.dp))
-        (1..4).forEach { level ->
-            Box(modifier = Modifier.size(12.dp).clip(swatch).background(heatColor(level)))
-        }
-        Text(text = "More", style = textStyle, color = color)
-        if (showFinished) {
-            Spacer(modifier = Modifier.width(14.dp))
-            Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
-            Text(text = "Finished something", style = textStyle, color = color)
-        }
-    }
+private fun readDayColors(finished: Boolean, share: Float) = if (finished) finishedDayColors() else dayColors(share)
+
+/** A day's square and its text for its [share] of the longest day. */
+@Composable
+private fun dayColors(share: Float): Pair<Color, Color> {
+    val colors = LocalLoopColors.current
+    if (!colors.highContrast) return LoopLight.day(share)
+    return if (share > 0.5f) colors.positive to colors.background else colors.positive.copy(alpha = PlainDayAlpha) to colors.onBackground
+}
+
+@Composable
+private fun dotColor(share: Float): Color {
+    val colors = LocalLoopColors.current
+    return if (colors.highContrast) colors.positive.copy(alpha = maxOf(PlainDotAlpha, share)) else LoopLight.dot(share)
+}
+
+@Composable
+private fun finishedDayColors(): Pair<Color, Color> {
+    val colors = LocalLoopColors.current
+    return if (colors.highContrast) colors.highlight to colors.background else LoopLight.finishedDay to LoopLight.onFinishedDay
 }
 
 private fun JournalActivityDay.cellDescription(): String = listOfNotNull(
@@ -397,6 +380,15 @@ internal fun monthStartInYear(
 private const val MonthCellAspect = 1.2f
 private val MonthCellMaxHeight = 64.dp
 private val MonthCellGap = 5.dp
-private val YearCellMaxHeight = 22.dp
-private val YearCellGap = 3.dp
-private val YearMonthGap = 22.dp
+private val MinutesBottom = 12.dp
+private const val DaysInWeek = 7
+private const val WeeksInMonth = 6
+private const val DotShare = 0.4f
+private const val EmptyDotAlpha = 0.07f
+private const val EmptyDayAlpha = 0.045f
+private const val PlainDayAlpha = 0.25f
+private const val PlainDotAlpha = 0.5f
+private const val DayEdgeAlpha = 0.4f
+private const val FutureAlpha = 0.75f
+private const val LineInset = 0.13f
+private const val MinLine = 0.06f

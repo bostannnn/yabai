@@ -4,6 +4,12 @@ public enum AppButtonKind: Sendable { case filled, tonal, text, outlined, destru
 public struct AppButton<Label: View>: View {
     let action: () -> Void
     let enabled: Bool
+    private var touch: CGFloat?
+    public func minimumTouchTarget() -> Self {
+        var result = self
+        result.touch = AppLayout.minimumTouch
+        return result
+    }
     let kind: AppButtonKind
     let height: CGFloat
     let horizontalPadding: CGFloat?
@@ -34,9 +40,10 @@ public struct AppButton<Label: View>: View {
     }
     public var body: some View {
         Button(action: action) {
-            label.appTextStyle(sheet ? (kind == .filled ? LoopControlType.action : LoopControlType.minor) : textStyle).padding(.horizontal, horizontalPadding ?? (kind == .text || kind == .destructiveText ? AppLayout.controlInset : AppLayout.dialogInset)).frame(minHeight: sheet && fullWidth ? max(52, height) : height).frame(maxWidth: fullWidth ? .infinity : nil)
+            let content = label.appTextStyle(sheet ? (kind == .filled ? LoopControlType.action : LoopControlType.minor) : textStyle).padding(.horizontal, horizontalPadding ?? (kind == .text || kind == .destructiveText ? AppLayout.controlInset : AppLayout.dialogInset)).frame(minHeight: sheet && fullWidth ? max(52, height) : height).frame(maxWidth: fullWidth ? .infinity : nil)
                 .overlay { if kind == .outlined { Capsule().stroke(theme.colors[.outline].color, lineWidth: AppLayout.hairline) } }
-        }.buttonStyle(AppPress(container: container, foreground: foreground, morphPill: true,
+            if fullWidth { AppActionWidth { content } } else { content }
+        }.buttonStyle(AppPress(minimumTouch: touch, container: container, foreground: foreground, morphPill: true,
             containerColor: containerColor ?? (kind == .filled ? loop.action : (sheet && kind == .tonal ? loop.soft : nil)),
             contentColor: contentColor ?? (kind == .filled ? loop.onAction : kind == .text || (sheet && kind == .tonal) ? loop.action : nil))).disabled(!enabled)
     }

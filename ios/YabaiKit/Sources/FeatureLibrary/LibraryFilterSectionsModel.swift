@@ -141,12 +141,14 @@ internal func libraryFilterTopChips(
   guard limit >= 0 else { throw LibraryNumberError.invalidRange }
   let counts = facets.counts.isEmpty ? nil : facets.counts
   let selected = state.selectedValues(panel: panel)
-  let values = distinctBy(facets.values(panel: panel) + Array(selected)) { textKey(rootLower($0)) }
-    .sorted { a, b in
+  var values = distinctBy(facets.values(panel: panel) + Array(selected)) { textKey(rootLower($0)) }
+  if ![LibraryFilterPanel.Library, .Language, .Mood].contains(panel) {
+    values.sort { a, b in
       let ac = counts?.countOf(panel, a) ?? 0
       let bc = counts?.countOf(panel, b) ?? 0
       return ac == bc ? textLess(rootLower(a), rootLower(b)) : ac > bc
     }
+  }
   return distinctText(Array(values.prefix(limit)) + values.filter { selected.contains($0) }).map {
     value in
     LibraryFilterChipOption(

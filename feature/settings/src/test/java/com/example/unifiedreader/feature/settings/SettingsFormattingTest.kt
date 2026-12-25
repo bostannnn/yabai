@@ -18,7 +18,7 @@ class SettingsFormattingTest {
 
     @Test
     fun `a host drops the scheme and the trailing slash`() {
-        assertEquals("192.168.50.60:5000", settingsHostLabel("http://192.168.50.60:5000/"))
+        assertEquals("192.168.1.10:5000", settingsHostLabel("http://192.168.1.10:5000/"))
         assertEquals("books.example.org", settingsHostLabel(" https://books.example.org "))
     }
 

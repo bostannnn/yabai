@@ -8,7 +8,7 @@ public struct LibraryPagesFilterSection: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: .zero) {
             VStack(spacing: AppLayout.headingGap) {
-                HStack(spacing: AppLayout.gridGap) {
+                HStack(alignment: .bottom, spacing: AppLayout.gridGap) {
                     boundField(upper: false)
                     boundField(upper: true)
                 }

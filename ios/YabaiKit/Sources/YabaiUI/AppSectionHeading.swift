@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct AppSectionHeading: View {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     let text: String
     let count: String?
@@ -28,7 +29,7 @@ public struct AppSectionHeading: View {
     @ViewBuilder private var labels: some View {
         Text(text).appTextStyle(titleStyle).foregroundStyle(theme.colors[.labelAccent].color)
         if let count {
-            Text(count).appTextStyle(AppTypography.sectionCount).monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color)
+            Text(count).appTextStyle(AppTypography.sectionCount).monospacedDigit().foregroundStyle(loop.muted)
         }
     }
 }

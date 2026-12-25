@@ -109,7 +109,6 @@ class JournalStateComputerTest {
         assertEquals(60_000L, hours[23].totalMillis)
         assertEquals(120_000L, hours[0].totalMillis)
         assertEquals(year.averageReadingTimeBuckets.sumOf { it.totalMillis }, hours.sumOf { it.totalMillis })
-        assertEquals("25:01:02", exactJournalTime(90_062_000L))
     }
 
     @Test

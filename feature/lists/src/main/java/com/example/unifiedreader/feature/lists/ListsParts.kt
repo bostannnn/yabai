@@ -55,8 +55,6 @@ import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppProgressBar
 import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.components.AppSectionHeading
-import com.example.unifiedreader.ui.components.AppSegment
-import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppTabPill
@@ -358,7 +356,6 @@ internal fun FoundBookRow(
     val title = itemsById[book.entry.itemId]?.libraryBookTitle() ?: book.entry.title
     AppBookRow(
         title = title,
-        titleStyle = MaterialTheme.typography.titleSmall.copy(color = LocalLoopColors.current.onBackground, fontSize = 15.sp),
         cover = { cover(item, Modifier.width(AppBookRowDefaults.coverWidth).aspectRatio(2f / 3f)) },
         onClick = onClick,
         modifier = modifier,

@@ -1,8 +1,13 @@
 import CoreModel
+import Foundation
 
-func epubReaderSubtitle(chapterTitle: String?, author: String?) -> String? {
-    let text = [chapterTitle, author].compactMap { $0.map(trimmed) }.filter { !$0.isEmpty }.joined(separator: " · ")
-    return text.isEmpty ? nil : text
+private let numberedTitle = #"(?i)^(chapter\b|\d{1,3}(?=[.:)\s—–-]|$))"#
+
+func epubReaderSubtitle(chapterTitle: String?, number: Int?) -> String? {
+    let title = nonblank(chapterTitle.map(trimmed))
+    guard let number, title?.range(of: numberedTitle, options: .regularExpression) == nil else { return title }
+    let ordinal = "Chapter \(number)"
+    return title.map { "\(ordinal) · \($0)" } ?? ordinal
 }
 
 /// Resolve all visible labels from one location. A drag previews the target
@@ -28,11 +33,7 @@ extension EpubReaderScreenState {
         let progress = preview.map { Double(clamped($0, 0, 1)) } ?? currentProgress
         let active = entries.activeEpubTocEntry(currentProgress: progress, currentHref: moving ? nil : currentHref)
         let chapter = entries.epubTocChapterPosition(active)
-        let title = active?.title
-        let subtitle = chapter.map { position in
-            let ordinal = "Chapter \(position.index)"
-            return title.flatMap { $0 == ordinal ? nil : "\(ordinal) · \($0)" } ?? ordinal
-        } ?? epubReaderSubtitle(chapterTitle: title, author: title == nil ? item.bookMetadata?.primaryAuthor() : nil)
+        let subtitle = epubReaderSubtitle(chapterTitle: active?.title, number: chapter?.index)
         let page = moving && pageCount > 0 ? min(pageCount, Int(progress * Double(pageCount)) + 1) : currentPage
         let spread = publication?.model.isEpubReflowableSpread(preferences.layoutMode) == true
         let second = secondSpreadPage.flatMap { !moving && spread && !framePage.isSecondColumnBlank

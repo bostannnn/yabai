@@ -41,6 +41,7 @@ public let LibrarySearchPanelMaxRows = 50
                 sourceItems: [ReadableItem], results: [ReadableItem], contextTitle: String? = nil, isSeriesBrowseActive: Bool = false,
                 filters: LibraryFilterState = .init(), panels: [LibraryFilterPanel] = [], sorting: LibraryTagSorting = .init(),
                 progress: ModelStringMap<ItemProgressSummary> = [:], localIDs: ModelStringSet = [],
+                resultsReady: Bool = true, picks: Picks? = nil,
                 coverURL: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl },
                 onQueryChanged: @escaping (String) -> Void = { _ in }, onFiltersChanged: @escaping (LibraryFilterState) -> Void = { _ in },
                 onOpenItem: @escaping (ReadableItem) -> Void = { _ in }, onClosed: @escaping (LibrarySearchPanelOutcome) -> Void = { _ in }) {
@@ -48,34 +49,60 @@ public let LibrarySearchPanelMaxRows = 50
         self.progress = progress; self.localIDs = localIDs; self.coverURL = coverURL
         self.onQueryChanged = onQueryChanged; self.onFiltersChanged = onFiltersChanged; self.onOpenItem = onOpenItem; self.onClosed = onClosed
         model = librarySearchPanelHostModel(sourceItems: sourceItems, visibleItems: results, isSeriesBrowseActive: isSeriesBrowseActive, query: query, contextTitle: contextTitle, source: source)
+        self.picks = picks
         refreshRecent(results)
+        ready = resultsReady
         if !controller.isOpen { controller.open(currentQuery: query) }
     }
-    private var visibleCount = 0
+    private var ready = false
+    public struct Picks {
+        public let contains: (String) -> Bool
+        let toggle: (ReadableItem) -> Void
+        public init(contains: @escaping (String) -> Bool, toggle: @escaping (ReadableItem) -> Void) {
+            self.contains = contains
+            self.toggle = toggle
+        }
+    }
+    public let picks: Picks?
+    private var current: Bool { ready && textEquals(query, resultsQuery) }
     private var recent: [ReadableItem] = []
-    private func refreshRecent(_ visible: [ReadableItem]) {
-        visibleCount = visible.count
-        guard !searching else { recent = []; return }
+    private(set) var resultsQuery = ""
+    var displayingSearch: Bool { nonblank(resultsQuery) != nil }
+    private func refreshRecent(_ visible: [ReadableItem], prepared: [ReadableItem]? = nil) {
+        resultsQuery = query
+        ready = true
+        recent = searching ? [] : prepared ?? Self.recentBooks(visible, source: source, progress: progress)
+    }
+    nonisolated public static func recentBooks(_ visible: [ReadableItem], source: SourceType,
+                                               progress: ModelStringMap<ItemProgressSummary>) -> [ReadableItem] {
         let dated = visible.compactMap { item -> (ReadableItem, Int64)? in
             guard item.sourceType == source, let stamp = progress[item.id]?.lastReadAtEpochMillis, stamp > 0 else { return nil }
             return (item, stamp)
         }
-        recent = dated.sorted { $0.1 > $1.1 }.prefix(6).map { $0.0 }
+        return dated.sorted { $0.1 > $1.1 }.prefix(6).map { $0.0 }
     }
     public var searching: Bool { !trimmed(query).isEmpty }
-    public var shown: [ReadableItem] { searching ? Array(model.results.prefix(LibrarySearchPanelMaxRows)) : recent }
+    public var shown: [ReadableItem] { displayingSearch ? Array(model.results.prefix(LibrarySearchPanelMaxRows)) : recent }
     public var sections: [LibrarySearchPanelSection] {
-        if !searching {
-            guard visibleCount > 0 else { return [.hint] }
-            return recent.isEmpty ? [.hint, .showAll] : [.books, .showAll]
+        if !displayingSearch { return recent.isEmpty ? (searching ? [] : [.hint]) : [.books] }
+        var result: [LibrarySearchPanelSection] = suggestions.isEmpty ? [] : [.tags]
+        if model.results.isEmpty {
+            if current && searching { result.append(.noMatches) }
+        } else {
+            result.append(.books)
+            if current && searching && picks == nil { result.append(.showAll) }
         }
-        return (suggestions.isEmpty ? [] : [.tags]) + (model.results.isEmpty ? [.noMatches] : [.books, .showAll])
+        return result
     }
-    public var note: String { searching ? "No books match “\(trimmed(query))”" : "Titles, authors, series, tags and the words of a description" }
-    public var showAllLabel: String { "Show all \(appCount(Int32(clamping: visibleCount))) in All books" }
+    func clearNoMatches(forQuery displayed: String) {
+        if textEquals(displayed, query), sections.contains(.noMatches) { setQuery("") }
+    }
+    public var note: String { displayingSearch ? "No books match “\(trimmed(resultsQuery))”" : "Titles, authors, series, tags and the words of a description" }
+    public var showAllLabel: String { "Show all \(appCount(Int32(clamping: model.results.count))) in All books" }
     public func requestFocus() { if !isClosing { focusRequested = true } }
     public func setQuery(_ value: String) {
         guard !isClosing, !textEquals(query, value) else { return }
+        ready = false
         query = value; revision += 1; scrollReset += 1; suggestionRevision += 1
         // The asynchronous suggestion task may not start until the next render.
         suggestions = []
@@ -83,10 +110,11 @@ public let LibrarySearchPanelMaxRows = 50
     }
     public func update(sourceItems: [ReadableItem], results: [ReadableItem], contextTitle: String? = nil, isSeriesBrowseActive: Bool = false,
                        filters: LibraryFilterState, panels: [LibraryFilterPanel], sorting: LibraryTagSorting,
-                       progress: ModelStringMap<ItemProgressSummary>, localIDs: ModelStringSet) {
+                       progress: ModelStringMap<ItemProgressSummary>, localIDs: ModelStringSet,
+                       recentBooks: [ReadableItem]? = nil) {
         self.filters = filters; self.panels = panels; self.sorting = sorting; self.progress = progress; self.localIDs = localIDs
         model = librarySearchPanelHostModel(sourceItems: sourceItems, visibleItems: results, isSeriesBrowseActive: isSeriesBrowseActive, query: query, contextTitle: contextTitle, source: source)
-        refreshRecent(results)
+        refreshRecent(results, prepared: recentBooks)
         revision += 1; suggestionRevision += 1
     }
     public func resolveSuggestions() async throws {
@@ -102,22 +130,27 @@ public let LibrarySearchPanelMaxRows = 50
     }
     // A row can still receive a tap while SwiftUI replaces the preceding query's results.
     func choose(_ outcome: LibrarySearchPanelOutcome, forQuery displayed: String) {
-        guard textEquals(query, displayed) else { return }
+        guard current, textEquals(query, displayed) else { return }
         leave(outcome)
     }
     public func leave(_ outcome: LibrarySearchPanelOutcome) {
         guard !isClosing else { return }
+        if case .ShowAll = outcome, !searching || picks != nil { return }
+        if case .Open(let item) = outcome, let picks {
+            if current { picks.toggle(item) }
+            return
+        }
         self.outcome = outcome; isClosing = true; focusRequested = false; suggestionRevision += 1
         presentation.dismiss()
     }
-    public func submit() { if searching, let first = shown.first { leave(.Open(first)) } }
+    public func submit() { if searching, current, let first = shown.first { leave(.Open(first)) } }
     /// Called by the kit after dismissal; one outcome and one set of host actions.
     public func finishClosing() {
         guard !finished else { return }; finished = true
         controller.close()
         let result = librarySearchPanelHostResult(outcome: outcome, query: query, queryAtOpen: controller.queryAtOpen, filters: filters, panels: panels)
         switch outcome {
-        case .ShowAll: break
+        case .ShowAll: filters = result.filters
         case .Cancel, .Open: query = result.query; onQueryChanged(result.query)
         case .FilterByTag(let chip):
             if chip.filterPanel.map(panels.contains) == true { filters = result.filters; onFiltersChanged(result.filters) }

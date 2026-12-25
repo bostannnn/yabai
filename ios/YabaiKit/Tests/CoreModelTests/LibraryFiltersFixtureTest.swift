@@ -80,7 +80,7 @@ struct LibraryFiltersFixtureTest {
       },
       "applyLibrarySort": { i in
         let pages = try i.value("pageCountById", ModelStringMap<Int?>.self)
-        return try applyLibrarySort(items: i.value("items"), sortMode: i.value("sortMode"),
+        return try applyLibrarySort(items: i.value("items"), sortMode: i.value("sortMode"), reversed: i.value("reversed"),
           lastReadAtEpochMillisByItemId: i.value("lastReadAtEpochMillisByItemId"),
           pageCountOf: { pages[$0.id] ?? nil }).fixtureJSON
       },

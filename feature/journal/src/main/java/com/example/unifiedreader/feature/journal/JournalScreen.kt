@@ -33,6 +33,7 @@ fun JournalScreen(
     // Opens a book's page in the library, from its journal page.
     onOpenInLibrary: ((ReadableItem) -> Unit)? = null,
     contentTopInset: Dp = 0.dp,
+    besideMenuButton: Boolean = false,
     // Whether anything has scrolled under the bar (it then needs its glass).
     onScrolledChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -51,6 +52,7 @@ fun JournalScreen(
         onSaveJournalEntry = onSaveJournalEntry,
         onOpenInLibrary = onOpenInLibrary,
         contentTopInset = contentTopInset,
+        besideMenuButton = besideMenuButton,
         onScrolledChanged = onScrolledChanged,
         modifier = modifier,
         finishedLists = finishedLists,

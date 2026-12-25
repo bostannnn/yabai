@@ -81,6 +81,7 @@ struct SourceLibraryGroup: View {
   let actions: RemoteSourceSettingsActions
   @State private var owner = LibraryGroupOwner()
   @State private var showCache = false
+  @Environment(\.loopColors) private var colors
   @Environment(\.appTheme) private var theme
   @Environment(\.dynamicTypeSize) private var textSize
   private static let barWidth: CGFloat = 320
@@ -104,7 +105,7 @@ struct SourceLibraryGroup: View {
   private var syncRow: some View {
     @Bindable var owner = owner
     return AppSettingsRow(
-      "Refresh library", supporting: model.syncLabel,
+      "Refresh library", supporting: model.syncLabel, icon: .Refresh, iconTint: colors.action,
       supportingContent: {
         if model.syncRunning {
           SyncBar(fraction: model.fraction).frame(maxWidth: Self.barWidth).padding(
@@ -131,8 +132,8 @@ struct SourceLibraryGroup: View {
   private var coversRow: some View {
     @Bindable var owner = owner
     return AppSettingsRow(
-      "Cached covers", supporting: model.coverLabel, icon: .Download,
-      onClick: { showCache = true }, showChevron: false,
+      "Cached covers", supporting: model.coverLabel, glyph: "layerY",
+      onClick: { showCache = true }, showChevron: false, iconTint: colors.action,
       supportingContent: {
         if model.covers.isRunning {
           AppProgressBar(fraction: model.covers.progressFraction.map(Double.init))

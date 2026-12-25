@@ -28,6 +28,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
+import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppDialogHost
@@ -38,7 +39,6 @@ import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.LoopType
 import com.example.unifiedreader.ui.theme.ReaderPageColors
 
 /** Remote files can fail before ReaderHost has a document to display. */
@@ -168,7 +168,7 @@ private fun ReaderFailureBook(item: ReadableItem, cover: (@Composable (ReadableI
         if (cover == null) AppEmptyStateBooks() else ReaderOpeningCover(item, cover)
         Text(
             text = item.libraryPrimaryText(),
-            style = LoopType.title.copy(fontSize = 26.sp, lineHeight = 30.sp),
+            style = AppBookType.title(item.libraryPrimaryText()).copy(fontSize = 26.sp, lineHeight = 30.sp),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(top = AppLayout.gridGap),

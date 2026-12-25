@@ -18,9 +18,9 @@ extension JournalPeriodOverview {
 }
 
 extension JournalReadItem {
-    func browserLine(timeZone: TimeZone) -> String {
+    func browserLine(withTime: Bool = true, timeZone: TimeZone) -> String {
         [
-            readingMillis > 0 ? formatJournalMinutes(readingMillis) : nil,
+            withTime && readingMillis > 0 ? formatJournalMinutes(readingMillis) : nil,
             readingDays > 0 ? counted(readingDays, "day") : nil,
             finishedAtEpochMillis.map { "Finished \(formatShortDate($0, timeZone: timeZone))" },
         ].compactMap { $0 }.joined(separator: " · ")
@@ -35,7 +35,7 @@ struct JournalTitleBrowser: View {
     let open: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+        LazyVStack(alignment: .leading, spacing: AppLayout.headingGap) {
             JournalPageTitle(waitingOnly == nil ? "Ratings" : "Finished", summary: nil)
             if let waitingOnly {
                 HStack(spacing: AppLayout.gridGap) {
@@ -52,4 +52,8 @@ struct JournalTitleBrowser: View {
             }
         }.padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.contentBottom)
     }
+}
+
+public func finishedItemsNeedingRating(_ overview: JournalPeriodOverview) -> [JournalItemSummary] {
+  overview.finishedItems.filter { $0.entry?.rating == nil }
 }

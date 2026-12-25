@@ -102,7 +102,10 @@ internal data class LibraryFilterChipOption(
     val selected: Boolean,
     /** The filter state with this chip toggled. */
     val toggled: LibraryFilterState,
-)
+) {
+    /** False for a value no book has under the other filters: picking it would leave nothing. */
+    val available: Boolean get() = selected || count != 0
+}
 
 /**
  * The chips of an open group: every value the source has (so the chips stay put while other
@@ -124,7 +127,7 @@ internal fun libraryFilterChipOptions(
                 toggled = state.copy(readingStatuses = state.readingStatuses.toggle(status)),
             )
         }
-        LibraryFilterPanel.Format -> ((counts?.formats?.keys ?: facets.formats) + state.formats)
+        LibraryFilterPanel.Format -> (facets.formats + counts?.formats?.keys.orEmpty() + state.formats)
             .distinct()
             .sortedBy { it.ordinal }
             .map { format ->
@@ -136,7 +139,7 @@ internal fun libraryFilterChipOptions(
                     toggled = state.copy(formats = state.formats.toggle(format)),
                 )
             }
-        LibraryFilterPanel.Location -> ((counts?.fileLocations?.keys ?: facets.fileLocations) + state.fileLocations)
+        LibraryFilterPanel.Location -> (facets.fileLocations + counts?.fileLocations?.keys.orEmpty() + state.fileLocations)
             .distinct()
             .sortedBy { it.ordinal }
             .map { location ->

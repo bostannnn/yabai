@@ -18,8 +18,8 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.ui.components.appSystemBars
 
 /**
- * The app's navigation around [content]: the rail beside it where [sourceNavigationUsesRail],
- * the drawer over it everywhere else. The content keeps its place in the tree either way, so a
+ * The app's navigation around [content]: the rail beside it where [sourceNavigationUsesRail], the
+ * drawer over it where neither the rail nor the dock fits (a phone on its side). The content keeps its place in the tree either way, so a
  * window that crosses the breakpoint keeps its screens' state.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -36,9 +36,10 @@ fun SourceNavigationFrame(
     content: @Composable () -> Unit,
 ) {
     val railShown = sourceNavigationUsesRail()
-    // A drawer left open closes when the window grows a rail.
-    LaunchedEffect(railShown) {
-        if (railShown && drawerState.currentValue != DrawerValue.Closed) drawerState.snapTo(DrawerValue.Closed)
+    val drawerUsed = !railShown && !sourceNavigationHasDock()
+    // A drawer left open closes when the window grows a rail or a dock.
+    LaunchedEffect(drawerUsed) {
+        if (!drawerUsed && drawerState.currentValue != DrawerValue.Closed) drawerState.snapTo(DrawerValue.Closed)
     }
     SourceNavigationDrawer(
         drawerState = drawerState,
@@ -47,7 +48,7 @@ fun SourceNavigationFrame(
         onDestinationSelected = onDestinationSelected,
         settingsBadge = settingsBadge,
         showAddSource = showAddSource,
-        gesturesEnabled = !railShown,
+        gesturesEnabled = drawerUsed,
     ) {
         Row(modifier = Modifier.fillMaxSize()) {
             if (railShown) {

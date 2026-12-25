@@ -28,14 +28,14 @@ struct ComicsReaderChrome: View {
       ReaderTopBar(title: titles.title, subtitle: ComicsReaderPhoneLayout.titleLineCount(width: Float(window.width), height: Float(window.height)) == 2 ? titles.subtitle : nil,
         onBack: screen.lifecycle.close) {
         ReaderBarButton(.settings, onClick: { state.toggle(.Settings) }, active: state.openPanel == .Settings)
-      }
+      }.environment(\.readerBarsOverDark, true)
     } dock: {
       if ComicsReaderPhoneLayout.showsPageStrip(width: Float(window.width), height: Float(window.height)) {
         ReaderDock(strip: {
           previewStrip
-        }, row: { dockRow })
+        }, row: { dockRow }).environment(\.readerBarsOverDark, true)
       } else {
-        ReaderDock { dockRow }
+        ReaderDock { dockRow }.environment(\.readerBarsOverDark, true)
       }
     } panels: { slot in
       if state.openPanel == .Pages {

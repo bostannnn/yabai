@@ -17,7 +17,7 @@ import Testing
     h.uiState.selectedSource = .LOCAL
     let modes = h.modes
     modes.addBooks(list)
-    #expect(state.libraryMode == .AddBooks(listId: id, listName: "Akira", sourceType: .LOCAL, inList: [a.id, b.id]))
+    #expect(state.libraryMode == .AddBooks(listId: id, listName: "Akira", sourceType: .LOCAL, inList: [a.id, b.id], everySource: true))
     #expect(h.events == ["library"])
     try modes.finishAddingBooks(picked: [a, local], shown: [a, b, local])
     #expect(state.libraryMode == nil)

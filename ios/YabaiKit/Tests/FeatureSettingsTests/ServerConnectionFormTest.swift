@@ -5,14 +5,42 @@ import Testing
 @testable import FeatureSettings
 
 struct ServerConnectionFormTest {
-  @Test("remote source connection states use default server addresses")
+  @Test("a server that does not answer is said plainly and keeps its error for Details")
+  func unreachableServer() {
+    let raw = "Sync failed: Failed to connect to localhost/127.0.0.1:8820"
+    #expect(serverProblem(.GRIMMORY, raw, signedIn: true) ==
+      ServerProblem("Can't reach Grimmory. Showing what's on this device.", details: raw))
+    #expect(serverProblem(.KAVITA, raw, signedIn: false) ==
+      ServerProblem("Can't reach Kavita. Check the address, and that the server is on.", details: raw))
+    #expect(serverProblem(.KAVITA, "Wrong password", signedIn: false) == ServerProblem("Wrong password"))
+    #expect(serverProblem(.KAVITA, "Network lost", signedIn: true, unreachable: true).details == "Network lost")
+    for message in ["Unable to resolve host", "CONNECTION REFUSED", "Timeout", "Timed out", "Unreachable"] {
+      #expect(serverProblem(.KAVITA, message, signedIn: true).details == message)
+    }
+  }
+
+  @MainActor @Test func localizedTransportProblemFollowsTheMessage() {
+    for signedIn in [false, true] {
+      var connection = RemoteSourceConnectionUiState(source: .KAVITA, hasStoredSession: signedIn,
+                                                      message: "Ошибка", isError: true)
+      connection.unreachable = true
+      let problem = ServerFormOwner.Presentation(connection).problem
+      #expect(problem?.details == "Ошибка")
+      #expect(problem?.text == (signedIn ? "Can't reach Kavita. Showing what's on this device." :
+                                  "Can't reach Kavita. Check the address, and that the server is on."))
+      connection.message = "Wrong password"
+      #expect(ServerFormOwner.Presentation(connection).problem == ServerProblem("Wrong password"))
+    }
+  }
+
+  @Test("remote source connection states start with empty addresses")
   func test1() {
     let kavita = RemoteSourceConnectionUiState(source: .KAVITA)
     let grimmory = RemoteSourceConnectionUiState(source: .GRIMMORY)
-    #expect(kavita.baseUrl == "http://192.168.50.60:5000/")
-    #expect(kavita.backupBaseUrl == "http://100.84.32.88:5000/")
-    #expect(grimmory.baseUrl == "http://192.168.50.60:6060/")
-    #expect(grimmory.backupBaseUrl == "http://100.84.32.88:6060/")
+    #expect(kavita.baseUrl == "")
+    #expect(kavita.backupBaseUrl == "")
+    #expect(grimmory.baseUrl == "")
+    #expect(grimmory.backupBaseUrl == "")
   }
   @Test("sync button stays hidden until a stored session exists")
   func test2() {

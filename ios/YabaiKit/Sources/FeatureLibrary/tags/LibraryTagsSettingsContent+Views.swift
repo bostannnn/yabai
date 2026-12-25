@@ -24,7 +24,7 @@ public struct LibraryTagsSettingsContent: View {
                 else {
                     if !state.newEntries.isEmpty {
                         if state.reviewsGuesses { guessReview }
-                        else { newRows }
+                        else { newRows.appSettingsRowsOnGround() }
                     }
                     if !state.sortedEntries.isEmpty { sorted }
                 }

@@ -19,7 +19,7 @@ public enum AppTabPillDefaults {
     public static let countAlpha = 0.8
 }
 public struct AppTabPill: View {
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var loop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let label: String; let selected: Bool; let count: Int32?; let onClick: () -> Void
     public init(_ label: String, selected: Bool, count: Int32? = nil, onClick: @escaping () -> Void) {
@@ -28,11 +28,11 @@ public struct AppTabPill: View {
     public var body: some View {
         Button(action: onClick) {
             HStack(spacing: AppTabPillDefaults.countGap) {
-                Text(label).appTextStyle(DesignTokens.Typography.button.adjusted(size: 14, weight: 600)).lineLimit(1)
-                if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.labelMedium.adjusted(size: 12, weight: 400)).monospacedDigit().opacity(AppTabPillDefaults.countAlpha) }
+                Text(label).appTextStyle(DesignTokens.Typography.button.adjusted(size: 14, weight: AppWeight.strong)).lineLimit(1)
+                if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.labelMedium.adjusted(size: 12, weight: AppWeight.supporting)).monospacedDigit().opacity(AppTabPillDefaults.countAlpha) }
             }.padding(.horizontal, AppTabPillDefaults.horizontalPadding).frame(minHeight: AppTabPillDefaults.height)
-                .foregroundStyle(theme.colors[selected ? .onSurface : .onSurfaceVariant].color)
-                .background(theme.colors[.surfaceContainerHigh].color.opacity(selected ? 1 : 0), in: Capsule())
+                .foregroundStyle(selected ? loop.onWash : loop.muted)
+                .background(selected ? loop.wash : Color.clear, in: Capsule())
         }.buttonStyle(AppPress()).accessibilityAddTraits(selected ? .isSelected : [])
             .animation(reduceMotion ? nil : AppMotion.effects, value: selected)
     }

@@ -10,7 +10,7 @@ public enum ReaderDockDefaults {
   public static let knobWidth: CGFloat = 4
   public static let knobHeight: CGFloat = 20
   public static let sliderTouchHeight: CGFloat = 48
-  public static let metaStyle = DesignTokens.Typography.labelMedium.adjusted(size: 13, weight: 600)
+  public static let metaStyle = DesignTokens.Typography.labelMedium.adjusted(size: 13, weight: AppWeight.strong)
 }
 public struct ReaderDockProgress: View {
   let pageValue: String
@@ -21,8 +21,7 @@ public struct ReaderDockProgress: View {
   let readingDirection: ComicReadingDirection
   let chapterMarks: [Float]
   let onProgressSelected: ((Float) -> Void)?
-  @Environment(\.loopColors) private var colors
-  @Environment(\.appTheme) private var theme
+  @Environment(\.readerBarTokens) private var tokens
   public init(
     progress: Float, percentLabel: String, positionLabel: String,
     page: Int, pageCount: Int, pageValue: String? = nil, onPageTurn: @escaping (PageCurlTarget) -> Void,
@@ -50,16 +49,16 @@ public struct ReaderDockProgress: View {
   }
 
   public var body: some View {
-    let c = readerOverlayTokens(theme: theme).colors
+    let c = tokens.colors
     HStack(spacing: AppLayout.controlInset) {
-      Text(percentLabel).foregroundStyle(colors.action).fixedSize().accessibilityHidden(true)
+      Text(percentLabel).foregroundStyle(c.accent.color).fixedSize().accessibilityHidden(true)
       AppReaderProgressTrack(
         progress: progress, reversed: readingDirection == .rtl, marks: chapterMarks,
         trackHeight: ReaderDockDefaults.trackHeight,
         tickSize: .init(width: ReaderDockDefaults.tickWidth, height: ReaderDockDefaults.tickHeight),
         knobSize: .init(width: ReaderDockDefaults.knobWidth, height: ReaderDockDefaults.knobHeight),
         touchHeight: ReaderDockDefaults.sliderTouchHeight, track: c.track.color,
-        accent: colors.action,
+        accent: c.accent.color,
         container: c.container.color, secondary: c.secondaryText.color,
         foreground: c.primaryText.color, onSelected: onProgressSelected)
         .accessibilityElement(children: .ignore)

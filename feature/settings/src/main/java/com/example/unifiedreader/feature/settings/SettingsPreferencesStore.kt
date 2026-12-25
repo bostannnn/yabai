@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
 data class SettingsPreferences(
-    val themeMode: ThemeMode = ThemeMode.SystemDynamic,
+    val themeMode: ThemeMode = ThemeMode.FollowDevice,
 )
 
 interface SettingsPreferencesStore {

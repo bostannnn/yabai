@@ -20,6 +20,7 @@ class LibraryListSelection(private val original: Set<String>) {
     val added: List<ReadableItem> get() = additions.values.toList()
     val removed: List<ReadableItem> get() = removals.values.toList()
     val selectedCount: Int get() = original.size + additions.size - removals.size
+    val hasChanges: Boolean get() = additions.isNotEmpty() || removals.isNotEmpty()
 
     fun isSelected(id: String): Boolean = if (id in original) id !in removals else id in additions
 

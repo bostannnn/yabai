@@ -55,7 +55,7 @@ class ReadingShelfAction(val hidden: Boolean, val open: () -> Unit, internal val
 
 internal class HeaderState {
     var tools by mutableStateOf<TabletLibraryTools?>(null)
-    var joined by mutableStateOf<TabletLibraryTools?>(null)
+    val toolsHosts = TabletToolsHosts()
     var bookOrigin: BookJacket? = null
     var shelfToggle by mutableStateOf<ReadingShelfAction?>(null)
     var sort by mutableStateOf<HeaderAction?>(null)

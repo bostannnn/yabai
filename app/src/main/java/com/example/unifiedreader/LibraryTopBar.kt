@@ -1,59 +1,60 @@
 package com.example.unifiedreader
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import com.example.unifiedreader.ui.theme.AppMotion
-import androidx.activity.compose.BackHandler
-import com.example.unifiedreader.ui.components.LoopIconStyle
 import androidx.compose.foundation.clickable
-import com.example.unifiedreader.feature.library.ReadingShelfButton
-import com.example.unifiedreader.feature.library.bindTabletLibraryTools
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.Text
-import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.feature.library.hasReadingHeader
-import com.example.unifiedreader.feature.library.readingShelfAction
-import com.example.unifiedreader.feature.library.brightReadingHeader
-import com.example.unifiedreader.ui.components.LoopReadingInk
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import com.example.unifiedreader.ui.theme.LocalBrightHeader
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.downloads.DownloadsButtonState
+import com.example.unifiedreader.feature.downloads.DownloadsToolbarButton
 import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchField
+import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchFieldTag
 import com.example.unifiedreader.feature.library.LibraryRefreshAction
+import com.example.unifiedreader.feature.library.LibrarySelectionTools
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
-import androidx.compose.ui.platform.testTag
-import com.example.unifiedreader.ui.components.LoopIconButton
-import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchFieldTag
-import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.feature.library.ReadingShelfButton
+import com.example.unifiedreader.feature.library.bindTabletLibraryTools
+import com.example.unifiedreader.feature.library.brightReadingHeader
+import com.example.unifiedreader.feature.library.hasReadingHeader
+import com.example.unifiedreader.feature.library.readingShelfAction
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppStatusPill
 import com.example.unifiedreader.ui.components.AppStatusTone
 import com.example.unifiedreader.ui.components.AppTopBarCentredRow
-import com.example.unifiedreader.feature.downloads.DownloadsToolbarButton
+import com.example.unifiedreader.ui.components.LoopIconButton
+import com.example.unifiedreader.ui.components.LoopIconStyle
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.LoopReadingInk
+import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.theme.LocalBrightHeader
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 /**
@@ -107,16 +108,18 @@ fun LibraryTopBar(
         )
     }
     val home = contextTitle == null && searchQuery.isBlank()
-    if (rail && home && !selecting) {
-        // Keep the grid in place through Offline → Checking → Online on a wide tablet.
+    if (rail && home) {
+        // Keep the grid in place through Offline → Checking → Online, and a selection, on a wide tablet.
         val joined = bindTabletLibraryTools(
             source = selectedSource,
             status = { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick, wide = true) },
             onSearch = onSearchFieldClick,
             onBounds = onSearchFieldBounds,
-        ) {
-            actions(null, false)
-        }
+            selection = LibrarySelectionTools(
+                downloadSelectionState.selectedCount, downloadSelectionState.selectableCount,
+                { onDownloadSelectionModeChanged(false) }, onSelectAllDownloadItems, addingToList, onDoneAdding,
+            ).takeIf { selecting },
+        ) { actions(null, false) }
         if (joined) return
     }
     ThemedTopBarContainer(
@@ -138,6 +141,7 @@ fun LibraryTopBar(
                     onSelectAll = onSelectAllDownloadItems,
                     addingTo = addingToList,
                     onDoneAdding = onDoneAdding,
+                    onSearchToAdd = onSearchFieldClick,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 return@AnimatedContent
@@ -147,7 +151,8 @@ fun LibraryTopBar(
                 selectedSource, sourceConnectivity, searchQuery, contextTitle, scrolled, besideSearch,
                 onSourceConnectivityClick, onDrawerClick, onSourceClick, onSearchQueryChanged,
                 onSearchFieldClick, onSearchFieldBounds, onLeaveSeries,
-            ) { ink -> actions(ink, !besideSearch) }
+                actions,
+            )
         }
     }
 }
@@ -167,11 +172,12 @@ private fun LibraryBrowseBar(
     onSearchFieldClick: () -> Unit,
     onSearchFieldBounds: (Rect) -> Unit,
     onLeaveSeries: () -> Unit,
-    actions: @Composable (Color?) -> Unit,
+    actions: @Composable (ink: Color?, showShelves: Boolean) -> Unit,
 ) {
     val home = contextTitle == null && searchQuery.isBlank()
     // The compact home keeps source switching above an empty library or a
-    // finished shelf, too. Search stays in the dock and the scrolled bar.
+    // finished shelf, too. Scrolling down hides the dock and its Search, so the scrolled bar has one,
+    // in the place of the Continue reading button: that shelf is off the screen then.
     val showSource = onSourceClick != null || (onDrawerClick != null && hasReadingHeader())
     if (home && showSource) {
         ReadingControls(
@@ -198,7 +204,7 @@ private fun LibraryBrowseBar(
             if (besideSearch) ReadingShelfButton(LocalLoopColors.current.onBackground)
             else LibraryLeadingAction(contextTitle, onLeaveSeries, onDrawerClick)
         },
-        trailing = { actions(null) },
+        trailing = { actions(null, !besideSearch) },
     ) {
         LibraryBrowseTopBarSearchField(
             query = searchQuery,
@@ -309,7 +315,10 @@ private fun ReadingSource(source: SourceType, ink: Color, open: (() -> Unit)?) {
         contentDescription = "Choose library source"
     }
     Row(button.padding(vertical = AppLayout.headingGap), verticalAlignment = Alignment.CenterVertically) {
-        Text(source.displayName(), color = ink, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp)
+        Text(
+            source.displayName(), Modifier.weight(1f, fill = false), color = ink,
+            fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
         if (open != null) {
             Icon(LoopIcons.Down, null, tint = ink)
         }
@@ -322,7 +331,7 @@ private fun ReadingControls(
     connectivity: SourceConnectivityState,
     retry: () -> Unit,
     open: (() -> Unit)?,
-    actions: @Composable (Color?) -> Unit,
+    actions: @Composable (ink: Color?, showShelves: Boolean) -> Unit,
     search: @Composable () -> Unit,
     scrolled: Boolean,
 ) {
@@ -330,11 +339,13 @@ private fun ReadingControls(
     val bright = !scrolled && hasReadingHeader() && !colors.highContrast
     val ink = if (bright) LoopReadingInk else colors.onBackground
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ReadingSource(source, ink, open)
-        SourceConnectivityBadge(source, connectivity, retry, ink)
-        Spacer(Modifier.weight(1f))
+        // The buttons keep their room: the status loses its word first, then the name shortens.
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            ReadingSource(source, ink, open)
+            SourceConnectivityBadge(source, connectivity, retry, ink)
+        }
         search()
-        actions(if (bright) ink else null)
+        actions(if (bright) ink else null, !scrolled)
     }
 }
 

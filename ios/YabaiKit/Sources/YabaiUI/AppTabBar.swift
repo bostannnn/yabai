@@ -4,8 +4,11 @@ import UIKit
 #endif
 
 extension AppTheme {
-    // A native tab sits on the bar surface. Use the same ink as the active source.
-    var loopTabTint: Color { LoopColors.palettes[id]?.action ?? tabBarTint.color }
+    // Paper's native selection sits on a darker glass pill than the other icons.
+    var loopTabTint: Color {
+        guard let palette = LoopColors.palettes[id] else { return tabBarTint.color }
+        return id == .paper ? palette.action.mix(with: palette.onBackground, by: 0.6, in: .device) : palette.action
+    }
     var tabBarTint: AppRGBA { colors[navigationSelectedContentToken] }
 }
 
@@ -17,6 +20,16 @@ extension EnvironmentValues {
 public enum AppTab: String, CaseIterable, Sendable {
     case library, lists, journal, settings, search
     public static let initial = AppTab.library
+
+    var dockIcon: AppIcons {
+        switch self {
+        case .library: .CollectionsBookmark
+        case .lists: .ViewList
+        case .journal: .History
+        case .settings: .Settings
+        case .search: .Search
+        }
+    }
 }
 /// Four independent navigation stacks and a scoped Search destination. The caller supplies the
 /// source/series-specific search scope; `searchFrom` preserves the tab that invoked search.
@@ -79,7 +92,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
             #else
             content()
             #endif
-        }
+        }.tint(colors.action)
     }
     private var tabs: some View {
         TabView(selection: tabSelection) {
@@ -93,13 +106,13 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
                         }
                     }
                     #endif
-            } label: { Label { Text("Library") } icon: { AppIcons.CollectionsBookmark.templateImage() } }
+            } label: { Label { Text("Library") } icon: { AppTab.library.dockIcon.templateImage() } }
             .accessibilityIdentifier("loop-dock-library")
-            Tab(value: AppTab.lists) { destination { lists } } label: { Label { Text("Lists") } icon: { AppIcons.Checklist.templateImage() } }
+            Tab(value: AppTab.lists) { destination { lists } } label: { Label { Text("Lists") } icon: { AppTab.lists.dockIcon.templateImage() } }
                 .accessibilityIdentifier("loop-dock-lists")
-            Tab(value: AppTab.journal) { destination { journal } } label: { Label { Text("Journal") } icon: { AppIcons.History.templateImage() } }
+            Tab(value: AppTab.journal) { destination { journal } } label: { Label { Text("Journal") } icon: { AppTab.journal.dockIcon.templateImage() } }
                 .accessibilityIdentifier("loop-dock-journal")
-            Tab(value: AppTab.settings) { destination { settings } } label: { Label { Text("Settings") } icon: { AppIcons.Settings.templateImage() } }
+            Tab(value: AppTab.settings) { destination { settings } } label: { Label { Text("Settings") } icon: { AppTab.settings.dockIcon.templateImage() } }
                 .accessibilityIdentifier("loop-dock-settings")
             // On iPhone the search role puts the round button beside the glass bar.
             // The tablet rail still owns selection and uses a regular destination.
@@ -108,7 +121,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
                     if usesNativeSearchField { search(searchFrom).searchable(text: $query, prompt: searchPrompt) }
                     else { search(searchFrom) }
                 }
-            } label: { Label { Text("Search") } icon: { AppIcons.Search.templateImage() } }
+            } label: { Label { Text("Search") } icon: { AppTab.search.dockIcon.templateImage() } }
             .accessibilityIdentifier("loop-dock-search")
         }.tint(theme.loopTabTint)
     }

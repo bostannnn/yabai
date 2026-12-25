@@ -1,8 +1,8 @@
 import SwiftUI
 
 public enum AppListCoverDefaults {
-    public static let titleStyle = DesignTokens.Typography.bodyMedium.adjusted(weight: 600)
-    public static let underWayTitleStyle = DesignTokens.Typography.panelTitle.adjusted(size: 24, lineHeight: 30, weight: 600)
+    public static let titleStyle = DesignTokens.Typography.bodyMedium.adjusted(weight: AppWeight.strong)
+    public static let underWayTitleStyle = DesignTokens.Typography.panelTitle.adjusted(size: 24, lineHeight: 30, weight: AppWeight.strong)
     public static let gap: CGFloat = 2
     public static let mosaicCount = 4
 }

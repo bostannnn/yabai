@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
@@ -13,10 +15,11 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
@@ -130,12 +133,14 @@ class LoopJournalTest {
         rule.onNodeWithText("Year").performClick()
         rule.waitForIdle()
         rule.onRoot().captureLoop("journal")
-        rule.onAllNodesWithText("Details")[0].performClick()
-        rule.onNodeWithText("01:00–02:00").assertIsDisplayed()
+        rule.onNodeWithContentDescription("By hour details").performClick()
+        rule.onNode(hasText("01:00–02:00") and hasAnyAncestor(isDialog())).assertIsDisplayed()
         rule.onNode(isDialog()).captureLoop("hours")
-        rule.onNodeWithText("01:00–02:00").performClick()
+        rule.onNodeWithContentDescription("Close").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("0:08:00").assertIsDisplayed()
+        // Tapping an hour's bar names that hour under the chart.
+        rule.onNodeWithContentDescription("Mostly", substring = true).performTouchInput { click(Offset(width * 1.5f / 24, height - 1f)) }
+        rule.onNode(hasText("01:00–02:00") and hasText("8 min")).assertIsDisplayed()
         rule.onRoot().captureLoop("journal-hour-selected")
     }
 }

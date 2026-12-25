@@ -3,6 +3,7 @@ package com.example.unifiedreader.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
+import com.example.unifiedreader.feature.reader.core.inverted
 import com.example.unifiedreader.feature.settings.ThemeMode
 import kotlin.math.cbrt
 import kotlin.math.hypot
@@ -78,6 +79,19 @@ class ThemeCharacterTest {
             listOf(scheme.onSurface, scheme.onSurfaceVariant).forEach { text ->
                 val ratio = contrast(text, card)
                 assertTrue("$mode text on the card is $ratio:1", ratio >= 4.5)
+            }
+        }
+    }
+
+    @Test
+    fun `a light theme's bars over a comic are dark and readable`() {
+        ThemeMode.entries.map(::scheme).filter { it.background.luminance() >= 0.5f }.forEach { light ->
+            val bars = light.inverted()
+            assertTrue(bars.background.luminance() < 0.1f)
+            val inks = mapOf(bars.onSurface to 7.0, bars.onSurfaceVariant to 4.5, bars.primary to 4.5, bars.outlineVariant to 1.5)
+            inks.forEach { (ink, least) ->
+                val ratio = contrast(ink, bars.background)
+                assertTrue("$ink on ${bars.background} is $ratio", ratio >= least)
             }
         }
     }

@@ -37,7 +37,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -53,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.theme.AppMotion
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlinx.coroutines.delay
 
@@ -286,38 +286,31 @@ private fun JournalRatingStars(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val downPosition = down.position
                     var currentRating = updatePreview(down.position.x)
-                    var movedPastTouchSlop = false
+                    var drag = RatingDrag.Undecided
                     var shouldCommit = false
                     down.consume()
                     try {
                         while (true) {
                             val event = awaitPointerEvent(pass = PointerEventPass.Main)
                             val change = event.changes.firstOrNull { it.id == down.id }
-                            if (change == null) {
-                                currentRating = null
-                                break
-                            }
+                            if (change == null || change.isConsumed) break
+                            drag = drag.after(change.position - downPosition, viewConfiguration.touchSlop)
+                            if (drag == RatingDrag.Scroll) break
                             currentRating = updatePreview(change.position.x) ?: currentRating
-                            movedPastTouchSlop = movedPastTouchSlop ||
-                                change.position.isPastTouchSlopFrom(
-                                    origin = downPosition,
-                                    touchSlop = viewConfiguration.touchSlop,
-                                )
                             if (!change.pressed || change.changedToUpIgnoreConsumed()) {
                                 shouldCommit = true
                                 change.consume()
                                 break
                             }
-                            if (change.positionChanged()) {
-                                change.consume()
-                            }
+                            // Until the direction is known the page may still take the touch and scroll.
+                            if (drag == RatingDrag.Rate) change.consume()
                         }
                     } finally {
                         if (shouldCommit && currentRating != null) {
                             val nextRating = ratingSelectionForRelease(
                                 selectedRating = selectedRating,
                                 resolvedRating = currentRating,
-                                movedPastTouchSlop = movedPastTouchSlop,
+                                movedPastTouchSlop = drag == RatingDrag.Rate,
                             )
                             if (nextRating == null) {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -527,7 +520,17 @@ internal fun ratingFromStarRowOffset(
     return ((starIndex * 2) + halfStep).coerceIn(1, starCount * 2)
 }
 
-private fun Offset.isPastTouchSlopFrom(
-    origin: Offset,
-    touchSlop: Float,
-): Boolean = (this - origin).getDistance() > touchSlop
+/** What a finger on the stars is doing. Up or down belongs to the page, so a scroll never rates a book. */
+internal enum class RatingDrag {
+    Undecided,
+    Rate,
+    Scroll,
+    ;
+
+    /** The first move past the slop decides, and the decision holds until the finger lifts. */
+    fun after(moved: Offset, touchSlop: Float): RatingDrag = when {
+        this != Undecided || moved.getDistance() <= touchSlop -> this
+        abs(moved.x) > abs(moved.y) -> Rate
+        else -> Scroll
+    }
+}

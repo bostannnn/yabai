@@ -56,7 +56,7 @@ public struct UserListPage: View {
   }
   public var body: some View {
     ScrollView {
-      pageContent
+      pageContent.appDynamicType()
     }.onScrollGeometryChange(for: Bool.self) {
       $0.contentOffset.y + $0.contentInsets.top > 0
     } action: { _, value in
@@ -105,6 +105,15 @@ public struct UserListPage: View {
   var pageContent: some View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
       UserListHeader(state: state, cover: cover)
+      if state.books.isEmpty {
+        if state.firstBooksAction == nil { AppEmptyState(state.emptyTitle, body: state.emptyLine) {} }
+      } else {
+        booksContent
+      }
+    }.animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision).padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop)
+      .padding(.bottom, AppLayout.contentBottom)
+  }
+  @ViewBuilder private var booksContent: some View {
       if let keepDownloadedLine {
         AppPanel {
           AppSettingsRow(
@@ -136,21 +145,7 @@ public struct UserListPage: View {
         if state.selection != nil { selectionActions }
       }
       if state.shown.isEmpty {
-        if state.books.isEmpty, let add = state.onAddBooks {
-          VStack(spacing: AppLayout.headingGap) {
-            Text(state.emptyTitle).loopText(LoopType.section).accessibilityAddTraits(.isHeader)
-            Text(state.emptyLine).loopText(LoopType.body)
-              .foregroundStyle(theme.colors[.onSurfaceVariant].color)
-            LoopPrimaryAction("Add books", icon: .ArrowForward, action: add)
-              .accessibilityIdentifier("empty-list-add-books")
-              .padding(.top, AppLayout.headingGap)
-          }
-          .multilineTextAlignment(.center)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, AppLayout.sectionGap)
-        } else {
-          AppEmptyState(state.emptyTitle, body: state.emptyLine) {}
-        }
+        AppEmptyState(state.emptyTitle, body: state.emptyLine) {}
       } else if state.list.kind == .ServerCollection {
         AppPanel {
           ForEach(state.shown) { row in
@@ -169,8 +164,6 @@ public struct UserListPage: View {
           ForEach(state.shown) { row in book(row) }
         }
       }
-    }.animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision).padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop)
-      .padding(.bottom, AppLayout.contentBottom)
   }
   private var booksHeading: some View {
     let title = state.list.kind == .ServerCollection ? "Series" : "Books"
@@ -213,11 +206,11 @@ public struct UserListPage: View {
         ListBookCoverFace(
           book: row.book, number: row.number,
           selection: selected, cover: cover)
-        Text(row.title).appTextStyle(AppListCoverDefaults.titleStyle).lineLimit(1)
+        Text(row.title).loopText(AppBookType.title(row.title, style: AppListCoverDefaults.titleStyle)).lineLimit(2)
           .foregroundStyle(theme.colors[.onSurface].color)
         Text(row.line).appTextStyle(
-          DesignTokens.Typography.bodySmall.adjusted(weight: row.isNext ? 600 : 400)
-        ).foregroundStyle(theme.colors[row.isNext ? .primary : .onSurfaceVariant].color).lineLimit(
+          DesignTokens.Typography.bodySmall.adjusted(weight: row.isNext ? AppWeight.strong : AppWeight.supporting)
+        ).foregroundStyle(row.isNext ? colors.action : colors.muted).lineLimit(
           1)
       }.opacity(row.book.isMissing ? 0.55 : row.book.isFinished && state.selection == nil ? 0.7 : 1)
     }

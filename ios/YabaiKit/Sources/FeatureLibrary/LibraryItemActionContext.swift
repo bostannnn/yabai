@@ -6,6 +6,7 @@ public struct LibraryItemActionContext: Sendable, ModelCopying {
   public var locallyAvailableItemIds: ModelStringSet
   public var downloadableItemIds: ModelStringSet
   public var deletableDownloadedItemIds: ModelStringSet
+  public var sourceUnreachable: Bool
   public var downloadingItemIds: ModelStringSet
   public var seriesReadingDirectionFor: @Sendable (ReadableItem) -> ComicReadingDirection?
   public var onSeriesDirectionSelected: @Sendable (ReadableItem, ComicReadingDirection) -> Void
@@ -23,6 +24,7 @@ public struct LibraryItemActionContext: Sendable, ModelCopying {
     progressByItemId: ModelStringMap<ItemProgressSummary> = [:],
     locallyAvailableItemIds: ModelStringSet = [], downloadableItemIds: ModelStringSet = [],
     deletableDownloadedItemIds: ModelStringSet = [], downloadingItemIds: ModelStringSet = [],
+    sourceUnreachable: Bool = false,
     seriesReadingDirectionFor: @escaping @Sendable (ReadableItem) -> ComicReadingDirection? = { _ in
       nil
     },
@@ -44,6 +46,7 @@ public struct LibraryItemActionContext: Sendable, ModelCopying {
     self.locallyAvailableItemIds = locallyAvailableItemIds
     self.downloadableItemIds = downloadableItemIds
     self.deletableDownloadedItemIds = deletableDownloadedItemIds
+    self.sourceUnreachable = sourceUnreachable
     self.downloadingItemIds = downloadingItemIds
     self.seriesReadingDirectionFor = seriesReadingDirectionFor
     self.onSeriesDirectionSelected = onSeriesDirectionSelected
@@ -92,6 +95,9 @@ public struct LibraryItemListMembership: Hashable, Sendable, ModelCopying {
   }
 }
 extension LibraryItemActionContext {
+  public func isOutOfReach(item: ReadableItem) -> Bool {
+    sourceUnreachable && item.sourceType != .LOCAL && item.issueCount == nil && !isDownloaded(item: item)
+  }
   public func isDownloaded(item: ReadableItem) -> Bool { locallyAvailableItemIds.contains(item.id) }
 }
 

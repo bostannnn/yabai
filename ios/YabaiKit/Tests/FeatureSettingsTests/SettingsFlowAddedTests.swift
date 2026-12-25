@@ -117,7 +117,7 @@ import YabaiUI
     let notices = try #require(owner.notices)
     #expect(
       notices.components.map(\.name) == [
-        "Manrope", "Material Symbols Rounded", "GRDB.swift",
+        "Manrope", "GRDB.swift",
         "Readium Swift Toolkit", "ZIPFoundation", "Unrar.swift", "CryptoSwift", "DifferenceKit",
         "Fuzi", "SwiftSoup", "Zip",
       ])
@@ -125,8 +125,7 @@ import YabaiUI
     for component in notices.components {
       let blocks = NoticesOwner.notice(component.name, in: notices)
       #expect(blocks.suffix(notices.fullText.count).elementsEqual(notices.fullText))
-      let heading = component.name == "Material Symbols Rounded" ? "DifferenceKit" : component.name
-      #expect(notices.fullText.contains(.heading(heading)))
+      #expect(notices.fullText.contains(.heading(component.name)))
     }
     #expect(notices.fullText.contains(.heading("UnRAR")))
     #expect(notices.fullText.contains(.heading("AccessibleDfA")))

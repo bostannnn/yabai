@@ -85,7 +85,7 @@ internal fun ReadingDefaultsGroup(
     var presented by rememberSaveable { mutableStateOf(false) }
     AppSettingsGroup(modifier = modifier) {
         AppSettingsRow(
-            "Reading defaults", supporting = "Layout and direction by library", icon = AppIcons.CollectionsBookmark,
+            "Reading defaults", supporting = "Layout and direction by library", icon = AppIcons.MenuBook,
             onClick = { presented = true },
         )
     }
@@ -156,7 +156,7 @@ private fun ReadingDefaultsLibraryRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = AppSettingsDefaults.rowMinHeight)
-                .padding(horizontal = AppSettingsDefaults.horizontalPadding, vertical = 10.dp),
+                .padding(horizontal = AppSettingsDefaults.rowInset, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -171,7 +171,7 @@ private fun ReadingDefaultsLibraryRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSettingsDefaults.horizontalPadding, vertical = 14.dp),
+                .padding(horizontal = AppSettingsDefaults.rowInset, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(

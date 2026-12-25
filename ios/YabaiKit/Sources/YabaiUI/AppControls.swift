@@ -83,6 +83,31 @@ struct AppSliderKeys: ViewModifier {
     }
 }
 
+struct SliderScrub: ViewModifier {
+    let changed: (CGFloat) -> Void
+    let ended: (CGFloat) -> Void
+    let cancelled: () -> Void
+    @State private var axis = AppScrubDirection.undecided
+
+    static func direction(_ axis: AppScrubDirection, from start: CGPoint, to point: CGPoint) -> AppScrubDirection {
+        guard axis == .undecided else { return axis }
+        let dx = abs(point.x - start.x), dy = abs(point.y - start.y)
+        guard hypot(dx, dy) >= AppLayout.actionGap else { return .undecided }
+        return dx > dy ? .horizontal : .vertical
+    }
+
+    func body(content: Content) -> some View {
+        content.modifier(AppHorizontalScrub(began: { _ in axis = .undecided }, moved: { start, point in
+            axis = Self.direction(axis, from: start, to: point)
+            if axis == .horizontal { changed(point.x) }
+            return axis
+        }, ended: { point in
+            if axis == .undecided { changed(point.x) }
+            ended(point.x)
+        }, cancelled: cancelled))
+    }
+}
+
 public struct AppSlider: View {
     @Binding var value: Double
     let label: String; let range: ClosedRange<Double>; let steps: Int; let enabled: Bool
@@ -90,7 +115,6 @@ public struct AppSlider: View {
     @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.layoutDirection) private var direction
-    @State private var editing = false
     public init(value: Binding<Double>, label: String, enabled: Bool = true, valueRange: ClosedRange<Double> = 0...1,
                 steps: Int = 0, onValueChangeFinished: (() -> Void)? = nil) {
         _value = value; self.label = label; self.enabled = enabled; range = valueRange; self.steps = max(0, steps)
@@ -132,11 +156,11 @@ public struct AppSlider: View {
                 // The caller's direction is applied once, in x and the fill alignment above.
             }.environment(\.layoutDirection, .leftToRight)
                 .frame(height: hitHeight).contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0).onChanged { event in
-                    guard enabled, width > 0 else { return }; editing = true
-                    let f = (event.location.x - handleWidth / 2) / width
+                .modifier(SliderScrub(changed: { x in
+                    guard enabled, width > 0 else { return }
+                    let f = (x - handleWidth / 2) / width
                     update(direction == .rightToLeft ? 1-f : f)
-                }.onEnded { _ in if editing { editing = false; onValueChangeFinished?() } })
+                }, ended: { _ in if enabled && width > 0 { onValueChangeFinished?() } }, cancelled: {}))
         }.frame(height: hitHeight).opacity(enabled ? 1 : AppLayout.disabledAlpha)
             .accessibilityElement().accessibilityLabel(label).accessibilityValue(readerValue ?? value.formatted())
             .accessibilityAdjustableAction { direction in
@@ -153,17 +177,22 @@ public struct AppRoundCheck: View {
     @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let checked: Bool; let size: CGFloat; let ringColor: AppColorToken; let ringBackdrop: AppColorToken?
-    public init(checked: Bool, size: CGFloat = AppLayout.roundCheckSize, ringColor: AppColorToken = .outline, ringBackdrop: AppColorToken? = nil) {
-        self.checked = checked; self.size = size; self.ringColor = ringColor; self.ringBackdrop = ringBackdrop
+    let checked: Bool; let size: CGFloat; let ringColor: AppColorToken; let ringBackdrop: AppColorToken?; let overCover: Bool
+    public init(checked: Bool, size: CGFloat = AppLayout.roundCheckSize, ringColor: AppColorToken = .outline, ringBackdrop: AppColorToken? = nil, overCover: Bool = false) {
+        self.checked = checked; self.size = size; self.ringColor = ringColor; self.ringBackdrop = ringBackdrop; self.overCover = overCover
     }
     public var body: some View {
         Circle().fill(loop.action.opacity(checked ? 1 : 0))
-            .background { if let ringBackdrop { Circle().fill(theme.colors[ringBackdrop].color) } }
-            .overlay { Circle().strokeBorder(theme.colors[ringColor].color.opacity(checked ? 0 : 1), lineWidth: AppLayout.progressRingWidth) }
+            .background { if let backdrop { Circle().fill(backdrop) } }
+            .overlay { Circle().strokeBorder(ring.opacity(checked ? 0 : 1), lineWidth: AppLayout.progressRingWidth) }
             .overlay { LoopGlyph("check", size: size * 0.62, stroke: 2.7).foregroundStyle(loop.onAction).opacity(checked ? 1 : 0) }
             .frame(width: size, height: size).accessibilityHidden(true)
             .animation(reduceMotion ? nil : AppMotion.effects, value: checked)
     }
+    // A jacket can be any colour: a white ring over a light shade reads on all of them.
+    private var ring: Color {
+        overCover ? .white.opacity(0.92) : ringColor == .outline ? loop.emptyCheckRing : theme.colors[ringColor].color
+    }
+    private var backdrop: Color? { overCover ? .black.opacity(0.4) : ringBackdrop.map { theme.colors[$0].color } }
 }
 #Preview { KitPreview { HStack { AppCheckbox(checked: true, label: "Selected", onCheckedChange: { _ in }); AppSwitch(checked: false, label: "Sync", onCheckedChange: { _ in }); AppRoundCheck(checked: false); AppRoundCheck(checked: true) }; AppSlider(value: .constant(0.6), label: "Cover size") } }

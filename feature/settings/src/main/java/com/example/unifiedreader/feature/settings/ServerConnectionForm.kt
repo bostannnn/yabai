@@ -22,12 +22,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.AppButtonSpinner
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTextField
+import com.example.unifiedreader.ui.components.appTextButtonOnEdge
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 
 internal data class ServerConnectionFormState(
     val displayName: String,
@@ -43,6 +47,7 @@ internal data class ServerConnectionFormState(
     val message: String?,
     val isError: Boolean,
     val canConnect: Boolean,
+    val sourceType: SourceType,
 )
 
 enum class ServerConnectionAction {
@@ -93,7 +98,7 @@ internal fun ServerConnectionForm(
         run {
             val layout = resolveSettingsAdaptiveLayout(maxWidth.value.toInt())
             Column(
-                modifier = if (fullWidthConnect) Modifier else Modifier.padding(20.dp),
+                modifier = if (fullWidthConnect) Modifier else Modifier.padding(vertical = AppLayout.inset),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (showDisplayName) {
@@ -137,12 +142,15 @@ private fun ServerAddresses(
                 enabled = fieldsEnabled,
                 singleLine = true,
                 label = { Text("Server URL") },
+                placeholder = { Text(state.sourceType.profile.serverUrlExample) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
         },
         second = {
             if (fullWidthConnect && !backup && state.backupBaseUrl.isEmpty()) {
-                AppTextButton(onClick = { backup = true }, enabled = fieldsEnabled) { Text("Add backup URL") }
+                AppTextButton(onClick = { backup = true }, modifier = Modifier.appTextButtonOnEdge(), enabled = fieldsEnabled) {
+                    Text("Add backup URL")
+                }
             } else AppTextField(
                 value = state.backupBaseUrl,
                 onValueChange = onBackupBaseUrlChanged,
@@ -150,7 +158,7 @@ private fun ServerAddresses(
                 enabled = fieldsEnabled,
                 singleLine = true,
                 label = { Text("Backup URL") },
-                placeholder = { Text("Optional") },
+                placeholder = { Text("https://books.example.com") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
         },
@@ -200,6 +208,10 @@ private fun ServerConnectionStatus(
     state: ServerConnectionFormState,
     modifier: Modifier = Modifier,
 ) {
+    if (state.isError && state.message != null) {
+        ServerProblemText(serverProblem(state.sourceType, state.message, state.hasStoredSession), modifier)
+        return
+    }
     Text(
         text = state.message ?: if (state.hasStoredSession) {
             "Signed in. Reconnect after changing the address or account."
@@ -207,11 +219,7 @@ private fun ServerConnectionStatus(
             "Sign in to sync this server's libraries."
         },
         style = MaterialTheme.typography.bodyMedium,
-        color = if (state.isError && state.message != null) {
-            MaterialTheme.colorScheme.error
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
     )
 }
@@ -300,7 +308,7 @@ private fun ServerActions(
     if (fullWidthConnect || actionState.activeAction == ServerConnectionAction.Connect) {
         if (state.message != null) ServerConnectionStatus(state = state)
         if (actionState.activeAction == ServerConnectionAction.Connect) {
-            AppTextButton(onClick = onCancelConnect) { Text("Cancel") }
+            AppTextButton(onClick = onCancelConnect, modifier = Modifier.appTextButtonOnEdge()) { Text("Cancel") }
         } else {
             LoopPrimaryAction(
                 when {

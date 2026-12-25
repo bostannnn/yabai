@@ -98,5 +98,6 @@ func epubSliderSpeaksDistinctVisibleFramePositionsInReadingOrder(direction: Epub
     #expect(position.active?.title == child.title)
     #expect(position.active?.depth == 1)
     #expect(position.chapter == .init(index: 1, count: 2))
-    #expect(position.subtitle == "Chapter 1 · " + (child.title ?? ""))
+    let expectedTitle = Array(repeating: "An unusually long chapter name", count: 8).joined(separator: " ")
+    #expect(position.subtitle == "Chapter 1 · " + expectedTitle)
 }

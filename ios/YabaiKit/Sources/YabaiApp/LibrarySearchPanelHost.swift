@@ -29,7 +29,7 @@ extension PhoneFrame {
     let ui = owner.uiState
     let source = ui.selectedSource
     let crossTab = ui.topLevel == .Journal || ui.topLevel == .Settings
-    sourceSearch = crossTab ? SourceSearch() : nil
+    sourceSearch = SourceSearch()
     let origin = ui.topLevel
     searchOrigin = origin
     let controller = LibrarySearchPanelController()
@@ -37,24 +37,26 @@ extension PhoneFrame {
       self?.search?.controller === controller && owner.routeState.topLevel == origin
         && owner.routeState.selectedSource == source && !owner.routeState.isReading
     }
+    let adding = library.lists.adding
+    let picks: LibrarySearchPanelState.Picks? = ui.topLevel == .Library && adding.isAdding
+      ? .init(contains: adding.contains) { [weak self] item in
+        guard current(), let self, adding.toggleSearchResult(item) else { return }
+        if let screen = libraryPage { adding.seed(screen, tip: library.tip) }
+      } : nil
     search = LibrarySearchPanelState(
       controller: controller,
       query: ui.selectedLibrarySearchQuery, source: ui.selectedSource,
-      sourceItems: crossTab ? [] : ui.sourceItems, results: crossTab ? [] : ui.visibleItems,
+      sourceItems: [], results: [],
       contextTitle: crossTab ? nil : ui.selectedLibraryContextTitle,
       isSeriesBrowseActive: !crossTab && ui.isSeriesBrowseActive,
       filters: ui.selectedLibraryFilters,
       panels: ui.selectedLibraryFilterPanels,
       sorting: graph.tags.sortings?[ui.selectedSource] ?? .init(),
       progress: ui.displayProgressByItemId, localIDs: ui.locallyAvailableRemoteItemIds,
+      resultsReady: false, picks: picks,
       coverURL: owner.coverImageUrlFor,
-      onQueryChanged: { [weak self] value in
-        guard current() else { return }
-        // A cross-tab preview has its own projection. Keep the hidden
-        // library's query intact until the user chooses a destination.
-        if !crossTab { owner.onLibrarySearchQueryChanged(value) }
-        // Submit can arrive before SwiftUI delivers the owner's next onChange.
-        self?.updateSearch(owner.uiState)
+      onQueryChanged: { [weak self] _ in
+        if current() { self?.updateSearch(owner.uiState) }
       },
       onFiltersChanged: { [weak library] in if current() { library?.applyFilters($0) } },
       onOpenItem: { item in
@@ -68,15 +70,16 @@ extension PhoneFrame {
         self.clearSearchPanel()
         guard canNavigate else { return }
         switch outcome {
-        case .ShowAll, .FilterByTag:
-          if crossTab {
-            owner.onLibrarySearchQueryChanged(panel.query)
-            owner.openLibrarySource(source)
-          }
+        case .ShowAll:
+          owner.showAllSearchResults(panel.query)
+          if crossTab { owner.openLibrarySource(source) }
+        case .FilterByTag:
+          owner.onLibrarySearchQueryChanged("")
+          if crossTab { owner.openLibrarySource(source) }
         case .Open, .Cancel: break
         }
       })
-    if crossTab { updateSearch(ui) }
+    updateSearch(ui)
   }
 
   private func clearSearchPanel() {
@@ -93,14 +96,7 @@ extension PhoneFrame {
     guard let search else { return }
     // A previous leave(.Open) cannot be overwritten by leave(.Cancel). Detach
     // first so finishing a displaced panel cannot replay its pending action.
-    let preview = sourceSearch != nil
     clearSearchPanel()
-    let ui = graph.owner.routeState
-    if !preview, search.source == ui.selectedSource, textEquals(ui.selectedLibrarySearchQuery, search.query),
-      !textEquals(search.query, search.controller.queryAtOpen)
-    {
-      graph.owner.onLibrarySearchQueryChanged(search.controller.queryAtOpen)
-    }
     search.leave(.Cancel)
     search.finishClosing()
   }
@@ -116,72 +112,57 @@ extension PhoneFrame {
       return
     }
     guard !search.isClosing else { return }
-    if let sourceSearch {
-      sourceSearch.update(ui, frame: self, panel: search)
-      return
-    }
-    search.update(
-      sourceItems: ui.sourceItems,
-      results: textEquals(search.query, ui.selectedLibrarySearchQuery) ? ui.visibleItems : [],
-      contextTitle: ui.selectedLibraryContextTitle,
-      isSeriesBrowseActive: ui.isSeriesBrowseActive, filters: ui.selectedLibraryFilters,
-      panels: ui.selectedLibraryFilterPanels,
-      sorting: graph.tags.sortings?[ui.selectedSource] ?? .init(),
-      progress: ui.displayProgressByItemId, localIDs: ui.locallyAvailableRemoteItemIds)
+    sourceSearch?.update(ui, frame: self, panel: search)
   }
 }
 
-// The owner suspends Library presentation outside its tab. Use the same feature
-// projection over the live catalog, leaving the hidden series and tab in place.
+// Each panel projects its own query over the catalog, independently of the grid.
 @MainActor final class SourceSearch {
   private let computer = LibraryDerivedStateComputer()
   private var lastInput: LibraryDerivedStateInput?
   private var job: Task<Void, Error>?
-  private var result: LibraryDerivedState?
+  private var lastSorting: LibraryTagSorting?
+  private var lastPanels: [LibraryFilterPanel]?
 
   func cancel() { job?.cancel() }
 
   func update(_ ui: AppUiState, frame: PhoneFrame, panel: LibrarySearchPanelState) {
     var input = ui.toLibraryDerivedStateInput()
-    input.selectedSeriesKeys = [:]
+    if ui.topLevel != .Library { input.selectedSeriesKeys = [:] }
+    input.selectedLibraryFilters = .init()
+    input.orderedItemScope = nil
     input.selectedLibrarySearchQuery = panel.query
     input.pagedGridActive = false
     let sorting = frame.graph.tags.sortings?[ui.selectedSource] ?? .init()
-    if input == lastInput {
-      if panel.sorting != sorting || panel.panels != ui.selectedLibraryFilterPanels {
-        apply(ui, panel: panel, sorting: sorting)
-      }
-      return
-    }
+    if input == lastInput && lastSorting == sorting && lastPanels == ui.selectedLibraryFilterPanels { return }
     cancel()
     lastInput = input
-    result = nil
-    // A quick Submit must never open the previous query's first book.
-    apply(ui, panel: panel, sorting: sorting)
-    // Blank search still needs the source projection for recent books and the full count.
-    // Keep it off the main actor and invalidate it on the next query like a normal search.
+    lastSorting = sorting
+    lastPanels = ui.selectedLibraryFilterPanels
+    let series = ui.topLevel == .Library && ui.isSeriesBrowseActive
+    let title = series ? ui.selectedLibraryContextTitle : nil
     let request = input
     job = frame.graph.ownerScope.launch { [weak self, weak frame, weak panel, computer] in
       try Task.checkCancellation()
       let result = try computer.computeQuick(request)
+      try Task.checkCancellation()
+      let recent = nonblank(request.selectedLibrarySearchQuery) == nil
+        ? LibrarySearchPanelState.recentBooks(result.visibleItems, source: request.selectedSource,
+                                              progress: result.displayProgressByItemId) : []
       try await MainActor.run {
         try Task.checkCancellation()
         guard let self, let panel, let frame, frame.search === panel, !panel.isClosing else {
           return
         }
-        self.result = result
-        self.apply(
-          frame.graph.owner.uiState, panel: panel,
-          sorting: frame.graph.tags.sortings?[panel.source] ?? .init())
+        guard self.lastInput == request else { return }
+        let current = frame.graph.owner.uiState
+        panel.update(
+          sourceItems: result.sourceItems, results: result.visibleItems, contextTitle: title,
+          isSeriesBrowseActive: series, filters: current.selectedLibraryFilters,
+          panels: current.selectedLibraryFilterPanels, sorting: sorting,
+          progress: result.displayProgressByItemId, localIDs: current.locallyAvailableRemoteItemIds,
+          recentBooks: recent)
       }
     }
-  }
-
-  private func apply(_ ui: AppUiState, panel: LibrarySearchPanelState, sorting: LibraryTagSorting) {
-    panel.update(
-      sourceItems: result?.sourceItems ?? [], results: result?.visibleItems ?? [],
-      filters: ui.selectedLibraryFilters, panels: ui.selectedLibraryFilterPanels,
-      sorting: sorting, progress: result?.displayProgressByItemId ?? ui.displayProgressByItemId,
-      localIDs: ui.locallyAvailableRemoteItemIds)
   }
 }

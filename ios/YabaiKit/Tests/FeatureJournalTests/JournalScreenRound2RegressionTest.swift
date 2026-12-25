@@ -19,12 +19,25 @@ import YabaiUI
     let state = JournalScreenState(snapshot: snapshot,
       saved: .init(selectedMonth: jDate(1, 1), selectedYear: jDate(1, 1), yearSelected: true),
       time: JournalCurrentTimeState(timeZone: journalTestZone, clock: { jDate(12, 31, 12) }))
+    var summaries = 0, finished = 0, charts = 0
     var overviews = 0, readings = 0, calendars = 0
     state.onOverviewComputed = { overviews += 1 }
     state.onReadingComputed = { readings += 1 }
     state.onCalendarComputed = { calendars += 1 }
+    state.onSummaryComputed = { summaries += 1 }
+    state.onFinishedComputed = { finished += 1 }
+    state.onChartsComputed = { charts += 1 }
     func readRepeatedly(expected: Int) {
-      for _ in 0..<3 { _ = state.overview; _ = state.reading; _ = state.shownReading; _ = state.calendarData }
+      for _ in 0..<3 {
+        _ = state.summary
+        _ = state.finishedTitles
+        _ = state.pagesChart
+        _ = state.monthsChart
+      }
+      #expect(summaries == expected)
+      #expect(finished == expected)
+      #expect(charts == expected)
+      for _ in 0..<3 { _ = state.overview; _ = state.reading; _ = state.reading.coverItems; _ = state.calendarData }
       #expect(overviews == expected)
       #expect(readings == expected)
       #expect(calendars == expected)
@@ -39,7 +52,7 @@ import YabaiUI
       #expect(state.calendarData.activity(day.localDayKey) == day)
     }
     readRepeatedly(expected: 1)
-    state.toggleAll(); state.toggleOpened(); state.pages = [.finished(waitingOnly: false)]
+    state.pages = [.finished(waitingOnly: false)]
     state.update(snapshot); state.sourceOrder = [] // Equal keys and presentation state do not invalidate.
     readRepeatedly(expected: 1)
     state.sourceOrder = [.LOCAL, .GRIMMORY]
@@ -52,7 +65,27 @@ import YabaiUI
     readRepeatedly(expected: 5)
     state.time.timeZone = TimeZone(secondsFromGMT: 0)!
     readRepeatedly(expected: 6)
-    print("CACHE: year draw + repeated reads = 1 overview/reading/calendar; after five key changes = \(overviews)/\(readings)/\(calendars)")
+    #expect(summaries == 6 && finished == 6 && charts == 6)
+  }
+
+  @Test func midnightRefreshesOnlySummaryWithinPeriod() async throws {
+    let now = Mutex(jDate(10, 25, 23))
+    let time = JournalCurrentTimeState(timeZone: journalTestZone, clock: { now.withLock { $0 } },
+                                       sleep: { _ in throw CancellationError() })
+    let state = JournalScreenState(snapshot: journalScreenSnapshot(), time: time)
+    var summaries = 0, finished = 0, charts = 0
+    state.onSummaryComputed = { summaries += 1 }
+    state.onFinishedComputed = { finished += 1 }
+    state.onChartsComputed = { charts += 1 }
+    #expect(state.summary.daysSoFar == 25)
+    #expect(state.finishedTitles.count == 1)
+    #expect(state.pagesChart != nil)
+    now.withLock { $0 = jDate(10, 26) }
+    do { try await time.run() } catch is CancellationError {}
+    #expect(state.summary.daysSoFar == 26)
+    #expect(state.finishedTitles.count == 1)
+    #expect(state.pagesChart != nil)
+    #expect(summaries == 2 && finished == 1 && charts == 1)
   }
 
   @Test(arguments: [false, true]) func clockReconcilesBeforeFirstSleep(reentry: Bool) async throws {
@@ -86,33 +119,25 @@ import YabaiUI
     print("CLOCK: reentry=\(reentry), November published before sleep, October selected, Next enabled; delays=\(delays), same-day writes=\(updates.withLock { $0 })")
   }
 
-  @Test func januaryYearJanuaryDisposesExpansionButStayingKeepsIt() {
+  @Test func januaryYearJanuaryKeepsReadingAndFinished() {
     let snapshot = januarySnapshot()
     let state = JournalScreenState(snapshot: snapshot,
       time: JournalCurrentTimeState(timeZone: journalTestZone, clock: { jDate(1, 25) }))
     #expect(state.reading.read.count == 9 && state.reading.opened.count == 1)
-    #expect(state.shownReading.count == 6)
-    state.toggleAll(); state.toggleOpened()
-    #expect(state.shownReading.count == 9 && state.saved.showOpened)
-    state.selectYear(false); state.select(jDate(1, 20)); state.update(snapshot)
-    #expect(state.saved.showAll && state.saved.showOpened)
-    state.update(snapshot.copy { $0.events.append(jEvent("extra", at: jDate(1, 20))) })
-    #expect(state.saved.showAll && state.saved.showOpened)
-    state.selectYear(true)
-    #expect(state.selected == jDate(1, 1))
-    #expect(state.overview.finishedItems.count == 1)
-    let slots = state.groups(hasLists: false).flatMap { $0.rows.flatMap { $0.flatMap(\.slots) } }
-    #expect(slots.contains(.Finished) && !slots.contains(.WhatYouRead))
-    #expect(!state.saved.showAll && !state.saved.showOpened)
-    state.selectYear(false)
-    #expect(state.shownReading.count == 6)
-    #expect(!state.saved.showOpened)
-    // Removal by a snapshot update also disposes the panel at an unchanged period start.
-    state.toggleAll(); state.toggleOpened()
+    for year in [false, true, false] {
+      state.selectYear(year)
+      #expect(state.selected == jDate(1, 1))
+      #expect(state.overview.finishedItems.count == 1)
+      let slots = state.rows(hasLists: false).flatMap { $0.flatMap(\.slots) }
+      #expect(slots.contains(.Finished) && slots.contains(.WhatYouRead) && slots.contains(.Ratings))
+      #expect(!slots.contains(.MostRead))
+      #expect(state.reading.coverItems.count == 9)
+      #expect(state.reading.opened.count == 1)
+    }
     state.update(JournalSnapshot())
+    #expect(state.reading.coverItems.isEmpty)
     state.update(snapshot)
-    #expect(state.shownReading.count == 6 && !state.saved.showOpened)
-    print("EXPANSION: January -> Year -> January = 6 rows, short visits hidden; staying preserves flags; empty snapshot resets flags")
+    #expect(state.reading.coverItems.count == 9)
   }
 
   private func januarySnapshot() -> JournalSnapshot {

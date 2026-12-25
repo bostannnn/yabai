@@ -11,6 +11,40 @@ struct LibraryFiltersTest {
       format: .EPUB)
   }
 
+  @Test(arguments: LibrarySortMode.allCases)
+  func primaryDirection(_ mode: LibrarySortMode) {
+    let a = item("a", "Alpha").copy {
+      $0.addedAtEpochMillis = 1
+      $0.issueCount = 1
+      $0.pageCount = 1
+      $0.bookMetadata = .init(authors: ["Zed"], seriesName: "Zed")
+    }
+    let b = item("b", "Beta").copy {
+      $0.addedAtEpochMillis = 2
+      $0.issueCount = 2
+      $0.pageCount = 2
+      $0.bookMetadata = .init(authors: ["Ada"], seriesName: "Ada")
+    }
+    let missing = item("missing", "")
+    let twin = a.copy { $0.id = "twin" }
+    func order(_ reversed: Bool) -> [String] {
+      applyLibrarySort(items: [missing, a, b, twin], sortMode: mode, reversed: reversed,
+        lastReadAtEpochMillisByItemId: ["a": 1, "twin": 1, "b": 2], pageCountOf: { $0.pageCount }).map(\.id)
+    }
+    let alphabetical = [LibrarySortMode.TITLE, .SERIES, .AUTHOR].contains(mode)
+    let lowFirst = mode == .PAGES || mode == .TITLE
+    let low = ["a", "twin", "b"]
+    let high = ["b", "a", "twin"]
+    #expect(order(false) == (alphabetical ? ["missing"] : []) + (lowFirst ? low : high) + (alphabetical ? [] : ["missing"]))
+    #expect(order(true) == (lowFirst ? high : low) + ["missing"])
+  }
+
+  @Test func reversedTiesStayAlphabetical() {
+    let z = item("z", "Zulu").copy { $0.issueCount = 2 }
+    let a = item("a", "Alpha").copy { $0.issueCount = 2 }
+    #expect(applyLibrarySort(items: [z, a], sortMode: .ISSUE_COUNT, reversed: true) == [a, z])
+  }
+
   @Test("date added sort orders newest first and puts missing dates last")
   func case1() throws {
     let older = item("older", "Older").copy { $0.addedAtEpochMillis = 1000 }

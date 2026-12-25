@@ -51,7 +51,7 @@ public struct LibraryFiltersChip: View {
 extension LibraryScreenState {
     func makeBrowseControls() -> LibraryBrowseControlsState {
         let controls = LibraryBrowseControlsState(
-            sortMode: input.sortMode, gridCellSizeDp: input.gridCellSizeDp,
+            sortMode: input.sortMode, sortReversed: input.sortReversed, gridCellSizeDp: input.gridCellSizeDp,
             fadeReadItems: input.fadeReadItems, showSortOptions: input.showSortControl,
             availableSortModes: availableSortModes, lockedSortLabel: input.lockedSortLabel,
             onGridCellSizeDpChanged: { [weak self] in self?.callbacks.onGridCellSizeDpChanged($0) },
@@ -68,7 +68,7 @@ extension LibraryScreenState {
     func synchronizeBrowseControls(printed: Bool) {
         browseControls.updateView(gridCellSizeDp: input.gridCellSizeDp, fadeReadItems: input.fadeReadItems,
                                   coverAsPrinted: printed)
-        browseControls.updateSort(sortMode: input.sortMode, showSortOptions: input.showSortControl,
+        browseControls.updateSort(sortMode: input.sortMode, sortReversed: input.sortReversed, showSortOptions: input.showSortControl,
                                   availableSortModes: availableSortModes, lockedSortLabel: input.lockedSortLabel)
         browseControls.onCoverAsPrintedChanged = callbacks.onCoverAsPrintedChanged
     }

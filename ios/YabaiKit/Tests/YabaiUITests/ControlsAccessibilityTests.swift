@@ -37,6 +37,16 @@ import Testing
         #expect(appSliderDelta(key: .escape, steps: 0, direction: .leftToRight) == nil)
     }
 
+    @Test func sliderWaitsForDirectionAndNeverReclaimsScrolling() {
+        let start = CGPoint(x: 10, y: 10)
+        let tap = SliderScrub.direction(.undecided, from: start, to: CGPoint(x: 11, y: 12))
+        #expect(tap == .undecided)
+        let scroll = SliderScrub.direction(tap, from: start, to: CGPoint(x: 13, y: 25))
+        #expect(scroll == .vertical)
+        #expect(SliderScrub.direction(scroll, from: start, to: CGPoint(x: 40, y: 25)) == .vertical)
+        #expect(SliderScrub.direction(tap, from: start, to: CGPoint(x: 40, y: 12)) == .horizontal)
+    }
+
     @Test func enlargedKitTypeGrowsControlsAndStacksChoices() throws {
         func height(_ view: some View, scale: CGFloat) throws -> Int {
             let renderer = ImageRenderer(content: view.environment(\.appTypeScale, scale).frame(width: 260))

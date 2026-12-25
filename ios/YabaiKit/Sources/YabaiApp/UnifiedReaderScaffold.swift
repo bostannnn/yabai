@@ -252,6 +252,15 @@ struct UnifiedReaderScaffold: View {
     }
     .background { AddToListPresenter(lists: lists) }
     .background { SaveFiltersDialog(lists: lists, inFilters: false) }
+    .appDialog(isPresented: Binding(get: { lists.adding.askingToSave }, set: { _ in }),
+               dismissOnOutside: false) {
+      AppDialogCard(lists.adding.question, subtitle: lists.adding.summary) {
+        EmptyView()
+      } actions: {
+        AppDialogDismissButton("Discard") { lists.adding.resolve(lists, save: false) }
+        AppDialogConfirmButton("Save") { lists.adding.resolve(lists, save: true) }
+      }
+    }
     .modifier(LibrarySceneStorage(route: library))
     .background { LibraryBookPageHost(route: library, page: library.book) }
     .modifier(LibraryBookZoom())

@@ -1,6 +1,13 @@
 import CoreModel
 import Foundation
 
+extension Array where Element == JournalFinishedList {
+  func selectedList(_ id: String?) -> JournalFinishedList? {
+    guard let id else { return nil }
+    return first { textEquals($0.id, id) }
+  }
+}
+
 public struct JournalFinishedList: Hashable, Sendable {
   public var id: String
   public var name: String

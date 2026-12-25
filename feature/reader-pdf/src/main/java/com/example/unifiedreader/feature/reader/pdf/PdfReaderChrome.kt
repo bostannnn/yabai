@@ -32,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -229,8 +228,9 @@ private fun PdfPagePreviewItem(
                 .height(thumbnailHeight)
                 .clip(tokens.shapes.previewItem)
                 .border(
-                    width = if (selected) 2.dp else 0.dp,
-                    color = if (selected) LocalLoopColors.current.action else Color.Transparent,
+                    // A pale page needs an edge on a pale bar.
+                    width = if (selected) 2.dp else 1.dp,
+                    color = with(LocalLoopColors.current) { if (selected) action else hair },
                     shape = tokens.shapes.previewItem,
                 )
                 .padding(if (selected) 2.dp else 0.dp)

@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.reader.core.ReaderBarButton
+import com.example.unifiedreader.feature.reader.core.ReaderBarsOverDark
 import com.example.unifiedreader.feature.reader.core.ReaderChromeDefaults
 import com.example.unifiedreader.feature.reader.core.ReaderChromeFrame
 import com.example.unifiedreader.feature.reader.core.ReaderDock
@@ -27,7 +28,7 @@ internal enum class ComicsReaderPanel { None, Pages, Settings }
  * The comics reader's bars and panels: the issue over where it sits and the settings button at
  * the top; in the dock the page strip over the Pages button, the percentage, the slider and the
  * page. Pages (every page as a grid) opens at the start edge, the settings as a card under their
- * button, both between the bars.
+ * button, both between the bars. The page is near-black in every theme, so the bars are dark in every theme.
  */
 @Composable
 internal fun ComicsReaderChrome(
@@ -75,51 +76,55 @@ internal fun ComicsReaderChrome(
         panelOpen = openPanel != ComicsReaderPanel.None,
         onDismissPanel = { openPanel = ComicsReaderPanel.None },
         topBar = {
-            ReaderTopBar(
-                title = titles.title,
-                subtitle = titles.subtitle,
-                onBack = onBack,
-            ) {
-                ReaderBarButton(
-                    icon = AppIcons.Tune,
-                    contentDescription = "Reading settings",
-                    active = openPanel == ComicsReaderPanel.Settings,
-                    onClick = { toggle(ComicsReaderPanel.Settings) },
-                )
+            ReaderBarsOverDark {
+                ReaderTopBar(
+                    title = titles.title,
+                    subtitle = titles.subtitle,
+                    onBack = onBack,
+                ) {
+                    ReaderBarButton(
+                        icon = AppIcons.Tune,
+                        contentDescription = "Reading settings",
+                        active = openPanel == ComicsReaderPanel.Settings,
+                        onClick = { toggle(ComicsReaderPanel.Settings) },
+                    )
+                }
             }
         },
         dock = {
-            ReaderDock(
-                strip = {
-                    ComicPagePreviewStrip(
-                        item = item,
-                        pages = pages,
-                        currentPage = currentPage,
-                        readingDirection = readingDirection,
-                        spreadMode = stripSpreadMode,
-                        spreadPlanState = spreadPlanState,
-                        pageSource = pageSource,
-                        thumbnailHeight = thumbnailHeight,
-                        readerWorkCoordinator = readerWorkCoordinator,
-                        previewLoadingEnabled = stripLoadingEnabled,
-                        onPageSelected = onPageSelected,
+            ReaderBarsOverDark {
+                ReaderDock(
+                    strip = {
+                        ComicPagePreviewStrip(
+                            item = item,
+                            pages = pages,
+                            currentPage = currentPage,
+                            readingDirection = readingDirection,
+                            spreadMode = stripSpreadMode,
+                            spreadPlanState = spreadPlanState,
+                            pageSource = pageSource,
+                            thumbnailHeight = thumbnailHeight,
+                            readerWorkCoordinator = readerWorkCoordinator,
+                            previewLoadingEnabled = stripLoadingEnabled,
+                            onPageSelected = onPageSelected,
+                        )
+                    },
+                ) {
+                    ReaderBarButton(
+                        icon = AppIcons.GridView,
+                        contentDescription = "Pages",
+                        active = openPanel == ComicsReaderPanel.Pages,
+                        onClick = { toggle(ComicsReaderPanel.Pages) },
                     )
-                },
-            ) {
-                ReaderBarButton(
-                    icon = AppIcons.GridView,
-                    contentDescription = "Pages",
-                    active = openPanel == ComicsReaderPanel.Pages,
-                    onClick = { toggle(ComicsReaderPanel.Pages) },
-                )
-                ReaderDockProgress(
-                    pageCount = pages.size,
-                    progress = progress,
-                    percentLabel = comicPercentLabel(progress),
-                    positionLabel = comicDockPositionLabel(currentPageIndexes, pages.size),
-                    readingDirection = comicProgressBarDirection(readerMode = readerMode, readingDirection = readingDirection),
-                    onProgressSelected = onProgressSelected,
-                )
+                    ReaderDockProgress(
+                        pageCount = pages.size,
+                        progress = progress,
+                        percentLabel = comicPercentLabel(progress),
+                        positionLabel = comicDockPositionLabel(currentPageIndexes, pages.size),
+                        readingDirection = comicProgressBarDirection(readerMode = readerMode, readingDirection = readingDirection),
+                        onProgressSelected = onProgressSelected,
+                    )
+                }
             }
         },
     ) { slot ->

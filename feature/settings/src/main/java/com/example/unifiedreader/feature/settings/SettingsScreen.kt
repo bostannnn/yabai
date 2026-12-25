@@ -18,12 +18,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.LibraryFilterPanel
-import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.feature.navigation.SourceBookPreview
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.navigation.DrawerOrderSettingsGroup
+import com.example.unifiedreader.feature.navigation.SourceBookPreview
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.feature.translation.LocalTranslationService
@@ -34,6 +33,7 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppScreenTransition
+import com.example.unifiedreader.ui.components.AppTopBarDefaults
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
@@ -60,7 +60,9 @@ fun SettingsScreen(
     onLibraryDirectionSelected: (String, ComicReadingDirection) -> Unit,
     onLibraryReaderModeSelected: (String, ComicReaderMode) -> Unit,
     versionName: String,
-    contentTopInset: Dp = 0.dp,
+    barInset: Dp = AppTopBarDefaults.contentInset,
+    // False where the dock or the rail navigates: the hub's bar is then empty, and the hub starts in its place.
+    hubHasMenuButton: Boolean = true,
     modifier: Modifier = Modifier,
     updateState: AppUpdateState = AppUpdateState(),
     updateActions: AppUpdateActions = AppUpdateActions(),
@@ -73,6 +75,8 @@ fun SettingsScreen(
 ) {
     val installedVersion = versionName.ifBlank { updateState.currentVersion }
     val usesSidePane = settingsUsesSidePane(currentAppWindowWidth())
+    val contentTopInset = if (usesSidePane) barInset - AppTopBarDefaults.height else barInset
+    val hubTopInset = if (hubHasMenuButton) contentTopInset else barInset - AppTopBarDefaults.height
     var hubScrolled by remember { mutableStateOf(false) }
     var pageScrolled by remember { mutableStateOf(false) }
     val hubScroll = remember { SettingsScrollReporter { hubScrolled = it } }
@@ -185,7 +189,7 @@ fun SettingsScreen(
                 versionName = installedVersion,
                 selectedPage = selected,
                 onOpenPage = onPageChanged,
-                contentTopInset = contentTopInset,
+                contentTopInset = hubTopInset,
                 horizontalPadding = horizontalPadding,
                 modifier = hubModifier,
             )
@@ -194,8 +198,8 @@ fun SettingsScreen(
 
     if (usesSidePane) {
         val shownPage = page ?: SettingsPage.Theme
-        // Both panes start at the content top, a gutter apart, so the hub's first group and the
-        // page's first line share one top edge.
+        // Both panes start under the status bar, a gutter apart: beside the hub nothing is in the
+        // top bar, and the page's name stands on the line of the hub's.
         val gutter = appGutter()
         Row(
             modifier = modifier
@@ -210,7 +214,8 @@ fun SettingsScreen(
                 // A license's notice steps back to the list beside the hub.
                 back = shownPage.parent?.let { parent -> AppScreenBack(target = parent) { onPageChanged(parent) } },
             ) { openPage ->
-                pageContent(openPage, 0.dp)
+                val title = SettingsPaneTitle(openPage.title, openPage.parent?.let { parent -> { onPageChanged(parent) } })
+                CompositionLocalProvider(LocalSettingsPaneTitle provides title) { pageContent(openPage, 0.dp) }
             }
         }
     } else {

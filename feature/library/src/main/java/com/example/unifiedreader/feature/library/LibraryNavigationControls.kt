@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
@@ -36,7 +35,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.appToastAvoiding
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 internal const val AlphabetNavigationSectionTagPrefix = "alphabet-navigation-section-"
@@ -51,22 +52,24 @@ internal fun AlphabetNavigationRail(
 ) {
     if (sections.isEmpty()) return
 
-    val presentation = UnifiedReaderThemeTokens.presentation
-    val railShape = CircleShape
+    // In a wide window's gutter the whole gutter takes the touch, and the strip is drawn a little inside it.
+    val inGutter = !isLibraryCompactWindow()
+    val width = if (inGutter) appGutter() else UnifiedReaderThemeTokens.presentation.alphabetRailWidth
+    val pageGap = if (inGutter) 0.dp else AppLayout.headingGap
+    val stripInset = if (inGutter) RailStripInset else 0.dp
     val currentOnSectionSelected by rememberUpdatedState(onSectionSelected)
     val railHeightPx = remember { mutableIntStateOf(0) }
 
     Box(
         modifier = modifier
-            .width(presentation.alphabetRailWidth)
+            .padding(end = pageGap)
+            .width(width)
             .fillMaxHeight(),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .onSizeChanged { size -> railHeightPx.intValue = size.height }
-                .clip(railShape)
-                .background(LocalLoopColors.current.raised)
                 .pointerInput(sections, railHeightPx.intValue) {
                     var lastSelectedSection: String? = null
                     fun selectSectionAt(position: Offset) {
@@ -93,7 +96,10 @@ internal fun AlphabetNavigationRail(
                         onDragEnd = { lastSelectedSection = null },
                         onDragCancel = { lastSelectedSection = null },
                     )
-                },
+                }
+                .padding(horizontal = stripInset)
+                .clip(CircleShape)
+                .background(LocalLoopColors.current.raised),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             sections.forEach { section ->
@@ -150,6 +156,7 @@ private fun AlphabetNavigationItem(
 }
 
 private val BackToTopSize = 48.dp
+private val RailStripInset = 2.dp
 
 // Allow the last row's menu and its touch area to scroll above the floating control.
 // Visibility depends on the first visible item, never on this bottom inset.

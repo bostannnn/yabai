@@ -47,7 +47,7 @@ import YabaiUI
       let panel = try #require(frame.search)
       try await eventually {
         frame.updateSearch(owner.uiState)
-        return panel.sections.contains(.showAll) && panel.showAllLabel == "Show all 2 in All books"
+        return panel.revision > 0 && !panel.sections.contains(.showAll)
       }
       #expect(panel.query.isEmpty && frame.tab == .search)
       panel.setQuery("петербурга")
@@ -65,6 +65,86 @@ import YabaiUI
       frame.cancelSearch()
       #expect(frame.tab == origin)
       #expect(owner.uiState.selectedLibrarySearchQuery.isEmpty)
+    }
+  }
+
+  @Test func recentIncludesFilteredBooksAndOpenLeavesTheGridAlone() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let item = book("Hidden", source: .GRIMMORY)
+      try await install([item], in: frame, source: .GRIMMORY)
+      let filters = LibraryFilterState(formats: [.PDF])
+      owner.onLibraryFiltersChanged(filters)
+      owner.onLibrarySearchQueryChanged("previous")
+      frame.select(.search)
+      let panel = try #require(frame.search)
+      panel.setQuery("")
+      var ui = owner.uiState
+      ui.progressByItemId[item.id] = .init(label: "Resume", fraction: 0.3, lastReadAtEpochMillis: 100)
+      frame.updateSearch(ui)
+      try await eventually { panel.shown.map(\.id) == [item.id] }
+      panel.leave(.Open(item))
+      panel.finishClosing()
+      #expect(owner.uiState.selectedLibrarySearchQuery == "previous")
+      #expect(owner.uiState.selectedLibraryFilters == filters)
+    }
+  }
+
+  @Test func localSearchDoesNotEditTheGridUntilShowAll() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let hidden = book("Mountain", source: .GRIMMORY)
+      try await install([hidden], in: frame, source: .GRIMMORY)
+      let filters = LibraryFilterState(formats: [.PDF])
+      owner.onLibraryFiltersChanged(filters)
+      owner.onLibrarySearchQueryChanged("previous")
+      for cancel in [true, false] {
+        frame.select(.search)
+        let panel = try #require(frame.search)
+        panel.setQuery("mount")
+        try await eventually { panel.shown.map(\.id) == [hidden.id] }
+        #expect(owner.uiState.selectedLibrarySearchQuery == "previous")
+        #expect(owner.uiState.selectedLibraryFilters == filters)
+        if cancel {
+          frame.cancelSearch()
+          #expect(owner.uiState.selectedLibrarySearchQuery == "previous")
+          #expect(owner.uiState.selectedLibraryFilters == filters)
+        } else {
+          panel.leave(.ShowAll)
+          panel.finishClosing()
+        }
+      }
+      try await eventually { owner.uiState.visibleItems.map(\.id) == [hidden.id] }
+      #expect(owner.uiState.selectedLibraryFilters.isEmpty)
+      #expect(owner.uiState.selectedLibrarySearchQuery == "mount")
+      owner.onLibrarySearchQueryChanged(" ")
+      #expect(owner.uiState.selectedLibraryFilters == filters)
+      owner.showAllSearchResults("  ")
+      #expect(owner.uiState.selectedLibraryFilters == filters)
+      owner.showAllSearchResults("mount")
+      owner.onLibraryFiltersChanged(.init(formats: [.EPUB]))
+      owner.onLibrarySearchQueryChanged("")
+      #expect(owner.uiState.selectedLibraryFilters.formats == [.EPUB])
+    }
+  }
+
+  @Test func openSeriesSearchIgnoresFiltersButKeepsItsKey() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let issue = book("Salt", format: .CBZ)
+      try await install([issue, book("Salt elsewhere")], in: frame, source: .KAVITA)
+      owner.onItemSelected(try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
+      try await eventually { owner.uiState.isSeriesBrowseActive }
+      owner.onLibraryFiltersChanged(.init(formats: [.EPUB]))
+      frame.select(.search)
+      let panel = try #require(frame.search)
+      panel.setQuery("salt")
+      try await eventually { panel.shown.map(\.id) == [issue.id] }
+      #expect(panel.model.tagPool.isEmpty)
+      panel.leave(.ShowAll)
+      panel.finishClosing()
+      try await eventually { owner.uiState.visibleItems.map(\.id) == [issue.id] }
+      #expect(owner.uiState.isSeriesBrowseActive)
     }
   }
 

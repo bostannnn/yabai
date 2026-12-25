@@ -162,11 +162,13 @@ public struct LibraryCoverActionCard: View {
   let variant: LibraryCoverImageVariant
   let downloaded: Bool
   let read: Bool
+  let outOfReach: Bool
   let fadeRead: Bool
   let showReadBadge: Bool
   let showTitle: Bool
   let supporting: String?
   let trailing: String?
+  let trailingLines: Int
   let reserveTrailing: Bool
   let gridSize: LibraryCoverSize?
   let pile: Bool
@@ -181,8 +183,8 @@ public struct LibraryCoverActionCard: View {
     item: ReadableItem, title: String, coverImageUrlProvider: @escaping LibraryCoverURLProvider,
     imageVariant: LibraryCoverImageVariant = .Grid, isDownloaded: Bool = false,
     isRead: Bool = false,
-    fadeRead: Bool = false, showReadBadge: Bool = true, showTitle: Bool = true,
-    supportingText: String? = nil, trailingText: String? = nil, reserveTrailingLine: Bool = false,
+    fadeRead: Bool = false, outOfReach: Bool = false, showReadBadge: Bool = true, showTitle: Bool = true,
+    supportingText: String? = nil, trailingText: String? = nil, trailingLines: Int = 1, reserveTrailingLine: Bool = false,
     gridSize: LibraryCoverSize? = nil, coverPile: Bool = false, progress: Float? = nil, rating: LibraryRatingBadgeState? = nil,
     selection: Bool? = nil, reserveAction: Bool = false, shelfPreview: Bool = false,
     contextActions: [AppContextAction] = [], onClick: @escaping () -> Void
@@ -193,11 +195,13 @@ public struct LibraryCoverActionCard: View {
     variant = imageVariant
     downloaded = isDownloaded
     read = isRead
+    self.outOfReach = outOfReach
     self.fadeRead = fadeRead
     self.showReadBadge = showReadBadge
     self.showTitle = showTitle
     supporting = supportingText
     trailing = trailingText
+    self.trailingLines = trailingLines
     reserveTrailing = reserveTrailingLine
     self.gridSize = gridSize
     pile = coverPile
@@ -209,9 +213,11 @@ public struct LibraryCoverActionCard: View {
     self.reserveAction = reserveAction
     self.shelfPreview = shelfPreview
   }
+  var reachabilityOpacity: Double { outOfReach ? 0.6 : 1 }
+
   var spokenDetails: String {
     [shelfPreview && supporting.map({ textEquals($0, title) }) == true ? nil : supporting, trailing, read ? "Read" : nil, downloaded ? "Downloaded" : nil,
-     rating?.contentDescription, selection == false ? "Not selected" : nil]
+     outOfReach ? "Not on this device" : nil, rating?.contentDescription, selection == false ? "Not selected" : nil]
       .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
   }
 
@@ -221,7 +227,7 @@ public struct LibraryCoverActionCard: View {
       return gridSize == .Large || gridSize == .Huge ? LoopReadingLayout.largerGridTitle : LoopReadingLayout.gridTitle
     }
     if reserveTrailing { return LoopReadingLayout.gridTitle }
-    return AppBookType.title(DesignTokens.Typography.labelMedium, comic: item.isComic)
+    return DesignTokens.Typography.labelMedium
   }
 
   public var body: some View {
@@ -229,6 +235,8 @@ public struct LibraryCoverActionCard: View {
     VStack(alignment: alignment, spacing: shelfPreview ? AppLayout.smallGap : LibraryCardLayout.metadataGap) {
       AppCoverButton(title, feedback: .jacket, action: action) {
         cover.aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
+          .opacity(reachabilityOpacity)
+          .animation(reduceMotion ? nil : AppMotion.effects, value: outOfReach)
           .modifier(GridJacketOrigin(id: reserveAction ? item.id : nil))
           .animation(reduceMotion ? nil : AppMotion.spatial, value: selection)
 
@@ -241,7 +249,7 @@ public struct LibraryCoverActionCard: View {
       }
       if showTitle {
         AppCoverButton(title, action: action) {
-          let style = titleStyle
+          let style = AppBookType.title(title, style: titleStyle)
           Group {
             if !shelfPreview && gridSize == nil && typeSize <= .large && !reduceMotion && title.utf16.count >= 32 {
               LibraryCardTitle(title: title, style: style)
@@ -306,7 +314,8 @@ public struct LibraryCoverActionCard: View {
       Text(trailing ?? "\u{00a0}")
         .appTextStyle(reserveTrailing ? LoopReadingLayout.bookProgress : DesignTokens.Typography.labelSmall)
         .appDynamicType().monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color)
-        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+        .lineLimit(typeSize.isAccessibilitySize ? 2 : trailingLines)
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityHidden(trailing == nil)
     }
   }

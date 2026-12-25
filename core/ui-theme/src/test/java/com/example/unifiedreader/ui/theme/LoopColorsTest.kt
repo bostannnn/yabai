@@ -38,6 +38,16 @@ class LoopColorsTest {
             for (surface in listOf(palette.background, palette.soft, palette.raised)) {
                 val selected = palette.wash.compositeOver(surface)
                 assertTrue("$key selected label", contrast(palette.onWash, selected) >= 4.5f)
+                assertTrue("$key selected supporting text", contrast(palette.mutedOnWash, selected) >= 4.5f)
+            }
+        }
+    }
+
+    @Test
+    fun emptyChecksAreSeenOnEveryGround() {
+        for ((key, palette) in loopPalettes) {
+            for (surface in listOf(palette.background, palette.soft, palette.raised)) {
+                assertTrue("$key empty ring", contrast(palette.emptyRing.compositeOver(surface), surface) >= 3f)
             }
         }
     }

@@ -36,7 +36,7 @@ public enum ThemeMode: String, CaseIterable, Hashable, Sendable {
   public var storageValue: String { rawValue }
   public var label: String {
     switch self {
-    case .system: "System"
+    case .system: "Follow device"
     case .paper: "Paper"
     case .graphite: "Graphite"
     case .highContrast: "High Contrast"

@@ -59,7 +59,7 @@ fun LoopCheckButton(label: String, checked: Boolean, enabled: Boolean, onChange:
 @Composable
 fun LoopCheckMark(checked: Boolean, modifier: Modifier = Modifier) {
     val colors = LocalLoopColors.current
-    val ring = if (colors.highContrast) colors.onBackground else colors.onBackground.copy(alpha = 0.37f)
+    val ring = colors.emptyRing
     Box(
         modifier.size(24.dp).background(if (checked) colors.action else Color.Transparent, CircleShape)
             .border(1.5.dp, if (checked) colors.action else ring, CircleShape),

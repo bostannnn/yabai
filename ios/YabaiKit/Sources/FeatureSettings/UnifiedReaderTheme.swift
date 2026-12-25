@@ -35,7 +35,8 @@ public extension ThemeMode {
     }
 }
 
-internal func unifiedReaderPreferredColorScheme(for mode: ThemeMode) -> ColorScheme? {
+internal func unifiedReaderPreferredColorScheme(for mode: ThemeMode, comicOpen: Bool = false) -> ColorScheme? {
+    if comicOpen { return .dark }
     guard !mode.followsDevice else { return nil }
     return mode.resolvedIsDark(systemIsDark: false) ? .dark : .light
 }
@@ -46,22 +47,25 @@ extension EnvironmentValues {
 
 private struct UnifiedReaderTheme: ViewModifier {
     let mode: ThemeMode
+    let comicOpen: Bool
+    let deviceIsDark: Bool?
     // Read the enclosing appearance before appTheme sets the content's color scheme.
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        let theme = mode.appTheme(systemIsDark: colorScheme == .dark)
+        let dark = deviceIsDark ?? (colorScheme == .dark)
+        let theme = mode.appTheme(systemIsDark: dark)
         ZStack {
             theme.colors.background.color.ignoresSafeArea()
             content.appTheme(theme)
-                .environment(\.systemAppearanceIsDark, colorScheme == .dark)
+                .environment(\.systemAppearanceIsDark, dark)
         }
-        .preferredColorScheme(unifiedReaderPreferredColorScheme(for: mode))
+        .preferredColorScheme(unifiedReaderPreferredColorScheme(for: mode, comicOpen: comicOpen))
     }
 }
 
 public extension View {
-    func unifiedReaderTheme(_ mode: ThemeMode) -> some View {
-        modifier(UnifiedReaderTheme(mode: mode))
+    func unifiedReaderTheme(_ mode: ThemeMode, comicOpen: Bool = false, deviceIsDark: Bool? = nil) -> some View {
+        modifier(UnifiedReaderTheme(mode: mode, comicOpen: comicOpen, deviceIsDark: deviceIsDark))
     }
 }

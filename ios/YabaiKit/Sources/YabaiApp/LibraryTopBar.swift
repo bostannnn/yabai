@@ -33,30 +33,25 @@ extension LibraryRoute {
 struct LibraryConnectionBadge: View {
   let name: String
   let retry: (() -> Void)?
+  @Environment(\.loopOverReadingArt) private var overArt
   @Environment(\.loopColors) private var colors
 
+  var word: String { retry == nil ? "Checking" : "Offline" }
+  var announcement: String {
+    retry == nil ? "\(name) connection is checking"
+      : "\(name) connection is offline. Downloaded and cached content only. Retry connection."
+  }
+
   private var label: some View {
-    Text(retry == nil ? "Checking…" : "Offline · Retry")
-      .loopText(LoopRecoveryLayout.status)
-      .foregroundStyle(colors.onPrimary)
-      .fixedSize(horizontal: false, vertical: true)
-      .padding(.horizontal, LoopRecoveryLayout.statusInset)
-      .padding(.vertical, AppLayout.smallGap)
-      .frame(minHeight: LoopRecoveryLayout.statusHeight)
-      .background(colors.primary, in: RoundedRectangle(cornerRadius: LoopRecoveryLayout.statusRadius))
-      .frame(minHeight: AppLayout.iconTouchSize)
+    AppStatusPill(word, tone: .neutral, collapsible: true, ink: overArt ? LoopLight.ink : colors.action)
+      .frame(minWidth: AppLayout.iconTouchSize, minHeight: AppLayout.iconTouchSize)
   }
 
   var body: some View {
     if let retry {
-      AppCoverButton(
-        "\(name) connection is offline. Downloaded and cached content only. Retry connection.",
-        action: retry
-      ) {
-        label
-      }
+      AppCoverButton(announcement, action: retry) { label }
     } else {
-      label.accessibilityLabel("\(name) connection is checking")
+      label.accessibilityElement(children: .ignore).accessibilityLabel(announcement)
     }
   }
 }
@@ -69,8 +64,7 @@ struct LibrarySourceHeading: View {
   var body: some View {
     // Keep an open source menu mounted when a background connection check finishes.
     let showStatus = badge != nil && (badge?.retry == nil || !screen.showsInlineConnectionRetry)
-    let layout = showStatus ? AnyLayout(LoopCommandPair()) : AnyLayout(VStackLayout(spacing: .zero))
-    layout {
+    LibraryHeadingLayout {
       menu
       if showStatus { badge }
     }
@@ -99,7 +93,7 @@ struct LibraryTopBar: ViewModifier {
           menu: SourceNavigationMenu(
             sourceOrder: navigationSources(sourceOrder: ui.sourceOrder, connectedServers: servers),
             currentSource: ui.selectedSource,
-            showAddSource: showAddSource, allowsCompression: route.clearSearch != nil,
+            showAddSource: showAddSource, allowsCompression: true,
             items: ui.items, cover: route.lists.cover, onOrder: onSourceOrder
           ) { destination in
             switch destination {

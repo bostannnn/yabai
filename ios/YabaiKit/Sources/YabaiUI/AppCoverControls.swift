@@ -52,15 +52,7 @@ extension View {
     contextMenu {
       ForEach(actions) { item in
         if item.dividerBefore { Divider() }
-        Button(role: item.destructive ? .destructive : nil, action: item.action) {
-          HStack {
-            VStack(alignment: .leading) {
-              Text(item.title)
-              if let supporting = item.supporting { Text(supporting) }
-            }
-            if let icon = item.icon { AppIcon(icon) }
-          }
-        }.disabled(!item.enabled)
+        item.nativeMenuButton
       }
     }.accessibilityActions {
       // Keep removal on the native menu, with its destructive role and existing confirmation path.

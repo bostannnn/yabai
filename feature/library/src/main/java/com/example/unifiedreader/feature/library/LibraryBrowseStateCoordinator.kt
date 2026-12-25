@@ -12,6 +12,8 @@ data class LibraryBrowseState(
     val filtersBySource: Map<SourceType, LibraryFilterState> = emptyMap(),
     val searchQueriesBySource: Map<SourceType, String> = emptyMap(),
     val sortsBySource: Map<SourceType, LibrarySortMode> = emptyMap(),
+    // Sources whose sort runs the other way round.
+    val reversedSorts: Set<SourceType> = emptySet(),
     val filterPanelsBySource: Map<SourceType, List<LibraryFilterPanel>> = emptyMap(),
     val gridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
     val fadeReadItems: Boolean = false,
@@ -29,6 +31,7 @@ class LibraryBrowseStateCoordinator(
             filtersBySource = preferences.filtersBySource,
             searchQueriesBySource = currentSearchQueriesBySource,
             sortsBySource = preferences.sortsBySource,
+            reversedSorts = preferences.reversedSorts,
             filterPanelsBySource = preferences.filterPanelsBySource,
             gridCellSizeDp = preferences.gridCellSizeDp,
             fadeReadItems = preferences.fadeReadItems,
@@ -71,11 +74,13 @@ class LibraryBrowseStateCoordinator(
         currentState: LibraryBrowseState,
         selectedSource: SourceType,
         sortMode: LibrarySortMode,
+        reversed: Boolean = false,
     ): LibraryBrowseState = currentState.copy(
         sortsBySource = currentState.sortsBySource.updatedSortMode(
             sourceType = selectedSource,
             sortMode = sortMode,
         ),
+        reversedSorts = currentState.reversedSorts.updatedReversedSort(selectedSource, reversed),
     )
 
     fun updateFilterPanels(
@@ -136,10 +141,12 @@ class LibraryBrowseStateCoordinator(
     suspend fun persistSortMode(
         sourceType: SourceType,
         sortMode: LibrarySortMode,
+        reversed: Boolean = false,
     ) {
         preferencesStore.setSortMode(
             sourceType = sourceType,
             sortMode = sortMode,
+            reversed = reversed,
         )
     }
 
@@ -195,6 +202,9 @@ internal fun Map<SourceType, LibrarySortMode>.updatedSortMode(
 } else {
     this + (sourceType to sortMode)
 }
+
+internal fun Set<SourceType>.updatedReversedSort(sourceType: SourceType, reversed: Boolean): Set<SourceType> =
+    if (reversed) this + sourceType else this - sourceType
 
 internal fun Map<SourceType, String>.updatedSearchQuery(
     sourceType: SourceType,

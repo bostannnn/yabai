@@ -26,7 +26,7 @@ struct LibraryFilterFindResults: View {
                 ForEach(Array(group.matches.enumerated()), id: \.offset) { _, match in
                     AppFacetValueRow(match.label, count: match.count, checked: match.selected, marked: match.matchStart..<match.matchEnd, round: false, onLongClick: state.tagSortAction(match.panel, value: match.value)) {
                         state.toggle(match.panel, value: match.value)
-                    }
+                    }.disabled(!match.selected && match.count == 0).opacity(!match.selected && match.count == 0 ? 0.38 : 1)
                 }
             }
         }

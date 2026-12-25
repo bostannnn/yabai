@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 /**
@@ -48,7 +49,7 @@ import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
  *
  * [onLongClick] opens the list's menu; the row sits on `surfaceContainerHighest` while [pressed]
  * (its menu is open). While several are being selected, [selected] is non-null: a round check
- * leads the row, the chevron goes, and a picked row sits on `surfaceSelected`.
+ * leads the row, the chevron goes, and a picked row sits on the action colour's wash.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -67,19 +68,15 @@ fun AppListRow(
     pressed: Boolean = false,
     highlight: String? = null,
 ) {
-    val semanticColors = UnifiedReaderThemeTokens.colors
+    val colors = LocalLoopColors.current
     val picked = selected == true
     val background = when {
-        picked -> semanticColors.surfaceSelected
-        pressed -> MaterialTheme.colorScheme.surfaceContainerHighest
+        picked -> colors.wash
+        pressed -> colors.soft
         else -> Color.Transparent
     }
-    val content = if (picked) semanticColors.onSurfaceSelected else MaterialTheme.colorScheme.onSurface
-    val secondary = if (picked) {
-        semanticColors.onSurfaceSelected.copy(alpha = AppListRowDefaults.selectedSecondaryAlpha)
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val content = if (picked) colors.onWash else colors.onBackground
+    val secondary = if (picked) colors.mutedOnWash else colors.muted
     val accent = MaterialTheme.colorScheme.primary
     val title = remember(name, highlight, accent) { highlighted(name, highlight, accent) }
     Row(
@@ -129,7 +126,12 @@ fun AppListRow(
                 Icon(imageVector = AppIcons.Tune, contentDescription = "Updates itself", tint = secondary, modifier = Modifier.size(AppListRowDefaults.markSize))
             }
             if (selected == null) {
-                Icon(imageVector = AppIcons.NavigateNext, contentDescription = null, tint = secondary)
+                Icon(
+                    imageVector = AppIcons.NavigateNext,
+                    contentDescription = null,
+                    tint = secondary,
+                    modifier = Modifier.size(AppSettingsDefaults.chevronSize),
+                )
             }
         }
     }

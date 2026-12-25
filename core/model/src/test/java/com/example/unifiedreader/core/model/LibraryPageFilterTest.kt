@@ -89,6 +89,24 @@ class LibraryPageFilterTest {
     }
 
     @Test
+    fun `a reversed sort turns the lengths round and leaves ties by title and unknown lengths last`() {
+        val unknown = item("Unknown", FormatType.EPUB, pageCount = null)
+        val long = item("Long", FormatType.CBZ, pageCount = 400)
+        val shortB = item("Beta", FormatType.CBZ, pageCount = 24)
+        val shortA = item("alpha", FormatType.CBZ, pageCount = 24)
+        val items = listOf(unknown, long, shortB, shortA)
+
+        assertEquals(
+            listOf(long, shortA, shortB, unknown),
+            applyLibrarySort(items = items, sortMode = LibrarySortMode.PAGES, reversed = true),
+        )
+        assertEquals(
+            listOf(unknown, long, shortB, shortA),
+            applyLibrarySort(items = items, sortMode = LibrarySortMode.TITLE, reversed = true),
+        )
+    }
+
+    @Test
     fun `the histogram counts each item in the bar its length falls in and the unknown ones apart`() {
         val short = item("short", FormatType.CBZ, pageCount = 24)
         val long = item("long", FormatType.CBZ, pageCount = 2_400)

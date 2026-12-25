@@ -38,6 +38,7 @@ internal fun GridCoverCard(
     rating: LibraryRatingBadgeState?,
     isDownloaded: Boolean,
     fadeRead: Boolean,
+    outOfReach: Boolean = false,
     imageVariant: LibraryCoverImageVariant,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     // A series tile (Kavita): its issue count draws the stack (a comic's pile) and fills the meta line.
@@ -54,7 +55,7 @@ internal fun GridCoverCard(
     menuContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val labels = gridLabels(coverSize, progress, lengthLabel, seriesIssueCount)
+    val labels = gridLabels(coverSize, progress, lengthLabel, seriesIssueCount, rating)
     // A picked cover steps back a little inside an accent ring.
     val picked = isSelectionMode && isSelected
     val coverScale by animateFloatAsState(
@@ -74,6 +75,7 @@ internal fun GridCoverCard(
         isDownloaded = false, // LibraryCoverMarks resolves status priority on grid jackets.
         isRead = progress?.isComplete == true,
         fadeRead = fadeRead,
+        outOfReach = outOfReach,
         showReadBadge = false,
         onClick = if (isSelectionMode) onSelectionToggle else onClick,
         onLongClick = onSelectionStart.takeUnless { isSelectionMode },
@@ -98,8 +100,8 @@ internal fun GridCoverCard(
         emptyCoverContent = {
             LibraryCoverPlaceholder(
                 item = item,
-                reserveTopBadge = progress?.isComplete == true || isSelectionMode || isDownloaded || menuContent != null || rating != null,
-                reserveBottomBadge = false,
+                reserveTopBadge = isSelectionMode,
+                reserveBottomBadge = isDownloaded || seriesIssueCount != null,
             )
         },
         coverOverlay = {
@@ -118,6 +120,7 @@ private fun gridLabels(
     progress: ItemProgressSummary?,
     lengthLabel: String?,
     seriesIssueCount: Int?,
+    rating: LibraryRatingBadgeState?,
 ): GridLabels {
     // Tiny and Small communicate progress with the bar alone. Keep the spoken value
     // and preserve labels with other information (page sorting, series or no bar).
@@ -126,7 +129,8 @@ private fun gridLabels(
     }
     val progressLabel = progress?.tileLabel?.takeUnless { it == barLabel }
     val seriesLabel = seriesIssueCount?.let { count -> if (count == 1) "1 issue" else "$count issues" }
-    val metaLabel = lengthLabel ?: listOfNotNull(seriesLabel, progressLabel).joinToString(" · ").ifEmpty { null }
+    val ratingLabel = rating?.mark?.takeIf { progress?.isComplete == true }
+    val metaLabel = lengthLabel ?: listOfNotNull(seriesLabel, progressLabel, ratingLabel).joinToString(" · ").ifEmpty { null }
     return GridLabels(metaLabel, barLabel)
 }
 
@@ -154,7 +158,7 @@ private fun Modifier.gridInteraction(
     .then(if (spokenProgress != null) Modifier.semantics { stateDescription = spokenProgress } else Modifier)
     .then(if (selection != null) Modifier.semantics { selected = selection } else Modifier)
 
-/** Draw inside the printed jacket, including on narrow, non-standard artwork. */
+/** Draw inside the printed jacket, including on narrow, non-standard artwork, and at its foot: titles are at the top. */
 @Composable
 fun BoxScope.LibraryCoverMarks(
     item: ReadableItem,
@@ -166,10 +170,9 @@ fun BoxScope.LibraryCoverMarks(
     issueCount: Int? = null,
 ) {
     Box(modifier.matchParentSize()) {
-        val mark = if (selected != null && issueCount != null) Alignment.BottomStart else Alignment.TopStart
         LibraryReadStatusBadge(
             downloaded, read,
-            modifier = Modifier.align(mark).padding(CoverMarkInset),
+            modifier = Modifier.align(Alignment.BottomStart).padding(CoverMarkInset),
             rating = rating, issueCount = issueCount,
         )
         if (selected == null) return@Box

@@ -1,7 +1,7 @@
 package com.example.unifiedreader.feature.settings
 
 data class SettingsState(
-    val themeMode: ThemeMode = ThemeMode.SystemDynamic,
+    val themeMode: ThemeMode = ThemeMode.FollowDevice,
 )
 
 data class ThemeModeSelection(

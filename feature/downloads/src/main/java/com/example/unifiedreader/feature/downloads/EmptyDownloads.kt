@@ -48,7 +48,8 @@ internal fun EmptyDownloads(
     var expanded by remember { mutableStateOf(false) }
     val colors = LocalLoopColors.current
     LazyColumn(
-        Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = AppLayout.inset, vertical = AppLayout.headingGap),
+        Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(AppLayout.inset, AppLayout.headingGap, AppLayout.inset, AppLayout.inset),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {

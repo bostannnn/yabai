@@ -2,7 +2,7 @@ import CoreModel
 
 public enum LibraryPagingFeature {
   public static func isPageable(_ state: AppUiState) -> Bool {
-    guard state.selectedSource.profile.libraryGridPagesFromDatabase, !state.isSeriesBrowseActive,
+    guard !state.selectedLibrarySortReversed, state.selectedSource.profile.libraryGridPagesFromDatabase, !state.isSeriesBrowseActive,
       nonblank(state.selectedLibrarySearchQuery) == nil
     else { return false }
     let filters = state.selectedLibraryFilters

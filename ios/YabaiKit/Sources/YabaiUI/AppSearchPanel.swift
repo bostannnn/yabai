@@ -17,7 +17,7 @@ public struct AppSearchPanel<Results: View, Footer: View>: View {
     @Binding var query: String
     @State private var localState = AppSearchPanelState()
     @State private var initialQuery: String
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var loop
     let autoFocus: Bool; let queryContentDescription: String?; let fieldIdentifier: String?; let scrollReset: Int; let onCancel: (() -> Void)?
     let placeholder: String; let onDismissRequest: () -> Void; let onSearch: (() -> Void)?
     let suppliedState: AppSearchPanelState?; let showsField: Bool; let results: Results; let footer: Footer
@@ -42,7 +42,7 @@ public struct AppSearchPanel<Results: View, Footer: View>: View {
         }.onChange(of: scrollReset) { _, _ in proxy.scrollTo("search-top", anchor: .top) }
         }.safeAreaInset(edge: .top, spacing: 0) {
             if showsField { fieldRow }
-        }.background(theme.colors[.surfaceContainer].color)
+        }.background(loop.background)
             .onChange(of: state.isPresented) { _, visible in if !visible { onDismissRequest() } }
             .accessibilityAction(.escape, close)
             #if os(macOS)
@@ -57,7 +57,7 @@ public struct AppSearchPanel<Results: View, Footer: View>: View {
 }
 
 public struct AppSearchPanelFieldRow: View {
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var loop
     @Binding var query: String
     let autoFocus: Bool; let queryContentDescription: String?; let fieldIdentifier: String?
     let placeholder: String; let onSearch: (() -> Void)?; let onClose: () -> Void
@@ -72,6 +72,6 @@ public struct AppSearchPanelFieldRow: View {
                            onSearch: onSearch, showActiveEdge: false)
                 .accessibilityIdentifier(fieldIdentifier ?? "search-panel-field")
                 .padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.headingGap)
-        }.background(theme.colors[.surfaceContainer].color)
+        }.background(loop.background)
     }
 }

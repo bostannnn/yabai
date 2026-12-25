@@ -6,8 +6,6 @@ public struct JournalScreenSavedState: Codable, Hashable, Sendable {
   public var selectedMonth: Int64
   public var selectedYear: Int64
   public var yearSelected: Bool
-  public var showAll = false
-  public var showOpened = false
   public init(selectedMonth: Int64, selectedYear: Int64, yearSelected: Bool = false) {
     self.selectedMonth = selectedMonth; self.selectedYear = selectedYear; self.yearSelected = yearSelected
   }
@@ -45,6 +43,9 @@ public enum JournalSheetPage: Hashable, Sendable {
   @ObservationIgnored var onOverviewComputed: (() -> Void)?
   @ObservationIgnored var onReadingComputed: (() -> Void)?
   @ObservationIgnored var onCalendarComputed: (() -> Void)?
+  @ObservationIgnored var onSummaryComputed: (() -> Void)?
+  @ObservationIgnored var onFinishedComputed: (() -> Void)?
+  @ObservationIgnored var onChartsComputed: (() -> Void)?
   @ObservationIgnored private var derived: JournalStatsDerivedState?
   @ObservationIgnored private var derivedKey: JournalStatsDerivedKey?
   public private(set) var snapshot: JournalSnapshot
@@ -76,7 +77,15 @@ public enum JournalSheetPage: Hashable, Sendable {
     let reading = overview.whatYouRead(timeZone: key.timeZone)
     onCalendarComputed?()
     let hours = overview.hourlyReading(snapshot.sessions, timeZone: key.timeZone)
-    let result = JournalStatsDerivedState(hours: hours, overview: overview, reading: reading, calendar: JournalCalendarData(overview))
+    onFinishedComputed?()
+    let finished = overview.finishedItems.isEmpty ? [] : overview.browserTitles(reading: reading, waitingOnly: false)
+    onChartsComputed?()
+    let pages = JournalChartData.pages(overview, timeZone: key.timeZone)
+    let months = JournalChartData.time(overview)
+    let result = JournalStatsDerivedState(finishedTitles: finished, pages: pages, months: months,
+      hours: hours, overview: overview, reading: reading, calendar: JournalCalendarData(overview, timeZone: key.timeZone),
+      ratings: overview.ratings(reading: reading),
+      mostRead: overview.showsMostRead ? journalMostReadGroups(overview.topFacets, overview.mediaByItemId()) : [])
     derived = result; derivedKey = key
     return result
   }
@@ -84,12 +93,23 @@ public enum JournalSheetPage: Hashable, Sendable {
   public var first: Int64 { periodBounds(period: period, nowEpochMillis: snapshot.firstJournalAtEpochMillis() ?? time.now, timeZone: time.timeZone).0 }
   public var canPrevious: Bool { selected > first }
   public var canNext: Bool { selected < periodBounds(period: period, nowEpochMillis: time.now, timeZone: time.timeZone).0 }
-  public var shownReading: [JournalReadItem] { saved.showAll ? reading.read : Array(reading.read.prefix(6)) }
+  var ratings: JournalRatingsModel? { derivedState.ratings }
+  var mostRead: [JournalMostReadGroup] { derivedState.mostRead }
+  var finishedTitles: [JournalReadItem] { derivedState.finishedTitles }
+  var pagesChart: JournalChartData? { derivedState.pages }
+  var monthsChart: JournalChartData? { derivedState.months }
+  var summary: JournalSummary {
+    let period = derivedState
+    let day = localDateKey(time.now, timeZone: time.timeZone)
+    if let cached = period.summary, cached.day == day { return cached.value }
+    onSummaryComputed?()
+    let value = period.overview.summary(time.now, timeZone: time.timeZone)
+    derived?.summary = (day, value)
+    return value
+  }
   public func update(_ snapshot: JournalSnapshot) {
-    let hadReadingPanel = hasReadingPanel
     if self.snapshot != snapshot { derived = nil }
     self.snapshot = snapshot; clampSelection(); dismissMissingItem()
-    if hadReadingPanel && !hasReadingPanel { resetExpansion() }
   }
   public func dismissMissingItem() {
     while case .item(let id) = pages.last,
@@ -113,33 +133,29 @@ public enum JournalSheetPage: Hashable, Sendable {
     guard let last = snapshot.lastReadAtEpochMillis(), last < overview.periodStartEpochMillis || last >= overview.periodEndEpochMillis else { return nil }
     return last
   }
-  public func groups(hasLists: Bool, wide: Bool = false) -> [JournalGroupLayout] {
+  public func rows(hasLists: Bool, wide: Bool = false) -> [[JournalCellLayout]] {
     let overview = overview, reading = reading
-    var present: Set<JournalSlot> = [.Summary, .ReadingDays]
+    var present: Set<JournalSlot> = [.ReadingDays]
     if snapshot.booksLoading || !reading.read.isEmpty || !reading.opened.isEmpty { present.insert(.WhatYouRead) }
-    if JournalChartData.time(overview) != nil {
+    if overview.averageReadingTimeBuckets.contains(where: { $0.totalMillis > 0 }) {
       present.insert(.WhenYouRead)
       if period == .YEAR { present.insert(.TimeByMonth) }
     }
-    if JournalChartData.pages(overview, timeZone: time.timeZone) != nil { present.insert(.Pages) }
+    if overview.activityDays.contains(where: { $0.pagesRead > 0 }) { present.insert(.Pages) }
     if !overview.finishedItems.isEmpty { present.insert(.Finished) }
-    if !finishedItemsNeedingRating(overview).isEmpty { present.insert(.NeedsRating) }
     if hasLists { present.insert(.Lists) }
-    if overview.allRatingsSummary() != nil { present.insert(.Ratings) }
-    if overview.showsMostRead && !journalMostReadGroups(overview.topFacets, overview.mediaByItemId()).isEmpty { present.insert(.MostRead) }
+    if ratings != nil { present.insert(.Ratings) }
+    if !mostRead.isEmpty { present.insert(.MostRead) }
     return journalLayout(month: period == .MONTH, wide: wide, present: present)
   }
   public func selectYear(_ year: Bool) {
     guard saved.yearSelected != year else { return }
     saved.yearSelected = year
-    // Year disposes the What you read branch even when January shares its start timestamp.
-    resetExpansion()
   }
   public func select(_ millis: Int64) {
     let value = periodBounds(period: period, nowEpochMillis: millis, timeZone: time.timeZone).0
     guard value != selected else { return }
     if saved.yearSelected { saved.selectedYear = value } else { saved.selectedMonth = value }
-    resetExpansion()
   }
   public func shift(_ amount: Int) {
     guard amount < 0 ? canPrevious : canNext else { return }
@@ -147,18 +163,10 @@ public enum JournalSheetPage: Hashable, Sendable {
   }
   public func openDay(_ day: JournalActivityDay) { pages = [.day(day)] }
   public func openItem(_ id: String) { pages.append(.item(id)) }
-  public func toggleAll() { saved.showAll.toggle() }
-  public func toggleOpened() { saved.showOpened.toggle() }
-  private func resetExpansion() { saved.showAll = false; saved.showOpened = false }
-  private var hasReadingPanel: Bool {
-    period == .MONTH && !overview.isEmpty && (snapshot.booksLoading || !reading.read.isEmpty || !reading.opened.isEmpty)
-  }
   public func clampSelection() {
-    let previous = selected
     let at = snapshot.firstJournalAtEpochMillis() ?? time.now
     saved.selectedMonth = max(saved.selectedMonth, periodBounds(period: .MONTH, nowEpochMillis: at, timeZone: time.timeZone).0)
     saved.selectedYear = max(saved.selectedYear, periodBounds(period: .YEAR, nowEpochMillis: at, timeZone: time.timeZone).0)
-    if selected != previous { resetExpansion() }
   }
 }
 
@@ -169,8 +177,14 @@ private struct JournalStatsDerivedKey: Equatable {
   let timeZone: TimeZone
 }
 private struct JournalStatsDerivedState {
+  var summary: (day: Int, value: JournalSummary)?
+  let finishedTitles: [JournalReadItem]
+  let pages: JournalChartData?
+  let months: JournalChartData?
   let hours: [JournalTimeBucket]
   let overview: JournalPeriodOverview
   let reading: JournalWhatYouRead
   let calendar: JournalCalendarData
+  let ratings: JournalRatingsModel?
+  let mostRead: [JournalMostReadGroup]
 }

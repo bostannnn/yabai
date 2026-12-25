@@ -59,7 +59,7 @@ class LibraryFilterGroupsTest {
         val chips = libraryFilterTopChips(
             panel = LibraryFilterPanel.Library,
             state = LibraryFilterState(),
-            facets = facets,
+            facets = LibraryFilterOffered().steady(facets),
             limit = LibraryFilterPanel.Library.topChipLimit,
             libraryTitlesById = mapOf("1" to "Books", "2" to "Comics"),
         )

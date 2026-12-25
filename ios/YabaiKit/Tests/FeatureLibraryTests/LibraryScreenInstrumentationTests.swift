@@ -102,8 +102,9 @@ import YabaiUI
   @Test func titleMeasurementReusedUntilTitleStyleOrWidthChanges() {
     let cache = LibraryTitleWidthCache()
     var calls = 0
-    func width(_ title: String, _ comic: Bool, _ slot: CGFloat) -> CGFloat {
-      let style = AppBookType.title(DesignTokens.Typography.labelMedium, comic: comic)
+    func width(_ title: String, _ comic: Bool, _ slot: CGFloat, larger: Bool = false) -> CGFloat {
+      let base = larger ? LoopReadingLayout.largerGridTitle : DesignTokens.Typography.labelMedium
+      let style = AppBookType.title(base, comic: comic)
       return cache.width(for: .init(title: textKey(title), style: style, width: slot)) {
         calls += 1
         return CGFloat(calls)
@@ -112,9 +113,11 @@ import YabaiUI
     #expect(width("é", true, 120) == 1)
     #expect(width("é", true, 120) == 1)
     #expect(width("e\u{301}", true, 120) == 2)
-    #expect(width("e\u{301}", false, 120) == 3)
-    #expect(width("e\u{301}", false, 130) == 4)
-    #expect(width("e\u{301}", false, 130) == 4)
+    // Switching between a book and a comic now preserves the face and its measurement.
+    #expect(width("e\u{301}", false, 120) == 2)
+    #expect(width("e\u{301}", false, 120, larger: true) == 3)
+    #expect(width("e\u{301}", false, 130, larger: true) == 4)
+    #expect(width("e\u{301}", false, 130, larger: true) == 4)
     #expect(calls == 4)
   }
 }

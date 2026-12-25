@@ -4,8 +4,8 @@ import SwiftUI
 import YabaiUI
 
 struct JournalAurora: View {
-    @Environment(\.loopColors) private var colors
     @State private var selectedHour: Int?
+    @State private var direction = AppScrubDirection.undecided
     @State private var plotWidth: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var typeSize
     let hours: [JournalTimeBucket]
@@ -14,41 +14,56 @@ struct JournalAurora: View {
         if let peak = hours.max(by: { $0.totalMillis < $1.totalMillis }), peak.totalMillis > 0 {
             let chosen = hours.first { $0.key == selectedHour } ?? peak
             let total = journalOverviewDuration(hours.reduce(Int64.zero) { $0 + $1.totalMillis })
-            AppPanel {
-                VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-                    Text("Reading time").loopText(LoopType.action).accessibilityAddTraits(.isHeader)
+            AppJournalPanel(.time) { ink in
+                Text("Reading time").journalText(AppJournalTypography.label).accessibilityAddTraits(.isHeader)
+                let stacked = large || total.count > 12
+                let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.smallGap))
+                    : AnyLayout(HStackLayout(spacing: AppLayout.gridGap))
+                layout {
+                    if large {
+                        Text(total).journalText(AppMaterialTypography.headlineLarge)
+                    } else {
+                        Text(AppJournalTypography.total(total)).lineLimit(1).minimumScaleFactor(0.6)
+                            .accessibilityLabel(total).layoutPriority(1)
+                    }
+                    if let pace {
+                        Text(pace).journalText(AppMaterialTypography.bodySmall).foregroundStyle(ink.muted)
+                            .multilineTextAlignment(stacked ? .leading : .trailing)
+                            .frame(maxWidth: .infinity, alignment: stacked ? .leading : .trailing)
+                    }
+                }
+                VStack(spacing: AppLayout.headingGap) {
                     ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .lastTextBaseline) {
-                            duration(total).fixedSize()
+                        HStack {
+                            Text("By hour").journalText(AppJournalTypography.label).fixedSize()
                             Spacer()
-                            if let pace { Text(pace).loopText(LoopType.caption).multilineTextAlignment(.trailing) }
+                            detailsLink.fixedSize()
                         }
-                        VStack(alignment: .leading) {
-                            duration(total)
-                            if let pace { Text(pace).loopText(LoopType.caption) }
-                        }
+                        VStack(alignment: .leading, spacing: AppLayout.smallGap) {
+                            Text("By hour").journalText(AppJournalTypography.label)
+                            detailsLink
+                        }.frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    HStack {
-                        Text("By hour").loopText(LoopType.action)
-                        Spacer()
-                        JournalDetailsButton(title: "By hour") {
-                            JournalBreakdown(hours.map { bucket in
-                                JournalValue(label: bucket.hourRange, amount: bucket.totalMillis) {
-                                    selectedHour = bucket.key
-                                }
-                            })
-                        }
-                    }
-                    hourlyPlot(peak: peak.totalMillis, selected: chosen.key)
-                    AppDivider()
-                    JournalValueRow(label: (chosen.key == peak.key ? "Peak · " : "") + chosen.hourRange,
-                                    value: selectedHour == nil ? journalOverviewDuration(chosen.totalMillis)
-                                        : exactJournalTime(chosen.totalMillis))
-                }.padding(AppLayout.gridGap).foregroundStyle(colors.onBackground)
-                    .background { AppJournalLight(calendar: false) }
-                    .onChange(of: hours) { _, _ in selectedHour = nil }
+                    hourlyPlot(peak: peak, chosen: chosen, ink: ink)
+                    Rectangle().fill(ink.hair).frame(height: AppLayout.hairline)
+                    JournalValueRow(label: chosen.hourLabel(peak: peak.key),
+                                    value: journalOverviewDuration(chosen.totalMillis))
+                        .accessibilityHidden(true)
+                }.padding(.top, AppLayout.headingGap)
             }
+            .journalBreakdown(isPresented: $details, title: "By hour") {
+                JournalBreakdown(hours.map { JournalValue(label: $0.hourRange, amount: $0.totalMillis) })
+            }
+            .onChange(of: hours) { _, _ in selectedHour = nil }
         }
+    }
+
+    @State private var details = false
+    @ScaledMetric private var scale: CGFloat = 1
+    private var large: Bool { typeSize.isAccessibilitySize || scale > 1.25 }
+
+    private var detailsLink: some View {
+        JournalLink(text: "Details", label: "Details, By hour") { details = true }
     }
 
     private func select(at x: CGFloat) {
@@ -57,42 +72,36 @@ struct JournalAurora: View {
         }
     }
 
-    private func hourlyPlot(peak: Int64, selected: Int) -> some View {
-        let ticks = journalHourTicks(peak)
+    private func hourlyPlot(peak: JournalTimeBucket, chosen: JournalTimeBucket, ink: LoopColors) -> some View {
+        let selected = chosen.key
+        let axis = journalHourScale(peak.totalMillis)
+        let ticks = axis.ticks
         return HStack(alignment: .top, spacing: AppLayout.headingGap) {
-            if !ticks.isEmpty && typeSize < .xxxLarge {
+            if !ticks.isEmpty && !large {
                 VStack(alignment: .trailing, spacing: .zero) {
                     ForEach(ticks, id: \.self) { tick in
                         Text(tick).appTextStyle(DesignTokens.Typography.labelSmall).monospacedDigit()
                         if tick != "0" { Spacer(minLength: .zero) }
                     }
-                    Text("00:00").appTextStyle(DesignTokens.Typography.labelSmall).hidden()
-                        .padding(.top, AppLayout.headingGap)
-                }.accessibilityHidden(true)
+                }.frame(height: AppJournalMetrics.hours).foregroundStyle(ink.muted).accessibilityHidden(true)
             }
             VStack(spacing: AppLayout.headingGap) {
                 AppJournalBarChart(values: hours.map { Double($0.totalMillis) },
-                    labels: [],
-                    highlighted: hours.map { $0.key == selected }, highlightColor: .tertiary,
-                    gap: AppLayout.smallGap, description: journalReadingHoursLabel(hours), hourly: true)
+                    highlighted: hours.map { $0.key == selected },
+                    gap: AppLayout.smallGap, description: journalReadingHoursLabel(hours), hourly: true, top: Double(axis.top))
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { plotWidth = $0 }
                     .contentShape(Rectangle())
-                    .onTapGesture { location in select(at: location.x) }
-                    .simultaneousGesture(DragGesture(minimumDistance: AppLayout.actionGap).onChanged { drag in
-                        if abs(drag.translation.width) > abs(drag.translation.height) {
-                            select(at: drag.location.x)
-                        }
-                    })
-                    .accessibilityValue(hours.first(where: { $0.key == selected }).map {
-                        $0.hourRange + ", " + exactJournalTime($0.totalMillis)
-                    } ?? "")
+                    .accessibilityIdentifier("journal-hour-chart")
+                    .modifier(AppHorizontalScrub(began: { _ in direction = .undecided }, moved: { origin, location in
+                        direction = direction.after(from: origin, to: location, touchSlop: AppLayout.actionGap)
+                        if direction == .horizontal { select(at: location.x) }
+                        return direction
+                    }, ended: { location in
+                        if direction == .undecided { select(at: location.x) }
+                    }, cancelled: { direction = .undecided }))
+                    .accessibilityValue(chosen.spokenHour(peak: peak.key))
                     .accessibilityAdjustableAction { direction in
-                        guard let index = hours.firstIndex(where: { $0.key == selected }) else { return }
-                        switch direction {
-                        case .increment: selectedHour = hours[min(index + 1, hours.count - 1)].key
-                        case .decrement: selectedHour = hours[max(index - 1, 0)].key
-                        @unknown default: break
-                        }
+                        selectedHour = chosen.adjustedHour(direction, in: hours)?.key
                     }
                     .background {
                         Canvas { context, size in
@@ -101,38 +110,37 @@ struct JournalAurora: View {
                                 guides.move(to: CGPoint(x: 0, y: y))
                                 guides.addLine(to: CGPoint(x: size.width, y: y))
                             }
-                            context.stroke(guides, with: .color(colors.hair),
+                            context.stroke(guides, with: .color(ink.hair),
                                 style: StrokeStyle(lineWidth: AppLayout.hairline,
                                                    dash: [AppLayout.smallGap, AppLayout.tinyGap]))
                         }
                     }
                 HStack(spacing: .zero) {
-                    ForEach(typeSize.isAccessibilitySize ? [0, 12, 24] : [0, 6, 12, 18, 24], id: \.self) { hour in
+                    ForEach(large ? [0, 12, 24] : [0, 6, 12, 18, 24], id: \.self) { hour in
                         if hour != 0 { Spacer(minLength: .zero) }
                         Text(String(format: "%02d:00", hour)).appTextStyle(DesignTokens.Typography.labelSmall)
                             .monospacedDigit()
                     }
-                }.accessibilityHidden(true)
+                }.foregroundStyle(ink.muted).accessibilityHidden(true)
             }
         }.fixedSize(horizontal: false, vertical: true)
     }
 
-    @ViewBuilder private func duration(_ text: String) -> some View {
-        if typeSize.isAccessibilitySize {
-            Text(text).loopText(LoopReadingLayout.title).monospacedDigit()
-        } else {
-            HStack(alignment: .lastTextBaseline, spacing: AppLayout.tinyGap) {
-                ForEach(Array(text.split(separator: " ").enumerated()), id: \.offset) { index, part in
-                    let size: CGFloat = index == 0 ? (text.count > 6 ? 48 : 60) : (part.first?.isNumber == true ? 28 : 20)
-                    Text(String(part)).loopText(LoopReadingLayout.title.adjusted(size: size, lineHeight: size + 2))
-                        .monospacedDigit()
-                }
-            }.accessibilityElement(children: .ignore).accessibilityLabel(text)
-        }
-    }
 }
 
 extension JournalTimeBucket {
+    func hourLabel(peak: Int) -> String { (key == peak ? "Peak · " : "") + hourRange }
+    func spokenHour(peak: Int) -> String { hourLabel(peak: peak) + ", " + journalOverviewDuration(totalMillis) }
+
+    func adjustedHour(_ direction: AccessibilityAdjustmentDirection, in hours: [JournalTimeBucket]) -> JournalTimeBucket? {
+        guard let index = hours.firstIndex(where: { $0.key == key }) else { return nil }
+        switch direction {
+        case .increment: return hours[min(index + 1, hours.count - 1)]
+        case .decrement: return hours[max(index - 1, 0)]
+        @unknown default: return self
+        }
+    }
+
     var hourRange: String { String(format: "%02d:00–%02d:00", key, key + 1) }
 }
 
@@ -142,15 +150,25 @@ func journalHourIndex(x: CGFloat, width: CGFloat, count: Int) -> Int? {
     return min(count - 1, Int(fraction * CGFloat(count)))
 }
 
-func journalHourTicks(_ peak: Int64) -> [String] {
-    guard peak >= 1_000 else { return [] }
-    let (unit, suffix): (Double, String) = peak >= 3_600_000 ? (3_600_000, "h")
-        : peak >= 60_000 ? (60_000, "m") : (1_000, "s")
-    let top = Double(peak) / unit
-    func label(_ value: Double) -> String {
-        String(format: "%.1f", value).replacingOccurrences(of: ".0", with: "") + suffix
+struct JournalHourScale: Hashable, Sendable {
+    let top: Int64
+    let ticks: [String]
+}
+
+private let hourSteps: [Int64] = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800,
+    3600, 7200, 10800, 18000, 36000, 54000, 72000, 108000, 180000].map { $0 * 1000 }
+
+func journalHourScale(_ peak: Int64) -> JournalHourScale {
+    guard peak >= 1000 else { return JournalHourScale(top: max(peak, 1), ticks: []) }
+    let hundred: Int64 = 360_000_000
+    let step = hourSteps.first { $0 * 2 >= peak } ?? ((peak / 2 + hundred - 1) / hundred * hundred)
+    func span(_ ms: Int64) -> String {
+        if ms % 3_600_000 == 0 { return "\(ms / 3_600_000)h" }
+        if ms % 60_000 == 0 { return "\(ms / 60_000)m" }
+        return "\(ms / 1000)s"
     }
-    return [label(top), label(top / 2), "0"]
+    let top = step > Int64.max / 2 ? Int64.max : step * 2
+    return .init(top: top, ticks: [span(top), span(step), "0"])
 }
 
 func journalOverviewDuration(_ millis: Int64) -> String {
@@ -160,78 +178,56 @@ func journalOverviewDuration(_ millis: Int64) -> String {
     return formatJournalMinutes(millis).replacingOccurrences(of: " 0 min", with: "", options: .literal)
 }
 
-func exactJournalTime(_ millis: Int64) -> String {
-    let seconds = millis / 1000
-    return String(format: "%lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60)
-}
-
-struct JournalChartPanel: View {
-    let chart: JournalChartData
-    let rows: () -> JournalBreakdown
-    var body: some View {
-        AppPanel {
-            VStack(alignment: .leading, spacing: AppLayout.gridGap) {
-                HStack {
-                    JournalSectionHeader(title: chart.title, summary: chart.summary)
-                    JournalDetailsButton(title: chart.title, rows: rows)
-                }
-                AppJournalBarChart(values: chart.values, labels: chart.labels, highlighted: chart.highlighted,
-                                   highlightColor: chart.highlightColor, gap: chart.gap, description: chart.description)
-            }.padding(AppLayout.inset)
-        }
-    }
-}
-
 struct JournalBreakdownPresented: PreferenceKey {
     static let defaultValue = false
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
-private struct JournalDetailsButton: View {
-    @Environment(\.loopColors) private var colors
-    @State private var details = false
+extension View {
+    func journalBreakdown(isPresented: Binding<Bool>, title: String, rows: @escaping () -> JournalBreakdown) -> some View {
+        modifier(JournalDetails(details: isPresented, title: title, rows: rows))
+    }
+}
+
+/// Attached outside the panel's colour scope. Open a day only after dismissal.
+private struct JournalDetails: ViewModifier {
+    @Binding var details: Bool
     let title: String
-    @State private var pending: (() -> Void)?
     let rows: () -> JournalBreakdown
-    var body: some View {
-        AppTextButton(contentColor: colors.onBackground, action: { details = true }) {
-            HStack(spacing: AppLayout.tinyGap) {
-                Text("Details").loopText(LoopType.caption)
-                AppIcon(.NavigateNext, size: AppLayout.smallIcon)
-            }
-        }
-            .preference(key: JournalBreakdownPresented.self, value: details)
-            .accessibilityLabel("Details, \(title)")
-            .modifier(AppSideSheet(isPresented: $details, title: title,
-                onDismiss: {
-                    // Let the chart sheet finish dismissing before presenting a reading day.
-                    let action = pending
-                    pending = nil
-                    action?()
-                }, loop: true) {
-                    // The sheet already owns presentation. Checking the captured state here
-                    // can hide the breakdown when SwiftUI builds the first sheet content.
-                    JournalBreakdownRows(data: rows()) { action in
-                        pending = action
-                        details = false
-                    }
-                })
+    @State private var pending: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content.preference(key: JournalBreakdownPresented.self, value: details)
+            .modifier(AppSideSheet(isPresented: $details, title: title, onDismiss: {
+                let action = pending
+                pending = nil
+                action?()
+            }, loop: true) {
+                JournalBreakdownRows(data: rows()) { action in
+                    pending = action
+                    details = false
+                }
+            })
     }
 }
 
 private struct JournalValueRow: View {
-    @Environment(\.loopColors) private var colors
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.journalColors) private var colors
     let label: String
     let value: String
     var body: some View {
-        HStack(spacing: AppLayout.headingGap) {
-            RoundedRectangle(cornerRadius: AppLayout.tinyGap)
-                .fill(colors.journalPeak)
-                .frame(width: AppLayout.headingGap, height: AppLayout.headingGap)
-                .accessibilityHidden(true)
-            Text(label).loopText(LoopType.caption)
-            Spacer()
-            Text(value).monospacedDigit().loopText(LoopType.action).foregroundStyle(colors.journalPeak)
-        }.padding(.vertical, AppLayout.headingGap).accessibilityElement(children: .combine)
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.smallGap))
+            : AnyLayout(HStackLayout(spacing: AppLayout.headingGap))
+        layout {
+            HStack(spacing: AppLayout.headingGap) {
+                RoundedRectangle(cornerRadius: AppLayout.tinyGap)
+                    .fill(colors.highlight)
+                    .frame(width: AppLayout.headingGap, height: AppLayout.headingGap)
+                    .accessibilityHidden(true)
+                Text(label).journalText(AppMaterialTypography.bodyMedium)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            Text(value).monospacedDigit().journalText(LoopType.action).foregroundStyle(colors.highlight)
+        }.accessibilityElement(children: .combine)
     }
 }

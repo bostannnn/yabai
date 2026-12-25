@@ -9,6 +9,32 @@ import YabaiUI
 
 @MainActor
 struct LoopJournalReviewTests {
+  @Test func longSheetsOnlyResolveCoversNearTheViewport() async throws {
+    let books = (0..<300).map { localBook("Book \($0)") }
+    let now = jDate(10, 25)
+    let events = books.map { jEvent($0.id, item: $0, type: .FINISHED, at: now) }
+    let snapshot = JournalStateComputer(nowEpochMillis: { now }).snapshot(events: events, sessions: [],
+      entries: books.map { jEntry($0, rating: 8, at: now) },
+      catalogItemsById: ModelStringMap(books.map { ($0.id, $0) }), timeZone: journalTestZone)
+    let state = JournalScreenState(snapshot: snapshot,
+      time: JournalCurrentTimeState(timeZone: journalTestZone, clock: { now }))
+    let row = JournalFacetRow(label: "Author", itemIds: books.map(\.id))
+    let section = JournalFacetSection(title: "Authors", mediaType: .BOOK, facetType: .AUTHOR, rows: [row])
+    let group = JournalMostReadGroup(title: "Authors", section: section, rows: [])
+    try #require(state.finishedTitles.count == 300)
+    try #require(state.ratings?.count == 300)
+    for (index, page) in [JournalSheetPage.ratings, .finished(waitingOnly: false), .name(group, row)].enumerated() {
+      var covers = Set<String>()
+      try await mount(ScrollView {
+        JournalSheetPageContent(page: page, state: state, onSave: { _, _, _ in }, onOpenInLibrary: nil)
+      }.environment(\.journalCoverImageUrlProvider, { item, _ in
+        covers.insert(item.id)
+        return nil
+      }), "long-sheet-\(index)")
+      #expect(!covers.isEmpty && covers.count < books.count)
+    }
+  }
+
   @Test func periodBrowsersAndConfirmation() async throws {
     let names = ["Rivers", "The last orchard", "Painted tides", "Glass bridges"]
     let genres = ["History", "Poetry", "Adventure", "Mystery"]
@@ -31,6 +57,19 @@ struct LoopJournalReviewTests {
     let groups = journalMostReadGroups(state.overview.topFacets, state.overview.mediaByItemId())
     let category = try #require(groups.max { $0.rows.count < $1.rows.count })
     #expect(state.overview.browserTitles(reading: state.reading, waitingOnly: nil).count == 3)
+    let ratings = try #require(state.ratings)
+    try await mount(VStack(spacing: AppLayout.gridGap) {
+      JournalRatingsPanel(state: state, model: ratings)
+      JournalMostReadPanel(state: state)
+    }.padding(AppLayout.gutter), "ratings-and-names")
+    try await mount(JournalFinishedPanel(state: state).padding(AppLayout.gutter), "finished-row")
+    let loading = JournalScreenState(snapshot: .init(sessions: sessions), time: state.time)
+    try await mount(VStack(spacing: AppLayout.gridGap) {
+      JournalWhatYouReadPanel(state: state)
+      JournalWhatYouReadPanel(state: loading)
+    }.padding(AppLayout.gutter), "reading-and-loading")
+    try await mount(JournalRatingsPanel(state: state, model: ratings)
+      .padding(AppLayout.gutter).appTheme(DesignTokens.highContrast), "contrast-ratings")
     let cases: [(String, JournalSheetPage)] = [
       ("stacks", .stacks), ("readtime", .readingTime), ("taste", .allNames(category)),
     ]
@@ -69,7 +108,7 @@ struct LoopJournalReviewTests {
     let data = try #require(image.representation(using: .png, properties: [:]))
     #expect(image.pixelsWide >= 393 && image.pixelsHigh >= 852)
     let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-      .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(".build/review60-journal")
+      .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(".build/journal/review")
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     try data.write(to: directory.appendingPathComponent(name + ".png"))
   }

@@ -4,6 +4,16 @@ import Testing
 @testable import FeatureJournal
 
 struct JournalFinishedListsTest {
+  @Test func selectionFollowsLiveCountsAndDisappearsWithRecord() {
+    var a = finishedList(), b = finishedList()
+    b.id = "list:b"
+    a.bookCount = 8
+    let selected = a.id
+    #expect([a, b].selectedList(selected)?.bookCount == 8)
+    a.bookCount = 9
+    #expect([b, a].selectedList(selected)?.bookCount == 9)
+    #expect([b].selectedList(selected) == nil)
+  }
   @Test("the dates say when it was started and finished") func test0() throws {
     let list = finishedList()
     #expect(

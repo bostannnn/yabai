@@ -9,14 +9,26 @@ import org.junit.Test
 
 class ServerConnectionFormTest {
     @Test
-    fun `remote source connection states use default server addresses`() {
-        val kavita = RemoteSourceConnectionUiState(SourceType.KAVITA)
-        val grimmory = RemoteSourceConnectionUiState(SourceType.GRIMMORY)
+    fun `a new server's addresses start empty`() {
+        listOf(SourceType.KAVITA, SourceType.GRIMMORY).forEach { source ->
+            val connection = RemoteSourceConnectionUiState(source)
+            assertEquals("", connection.baseUrl)
+            assertEquals("", connection.backupBaseUrl)
+        }
+    }
 
-        assertEquals("http://192.168.50.60:5000/", kavita.baseUrl)
-        assertEquals("http://100.84.32.88:5000/", kavita.backupBaseUrl)
-        assertEquals("http://192.168.50.60:6060/", grimmory.baseUrl)
-        assertEquals("http://100.84.32.88:6060/", grimmory.backupBaseUrl)
+    @Test
+    fun `a server that does not answer is said plainly and keeps its error for Details`() {
+        val raw = "Sync failed: Failed to connect to localhost/127.0.0.1:8820"
+        assertEquals(
+            ServerProblem("Can't reach Grimmory. Showing what's on this device.", raw),
+            serverProblem(SourceType.GRIMMORY, raw, signedIn = true),
+        )
+        assertEquals(
+            ServerProblem("Can't reach Kavita. Check the address, and that the server is on.", raw),
+            serverProblem(SourceType.KAVITA, raw, signedIn = false),
+        )
+        assertEquals(ServerProblem("Wrong password"), serverProblem(SourceType.KAVITA, "Wrong password", signedIn = false))
     }
 
     @Test
@@ -104,5 +116,6 @@ private fun formState(
     syncProgressLabel = null,
     message = null,
     isError = false,
+    sourceType = SourceType.KAVITA,
     canConnect = true,
 )

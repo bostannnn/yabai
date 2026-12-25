@@ -10,6 +10,14 @@ struct LibraryPagingFeatureTest {
       selectedSource: .KAVITA, libraryFiltersBySource: [.KAVITA: filters],
       librarySortsBySource: [.KAVITA: sort])
   }
+  @Test(arguments: LibrarySortMode.allCases)
+  func reversedNeverPages(_ mode: LibrarySortMode) {
+    var ui = state(.init(), mode)
+    ui.librarySortReversedBySource[.KAVITA] = true
+    #expect(!LibraryPagingFeature.isPageable(ui))
+    #expect(!ui.toLibraryDerivedStateInput().pagedGridActive)
+  }
+
   @Test("content filters page from SQL") func contentFiltersPageFromSQL() {
     #expect(LibraryPagingFeature.isPageable(state(.init(formats: [.CBZ]))))
   }

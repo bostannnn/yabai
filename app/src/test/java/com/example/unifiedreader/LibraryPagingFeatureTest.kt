@@ -28,6 +28,14 @@ class LibraryPagingFeatureTest {
         assertFalse(LibraryPagingFeature.isPageable(kavitaState(LibraryFilterState(), LibrarySortMode.PAGES)))
     }
 
+    @Test
+    fun `a reversed sort keeps the in-memory grid`() {
+        val state = kavitaState(LibraryFilterState()).copy(libraryReversedSorts = setOf(SourceType.KAVITA))
+
+        assertFalse(LibraryPagingFeature.isPageable(state))
+        assertTrue(LibraryPagingFeature.isPageable(state.copy(libraryReversedSorts = setOf(SourceType.GRIMMORY))))
+    }
+
     private fun kavitaState(
         filters: LibraryFilterState,
         sortMode: LibrarySortMode = LibrarySortMode.LAST_READ,

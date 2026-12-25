@@ -2,9 +2,10 @@ import SwiftUI
 
 public struct AppPanel<Content: View>: View {
     @Environment(\.appTheme) private var theme
-    let color: AppColorToken; let contentColor: AppColorToken; let radius: CGFloat; let border: AppColorToken?
+    @Environment(\.loopColors) private var loop
+    let color: AppColorToken?; let contentColor: AppColorToken; let radius: CGFloat; let border: AppColorToken?
     let onClick: (() -> Void)?; let enabled: Bool; let content: Content
-    public init(color: AppColorToken = .surfaceRaised, contentColor: AppColorToken = .onSurface,
+    public init(color: AppColorToken? = nil, contentColor: AppColorToken = .onSurface,
                 radius: CGFloat = DesignTokens.Radius.radiusContainer, border: AppColorToken? = nil,
                 enabled: Bool = true, onClick: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.color = color; self.contentColor = contentColor; self.radius = radius; self.border = border
@@ -12,7 +13,7 @@ public struct AppPanel<Content: View>: View {
     }
     private var panel: some View {
         VStack(alignment: .leading, spacing: 0) { content }.appContentColor(theme.colors[contentColor].color)
-            .background(theme.colors[color].color, in: RoundedRectangle(cornerRadius: radius))
+            .background(color.map { theme.colors[$0].color } ?? loop.soft, in: RoundedRectangle(cornerRadius: radius))
             .clipShape(RoundedRectangle(cornerRadius: radius))
             .overlay { if let border { RoundedRectangle(cornerRadius: radius).strokeBorder(theme.colors[border].color, lineWidth: AppLayout.hairline) } }
     }

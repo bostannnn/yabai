@@ -78,13 +78,12 @@ private struct ComicSpreadPreviewItem: View {
   let enabled: Bool
   let selected: Bool
   @State private var state: ComicPreviewState
-  @Environment(\.appTheme) private var theme
+  @Environment(\.readerBarTokens) private var tokens
   init(screen: ComicsReaderScreenState, spread: ComicPageSpread, enabled: Bool, selected: Bool) {
     self.screen = screen; self.spread = spread; self.enabled = enabled; self.selected = selected
     _state = State(initialValue: ComicPreviewState(sleep: screen.sleep))
   }
   var body: some View {
-    let tokens = readerOverlayTokens(theme: theme)
     let height = ComicPreviewLayout.thumbnailHeight
     let innerHeight = selected ? height - ComicPreviewLayout.selectedEdge * 2 : height
     VStack(spacing: AppLayout.countGap) {
@@ -99,7 +98,7 @@ private struct ComicSpreadPreviewItem: View {
       }.frame(height: height)
       .accessibilityLabel(spread.pages.map { $0.spec.contentDescription }.joined(separator: ", "))
       .accessibilityIdentifier("reader-page-preview-\(spread.resumePageIndex + 1)")
-      Text((try? spread.previewLabel()) ?? "").appTextStyle(ComicPreviewLayout.labelStyle.adjusted(weight: selected ? 600 : 500))
+      Text((try? spread.previewLabel()) ?? "").appTextStyle(ComicPreviewLayout.labelStyle.adjusted(weight: selected ? AppWeight.strong : AppWeight.caption))
         .foregroundStyle((selected ? tokens.colors.primaryText : tokens.colors.secondaryText).color).monospacedDigit()
     }.frame(width: CGFloat(previewItemWidth(spread: spread, previewResults: state.results, previewHeight: Float(height))))
       .task(id: spread) { try? await state.observe(item: screen.item, spread: spread, source: screen.source) }
@@ -111,9 +110,8 @@ private struct ComicSpreadPreviewItem: View {
 struct ComicPagePreviewImage: View {
   let page: ComicPageSpec
   let result: ComicPagePreviewResult
-  @Environment(\.appTheme) private var theme
+  @Environment(\.readerBarTokens) private var tokens
   var body: some View {
-    let tokens = readerOverlayTokens(theme: theme)
     if let image = result.image {
       Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFit().accessibilityLabel(page.contentDescription)
     } else {

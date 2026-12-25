@@ -76,23 +76,24 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
     try Task.checkCancellation()
   }
 
-  public func retrySource(sourceType: SourceType) async throws -> RemoteSourceConnectivityProbeResult {
+  public func retrySource(sourceType: SourceType, askedByUser: Bool = false) async throws -> RemoteSourceConnectivityProbeResult {
     try Task.checkCancellation()
-    return try await beginRetry(sourceType).result()
+    return try await beginRetry(sourceType, askedByUser: askedByUser).result()
   }
 
-  func beginRetry(_ source: SourceType) -> RemoteSourceProbe<RemoteSourceConnectivityProbeResult> {
+  func beginRetry(_ source: SourceType, askedByUser: Bool = false) -> RemoteSourceProbe<RemoteSourceConnectivityProbeResult> {
     guard let check = healthChecks.first(where: { $0.sourceType == source }) else {
       return .immediate(.noHealthCheck)
     }
-    return beginCheck(check)
+    return beginCheck(check, askedByUser: askedByUser)
   }
 
   // Register probes in list order, before their first suspension. The policy keeps insertion order.
-  private func beginCheck(_ check: any RemoteSourceHealthCheck) -> RemoteSourceProbe<RemoteSourceConnectivityProbeResult> {
+  private func beginCheck(_ check: any RemoteSourceHealthCheck, askedByUser: Bool = false) -> RemoteSourceProbe<RemoteSourceConnectivityProbeResult> {
     let source = check.sourceType
     policy.markChecking(source)
     sourceErrorsFlow.state.update { $0[source] = nil }
+    let deadline = ContinuousClock.now.advanced(by: .milliseconds(600))
     switch check.beginCheck() {
     case .immediate(let value):
       return .immediate(finish(source, .success(value)))
@@ -101,6 +102,10 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
         try Task.checkCancellation()
         let result = try await runSuspendCatching(run)
         try Task.checkCancellation()
+        if askedByUser, case .failure = result {
+          try await Task.sleep(until: deadline, clock: .continuous)
+          try Task.checkCancellation()
+        }
         return finish(source, result)
       }
     }

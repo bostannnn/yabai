@@ -1,67 +1,70 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.onClick as describeClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.components.AppWindowWidth
-import com.example.unifiedreader.ui.components.currentAppWindowWidth
-import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppButtonDefaults
-import com.example.unifiedreader.ui.components.AppSwitch
-import com.example.unifiedreader.ui.components.LoopChoice
-import com.example.unifiedreader.ui.components.LoopCoverScale
-import com.example.unifiedreader.ui.components.LoopDetailSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import com.example.unifiedreader.ui.components.LoopCatalogCommand
-import com.example.unifiedreader.core.model.LibrarySortMode
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.components.LoopIcons
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick as describeClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppSegmentedRow
-import com.example.unifiedreader.ui.components.AppSegment
+import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.core.model.LibrarySortMode
+import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppChipDefaults
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppSegment
+import com.example.unifiedreader.ui.components.AppSegmentedRow
+import com.example.unifiedreader.ui.components.AppSwitch
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopCatalogCommand
+import com.example.unifiedreader.ui.components.LoopChoice
+import com.example.unifiedreader.ui.components.LoopCoverScale
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 data class LibraryBrowseOption(
     val id: String,
     val label: String,
     val selected: Boolean,
     val enabled: Boolean = true,
+    // The order the chosen sort runs in ("Newest first"); picking it again turns it round.
+    val order: String? = null,
 )
 
 data class LibraryBrowseOptionSection(
@@ -98,7 +101,7 @@ fun LibraryBrowseOptionsMenu(
     // Cover shape (All the same / As printed) under Cover size; null leaves it out.
     onCoverAsPrintedChanged: ((Boolean) -> Unit)? = null,
     catalogCommand: Boolean = false,
-    sortMode: LibrarySortMode? = null,
+    sortOrder: String? = null,
 ) {
     val coverAsPrinted = LocalLibraryCoverAsPrinted.current
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -106,9 +109,10 @@ fun LibraryBrowseOptionsMenu(
     if (catalogCommand) BindSortShortcut(label, coverSize) { expanded = true }
     Box(modifier = modifier) {
         if (catalogCommand) {
-            CatalogOrder(label, sortMode, lockedOption) { expanded = true }
+            CatalogOrder(label, sortOrder, lockedOption) { expanded = true }
         } else BrowseTrigger(label, selected, iconOnly, leadingIcon, leadingIconContentDescription) { expanded = true }
         if (expanded) {
+            KeepComposed()
             LoopDetailSheet(onDismissRequest = { expanded = false }) {
                 val colors = LocalLoopColors.current
                 AppPanelHeader("Sort and display", prominent = true, onClose = { dismiss() })
@@ -117,10 +121,7 @@ fun LibraryBrowseOptionsMenu(
                         .padding(horizontal = AppLayout.inset),
                     verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
                 ) {
-                    OrderingOptions(optionSections, lockedOption) { section, option ->
-                        expanded = false
-                        onOptionSelected(section, option)
-                    }
+                    OrderingOptions(optionSections, lockedOption, onOptionSelected)
                     if (showGridSizeOptions || showFadeReadItems) {
                         if (lockedOption != null || optionSections.isNotEmpty()) AppDivider()
                         if (viewSectionTitle != "View") Text(viewSectionTitle, fontWeight = FontWeight.Bold)
@@ -161,19 +162,28 @@ private fun BindSortShortcut(label: String, coverSize: LibraryCoverSize, open: (
     }
 }
 
-internal val LibrarySortMode.orderDescription: String
-    get() = when (this) {
-        LibrarySortMode.DATE_ADDED -> "Newest first"
-        LibrarySortMode.LAST_READ -> "Most recent first"
-        LibrarySortMode.ISSUE_COUNT -> "Most first"
-        LibrarySortMode.PAGES -> "Shortest first"
-        LibrarySortMode.TITLE, LibrarySortMode.SERIES, LibrarySortMode.AUTHOR -> "A to Z"
+/** A new order starts from the top, which can push the row this panel hangs from off the screen; the panel stays open. */
+@Composable
+private fun KeepComposed() {
+    val container = LocalPinnableContainer.current
+    DisposableEffect(container) {
+        val handle = container?.pin()
+        onDispose { handle?.release() }
     }
+}
+
+internal fun LibrarySortMode.orderDescription(reversed: Boolean): String = when (this) {
+    LibrarySortMode.DATE_ADDED -> if (reversed) "Oldest first" else "Newest first"
+    LibrarySortMode.LAST_READ -> if (reversed) "Least recent first" else "Most recent first"
+    LibrarySortMode.ISSUE_COUNT -> if (reversed) "Fewest first" else "Most first"
+    LibrarySortMode.PAGES -> if (reversed) "Longest first" else "Shortest first"
+    LibrarySortMode.TITLE, LibrarySortMode.SERIES, LibrarySortMode.AUTHOR -> if (reversed) "Z to A" else "A to Z"
+}
 
 @Composable
-private fun CatalogOrder(label: String, mode: LibrarySortMode?, locked: LibraryBrowseLockedOption?, open: () -> Unit) {
+private fun CatalogOrder(label: String, sortOrder: String?, locked: LibraryBrowseLockedOption?, open: () -> Unit) {
     val colors = LocalLoopColors.current
-    val order = mode?.orderDescription ?: locked?.label
+    val order = sortOrder ?: locked?.label
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
     LoopCatalogCommand(
         expandedMinWidth = 122.dp,
@@ -181,12 +191,12 @@ private fun CatalogOrder(label: String, mode: LibrarySortMode?, locked: LibraryB
         onClickLabel = "Open sort and display",
         modifier = Modifier.semantics {
             if (order != null) stateDescription = order
-            contentDescription = if (mode == null) label else "Sort by $label"
+            contentDescription = if (sortOrder == null) label else "Sort by $label"
         },
     ) {
         Icon(LoopIcons.CatalogSort, null, Modifier.size(18.dp), tint = colors.spot)
         Text(
-            if (compact && mode != null) "Sort" else label,
+            if (compact && sortOrder != null) "Sort" else label,
             color = colors.onBackground,
             modifier = Modifier.weight(1f, fill = false),
             fontSize = 14.sp, fontWeight = FontWeight(680), letterSpacing = (-0.25).sp,
@@ -257,7 +267,7 @@ private fun OrderingOptions(
                     options.forEach { option ->
                         LoopChoice(
                             option.label, orderIcon(option.id), option.selected, option.enabled,
-                            { select(section.id, option.id) }, Modifier.weight(1f),
+                            { select(section.id, option.id) }, Modifier.weight(1f), order = option.order,
                         )
                     }
                 }
@@ -268,13 +278,13 @@ private fun OrderingOptions(
 
 @Composable
 private fun orderIcon(id: String) = when (id) {
-    "LAST_READ" -> AppIcons.History
+    "LAST_READ" -> AppIcons.Clock
     "TITLE", "Title" -> AppIcons.FormatSize
-    "AUTHOR", "Author" -> AppIcons.Edit
+    "AUTHOR", "Author" -> AppIcons.Author
     "SERIES" -> AppIcons.CollectionsBookmark
     "PAGES" -> AppIcons.Description
-    "ISSUE_COUNT" -> AppIcons.Toc
-    "DATE_ADDED" -> AppIcons.Add
+    "ISSUE_COUNT" -> AppIcons.Issues
+    "DATE_ADDED" -> AppIcons.Date
     "grid" -> AppIcons.GridView
     else -> AppIcons.ViewList
 }

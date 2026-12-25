@@ -65,7 +65,7 @@ internal fun JournalPeriodOverview.whatYouRead(): JournalWhatYouRead {
     return JournalWhatYouRead(read = read, opened = opened)
 }
 
-/** The period's summary panel. */
+/** The period's figures: its time, its reading days and runs, its pages. */
 internal data class JournalSummary(
     val readingMillis: Long,
     val readingDays: Int,
@@ -76,30 +76,16 @@ internal data class JournalSummary(
     val currentRun: JournalReadingRun?,
     /** The period's longest run, from two days. */
     val longestRun: JournalReadingRun?,
-    val finished: Int,
-    val waitingForRating: Int,
-    /** The one book finished, when there is exactly one. */
-    val soleFinishedTitle: String?,
-    val bookMillis: Long,
-    val comicMillis: Long,
     val pages: Int,
     val bookPages: Int,
     val comicPages: Int,
-    /** The books aren't matched yet: [finished] is from the events, and what waits is unknown. */
-    val booksLoading: Boolean = false,
 ) {
     val millisPerReadingDay: Long?
         get() = if (readingMillis > 0L && readingDays > 0) readingMillis / readingDays else null
 }
 
-/**
- * The summary of [nowEpochMillis]'s view of the period. While the journal's books are still
- * [loading] (the first second on the tab), the finished count comes from the progress events.
- */
-internal fun JournalPeriodOverview.summary(
-    nowEpochMillis: Long,
-    loading: Boolean = false,
-): JournalSummary {
+/** The period's figures as they stand at [nowEpochMillis]. */
+internal fun JournalPeriodOverview.summary(nowEpochMillis: Long): JournalSummary {
     val readingDays = activityDays.filter { day -> day.heatValue > 0 }
     val today = localDate(nowEpochMillis)
     val first = localDate(periodStartEpochMillis)
@@ -117,15 +103,9 @@ internal fun JournalPeriodOverview.summary(
         isCurrent = isCurrent,
         currentRun = if (isCurrent) runReaching(readingDays, today) else null,
         longestRun = longestReadingRun(readingDays)?.takeIf { run -> run.length >= 2 },
-        finished = if (loading) stats.booksFinished + stats.comicsFinished else finishedItems.size,
-        waitingForRating = if (loading) 0 else finishedItems.count { summary -> summary.entry?.rating == null },
-        soleFinishedTitle = if (loading) null else finishedItems.singleOrNull()?.item?.displayTitle,
-        bookMillis = stats.bookReadingTimeMillis,
-        comicMillis = stats.comicReadingTimeMillis,
         pages = stats.pagesRead,
         bookPages = stats.bookPagesRead,
         comicPages = stats.comicPagesRead,
-        booksLoading = loading,
     )
 }
 
@@ -160,18 +140,9 @@ internal fun JournalSummary.daysLine(period: JournalPeriod): String {
 internal fun JournalSummary.pagesLine(): String? =
     if (bookPages > 0 && comicPages > 0) "Books ${formatJournalCount(bookPages)} · comics ${formatJournalCount(comicPages)}" else null
 
-/** Under the finished count: the one book's name, or how many wait for a rating. */
-internal fun JournalSummary.finishedLine(): String? = when {
-    booksLoading -> null
-    soleFinishedTitle != null -> soleFinishedTitle
-    waitingForRating > 0 -> "$waitingForRating waiting for a rating"
-    finished > 0 -> "All rated"
-    else -> null
-}
-
-/** Under the reading time: "About 23 min on a day you read". */
+/** Under the reading time: "About 23 min on a day you read". One day read has no average but the total itself. */
 internal fun JournalSummary.paceLine(): String? =
-    millisPerReadingDay?.let { millis -> "About ${formatJournalMinutes(millis)} on a day you read" }
+    millisPerReadingDay?.takeIf { readingDays > 1 }?.let { millis -> "About ${formatJournalMinutes(millis)} on a day you read" }
 
 /** "1,204"; "12.5K" from ten thousand. */
 internal fun formatJournalCount(value: Int): String = when {
@@ -218,9 +189,19 @@ internal fun journalReadingHoursLabel(buckets: List<JournalTimeBucket>): String 
 internal fun journalBusiestMonth(buckets: List<JournalTimeBucket>): Int? =
     buckets.maxByOrNull(JournalTimeBucket::totalMillis)?.takeIf { it.totalMillis > 0L }?.key
 
-/** Most read, from what was finished in the period. */
+/** Most read, from what was finished in the period: one title has no favourites yet. */
 internal val JournalPeriodOverview.showsMostRead: Boolean
-    get() = finishedItems.isNotEmpty()
+    get() = finishedItems.size > 1
+
+/** The last slot of [pagesBars] and of the year's months that has come: today, this month, or the period's end. */
+internal fun JournalPeriodOverview.lastBar(nowEpochMillis: Long): Int {
+    val today = localDate(nowEpochMillis)
+    val first = localDate(periodStartEpochMillis)
+    val end = localDate(periodEndEpochMillis)
+    val last = if (today.isBefore(end)) today else end.minusDays(1)
+    if (last.isBefore(first)) return -1
+    return if (period == JournalPeriod.MONTH) last.dayOfMonth - 1 else last.monthValue - 1
+}
 
 /**
  * The tab's first moments: the journal shows its progress and sessions while its books (names,

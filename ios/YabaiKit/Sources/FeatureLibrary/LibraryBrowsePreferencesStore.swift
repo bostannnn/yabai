@@ -5,6 +5,7 @@ public let defaultLibrarySortMode = LibrarySortMode.LAST_READ
 public struct LibraryBrowsePreferences: Hashable, Sendable, ModelCopying {
   public var filtersBySource: ModelOrderedMap<SourceType, LibraryFilterState>
   public var sortsBySource: ModelOrderedMap<SourceType, LibrarySortMode>
+  public var sortReversedBySource: ModelOrderedMap<SourceType, Bool>
   public var filterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]>
   public var gridCellSizeDp: Int
   public var fadeReadItems: Bool
@@ -12,12 +13,14 @@ public struct LibraryBrowsePreferences: Hashable, Sendable, ModelCopying {
   public init(
     filtersBySource: ModelOrderedMap<SourceType, LibraryFilterState> = [:],
     sortsBySource: ModelOrderedMap<SourceType, LibrarySortMode> = [:],
+    sortReversedBySource: ModelOrderedMap<SourceType, Bool> = [:],
     filterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]> = [:],
     gridCellSizeDp: Int = defaultLibraryGridCellSizeDp, fadeReadItems: Bool = false,
     coverAsPrinted: Bool = false
   ) {
     self.filtersBySource = filtersBySource
     self.sortsBySource = sortsBySource
+    self.sortReversedBySource = sortReversedBySource
     self.filterPanelsBySource = filterPanelsBySource
     self.gridCellSizeDp = gridCellSizeDp
     self.fadeReadItems = fadeReadItems
@@ -25,6 +28,7 @@ public struct LibraryBrowsePreferences: Hashable, Sendable, ModelCopying {
   }
   public static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.filtersBySource == rhs.filtersBySource && lhs.sortsBySource == rhs.sortsBySource
+      && lhs.sortReversedBySource == rhs.sortReversedBySource
       && lhs.filterPanelsBySource == rhs.filterPanelsBySource
       && lhs.gridCellSizeDp == rhs.gridCellSizeDp && lhs.fadeReadItems == rhs.fadeReadItems
       && lhs.coverAsPrinted == rhs.coverAsPrinted
@@ -32,6 +36,7 @@ public struct LibraryBrowsePreferences: Hashable, Sendable, ModelCopying {
   public func hash(into hasher: inout Hasher) {
     hasher.combine(filtersBySource)
     hasher.combine(sortsBySource)
+    hasher.combine(sortReversedBySource)
     hasher.combine(filterPanelsBySource)
     hasher.combine(gridCellSizeDp)
     hasher.combine(fadeReadItems)
@@ -42,7 +47,7 @@ public struct LibraryBrowsePreferences: Hashable, Sendable, ModelCopying {
 public protocol LibraryBrowsePreferencesStore: Sendable {
   var preferencesFlow: CurrentValueFlow<LibraryBrowsePreferences> { get }
   func setFilters(sourceType: SourceType, filters: LibraryFilterState) async throws
-  func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode) async throws
+  func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode, reversed: Bool) async throws
   func setFilterPanels(sourceType: SourceType, panels: [LibraryFilterPanel]) async throws
   func setGridCellSizeDp(gridCellSizeDp: Int) async throws
   func setFadeReadItems(fadeReadItems: Bool) async throws
@@ -50,6 +55,10 @@ public protocol LibraryBrowsePreferencesStore: Sendable {
 }
 
 extension LibraryBrowsePreferencesStore {
+  public func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode) async throws {
+    try await setSortMode(sourceType: sourceType, sortMode: sortMode, reversed: false)
+  }
+
   // The protocol requirement keeps dispatch dynamic even through an existential.
   public func setCoverAsPrinted(coverAsPrinted: Bool) async throws {
     try await ignoreLibraryCoverAsPrinted(coverAsPrinted: coverAsPrinted)
@@ -113,9 +122,10 @@ public final class UserDefaultsLibraryBrowsePreferencesStore: LibraryBrowsePrefe
     writeStartupLibraryBrowsePreferences(
       startupPreferences: startupPreferences, preferences: updated)
   }
-  public func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode) async throws {
-    try await dataStore.edit { $0.writeSortMode(sourceType: sourceType, sortMode: sortMode) }
+  public func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode, reversed: Bool) async throws {
+    try await dataStore.edit { $0.writeSortMode(sourceType: sourceType, sortMode: sortMode, reversed: reversed) }
     let updated = latestPreferences.value.copy {
+      $0.sortReversedBySource[sourceType] = reversed ? true : nil
       $0.sortsBySource = $0.sortsBySource.updatedSortMode(
         sourceType: sourceType, sortMode: sortMode)
     }

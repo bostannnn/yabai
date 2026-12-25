@@ -146,13 +146,10 @@ private fun SyncGoneGroup(
                 "Keep it on this device: your journal keeps it and the app stops trying.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = AppSettingsDefaults.horizontalPadding),
         )
         AppTonalButton(
             onClick = onKeepUploadsOnDevice,
-            modifier = Modifier
-                .padding(horizontal = AppSettingsDefaults.horizontalPadding)
-                .heightIn(min = SettingsActionButtonMinHeight),
+            modifier = Modifier.heightIn(min = SettingsActionButtonMinHeight),
         ) {
             Text(text = "Keep on this device")
         }
@@ -177,7 +174,7 @@ private fun SyncQueueHeader(
                 fontWeight = FontWeight.ExtraBold, color = colors.onBackground,
                 modifier = Modifier.semantics { heading(); contentDescription = status },
             )
-            AppTextButton(onClick = onRetrySync, colors = AppButtonDefaults.textColors(contentColor = colors.positive)) {
+            AppTextButton(onClick = onRetrySync, colors = AppButtonDefaults.textColors(contentColor = colors.action)) {
                 Icon(AppIcons.Refresh, contentDescription = null)
                 Text(text = "Retry now", modifier = Modifier.padding(start = AppLayout.headingGap))
             }
@@ -209,11 +206,7 @@ private fun SyncSourceGroup(
                     text = "and $hiddenCount more",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(
-                        start = AppSettingsDefaults.horizontalPadding,
-                        end = AppSettingsDefaults.horizontalPadding,
-                        bottom = 14.dp,
-                    ),
+                    modifier = Modifier.padding(bottom = 14.dp),
                 )
             }
         }
@@ -222,7 +215,6 @@ private fun SyncSourceGroup(
                 text = "Last error: $error",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = AppSettingsDefaults.horizontalPadding),
             )
         }
     }

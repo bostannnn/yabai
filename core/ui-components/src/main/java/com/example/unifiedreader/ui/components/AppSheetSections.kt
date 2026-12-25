@@ -10,15 +10,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * A section label inside a sheet or dialog ("Format", "Reading status", "About", "What's new"):
- * 13 sp Bold in `onSurfaceVariant`, on the sheet's inset, 14 above and 8 below. A page outside a
+ * 17 sp in the ink, on the sheet's inset, 14 above and 8 below. A page outside a
  * sheet labels its groups with [AppGroupLabel] instead.
  */
 @Composable
@@ -44,8 +45,8 @@ fun AppSheetLabel(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge,
+            color = LocalLoopColors.current.action,
             maxLines = 1,
             modifier = Modifier.alignByBaseline(),
         )
@@ -59,8 +60,8 @@ private fun AppSheetLabelText(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, lineHeight = 21.sp, letterSpacing = (-0.045).em),
+        color = LocalLoopColors.current.onBackground,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.semantics { heading() },

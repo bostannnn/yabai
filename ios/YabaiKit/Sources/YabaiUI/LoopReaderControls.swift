@@ -22,8 +22,6 @@ enum LoopReaderType {
 
 package struct LoopReaderBar<Content: View>: View {
     @Environment(\.loopColors) private var colors
-    @Environment(\.accessibilityReduceTransparency) private var opaque
-    @Environment(\.colorSchemeContrast) private var contrast
     let content: Content
 
     package init(@ViewBuilder content: () -> Content) {
@@ -31,20 +29,37 @@ package struct LoopReaderBar<Content: View>: View {
     }
 
     package var body: some View {
-        let solid = opaque || colors.highContrast || contrast == .increased
-        let shape = RoundedRectangle(cornerRadius: 26, style: .circular)
         HStack(spacing: 6) { content }
             .foregroundStyle(colors.onBackground)
             .padding(.horizontal, 9)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: LoopReaderLayout.barHeight)
+            .modifier(LoopReaderMaterial(ground: colors.background, ink: colors.onBackground))
+            .accessibilityElement(children: .contain)
+    }
+}
+
+package struct LoopReaderMaterial: ViewModifier {
+    @Environment(\.loopColors) private var colors
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var contrast
+    let ground, ink: Color
+
+    package init(ground: Color, ink: Color) {
+        self.ground = ground
+        self.ink = ink
+    }
+
+    package func body(content: Content) -> some View {
+        let solid = opaque || colors.highContrast || contrast == .increased
+        let shape = RoundedRectangle(cornerRadius: 26, style: .circular)
+        content
             .background {
                 if !solid { shape.fill(.ultraThinMaterial) }
-                shape.fill(colors.background.opacity(solid ? 1 : 0.88))
-                shape.strokeBorder(colors.onBackground.opacity(solid ? 0.6 : 0.15), lineWidth: 1)
+                shape.fill(ground.opacity(solid ? 1 : 0.88))
+                shape.strokeBorder(ink.opacity(solid ? 0.6 : 0.15), lineWidth: 1)
             }
             .shadow(color: .black.opacity(0.07), radius: 13, y: 6)
-            .accessibilityElement(children: .contain)
     }
 }
 
@@ -112,7 +127,7 @@ package struct LoopReaderHeading: View {
 
 package struct LoopReaderProgress: View {
     @Environment(\.loopColors) private var colors
-    @GestureState private var drag: Float?
+    @State private var drag: Float?
     let value: Float
     let reversed: Bool
     let percent, position: String
@@ -131,7 +146,7 @@ package struct LoopReaderProgress: View {
 
     package var body: some View {
         HStack(spacing: 6) {
-            Text(percent).loopText(LoopReaderType.style(13, 18, 700)).fixedSize()
+            Text(percent).loopText(LoopReaderType.style(13, 18, AppWeight.heading)).fixedSize()
             GeometryReader { proxy in
                 let width = proxy.size.width
                 let fraction = CGFloat(min(1, max(0, drag ?? value)))
@@ -149,9 +164,10 @@ package struct LoopReaderProgress: View {
                         .offset(x: x - 4.5)
                 }
                 .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .updating($drag) { state, preview, _ in preview = target(state.location.x, width) }
-                    .onEnded { onSelected(target($0.location.x, width)) })
+                .modifier(SliderScrub(changed: { drag = target($0, width) }, ended: {
+                    drag = nil
+                    onSelected(target($0, width))
+                }, cancelled: { drag = nil }))
             }
             .frame(minWidth: 44).frame(height: 44)
             Text(position).loopText(LoopReaderType.style(13, 18, 520)).lineLimit(1).minimumScaleFactor(0.7)

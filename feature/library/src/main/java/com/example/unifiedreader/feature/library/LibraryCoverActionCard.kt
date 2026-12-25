@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.basicMarquee
@@ -21,13 +22,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -35,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.appPressScale
+import com.example.unifiedreader.ui.theme.AppMotion
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -46,9 +51,13 @@ fun LibraryCoverActionCard(
     isDownloaded: Boolean,
     isRead: Boolean,
     fadeRead: Boolean = false,
+    // It can't be opened until its server answers (LibraryItemActionContext.isOutOfReach).
+    outOfReach: Boolean = false,
     showReadBadge: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    // Holding the cover opens the book's page, on a shelf too small for a ⋯.
+    onOpenDetails: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     coverModifier: Modifier = Modifier.fillMaxWidth(),
     titleStyle: TextStyle = MaterialTheme.typography.labelMedium,
@@ -78,16 +87,20 @@ fun LibraryCoverActionCard(
     val jacket = remember(item.id) { BookJacket(item.id) }
     val captionTitle = title.takeIf { showTitle && captionStyle != LibraryCaptionStyle.ReadingShelfCompact }
     val catalog = captionStyle != LibraryCaptionStyle.Standard
-    val overlayMenu = catalog && (captionStyle != LibraryCaptionStyle.Grid || showTitle)
+    val onHold = onLongClick ?: onOpenDetails?.let { open -> rememberBookDetails(jacket, open) }
+    val presence by animateFloatAsState(if (outOfReach) OutOfReachAlpha else 1f, AppMotion.effects(), label = "outOfReach")
+    val reach = if (outOfReach) Modifier.semantics { stateDescription = "Not on this device" } else Modifier
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .graphicsLayer { alpha = presence }
+                .then(reach)
                 .appPressScale(coverInteractionSource)
                 .libraryCoverClickable(
                     interactionSource = coverInteractionSource,
                     onClick = onClick,
-                    onLongClick = onLongClick,
+                    onLongClick = onHold,
                 )
                 .then(
                     if (captionTitle != null && !item.coverUrl.isNullOrBlank()) Modifier
@@ -104,10 +117,8 @@ fun LibraryCoverActionCard(
                 modifier = coverModifier.then(jacket.modifier),
                 showReadBadge = showReadBadge,
                 pile = coverPile,
-                jacketOverlay = if (catalog) {
-                    { CatalogJacketOverlay(jacket, coverOverlay, menuContent.takeIf { overlayMenu }) }
-                } else null,
-                emptyCoverContent = emptyCoverContent ?: catalogPlaceholder(item, catalog, menuContent != null || isRead || isDownloaded),
+                jacketOverlay = coverOverlay.takeIf { catalog },
+                emptyCoverContent = emptyCoverContent ?: catalogPlaceholder(item, catalog, isRead || isDownloaded),
             )
             if (!catalog) coverOverlay?.invoke(this)
         }
@@ -115,16 +126,16 @@ fun LibraryCoverActionCard(
             if (catalog) {
                 CatalogCaption(
                     title = captionTitle,
-                    onClick = onClick, onLongClick = onLongClick,
-                    comic = item.isComic, byline = supportingText,
+                    onClick = onClick, onLongClick = onHold,
+                    byline = supportingText,
                     progress = trailingText,
                     fraction = progressFraction, style = captionStyle,
                     variant = imageVariant,
-                    menuContent = if (overlayMenu) null else menuContent,
+                    menuContent = menuContent,
                 )
             } else {
                 StandardCaption(
-                    title, onClick, onLongClick, showTitle, item.isComic, titleStyle, titleColor,
+                    title, onClick, onHold, showTitle, titleStyle, titleColor,
                     supportingText, supportingStyle, supportingColor, trailingText, trailingStyle, trailingColor,
                     metadataTopPadding, metadataVerticalSpacing, reserveTrailingLine, menuContent,
                 )
@@ -142,26 +153,11 @@ private fun catalogPlaceholder(
 } else null
 
 @Composable
-private fun BoxScope.CatalogJacketOverlay(
-    jacket: BookJacket,
-    overlay: (@Composable BoxScope.() -> Unit)?,
-    menuContent: (@Composable () -> Unit)?,
-) {
-    overlay?.invoke(this)
-    if (menuContent != null) {
-        Box(Modifier.align(Alignment.TopEnd)) {
-            CompositionLocalProvider(LocalBookJacket provides jacket, content = menuContent)
-        }
-    }
-}
-
-@Composable
 private fun StandardCaption(
     title: String,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     showTitle: Boolean,
-    comic: Boolean,
     titleStyle: TextStyle,
     titleColor: Color,
     supportingText: String?,
@@ -190,8 +186,7 @@ private fun StandardCaption(
                 Text(
                     text = title,
                     modifier = Modifier.libraryCoverClickable(null, onClick, onLongClick).then(title.marqueeModifier()),
-                    // The book's own title, in the book face; a comic's in the app's.
-                    style = AppBookType.title(titleStyle, comic = comic),
+                    style = AppBookType.title(title, titleStyle),
                     color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -263,3 +258,5 @@ private const val LibraryCardTitleMarqueeMinLength = 32
 private val LibraryCardMenuSize = 32.dp
 
 private const val LibraryCardTitleMarqueeIterations = 1
+
+private const val OutOfReachAlpha = 0.6f

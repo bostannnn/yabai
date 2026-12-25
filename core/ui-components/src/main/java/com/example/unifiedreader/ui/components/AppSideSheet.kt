@@ -33,9 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -169,11 +172,32 @@ private fun AppEdgeSheet(
             )
             Box(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(options.wideInsets),
-                contentAlignment = layout.alignment,
+                contentAlignment = edgeAlignment(options, layout),
             ) {
                 content({ visibility.value }, { back.value }, dismiss)
             }
         }
+    }
+}
+
+/** A panel as tall as its content opens under the bar that holds its button, not halfway down the edge. */
+@Composable
+private fun edgeAlignment(options: AppSheetOptions, layout: AppFloatingPanelLayout): Alignment {
+    val edge = when (layout.alignment) {
+        Alignment.CenterStart -> Alignment.TopStart
+        Alignment.CenterEnd -> Alignment.TopEnd
+        else -> null
+    }
+    if (edge == null || !options.fitContent) return layout.alignment
+    val belowBar = (AppTopBarDefaults.contentInset - options.wideInsets.calculateTopPadding()).coerceAtLeast(0.dp)
+    return UnderTopBar(with(LocalDensity.current) { belowBar.roundToPx() }, edge)
+}
+
+/** At its [edge], [top] px down, or higher when the panel needs the height. */
+internal data class UnderTopBar(private val top: Int, private val edge: Alignment = Alignment.TopEnd) : Alignment {
+    override fun align(size: IntSize, space: IntSize, layoutDirection: LayoutDirection): IntOffset {
+        val corner = edge.align(size, space, layoutDirection)
+        return corner.copy(y = top.coerceAtMost(space.height - size.height).coerceAtLeast(0))
     }
 }
 

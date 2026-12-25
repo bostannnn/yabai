@@ -20,15 +20,9 @@ public struct JournalSummary: Hashable, Sendable {
   public var isCurrent: Bool
   public var currentRun: JournalReadingRun?
   public var longestRun: JournalReadingRun?
-  public var finished: Int
-  public var waitingForRating: Int
-  public var soleFinishedTitle: String?
-  public var bookMillis: Int64
-  public var comicMillis: Int64
   public var pages: Int
   public var bookPages: Int
   public var comicPages: Int
-  public var booksLoading: Bool = false
   public var millisPerReadingDay: Int64? {
     readingMillis > 0 && readingDays > 0 ? readingMillis / Int64(readingDays) : nil
   }
@@ -46,14 +40,9 @@ public struct JournalSummary: Hashable, Sendable {
     bookPages > 0 && comicPages > 0
       ? "Books \(formatJournalCount(bookPages)) · comics \(formatJournalCount(comicPages))" : nil
   }
-  public func finishedLine() -> String? {
-    if booksLoading { return nil }
-    if let soleFinishedTitle { return soleFinishedTitle }
-    if waitingForRating > 0 { return "\(waitingForRating) waiting for a rating" }
-    return finished > 0 ? "All rated" : nil
-  }
   public func paceLine() -> String? {
-    millisPerReadingDay.map { "About \(formatJournalMinutes($0)) on a day you read" }
+    guard readingDays > 1 else { return nil }
+    return millisPerReadingDay.map { "About \(formatJournalMinutes($0)) on a day you read" }
   }
 }
 extension JournalPeriodOverview {
@@ -83,7 +72,7 @@ extension JournalPeriodOverview {
     }
     return JournalWhatYouRead(read: items.filter { !opened($0) }, opened: items.filter(opened))
   }
-  public func summary(_ nowEpochMillis: Int64, loading: Bool = false, timeZone: TimeZone = .current)
+  public func summary(_ nowEpochMillis: Int64, timeZone: TimeZone = .current)
     -> JournalSummary
   {
     let c = calendarIn(timeZone)
@@ -113,14 +102,16 @@ extension JournalPeriodOverview {
     return JournalSummary(
       readingMillis: stats.readingTimeMillis, readingDays: days.count, daysSoFar: soFar,
       isCurrent: current, currentRun: run, longestRun: (longest?.length ?? 0) >= 2 ? longest : nil,
-      finished: loading ? stats.booksFinished + stats.comicsFinished : finishedItems.count,
-      waitingForRating: loading ? 0 : finishedItems.filter { $0.entry?.rating == nil }.count,
-      soleFinishedTitle: !loading && finishedItems.count == 1
-        ? finishedItems.first?.item.displayTitle : nil, bookMillis: stats.bookReadingTimeMillis,
-      comicMillis: stats.comicReadingTimeMillis, pages: stats.pagesRead,
-      bookPages: stats.bookPagesRead, comicPages: stats.comicPagesRead, booksLoading: loading)
+      pages: stats.pagesRead,
+      bookPages: stats.bookPagesRead, comicPages: stats.comicPagesRead)
   }
-  public var showsMostRead: Bool { !finishedItems.isEmpty }
+  public var showsMostRead: Bool { finishedItems.count > 1 }
+
+  public func lastBar(_ now: Int64, timeZone: TimeZone = .current) -> Int {
+    guard now >= periodStartEpochMillis, periodEndEpochMillis > periodStartEpochMillis else { return -1 }
+    let last = journalDate(min(now, periodEndEpochMillis - 1))
+    return calendarIn(timeZone).component(period == .MONTH ? .day : .month, from: last) - 1
+  }
   public func pagesBars(timeZone: TimeZone = .current) -> [JournalPagesBar] {
     if period == .YEAR {
       return (0..<12).map { month in
@@ -151,6 +142,10 @@ public func formatJournalCount(_ value: Int) -> String {
     return (javaFixedDecimal(Double(value) / 1_000, digits: 1) + "K").replacingOccurrences(
       of: ".0K", with: "K", options: .literal)
   }
+  return journalGroupedCount(value)
+}
+
+func journalGroupedCount(_ value: Int) -> String {
   let formatter = NumberFormatter()
   formatter.locale = Locale(identifier: "en_US")
   formatter.numberStyle = .decimal
@@ -206,35 +201,5 @@ extension JournalPagesBar {
     hasher.combine(textKey(self.label))
     hasher.combine(textKey(self.name))
     hasher.combine(self.pages)
-  }
-}
-
-extension JournalSummary {
-  public static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.readingMillis == rhs.readingMillis && lhs.readingDays == rhs.readingDays
-      && lhs.daysSoFar == rhs.daysSoFar && lhs.isCurrent == rhs.isCurrent
-      && lhs.currentRun == rhs.currentRun && lhs.longestRun == rhs.longestRun
-      && lhs.finished == rhs.finished && lhs.waitingForRating == rhs.waitingForRating
-      && lhs.soleFinishedTitle.map(textKey) == rhs.soleFinishedTitle.map(textKey)
-      && lhs.bookMillis == rhs.bookMillis && lhs.comicMillis == rhs.comicMillis
-      && lhs.pages == rhs.pages && lhs.bookPages == rhs.bookPages
-      && lhs.comicPages == rhs.comicPages && lhs.booksLoading == rhs.booksLoading
-  }
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(self.readingMillis)
-    hasher.combine(self.readingDays)
-    hasher.combine(self.daysSoFar)
-    hasher.combine(self.isCurrent)
-    hasher.combine(self.currentRun)
-    hasher.combine(self.longestRun)
-    hasher.combine(self.finished)
-    hasher.combine(self.waitingForRating)
-    hasher.combine(self.soleFinishedTitle.map(textKey))
-    hasher.combine(self.bookMillis)
-    hasher.combine(self.comicMillis)
-    hasher.combine(self.pages)
-    hasher.combine(self.bookPages)
-    hasher.combine(self.comicPages)
-    hasher.combine(self.booksLoading)
   }
 }

@@ -4,6 +4,16 @@ import SwiftUI
 import YabaiUI
 
 struct JournalItemPage: View {
+  @Environment(\.appTheme) private var theme
+  @Environment(\.loopColors) private var colors
+  @Environment(\.colorSchemeContrast) private var contrast
+
+  // The field sits below the raised tint in LoopPanelFill. Flat panels use their own fill.
+  private var reviewBackground: Color {
+    if theme.id == .oled { return colors.surfaceContainer }
+    return colors.highContrast || contrast == .increased ? colors.raised : colors.background
+  }
+
   let summary: JournalItemSummary
   let onSave: (JournalItemRef, Int?, String) -> Void
   let onOpen: ((ReadableItem) -> Void)?
@@ -16,14 +26,14 @@ struct JournalItemPage: View {
   var body: some View {
     @Bindable var review = owner.review.state
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-      Text("Reading journal").loopText(LoopType.section).accessibilityAddTraits(.isHeader)
+      JournalPageTitle("Reading journal", summary: nil)
       HStack(alignment: .top, spacing: AppLayout.smallIcon) {
         JournalCoverArt(item: summary.item, catalogItem: summary.catalogItem, imageVariant: .Grid)
           .frame(width: JournalSheetDefaults.cover, height: JournalSheetDefaults.cover * 1.5)
         VStack(alignment: .leading, spacing: AppLayout.smallGap) {
           Text(summary.item.displayTitle).loopText(LoopType.journalTitle).lineLimit(3)
           if let subtitle = summary.item.displaySubtitle { Text(subtitle).appTextStyle(DesignTokens.Typography.bodyMedium).lineLimit(2) }
-          if nonblank(journalItemActivityLine(summary)) != nil { AppBookRowLine(journalItemActivityLine(summary), maxLines: 3) }
+          if nonblank(journalItemActivityLine(summary)) != nil { Text(journalItemActivityLine(summary)).loopText(AppBookRowDefaults.lineStyle) }
           if let item = summary.catalogItem, let onOpen {
             AppButton(kind: .tonal, height: AppLayout.dialogButtonHeight, action: { onOpen(item) }) {
               HStack(spacing: AppLayout.headingGap) { AppIcon(.MenuBook, size: AppLayout.smallIcon); Text("Open in library") }
@@ -33,29 +43,30 @@ struct JournalItemPage: View {
       }
       VStack(alignment: .leading, spacing: AppLayout.headingGap) {
         HStack {
-          AppSheetLabel("Your rating")
+          AppSheetLabel("Your rating", horizontalInset: .zero)
           Spacer(minLength: .zero)
           AppTextButton("Clear rating", enabled: owner.rating.selectedRating != nil) { owner.rating.select(nil) }
         }
         JournalRatingEditor(state: owner.rating)
       }
       AppTextField("Review", value: $review.reviewText, placeholder: "Write a review",
-        supportingText: journalReviewHint(summary.item.sourceType),
+        supportingText: journalReviewHint(summary.item.sourceType), labelBackground: reviewBackground,
         onFocusChanged: { focused in if !focused { owner.saveNote() } }, minLines: 3)
       if !summary.sessions.isEmpty {
         VStack(alignment: .leading, spacing: AppLayout.smallGap) {
-          AppSheetLabel("Sessions", value: formatJournalCount(summary.sessions.count))
+          AppSheetLabel("Sessions", value: formatJournalCount(summary.sessions.count), horizontalInset: .zero)
           ForEach(Array(summary.sessions.sorted { $0.startedAtEpochMillis > $1.startedAtEpochMillis }.prefix(20)).map { (key: textKey($0.id), value: $0) }, id: \.key) { _, session in
           HStack {
             Text(journalDateText(session.startedAtEpochMillis, "EEE d MMM", .current) + " · " + formatJournalTime(session.startedAtEpochMillis))
             Spacer()
-            Text([session.positivePageDelta() > 0 ? counted(session.positivePageDelta(), "page") : nil, session.durationMillis > 0 ? exactJournalTime(session.durationMillis) : nil].compactMap { $0 }.joined(separator: " · "))
+            Text([session.positivePageDelta() > 0 ? counted(session.positivePageDelta(), "page") : nil, session.durationMillis > 0 ? journalOverviewDuration(session.durationMillis) : nil].compactMap { $0 }.joined(separator: " · "))
           }.appTextStyle(DesignTokens.Typography.bodyMedium).monospacedDigit().padding(.vertical, AppLayout.headingGap)
           }
           if summary.sessions.count > 20 { AppBookRowLine("and \(summary.sessions.count - 20) earlier") }
         }
       }
-      AppTextButton("Remove from journal", destructive: true, action: onRemove)
+      AppButton("Remove from journal", kind: .destructiveText, height: AppLayout.menuItemHeight,
+                horizontalPadding: .zero, action: onRemove)
     }.padding(.horizontal, AppLayout.inset).padding(.bottom, JournalSheetDefaults.bottom)
       .onChange(of: summary) { _, value in owner.update(value, onSave: onSave) }
       .onDisappear { owner.saveNote() }
@@ -80,12 +91,11 @@ struct JournalItemPage: View {
   }
   func selectRating(_ value: Int?) {
     review.state.selectedRating = value
-    review.markSubmitted()
+    rating.updateSelected(value)
     onSave(summary.item, value, trimmed(review.state.reviewText))
   }
   func saveNote() {
-    if textKey(trimmed(review.state.reviewText)) != textKey(trimmed(summary.entry?.reviewText ?? "")) {
-      review.markSubmitted()
+    if review.state.editedText, textKey(trimmed(review.state.reviewText)) != textKey(trimmed(summary.entry?.reviewText ?? "")) {
       onSave(summary.item, review.state.selectedRating, trimmed(review.state.reviewText))
     }
   }

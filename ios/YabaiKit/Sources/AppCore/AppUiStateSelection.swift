@@ -8,6 +8,7 @@ extension AppUiState {
 
   public var selectedLibrarySearchQuery: String { librarySearchQueriesBySource[selectedSource] ?? "" }
 
+  public var selectedLibrarySortReversed: Bool { librarySortReversedBySource[selectedSource] ?? false }
   public var selectedLibrarySortMode: LibrarySortMode {
     librarySortsBySource[selectedSource] ?? defaultLibrarySortMode
   }

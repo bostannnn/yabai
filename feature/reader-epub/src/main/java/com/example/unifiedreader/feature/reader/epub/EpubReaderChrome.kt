@@ -56,7 +56,7 @@ internal fun EpubReaderChrome(
     currentPage: Int,
     pageCount: Int,
     continuous: Boolean,
-    onFinish: () -> Unit,
+    onFinish: (() -> Unit)?,
     isTocOpen: Boolean,
     isPreferencesOpen: Boolean,
     onBack: () -> Unit,
@@ -99,9 +99,16 @@ internal fun EpubReaderChrome(
     )
 }
 
-internal fun epubReaderSubtitle(chapterTitle: String?, number: Int?): String? =
-    listOfNotNull(number?.let { "Chapter $it" }, chapterTitle?.trim()?.takeIf(String::isNotEmpty))
-        .distinct().joinToString(" · ").ifEmpty { null }
+/** The chapter under the book's title. Its number is left out when the title already begins with one. */
+internal fun epubReaderSubtitle(chapterTitle: String?, number: Int?): String? {
+    val title = chapterTitle?.trim()?.takeIf(String::isNotEmpty)
+    val numbered = title != null && EpubNumberedTitle.containsMatchIn(title)
+    return listOfNotNull(number?.takeUnless { numbered }?.let { "Chapter $it" }, title)
+        .joinToString(" · ").ifEmpty { null }
+}
+
+// "Chapter 5 · Salt", "Chapter Five", "5. Salt", "5 Salt"; a year or a name ("1984", "5th Avenue") is not a number.
+private val EpubNumberedTitle = Regex("^(chapter\\b|\\d{1,3}(?=[.:)\\s—–-]|$))", RegexOption.IGNORE_CASE)
 
 @Composable
 private fun EpubControlsFrame(

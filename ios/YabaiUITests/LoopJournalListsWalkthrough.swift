@@ -55,6 +55,13 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     backOrClose()
   }
 
+  @MainActor private func dragUp(from element: XCUIElement, x: CGFloat = 0.5) {
+    XCTAssertTrue(element.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    let start = element.coordinate(withNormalizedOffset: .init(dx: x, dy: 0.5))
+    start.press(forDuration: 0.08, thenDragTo: start.withOffset(.init(dx: 0, dy: -140)),
+                withVelocity: .slow, thenHoldForDuration: 0.2)
+  }
+
   /// Only the generated local comic is rated. No server, upload, or account is involved.
   @MainActor func testZZJournalRatings() throws {
     let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
@@ -70,11 +77,24 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     open("Signal Flags")
     let stars = app.descendants(matching: .any)["journal-rating-stars"].firstMatch
     XCTAssertTrue(stars.waitForExistence(timeout: 10))
-    if !button("Clear rating").isEnabled {
-      stars.coordinate(withNormalizedOffset: .init(dx: 0.85, dy: 0.5)).tap()
+    func point(_ x: CGFloat) -> XCUICoordinate {
+      stars.coordinate(withNormalizedOffset: .init(dx: x, dy: 0.5))
     }
+    func expectRating(_ value: String) {
+      XCTAssertTrue(stars.wait(for: \.label, toEqual: "Rating, Rated \(value). Tap again to clear", timeout: 10), stars.label)
+    }
+    if !stars.label.contains("Rated 3.5") { point(0.65).tap() }
+    expectRating("3.5")
     XCTAssertTrue(button("Clear rating").wait(for: \.isEnabled, toEqual: true, timeout: 10))
     capture("review", showing: "Your rating")
+    point(0.25).press(forDuration: 0.08, thenDragTo: point(0.95),
+                      withVelocity: .slow, thenHoldForDuration: 0.2)
+    expectRating("5.0")
+    point(0.14).press(forDuration: 0.5)
+    expectRating("1.0")
+    let before = stars.label
+    dragUp(from: stars, x: 0.5)
+    XCTAssertEqual(stars.label, before, "Scrolling from the stars must leave the saved rating unchanged")
     open("Close")
     open("See all, Finished")
     capture("finishedRated", showing: "Signal Flags")
@@ -85,7 +105,7 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     open("See all, Ratings")
     capture("ratings", showing: "Signal Flags")
     open("Close")
-    open("Stacks")
+    open("Titles by rating")
     capture("stacks", showing: "Signal Flags")
     open("Close")
   }
@@ -101,6 +121,12 @@ final class LoopJournalListsWalkthrough: XCTestCase {
       if named("Details, By hour").exists {
         open("Details, By hour")
         captureBreakdown("hours")
+        let chart = app.descendants(matching: .any)["journal-hour-chart"].firstMatch
+        XCTAssertTrue(chart.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        let initialY = chart.frame.midY
+        dragUp(from: chart)
+        XCTAssertLessThan(chart.frame.midY, initialY - 30, "The Journal should scroll from the hour bars")
+        app.swipeDown()
       }
       if button("Previous period").isEnabled {
         open("Previous period")
@@ -113,9 +139,9 @@ final class LoopJournalListsWalkthrough: XCTestCase {
         capture("day", showing: "Close")
         backOrClose()
       }
-      if named("By category").exists {
-        open("By category")
-        capture("taste", showing: "Close")
+      if named("All categories").exists {
+        open("All categories")
+        capture("taste", showing: "Most read")
         backOrClose()
       }
       if named("Reading time").exists {
@@ -314,12 +340,12 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     capture("sparse", showing: "Reading time")
     open("Details, By hour")
     captureBreakdown("hours")
-    if named("By category").exists {
-      open("By category")
-      capture("taste", showing: "Close")
+    if named("All categories").exists {
+      open("All categories")
+      capture("taste", showing: "Most read")
       backOrClose()
     }
-    open("Time by title")
+    open("See all What you read")
     capture("readtime", showing: "Signal Flags")
     open("Signal Flags")
     capture("history", showing: "Your rating")

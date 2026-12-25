@@ -108,6 +108,9 @@ class ListsRouteState(
     /** The library opened for a list (a new smart list, a smart list's filters, books to add), or null. */
     var libraryMode: ListLibraryMode? by mutableStateOf(null)
 
+    /** Add books was left some other way than Done or Stop adding, with picks in it: the app asks what to do. */
+    var unsavedPicks: UnsavedListPicks? by mutableStateOf(null)
+
     /** Where the lists are scrolled to, kept while a list's page is open so Back lands where you were. */
     val gridState: LazyGridState = LazyGridState()
 
@@ -199,7 +202,30 @@ sealed interface ListLibraryMode {
         override val sourceType: SourceType,
         // The books already in the list: their covers start picked, and unpicking one takes it out on Done.
         val inList: Set<String> = emptySet(),
+        // A list on this device takes books from every library; a server's list only from its own.
+        val everySource: Boolean = false,
     ) : ListLibraryMode {
         val selection = LibraryListSelection(inList)
+
+        override fun covers(source: SourceType): Boolean = everySource || source == sourceType
     }
+
+    /** Whether the mode goes on while [source]'s library is open. */
+    fun covers(source: SourceType): Boolean = source == sourceType
+}
+
+/** Picks left behind with the library: [list] as it was then, and the session that holds them. */
+class UnsavedListPicks(val list: UserList, val mode: ListLibraryMode.AddBooks) {
+    /** "2 books added, 1 removed". */
+    val summary: String
+        get() {
+            fun books(count: Int) = if (count == 1) "1 book" else "$count books"
+            val added = mode.selection.added.size
+            val removed = mode.selection.removed.size
+            return when {
+                removed == 0 -> "${books(added)} added"
+                added == 0 -> "${books(removed)} removed"
+                else -> "${books(added)} added, $removed removed"
+            }
+        }
 }

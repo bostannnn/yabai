@@ -12,16 +12,12 @@ package enum LoopControlType {
     package static let hint = style(15, 540, -0.24)
     package static let caption = style(13, 540, -0.3)
     package static let label = style(14, 670, -0.3)
-    package static let action = style(16, 800, -0.42)
+    package static let action = style(16, AppWeight.heavy, -0.42)
     package static let minor = style(16, 690, -0.42)
     package static let field = style(18, 540, -0.24)
     package static let description = style(16, 540, -0.24).adjusted(lineHeight: 24)
     package static let command = style(14, 680, -0.25)
     package static let inset: CGFloat = 22
-}
-
-extension LoopColors {
-    package var soft: Color { onBackground.opacity(highContrast ? 0.13 : 0.06) }
 }
 
 /// The visible disc is 36pt wide within a 44pt target.
@@ -83,9 +79,9 @@ package struct LoopMenuLink: View {
 package struct LoopFooterButton: View {
     @Environment(\.loopColors) private var colors
     let title: String
-    let icon: String
+    let icon: String?
     let action: () -> Void
-    package init(_ title: String, icon: String = "check", action: @escaping () -> Void) {
+    package init(_ title: String, icon: String? = "check", action: @escaping () -> Void) {
         self.title = title
         self.icon = icon
         self.action = action
@@ -94,7 +90,7 @@ package struct LoopFooterButton: View {
         AppButton(height: 52, action: action) {
             HStack(spacing: 10) {
                 Text(title).loopText(LoopControlType.action)
-                LoopGlyph(icon, size: 19, stroke: 2.1)
+                if let icon { LoopGlyph(icon, size: 19, stroke: 2.1) }
             }
         }
         .environment(\.appButtonFullWidth, true)

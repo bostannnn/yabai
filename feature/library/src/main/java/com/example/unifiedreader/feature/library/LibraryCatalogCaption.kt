@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,20 +20,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopReadingProgressBar
+import com.example.unifiedreader.ui.components.appOverhang
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.LoopType
 
 private val TrackHeight = 3.dp
 private const val PercentMaxLength = 4
 private val CaptionGap = 2.dp
+private val MenuReach = 7.dp
 
 /** A fixed-width jacket and its caption share the same horizontal bounds at every density. */
 @Composable
 internal fun CatalogCaption(
     title: String?,
-    comic: Boolean,
     byline: String?,
     progress: String?,
     fraction: Float?,
@@ -49,33 +51,55 @@ internal fun CatalogCaption(
     val shelf = style != LibraryCaptionStyle.Grid
     val small = !shelf && variant == LibraryCoverImageVariant.Grid
     val largeText = LocalDensity.current.fontScale >= LibraryLargeFontScale
-    val alignment = if (shelf) TextAlign.Center else TextAlign.Start
-    val stacked = shelf || small || captionNeedsRow(largeText, progress)
-    val reserveTwoLines = !shelf && !small && !isLibraryCompactWindow()
+    // The ⋯ stands beside the title; a narrow tile gives the title its whole width and keeps it on the line below.
+    val titleMenu = menuContent.takeIf { title != null && !small }
     Column(Modifier.fillMaxWidth()) {
         CaptionTrack(style, fraction, title != null)
         if (title != null) {
-            Text(
-                text = title,
-                modifier = Modifier.libraryCoverClickable(null, onClick, onLongClick)
-                    .fillMaxWidth().padding(top = AppLayout.headingGap),
-                textAlign = alignment,
-                style = catalogTitleStyle(shelf, small, comic),
-                color = LocalLoopColors.current.onBackground,
-                minLines = if (reserveTwoLines) 2 else 1,
-                maxLines = if (largeText) 3 else 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            CaptionTitle(title, shelf, small, titleMenu, onClick, onLongClick)
         }
         CaptionDetails(
             byline = byline.takeIf { title != null && it != title },
             progress = progress,
-            stacked = stacked,
+            stacked = shelf || small || captionNeedsRow(largeText, progress),
             largeText = largeText,
-            alignment = alignment,
-            menuContent = menuContent,
+            alignment = captionAlignment(shelf),
+            menuContent = menuContent.takeIf { titleMenu == null },
         )
     }
+}
+
+private fun captionAlignment(shelf: Boolean) = if (shelf) TextAlign.Center else TextAlign.Start
+
+@Composable
+private fun CaptionTitle(
+    title: String,
+    shelf: Boolean,
+    small: Boolean,
+    menuContent: (@Composable () -> Unit)?,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+) {
+    val reserveTwoLines = !shelf && !small && !isLibraryCompactWindow()
+    Row(Modifier.fillMaxWidth().padding(top = AppLayout.headingGap)) {
+        Text(
+            text = title,
+            modifier = Modifier.libraryCoverClickable(null, onClick, onLongClick).weight(1f),
+            textAlign = captionAlignment(shelf),
+            style = catalogTitleStyle(title, shelf, small),
+            color = LocalLoopColors.current.onBackground,
+            minLines = if (reserveTwoLines) 2 else 1,
+            maxLines = if (LocalDensity.current.fontScale >= LibraryLargeFontScale) 3 else 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (menuContent != null) TileMenu(menuContent)
+    }
+}
+
+/** The ⋯ with its dots on the cover's edge; the room it takes up is the dots' own. */
+@Composable
+private fun TileMenu(menuContent: @Composable () -> Unit) {
+    Box(Modifier.appOverhang(end = MenuReach)) { menuContent() }
 }
 
 @Composable
@@ -120,17 +144,9 @@ private fun CaptionTrack(style: LibraryCaptionStyle, fraction: Float?, hasTitle:
     }
 }
 
-@Composable
-private fun catalogTitleStyle(shelf: Boolean, small: Boolean, comic: Boolean): TextStyle {
-    if (shelf && !comic) {
-        return LoopType.title.copy(fontSize = 18.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
-    }
-    return MaterialTheme.typography.titleSmall.copy(
-        fontWeight = if (shelf && comic) FontWeight.Medium else FontWeight.ExtraBold,
-        fontSize = if (small) 14.sp else if (shelf) 16.sp else 17.sp,
-        lineHeight = if (small) 16.sp else 19.sp,
-        letterSpacing = (-0.55).sp,
-    )
+private fun catalogTitleStyle(title: String, shelf: Boolean, small: Boolean): TextStyle {
+    val (size, line) = if (small) 16.sp to 18.sp else if (shelf) 18.sp to 20.sp else 19.sp to 21.sp
+    return AppBookType.title(title).copy(fontSize = size, lineHeight = line)
 }
 
 @Composable
@@ -182,7 +198,7 @@ private fun CaptionDetails(
             } else if (menuContent != null) {
                 Spacer(Modifier.weight(1f))
             }
-            menuContent?.invoke()
+            menuContent?.let { TileMenu(it) }
         }
     }
 }

@@ -11,7 +11,7 @@
     <color name="launch_detective_file_background">#E2C68A</color>
     <color name="launch_detective_file_mark">#233D5A</color>
     <color name="launch_graphite_background">#101214</color>
-    <color name="launch_graphite_mark">#B7C7D9</color>
+    <color name="launch_graphite_mark">#C9B6FF</color>
     <color name="launch_high_contrast_background">#000000</color>
     <color name="launch_high_contrast_mark">#FFFFFF</color>
     <color name="launch_oled_reader_background">#000000</color>
@@ -30,8 +30,8 @@
     <color name="launch_device_background">@color/launch_paper_background</color>
     <color name="launch_device_mark">@color/launch_paper_mark</color>
 
-    <!-- System Dynamic without dynamic colour (before Android 12): the light scheme, or the dark one
-         in values-night. Android 12 and later take the wallpaper's (values-v31, values-v34). -->
-    <color name="launch_system_background">#FFF8F0</color>
-    <color name="launch_system_mark">#405F6B</color>
+    <!-- Wallpaper colours. Android 12 and later take the wallpaper's (values-v31, values-v34); before
+         that they are Paper or Graphite, as the device is. -->
+    <color name="launch_wallpaper_background">@color/launch_device_background</color>
+    <color name="launch_wallpaper_mark">@color/launch_device_mark</color>
 </resources>

@@ -1,16 +1,9 @@
 import SwiftUI
 
 public struct AppIconDefinition: Sendable {
-    public struct Part: Sendable {
-        public let translateX: CGFloat
-        public let translateY: CGFloat
-        public let evenOdd: Bool
-        public let data: String
-    }
-    public let name: String
-    public let width: CGFloat
-    public let height: CGFloat
-    public let parts: [Part]
+    public let data: String
+    public let stroke: CGFloat
+    public let fill: String?
 }
 
 /// SVG path grammar, including implicit repetitions, reflected controls and elliptical arcs.

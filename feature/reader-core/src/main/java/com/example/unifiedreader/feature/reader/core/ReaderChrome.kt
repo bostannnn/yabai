@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -61,18 +59,17 @@ import com.example.unifiedreader.ui.components.AppAdaptiveSheet
 import com.example.unifiedreader.ui.components.AppSheetOptions
 import com.example.unifiedreader.ui.components.AppSideSheetScope
 import com.example.unifiedreader.ui.components.AppFloatingPanelPlacement
-import com.example.unifiedreader.ui.components.AppGlassDefaults
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppWindowHeight
 import com.example.unifiedreader.ui.components.AppWindowWidth
-import com.example.unifiedreader.ui.components.appGlass
 import com.example.unifiedreader.ui.components.currentAppWindowHeight
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.components.loopReaderBar
 
 /*
- * The reader's chrome (UI redesign 8.7): a top bar and a bottom dock, both 28 dp-cornered glass
- * pills inset 12 dp from the screen (8 on phones), and the panels that open from their buttons.
+ * The reader's chrome (UI redesign 8.7): a top bar and a bottom dock, both pills of Loop's reader
+ * glass (loopReaderBar) inset 12 dp from the screen (8 on phones), and the panels that open from their buttons.
  * Every reader (EPUB, comics, PDF) builds on these, so the three share one frame.
  */
 
@@ -90,7 +87,7 @@ fun ReaderTopBar(
         modifier = modifier
             .fillMaxWidth()
             .height(ReaderChromeDefaults.barHeight)
-            .readerChromeSurface()
+            .loopReaderBar()
             .padding(horizontal = 7.dp),
     ) {
         ReaderBarButton(
@@ -150,7 +147,7 @@ fun ReaderDock(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .readerChromeSurface(),
+            .loopReaderBar(),
     ) {
         // Preserve the page and the scrubber when a landscape phone has little vertical space.
         if (strip != null && currentAppWindowHeight() != AppWindowHeight.Compact) {
@@ -347,7 +344,6 @@ object ReaderChromeDefaults {
     val buttonSize: Dp = 42.dp
     val inset: Dp = 12.dp
     val compactInset: Dp = 8.dp
-    val cornerRadius: Dp = 28.dp
 
     /** Between a bar and a panel. */
     val panelGap: Dp = 10.dp
@@ -360,8 +356,6 @@ object ReaderChromeDefaults {
     val pagesWidth: Dp = 380.dp
     val settingsWidth: Dp = 400.dp
 
-    val barShape: Shape = RoundedCornerShape(cornerRadius)
-
     /** A page strip's thumbnails in the dock: 110 dp tall in portrait, 96 in landscape, 70 on phones. */
     fun stripThumbnailHeight(screenWidthDp: Int, screenHeightDp: Int): Dp = when {
         AppWindowWidth.of(screenWidthDp) == AppWindowWidth.Compact -> 70.dp
@@ -369,11 +363,3 @@ object ReaderChromeDefaults {
         else -> 110.dp
     }
 }
-
-/** The bars' glass, on the 28 dp bar shape. */
-@Composable
-private fun Modifier.readerChromeSurface(): Modifier = appGlass(
-    shape = ReaderChromeDefaults.barShape,
-    containerColor = readerOverlayTokens().colors.container,
-    tintAlpha = AppGlassDefaults.tintAlpha,
-)

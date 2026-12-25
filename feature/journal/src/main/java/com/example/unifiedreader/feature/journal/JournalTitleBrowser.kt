@@ -25,8 +25,9 @@ internal fun JournalPeriodOverview.browserTitles(waitingOnly: Boolean?): List<Jo
     return items.mapNotNull { byId[it.item.itemId] }
 }
 
-internal fun JournalReadItem.browserLine(): String = listOfNotNull(
-    readingMillis.takeIf { it > 0 }?.let(::formatJournalMinutes),
+/** "3 h 50 min · 5 days · Finished 7 Dec", without the time where it stands at the row's end. */
+internal fun JournalReadItem.browserLine(withTime: Boolean = true): String = listOfNotNull(
+    readingMillis.takeIf { it > 0 && withTime }?.let(::formatJournalMinutes),
     readingDays.takeIf { it > 0 }?.counted("day"),
     finishedAtEpochMillis?.let { "Finished ${formatShortDate(it)}" },
 ).joinToString(" · ")
@@ -71,3 +72,7 @@ internal fun LazyListScope.journalTitleBrowser(
         )
     }
 }
+
+internal fun finishedItemsNeedingRating(
+    overview: JournalPeriodOverview,
+): List<JournalItemSummary> = overview.finishedItems.filter { summary -> summary.entry?.rating == null }

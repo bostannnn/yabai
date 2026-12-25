@@ -78,6 +78,7 @@ data class AppUiState(
     val libraryFiltersBySource: Map<SourceType, LibraryFilterState> = emptyMap(),
     val librarySearchQueriesBySource: Map<SourceType, String> = emptyMap(),
     val librarySortsBySource: Map<SourceType, LibrarySortMode> = emptyMap(),
+    val libraryReversedSorts: Set<SourceType> = emptySet(),
     val libraryFilterPanelsBySource: Map<SourceType, List<LibraryFilterPanel>> = emptyMap(),
     val libraryGridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
     val libraryFadeReadItems: Boolean = false,
@@ -92,7 +93,7 @@ data class AppUiState(
     val isRemoteItemLocalStateRefreshing: Boolean = false,
     val downloadingRemoteItemIds: Set<String> = emptySet(),
     val hydratedSources: Set<SourceType> = emptySet(),
-    val themeMode: ThemeMode = ThemeMode.SystemDynamic,
+    val themeMode: ThemeMode = ThemeMode.FollowDevice,
     val comicReadingDirectionPreferences: ComicReadingDirectionPreferences = ComicReadingDirectionPreferences(),
     val comicReaderModePreferences: ComicReaderModePreferences = ComicReaderModePreferences(),
     val connections: Map<SourceType, RemoteSourceConnectionUiState> = SourceType.entries
@@ -131,6 +132,9 @@ data class AppUiState(
 
     val selectedLibrarySortMode: LibrarySortMode
         get() = librarySortsBySource[selectedSource] ?: defaultLibrarySortMode
+
+    val selectedLibrarySortReversed: Boolean
+        get() = selectedSource in libraryReversedSorts
 
     val selectedLibraryFilterPanels: List<LibraryFilterPanel>
         get() = resolveLibraryFilterPanels(

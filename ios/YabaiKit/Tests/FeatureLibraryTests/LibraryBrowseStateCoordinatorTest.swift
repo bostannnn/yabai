@@ -4,6 +4,19 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryBrowseStateCoordinatorTest {
+  @Test func repeatReversesAndChangingModeResetsOnlyThatSource() {
+    let coordinator = LibraryBrowseStateCoordinator(preferencesStore: FakeLibraryBrowsePreferencesStore())
+    var state = LibraryBrowseState(sortReversedBySource: [.LOCAL: true])
+    state = coordinator.updateSortMode(currentState: state, selectedSource: .KAVITA, sortMode: .LAST_READ)
+    #expect(state.sortReversedBySource[.KAVITA] == true)
+    state = coordinator.updateSortMode(currentState: state, selectedSource: .KAVITA, sortMode: .TITLE)
+    #expect(state.sortReversedBySource == [.LOCAL: true])
+    for expected in [true, false] {
+      state = coordinator.updateSortMode(currentState: state, selectedSource: .KAVITA, sortMode: .TITLE)
+      #expect((state.sortReversedBySource[.KAVITA] ?? false) == expected)
+    }
+  }
+
   @Test("restore state loads persisted filters and sort modes") func restore() {
     let store = FakeLibraryBrowsePreferencesStore(
       initialPreferences: LibraryBrowsePreferences(
@@ -85,8 +98,9 @@ final class FakeLibraryBrowsePreferencesStore: LibraryBrowsePreferencesStore {
         sourceType: sourceType, filters: filters)
     }
   }
-  func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode) async throws {
+  func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode, reversed: Bool) async throws {
     preferencesFlow.update {
+      $0.sortReversedBySource[sourceType] = reversed ? true : nil
       $0.sortsBySource = $0.sortsBySource.updatedSortMode(
         sourceType: sourceType, sortMode: sortMode)
     }

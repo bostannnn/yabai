@@ -30,7 +30,8 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
     let series = LibrarySearchPanelState(query: "Japan", source: .GRIMMORY, sourceItems: books, results: books, isSeriesBrowseActive: true)
     try await series.resolveSuggestions(); #expect(series.suggestions.isEmpty && series.sections == [.books, .showAll])
     state.setQuery(" ")
-    try await state.resolveSuggestions(); #expect(state.sections == [.hint, .showAll] && state.shown.isEmpty)
+    state.update(sourceItems: books, results: books, filters: .init(), panels: [], sorting: .init(), progress: [:], localIDs: [])
+    try await state.resolveSuggestions(); #expect(state.sections == [.hint] && state.shown.isEmpty)
   }
   @Test func changingQueryImmediatelyRetiresTagsAndPreviousRowActions() async throws {
     let book = slice55Book()
@@ -39,6 +40,9 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
     #expect(!state.suggestions.isEmpty)
     let old = state.query
     state.setQuery("Italy")
+    #expect(state.shown == [book])
+    state.submit()
+    #expect(!state.isClosing)
     #expect(state.suggestions.isEmpty && !state.sections.contains(.tags))
     state.choose(.FilterByTag(.init(row: .ABOUT, value: "Japan")), forQuery: old)
     state.choose(.Open(book), forQuery: old)
@@ -55,6 +59,14 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
     let none = LibrarySearchPanelState(query: "unknown", source: .GRIMMORY, sourceItems: [], results: [])
     try await none.resolveSuggestions(); #expect(none.sections == [.noMatches])
     none.submit(); #expect(!none.isClosing)
+    none.setQuery("Salt")
+    #expect(!none.sections.contains(.noMatches))
+    none.clearNoMatches(forQuery: "unknown")
+    #expect(none.query == "Salt")
+    none.setQuery("")
+    #expect(!none.sections.contains(.noMatches))
+    let pending = LibrarySearchPanelState(query: "Salt", source: .LOCAL, sourceItems: [], results: [], resultsReady: false)
+    #expect(!pending.sections.contains(.noMatches))
   }
   @Test func added_search_cancel_open_show_all_filter_use_host_outcomes_once() {
     let book = slice55Book()

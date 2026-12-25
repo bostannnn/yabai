@@ -1,54 +1,59 @@
 #!/usr/bin/env python3
-"""Independent XML-to-Swift provenance and generator failure tests."""
+"""Kotlin-to-Swift provenance and generator failure tests."""
 import importlib.util
-import json
 from pathlib import Path
-import tempfile
+import re
 import sys
-sys.dont_write_bytecode = True
+import tempfile
 import unittest
-import xml.etree.ElementTree as ET
 
+sys.dont_write_bytecode = True
 SPEC = importlib.util.spec_from_file_location('icons', Path(__file__).with_name('gen-icons.py'))
 icons = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(icons)
 
+
 class IconGeneratorTests(unittest.TestCase):
     def test_inventory(self):
-        paths = list((icons.ROOT / 'res/drawable').glob('ic_*.xml'))
-        self.assertEqual(len(paths), 66)
-        result = icons.generate()
-        self.assertEqual(sum(line.startswith('    case ') for line in result.splitlines()), 67)
-        for path in paths:
-            self.assertIn(f'name: "{path.stem}"', result)
-            for node in ET.parse(path).iter('path'):
-                self.assertIn(json.dumps(node.attrib[icons.NS+'pathData']), result)
+        names = (icons.ROOT / 'AppIcons.kt').read_text()
+        loop = (icons.ROOT / 'LoopIcons.kt').read_text()
+        generated = icons.generate()
+        cases = re.findall(r'^    case (\w+)$', generated, re.M)
+        self.assertEqual(len(cases), 65)
+        self.assertEqual(cases, re.findall(r'val (\w+): ImageVector', names))
+        for name in cases:
+            glyph = names.split(f'val {name}:')[1].splitlines()[0].split('.')[-1]
+            args = loop.split(f'val {glyph} by loopVector(')[1].split(')')[0].split(', ')
+            data = loop.split(f'val {args[0]} = ')[1].splitlines()[0]
+            self.assertIn(f'case .{name}: .init(data: {data}, stroke: {args[1][:-1]},', generated)
+
     def test_reproducible_and_current(self):
         self.assertEqual(icons.generate(), icons.generate())
         self.assertEqual(icons.OUTPUT.read_text(), icons.generate())
-    def read(self, body):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / 'icon.xml'
-            path.write_text(body)
-            return icons.read_icon(path)
-    def vector(self, child, width='24'):
-        return f'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:viewportWidth="{width}" android:viewportHeight="24">{child}</vector>'
-    def test_nested_translation_and_fill(self):
-        viewport, parts = self.read(self.vector('<group android:translateX="2" android:translateY="-3"><group android:translateX="4"><path android:fillType="evenOdd" android:pathData="M 0,0 L 1,1 Z"/></group></group>'))
-        self.assertEqual(viewport, [24, 24])
-        self.assertEqual(parts, [(6, -3, True, 'M 0,0 L 1,1 Z')])
-    def test_unknown_transform_fails(self):
-        with self.assertRaises(ValueError):
-            self.read(self.vector('<group android:rotation="45"><path android:pathData="M0,0Z"/></group>'))
-    def test_unknown_fill_fails(self):
-        with self.assertRaises(ValueError):
-            self.read(self.vector('<path android:fillType="bogus" android:pathData="M0,0Z"/>'))
-    def test_stroke_fails(self):
-        with self.assertRaises(ValueError):
-            self.read(self.vector('<path android:strokeWidth="2" android:pathData="M0,0Z"/>'))
-    def test_empty_fails(self):
-        with self.assertRaises(ValueError): self.read(self.vector(''))
-    def test_invalid_viewport_fails(self):
-        with self.assertRaises(ValueError): self.read(self.vector('<path android:pathData="M0,0Z"/>', width='0'))
 
-if __name__ == '__main__': unittest.main()
+    def generate(self, vector, names='val A: ImageVector get() = LoopIcons.B'):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'AppIcons.kt').write_text(names)
+            (root / 'LoopIcons.kt').write_text('private const val CPath = "M0 0Z"\n' + vector)
+            return icons.generate(root)
+
+    def test_alias_and_fills(self):
+        for fill, expected in [('', 'nil'), (', fill = CPath', '"M0 0Z"'), (', fill = "M2 3Z"', '"M2 3Z"')]:
+            result = self.generate(f'val B by loopVector(CPath, 2f{fill})')
+            self.assertIn(f'case .A: .init(data: "M0 0Z", stroke: 2, fill: {expected})', result)
+
+    def test_invalid_vectors_fail(self):
+        for args in ['CPath, 0f', 'MissingPath, 1f', 'CPath, 1f, fill = MissingPath', 'CPath, 1f, scale = 2']:
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                self.generate(f'val B by loopVector({args})')
+
+    def test_bad_inventory_fails(self):
+        name = 'val A: ImageVector get() = LoopIcons.B'
+        for names in ['', name + '\n' + name, name + '\nval Unsupported = 1', name + 'Unknown']:
+            with self.subTest(names=names), self.assertRaises(ValueError):
+                self.generate('val B by loopVector(CPath, 1f)', names)
+
+
+if __name__ == '__main__':
+    unittest.main()

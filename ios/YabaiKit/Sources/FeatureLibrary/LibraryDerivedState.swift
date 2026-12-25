@@ -8,6 +8,7 @@ public struct LibraryDerivedStateInput: Hashable, Sendable, ModelCopying {
   public var selectedLibraryFilters: LibraryFilterState
   public var selectedLibrarySearchQuery: String
   public var selectedLibrarySortMode: LibrarySortMode
+  public var selectedLibrarySortReversed: Bool
   public var progressByItemId: ModelStringMap<ItemProgressSummary>
   public var ratingByItemId: ModelStringMap<Int>
   public var downloadedRemoteItemIds: ModelStringSet
@@ -21,6 +22,7 @@ public struct LibraryDerivedStateInput: Hashable, Sendable, ModelCopying {
     selectedLibraryFilters: LibraryFilterState = LibraryFilterState(),
     selectedLibrarySearchQuery: String = "",
     selectedLibrarySortMode: LibrarySortMode = defaultLibrarySortMode,
+    selectedLibrarySortReversed: Bool = false,
     progressByItemId: ModelStringMap<ItemProgressSummary> = [:],
     ratingByItemId: ModelStringMap<Int> = [:], downloadedRemoteItemIds: ModelStringSet = [],
     locallyAvailableRemoteItemIds: ModelStringSet = [],
@@ -35,6 +37,7 @@ public struct LibraryDerivedStateInput: Hashable, Sendable, ModelCopying {
     self.selectedLibraryFilters = selectedLibraryFilters
     self.selectedLibrarySearchQuery = selectedLibrarySearchQuery
     self.selectedLibrarySortMode = selectedLibrarySortMode
+    self.selectedLibrarySortReversed = selectedLibrarySortReversed
     self.progressByItemId = progressByItemId
     self.ratingByItemId = ratingByItemId
     self.downloadedRemoteItemIds = downloadedRemoteItemIds
@@ -91,6 +94,7 @@ extension LibraryDerivedStateInput {
       && lhs.selectedLibraryFilters == rhs.selectedLibraryFilters
       && textKey(lhs.selectedLibrarySearchQuery) == textKey(rhs.selectedLibrarySearchQuery)
       && lhs.selectedLibrarySortMode == rhs.selectedLibrarySortMode
+      && lhs.selectedLibrarySortReversed == rhs.selectedLibrarySortReversed
       && lhs.progressByItemId == rhs.progressByItemId
       && lhs.ratingByItemId == rhs.ratingByItemId
       && lhs.downloadedRemoteItemIds == rhs.downloadedRemoteItemIds
@@ -107,6 +111,7 @@ extension LibraryDerivedStateInput {
     hasher.combine(self.selectedLibraryFilters)
     hasher.combine(textKey(self.selectedLibrarySearchQuery))
     hasher.combine(self.selectedLibrarySortMode)
+    hasher.combine(self.selectedLibrarySortReversed)
     hasher.combine(self.progressByItemId)
     hasher.combine(self.ratingByItemId)
     hasher.combine(self.downloadedRemoteItemIds)

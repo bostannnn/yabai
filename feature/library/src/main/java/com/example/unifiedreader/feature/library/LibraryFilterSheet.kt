@@ -1,20 +1,16 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntOffset
 import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -46,23 +42,16 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
-import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanel
-import com.example.unifiedreader.ui.components.AppScreenBack
-import com.example.unifiedreader.ui.components.AppScreenBackHandler
-import com.example.unifiedreader.ui.components.AppScreenHost
-import com.example.unifiedreader.ui.components.AppScreenTransition
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.AppSheetSectionEnd
 import com.example.unifiedreader.ui.components.LoopDetailSheet
-import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.components.AppTonalButton
 
 /**
  * Filters opened on a list's behalf: [title] in the header ("New smart list", the list's name),
@@ -198,32 +187,41 @@ private fun initialFilterPage(
     panels: List<LibraryFilterPanel>,
 ): LibraryFilterPanel? = panel?.takeIf { (it.opensAsPage || it == LibraryFilterPanel.Pages) && it in panels }
 
-/** AppScreenHost fills its window. A sheet detail instead measures only its current rows. */
-@Composable
-private fun FilterPageHost(
-    page: LibraryFilterPanel?,
-    docked: Boolean,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable (LibraryFilterPanel?) -> Unit,
-) {
-    if (!docked && page != null) {
-        AppScreenBackHandler(onBack = onBack)
-        Box(modifier.fillMaxWidth()) { content(page) }
-    } else {
-        AppScreenHost(
-            screen = page,
-            modifier = modifier,
-            back = page?.let { AppScreenBack(target = null, onBack = onBack) },
-            transitionFor = { _, to -> if (to != null) AppScreenTransition.Forward else AppScreenTransition.Backward },
-            content = content,
-        )
-    }
-}
-
 @Composable
 private fun LibraryFilterContent(
     docked: Boolean,
+    filterPanels: List<LibraryFilterPanel>,
+    filterState: LibraryFilterState,
+    filterFacets: LibraryFilterFacets,
+    libraryTitlesById: Map<String, String>,
+    shownCount: Int,
+    totalCount: Int?,
+    initialPanel: LibraryFilterPanel?,
+    openRequest: Int,
+    onFilterStateChanged: (LibraryFilterState) -> Unit,
+    onClearFilters: () -> Unit,
+    onClose: () -> Unit,
+    onSaveAsList: (() -> Unit)?,
+    listMode: LibraryFilterListMode?,
+    modifier: Modifier = Modifier,
+    seriesCovers: LibraryFilterSeriesCovers? = null,
+) {
+    // Another library or source starts over; a pick keeps what the panel already offers.
+    val offered = remember(filterPanels, libraryTitlesById, totalCount) { LibraryFilterOffered() }
+    val languages = remember(offered, filterFacets, filterState) {
+        LibraryFilterLanguages(offered.steady(filterFacets), filterState)
+    }
+    LibraryFilterPages(
+        docked, offered, filterPanels, languages.state, languages.facets, libraryTitlesById, shownCount, totalCount,
+        initialPanel, openRequest, { changed -> onFilterStateChanged(languages.restore(changed)) }, onClearFilters,
+        onClose, onSaveAsList, listMode, modifier, seriesCovers,
+    )
+}
+
+@Composable
+private fun LibraryFilterPages(
+    docked: Boolean,
+    offered: LibraryFilterOffered,
     filterPanels: List<LibraryFilterPanel>,
     filterState: LibraryFilterState,
     filterFacets: LibraryFilterFacets,
@@ -267,6 +265,7 @@ private fun LibraryFilterContent(
             if (shown == null) {
                 LibraryFilterOverview(
                     docked = docked,
+                    offered = offered,
                     filterPanels = filterPanels,
                     filterState = filterState,
                     filterFacets = filterFacets,
@@ -307,66 +306,10 @@ private fun LibraryFilterContent(
             FilterDetailDone(range = page == LibraryFilterPanel.Pages) { page = null }
             return@Column
         }
-        if (listMode != null) {
-            // On a list's behalf the panel ends with its own two buttons, docked or not.
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(AppLayout.inset),
-                horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AppTextButton(onClick = listMode.onCancel, modifier = Modifier.height(LibraryFilterSheetButtonHeight)) {
-                    Text(text = listMode.cancelLabel, fontWeight = FontWeight.SemiBold)
-                }
-                AppButton(
-                    onClick = { listMode.onPrimary(listMode.title) },
-                    enabled = listMode.primaryEnabled,
-                    modifier = Modifier.weight(1f).height(LibraryFilterSheetButtonHeight),
-                ) {
-                    Text(text = listMode.primaryLabel, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            return@Column
-        }
-        if (docked) {
-            if (!saveInHeader) DockedSaveFooter(filterState, onSaveAsList)
-            return@Column
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppLayout.inset, vertical = FooterVerticalPadding)
-                .animateContentSize(AppMotion.spatial()),
-            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-        ) {
-            if (onSaveAsList != null) {
-                Text(
-                    text = "Save as list keeps these filters, so the list changes as your library does.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-                if (onSaveAsList != null) {
-                    AppTonalButton(
-                        onClick = {
-                            onSaveAsList()
-                            onClose()
-                        },
-                        modifier = Modifier.weight(1f).height(LibraryFilterSheetButtonHeight),
-                    ) {
-                        Text(text = "Save as list", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                AppButton(
-                    onClick = onClose,
-                    colors = AppButtonDefaults.filledColors(
-                        containerColor = LocalLoopColors.current.action, contentColor = LocalLoopColors.current.onAction,
-                    ),
-                    modifier = Modifier.weight(1f).height(LibraryFilterSheetButtonHeight),
-                ) {
-                    Text(text = libraryFilterShowButtonLabel(shownCount), fontWeight = FontWeight.SemiBold)
-                }
-            }
+        when {
+            listMode != null -> LibraryFilterListFoot(listMode)
+            docked -> if (!saveInHeader) DockedSaveFooter(filterState, onSaveAsList)
+            else -> LibraryFilterSheetFoot(shownCount, onSaveAsList, onClose)
         }
     }
 }
@@ -374,6 +317,7 @@ private fun LibraryFilterContent(
 @Composable
 private fun LibraryFilterOverview(
     docked: Boolean,
+    offered: LibraryFilterOffered,
     filterPanels: List<LibraryFilterPanel>,
     filterState: LibraryFilterState,
     filterFacets: LibraryFilterFacets,
@@ -393,19 +337,12 @@ private fun LibraryFilterOverview(
     seriesCovers: LibraryFilterSeriesCovers? = null,
 ) {
     val anyApplied = filterPanels.any { panel -> panel.selectedCount(filterState) > 0 }
-    // The sections in panel order, each while it has something to offer (Pages while it has lengths,
-    // Library while there is more than one).
-    val sections = remember(filterPanels, filterState, filterFacets, libraryTitlesById) {
-        filterPanels.filter { panel ->
-            val available = when (panel) {
-                LibraryFilterPanel.ReadingStatus,
-                LibraryFilterPanel.Format,
-                LibraryFilterPanel.Location -> libraryFilterChipOptions(panel, filterState, filterFacets).isNotEmpty()
-                else -> panel.isEnabled(filterState, filterFacets, libraryTitlesById)
-            }
-            available && panel.offersChoice(filterState, filterFacets)
-        }
+    // The sections in panel order: those with something to offer (Pages while it has lengths, Library while
+    // there is more than one), and those a pick has emptied since the panel opened.
+    val withChoice = remember(filterPanels, filterState, filterFacets, libraryTitlesById) {
+        libraryFilterSectionsWithChoice(filterPanels, filterState, filterFacets, libraryTitlesById)
     }
+    val sections = remember(offered, filterPanels, withChoice) { offered.sections(filterPanels, withChoice) }
     val groupHeadings = remember(sections) { libraryFilterGroupHeadings(sections) }
     val findGroups = remember(findQuery, filterPanels, filterState, filterFacets, libraryTitlesById) {
         libraryFilterFindGroups(findQuery, filterPanels, filterState, filterFacets, libraryTitlesById)
@@ -436,8 +373,8 @@ private fun LibraryFilterOverview(
             sections.forEachIndexed { index, panel ->
                 item(key = "section:${panel.name}") {
                     OverviewSectionItem(
-                        index, panel, groupHeadings[index], filterState, filterFacets, libraryTitlesById,
-                        seriesCovers, onFilterStateChanged, onOpenPage,
+                        index, panel, panel in withChoice, groupHeadings[index], filterState, filterFacets,
+                        libraryTitlesById, seriesCovers, onFilterStateChanged, onOpenPage,
                     )
                 }
             }
@@ -452,6 +389,7 @@ private fun LibraryFilterOverview(
 private fun LazyItemScope.OverviewSectionItem(
     index: Int,
     panel: LibraryFilterPanel,
+    hasChoice: Boolean,
     heading: String?,
     filterState: LibraryFilterState,
     filterFacets: LibraryFilterFacets,
@@ -479,15 +417,19 @@ private fun LazyItemScope.OverviewSectionItem(
                     .padding(top = AppLayout.gridGap),
             )
         }
-        LibraryFilterOverviewSection(
-            panel = panel,
-            filterState = filterState,
-            filterFacets = filterFacets,
-            libraryTitlesById = libraryTitlesById,
-            seriesCovers = seriesCovers,
-            onFilterStateChanged = onFilterStateChanged,
-            onOpenPage = onOpenPage,
-        )
+        if (hasChoice) {
+            LibraryFilterOverviewSection(
+                panel = panel,
+                filterState = filterState,
+                filterFacets = filterFacets,
+                libraryTitlesById = libraryTitlesById,
+                seriesCovers = seriesCovers,
+                onFilterStateChanged = onFilterStateChanged,
+                onOpenPage = onOpenPage,
+            )
+        } else {
+            LibraryFilterNothingSection(panel)
+        }
         AppSheetSectionEnd()
     }
 }
@@ -656,7 +598,6 @@ internal fun LibraryFilterState.clearing(panel: LibraryFilterPanel): LibraryFilt
 
 internal val LibraryFilterSheetRowHeight = 52.dp
 internal val LibraryFilterSheetButtonHeight = 46.dp
-private val FooterVerticalPadding = 12.dp
 private val OverviewBottomPadding = 8.dp
 private val FacetRowVerticalPadding = 6.dp
 private val FacetSummaryMaxWidth = 168.dp

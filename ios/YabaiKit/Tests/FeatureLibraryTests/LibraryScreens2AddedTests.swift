@@ -5,6 +5,28 @@ import YabaiUI
 @testable import FeatureLibrary
 
 @MainActor struct LibraryScreens2AddedTests {
+  @Test func reversedRailUsesRecomputedOrderAndOffsets() throws {
+    let books = ["Alpha", "Zoom", "Beta"].map { title in
+      screenItem().copy { $0.title = title; $0.id = title; $0.sourceType = .LOCAL }
+    }
+    let computer = LibraryDerivedStateComputer()
+    var request = LibraryDerivedStateInput(selectedSource: .LOCAL, libraries: [], items: books,
+                                           selectedLibrarySortMode: .TITLE)
+    let natural = try computer.compute(request)
+    request.selectedLibrarySortReversed = true
+    let result = try computer.compute(request)
+    #expect(natural.libraryBrowseContextKey != result.libraryBrowseContextKey)
+    #expect(result.visibleItems.map(\.title) == ["Zoom", "Beta", "Alpha"])
+    var input = LibraryScreenInput(source: .LOCAL, browseContextKey: result.libraryBrowseContextKey, items: result.visibleItems)
+    input.sortMode = .TITLE
+    input.sortReversed = true
+    let screen = LibraryScreenState(input: input)
+    #expect(screen.letters == ["Z", "B", "A"])
+    screen.jump(to: "A")
+    #expect(screen.scrollCommand?.position.index == screen.leadingCount + 2)
+    #expect(screen.browseControls.catalogOrder?.description == "Z to A")
+  }
+
   @Test func added_heading_count_labels_and_applied_row_order_tap_remove_empty() {
     var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "filters", items: [screenItem()])
     input.filterPanels = [.ReadingStatus, .Format, .Author]
@@ -130,7 +152,7 @@ import YabaiUI
     state.open(at: nil)
     #expect(!state.showsExactPages && !state.saved.exactPages)
   }
-  @Test func added_sort_closes_view_controls_keep_open_five_stops_and_callback_values() {
+  @Test func added_sort_and_view_controls_keep_open_five_stops_and_callback_values() {
     var sort: LibrarySortMode?; var sizes: [Int] = []; var fades: [Bool] = []; var shapes: [Bool] = []; var modes: [LibraryViewMode] = []
     let state = LibraryBrowseControlsState(sortMode: .LAST_READ, onSortModeChanged: { sort = $0 },
       onGridCellSizeDpChanged: { sizes.append($0) }, onFadeReadItemsChanged: { fades.append($0) }, onCoverAsPrintedChanged: { shapes.append($0) })
@@ -140,7 +162,7 @@ import YabaiUI
     state.setFadeReadItems(true); state.setCoverAsPrinted(true); state.setViewMode(.Grid)
     #expect(fades == [true] && shapes == [true] && modes == [.Grid] && state.saved.expanded)
     state.select(sectionID: "sort", optionID: LibrarySortMode.TITLE.rawValue)
-    #expect(sort == .TITLE && !state.saved.expanded)
+    #expect(sort == .TITLE && state.saved.expanded)
     state.open(); state.setCoverSize(position: .nan); #expect(state.coverSize == .Huge)
   }
   @Test func added_issue_and_pages_sort_availability_keeps_selected_sort() {

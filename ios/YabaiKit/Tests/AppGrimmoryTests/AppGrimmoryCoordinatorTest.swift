@@ -1,4 +1,5 @@
 import AppCore
+import Foundation
 import CoreModel
 import DataGrimmory
 import DataRepository
@@ -31,6 +32,20 @@ struct AppGrimmoryCoordinatorTest {
     return GrimmorySyncReady(
       request: request, activeConnection: state, fallbackSession: session,
       successConnectionMessage: success, failurePrefix: failure)
+  }
+
+  @Test func carriesTransportFailuresThroughSignInAndSync() async throws {
+    for code in [URLError.Code.cannotFindHost, .cannotConnectToHost, .timedOut, .dnsLookupFailed,
+                 .notConnectedToInternet, .networkConnectionLost, .secureConnectionFailed, .userAuthenticationRequired] {
+      let failure = URLError(code, userInfo: [NSLocalizedDescriptionKey: "Ошибка"])
+      let subject = coordinator(.init(failure: failure))
+      let preparation = try ready(subject.prepareConnect(connection: connection))
+      let transport = code != .secureConnectionFailed && code != .userAuthenticationRequired
+      guard case .failure(_, let signIn) = try await subject.executeConnect(preparation: preparation),
+            case .failure(_, let sync) = try await subject.executeSync(preparation: preparation, clearCoverState: {})
+      else { Issue.record("Expected failure"); return }
+      #expect(signIn.unreachable == transport && sync.unreachable == transport)
+    }
   }
 
   @Test("execute sync non-network failure does not mark source unavailable")

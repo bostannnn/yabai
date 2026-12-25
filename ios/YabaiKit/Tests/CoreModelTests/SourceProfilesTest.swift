@@ -7,8 +7,8 @@ struct SourceProfilesTest {
     let expected = SourceProfile(
                 displayName: "Kavita",
                 startChoiceLine: "Manga, comics and books from a Kavita server",
-                defaultServerUrl: "http://192.168.50.60:5000/",
-                defaultBackupServerUrl: "http://100.84.32.88:5000/",
+                defaultServerUrl: "",
+                defaultBackupServerUrl: "",
                 capabilities: [
                     .LIBRARY_LIST,
                     .FAST_SYNC,
@@ -46,8 +46,8 @@ struct SourceProfilesTest {
     let expected = SourceProfile(
                 displayName: "Grimmory",
                 startChoiceLine: "Books from a Grimmory server",
-                defaultServerUrl: "http://192.168.50.60:6060/",
-                defaultBackupServerUrl: "http://100.84.32.88:6060/",
+                defaultServerUrl: "",
+                defaultBackupServerUrl: "",
                 capabilities: [
                     .FAST_SYNC,
                     .SERVER_SHELVES,

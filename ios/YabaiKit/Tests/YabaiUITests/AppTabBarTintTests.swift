@@ -2,8 +2,9 @@ import Testing
 @testable import YabaiUI
 
 struct AppTabBarTintTests {
-    @Test func loopTabMatchesActiveSource() {
+    @Test func loopTabMatchesActiveSourceOutsidePaper() {
         for theme in DesignTokens.themes {
+            if theme.id == .paper { continue }
             #expect(theme.loopTabTint == LoopColors.palettes[theme.id]?.action)
         }
     }

@@ -173,10 +173,9 @@ public final class AppGrimmoryCoordinator: Sendable {
     try Task.checkCancellation()
     policy.markFromFailure(.GRIMMORY, throwable: error)
     let message = "\(preparation.failurePrefix): \(error.userFacingMessage())"
-    return (
-      message,
-      preparation.completed(message: message, isError: true, failed: true, syncing: syncing)
-    )
+    var state = preparation.completed(message: message, isError: true, failed: true, syncing: syncing)
+    state.unreachable = error.serverUnreachable
+    return (message, state)
   }
 }
 

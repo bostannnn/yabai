@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * A confirm/dismiss dialog in the [AppDialogCard] layout: an optional 52 dp [icon] (a cover
@@ -131,7 +132,7 @@ object AppDialogDefaults {
         @Composable get() = RoundedCornerShape(AppDialogCardDefaults.cornerRadius)
 
     val containerColor: Color
-        @Composable get() = MaterialTheme.colorScheme.surfaceContainerHigh
+        @Composable get() = LocalLoopColors.current.raised
 }
 
 /**
@@ -148,12 +149,13 @@ fun AppDialogHost(
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = properties,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalRowsOnGround provides false, content = content)
+    }
 }
 
 /**
- * The app's dialog: up to 380 dp wide on `surfaceContainerHigh`, 28 dp corners and 24 dp
+ * The app's dialog: up to 380 dp wide on the raised surface, 28 dp corners and 24 dp
  * padding; an optional 52 dp [leading] image before a bold 24 sp [title] and its [subtitle];
  * [content] below, scrolling when tall; then the pill [actions] at the end, an
  * [AppDialogConfirmButton] for the main one and [AppDialogDismissButton]s for the rest.

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.library.LibraryCaptionStyle
 import com.example.unifiedreader.feature.library.LibraryCoverActionCard
@@ -32,6 +33,7 @@ import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryCoverProgressBar
 import com.example.unifiedreader.feature.library.ResolvedLibraryCover
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
+import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
@@ -52,10 +54,11 @@ internal fun ShelfPreviewCard(
     coverLoadingEnabled: Boolean = true,
     covers: ShelfCoverLayout,
     onClick: () -> Unit,
-    menuContent: (@Composable () -> Unit)? = null,
+    onOpenDetails: () -> Unit,
     progressFraction: Float? = null,
     isDownloaded: Boolean = false,
     isRead: Boolean = false,
+    outOfReach: Boolean = false,
     accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     // Same tile as the grid: a bare cover with its metadata below, no box around it.
@@ -75,13 +78,14 @@ internal fun ShelfPreviewCard(
             imageVariant = covers.imageVariant,
             isDownloaded = isDownloaded,
             isRead = isRead,
+            outOfReach = outOfReach,
             onClick = onClick,
             coverModifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(LibraryCoverAspectRatio),
             captionStyle = if (covers.compact) LibraryCaptionStyle.ReadingShelfCompact else LibraryCaptionStyle.ReadingShelf,
             trailingColor = accentColor,
-            menuContent = menuContent,
+            onOpenDetails = onOpenDetails,
             progressFraction = progressFraction,
         )
     }
@@ -149,7 +153,7 @@ internal fun ShelfListRow(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
+                style = AppBookType.title(title).copy(fontSize = 18.sp, lineHeight = 21.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

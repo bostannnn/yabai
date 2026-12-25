@@ -1,20 +1,31 @@
 import SwiftUI
 
 /// A single-line editable title with a persistent accessible label.
-public struct LoopNameField: View {
+public struct LoopNameField<Trailing: View>: View {
   @Environment(\.loopColors) private var colors
   @FocusState private var focused: Bool
   @ScaledMetric private var scale: CGFloat = 1
   @Binding private var value: String
   private let label: String
   private let placeholder: String
+  private let enabled, secure: Bool
+  private let contentType: AppTextContentType?
+  private let onSubmit: () -> Void
+  private let trailing: Trailing
   private let focusRequest: Bool
   private let onFocusChanged: (Bool) -> Void
 
   public init(
     _ label: String, value: Binding<String>, placeholder: String = "", focusRequest: Bool = false,
-    onFocusChanged: @escaping (Bool) -> Void = { _ in }
+    onFocusChanged: @escaping (Bool) -> Void = { _ in }, enabled: Bool = true, secure: Bool = false,
+    contentType: AppTextContentType? = nil, onSubmit: @escaping () -> Void = {},
+    @ViewBuilder trailing: () -> Trailing = { EmptyView() }
   ) {
+    self.enabled = enabled
+    self.secure = secure
+    self.contentType = contentType
+    self.onSubmit = onSubmit
+    self.trailing = trailing()
     self.label = label
     self._value = value
     self.placeholder = placeholder
@@ -25,12 +36,25 @@ public struct LoopNameField: View {
   public var body: some View {
     VStack(alignment: .leading, spacing: .zero) {
       Text(label).loopText(LoopControlType.label).foregroundStyle(colors.muted).accessibilityHidden(true)
-      TextField("", text: $value, prompt: Text(placeholder).foregroundColor(colors.muted)).textFieldStyle(.plain)
+      HStack(spacing: AppLayout.headingGap) {
+        let prompt = Text(placeholder).foregroundColor(colors.muted)
+        Group {
+          if secure { SecureField("", text: $value, prompt: prompt) }
+          else { TextField("", text: $value, prompt: prompt) }
+        }.textFieldStyle(.plain)
+        .onSubmit(onSubmit)
+        #if os(iOS)
+        .keyboardType(contentType == .URL ? .URL : .default)
+        .modifier(AppFieldAutofill(contentType: contentType))
+        #endif
         .appTextStyle(LoopType.scaled(LoopControlType.field, by: scale))
         .foregroundStyle(colors.onBackground).tint(colors.action).accessibilityLabel(label)
         .focused($focused).frame(minHeight: 48)
+        trailing
+      }
       Rectangle().fill(colors.onBackground.opacity(colors.highContrast ? 1 : 0.15)).frame(height: AppLayout.hairline)
     }
+    .disabled(!enabled)
     .onChange(of: focused) { _, value in onFocusChanged(value) }
     .task(id: focusRequest) { focused = focusRequest }
   }

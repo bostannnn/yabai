@@ -19,10 +19,13 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.ui.components.AppFloatingPanelPlacement
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
+import com.example.unifiedreader.ui.components.AppSheetOptions
+import com.example.unifiedreader.ui.components.AppSideSheetDefaults
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.LoopMembershipRow
 
@@ -39,10 +42,15 @@ fun LibrarySourcePicker(
     modifier: Modifier = Modifier,
 ) {
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
-    LoopDetailSheet(onDismissRequest = {
-        onDismiss()
-        pending?.invoke()
-    }, modifier = modifier) {
+    LoopDetailSheet(
+        onDismissRequest = {
+            onDismiss()
+            pending?.invoke()
+        },
+        modifier = modifier,
+        // Under the source's name, which starts the bar.
+        options = AppSheetOptions(AppFloatingPanelPlacement.Start, AppSideSheetDefaults.optionsWidth),
+    ) {
         AppPanelHeader("Library", onClose = { dismiss() }, prominent = true)
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             sources.forEach { source ->

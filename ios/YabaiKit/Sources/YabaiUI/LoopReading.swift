@@ -13,8 +13,8 @@ public enum LoopReadingLayout {
     public static let gridByline = LoopType.body.adjusted(size: 13, lineHeight: 17, weight: 420)
     public static let resumeOverline = LoopType.caption.adjusted(size: 12.5, lineHeight: 17, weight: 750)
     public static let resumeAuthor = LoopType.body.adjusted(size: 15, lineHeight: 18, weight: 750)
-    public static let resumePlace = resumeOverline.adjusted(weight: 600)
-    public static let resumePercent = LoopType.caption.adjusted(lineHeight: 16, weight: 800)
+    public static let resumePlace = resumeOverline.adjusted(weight: AppWeight.strong)
+    public static let resumePercent = LoopType.caption.adjusted(lineHeight: 16, weight: AppWeight.heavy)
     public static let resumeTime = resumePlace.adjusted(lineHeight: 16, weight: 650)
     public static let titleAuthorGap: CGFloat = 10
     public static let authorPlaceGap: CGFloat = 12
@@ -23,12 +23,12 @@ public enum LoopReadingLayout {
     public static let catalogHeading = LoopType.section.adjusted(size: 22, lineHeight: 28)
     public static let shelfTitle = LoopType.title.adjusted(size: 18, lineHeight: 19, weight: 650)
     public static let singleShelf = LoopType.section.adjusted(size: 18, lineHeight: 22)
-    public static let shelfTab = LoopType.caption.adjusted(size: 14, lineHeight: 19, weight: 700)
-    public static let shelfCount = LoopType.caption.adjusted(weight: 600)
+    public static let shelfTab = LoopType.caption.adjusted(size: 14, lineHeight: 19, weight: AppWeight.heading)
+    public static let shelfCount = LoopType.caption.adjusted(weight: AppWeight.strong)
     public static let gridTitle = LoopType.body.adjusted(size: 14, lineHeight: 17, weight: 720)
     public static let largerGridTitle = gridTitle.adjusted(size: 17, lineHeight: 19)
     public static let shelfByline = LoopType.caption.adjusted(lineHeight: 17, weight: 450)
-    public static let bookProgress = LoopType.caption.adjusted(size: 12, lineHeight: 15, weight: 600)
+    public static let bookProgress = LoopType.caption.adjusted(size: 12, lineHeight: 15, weight: AppWeight.strong)
     public static let shelfColumnGap: CGFloat = 19
     public static let gridRowGap: CGFloat = 22
     public static let gridTrackHeight: CGFloat = 3
@@ -45,7 +45,7 @@ public enum LoopReadingLayout {
     }
 }
 
-/// Loop uses the platform display face for the source and featured book.
+/// Keep the source title and featured title on the same display scale.
 /// Scale the line box and tracking with the face, including at accessibility sizes.
 package struct LoopReadingTitle: ViewModifier {
     @ScaledMetric private var size: CGFloat
@@ -57,7 +57,7 @@ package struct LoopReadingTitle: ViewModifier {
     }
 
     package func body(content: Content) -> some View {
-        content.font(.system(size: size, weight: source ? .bold : .heavy))
+        content.font(LoopReadingLayout.title.adjusted(size: size, weight: source ? AppWeight.heading : AppWeight.heavy).font)
             .tracking(-size * 0.05)
             .lineHeight(.exact(points: size * (source ? 1.2 : 1.02)))
             .fixedSize(horizontal: false, vertical: true)
@@ -72,8 +72,7 @@ package struct LoopPhoneReadingTitle: View {
 
     private func candidate(_ size: CGFloat) -> some View {
         Text(title)
-            .font(.system(size: size, weight: .heavy))
-            .tracking(-size * 0.05)
+            .font(AppBookType.title(title, style: LoopReadingLayout.title.adjusted(size: size)).font)
             .lineHeight(.exact(points: size * 1.02))
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -164,6 +163,12 @@ public struct LoopAmbientField: View {
     }
     public var body: some View {
         let tones = LoopLight.tones(cover, fallback: theme.colors.primary).map(\.color)
+        ZStack {
+            light(tones).id(cover).transition(.opacity)
+        }.animation(reduced || colors.highContrast ? nil : AppMotion.effects, value: cover)
+            .allowsHitTesting(false).accessibilityHidden(true)
+    }
+    private func light(_ tones: [Color]) -> some View {
         (colors.highContrast ? colors.raised : tones[0]).overlay {
             if Self.canAnimate(visible: visible, active: active && scene == .active,
                                reduced: reduced, contrast: colors.highContrast) {
@@ -171,7 +176,7 @@ public struct LoopAmbientField: View {
                     field(tones, phase: frame.date.timeIntervalSinceReferenceDate * 0.89)
                 }
             } else if !colors.highContrast { field(tones, phase: 0) }
-        }.allowsHitTesting(false).accessibilityHidden(true)
+        }
     }
     private func field(_ tones: [Color], phase: Double) -> some View {
         let x = sin(phase), y = cos(phase)

@@ -52,6 +52,7 @@ import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -2074,12 +2075,15 @@ class AppViewModelTest {
         assertEquals(LibrarySortMode.LAST_READ, viewModel.uiState.selectedLibrarySortMode)
         assertEquals(listOf(akira, leftHand, neuromancer), viewModel.uiState.visibleItems)
 
+        // The sort in use picked again turns round; a book never opened stays last.
         viewModel.onLibrarySortModeChanged(LibrarySortMode.LAST_READ)
 
-        assertEquals(listOf(akira, leftHand, neuromancer), viewModel.uiState.visibleItems)
+        assertTrue(viewModel.uiState.selectedLibrarySortReversed)
+        assertEquals(listOf(leftHand, akira, neuromancer), viewModel.uiState.visibleItems)
 
         viewModel.onLibrarySortModeChanged(LibrarySortMode.DATE_ADDED)
 
+        assertFalse(viewModel.uiState.selectedLibrarySortReversed)
         assertEquals(listOf(leftHand, akira, neuromancer), viewModel.uiState.visibleItems)
 
         viewModel.onLibrarySortModeChanged(LibrarySortMode.AUTHOR)
@@ -2093,6 +2097,10 @@ class AppViewModelTest {
         viewModel.onLibrarySortModeChanged(LibrarySortMode.SERIES)
 
         assertEquals(listOf(akira, neuromancer, leftHand), viewModel.uiState.visibleItems)
+
+        viewModel.onLibrarySortModeChanged(LibrarySortMode.SERIES)
+
+        assertEquals(listOf(leftHand, neuromancer, akira), viewModel.uiState.visibleItems)
     }
 
     @Test
@@ -2558,7 +2566,7 @@ class AppViewModelTest {
         assertEquals("api-key", credentialStore.sessionFlow.value?.apiKey)
         assertEquals(TopLevelDestination.Library, viewModel.uiState.topLevel)
         assertEquals(
-            "Connected to Kavita. Tap Sync now to get your library. $HTTP_WARNING_MESSAGE",
+            "Connected to Kavita. Tap Sync now to get your library.",
             viewModel.uiState.connection(SourceType.KAVITA).message,
         )
         assertEquals(true, viewModel.uiState.connection(SourceType.KAVITA).hasStoredSession)
@@ -3013,7 +3021,7 @@ class AppViewModelTest {
         assertEquals(true, viewModel.uiState.connection(SourceType.GRIMMORY).hasStoredSession)
         assertEquals(false, viewModel.uiState.connection(SourceType.GRIMMORY).isError)
         assertEquals(
-            "Connected to Grimmory. Tap Sync now to get your library. $HTTP_WARNING_MESSAGE",
+            "Connected to Grimmory. Tap Sync now to get your library.",
             viewModel.uiState.connection(SourceType.GRIMMORY).message,
         )
     }

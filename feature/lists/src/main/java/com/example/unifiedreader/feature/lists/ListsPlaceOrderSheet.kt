@@ -18,9 +18,9 @@ internal fun ListsPlaceOrderSheet(page: ListsPlacePage, onChange: (ListsPlaceCho
             page.sorts.forEach { sort ->
                 val icon = when (sort) {
                     ListsSort.Name -> AppIcons.FormatSize
-                    ListsSort.Recent -> AppIcons.History
+                    ListsSort.Recent -> AppIcons.Clock
                     ListsSort.Size -> AppIcons.MenuBook
-                    ListsSort.Year -> AppIcons.SwapVert
+                    ListsSort.Year -> AppIcons.Date
                 }
                 LoopChoice(
                     sort.label, icon, sort == page.choice.sort, enabled = true,

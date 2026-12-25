@@ -10,11 +10,11 @@ public struct LibraryHeaderBlock: View {
   }
   public var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      Text(header.title).loopText(LoopType.title).accessibilityAddTraits(.isHeader)
+      Text(header.title).loopText(AppBookType.title(header.title, style: LoopType.title)).accessibilityAddTraits(.isHeader)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onTitleHeightChanged($0) }
       if header.hasSummaryLine {
         Text(header.summary ?? "\u{00a0}").appTextStyle(
-          DesignTokens.Typography.bodyMedium.adjusted(size: 14, weight: 500)
+          DesignTokens.Typography.bodyMedium.adjusted(size: 14, weight: AppWeight.caption)
         )
         .foregroundStyle(theme.muted)
       }

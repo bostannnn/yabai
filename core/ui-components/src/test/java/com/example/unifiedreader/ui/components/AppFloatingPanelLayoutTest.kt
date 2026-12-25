@@ -1,6 +1,9 @@
 package com.example.unifiedreader.ui.components
 
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,5 +81,17 @@ class AppFloatingPanelLayoutTest {
         assertEquals(360.dp, AppFloatingPanelDefaults.width(AppFloatingPanelPlacement.Start))
         assertEquals(AppSideSheetDefaults.width, AppFloatingPanelDefaults.width(AppFloatingPanelPlacement.End))
         assertEquals(AppSideSheetDefaults.width, AppFloatingPanelDefaults.width(AppFloatingPanelPlacement.TopEnd))
+    }
+
+    @Test
+    fun `a short end panel sits under the bar and a tall one uses the height above it`() {
+        val space = IntSize(1280, 768)
+        val underBar = UnderTopBar(60)
+        assertEquals(IntOffset(840, 60), underBar.align(IntSize(440, 300), space, LayoutDirection.Ltr))
+        assertEquals(IntOffset(840, 18), underBar.align(IntSize(440, 750), space, LayoutDirection.Ltr))
+        assertEquals(IntOffset(840, 0), underBar.align(IntSize(440, 768), space, LayoutDirection.Ltr))
+        assertEquals(IntOffset(0, 60), underBar.align(IntSize(440, 300), space, LayoutDirection.Rtl))
+        val atStart = UnderTopBar(60, Alignment.TopStart)
+        assertEquals(IntOffset(0, 60), atStart.align(IntSize(440, 300), space, LayoutDirection.Ltr))
     }
 }

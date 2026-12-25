@@ -89,6 +89,9 @@ import YabaiUI
   public func onLibraryFiltersChanged(_ filters: LibraryFilterState, source: SourceType, persist: Bool = true) {
     library.filters(filters, source: source, persist: persist)
   }
+  public func showAllSearchResults(_ query: String) {
+    services.browse.showAllSearchResults(currentState: uiState, updateState: state.update, query: query)
+  }
   public func onLibrarySearchQueryChanged(_ query: String) {
     services.browse.onLibrarySearchQueryChanged(currentState: uiState, updateState: state.update, query: query)
   }

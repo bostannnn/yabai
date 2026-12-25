@@ -20,6 +20,7 @@ extension LibraryRoute {
         downloadableItemIds: availability.downloadableItemIds,
         deletableDownloadedItemIds: availability.deletableDownloadedItemIds,
         downloadingItemIds: availability.activeDownloadingItemIds,
+        sourceUnreachable: sourceUnreachable,
         seriesReadingDirectionFor: { [controller = graph.services.direction] in
           controller.effectiveSeriesDirection(item: $0, currentPreferences: direction)
         },
@@ -61,7 +62,7 @@ extension LibraryRoute {
     input.fadeReadItems = ui.libraryFadeReadItems
     input.isLoadingSource =
       !ui.isSelectedSourceHydrated || ui.isSelectedLibraryLocalAvailabilityPending
-    input.sourceUnreachable = source != .LOCAL && ui.selectedSourceConnectivity == .Offline
+    input.sourceUnreachable = actions.sourceUnreachable
     input.sourceNotConnected = source != .LOCAL && !ui.connection(source).hasStoredSession
     input.filters = ui.selectedLibraryFilters
     input.filterPanels = ui.selectedLibraryFilterPanels
@@ -74,6 +75,7 @@ extension LibraryRoute {
     input.searchPool = ui.sourceItems
     input.searchQuery = ui.selectedLibrarySearchQuery
     input.sortMode = ui.selectedLibrarySortMode
+    input.sortReversed = ui.selectedLibrarySortReversed
     input.gridCellSizeDp = ui.libraryGridCellSizeDp
     input.showSortControl = !ui.isSeriesBrowseActive
     input.preferIssueLabels = ui.isSeriesBrowseActive

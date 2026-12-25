@@ -2,30 +2,30 @@ package com.example.unifiedreader.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppMenu
 import com.example.unifiedreader.ui.components.AppMenuItem
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppProgressBar
 import com.example.unifiedreader.ui.components.AppSettingsDefaults
 import com.example.unifiedreader.ui.components.AppSettingsGroup
@@ -33,6 +33,8 @@ import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTonalButton
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * The "Library" group of a source page: syncing the catalogue and the cover cache. One button per
@@ -54,6 +56,8 @@ internal fun SourceLibraryGroup(
     AppSettingsGroup(modifier = modifier) {
         AppSettingsRow(
             title = "Refresh library",
+            icon = AppIcons.Refresh,
+            iconTint = LocalLoopColors.current.action,
             supporting = when {
                 // The step the sync is on, the bar under it (design system, AppProgressBar: a sync's bar).
                 syncRunning -> formState.syncProgressLabel ?: "Syncing"
@@ -90,7 +94,8 @@ internal fun SourceLibraryGroup(
         AppSettingsRowDivider(inset = AppSettingsDefaults.dividerInsetNoIcon)
         AppSettingsRow(
             title = "Cached covers",
-            icon = AppIcons.Download,
+            icon = LoopIcons.LayerY,
+            iconTint = LocalLoopColors.current.action,
             onClick = if (formState.hasStoredSession) ({ showCache = true }) else null,
             showChevron = false,
             supporting = coverPreload.runningLabel

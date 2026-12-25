@@ -141,8 +141,8 @@ struct SettingsHubLabelsTest {
     #expect(
       serverAccountLine(
         RemoteSourceConnectionUiState(
-          source: .KAVITA, backupBaseUrl: "http://100.84.32.88:5000/", username: "andrew"))
-        == "andrew · backup 100.84.32.88:5000")
+          source: .KAVITA, backupBaseUrl: "http://books.example.com:5000/", username: "andrew"))
+        == "andrew · backup books.example.com:5000")
     #expect(
       serverAccountLine(
         RemoteSourceConnectionUiState(source: .KAVITA, backupBaseUrl: "", username: "")) == nil)

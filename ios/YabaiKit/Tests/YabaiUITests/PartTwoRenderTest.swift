@@ -37,6 +37,125 @@ struct PartTwoRenderTest {
         #expect(pending.pixel(160, 2) == empty.pixel(160, 2))
     }
 
+    @Test func iconsScaleRoundStrokesAndKeepRatingFills() throws {
+        for size: CGFloat in [18, 24, 48] {
+            let actual = try render(AppIcon(.Add, size: size))
+            let path = try SVGPathParser.parse("M4 12h16M12 4v16")
+            let scale = size / 24
+            let reference = try render(path.applying(CGAffineTransform(scaleX: scale, y: scale))
+                .stroke(.foreground, style: StrokeStyle(lineWidth: 1.75 * scale, lineCap: .round, lineJoin: .round))
+                .frame(width: size, height: size))
+            #expect(actual.bytes == reference.bytes)
+        }
+        let full = try render(AppIcon(.Star))
+        let half = try render(AppIcon(.StarHalf))
+        let empty = try render(AppIcon(.StarBorder))
+        #expect(full.pixel(14, 12)[3] == 255)
+        #expect(half.pixel(9, 12)[3] == 255)
+        #expect(half.pixel(14, 12)[3] == 0)
+        #expect(empty.pixel(9, 12)[3] == 0)
+    }
+
+    @Test func nativeMenuImagesKeepIconSize() throws {
+        for icon in [AppIcons.SelectAll, .Edit] {
+            let item = AppContextAction(id: "test", title: "Test", icon: icon) {}
+            let template = try #require(item.menuImage)
+            #expect(template == icon.templateImage())
+            let raster = try render(template)
+            #expect(raster.width == 24 && raster.height == 24)
+        }
+        let plain = AppContextAction(id: "plain", title: "Plain") {}
+        #expect(plain.menuImage == nil)
+    }
+
+    @Test func phoneDockUsesPrototypeGlyphs() {
+        #expect(AppTab.lists.dockIcon == .ViewList)
+        #expect(AppTab.journal.dockIcon == .History)
+    }
+
+    @Test func primaryActionsUseDedicatedEndStrokes() throws {
+        for (icon, book, name) in [(AppIcons.Check, false, "check"), (.ArrowForward, false, "next"), (.MenuBook, true, "next")] {
+            let actual = try render(LoopPrimaryAction("Action", icon: icon, bookAction: book) {}.endGlyph)
+            let expected = try render(LoopGlyph(name, size: 19, stroke: 2.1))
+            #expect(actual.width == 19 && actual.height == 19)
+            #expect(actual.bytes.elementsEqual(expected.bytes))
+        }
+    }
+
+    @Test func rowSheetAndPageShareHairline() throws {
+        let palette = try #require(LoopColors.palettes[.paper])
+        #expect(AppDivider.hairline(palette, contrast: .increased) == palette.onBackground.opacity(0.75))
+        let expected = try render(palette.hair.frame(width: 1, height: 1)).pixel(0, 0)
+        #expect(try render(AppDivider(), width: 120).pixel(60, 0) == expected)
+        #expect(try render(AppSheetDivider().environment(\.loopSheet, true), width: 120).pixel(60, 0) == expected)
+        #expect(try render(AppSettingsRowDivider(), width: 120).pixel(60, 0) == expected)
+    }
+
+    @Test func disabledMainActionAndReadingProgressUseTheirPalette() throws {
+        for theme in DesignTokens.themes {
+            let colors = try #require(LoopColors.palettes[theme.id])
+            let button = AppButton(enabled: false, action: {}) {
+                Rectangle().frame(width: 8, height: 8)
+            }
+            let image = try render(button, theme: theme)
+            let middle = image.height / 2
+            let ink = try render(colors.onDisabledAction.frame(width: 1, height: 1)).pixel(0, 0)
+            let fill = try render(colors.disabledAction.frame(width: 1, height: 1)).pixel(0, 0)
+            #expect(image.pixel(image.width / 2, middle) == ink)
+            #expect(image.pixel(image.width / 2 - 10, middle) == fill)
+            let progress = AppProgressBar(fraction: 0.5, isReadingProgress: true)
+            let bar = try render(progress, theme: theme, width: 100)
+            let action = try render(colors.action.frame(width: 1, height: 1)).pixel(0, 0)
+            #expect(bar.pixel(20, bar.height / 2) == action)
+        }
+    }
+
+    @Test func libraryStatusDropsTheWholeWordBeforeTheSourceShortens() throws {
+        let target = AppLayout.iconTouchSize
+        let gap = AppLayout.headingGap
+        for source: CGFloat in [100, 185] {
+            let ideal = source + gap + 90
+            let full = LibraryHeadingLayout.widths(available: ideal, source: source, status: 90)
+            #expect(full.source == source && full.status == 90)
+            let compact = LibraryHeadingLayout.widths(available: ideal - 1, source: source, status: 90)
+            #expect(compact.source == source && compact.status == target)
+            let narrow = LibraryHeadingLayout.widths(available: 140, source: source, status: 90)
+            #expect(narrow.source == 140 - gap - target && narrow.status == target)
+        }
+        let badge = AppStatusPill("Offline", tone: .neutral, collapsible: true)
+        let mark = try render(badge, width: target)
+        let dot = try render(AppStatusDot(tone: .neutral))
+        #expect(mark.width == dot.width)
+        #expect(try render(badge, width: 200).width > Int(target))
+    }
+
+    @Test func customSettingsContentUsesGroupInsetOnlyInsideGroup() throws {
+        let line = Color.red.frame(height: 8).appSettingsRowInset()
+        let outside = try render(line, width: 120)
+        let inside = try render(AppSettingsGroup { line }, width: 120)
+        #expect(outside.columns(y: 4) == Array(20..<100))
+        #expect(inside.columns(y: 4) == Array(0..<120))
+    }
+
+    @Test func groupedRowsUseGroundWashAndFullWidthHairlines() throws {
+        let group = AppSettingsGroup {
+            AppSettingsRow("Plain", trailing: { Color.red.frame(width: 8, height: 8) })
+            AppSettingsRowDivider()
+            AppSettingsRow("Selected", selected: true)
+        }
+        let image = try render(group, width: 300)
+        try #require(image.height == 129)
+        #expect(image.pixel(150, 32)[3] == 0)
+        #expect(image.pixel(291, 32)[3] == 0)
+        #expect(image.pixel(299, 32)[3] == 255)
+        #expect(image.pixel(0, 64)[3] > 0)
+        #expect(image.pixel(0, 64) == image.pixel(299, 64))
+        #expect(image.pixel(0, 65)[3] == 0)
+        let palette = try #require(LoopColors.palettes[.paper])
+        let wash = try render(palette.wash.frame(width: 1, height: 1))
+        #expect(image.pixel(150, 97) == wash.pixel(0, 0))
+    }
+
     @Test func settingsAndSheetValueMinimumHeights() throws {
         for theme in [DesignTokens.paper, DesignTokens.graphite] {
             #expect(try render(AppSettingsRow("Font", value: "Manrope"), theme: theme, width: 393).height == 64)
@@ -54,7 +173,10 @@ struct PartTwoRenderTest {
         let green = try render(Color.green.frame(width: 1, height: 1)).pixel(0, 0)
         #expect((0..<image.width).filter { image.pixel($0, 40) == green } == Array(0..<40))
         // Compare actual glyphs/line boxes against independent system-specified font metrics.
-        let title = try render(Text("Lantern").appTextStyle(DesignTokens.Typography.rowTitle.adjusted(size: 15, lineHeight: 20, weight: 600))
+        let serif = AppTextStyle(size: 15, lineHeight: 20, weight: LoopType.title.weight,
+                                 letterSpacingEm: nil, family: .book, group: LoopType.title.group)
+        #expect(row.titleStyle == serif)
+        let title = try render(Text("Lantern").appTextStyle(serif)
             .frame(width: 246, height: 20, alignment: .leading))
         let line = try render(Text("M. Wren").appTextStyle(DesignTokens.Typography.bodySmall.adjusted(size: 13, lineHeight: 18))
             .foregroundStyle(DesignTokens.paper.colors.onSurfaceVariant.color).frame(width: 246, height: 18, alignment: .leading))
@@ -97,10 +219,10 @@ struct PartTwoRenderTest {
             let state = AppReorderState { _, _ in }
             let handle = try render(AppReorderHandleIcon(state: state, index: 0, label: "Source").environment(\.layoutDirection, direction))
             #expect(handle.width == 40); #expect(handle.height == 40)
-            let expected = try render(AppIcon(.DragHandle).foregroundStyle(DesignTokens.paper.colors.onSurfaceVariant.color).frame(width: 40, height: 40).environment(\.layoutDirection, direction))
+            let expected = try render(AppIcon(.DragHandle, size: 22).foregroundStyle(DesignTokens.paper.colors.onSurfaceVariant.color).frame(width: 40, height: 40).environment(\.layoutDirection, direction))
             #expect(handle.bytes == expected.bytes)
             let row = try render(AppSettingsRow("Source", showChevron: false, leading: { AppReorderHandleIcon(state: state, index: 0, label: "Source") }).environment(\.layoutDirection, direction), width: 300)
-            let rect = CGRect(x: direction == .leftToRight ? 12 : 248, y: (row.height - 40) / 2, width: 40, height: 40)
+            let rect = CGRect(x: direction == .leftToRight ? 11 : 249, y: (row.height - 40) / 2, width: 40, height: 40)
             #expect(row.crop(rect) == handle.bytes)
         }
     }
@@ -114,7 +236,7 @@ struct PartTwoRenderTest {
         }
     }
     @Test func formRowStacksOnPhoneAndMirrorsWideControls() throws {
-        #expect(try render(AppFormRow("Font") { Color(red: 1, green: 0, blue: 0).frame(height: 40) }, width: 393).height == 84)
+        #expect(try render(AppFormRow("Font") { Color(red: 1, green: 0, blue: 0).frame(height: 40) }, width: 393).height == 82)
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let image = try render(AppFormRow("Font") { Color(red: 1, green: 0, blue: 0).frame(height: 40) }.environment(\.layoutDirection, direction), width: 600)
             #expect(image.height == 64)
@@ -197,6 +319,8 @@ struct PartTwoRenderTest {
         let header = AppPanelHeader("Search", onClose: {}, closeContentDescription: "Close search")
         let headerHeight = try render(header, width: 393).height
         let row = try render(field, width: 393)
+        let ground = try render(DesignTokens.paper.colors.background.color.frame(width: 1, height: 1))
+        #expect(row.pixel(0, row.height - 1) == ground.pixel(0, 0))
         #expect(row.height == headerHeight + Int(AppSearchFieldDefaults.height + AppLayout.headingGap))
         // The Loop notice wraps its text and uses 16 points above and below a 22-point line.
         let notice = try render(AppToast(message: AppToastMessage(text: "Added", actionLabel: "Undo")), width: 360)

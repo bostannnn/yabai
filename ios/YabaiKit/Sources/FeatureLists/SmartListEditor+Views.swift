@@ -33,7 +33,7 @@ public struct SmartListEditor: View {
             Text(
               "Downloaded and Source work only for lists on this device: take them out to keep this on \(server.displayName())."
             )
-            .appTextStyle(DesignTokens.Typography.bodyMedium).foregroundStyle(
+            .loopText(DesignTokens.Typography.bodyMedium).foregroundStyle(
               theme.colors.error.color)
           }
         }
@@ -124,7 +124,7 @@ public struct SmartListEditor: View {
     } else if let server = state.draft.onServer {
       Text(
         "A \(server.displayName()) magic shelf: \(server.displayName()) picks its books by these rules, and its web app shows it too."
-      ).appTextStyle(DesignTokens.Typography.bodyMedium)
+      ).loopText(DesignTokens.Typography.bodyMedium)
     }
   }
 }

@@ -270,7 +270,7 @@ public struct AppTheme: Equatable, Hashable, Sendable {
 
 public enum DesignTokens {
     // Provenance for the independent source test, including prose and schema changes.
-    static let sourceSHA256 = "79dffb2b0e39facdaf4102be2d154a8e39c96c66f61737d80c0d887fa7b4d4ee"
+    static let sourceSHA256 = "09000b0c598084c082259294005a7f75a05c0fbab97d805324b041772c1828c0"
 
     /// All source colour-section names, including the separately typed ground pattern.
     public static let colorTokenNames: [String] = [
@@ -392,27 +392,27 @@ public enum DesignTokens {
                 alpha: 1.0
             ),
             primary: AppRGBA(
-                red: 0.7176470588235294,
-                green: 0.7803921568627451,
-                blue: 0.8509803921568627,
+                red: 0.788235294117647,
+                green: 0.7137254901960784,
+                blue: 1.0,
                 alpha: 1.0
             ),
             onPrimary: AppRGBA(
-                red: 0.13333333333333333,
-                green: 0.19607843137254902,
-                blue: 0.26666666666666666,
+                red: 0.12941176470588237,
+                green: 0.08627450980392157,
+                blue: 0.21176470588235294,
                 alpha: 1.0
             ),
             primaryContainer: AppRGBA(
-                red: 0.2,
-                green: 0.2784313725490196,
-                blue: 0.3686274509803922,
+                red: 0.2235294117647059,
+                green: 0.21176470588235294,
+                blue: 0.27450980392156865,
                 alpha: 1.0
             ),
             onPrimaryContainer: AppRGBA(
-                red: 0.8392156862745098,
-                green: 0.8941176470588236,
-                blue: 0.9607843137254902,
+                red: 0.9137254901960784,
+                green: 0.8823529411764706,
+                blue: 1.0,
                 alpha: 1.0
             ),
             secondary: AppRGBA(
@@ -494,9 +494,9 @@ public enum DesignTokens {
                 alpha: 1.0
             ),
             inversePrimary: AppRGBA(
-                red: 0.25098039215686274,
-                green: 0.37254901960784315,
-                blue: 0.47843137254901963,
+                red: 0.3686274509803922,
+                green: 0.2901960784313726,
+                blue: 0.6039215686274509,
                 alpha: 1.0
             ),
             scrim: AppRGBA(
@@ -530,15 +530,15 @@ public enum DesignTokens {
                 alpha: 1.0
             ),
             surfaceSelected: AppRGBA(
-                red: 0.2,
-                green: 0.2784313725490196,
-                blue: 0.3686274509803922,
+                red: 0.2235294117647059,
+                green: 0.21176470588235294,
+                blue: 0.27450980392156865,
                 alpha: 1.0
             ),
             onSurfaceSelected: AppRGBA(
-                red: 0.8392156862745098,
-                green: 0.8941176470588236,
-                blue: 0.9607843137254902,
+                red: 0.9137254901960784,
+                green: 0.8823529411764706,
+                blue: 1.0,
                 alpha: 1.0
             ),
             labelAccent: AppRGBA(
@@ -3088,94 +3088,95 @@ public enum DesignTokens {
 
     public enum Typography {
         /// AppScreenTitle: a title that IS the content (a series, a Kavita list, a first-launch
-        /// question). 32/36 on phones. Never a screen's own name.
+        /// question). 26/30 on phones. Never a screen's own name.
         public static let displayTitle = AppTextStyle(
-            size: 40.0, lineHeight: 44.0, weight: 600,
-            letterSpacingEm: -0.02, family: .sans, group: "Titles"
+            size: 36.0, lineHeight: 41.0, weight: 800,
+            letterSpacingEm: -0.05, family: .sans, group: "Titles"
         )
         /// The journal's period between its arrows. 26 on phones.
         public static let periodTitle = AppTextStyle(
-            size: 30.0, lineHeight: 36.0, weight: 600,
-            letterSpacingEm: nil, family: .sans, group: "Titles"
+            size: 30.0, lineHeight: 36.0, weight: 790,
+            letterSpacingEm: -0.04, family: .sans, group: "Titles"
         )
-        /// A heading on the page ground above a grid or list, flush with the gutter (the library's
-        /// All books). 18/24 on phones. A count beside it uses count.
+        /// A heading on the page ground above a grid, list or run of rows, flush with the gutter
+        /// (About, Similar titles, Reading order). The same size on phones. A count beside it uses
+        /// count.
         public static let sectionHeading = AppTextStyle(
-            size: 20.0, lineHeight: 26.0, weight: 600,
-            letterSpacingEm: nil, family: .sans, group: "Titles"
+            size: 20.0, lineHeight: 24.0, weight: 790,
+            letterSpacingEm: -0.041, family: .sans, group: "Titles"
         )
         /// AppPanelHeader: the title of a side sheet, bottom sheet or reader panel. Every sheet
         /// uses it; no sheet draws its own.
         public static let panelTitle = AppTextStyle(
-            size: 20.0, lineHeight: 26.0, weight: 600,
-            letterSpacingEm: nil, family: .sans, group: "Titles"
+            size: 21.0, lineHeight: 26.0, weight: 780,
+            letterSpacingEm: -0.038, family: .sans, group: "Titles"
         )
-        /// The label above a group of rows or tiles on a page (AppSettingsGroup), flush with the
-        /// panel edge.
+        /// The label above a group of rows or tiles on a page (AppSettingsGroup), in on-surface-
+        /// variant, flush with the rows' edge.
         public static let groupLabel = AppTextStyle(
-            size: 15.0, lineHeight: 20.0, weight: 600,
-            letterSpacingEm: nil, family: .sans, group: "Titles"
+            size: 14.0, lineHeight: 18.0, weight: 650,
+            letterSpacingEm: -0.014, family: .sans, group: "Titles"
         )
         /// A section label inside a sheet or dialog (filters, book page, What's new), in on-
-        /// surface-variant.
+        /// surface.
         public static let sheetLabel = AppTextStyle(
-            size: 13.0, lineHeight: 18.0, weight: 600,
-            letterSpacingEm: nil, family: .sans, group: "Titles"
+            size: 17.0, lineHeight: 21.0, weight: 790,
+            letterSpacingEm: -0.045, family: .sans, group: "Titles"
         )
         /// AppMenuHeading inside a dropdown menu, in on-surface-variant.
         public static let menuHeading = AppTextStyle(
-            size: 12.0, lineHeight: 16.0, weight: 600,
-            letterSpacingEm: nil, family: .sans, group: "Titles"
+            size: 12.0, lineHeight: 16.0, weight: 650,
+            letterSpacingEm: -0.015, family: .sans, group: "Titles"
         )
         /// A label over a cover-tinted title: the reading card's "Continue reading", the Finished
         /// screen's "Finished", a dialog's "List finished". Sentence case, no tracking, in the
         /// cover's accent. No capitals and no wide tracking: a label is told apart by colour and
         /// weight.
         public static let overline = AppTextStyle(
-            size: 12.0, lineHeight: 16.0, weight: 600,
-            letterSpacingEm: nil, family: .sans, group: "Titles"
+            size: 12.0, lineHeight: 16.0, weight: 800,
+            letterSpacingEm: 0.015, family: .sans, group: "Titles"
         )
         /// Material titleMedium: the title of a row (AppSettingsRow), a book row's title at 15.
         public static let rowTitle = AppTextStyle(
-            size: 16.0, lineHeight: 24.0, weight: 600,
-            letterSpacingEm: nil, family: .sans, group: "Text"
+            size: 16.0, lineHeight: 22.0, weight: 690,
+            letterSpacingEm: -0.0225, family: .sans, group: "Text"
         )
         /// Material bodyLarge: paragraphs and field text.
         public static let bodyLarge = AppTextStyle(
-            size: 16.0, lineHeight: 24.0, weight: 400,
-            letterSpacingEm: nil, family: .sans, group: "Text"
+            size: 16.0, lineHeight: 22.0, weight: 520,
+            letterSpacingEm: -0.018, family: .sans, group: "Text"
         )
         /// Material bodyMedium: supporting lines under a row title, in on-surface-variant.
         public static let bodyMedium = AppTextStyle(
-            size: 14.0, lineHeight: 20.0, weight: 400,
-            letterSpacingEm: nil, family: .sans, group: "Text"
+            size: 14.0, lineHeight: 20.0, weight: 510,
+            letterSpacingEm: -0.012, family: .sans, group: "Text"
         )
         /// Material bodySmall: footnotes and captions.
         public static let bodySmall = AppTextStyle(
-            size: 12.0, lineHeight: 16.0, weight: 400,
-            letterSpacingEm: nil, family: .sans, group: "Text"
+            size: 12.0, lineHeight: 16.0, weight: 510,
+            letterSpacingEm: -0.015, family: .sans, group: "Text"
         )
-        /// Material labelLarge: buttons; chips set it SemiBold.
+        /// Material labelLarge: buttons and chips.
         public static let button = AppTextStyle(
-            size: 14.0, lineHeight: 20.0, weight: 500,
-            letterSpacingEm: nil, family: .sans, group: "Text"
+            size: 14.0, lineHeight: 20.0, weight: 690,
+            letterSpacingEm: -0.02, family: .sans, group: "Text"
         )
         /// A count after a chip or tab label, at 70% of the label colour; beside a section heading
-        /// 14-15 in on-surface-variant. Regular and in tabular figures, like every count,
-        /// percentage, time and stat.
+        /// 15 at weight 650 in on-surface-variant. Tabular figures, like every count, percentage,
+        /// time and stat.
         public static let count = AppTextStyle(
-            size: 12.0, lineHeight: 16.0, weight: 400,
-            letterSpacingEm: nil, family: .sans, group: "Text"
+            size: 12.0, lineHeight: 16.0, weight: 510,
+            letterSpacingEm: -0.015, family: .sans, group: "Text"
         )
         /// Material labelMedium: a panel header's subtitle, tile meta.
         public static let labelMedium = AppTextStyle(
-            size: 12.0, lineHeight: 16.0, weight: 500,
-            letterSpacingEm: nil, family: .sans, group: "Text"
+            size: 12.0, lineHeight: 16.0, weight: 650,
+            letterSpacingEm: -0.015, family: .sans, group: "Text"
         )
         /// Material labelSmall: the smallest text, on tiles.
         public static let labelSmall = AppTextStyle(
-            size: 11.0, lineHeight: 16.0, weight: 500,
-            letterSpacingEm: nil, family: .sans, group: "Text"
+            size: 11.0, lineHeight: 16.0, weight: 650,
+            letterSpacingEm: -0.015, family: .sans, group: "Text"
         )
 
         public static let all: [AppNamedToken<AppTextStyle>] = [

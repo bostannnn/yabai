@@ -7,13 +7,31 @@ import YabaiUI
 
 /// The scaffold may see the request before navigation lands. Only leaving
 /// the requested library after arrival counts as abandoning the mode.
-@MainActor final class ListAddingSession {
+@MainActor @Observable final class ListAddingSession {
   private var mode: ListLibraryMode?
   private var entered = false
   private var pickedIds = ModelStringSet()
   private var edits = ModelStringMap<ReadableItem>()
 
+  private(set) var askingToSave = false
+  var isAdding: Bool { if case .AddBooks = mode { return entered }; return false }
+  func contains(_ id: String) -> Bool { pickedIds.contains(id) }
+  var count: Int { pickedIds.count }
+  var question: String {
+    guard case .AddBooks(_, let name, _, _, _) = mode else { return "" }
+    return "Save changes to \(name)?"
+  }
+  var summary: String {
+    let added = changes.picked.count
+    let removed = edits.count - added
+    func books(_ n: Int) -> String { n == 1 ? "1 book" : "\(n) books" }
+    if removed == 0 { return "\(books(added)) added" }
+    if added == 0 { return "\(books(removed)) removed" }
+    return "\(books(added)) added, \(removed) removed"
+  }
+
   func reset() {
+    askingToSave = false
     mode = nil
     entered = false
     pickedIds = []
@@ -27,42 +45,62 @@ import YabaiUI
       if mode != nil { screen?.dismissFilters() }
       reset()
       mode = next
-      if case .AddBooks(_, _, _, let included) = next { pickedIds = included }
+      if case .AddBooks(_, _, _, let included, _) = next { pickedIds = included }
     }
     guard let mode else { return }
-    if ui.topLevel == .Library && ui.selectedSource == mode.sourceType {
+    if ui.topLevel == .Library && mode.accepts(ui.selectedSource) {
       entered = true
     } else if entered {
+      if !edits.isEmpty {
+        askingToSave = true
+        if screen?.input.addingToList != nil { screen?.closeSelection() }
+        return
+      }
       lists.route.modes.endListLibraryMode(openListId: nil)
       reconcile(lists, ui: ui, screen: screen)
     }
   }
 
+  func resolve(_ lists: ListHosts, save: Bool) {
+    guard askingToSave, case .AddBooks = mode else { return }
+    do {
+      if save {
+        let delta = changes
+        try lists.route.modes.finishAddingBooks(picked: delta.picked, shown: delta.shown, returnToList: false)
+      } else {
+        lists.route.modes.endListLibraryMode(openListId: nil)
+      }
+      reset()
+    } catch { lists.showError(error) }
+  }
+
+  func toggleSearchResult(_ item: ReadableItem) -> Bool {
+    guard entered, case .AddBooks = mode else { return false }
+    edit(item, picked: !pickedIds.contains(item.id))
+    return true
+  }
+
   // A browse context can disappear, return, or load its books in multiple passes.
   // Only record actual changes to the original membership, across all those views.
   func edit(_ item: ReadableItem, picked: Bool) {
-    guard entered, case .AddBooks(_, _, let source, let included) = mode,
-      item.sourceType == source, picked != pickedIds.contains(item.id)
+    guard entered, let mode, case .AddBooks(_, _, _, let included, _) = mode,
+      mode.accepts(item.sourceType), picked != pickedIds.contains(item.id)
     else { return }
     if picked { pickedIds.insert(item.id) } else { pickedIds.remove(item.id) }
     edits[item.id] = picked == included.contains(item.id) ? nil : item
   }
 
-  func changes(in screen: LibraryScreenState) -> (picked: [ReadableItem], shown: [ReadableItem]) {
-    guard !edits.isEmpty else { return ([], []) }
-    // Keep the grid order for visible edits. Retain the user's other edits across filters.
-    let visible = screen.allSelectableItems.filter { edits[$0.id] != nil }
-    let visibleIds = ModelStringSet(visible.map(\.id))
-    let changed = visible + edits.values.filter { !visibleIds.contains($0.id) }
+  var changes: (picked: [ReadableItem], shown: [ReadableItem]) {
+    // The ordered map keeps the pick order even when the last screen is sorted differently.
+    let changed = edits.values
     return (changed.filter { pickedIds.contains($0.id) }, changed)
   }
 
   func seed(_ screen: LibraryScreenState, tip: LibrarySelectionTip) {
-    guard entered, case .AddBooks(_, _, let source, _) = mode,
-      screen.input.source == source, screen.input.selectAnyItem
+    guard entered, let mode, case .AddBooks = mode,
+      mode.accepts(screen.input.source), screen.input.selectAnyItem
     else { return }
     let available = ModelStringSet(screen.allSelectableItems.map(\.id))
-    guard !available.isEmpty else { return }
     let picks = pickedIds.filter(available.contains)
     guard !screen.selectionMode || !picks.elementsEqual(screen.selectedIds, by: textEquals) else {
       return
@@ -75,9 +113,9 @@ import YabaiUI
 extension LibraryRoute {
   func listInput(_ input: inout LibraryScreenInput) {
     guard let mode = lists.state.libraryMode, ui.topLevel == .Library,
-      ui.selectedSource == mode.sourceType
+      mode.accepts(ui.selectedSource)
     else { return }
-    if case .AddBooks(_, let name, _, _) = mode {
+    if case .AddBooks(_, let name, _, _, _) = mode {
       input.selectAnyItem = true
       input.addingToList = name
     } else {
@@ -88,7 +126,7 @@ extension LibraryRoute {
   }
 
   func cancelAdding(_ screen: LibraryScreenState) {
-    if case .AddBooks(let id, _, _, _) = lists.state.libraryMode {
+    if case .AddBooks(let id, _, _, _, _) = lists.state.libraryMode {
       lists.route.modes.endListLibraryMode(openListId: id)
       lists.adding.reset()
     }
@@ -96,7 +134,7 @@ extension LibraryRoute {
   }
 
   func doneAddingBooks(_ screen: LibraryScreenState) {
-    let changes = lists.adding.changes(in: screen)
+    let changes = lists.adding.changes
     do {
       try lists.route.modes.finishAddingBooks(picked: changes.picked, shown: changes.shown)
       lists.adding.reset()
@@ -115,10 +153,10 @@ struct AddingBooksBar: View {
   @Environment(\.appTheme) private var theme
   var body: some View {
     HStack(spacing: AppLayout.smallGap) {
-      Text("\(screen.selectedIds.count) picked").appTextStyle(
+      Text("\(route.lists.adding.count) picked").appTextStyle(
         DesignTokens.Typography.sectionHeading)
       Spacer(minLength: AppLayout.smallGap)
-      AppButton("Done") { route.doneAddingBooks(screen) }
+      AppButton("Done") { route.doneAddingBooks(screen) }.minimumTouchTarget()
     }
     .padding(AppLayout.gutter)
     .background(theme.colors[.surfaceSelected].color)

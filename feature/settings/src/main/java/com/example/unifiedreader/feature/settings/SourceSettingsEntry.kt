@@ -119,6 +119,7 @@ internal fun RemoteSourceConnectionUiState.toFormState(): ServerConnectionFormSt
     message = message,
     isError = isError,
     canConnect = canSubmit,
+    sourceType = source,
 )
 
 /** Keep Settings and the start flow in rail order, including sources newly added to the app. */

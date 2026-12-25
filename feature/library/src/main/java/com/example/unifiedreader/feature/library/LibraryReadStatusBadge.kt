@@ -27,7 +27,6 @@ internal fun LibraryReadStatusBadge(
     val text = when {
         issues != null -> issues
         downloaded -> "↓"
-        read && rating != null -> rating.mark
         else -> null
     }
     if (text != null) {

@@ -2,17 +2,35 @@ import CoreModel
 import Observation
 
 @MainActor @Observable public final class JournalReviewState {
-  public var selectedRating: Int?
-  public var reviewText: String
-  public init(initialRating: Int?, initialReviewText: String) {
-    selectedRating = initialRating
-    reviewText = initialReviewText
+  let itemId: String?
+  private var rating: Int?
+  private var text: String
+  private(set) var editedRating = false
+  private(set) var editedText = false
+  public var selectedRating: Int? {
+    get { rating }
+    set { editedRating = true; rating = newValue }
+  }
+  public var reviewText: String {
+    get { text }
+    set { editedText = true; text = newValue }
+  }
+  public init(initialRating: Int?, initialReviewText: String, itemId: String? = nil) {
+    self.itemId = itemId
+    rating = initialRating
+    text = initialReviewText
   }
 
-  // Rating saves can arrive after the next keystroke. Refresh only untouched fields.
-  func mergeSnapshot(previousRating: Int?, previousText: String, rating: Int?, text: String) {
-    if selectedRating == previousRating { selectedRating = rating }
-    if textKey(reviewText) == textKey(previousText) { reviewText = text }
+  // Even a matching echo can be followed by an older one. Edits belong to the book
+  // for the lifetime of the draft, including a deliberate clear back to nil or "".
+  func applySnapshot(rating: Int?, text: String) {
+    if !editedRating { self.rating = rating }
+    if !editedText { self.text = text }
+  }
+
+  func restoreEdits(_ saved: JournalReviewSavedState) {
+    if saved.editedRating == true { selectedRating = saved.selectedRating }
+    if saved.editedText == true { reviewText = saved.reviewText }
   }
 }
 

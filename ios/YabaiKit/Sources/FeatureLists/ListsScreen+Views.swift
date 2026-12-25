@@ -4,6 +4,7 @@ import SwiftUI
 import YabaiUI
 
 public struct ListsScreen: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.displayScale) private var scale
   private let cellSizeDp: Int
@@ -35,9 +36,9 @@ public struct ListsScreen: View {
   }
   public var body: some View {
     if state.route.selection != nil {
-      ListsPicker(state: state).padding(.top, contentTopInset)
+      ListsPicker(state: state).appDynamicType().padding(.top, contentTopInset)
     } else {
-      catalogue
+      catalogue.appDynamicType()
     }
   }
   private var catalogue: some View {
@@ -152,9 +153,12 @@ public struct ListsScreen: View {
         underWay: underWay, cover: cover, onContinue: { state.actions.onContinue(underWay) },
         onOpen: { state.actions.onOpenList(underWay.list) })
     case .Heading(_, let title, let count, let seeAll, let seeAllCount):
-      HStack {
-        AppSectionHeading(title, count: count.map(String.init))
-        Spacer(minLength: .zero)
+      let layout = typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.smallGap))
+        : AnyLayout(HStackLayout())
+      layout {
+        AppSectionHeading(title, count: count.map(String.init), countBelow: typeSize.isAccessibilitySize)
+        if !typeSize.isAccessibilitySize { Spacer(minLength: .zero) }
         if let seeAll { AppTextButton("See all \(seeAllCount)") { try? state.setFilter(seeAll) } }
       }
     case .Tile(_, let list, let caption): tile(list, caption: caption)
@@ -233,11 +237,11 @@ private struct ListsScrollGeometry: Equatable {
   let y: CGFloat
   let inset: CGFloat
 }
-private struct ListsPanelSegment: ViewModifier {
-  @Environment(\.appTheme) private var theme
+struct ListsPanelSegment: ViewModifier {
+  @Environment(\.loopColors) private var colors
   let top: Bool, bottom: Bool
   func body(content: Content) -> some View {
-    content.background(theme.colors.surfaceContainer.color).clipShape(
+    content.background(colors.soft).clipShape(
       AppListRowDefaults.segmentShape(top: top, bottom: bottom))
   }
 }
@@ -273,9 +277,9 @@ private struct ListsToolRow: View {
 private func listOrderIcon(_ sort: ListsSort) -> AppIcons {
   switch sort {
   case .Name: .FormatSize
-  case .Recent: .History
+  case .Recent: .Clock
   case .Size: .MenuBook
-  case .Year: .SwapVert
+  case .Year: .Date
   }
 }
 
@@ -355,10 +359,10 @@ struct ListsPlacesRow: View {
           HStack(spacing: AppLayout.headingGap) {
             Text(place.first.label())
             if let count = place.second { Text(String(count)) }
-          }.loopText(LoopType.action).foregroundStyle(selected ? colors.primary : colors.muted)
+          }.loopText(LoopType.action).foregroundStyle(selected ? colors.action : colors.muted)
             .padding(.horizontal, AppLayout.headingGap).frame(minHeight: AppLayout.iconTouchSize)
             .overlay(alignment: .bottom) {
-              if selected { Capsule().fill(colors.primary).frame(height: 3) }
+              if selected { Capsule().fill(colors.action).frame(height: 3) }
             }
         }.accessibilityAddTraits(selected ? .isSelected : [])
       }

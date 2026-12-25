@@ -1,10 +1,42 @@
 import CoreModel
 import SwiftUI
 import Testing
+import YabaiUI
 
 @testable import FeatureLibrary
 
 @MainActor struct LibraryCardAccessibilityTests {
+  @Test func recentTilesAllowTwoLinesForResume() throws {
+    let book = slice55Book()
+    func height(_ label: String) throws -> Int {
+      let state = LibrarySearchPanelState(query: "", source: .GRIMMORY, sourceItems: [book], results: [book],
+        progress: [book.id: .init(label: label, fraction: 0.5, lastReadAtEpochMillis: 1)])
+      let view = LibrarySearchPanelResults(state: state).frame(width: 350)
+      return try #require(ImageRenderer(content: view).cgImage).height
+    }
+    let short = try height("50%")
+    #expect(try height("Resume from saved location") > short)
+    #expect(try height("Resume on page 19 of 40") > short)
+  }
+
+  @Test func onlyUnavailableRemoteIssuesFadeAndAnnounceTheirState() {
+    let item = screenItem()
+    var context = LibraryItemActionContext()
+    #expect(!context.isOutOfReach(item: item))
+    context.sourceUnreachable = true
+    #expect(context.isOutOfReach(item: item))
+    #expect(!context.isOutOfReach(item: screenItem(source: .LOCAL)))
+    #expect(!context.isOutOfReach(item: screenItem(issues: 1)))
+    let card = LibraryCoverActionCard(item: item, title: item.title, coverImageUrlProvider: { _, _ in nil },
+                                     outOfReach: context.isOutOfReach(item: item), onClick: {})
+    #expect(card.reachabilityOpacity == 0.6)
+    let available = LibraryCoverActionCard(item: item, title: item.title, coverImageUrlProvider: { _, _ in nil }, onClick: {})
+    #expect(available.reachabilityOpacity == 1)
+    #expect(card.spokenDetails == "Not on this device")
+    context.locallyAvailableItemIds = [item.id]
+    #expect(!context.isOutOfReach(item: item))
+  }
+
   @Test func coverOnlyCardRetainsBadgesAndSelectionWhenTheCaptionIsHidden() {
     let item = screenItem()
     func details(_ selection: Bool?) -> String {
@@ -63,5 +95,10 @@ import Testing
     let enlarged = try height(.accessibility3)
     #expect(compact == Int(LibraryReadingCardDefaults.height))
     #expect(enlarged > compact)
+    let loop = LoopReadingCard(card).frame(width: 320)
+    let regular = try #require(ImageRenderer(content: loop.dynamicTypeSize(.large)).cgImage)
+    let large = try #require(ImageRenderer(content: loop.dynamicTypeSize(.accessibility1)).cgImage)
+    #expect(large.height > regular.height)
+    #expect(LoopReadingLayout.authorPlaceGap == 12)
   }
 }

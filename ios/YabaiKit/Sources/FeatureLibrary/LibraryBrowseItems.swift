@@ -3,7 +3,7 @@ import Foundation
 
 public func buildVisibleLibraryItems(
   sourceItems: [ReadableItem], filterState: LibraryFilterState, searchQuery: String,
-  sortMode: LibrarySortMode, downloadedRemoteItemIds: ModelStringSet = [],
+  sortMode: LibrarySortMode, sortReversed: Bool = false, downloadedRemoteItemIds: ModelStringSet = [],
   lastReadAtEpochMillisByItemId: ModelStringMap<Int64> = [:],
   readingStatusByItemId: ModelStringMap<LibraryReadingStatus> = [:],
   pageCountByItemId: ModelStringMap<Int> = [:], forceSeriesIssueOrder: Bool = false,
@@ -22,7 +22,7 @@ public func buildVisibleLibraryItems(
   if nonblank(searchQuery) != nil || preserveInputOrder { return searched }
   if forceSeriesIssueOrder { return searched.sortedInCanonicalSeriesIssueOrder() }
   return applyLibrarySort(
-    items: searched, sortMode: sortMode,
+    items: searched, sortMode: sortMode, reversed: sortReversed,
     lastReadAtEpochMillisByItemId: lastReadAtEpochMillisByItemId,
     pageCountOf: { pageCountByItemId[$0.id] ?? $0.libraryPageCount() })
 }

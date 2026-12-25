@@ -40,6 +40,7 @@ private struct DerivedKey: Hashable, Sendable {
     h.combine(input.selectedLibraryFilters)
     h.combine(textKey(input.selectedLibrarySearchQuery))
     h.combine(input.selectedLibrarySortMode)
+    h.combine(input.selectedLibrarySortReversed)
     h.combine(input.progressByItemId.count)
     h.combine(input.ratingByItemId)
     h.combine(input.downloadedRemoteItemIds.count)
@@ -235,7 +236,7 @@ public final class LibraryDerivedStateComputer: Sendable {
     if let sorted = projection.sorted { return sorted }
     let sorted = buildVisibleLibraryItems(
       sourceItems: filtered, filterState: .init(), searchQuery: "",
-      sortMode: input.selectedLibrarySortMode,
+      sortMode: input.selectedLibrarySortMode, sortReversed: input.selectedLibrarySortReversed,
       lastReadAtEpochMillisByItemId: lastReadMap(input, index: index, progress: base.displayProgressByItemId),
       pageCountByItemId: base.pageCountByItemId, forceSeriesIssueOrder: input.isSeriesBrowseActive,
       preserveInputOrder: input.orderedItemScope != nil)
@@ -380,7 +381,7 @@ private func buildLibraryBrowseContextKey(_ input: LibraryDerivedStateInput) -> 
     prefix = "\(sourcePrefix):root"
   }
   return
-    "\(prefix):query=\(libraryKeyComponent(input.selectedLibrarySearchQuery))|sort=\(input.selectedLibrarySortMode.rawValue)|filters=\(input.selectedLibraryFilters.keyFragment())"
+    "\(prefix):query=\(libraryKeyComponent(input.selectedLibrarySearchQuery))|sort=\(input.selectedLibrarySortMode.rawValue)\(input.selectedLibrarySortReversed ? "|reversed" : "")|filters=\(input.selectedLibraryFilters.keyFragment())"
 }
 extension LibraryFilterState {
   fileprivate func keyFragment() -> String {

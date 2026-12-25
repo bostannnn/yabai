@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -137,9 +138,6 @@ class LoopJournalListsWalkthrough {
     fun localList() {
         createLocalList()
         capture("blanklist", "Add books")
-        open("List order")
-        capture("listSort", "Hide finished")
-        open("Done")
         open("More for this list")
         open("Delete list")
         capture("deleteList", "Delete")
@@ -152,6 +150,9 @@ class LoopJournalListsWalkthrough {
         open("Done")
         find(hasText("Glass Meridian"))
         capture("manual", "Edit")
+        open("List order")
+        capture("listSort", "Hide finished")
+        open("Done")
         open("Edit")
         capture("edit", "Reading order")
         find(hasContentDescription("Options for The Salt Orchard")).performScrollTo().performClick()
@@ -197,9 +198,11 @@ class LoopJournalListsWalkthrough {
         }
     }
 
-    private fun reveal(label: String) {
-        find(hasScrollToIndexAction()).performScrollToNode(hasText(label) or hasContentDescription(label))
-        open(label)
+    private fun reveal(label: String) = reveal(hasText(label) or hasContentDescription(label))
+
+    private fun reveal(target: SemanticsMatcher) {
+        find(hasScrollToIndexAction()).performScrollToNode(target)
+        find(target and hasClickAction()).performClick()
     }
 
     @Test
@@ -209,16 +212,16 @@ class LoopJournalListsWalkthrough {
         capture("month", "By hour")
         open("Year")
         capture("journal", "By hour")
-        open("Details")
+        open("By hour details")
         capture("hours", "Close")
         open("Close")
-        reveal("Time by title")
+        reveal("See all What you read")
         capture("readtime", "Close")
         open("Close")
-        reveal("Stacks")
+        reveal(hasContentDescription("stars:", substring = true))
         capture("stacks", "Ratings")
         open("Close")
-        reveal("By category")
+        reveal("All categories")
         capture("taste", "Most read")
     }
 
