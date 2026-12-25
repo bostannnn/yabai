@@ -173,11 +173,10 @@ Paths are relative to the repo root. Short prefixes used below:
   - Remote items are saved DIRTY, local items CLEAN.
   - `comics/ComicsReaderEntry.kt`, `comics/ComicsReaderSessionAdapter.kt`, `comics/ComicsReaderSessionCodec.kt`
 - [ ] Finished rule: Paged = on the last page (a split half only on its terminal half). Scroll = the last page at full offset. A settled final spread stores the last visible page. `comics/ComicsReaderState.kt` (`isComicProgressFinished`), `comics/ComicReaderCompletion.kt`
-- [ ] End of book: reaching "finished" once (after the initial restore) requests completion. Swiping forward past the last spread also does:
-  - a single finger, more than max(touch slop, 48 dp), horizontal at least 1.2× the vertical, decided on release;
-  - in scroll mode, a user overscroll past the end of more than 24 px.
-  - Both save the book as finished, then open the Finished screen with "Read next".
-  - `comics/ComicTerminalSwipeNavigation.kt`, `comics/ContinuousComicEndNavigation.kt`
+- [ ] End of book: reaching the last page saves the book as finished and leaves it open. The turn after it opens the Finished screen with "Read next":
+  - a tap onward, or a single finger that comes down on the last page and moves more than max(touch slop, 48 dp) on, at least 1.2× as far on as across, decided on release;
+  - in scroll mode, the same pull up, begun with the strip already at its end.
+  - `comics/ComicEndSwipe.kt`
 - [ ] Webtoon:
   - Content width = min(width − 32, clamp(height × 0.68, 420–760 dp)).
   - Placeholders use the page's aspect ratio, else max(width × 1.4, 85% of the viewport, 320 dp).
