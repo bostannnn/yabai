@@ -29,6 +29,9 @@ change, and the reviewer applies it.
 - Found in that review and fixed on both apps: a note opened from the notes made the way back lead to the notes, not the text.
 - UI tests: `launch()` knows a book that reopens behind its opening screen or in Scroll without bars. `test8ScrollingAndSelection`
   looked for "Close" on a settings sheet that says "Done". The server walk expected a backup address in the connect form.
+- Finished opens on the turn after the last page, not when that page comes up (the owner, 25 December). `EpubEndSwipe.swift` is the
+  swipe past the end, the Kotlin `EpubEndSwipe.kt` with the same distances; a tap goes through `tap(x:width:)` as before. Comics still
+  open Finished on their last page. `test8ReflowableBook` and the new `test8ScrollPastTheEnd` walk both layouts.
 - Differs from the last Codex slice: one word translates in the anchored card on an upright phone too (the sheet copied from Loop could
   cover the word), and the languages are a full sheet, as on Android. The From search is no longer remembered between openings.
 - Checks: the whole package (4,013 tests), seven simulator walks for selection, notes, translation and files that can't open, and
@@ -2621,6 +2624,7 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-25 | A book that can't be opened offline fades to 60%, and VoiceOver says why. Downloaded, local and series items never fade. | One look says what can be read now (finding 11). |
 | 2026-12-25 | Sort has a direction. A second tap on the same sort reverses it, the panel stays open, and each source keeps its own. | Finding 20. Old saved sorts read as the natural order. |
 | 2026-12-25 | Library, Language and Mood values are ranked by their books once, when Filters opens. | A pick changes the counts, and a reordered list moves values from under the finger (finding 22). Same on Android. |
+| 2026-12-25 | An EPUB opens Finished on the turn after its last page: a tap, a swipe, a pull up in Scroll, or ✓. Reaching the page only saves the book as finished. | The owner chose it over the choice of 24 October: the last page can be read first. Same on Android, and as Loop has it. |
 | 2026-12-25 | A control that follows a finger inside a scrolling page uses `AppHorizontalScrub`, not `DragGesture(minimumDistance: 0)`. | A vertical swipe over the reader's text panel changed the text size from 100% to 125%. Offscreen renders can't show this: check it on a simulator. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
