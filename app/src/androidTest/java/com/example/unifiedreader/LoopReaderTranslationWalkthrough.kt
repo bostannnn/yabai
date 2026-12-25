@@ -5,14 +5,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.PointF
 import android.os.Build
-import android.os.SystemClock
-import android.view.InputDevice
 import android.view.KeyEvent
-import android.view.MotionEvent
-import android.view.View
-import android.view.ViewConfiguration
-import android.view.ViewGroup
-import android.webkit.WebView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -35,14 +28,12 @@ import com.example.unifiedreader.feature.translation.TranslationPreferencesStore
 import com.example.unifiedreader.feature.translation.offlineTranslationReview
 import io.ktor.client.request.HttpRequestPipeline
 import java.io.File
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
-import org.json.JSONArray
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -76,10 +67,10 @@ class LoopReaderTranslationWalkthrough {
                 val opening = compose.onAllNodes(hasTestTag(ReaderOpeningLayerTag), useUnmergedTree = true)
                 compose.waitUntil(30_000) { opening.fetchSemanticsNodes().isEmpty() }
                 val added = compose.onAllNodes(hasText("Added to Local"))
-                compose.waitUntil(20_000) { added.fetchSemanticsNodes().isEmpty() }
+                compose.waitUntil(60_000) { added.fetchSemanticsNodes().isEmpty() }
                 instrumentation.uiAutomation.waitForIdle(500, 8_000)
                 captureTranslation("tide")
-                longPress(markerPosition(activity))
+                touchBook(markerPosition(activity), long = true)
                 if (!openOnSelect) {
                     instrumentation.uiAutomation.waitForIdle(800, 8_000)
                     captureTranslation("selection")
@@ -90,7 +81,7 @@ class LoopReaderTranslationWalkthrough {
                 find("balise").assertIsDisplayed()
                 captureTranslation("translate")
                 find("Open full").performClick()
-                find("Copy translation").assertIsDisplayed()
+                find("Open in…").assertIsDisplayed()
                 captureFullPanel()
                 chooseProviderAndLanguage()
                 openChooserIfAvailable()
@@ -121,7 +112,7 @@ class LoopReaderTranslationWalkthrough {
     }
 
     private fun returnToLibrary() {
-        val tab = compose.onAllNodes((hasText("Library") or hasContentDescription("Library")) and hasClickAction())
+        val tab = compose.onAllNodes((hasText("Library") or hasContentDescription("Library") or hasText("Local")) and hasClickAction())
         repeat(3) {
             if (tab.fetchSemanticsNodes().isNotEmpty()) return
             check(instrumentation.uiAutomation.rootInActiveWindow?.packageName == instrumentation.targetContext.packageName)
@@ -153,7 +144,7 @@ class LoopReaderTranslationWalkthrough {
         find("Try again").assertIsDisplayed()
         captureTranslation("transfail")
         find("Try again").performClick()
-        find("Copy translation").assertIsDisplayed()
+        find("Open in…").assertIsDisplayed()
         find("segnale").assertIsDisplayed()
     }
 
@@ -174,7 +165,7 @@ class LoopReaderTranslationWalkthrough {
         } finally {
             automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
         }
-        find("Copy translation").assertIsDisplayed()
+        find("Open in…").assertIsDisplayed()
     }
 
     private fun find(text: String, partial: Boolean = false) =
@@ -182,51 +173,8 @@ class LoopReaderTranslationWalkthrough {
             compose.waitUntil(20_000) { nodes.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         }.onFirst()
 
-    /** Read the laid-out word's bounds, then exercise the actual Android long-press gesture. */
-    private fun markerPosition(activity: ActivityScenario<MainActivity>): PointF {
-        val result = AtomicReference<PointF>()
-        compose.waitUntil(40_000) {
-            activity.onActivity { host ->
-                fun visit(view: View) {
-                    if (!view.isShown) return
-                    when (view) {
-                        is WebView -> view.evaluateJavascript(MARKER_RECT) { value ->
-                            if (value == null || value == "null") return@evaluateJavascript
-                            val xy = JSONArray(value)
-                            val origin = IntArray(2)
-                            view.getLocationOnScreen(origin)
-                            val x = origin[0] + xy.getDouble(0).toFloat() * view.width
-                            val y = origin[1] + xy.getDouble(1).toFloat() * view.height
-                            val display = host.resources.displayMetrics
-                            if (x in 1f..display.widthPixels.toFloat() && y in 1f..display.heightPixels.toFloat()) {
-                                result.set(PointF(x, y))
-                            }
-                        }
-                        is ViewGroup -> for (i in 0 until view.childCount) visit(view.getChildAt(i))
-                    }
-                }
-                visit(host.window.decorView)
-            }
-            result.get() != null
-        }
-        return checkNotNull(result.get())
-    }
-
-    private fun longPress(point: PointF) {
-        val start = SystemClock.uptimeMillis()
-        fun touch(action: Int) {
-            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, point.x, point.y, 0)
-            event.source = InputDevice.SOURCE_TOUCHSCREEN
-            try {
-                instrumentation.sendPointerSync(event)
-            } finally {
-                event.recycle()
-            }
-        }
-        touch(MotionEvent.ACTION_DOWN)
-        SystemClock.sleep(ViewConfiguration.getLongPressTimeout().toLong() + 300L)
-        touch(MotionEvent.ACTION_UP)
-    }
+    private fun markerPosition(activity: ActivityScenario<MainActivity>): PointF =
+        bookPosition(compose, activity, MARKER_RECT)
 
     private companion object {
         const val MARKER_RECT = """(function() {

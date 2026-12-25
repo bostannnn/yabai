@@ -61,12 +61,21 @@ import YabaiUI
       let item = ReadableItem(id: name, sourceType: source, libraryId: "test", title: "Field Notes", format: format)
       let replacement = ReaderDownloadAgain(isDownloaded: { _ in true }, start: { _ in false })
       try capture(ReaderOpeningLayer(state: state, item: item, downloadAgain: name == "broken" ? replacement : nil,
-                                     onChooseFile: {}, onBack: {}), name)
+                                     onChooseFile: {}, onReconnect: {}, onBack: {}), name)
     }
   }
 
-  private func capture(_ view: some View, _ name: String) throws {
-    let size = CGSize(width: 393, height: 640)
+  @Test func recoveryAtExpandedWidthAndLargeType() throws {
+    let item = ReadableItem(id: "book", sourceType: .GRIMMORY, libraryId: "test", title: "Field Notes", format: .EPUB)
+    let state = ReaderOpeningState(initialStatus: .Failed(.ServerNotConnected(.GRIMMORY)))
+    state.retry = {}
+    let layer = ReaderOpeningLayer(state: state, item: item, cover: { _ in AnyView(DesignTokens.graphite.colors.primary.color) },
+                                   onReconnect: {}, onBack: {})
+    try capture(layer, "signedout-wide", size: CGSize(width: 840, height: 640))
+    try capture(layer.dynamicTypeSize(.accessibility2), "signedout-large")
+  }
+
+  private func capture(_ view: some View, _ name: String, size: CGSize = CGSize(width: 393, height: 640)) throws {
     let content = view.frame(width: size.width, height: size.height, alignment: .top)
       .appTheme(DesignTokens.graphite).background(DesignTokens.graphite.colors.background.color)
     let host = NSHostingView(rootView: content)

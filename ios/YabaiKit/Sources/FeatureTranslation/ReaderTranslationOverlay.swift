@@ -146,14 +146,15 @@ struct TranslationSurface: View {
   var windowHeight: CGFloat?
   @Environment(\.appTheme) private var theme
   private var phone: Bool { size.width < 600 && size.width < size.height }
-  private var anchored: Bool { panel.asCard && !phone }
+  private var anchored: Bool { panel.asCard }
 
   var body: some View {
     ZStack {
       if anchored {
         AppAnchoredCard(
           anchor: panel.anchor(origin), onDismissRequest: owner.pageTapped,
-          dismissOnOutsideTap: !panel.follows
+          dismissOnOutsideTap: !panel.follows,
+          clearance: panel.clearance
         ) {
           VStack(alignment: .leading, spacing: AppLayout.controlInset) {
             TranslationLanguageRow(owner: owner, panel: panel)
@@ -162,7 +163,7 @@ struct TranslationSurface: View {
             }
             if panel.showProvider { TranslationCardFooter(owner: owner, panel: panel) }
           }
-        }.deepLKeyDialog($owner.dialog)
+        }.deepLKeyDialog($owner.dialog).languageMenu(owner, panel)
       }
       sheet
     }.foregroundStyle(theme.colors[.onSurface].color)
@@ -179,10 +180,10 @@ struct TranslationSurface: View {
       windowHeight: phone ? windowHeight : nil,
       showsScrim: !panel.asCard || !panel.follows || owner.dialog != nil
     ) {
-      // The key prompt inherits the sheet's dimming scope. Keep its presenter
-      // outside ViewThatFits so the keyboard cannot swap it out mid-validation.
+      // The key prompt and the language list inherit the sheet's dimming scope. Keep their
+      // presenters outside ViewThatFits so the keyboard cannot swap them out while someone types.
       AppPanelHeader(TranslationCopy.Translation, onBack: backAction, onClose: owner.pageTapped)
-        .deepLKeyDialog($owner.dialog)
+        .deepLKeyDialog($owner.dialog).languageMenu(owner, panel)
       ViewThatFits(in: .vertical) {
         sheetBody.frame(maxWidth: .infinity, alignment: .leading)
         ScrollView { sheetBody.frame(maxWidth: .infinity, alignment: .leading) }.appSheetScrollContent()
@@ -197,7 +198,8 @@ struct TranslationSurface: View {
       VStack(alignment: .leading, spacing: AppLayout.controlInset) {
         scrollingIfNeeded {
           VStack(alignment: .leading, spacing: AppLayout.controlInset) {
-            TranslationLanguageRow(owner: owner, panel: panel, inSheet: true)
+            TranslationLanguageRow(owner: owner, panel: panel)
+              .padding(.bottom, AppLayout.headingGap)
             TranslationPhaseBody(owner: owner, panel: panel, inSheet: true)
           }
         }
@@ -209,7 +211,8 @@ struct TranslationSurface: View {
         scrollingIfNeeded {
           VStack(alignment: .leading, spacing: AppLayout.controlInset) {
             TranslationLanguageRow(owner: owner, panel: panel)
-            TranslationPhaseBody(owner: owner, panel: panel)
+              .padding(.bottom, AppLayout.headingGap)
+            TranslationPhaseBody(owner: owner, panel: panel, inSheet: true)
           }.padding(.horizontal, AppLayout.inset)
         }.frame(maxHeight: .infinity, alignment: .top)
         TranslationSheetFooter(owner: owner, panel: panel).padding(AppLayout.inset)
@@ -222,6 +225,17 @@ struct TranslationSurface: View {
       content().fixedSize(horizontal: false, vertical: true)
       ScrollView { content() }.appSheetScrollContent()
     }
+  }
+}
+
+extension View {
+  @MainActor fileprivate func languageMenu(
+    _ owner: ReaderTranslationOverlayState, _ panel: TranslationPanelModel
+  ) -> some View {
+    let from = owner.menu.shown == .from
+    return translationLanguageMenu(
+      owner.menu, title: from ? TranslationCopy.TranslateFrom : TranslationCopy.TranslateInto,
+      selected: from ? panel.from : panel.to, onPick: from ? owner.pickFrom : owner.pickTo)
   }
 }
 

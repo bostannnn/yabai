@@ -12,7 +12,7 @@ import Testing
             page: .init(pageIndex: 4, totalPages: 8), isAtBookEnd: false))
         #expect(!h.screen.canFinishBook)
         h.screen.finishBook()
-        #expect(!h.screen.completionRequested)
+        #expect(!h.completionRequested)
         #expect(completions == 0)
         #expect(h.store.getProgress(item: h.screen.item)?.isFinished != true)
     }
@@ -49,7 +49,7 @@ import Testing
         #expect(h.screen.canFinishBook)
         h.screen.leave()
         let end = try #require(h.store.getProgress(item: h.screen.item))
-        #expect(completions == 1)
+        #expect(completions == 0)
         #expect(end.isFinished)
         #expect(end.page == 10)
         #expect(end.percent == 1)
@@ -87,7 +87,9 @@ import Testing
     @Test(arguments: [false, true])
     func restoringAloneDoesNotRewriteCompletion(_ finished: Bool) throws {
         let scope = ReaderTaskScope(), store = EpubScreenStore(), item = epubScreenItem()
-        let screen = EpubReaderScreenState(item: item, scope: scope, sessionStore: store)
+        var completions = 0
+        let screen = EpubReaderScreenState(item: item, scope: scope, sessionStore: store,
+            onCompletionRequested: { completions += 1 })
         defer { screen.dispose(); scope.cancel() }
         let locator = epubScreenLocator(10, href: "notes.xhtml")
         let original = ReaderProgressSnapshot(itemId: item.id, locatorType: .CFI, page: 10,
@@ -100,7 +102,7 @@ import Testing
         try screen.acceptLocation(restored)
         try screen.acceptLocation(restored)
         screen.leave()
-        #expect(!screen.completionRequested)
+        #expect(completions == 0)
         #expect(store.writes.withLock { $0.isEmpty })
         #expect(store.getProgress(item: item) == original)
     }
@@ -114,8 +116,23 @@ import Testing
         try h.screen.acceptLocation(.init(locator: epubScreenLocator(10, href: "notes.xhtml"),
             page: .init(pageIndex: 0, totalPages: 1), isAtBookEnd: true))
         h.screen.leave()
-        #expect(completions == 1)
+        #expect(completions == 0)
         #expect(h.store.getProgress(item: h.screen.item)?.isFinished == true)
+    }
+
+    @Test func theLastPageStaysOpenUntilTheNextTurn() async throws {
+        var completions = 0
+        let h = try EpubScreenHarness(onCompletion: { completions += 1 })
+        defer { h.close() }
+        try await h.screen.tap(x: 392, width: 393)
+        try h.screen.acceptLocation(.init(locator: epubScreenLocator(10, href: "notes.xhtml"),
+            page: .init(pageIndex: 0, totalPages: 1), isAtBookEnd: true))
+        #expect(completions == 0)
+        try await h.screen.tap(x: 392, width: 393)
+        #expect(completions == 1)
+        // Finished was closed again: the page is still there, and so is the turn after it.
+        try await h.screen.tap(x: 392, width: 393)
+        #expect(completions == 2)
     }
 
     @Test func pendingSeekKeepsLastConfirmedLocation() async throws {

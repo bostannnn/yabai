@@ -110,7 +110,7 @@ import YabaiUI
         #expect(drag.offset == 0)
         #expect(!drag.shouldDismiss(velocity: 2000))
     }
-    @Test("Added: note highlight timing, toast, suppressed progress and original-page flush")
+    @Test("Added: note highlight timing, persistent pill, suppressed progress and original-page flush")
     func addedNoteReturn() async throws {
         let h = try EpubScreenHarness(); defer { h.close() }
         h.screen.touched(true)
@@ -118,22 +118,78 @@ import YabaiUI
         try await h.screen.goToNote(.init(href: "notes.xhtml#n12"))
         #expect(h.screen.notes.arrived)
         #expect(h.store.writes.withLock { $0.isEmpty })
-        #expect(h.screen.notes.message?.text == "Back to page 1")
-        #expect(h.screen.notes.message?.actionLabel == "Back")
-        #expect(h.screen.notes.message?.durationMillis == 6000)
+        #expect(h.screen.noteReturnLabel == "Back to page 1")
         try await epubEventually { await h.clock.pending > 0 }
         await h.clock.advance(299); #expect(!h.navigator.marked)
         await h.clock.advance(1); try await epubEventually { h.navigator.marked }
         try await epubEventually { await h.clock.pending > 0 }
         await h.clock.advance(1599); #expect(h.navigator.marked)
         await h.clock.advance(1); try await epubEventually { !h.navigator.marked }
+        await h.clock.advance(8000)
+        #expect(h.screen.noteReturnLabel == "Back to page 1")
+        h.screen.showFootnote(.init(body: "Another note"))
+        #expect(h.screen.noteReturnLabel == nil)
+        h.screen.dismissFootnote()
+        #expect(h.screen.noteReturnLabel == "Back to page 1")
         h.screen.lifecycle.appear(); h.screen.lifecycle.background()
         #expect(h.store.writes.withLock { $0.last?.page } == 1)
         #expect(h.store.writes.withLock { $0.last?.percent } == 0)
         try await h.screen.returnFromNote()
         #expect(h.navigator.currentLocation == original)
-        #expect(h.screen.notes.jump == nil && h.screen.notes.message == nil)
+        #expect(h.screen.notes.jump == nil && h.screen.noteReturnLabel == nil)
     }
+    @Test func noteReturnWaitsForArrivalAndEndsWhenLeavingTheFile() async throws {
+        let h = try EpubScreenHarness(); defer { h.close() }
+        h.screen.currentPage = 0
+        h.navigator.sendChanges = false
+        try await h.screen.goToNote(.init(href: "notes.xhtml#n12"))
+        #expect(h.screen.noteReturnLabel == nil)
+        h.screen.notes.locationChanged("notes.xhtml")
+        #expect(h.screen.noteReturnLabel == "Back to where you were")
+        #expect(!h.screen.showsPageFrame)
+        h.screen.panels.toggle(.contents)
+        #expect(h.screen.noteReturnLabel == nil)
+        #expect(h.screen.showsPageFrame)
+        h.screen.back()
+        #expect(h.screen.noteReturnLabel == "Back to where you were")
+        h.screen.translationShown = true
+        #expect(h.screen.noteReturnLabel == nil)
+        h.screen.translationShown = false
+        h.screen.notes.locationChanged("chapter.xhtml")
+        #expect(h.screen.noteReturnLabel == nil)
+        #expect(h.screen.notes.jump == nil)
+    }
+
+    @Test func noteOpenedAmongNotesStillReturnsToTheText() async throws {
+        let h = try EpubScreenHarness(); defer { h.close() }
+        let original = h.screen.currentLocator
+        try await h.screen.goToNote(.init(href: "notes.xhtml#n12"))
+        try await h.screen.goToNote(.init(href: "notes.xhtml#n13"))
+        #expect(h.screen.noteReturnLabel == "Back to page 1")
+        try await h.screen.returnFromNote()
+        #expect(h.navigator.currentLocation == original)
+    }
+
+    @Test func noteReturnSourceFollowsTheText() {
+        func place(_ href: String) -> EpubLocator { .init(href: href, mediaType: "application/xhtml+xml") }
+        let first = EpubNoteReturn?.none.openingNote("notes.xhtml", from: place("one.xhtml"), page: 4, progress: 0.1)
+        let second = Optional(first).openingNote("more.xhtml", from: place("notes.xhtml#n1"), page: 140, progress: 0.9)
+        #expect(second.locator == first.locator && second.page == 4 && second.noteHref == "more.xhtml")
+        // Notes at the end of their own chapter: a later note goes back to the page it was opened from.
+        let own = EpubNoteReturn?.none.openingNote("one.xhtml", from: place("one.xhtml"), page: 4, progress: 0.1)
+        #expect(Optional(own).openingNote("one.xhtml", from: place("one.xhtml"), page: 6, progress: 0.2).page == 6)
+    }
+
+    @Test func readerBackReturnsFromNote() async throws {
+        let h = try EpubScreenHarness(); defer { h.close() }
+        let original = h.screen.currentLocator
+        try await h.screen.goToNote(.init(href: "notes.xhtml#n12"))
+        #expect(h.screen.notes.arrived)
+        h.screen.back()
+        try await epubEventually { h.navigator.currentLocation == original }
+        #expect(h.screen.noteReturnLabel == nil)
+    }
+
     @Test("Added: cancelled or timed-out curl restores the live location")
     func addedCurlTimeout() async throws {
         let h = try EpubScreenHarness(); defer { h.close() }

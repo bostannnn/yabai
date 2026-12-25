@@ -17,7 +17,7 @@ struct EpubReaderChrome: View {
             let slot = readerChromeGeometry(window: .init(width: proxy.size.width, height: fullHeight),
                 safeArea: safe, dockHeight: LoopReaderLayout.barHeight, panelOpen: preferences || open).slot
             let top = screen.landscape ? LoopReaderLayout.gutter : max(LoopReaderLayout.headerOffset, safe.top - LoopReaderLayout.safeOverlap)
-            let bottom = max(LoopReaderLayout.dockOffset, safe.bottom - LoopReaderLayout.safeOverlap)
+            let bottom = screen.dockBottom
             ZStack {
                 if !preferences {
                     VStack(spacing: ReaderChromeDefaults.noGap) {

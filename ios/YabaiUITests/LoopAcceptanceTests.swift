@@ -22,9 +22,13 @@ final class LoopAcceptanceTests: XCTestCase {
     // A previous test may have stopped with the saved document still open.
     if returnToLibrary {
       let landing = app.descendants(matching: .any).matching(
-        NSPredicate(format: "label IN %@ OR identifier IN %@", ["Downloads", "Not now", "Back to library", "Add a server"], ["loop-dock-library", "reader-back"])
+        NSPredicate(format: "label IN %@ OR identifier IN %@", ["Downloads", "Not now", "Back to library", "Add a server"],
+                    ["loop-dock-library", "reader-back", "reader-opening", "epub-reader-viewport"])
       ).firstMatch
       XCTAssertTrue(landing.waitForExistence(timeout: 30))
+      // A saved book comes back behind its opening screen, and in Scroll without its bars.
+      XCTAssertTrue(readerElement("reader-opening").waitForNonExistence(timeout: 90))
+      if readerElement("epub-reader-viewport").exists { setReaderBars(visible: true) }
       let library = app.buttons["loop-dock-library"].firstMatch
       if readerElement("reader-back").exists {
         tapReaderControl("reader-back")
@@ -736,7 +740,7 @@ final class LoopAcceptanceTests: XCTestCase {
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 20))
   }
 
-  /// Local synthetic comic only. The gesture reaches the last page without rating it.
+  /// Local synthetic comic only. The last page stays open; the turn after it opens Finished, without rating.
   @MainActor func test9ZFinishedComic() throws {
     launch()
     if button("Show shelves").exists { open("Show shelves") }
@@ -753,10 +757,9 @@ final class LoopAcceptanceTests: XCTestCase {
     let last = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.998, dy: 0.5))
     slider.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
       .press(forDuration: 0.15, thenDragTo: last)
-    if !element("Your rating").waitForExistence(timeout: 5) {
-      attachScreen("comic-last")
-      tapAt(0.90, 0.5, "advance")
-    }
+    XCTAssertFalse(element("Your rating").waitForExistence(timeout: 3))
+    attachScreen("comic-last")
+    tapAt(0.90, 0.5, "advance")
     XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
     attachScreen("finished")
     open("Back to library")

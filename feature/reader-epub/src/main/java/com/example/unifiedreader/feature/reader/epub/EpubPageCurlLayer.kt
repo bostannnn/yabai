@@ -81,7 +81,8 @@ internal class EpubPageCurlHost {
     var showsTwoColumns by mutableStateOf<Boolean?>(null)
         private set
     private var isAtBookStart = false
-    private var isAtBookEnd = false
+    var isAtBookEnd = false
+        private set
     private val pageChanges = MutableStateFlow(0)
 
     fun onPageChanged(

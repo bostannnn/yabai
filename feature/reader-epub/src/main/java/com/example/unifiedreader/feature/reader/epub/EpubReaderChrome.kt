@@ -71,7 +71,7 @@ internal fun EpubReaderChrome(
 ) {
     var preview by remember { mutableStateOf<Float?>(null) }
     val progress = preview?.toDouble() ?: if (continuous) currentProgress else
-        epubDockProgress(currentProgress, currentPage, pageCount)
+        epubDockProgress(currentProgress, epubLastVisiblePage(currentPage, pageCount, secondSpreadPage), pageCount)
     val page = preview?.let { bookProgress.continuousSeek(it)?.page } ?: currentPage
     val subtitle = remember(bookProgress, currentHref, progress, preview) {
         val entries = bookProgress.tocEntries

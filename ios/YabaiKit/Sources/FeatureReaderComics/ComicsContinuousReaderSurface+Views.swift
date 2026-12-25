@@ -12,7 +12,7 @@ import YabaiUI
   public private(set) var isRestoring = false
   public private(set) var geometry = ComicScrollGeometry()
   public private(set) var settledPageIndexForPrefetch: Int?
-  public let endNavigation = ContinuousComicEndNavigation()
+  private var endPull = ContinuousComicEndPull()
   private let reporter = ContinuousPositionReporter()
   private var lastPrefetchedPageIndex: Int?
   private let reader: ComicsReaderState
@@ -21,7 +21,7 @@ import YabaiUI
   public init(reader: ComicsReaderState, pageCount: Int, clock: any ReaderFrameClock) {
     self.reader = reader; self.pageCount = pageCount; self.clock = clock
   }
-  public var canScrollForward: Bool { geometry.offset < max(0, geometry.contentHeight - geometry.viewportHeight) - 0.5 }
+  public var canScrollForward: Bool { geometry.stretch < -0.5 }
   public var visiblePages: [ContinuousVisiblePage] {
     frames.filter { $0.value.maxY > 0 && $0.value.minY < geometry.viewportHeight }
       .sorted { $0.key < $1.key }.map { .init(index: $0.key, offset: Int($0.value.minY.rounded()), size: Int($0.value.height.rounded())) }
@@ -35,16 +35,15 @@ import YabaiUI
     return max(0, first - 1)...max(0, min(pageCount - 1, last + 1))
   }
   public func updateFrames(_ frames: [Int: CGRect]) throws { self.frames = frames; try report() }
-  public func updateGeometry(_ geometry: ComicScrollGeometry, onNavigatePastEnd: () -> Void) throws {
-    let previousOverscroll = max(0, self.geometry.offset - max(0, self.geometry.contentHeight - self.geometry.viewportHeight))
-    self.geometry = geometry
-    try report()
-    let overscroll = max(0, geometry.offset - max(0, geometry.contentHeight - geometry.viewportHeight))
-    endNavigation.onPostScroll(canScrollForward: canScrollForward, availableY: -Float(overscroll - previousOverscroll),
-      userInput: isUserDragging && !isRestoring, onNavigatePastEnd: onNavigatePastEnd)
-  }
-  public func phase(scrolling: Bool, userDragging: Bool) throws {
+  public func updateGeometry(_ geometry: ComicScrollGeometry) throws { self.geometry = geometry; try report() }
+  /// `geometry` is the strip as the phase changes. A drag begins from the last one seen before it moved the strip.
+  public func phase(scrolling: Bool, userDragging: Bool, geometry: ComicScrollGeometry? = nil,
+    onNavigatePastEnd: () -> Void = {}) throws {
+    let lifted = isUserDragging && !userDragging
+    if userDragging && !isUserDragging { endPull.begin(atEnd: !canScrollForward && !isRestoring) }
+    if let geometry { self.geometry = geometry }
     isScrolling = scrolling; isUserDragging = userDragging; try report()
+    if lifted && endPull.end(stretch: self.geometry.stretch) { onNavigatePastEnd() }
   }
   private func report() throws {
     let position = currentVisiblePosition
@@ -84,9 +83,18 @@ public struct ComicScrollGeometry: Equatable, Sendable {
   public var offset: CGFloat = 0
   public var contentHeight: CGFloat = 0
   public var viewportHeight: CGFloat = 0
-  public init(offset: CGFloat = 0, contentHeight: CGFloat = 0, viewportHeight: CGFloat = 0) {
+  /// The bar above the strip. `offset` is minus this at the top, and `viewportHeight` leaves it out.
+  public var topInset: CGFloat = 0
+  public init(offset: CGFloat = 0, contentHeight: CGFloat = 0, viewportHeight: CGFloat = 0, topInset: CGFloat = 0) {
     self.offset = offset; self.contentHeight = contentHeight; self.viewportHeight = viewportHeight
+    self.topInset = topInset
   }
+  init(_ geometry: ScrollGeometry) {
+    self.init(offset: geometry.contentOffset.y, contentHeight: geometry.contentSize.height,
+      viewportHeight: geometry.containerSize.height, topInset: geometry.contentInsets.top)
+  }
+  /// How far past its end the strip is pulled; below zero, how far it still has to go.
+  public var stretch: CGFloat { offset + topInset - max(0, contentHeight - viewportHeight) }
 }
 private struct ComicPageFrames: PreferenceKey {
   static let defaultValue: [Int: CGRect] = [:]
@@ -124,11 +132,10 @@ struct ComicsContinuousReaderSurface: View {
       }.coordinateSpace(name: "comics-scroll").scrollPosition($state.scrollPosition)
         .background(theme.comicReaderPageColors.page.color)
         .onPreferenceChange(ComicPageFrames.self) { frames in try? state.updateFrames(frames) }
-        .onScrollGeometryChange(for: ComicScrollGeometry.self) { geometry in
-          .init(offset: geometry.contentOffset.y, contentHeight: geometry.contentSize.height, viewportHeight: geometry.containerSize.height)
-        } action: { _, value in try? state.updateGeometry(value, onNavigatePastEnd: screen.navigatePastEnd) }
-        .onScrollPhaseChange { _, phase in
-          try? state.phase(scrolling: phase == .interacting || phase == .decelerating, userDragging: phase == .interacting)
+        .onScrollGeometryChange(for: ComicScrollGeometry.self) { .init($0) } action: { _, value in try? state.updateGeometry(value) }
+        .onScrollPhaseChange { _, phase, context in
+          try? state.phase(scrolling: phase == .interacting || phase == .decelerating, userDragging: phase == .interacting,
+            geometry: .init(context.geometry), onNavigatePastEnd: screen.navigatePastEnd)
         }
         .task(id: RestoreKey(page: screen.reader?.resumeAnchorPage ?? 0, ratio: screen.reader?.resumeScrollOffsetRatio, width: width)) { try? await state.restore() }
         .onChange(of: PrefetchKey(page: state.settledPageIndexForPrefetch, loaded: screen.loadedVisiblePageIndexes)) { _, _ in state.prefetch(screen: screen) }

@@ -1,7 +1,8 @@
 # Brief for the independent review: Settings and sources on iPhone
 
 For a fresh Codex session, from 27 December 2026 (its usage is back at 00:49). Claude wrote this Swift, so this review
-is the only independent one. Nothing of the iPhone part is merged before it.
+is the only independent one. The owner had the iPhone part merged and released in 0.53.0 without
+waiting for it, so findings become fixes on `main`.
 
 ```bash
 STEFANIA_MEMORY=off codex exec -C ios -s workspace-write -c model_provider=openai -m gpt-6.3-astra -c model_reasoning_effort=high -o /tmp/loop-settings-review.md "$(cat ios/reviews/loop-settings-review-brief.md)" < /dev/null > /tmp/loop-settings-review.log 2>&1
@@ -11,7 +12,7 @@ STEFANIA_MEMORY=off codex exec -C ios -s workspace-write -c model_provider=opena
 it ports and write `reviews/loop-settings-review.md`: findings in priority order, each with the failing steps, the Swift
 and Kotlin lines, and whether you ran it or read it. Change no source file. Temporary probe tests are fine; remove them.
 
-**The change.** On branch `claude/loop-settings-ef62ef`: the Kotlin is commits `93fa6aa9` and `c7efb6c5`; the
+**The change.** In `main`: the Kotlin is commits `93fa6aa9` and `c7efb6c5`; the
 Swift is `bd8b81a0`, then two fixes, `34ade99a` and `59d10507` (`git diff c7efb6c5 59d10507 -- ios`). The files are paired in the
 coder's report, section 1.
 

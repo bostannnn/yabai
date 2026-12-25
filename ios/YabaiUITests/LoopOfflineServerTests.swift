@@ -12,12 +12,6 @@ final class LoopOfflineServerTests: XCTestCase {
     try XCTSkipUnless(name.hasPrefix("Loop Offline ") || name.hasPrefix("Loop QA "), "Requires a disposable simulator")
   }
 
-  /// An empty field reports its example address as its value.
-  private func typed(_ field: XCUIElement) -> String? {
-    guard let value = field.value as? String, value != field.placeholderValue else { return nil }
-    return value
-  }
-
   private func field(_ field: XCUIElement, _ value: String) {
     XCTAssertTrue(field.waitForExistence(timeout: 20))
     field.tap()
@@ -26,13 +20,20 @@ final class LoopOfflineServerTests: XCTestCase {
       // control after each delete and never append to a partially erased URL.
       for _ in 0..<4 {
         if value.isEmpty && app.textFields.count == 2 { return }
-        guard let existing = typed(field), !existing.isEmpty else { break }
+        let existing = typed(in: field)
+        guard !existing.isEmpty else { break }
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count + 1))
       }
-      if !value.isEmpty { XCTAssertTrue((typed(field) ?? "").isEmpty) }
+      if !value.isEmpty { XCTAssertTrue(typed(in: field).isEmpty) }
     }
     if !value.isEmpty { field.typeText(value) }
+  }
+
+  /// An empty field reports its example as its value.
+  private func typed(in field: XCUIElement) -> String {
+    let value = field.value as? String ?? ""
+    return value == field.placeholderValue ? "" : value
   }
 
   private func wait(_ label: String, timeout: TimeInterval = 30) {
@@ -483,6 +484,10 @@ final class LoopOfflineServerTests: XCTestCase {
     try await fixture(mode)
     button("book-page-primary").tap()
     XCTAssertTrue(named(heading).waitForExistence(timeout: 16))
+    if scene == "signedout" {
+      XCTAssertTrue(button("Reconnect").isHittable)
+      XCTAssertFalse(button("Try again").exists)
+    }
     screen(scene)
     try await fixture("ready")
     if scene == "timeout" {
@@ -681,9 +686,8 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(slider.waitForExistence(timeout: 10))
     slider.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.5))
       .press(forDuration: 0.15, thenDragTo: slider.coordinate(withNormalizedOffset: .init(dx: 0.998, dy: 0.5)))
-    if !named("Your rating").waitForExistence(timeout: 4) {
-      tapAt(0.90, 0.5, "advance")
-    }
+    XCTAssertFalse(named("Your rating").waitForExistence(timeout: 3))
+    tapAt(0.90, 0.5, "advance")
     XCTAssertTrue(named("Your rating").waitForExistence(timeout: 10))
     XCTAssertTrue(named("Review").waitForExistence(timeout: 10))
     XCTAssertTrue(named("Connected services can sync reviews.").waitForExistence(timeout: 10))

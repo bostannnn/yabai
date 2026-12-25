@@ -31,6 +31,6 @@ class JournalFinishedListsTest {
     @Test
     fun `the figures count books, series, time read and days`() {
         assertEquals("14 books · 4 series · 9 h 20 min read", list.figuresLine())
-        assertEquals(listOf("14" to "books", "4" to "series", "9 h 20" to "read"), list.figures().take(3))
+        assertEquals(listOf("14" to "books", "4" to "series", "9 h 20 min" to "read"), list.figures().take(3))
     }
 }

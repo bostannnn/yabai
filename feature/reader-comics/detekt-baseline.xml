@@ -123,7 +123,6 @@
     <ID>ReturnCount:ComicSpreadPlanning.kt$internal suspend fun loadSpreadPlanningMetadata( item: ReadableItem, page: ComicPageSpec, pageSource: ComicPageSource, readerWorkCoordinator: ReaderWorkCoordinator? = null, ): ComicPageMetadata?</ID>
     <ID>ReturnCount:ComicSpreadPlanning.kt$private fun windowedPageIndexes( pageCount: Int, startInclusive: Int, endInclusive: Int, ): List&lt;Int&gt;</ID>
     <ID>ReturnCount:ComicStitchedSpreadDetection.kt$internal fun ComicPageSpread.isLikelyStitchedSpread( loadedImagesByPageId: Map&lt;String, ImageBitmap?&gt;, ): Boolean</ID>
-    <ID>ReturnCount:ComicTerminalSwipeNavigation.kt$internal fun isTerminalForwardSwipe( horizontalDrag: Float, verticalDrag: Float, readingDirection: ComicReadingDirection, minDistance: Float, ): Boolean</ID>
     <ID>ReturnCount:ComicsContinuousReaderSurface.kt$ContinuousPositionReporter$fun onFrame(isScrolling: Boolean, position: ContinuousVisiblePosition?): ContinuousVisiblePosition?</ID>
     <ID>ReturnCount:ComicsContinuousReaderSurface.kt$internal fun continuousReaderVisiblePosition( visiblePages: List&lt;ContinuousVisiblePage&gt;, pageCount: Int, isScrolledToEnd: Boolean, ): ContinuousVisiblePosition?</ID>
     <ID>ReturnCount:ComicsReaderSessionCodec.kt$fun clearComicReaderPosition( session: ReaderSessionSnapshot?, ): ReaderSessionSnapshot?</ID>

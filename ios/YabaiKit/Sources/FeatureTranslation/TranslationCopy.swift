@@ -15,7 +15,7 @@ public enum TranslationCopy {
   public static let Close = "Close"
   public static let FindLanguage = "Find a language"
   public static let OnThisTablet = "On this device"
-  public static let DownloadHeading = "Download"
+  public static let AvailableToDownload = "Available to download"
   public static let Downloading = "Downloading"
   public static let OnThisDevice = "Translated on this device"
   public static let Copy = "Copy"

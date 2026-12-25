@@ -1,0 +1,45 @@
+<!-- @dsCard group="Screens" height=1900 width=1312 page -->
+
+<div class="yb" style="padding:16px">
+  <label class="yb-spec-toggle"><input type="checkbox" id="spec"> Show spacing</label>
+  <div id="screens">
+    <div class="yb-caption" style="margin-bottom:8px">Recovery on a tablet: two columns</div>
+<div class="yb-device" style="width:1280px;height:800px;background:var(--background)">
+  <div style="position:absolute;left:24px;top:24px;display:flex;align-items:center;gap:12px;font:700 17px/22px var(--font-sans)"><span style="width:41px;height:41px;border-radius:50%;background:var(--surface-container);display:flex;align-items:center;justify-content:center"><span data-icon="arrow_back" data-size="22" style="width:22px;height:22px"></span></span>Reader</div>
+  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:88px">
+    <div style="width:260px;display:flex;flex-direction:column;align-items:center;text-align:center"><div class="yb-cover" style="width:184px;font-size:23px;background:#3b2350;color:#f4c7a1;flex:none;box-shadow:0 12px 28px rgb(0 0 0 / .4)"><b>Glass Meridian</b><small>J. R. Okafor</small></div>
+      <div style="margin-top:20px;font:500 26px/1.18 var(--font-book)">Glass Meridian</div>
+      <div style="margin-top:4px;font:14px/20px var(--font-sans);color:var(--on-surface-variant)">J. R. Okafor · EPUB</div></div>
+    <div style="width:360px"><div style="font:700 34px/40px var(--font-sans)">Server unavailable</div>
+      <div style="margin-top:8px;font:15px/22px var(--font-sans);color:var(--on-surface-variant)">Grimmory didn’t answer. Check that you’re on the same network as your server, then try again.</div>
+      <div style="margin-top:24px;height:48px;border-radius:var(--radius-pill);background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;font:600 15px/20px var(--font-sans)">Try again</div>
+      <div style="margin-top:14px;font:600 14px/19px var(--font-sans);color:var(--primary)">Back to library</div></div>
+  </div>
+</div>
+    <div class="yb-caption" style="margin:24px 0 8px">Recovery on a phone</div>
+<div class="yb-device" style="width:412px;height:892px;background:var(--background)">
+  <div style="position:absolute;left:24px;top:24px;display:flex;align-items:center;gap:12px;font:700 17px/22px var(--font-sans)"><span style="width:41px;height:41px;border-radius:50%;background:var(--surface-container);display:flex;align-items:center;justify-content:center"><span data-icon="arrow_back" data-size="22" style="width:22px;height:22px"></span></span>Reader</div>
+  <div style="position:absolute;inset:0;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div class="yb-cover" style="width:132px;font-size:16px;background:#3b2350;color:#f4c7a1;flex:none;box-shadow:0 12px 28px rgb(0 0 0 / .4)"><b>Glass Meridian</b><small>J. R. Okafor</small></div>
+    <div style="margin-top:16px;font:500 26px/1.18 var(--font-book)">Glass Meridian</div>
+    <div style="margin-top:4px;font:14px/20px var(--font-sans);color:var(--on-surface-variant)">J. R. Okafor · EPUB</div>
+    <div style="margin-top:28px;font:700 28px/34px var(--font-sans)">Sign in again</div>
+    <div style="margin-top:8px;font:14px/20px var(--font-sans);color:var(--on-surface-variant)">You’re signed out of Grimmory. Reconnect to open this book.</div>
+    <div style="margin-top:20px;align-self:stretch;height:48px;border-radius:var(--radius-pill);background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;font:600 15px/20px var(--font-sans)">Reconnect</div>
+    <div style="margin-top:14px;font:600 14px/19px var(--font-sans);color:var(--primary)">Back to library</div>
+  </div>
+</div>
+  </div>
+</div>
+<script>
+(function(){
+  if (window.Yabai) Yabai.hydrate();
+  var box = document.getElementById("spec");
+  var root = document.getElementById("screens");
+  if (!box || !root) return;
+  try { if (localStorage.getItem("yb-spec") === "1") { box.checked = true; root.classList.add("yb-show-spec"); } } catch (e) {}
+  box.addEventListener("change", function () {
+    root.classList.toggle("yb-show-spec", box.checked);
+    try { localStorage.setItem("yb-spec", box.checked ? "1" : "0"); } catch (e) {}
+  });
+})();
+</script>

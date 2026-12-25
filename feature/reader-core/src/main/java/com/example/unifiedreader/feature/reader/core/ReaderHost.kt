@@ -41,6 +41,8 @@ data class ReaderNavigationActions(
     val currentOpenMode: ReaderOpenMode = ReaderOpenMode.Default,
     val readerWorkCoordinator: ReaderWorkCoordinator? = null,
     val onChooseFile: (() -> Unit)? = null,
+    /** Opens the sign-in of the server this book is on. */
+    val onReconnect: (() -> Unit)? = null,
 )
 
 interface ReaderScreenFactory {
@@ -125,7 +127,7 @@ fun ReaderHost(
             item = item,
             cover = cover,
             downloadAgain = downloadAgain,
-            onChooseFile = navigationActions.onChooseFile,
+            navigationActions = navigationActions,
             onBack = onBack,
         )
     }

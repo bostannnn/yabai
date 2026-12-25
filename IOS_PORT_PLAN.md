@@ -22,24 +22,50 @@ change, and the reviewer applies it.
 
 **2026-12-25, Settings and sources in Loop's look (Swift by Claude; the Codex review is still open)**
 
-- On branch `claude/loop-settings-ef62ef`, **not in `main`**. It ports Android's `93fa6aa9` and `c7efb6c5`. The iPhone part is
-  merged only after a Codex review, possible from 27 December, 00:49. The brief with the command is ready:
+- In `main` since 26 December and in 0.53.0. It ports Android's `93fa6aa9` and `c7efb6c5`. The owner had it merged without waiting for the
+  Codex review. That review is still to be done, possible from 27 December, 00:49. The brief with the command is ready:
   `ios/reviews/loop-settings-review-brief.md`. The coder's report: `ios/reviews/loop-settings-swift.md`.
 - A server's page lists its actions as rows. Edit account, Cached covers and Reading defaults are pages over it. First launch and
   adding a server share one page frame, from connecting to the arrived library.
 - Running the app showed faults the tests had missed. In `main` too: quick typing in the server form lost letters, and Reading
   defaults left the server's page during a sync or after a failed one (Android as well). New code only: the server's page kept
-  the sign-in form after Back, and the Settings tab left an empty page when a second page was open (`main` closes a licence's text
+  the sign-in form after Back, and the Settings tab left an empty page when a second page was open (0.52.2 closed a licence's text
   the same way).
 - Checked: the whole Swift package (4,024 tests in 28 targets, all passed). Of the walks on an iPhone 17 simulator (iOS 27.2) 16 passed;
   `testLoadingGridPlacement` and `CISmokeTests` failed on a busy Mac and a used simulator and were not repeated, and
   `testRejectedListWrite` and `testLongDownloadsList` were not run on the final code. All four had passed before the last two
-  fixes. Run them before the merge.
+  fixes. They still need a run.
 - Not checked: a real iPhone, VoiceOver.
-- Next: the Codex review, one fix round, the owner's look, then the merge.
-- **Fixed in shared code, worth a release soon** (`34ade99a`): the app could freeze for good when a page closed while its covers were
-  loading. `main` and the released build have it. Found when a UI test stood still and the main thread was sampled.
+- Next: the Codex review, one fix round, the owner's look.
+- **Fixed in shared code** (`34ade99a`): the app could freeze for good when a page closed while its covers were
+  loading. 0.52.2 and older have it. Found when a UI test stood still and the main thread was sampled.
 - Seen and left, because it is shared: a message at the bottom lies over the tab bar and takes its taps for about six seconds.
+
+**2026-12-25, the rest of the EPUB reader on Loop (3.5 and 3.6 in `docs/plans/LOOP_NATIVE_PLAN.md`)**
+
+- Built on both apps, in `main` since 26 December. Waits for the owner's visual review. What changed and why is in the
+  [log](docs/design/loop-system/implementation/STATUS.md#epub-notes-translation-and-recovery).
+- One Codex pass from a brief. The second Codex session, the review, stopped at the account's usage limit, so Claude reviewed the
+  Swift against the Kotlin and made the fixes. Codex is available again on 27 December.
+- Found in that review and fixed on both apps: a note opened from the notes made the way back lead to the notes, not the text.
+- UI tests: `launch()` knows a book that reopens behind its opening screen or in Scroll without bars. `test8ScrollingAndSelection`
+  looked for "Close" on a settings sheet that says "Done". The server walk expected a backup address in the connect form.
+- Finished opens on the turn after the last page, not when that page comes up (the owner, 25 December). `EpubEndSwipe.swift` is the
+  swipe past the end, the Kotlin `EpubEndSwipe.kt` with the same distances; a tap goes through `tap(x:width:)` as before.
+  `test8ReflowableBook` and the new `test8ScrollPastTheEnd` walk both layouts.
+- Comics follow the same rule (the owner, the same day). `ComicsReaderScreenState` no longer opens Finished when a save finds the book
+  complete. A swipe counts only if it began on the settled last page. In Scroll `ContinuousComicEndPull` replaces
+  `ContinuousComicEndNavigation`: the pull must begin at the end, is decided as the finger lifts, and works again after Finished is
+  closed. Android reads the finger's 48 dp; here the strip stretches at about half the finger's speed, so 24 of stretch is the same
+  pull. `test8ComicEndsOnTheNextTurn` walks pages and strip.
+- Found by that walk and fixed: the strip's end was measured without the bar above it, so on an iPhone with a notch or Dynamic Island
+  a strip at rest on its end said "3 / 4" and the comic was saved as finished only when stretched 62 further.
+  `ComicScrollGeometry.topInset` holds that height. Restoring a saved place in the strip still uses the raw offset, as before.
+- Differs from the last Codex slice: one word translates in the anchored card on an upright phone too (the sheet copied from Loop could
+  cover the word), and the languages are a full sheet, as on Android. The From search is no longer remembered between openings.
+- Checks: the whole package (4,013 tests), seven simulator walks for selection, notes, translation and files that can't open, and
+  the server walks. No second Codex review: its usage limit ends on 27 December 2026. The last fixes (translation card, language
+  sheet, note pill, page count) should get one then.
 
 **2026-12-25, the tests no longer use up the Mac's preferences service**
 
@@ -2693,6 +2719,7 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-25 | A book that can't be opened offline fades to 60%, and VoiceOver says why. Downloaded, local and series items never fade. | One look says what can be read now (finding 11). |
 | 2026-12-25 | Sort has a direction. A second tap on the same sort reverses it, the panel stays open, and each source keeps its own. | Finding 20. Old saved sorts read as the natural order. |
 | 2026-12-25 | Library, Language and Mood values are ranked by their books once, when Filters opens. | A pick changes the counts, and a reordered list moves values from under the finger (finding 22). Same on Android. |
+| 2026-12-25 | An EPUB or a comic opens Finished on the turn after its last page: a tap, a swipe, a pull up in Scroll, or an EPUB's ✓. Reaching the page only saves the book as finished. PDF always worked this way. | The owner chose it over the choice of 24 October: the last page can be read first. Same on Android, and as Loop has it. |
 | 2026-12-25 | A control that follows a finger inside a scrolling page uses `AppHorizontalScrub`, not `DragGesture(minimumDistance: 0)`. | A vertical swipe over the reader's text panel changed the text size from 100% to 125%. Offscreen renders can't show this: check it on a simulator. |
 | 2026-12-25 | A catalog snapshot read before an import or a removal keeps its remote half and takes the current imports. | Dropping it was rejected: it would also hold back the server's books and a theme change, and while covers are being made for many imports every snapshot is a little old, so the library could stay empty until they are done. |
 

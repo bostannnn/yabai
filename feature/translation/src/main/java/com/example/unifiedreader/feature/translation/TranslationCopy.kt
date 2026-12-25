@@ -20,7 +20,6 @@ internal object TranslationCopy {
     const val Downloading = "Downloading"
     const val OnThisDevice = "Translated on this device"
     const val Copy = "Copy"
-    const val CopyTranslation = "Copy translation"
     const val OpenFull = "Open full"
     const val OpenIn = "Open in…"
     const val Selected = "Selected"

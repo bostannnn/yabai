@@ -83,13 +83,16 @@ extension XCTestCase {
 
   @MainActor
   func openGridBookActions(_ card: XCUIElement) {
+    XCTAssertTrue(card.waitForExistence(timeout: 15))
     // A book further down can lie under the dock or below the screen.
-    if card.waitForExistence(timeout: 15), !card.isHittable { app.swipeUp(velocity: .slow) }
+    for _ in 0..<3 where !card.isHittable { app.swipeUp(velocity: .slow) }
     XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 15))
     card.press(forDuration: 0.8)
     let actions = button("Book actions")
-    XCTAssertTrue(actions.wait(for: \.isHittable, toEqual: true, timeout: 10))
-    actions.tap()
+    XCTAssertTrue(actions.waitForExistence(timeout: 10))
+    // The system's context menu can report a row that is plainly on screen as not hittable.
+    if actions.wait(for: \.isHittable, toEqual: true, timeout: 3) { actions.tap() }
+    else { actions.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap() }
   }
 
   @MainActor

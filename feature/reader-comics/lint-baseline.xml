@@ -24,17 +24,6 @@
     </issue>
 
     <issue
-        id="ModifierFactoryExtensionFunction"
-        message="Modifier factory functions should be extensions on Modifier"
-        errorLine1="internal fun rememberContinuousEndNavigationModifier("
-        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/unifiedreader/feature/reader/comics/ContinuousComicEndNavigation.kt"
-            line="25"
-            column="14"/>
-    </issue>
-
-    <issue
         id="UseKtx"
         message="Use the KTX function `createBitmap` instead?"
         errorLine1="        val output = Bitmap.createBitmap("

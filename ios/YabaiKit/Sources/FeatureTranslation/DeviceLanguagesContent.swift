@@ -11,10 +11,10 @@ struct DeviceLanguagesContent: View {
     let available = state.available.filter { matches($0) }
     LazyVStack(alignment: .leading, spacing: AppLayout.gridGap) {
       AppSearchField(query: $query, placeholder: TranslationCopy.FindLanguage)
-      heading("On this device", local.count)
+      LanguageHeading(title: TranslationCopy.OnThisTablet, count: local.count)
       ForEach(local, id: \.language.tag) { row in
         HStack {
-          language(row.language)
+          LanguageNames(name: row.language.name, native: row.language.nativeName)
           if row.trailing == .spinner { AppButtonSpinner() }
           else {
             HStack(spacing: AppLayout.smallGap) {
@@ -27,10 +27,10 @@ struct DeviceLanguagesContent: View {
       }
       Text(TranslationSettingsState.removalCaption).loopText(LoopType.caption).foregroundStyle(colors.muted)
       if !available.isEmpty {
-        heading("Available to download", available.count)
+        LanguageHeading(title: TranslationCopy.AvailableToDownload, count: available.count)
         ForEach(available, id: \.tag) { item in
           HStack {
-            language(item)
+            LanguageNames(name: item.name, native: item.nativeName)
             AppTextButton(action: { state.add(item.tag) }) {
               HStack(spacing: AppLayout.smallGap) {
                 AppIcon(.Download, size: AppLayout.smallIcon)
@@ -46,26 +46,40 @@ struct DeviceLanguagesContent: View {
 
   private func matches(_ item: TranslationLanguage) -> Bool {
     query.isEmpty || item.name.localizedCaseInsensitiveContains(query) ||
-      nativeName(item).localizedCaseInsensitiveContains(query)
+      item.nativeName.localizedCaseInsensitiveContains(query)
   }
+}
 
-  private func nativeName(_ item: TranslationLanguage) -> String {
-    TranslationLanguages.displayName(item.tag, inLocale: Locale(identifier: item.tag))
+extension TranslationLanguage {
+  var nativeName: String {
+    TranslationLanguages.displayName(tag, inLocale: Locale(identifier: tag))
   }
+}
 
-  private func heading(_ title: String, _ count: Int) -> some View {
+struct LanguageHeading: View {
+  let title: String
+  let count: Int
+
+  var body: some View {
     HStack {
       Text(title).loopText(LoopType.section)
       Spacer()
       Text(String(count)).loopText(LoopType.action)
     }.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
   }
+}
 
-  private func language(_ item: TranslationLanguage) -> some View {
-    let native = nativeName(item)
-    return VStack(alignment: .leading, spacing: AppLayout.smallGap) {
-      Text(item.name).loopText(LoopType.openingTitle)
-      if native != item.name {
+struct LanguageNames: View {
+  let name: String
+  var native: String?
+  var selected = false
+  @Environment(\.loopColors) private var colors
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: AppLayout.smallGap) {
+      Text(name).loopText(LoopType.openingTitle)
+        .foregroundStyle(selected ? colors.action : colors.onBackground)
+      if let native, native != name {
         Text(native).loopText(LoopType.caption).foregroundStyle(colors.muted)
       }
     }.frame(maxWidth: .infinity, alignment: .leading)

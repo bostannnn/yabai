@@ -124,7 +124,7 @@ private struct ReaderHostVisit: View {
       }
       ReaderOpeningLayer(
         state: opening, item: item, cover: cover, downloadAgain: downloadAgain,
-        onChooseFile: navigationActions.onChooseFile, onBack: close)
+        onChooseFile: navigationActions.onChooseFile, onReconnect: navigationActions.onReconnect, onBack: close)
     }.environment(\.readerOpening, opening)
       .onPreferenceChange(ReaderBarsVisiblePreference.self) { barsVisible = $0 }
       .onPreferenceChange(ReaderSessionClosePreference.self) { sessionClose = $0 }
@@ -159,7 +159,8 @@ public struct ReaderWindowEffect: ViewModifier {
   }
   public func body(content: Content) -> some View {
     #if os(iOS)
-      content.statusBarHidden(systemBarsHidden)
+      content.environment(\.appStatusBarHidden, systemBarsHidden)
+        .statusBarHidden(systemBarsHidden)
         .persistentSystemOverlays(systemBarsHidden ? .hidden : .visible)
         .toolbar(.hidden, for: .navigationBar, .tabBar)
         .background(ReaderPopGestureGuard())

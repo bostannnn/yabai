@@ -26,6 +26,7 @@ import YabaiUI
     try await waitForScreen { owner.panel?.result != nil }
     #expect(owner.panel?.asCard == true)
     #expect(owner.panel?.anchor(CGPoint(x: 10, y: 20))?.origin == CGPoint(x: 130, y: 185))
+    #expect(owner.panel?.clearance == AppAnchoredCardClearance())
     owner.copy()
     #expect(copied == "[ru] one two three")
     owner.openFull()
@@ -41,9 +42,9 @@ import YabaiUI
     setup.session.follow(selection: selection("one two three four", follows: true))
     try await waitForScreen { owner.panel?.follows == true }
     #expect(owner.panel?.asCard == true && owner.panel?.headword == false)
-    let protected = try #require(owner.panel?.anchor(CGPoint(x: 10, y: 20)))
-    #expect(protected.minY == 185 - AppLayout.rowHeight)
-    #expect(protected.maxY == 205 + AppLayout.rowHeight)
+    let anchor = try #require(owner.panel?.anchor(CGPoint(x: 10, y: 20)))
+    #expect(anchor.minY == 185 && anchor.maxY == 205)
+    #expect(owner.panel?.clearance == AppAnchoredCardClearance(above: 56, below: 56, beside: 24))
     owner.pageTapped()
     #expect(setup.session.current.value == nil && owner.panel == nil)
   }
@@ -86,17 +87,25 @@ import YabaiUI
     #expect(Set(menu.available.map(\.tag)) == ["de", "he"])
     menu.filter("  " + TranslationLanguages.displayName("de").uppercased() + "  ")
     #expect(menu.installed.isEmpty && menu.available.map(\.tag) == ["de"])
+    menu.filter("deutsch")
+    #expect(menu.available.map(\.tag) == ["de"])
     menu.pick("de", onPick: owner.pickTo)
-    #expect(menu.open == nil && menu.query.isEmpty)
+    #expect(menu.open == nil && menu.shown == .into && menu.available.map(\.tag) == ["de"])
+    #expect(setup.session.current.value?.to != "de")
+    menu.left()
     #expect(setup.session.current.value?.to == "de")
     menu.show(.from)
+    #expect(menu.query.isEmpty)
     menu.pick("ru", onPick: owner.pickFrom)
+    menu.left()
     #expect(setup.session.current.value?.from == "ru")
+    menu.show(.from)
     menu.pick(nil, onPick: owner.pickFrom)
+    menu.left()
     #expect(setup.session.current.value?.from == "en")
     menu.filter("zzzz")
     #expect(menu.installed.isEmpty && menu.available.isEmpty)
-    menu.show(nil)
+    menu.show(.into)
     #expect(menu.installed.count == 2)
   }
 
@@ -241,7 +250,7 @@ import YabaiUI
   }
 
   @Test func addedPhoneCopy() {
-    #expect(TranslationCopy.DownloadHeading == "Download")
+    #expect(TranslationCopy.AvailableToDownload == "Available to download")
     #expect(
       TranslationCopy.ThisTablet == "This device"
         && TranslationCopy.OnThisTablet == "On this device")

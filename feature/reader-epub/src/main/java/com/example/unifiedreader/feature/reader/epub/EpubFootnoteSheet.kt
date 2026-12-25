@@ -1,14 +1,11 @@
 package com.example.unifiedreader.feature.reader.epub
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -18,12 +15,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppAdaptiveSheet
-import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppPanelHeaderDefaults
 import com.example.unifiedreader.ui.components.AppSheetOptions
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.ReaderPageColor
 import org.readium.r2.shared.publication.Link
 
 /** A note's text, and [endnoteLink] when the note lives in another file of the book and can be opened there. */
@@ -57,11 +54,10 @@ internal fun rememberEpubFootnoteType(
     }
 }
 
-/** Show a note in the shared sheet, retaining the current paper and book typography inside. */
+/** A note in the reader's sheet, its text straight on it in the book's own face and size. */
 @Composable
 internal fun EpubFootnoteCard(
     footnote: EpubFootnoteContent?,
-    pageColor: ReaderPageColor,
     type: EpubFootnoteType,
     onDismissRequest: () -> Unit,
     onGoToNote: (Link) -> Unit,
@@ -70,7 +66,6 @@ internal fun EpubFootnoteCard(
     val heading = remember(note.body) { epubFootnoteHeading(note.body) }
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * EpubFootnoteMaxHeightFraction
     val textSize = EpubBaseTextSize * type.fontSize
-    val colors = pageColor.colors
     AppAdaptiveSheet(
         onDismissRequest = onDismissRequest,
         options = AppSheetOptions(
@@ -80,29 +75,24 @@ internal fun EpubFootnoteCard(
         ),
     ) {
         AppPanelHeader(title = heading.title, onClose = { dismiss() }, closeContentDescription = "Close note")
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(start = 22.dp, end = 22.dp, bottom = 22.dp),
-        ) {
-            Text(
-                text = heading.text.ifBlank { "This note has no text." },
-                modifier = Modifier.fillMaxWidth().background(colors.raised, MaterialTheme.shapes.medium).padding(16.dp),
-                fontFamily = type.fontFamily,
-                fontSize = textSize.sp,
-                lineHeight = (textSize * type.lineHeight).sp,
-                color = colors.text,
+        // A long note scrolls; Go to note stays in reach under it.
+        Text(
+            text = heading.text.ifBlank { "This note has no text." },
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
+                .padding(horizontal = AppPanelHeaderDefaults.horizontalPadding),
+            fontFamily = type.fontFamily,
+            fontSize = textSize.sp,
+            lineHeight = (textSize * type.lineHeight).sp,
+            color = LocalLoopColors.current.onBackground,
+        )
+        val link = note.endnoteLink
+        if (link == null) {
+            Spacer(modifier = Modifier.height(AppPanelHeaderDefaults.horizontalPadding))
+        } else {
+            LoopPrimaryAction(
+                "Go to note", LoopIcons.ActionNext, { dismissThen { onGoToNote(link) } },
+                Modifier.padding(AppPanelHeaderDefaults.horizontalPadding),
             )
-            note.endnoteLink?.let { link ->
-                Spacer(modifier = Modifier.height(16.dp))
-                val accent = LocalLoopColors.current
-                AppButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { this@AppAdaptiveSheet.dismissThen { onGoToNote(link) } },
-                    colors = AppButtonDefaults.filledColors(containerColor = accent.action, contentColor = accent.onAction),
-                ) {
-                    Text(text = "Go to note")
-                }
-            }
         }
     }
 }

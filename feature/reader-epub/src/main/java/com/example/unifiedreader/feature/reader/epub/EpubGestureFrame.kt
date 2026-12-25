@@ -19,6 +19,10 @@ internal class EpubGestureFrame(context: Context) : FrameLayout(context) {
     private var lastPixel = 0
     var pairedSlide: (() -> Boolean) = { false }
     var onPairTurn: (ReaderTapSide) -> Unit = {}
+    /** Which way a swipe leaves the book's last page; null on every other page. */
+    var endSwipe: () -> EpubEndSwipe? = { null }
+    var onPastEnd: () -> Unit = {}
+    private val endSwipeGesture = EpubEndSwipeGesture(EpubEndSwipeGesture.MinDistanceDp * resources.displayMetrics.density)
     private var sliding = false
     private var trackingPair = false
     private var startX = 0f
@@ -28,6 +32,13 @@ internal class EpubGestureFrame(context: Context) : FrameLayout(context) {
     private val velocity = VelocityTracker.obtain()
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val turnsPastEnd = endSwipeGesture.onTouch(event) { endSwipe().takeUnless { pairedSlide() } }
+        val handled = dispatchPageTouch(event)
+        if (turnsPastEnd) onPastEnd()
+        return handled
+    }
+
+    private fun dispatchPageTouch(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 fling.forceFinished(true)

@@ -138,12 +138,12 @@ internal fun ReaderOpenFailure.canChooseFile(source: SourceType): Boolean =
 fun ReaderOpenFailure.reason(downloaded: Boolean = false): String = when (this) {
     is ReaderOpenFailure.ServerUnreachable ->
         "${source.displayName()} didn’t answer. Check that you’re on the same network as your server, then try again."
-    is ReaderOpenFailure.ServerNotConnected -> "This book’s server isn’t connected. Connect it in Settings, then try again."
-    ReaderOpenFailure.LocalFileGone -> "The file was moved or deleted. Import it again from where it is now."
-    ReaderOpenFailure.DownloadGone -> "The downloaded file is gone. Download it again."
+    is ReaderOpenFailure.ServerNotConnected -> "You’re signed out of ${source.displayName()}. Reconnect to open this book."
+    ReaderOpenFailure.LocalFileGone -> "Import it again from where it is now."
+    ReaderOpenFailure.DownloadGone -> "Download it again to open this book."
     ReaderOpenFailure.DownloadFailed -> "The new download didn’t finish. Try downloading it again."
     ReaderOpenFailure.NotReadable -> if (downloaded) {
-        "The download is damaged or missing."
+        "This copy can’t be read. Download it again to open this book."
     } else {
         "This file isn’t a book yabai can read. It may be damaged."
     }
@@ -155,24 +155,22 @@ fun ReaderOpenFailure.reason(downloaded: Boolean = false): String = when (this) 
 }
 
 /** The error screen's actions besides Back to library, the first filled. */
-enum class ReaderErrorAction { TryAgain, DownloadAgain }
+enum class ReaderErrorAction(val label: String) {
+    TryAgain("Try again"),
+    Reconnect("Reconnect"),
+    DownloadAgain("Download again"),
+}
 
 /**
- * A broken download is fetched again rather than retried; a file that is gone, or a format no
- * reader takes, can only be left.
+ * A broken download is fetched again rather than retried, and a signed-out server is signed in to.
+ * A file that is gone, or a format no reader takes, can only be left.
  */
 fun readerErrorActions(
     failure: ReaderOpenFailure,
     canRetry: Boolean,
     canDownloadAgain: Boolean,
+    canReconnect: Boolean = false,
 ): List<ReaderErrorAction> {
-    val downloadFixes = failure == ReaderOpenFailure.DownloadFailed ||
-        failure == ReaderOpenFailure.DownloadGone ||
-        failure == ReaderOpenFailure.NotReadable ||
-        failure == ReaderOpenFailure.NoComicPages ||
-        failure == ReaderOpenFailure.NoPdfPages ||
-        failure == ReaderOpenFailure.PdfUnreadable
-    if (canDownloadAgain && downloadFixes) return listOf(ReaderErrorAction.DownloadAgain)
     val retryHelps = when (failure) {
         is ReaderOpenFailure.ServerUnreachable,
         is ReaderOpenFailure.ServerNotConnected,
@@ -180,8 +178,27 @@ fun readerErrorActions(
         -> true
         else -> false
     }
-    return if (canRetry && retryHelps) listOf(ReaderErrorAction.TryAgain) else emptyList()
+    val action = when {
+        canDownloadAgain && failure in FixedByDownload -> ReaderErrorAction.DownloadAgain
+        canReconnect && failure is ReaderOpenFailure.ServerNotConnected -> ReaderErrorAction.Reconnect
+        canRetry && retryHelps -> ReaderErrorAction.TryAgain
+        else -> null
+    }
+    return listOfNotNull(action)
 }
+
+/** Failures a new copy of the file can end. */
+private val FixedByDownload = setOf(
+    ReaderOpenFailure.DownloadFailed,
+    ReaderOpenFailure.DownloadGone,
+    ReaderOpenFailure.NotReadable,
+    ReaderOpenFailure.NoComicPages,
+    ReaderOpenFailure.NoPdfPages,
+    ReaderOpenFailure.PdfUnreadable,
+)
+
+/** The one way forward on the recovery screen, named for what it does. */
+internal class ReaderRecoveryAction(val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
 
 /**
  * "Download again" for a server book whose download is broken: whether [item] has a download

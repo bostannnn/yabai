@@ -12,6 +12,8 @@ import com.example.unifiedreader.feature.journal.shouldSaveJournalReview
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
+import com.example.unifiedreader.feature.library.animateCoverColors
+import com.example.unifiedreader.feature.library.rememberLibraryCoverColors
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.journal.JournalItemRef
 import com.example.unifiedreader.ui.theme.AppCoverColors
@@ -55,18 +57,7 @@ internal fun ReaderFinishedHost(
             )
         }
     }
-    val scheme = MaterialTheme.colorScheme
-    val loop = LocalLoopColors.current
-    val colors = AppCoverColors(
-        tintStart = loop.raised,
-        tintEnd = loop.raised,
-        content = loop.onBackground,
-        track = loop.hair,
-        accent = loop.action,
-        onAccent = loop.onAction,
-        accentContainer = scheme.primaryContainer,
-        onAccentContainer = scheme.onPrimaryContainer,
-    )
+    val colors = finishedColors(item, viewModel)
 
     JournalFinishedScreen(
         item = item,
@@ -111,7 +102,7 @@ internal fun ReaderFinishedHost(
                 item = next,
                 title = if (list != null) next.libraryBookTitle() else name ?: series,
                 label = when {
-                    list != null -> "${list.title} \u00b7 ${list.itemIds.indexOf(next.id) + 1} of ${list.itemIds.size}"
+                    list != null -> "Up next in ${list.title} \u00b7 ${list.itemIds.indexOf(next.id) + 1} of ${list.itemIds.size}"
                     name != null -> "Up next in $series"
                     else -> "Up next"
                 },
@@ -123,6 +114,25 @@ internal fun ReaderFinishedHost(
         },
     )
     if (listsViewModel != null) ListFinishedOverFinished(uiState, item, listsViewModel, viewModel)
+}
+
+/** The cover's colours, as on the reading card; the raised ground until they are known, without a cover, and in high contrast. */
+@Composable
+private fun finishedColors(item: ReadableItem, viewModel: AppViewModel): AppCoverColors {
+    val scheme = MaterialTheme.colorScheme
+    val loop = LocalLoopColors.current
+    val plain = AppCoverColors(
+        tintStart = loop.raised,
+        tintEnd = loop.raised,
+        content = loop.onBackground,
+        track = loop.hair,
+        accent = loop.action,
+        onAccent = loop.onAction,
+        accentContainer = scheme.primaryContainer,
+        onAccentContainer = scheme.onPrimaryContainer,
+    )
+    val cover = rememberLibraryCoverColors(item, viewModel::coverImageUrlFor)
+    return animateCoverColors(cover?.takeUnless { loop.highContrast } ?: plain)
 }
 
 private fun ReadableItem.toJournalItemRef(): JournalItemRef = JournalItemRef(

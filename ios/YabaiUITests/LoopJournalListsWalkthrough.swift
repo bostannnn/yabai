@@ -468,9 +468,8 @@ extension LoopJournalListsWalkthrough {
     try requireLocalCatalog()
     openWinterComic()
     moveComicSlider(to: 0.998)
-    if !named("Your rating").waitForExistence(timeout: 4) && !named("Done").exists {
-      tapAt(0.9, 0.5, "advance")
-    }
+    XCTAssertFalse(named("Your rating").waitForExistence(timeout: 3) || named("Done").exists)
+    tapAt(0.9, 0.5, "advance")
     if button("Done").waitForExistence(timeout: 8) {
       capture("listend", showing: "Winter reading")
       open("Done")
@@ -512,9 +511,8 @@ extension LoopJournalListsWalkthrough {
     open("Signal Flags")
     XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 30))
     moveComicSlider(to: 0.998)
-    if !named("Your rating").waitForExistence(timeout: 4) {
-      tapAt(0.9, 0.5, "advance")
-    }
+    XCTAssertFalse(named("Your rating").waitForExistence(timeout: 3))
+    tapAt(0.9, 0.5, "advance")
     XCTAssertTrue(named("Your rating").waitForExistence(timeout: 10))
     guard button("Read next").waitForExistence(timeout: 8) else {
       attachScreen("unexpectedOrder")

@@ -91,12 +91,11 @@ extension EpubReaderScreenState {
 
     func finishBook() {
         guard canFinishBook else { return }
-        // Kotlin's explicit end tap finishes even during a note visit. The automatic
-        // location callback retains its note guard in acceptLocation.
+        // The explicit end tap finishes even during a note visit. The swipe past the end and the
+        // location callback keep their note guards (endSwipe, acceptLocation).
         do {
             try saveReadingPosition(locator: currentLocator, page: currentPage, progress: currentProgress, finished: true)
             resumeIsFinished = true
-            completionRequested = true
             notes.clear()
             onCompletion()
         } catch { report(error) }
@@ -106,6 +105,18 @@ extension EpubReaderScreenState {
     func toggleContents() { overlay.show(); panels.toggle(.contents) }
     func togglePreferences() { overlay.show(); panels.toggle(.preferences) }
     func touched(_ down: Bool) { if down { readerTouched = true }; selection.pageTouched(down); curl.isSelectingText = selection.isSelecting }
+    /// The way on from the last page: nil on every other page, at a note opened from the text, and while a
+    /// drag selects words or looks around an enlarged page.
+    private var endSwipe: EpubEndSwipe? {
+        guard canFinishBook, notes.jump == nil, !selection.isSelecting,
+              navigator?.showsEnlargedPage != true else { return nil }
+        return epubEndSwipe(continuous: continuousReading, rightToLeft: navigator?.effectiveReadingProgression == .RTL)
+    }
+    func touched(_ samples: [ReaderPointerSample]) {
+        touched(samples.contains(where: \.pressed))
+        if endSwipeGesture.receive(samples, onward: { endSwipe }) { finishBook() }
+    }
+    func touchCancelled() { touched(false); endSwipeGesture.cancel() }
     func tap(x: Float, width: Float) async throws {
         try Task.checkCancellation()
         readerTouched = true
@@ -175,8 +186,8 @@ extension EpubReaderScreenState {
     func goToNote(_ link: EpubLink) async throws {
         footnote = nil
         if let currentLocator {
-            notes.begin(.init(locator: currentLocator, page: currentPage, progress: currentProgress, noteHref: epubRemoveFragment(link.href)),
-                toast: toast, onReturn: { [weak self] in self?.perform { try await self?.returnFromNote() } })
+            notes.begin(notes.jump.openingNote(epubRemoveFragment(link.href), from: currentLocator, page: currentPage,
+                progress: currentProgress))
         }
         try await navigate(link)
         if let navigator { notes.mark(link, navigator: navigator, tint: preferences.theme.colors.number) }

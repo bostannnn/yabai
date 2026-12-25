@@ -25,10 +25,13 @@ import YabaiUI
     func markNote(_ locator: EpubLocator, tint: AppRGBA)
     func unmarkNote()
     func snapshot() async throws -> CGImage?
+    /// A fixed page zoomed in by the reader: a drag looks around it and turns nothing.
+    var showsEnlargedPage: Bool { get }
 }
 extension EpubNavigatorDriving {
     var visibleScrollLocation: EpubNavigatorLocation? { nil }
     var scrollJumpPending: Bool { false }
+    var showsEnlargedPage: Bool { false }
     func go(to locator: EpubLocator, animated: Bool) async throws -> Bool {
         guard paginated else { return try await jump(to: locator, animated: animated) }
         return try await pagination.navigate(to: locator) { try await jump(to: locator, animated: animated) }

@@ -333,7 +333,7 @@ class LoopRecoveryTest {
                         title = "Field Notes", format = current.format,
                     ),
                     factories = listOf(factory), onBack = {},
-                    navigationActions = ReaderNavigationActions(onChooseFile = {}),
+                    navigationActions = ReaderNavigationActions(onChooseFile = {}, onReconnect = {}),
                     downloadAgain = ReaderDownloadAgain(isDownloaded = { current.name == "broken" }, start = { false }),
                 )
             }
@@ -343,6 +343,7 @@ class LoopRecoveryTest {
             val action = when {
                 fixture.source == SourceType.LOCAL -> "Choose another file"
                 fixture.name == "broken" -> "Download again"
+                fixture.name == "signedout" -> "Reconnect"
                 else -> "Try again"
             }
             rule.onNodeWithText(action).assertIsDisplayed()

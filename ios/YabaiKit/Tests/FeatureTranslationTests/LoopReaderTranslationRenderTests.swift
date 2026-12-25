@@ -38,10 +38,13 @@ import YabaiUI
     let menu = TranslationLanguageMenuState(
       .init(loaded: true, supported: ["en", "fr", "it", "de", "ja"], downloaded: ["en", "fr"]))
     menu.show(.into)
-    let view = TranslationLanguageMenu(menu: menu, purpose: .into, title: TranslationCopy.TranslateInto,
-                                       selected: "fr", onPick: { _ in }) { EmptyView() }
     #expect(menu.installed.count == 2 && menu.available.count == 3)
-    try capture(AppMenuPanel { view.menuContent }, "language")
+    let sheet = AppSheetLayout(
+      title: "Choose language", subtitle: TranslationCopy.TranslateInto, scrollsContent: false
+    ) {
+      TranslationLanguageList(menu: menu, selected: "fr", onPick: { _ in })
+    }
+    try capture(sheet.environment(\.loopSheet, true), "language")
   }
 
   private func capture(_ view: some View, _ name: String) throws {

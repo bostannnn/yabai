@@ -128,7 +128,7 @@ import Testing
         try await epubEventually { h.screen.openingStatus == .Open }
         #expect(h.screen.currentLocator == shown.withReadingOrderIndex(2))
         #expect(h.screen.framePage.pageIndex == index - 1)
-        #expect(!h.screen.positionMovedSinceOpen && !h.screen.completionRequested)
+        #expect(!h.screen.positionMovedSinceOpen && !h.completionRequested)
         h.screen.leave()
         #expect(h.store.writes.withLock { $0.isEmpty })
         #expect(h.store.getProgress(item: h.screen.item) == original)
@@ -151,7 +151,7 @@ import Testing
         try h.navigator.pagination.receive(measure(saved, index))
         await h.clock.advance(10_000)
         #expect(h.screen.openingStatus == .Open && h.screen.framePage.pageIndex == index)
-        #expect(h.screen.curl.isAtBookEnd == (index == 3) && !h.screen.completionRequested)
+        #expect(h.screen.curl.isAtBookEnd == (index == 3) && !h.completionRequested)
         h.screen.leave()
         #expect(h.navigator.moves.count == 1)
         #expect(h.store.getProgress(item: h.screen.item) == original)
@@ -171,7 +171,7 @@ import Testing
         try await epubEventually { h.screen.openingStatus == .Open }
         #expect(h.screen.framePage.pageIndex == 2)
         try h.navigator.pagination.receive(measure(saved, 3))
-        #expect(h.screen.curl.isAtBookEnd && !h.screen.completionRequested)
+        #expect(h.screen.curl.isAtBookEnd && !h.completionRequested)
         h.screen.leave()
         #expect(h.store.writes.withLock { $0.isEmpty })
     }
@@ -189,7 +189,7 @@ import Testing
         #expect(h.screen.currentLocator == saved.withReadingOrderIndex(2))
         try h.navigator.pagination.receive(measure(saved, 3))
         #expect(h.screen.framePage.isSecondColumnBlank)
-        #expect(!h.screen.completionRequested && h.store.writes.withLock { $0.isEmpty })
+        #expect(!h.completionRequested && h.store.writes.withLock { $0.isEmpty })
     }
 
     @Test func slowFirstMeasurementStillOpensTheSavedPage() async throws {
@@ -359,7 +359,7 @@ import Testing
         let moved = try await h.navigator.go(to: quarter(1, 2), animated: false)
         #expect(moved)
         h.screen.leave()
-        #expect(!h.screen.completionRequested)
+        #expect(!h.completionRequested)
         #expect(h.store.getProgress(item: h.screen.item)?.cfi == saved.cfi)
         h.navigator.scrollJumpPending = false
         h.navigator.visibleScrollLocation = try measure(quarter(1, 2), 2)
@@ -379,12 +379,13 @@ import Testing
         #expect(partial.page.pageIndex == 9 && partial.page.totalPages == 10)
         try h.navigator.pagination.receive(partial)
         h.screen.leave()
-        #expect(!h.screen.completionRequested && !h.screen.curl.isAtBookEnd)
+        #expect(!h.completionRequested && !h.screen.curl.isAtBookEnd)
         #expect(h.store.getProgress(item: h.screen.item)?.isFinished == false)
         last.locations.progression = 0.8999
         let end = try #require(EpubNavigatorLocation.measured(last, range: 0.8999...0.9999, width: 440, publication: h.book.model))
         try h.navigator.pagination.receive(end)
-        #expect(h.screen.completionRequested && h.screen.curl.isAtBookEnd)
+        #expect(!h.completionRequested && h.screen.curl.isAtBookEnd)
+        #expect(h.store.getProgress(item: h.screen.item)?.isFinished == true)
     }
 
     @Test func curlWaitsForPreviousChapterEndBeforeSnapshot() async throws {

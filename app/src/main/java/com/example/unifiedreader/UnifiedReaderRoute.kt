@@ -202,6 +202,10 @@ fun UnifiedReaderAppContent(
                                 navigationActions = ReaderNavigationActions(
                                     onRequestNextInSeries = viewModel::onReaderNextRequested,
                                     onChooseFile = onImportLocalFileClick,
+                                    onReconnect = {
+                                        viewModel.onBackPressed()
+                                        sourceStartRequest = SourceStartRequest(SourceStartMode.Reconnect, readerItem.sourceType)
+                                    },
                                     onRequestCompletion = viewModel::onReaderCompletionRequested,
                                     currentOpenMode = uiState.selectedReaderOpenMode,
                                 ),

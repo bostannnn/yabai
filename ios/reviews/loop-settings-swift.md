@@ -2,7 +2,7 @@
 
 25 December 2026. Written by Claude, not Codex: the user's choice for this part only, because Codex was out of usage.
 **The independent Codex review is still open.** The brief for it is [loop-settings-review-brief.md](loop-settings-review-brief.md);
-the iPhone part is not merged before it.
+the owner had the iPhone part merged and released in 0.53.0 without waiting for it.
 
 It ports commits `93fa6aa9` ("Give Settings, servers and adding a source Loop's look on Android") and `c7efb6c5` ("Explain
 server faults in plain words and show full volume titles in Downloads"). The Swift is commit `bd8b81a0`,
