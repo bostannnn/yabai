@@ -16,7 +16,8 @@ git log --no-merges --format='%H %s' "$range" | while read -r sha subject; do
   if [[ "$subject" =~ ^Release\ [0-9] ]]; then
     continue
   fi
-  if ! git diff-tree --no-commit-id --name-only -r "$sha" | grep -qvE '(\.md$|^docs/)'; then
+  # Not grep -q: it stops at the first match, and with pipefail a commit with a long file list then counts as docs only.
+  if ! git diff-tree --no-commit-id --name-only -r "$sha" | grep -vE '(\.md$|^docs/)' > /dev/null; then
     continue
   fi
   echo "- $subject"
