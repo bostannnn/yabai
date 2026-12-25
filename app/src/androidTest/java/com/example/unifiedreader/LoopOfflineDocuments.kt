@@ -30,16 +30,17 @@ internal fun openOfflineDocument(compose: ComposeTestRule, fileName: String) {
     val document = File(directory, fileName)
     check(document.canonicalFile.parentFile == directory.canonicalFile)
     check(document.isFile || OsConstants.S_ISFIFO(Os.stat(document.path).st_mode))
-    fun click(text: String) {
-        val buttons = compose.onAllNodes((hasText(text) or hasContentDescription(text)) and hasClickAction())
-        compose.waitUntil(20_000) {
-            buttons.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
-        }
-        buttons.onFirst().performClick()
+    // The first book opened on a fresh emulator is covered by the system's "Viewing full screen".
+    instrumentation.uiAutomation.executeShellCommand("settings put secure immersive_mode_confirmations confirmed").close()
+    fun click(vararg names: String) {
+        val buttons = names.map { compose.onAllNodes((hasText(it) or hasContentDescription(it)) and hasClickAction()) }
+        fun shown() = buttons.firstOrNull { it.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+        compose.waitUntil(20_000) { shown() != null }
+        checkNotNull(shown()).onFirst().performClick()
     }
     returnToCatalogIfReading(compose)
     val order = fileName.endsWith(".cbl")
-    click(if (order) "Lists" else "Library")
+    if (order) click("Lists") else click("Library", LocalOnTheRail)
     click(if (order) "New" else "More options")
     val filter = IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply {
         addCategory(Intent.CATEGORY_OPENABLE)
@@ -55,9 +56,12 @@ internal fun openOfflineDocument(compose: ComposeTestRule, fileName: String) {
     }
 }
 
+/** The landscape rail lists the sources themselves instead of a Library tab. */
+private const val LocalOnTheRail = "Local"
+
 /** A previous session may resume inside the reader, without a navigation bar. */
 internal fun returnToCatalogIfReading(compose: ComposeTestRule) {
-    val tab = (hasText("Library") or hasContentDescription("Library")) and hasClickAction()
+    val tab = (hasText("Library") or hasContentDescription("Library") or hasText(LocalOnTheRail)) and hasClickAction()
     val back = hasContentDescription("Back to library") or hasText("Back to library")
     val matches = compose.onAllNodes(tab or back)
     compose.waitUntil(15_000) {

@@ -8,6 +8,7 @@ func epubFootnoteType(_ preferences: EpubReaderPreferences) -> EpubFootnoteType 
         : .init(fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: preferences.lineHeight)
 }
 struct EpubFootnoteCard: View {
+    @Environment(\.loopColors) private var colors
     let footnote: EpubFootnoteContent?; let type: EpubFootnoteType; let fontsDirectory: URL?
     let onDismiss: () -> Void; let onGoToNote: (EpubLink) -> Void
     var body: some View {
@@ -20,19 +21,16 @@ struct EpubFootnoteCard: View {
                                    closeIdentifier: EpubFootnoteSheetTag + "-close")
                 )) {
                     let size = EpubBaseTextSize * type.fontSize
-                    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-                        Text(trimmed(heading.text).isEmpty ? "This note has no text." : heading.text)
-                            .font(EpubFontPreview.font(type.fontFamily, directory: fontsDirectory, size: size)
-                                  ?? AppReaderFont.serif(size: size))
-                            .lineSpacing(size * max(0, type.lineHeight - 1))
-                        if let link = note.endnoteLink {
-                            AppButton("Go to note") { onGoToNote(link) }
-                                .environment(\.appButtonFullWidth, true)
-                                .padding(.top, AppLayout.headingGap)
-                        }
+                    Text(trimmed(heading.text).isEmpty ? "This note has no text." : heading.text)
+                        .font(EpubFontPreview.font(type.fontFamily, directory: fontsDirectory, size: size)
+                              ?? AppReaderFont.serif(size: size))
+                        .lineSpacing(size * max(0, type.lineHeight - 1))
+                        .foregroundStyle(colors.onBackground)
+                        .padding(.horizontal, LoopControlType.inset)
+                } primaryAction: {
+                    if let link = note.endnoteLink {
+                        LoopPrimaryAction("Go to note", icon: .ArrowForward) { onGoToNote(link) }
                     }
-                    .padding(.horizontal, LoopControlType.inset)
-                    .padding(.vertical, AppLayout.headingGap)
                 }
                 .id(note)
                 .accessibilityAction(named: Text("Close note"), onDismiss)

@@ -441,7 +441,7 @@ fun EpubReaderScreen(
             val previewBesidePanel = isPreferencesPaneOpen && layoutMode == EpubReaderLayoutMode.SinglePage &&
                 !fixedLayout && configuration.screenWidthDp >= 1100
             val previewOffset = if (previewBesidePanel) -(LoopReaderDefaults.settingsWidth + 36.dp) / 2 else 0.dp
-            val showPageFrame = fixedLayout || (!overlayState.isVisible && layoutMode != EpubReaderLayoutMode.Scroll)
+            val showPageFrame = fixedLayout || (!overlayState.isVisible && noteReturn == null && layoutMode != EpubReaderLayoutMode.Scroll)
             ImmersiveReaderOverlay(
                 overlayState = overlayState,
                 autoHideDelayMillis = 0L,
@@ -467,14 +467,21 @@ fun EpubReaderScreen(
                     null
                 },
                 sheet = {
+                    EpubNoteReturnPill(
+                        noteReturn = noteReturn,
+                        currentHref = currentHref,
+                        covered = isTocSheetOpen || isPreferencesPaneOpen,
+                        dockVisible = overlayState.isVisible,
+                        onReturn = { jump -> navigationRequest = EpubLocatorNavigationRequest(seekRequestId++, jump.locator) },
+                        onEnd = { noteReturn = null },
+                    )
                     EpubFootnoteCard(
                         footnote = footnoteContent,
-                        pageColor = theme,
                         type = rememberEpubFootnoteType(typographyMode, fontFamily, fontSize, lineHeight),
                         onDismissRequest = { footnoteContent = null },
                         onGoToNote = { link ->
                             footnoteContent = null
-                            noteReturn = currentLocator?.let { EpubNoteReturn(it, currentPage, currentProgress, link.url().removeFragment().toString()) }
+                            noteReturn = noteReturn.openingNote(link, currentLocator, currentPage, currentProgress)
                             readerTouched = true
                             navigationRequest = EpubNoteNavigationRequest(id = seekRequestId++, link = link)
                         },
@@ -685,15 +692,6 @@ fun EpubReaderScreen(
                         }
                     }
                 },
-            )
-            EpubNoteReturnEffects(
-                noteReturn = noteReturn,
-                currentHref = currentHref,
-                onReturn = {
-                    noteReturn?.let { jump -> navigationRequest = EpubLocatorNavigationRequest(seekRequestId++, jump.locator) }
-                    noteReturn = null
-                },
-                onLeftNote = { noteReturn = null },
             )
         }
     }

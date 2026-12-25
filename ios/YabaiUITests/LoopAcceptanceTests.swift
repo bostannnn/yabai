@@ -22,9 +22,13 @@ final class LoopAcceptanceTests: XCTestCase {
     // A previous test may have stopped with the saved document still open.
     if returnToLibrary {
       let landing = app.descendants(matching: .any).matching(
-        NSPredicate(format: "label IN %@ OR identifier IN %@", ["Downloads", "Not now", "Back to library", "Add a server"], ["loop-dock-library", "reader-back"])
+        NSPredicate(format: "label IN %@ OR identifier IN %@", ["Downloads", "Not now", "Back to library", "Add a server"],
+                    ["loop-dock-library", "reader-back", "reader-opening", "epub-reader-viewport"])
       ).firstMatch
       XCTAssertTrue(landing.waitForExistence(timeout: 30))
+      // A saved book comes back behind its opening screen, and in Scroll without its bars.
+      XCTAssertTrue(readerElement("reader-opening").waitForNonExistence(timeout: 90))
+      if readerElement("epub-reader-viewport").exists { setReaderBars(visible: true) }
       let library = app.buttons["loop-dock-library"].firstMatch
       if readerElement("reader-back").exists {
         tapReaderControl("reader-back")

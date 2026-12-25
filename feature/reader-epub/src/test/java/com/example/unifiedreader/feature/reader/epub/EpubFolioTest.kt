@@ -6,9 +6,10 @@ import org.junit.Test
 
 class EpubFolioTest {
     @Test
-    fun spreadCountsFromTheLeadingPosition() {
+    fun spreadCountsWhatIsLeftFromTheRightPage() {
         assertEquals("5–6 / 10", buildEpubDockPositionLabel(5, 10, 6))
-        assertEquals("5–6 / 10\u2003 · \u20035 left", epubFolioLabel(5, 10, 6))
+        assertEquals("5–6 / 10\u2003 · \u20034 left", epubFolioLabel(5, 10, 6))
+        assertEquals("1–2 / 2\u2003 · \u20030 left", epubFolioLabel(1, 2, 2))
         assertEquals("10 / 10\u2003 · \u20030 left", epubFolioLabel(10, 10, null))
     }
 
@@ -16,10 +17,19 @@ class EpubFolioTest {
     fun repeatedBlankOrOutOfRangeColumnsDoNotAddPages() {
         listOf(null, 4, 5, 11).forEach { second ->
             assertEquals("5 / 10\u2003 · \u20035 left", epubFolioLabel(5, 10, second))
+            assertEquals(5, epubLastVisiblePage(5, 10, second))
         }
         assertNull(epubFolioLabel(0, 10, 1))
         assertNull(epubFolioLabel(1, 0, null))
         assertNull(epubFolioLabel(11, 10, null))
+    }
+
+    @Test
+    fun theLastSpreadIsTheEndOfTheBookInTheDockToo() {
+        assertEquals(1.0, epubDockProgress(0.9, epubLastVisiblePage(9, 10, 10), 10), 0.0)
+        assertEquals(0.7, epubDockProgress(0.7, epubLastVisiblePage(7, 10, 8), 10), 0.0)
+        // The place isn't known yet: a second page alone moves nothing.
+        assertEquals(0, epubLastVisiblePage(0, 10, 1))
     }
 
     @Test

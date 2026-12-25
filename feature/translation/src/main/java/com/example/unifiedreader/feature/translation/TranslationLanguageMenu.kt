@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.translation
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,8 @@ import com.example.unifiedreader.ui.components.AppButtonSpinner
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSearchField
+import com.example.unifiedreader.ui.components.AppSideSheetDefaults
+import com.example.unifiedreader.ui.components.AppSheetOptions
 import com.example.unifiedreader.ui.components.LoopCheckMark
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 
@@ -30,15 +33,19 @@ internal fun TranslationLanguageMenu(
     state: TranslationState,
     onPick: (String) -> Unit,
     onDismissRequest: () -> Unit,
-    extraFirst: (@Composable () -> Unit)? = null,
+    immersive: Boolean = false,
+    onPickBookLanguage: (() -> Unit)? = null,
 ) {
     if (!expanded) return
     var query by remember { mutableStateOf("") }
-    var pending by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     val (installed, available) = remember(state.supported, state.downloaded, query) {
         TranslationLanguages.languages(state.supported).matching(query).partition { it.tag in state.downloaded }
     }
-    LoopDetailSheet(onDismissRequest = { pending?.let(onPick) ?: onDismissRequest() }) {
+    LoopDetailSheet(
+        onDismissRequest = { (pending ?: onDismissRequest)() },
+        options = AppSheetOptions(width = AppSideSheetDefaults.detailWidth, immersive = immersive),
+    ) {
         AppPanelHeader(
             title = "Choose language", subtitle = title, prominent = true,
             onBack = { dismiss() }, onClose = { dismiss() },
@@ -47,15 +54,25 @@ internal fun TranslationLanguageMenu(
             query = query, onQueryChange = { query = it }, placeholder = TranslationCopy.FindLanguage,
             modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset),
         )
-        val pick: (String) -> Unit = { tag ->
-            pending = tag
+        val leaveWith: (() -> Unit) -> Unit = { choice ->
+            pending = choice
             dismiss()
         }
+        val pick: (String) -> Unit = { tag -> leaveWith { onPick(tag) } }
         LazyColumn(
-            Modifier.fillMaxWidth().weight(1f, fill = false),
+            // The full height however short the list: a search must not make the sheet jump.
+            Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(horizontal = AppLayout.inset, vertical = AppLayout.headingGap),
         ) {
-            if (extraFirst != null && query.isBlank()) item { extraFirst() }
+            if (onPickBookLanguage != null && query.isBlank()) {
+                item {
+                    LanguageRow(
+                        name = TranslationCopy.TheBooksLanguage,
+                        native = null,
+                        modifier = Modifier.clickable(role = Role.Button) { leaveWith(onPickBookLanguage) },
+                    ) { LoopCheckMark(false) }
+                }
+            }
             if (installed.isNotEmpty()) item { LanguageHeading(TranslationCopy.OnThisTablet, installed.size) }
             items(installed, key = TranslationLanguage::tag) { language ->
                 LanguageOption(language, selected, state, pick)

@@ -338,8 +338,8 @@ internal fun ReadiumEpubNavigatorHost(
                     }
                     val isLastResource = publication.readingOrderIndexOf(locator) == publication.readingOrder.lastIndex
                     val checksScrollEnd = isScrollMode && isLastResource
-                    // Only a resource's last spread can end on Readium's blank column.
-                    val checksBlankColumn = reflowableSpread && logicalPage >= totalPages - 1
+                    // A resource's last spread can end on Readium's blank column, and a low window shows one column.
+                    val checksBlankColumn = reflowableSpread && (logicalPage >= totalPages - 1 || curlHost.showsTwoColumns != true)
                     if (!checksScrollEnd && !checksBlankColumn) {
                         reportLocation(
                             locator = locator,

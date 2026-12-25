@@ -175,8 +175,8 @@ extension EpubReaderScreenState {
     func goToNote(_ link: EpubLink) async throws {
         footnote = nil
         if let currentLocator {
-            notes.begin(.init(locator: currentLocator, page: currentPage, progress: currentProgress, noteHref: epubRemoveFragment(link.href)),
-                toast: toast, onReturn: { [weak self] in self?.perform { try await self?.returnFromNote() } })
+            notes.begin(notes.jump.openingNote(epubRemoveFragment(link.href), from: currentLocator, page: currentPage,
+                progress: currentProgress))
         }
         try await navigate(link)
         if let navigator { notes.mark(link, navigator: navigator, tint: preferences.theme.colors.number) }

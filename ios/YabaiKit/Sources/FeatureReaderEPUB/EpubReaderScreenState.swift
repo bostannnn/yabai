@@ -14,7 +14,6 @@ import YabaiUI
     let store: any ReaderSessionStore
     let display: ReaderDisplayPreferences
     let overlay = ReaderOverlayState(initialVisibility: true)
-    let toast = AppToastState()
     let panels = EpubReaderPanels()
     let notes: EpubNoteReturnEffects
     let translationSession: TranslationSession?
@@ -96,6 +95,11 @@ import YabaiUI
               let count = framePage.totalPages else { return "epub-page" }
         return "epub-page-\(chapter)-\(framePage.pageIndex)-\(count)"
     }
+    var noteReturnLabel: String? {
+        guard notes.arrived, let jump = notes.jump, panels.current == nil, footnote == nil, !translationShown else { return nil }
+        return epubNoteReturnLabel(jump.page)
+    }
+    var dockBottom: CGFloat { max(LoopReaderLayout.dockOffset, safeArea.bottom - LoopReaderLayout.safeOverlap) }
     var currentHref: String? { currentLocator.map { epubRemoveFragment($0.href) } }
     var currentChapter: ReaderChapterPosition? { bookProgress.tocEntries.epubReaderChapterPosition(currentProgress: currentProgress, currentHref: currentHref) }
     var selectionTranslation: EpubSelectionTranslation? {
@@ -119,7 +123,8 @@ import YabaiUI
         guard preferences.layoutMode == .Scroll, let model = publication?.model else { return false }
         return model.metadata.layout != .FIXED
     }
-    var showsPageFrame: Bool { pageNumbersVisible && !continuousReading }
+    /// The way back from a note takes the page line's place.
+    var showsPageFrame: Bool { pageNumbersVisible && !continuousReading && !(reflowablePages && noteReturnLabel != nil) }
 
     var contentInsets: ReaderFrameInsets {
         if reflowablePages {

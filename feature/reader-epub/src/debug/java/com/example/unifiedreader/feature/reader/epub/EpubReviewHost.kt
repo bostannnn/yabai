@@ -74,7 +74,6 @@ fun BoxScope.EpubReviewNote(body: String, href: String, onGoToNote: () -> Unit) 
     val prefs = EpubReaderPreferences()
     EpubFootnoteCard(
         footnote = EpubFootnoteContent(body, Link(href = checkNotNull(Href(href)))),
-        pageColor = ReaderPageColor.Sepia,
         type = rememberEpubFootnoteType(prefs.typographyMode, prefs.fontFamily, prefs.fontSize, prefs.lineHeight),
         onDismissRequest = {}, onGoToNote = { onGoToNote() },
     )

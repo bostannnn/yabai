@@ -165,7 +165,7 @@ private final class SleepingPrompt: TranslationPreparationSession, Sendable {
     #endif
   }
 
-  @Test func bookLanguageKeepsFromSearch() async throws {
+  @Test func languageListOpensOnTheFullListAndOnlyAPickLeavesAMark() async throws {
     let setup = TestSetup(engine: FakeEngine(["en", "de", "ru"]))
     defer { setup.scope.cancel() }
     setup.session.open(selection: word)
@@ -174,27 +174,20 @@ private final class SleepingPrompt: TranslationPreparationSession, Sendable {
     let owner = ReaderTranslationOverlayState(session: setup.session, service: setup.service)
     let menu = owner.menu
     menu.show(.from)
-    let query = String(TranslationLanguages.displayName("de").prefix(3))
-    menu.filter(query)
+    menu.filter(String(TranslationLanguages.displayName("de").prefix(3)))
     #expect(menu.installed.map(\.tag) == ["de"])
+    menu.show(nil)
+    menu.left()
+    #expect(setup.session.current.value?.from == "de")
+    menu.show(.from)
+    #expect(menu.query.isEmpty && menu.installed.count == 3)
     menu.pick(nil, onPick: owner.pickFrom)
+    menu.left()
     #expect(menu.open == nil && setup.session.current.value?.from == "en")
-    menu.show(.from)
-    #expect(menu.query == query)
-    #expect(menu.installed.map(\.tag) == ["de"])
-    menu.pick(nil, onPick: owner.pickFrom)
-    menu.show(.into)
-    #expect(menu.query.isEmpty)
-    menu.show(nil)
-    menu.show(.from)
-    #expect(menu.query == query)
-    menu.pick("de", onPick: owner.pickFrom)
-    menu.show(.from)
-    #expect(menu.query.isEmpty)
-    menu.filter(query)
-    menu.show(nil)
-    menu.show(.from)
-    #expect(menu.query.isEmpty)
+    menu.pick("ru", onPick: owner.pickFrom)
+    owner.receive(nil)
+    menu.left()
+    #expect(setup.session.current.value?.from == "en")
   }
 
   #if os(macOS)

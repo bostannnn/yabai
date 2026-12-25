@@ -39,7 +39,8 @@ extension EpubReaderScreenState {
         let second = secondSpreadPage.flatMap { !moving && spread && !framePage.isSecondColumnBlank
             && page > 0 && $0 > page && $0 <= pageCount ? $0 : nil }
         let fraction = !moving && !continuousReading
-            ? epubDockProgress(progress: progress, position: page, pageCount: pageCount) : progress
+            ? epubDockProgress(progress: progress, position: epubLastVisiblePage(page, total: pageCount, second: second),
+                               pageCount: pageCount) : progress
         return EpubChromePosition(progress: fraction, page: page, total: pageCount, second: second,
                                   active: active, chapter: chapter, subtitle: subtitle)
     }

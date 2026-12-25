@@ -23,8 +23,13 @@ func epubPositionCounter(_ page: Int, total: Int, second: Int?) -> String {
     return "\(page) / \(total)"
 }
 
-/// Loop counts from the leading page even when the next position is visible.
+/// A repeated or missing second column leaves the leading page as the last visible one.
+func epubLastVisiblePage(_ page: Int, total: Int, second: Int?) -> Int {
+    guard page > 0, let second, second >= page, second <= total else { return page }
+    return second
+}
+
 func epubFolioLabel(_ page: Int, total: Int, second: Int?) -> String? {
     guard page > 0, page <= total else { return nil }
-    return "\(epubPositionCounter(page, total: total, second: second))\u{2003} · \u{2003}\(total - page) left"
+    return "\(epubPositionCounter(page, total: total, second: second))\u{2003} · \u{2003}\(total - epubLastVisiblePage(page, total: total, second: second)) left"
 }

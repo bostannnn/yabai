@@ -11,6 +11,7 @@ object LoopReaderDefaults {
     val barHeight = 56.dp
     val barPadding = PaddingValues(horizontal = 9.dp, vertical = 6.dp)
     val barGap = 6.dp
+    val pillHeight = 48.dp
     val topInset = 32.dp
     val phoneTopInset = 47.dp
     val dockInset = 22.dp

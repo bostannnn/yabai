@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.reader.core
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -16,16 +17,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,13 +49,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.ui.components.AppBookType
+import com.example.unifiedreader.ui.components.AppButtonDefaults
+import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppToastHost
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
@@ -70,9 +68,8 @@ import kotlinx.coroutines.delay
 
 /**
  * Over the book until its first page is there: the cover on the colour the book opens on, the
- * title and author, and a line that moves; a line of words after [ReaderOpeningWordsDelayMillis].
- * It fades into the page. When the book can't open it becomes the error screen, with Back, the
- * reason and a way forward.
+ * title and author, and a line that moves; a line of words and Back after [ReaderOpeningWordsDelayMillis].
+ * It fades into the page. When the book can't open it becomes [ReaderRecovery].
  */
 @Composable
 internal fun BoxScope.ReaderOpeningLayer(
@@ -81,7 +78,7 @@ internal fun BoxScope.ReaderOpeningLayer(
     cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
     downloadAgain: ReaderDownloadAgain?,
     onBack: () -> Unit,
-    onChooseFile: (() -> Unit)? = null,
+    navigationActions: ReaderNavigationActions = ReaderNavigationActions(),
 ) {
     val colors = state.colors ?: appReaderPageColors()
     val scope = rememberCoroutineScope()
@@ -95,6 +92,11 @@ internal fun BoxScope.ReaderOpeningLayer(
     }
     val awaitingDownload = replacement.status is ReaderOpenStatus.Opening
     val status = replacement.status ?: state.status
+    // The book's own colour while it opens; a book that can't open is the app's page, on the app's ground.
+    val ground by animateColorAsState(
+        if (status is ReaderOpenStatus.Failed) MaterialTheme.colorScheme.background else colors.page,
+        AppMotion.effects(), label = "readerOpeningGround",
+    )
     AnimatedVisibility(
         visible = status !is ReaderOpenStatus.Open,
         enter = fadeIn(AppMotion.effects()),
@@ -104,7 +106,7 @@ internal fun BoxScope.ReaderOpeningLayer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.page)
+                .background(ground)
                 // The page underneath isn't ready for taps yet.
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
                 .testTag(ReaderOpeningLayerTag),
@@ -117,22 +119,13 @@ internal fun BoxScope.ReaderOpeningLayer(
                         step = (status as? ReaderOpenStatus.Opening)?.step ?: ReaderOpeningStep.Opening,
                         cover = cover,
                         wordsAtOnce = awaitingDownload,
+                        onBack = back,
                     )
                 } else {
                     ReaderFailureActions(
-                        state, item, colors, failed.failure, downloadAgain, replacement, back, onChooseFile, scope, cover,
+                        state, item, failed.failure, downloadAgain, replacement, back, navigationActions, scope, cover,
                     )
                 }
-            }
-            if (awaitingDownload || status is ReaderOpenStatus.Failed) {
-                ReaderTopBar(
-                    title = if (awaitingDownload) item.libraryDisplayLabel() else "Reader",
-                    subtitle = null,
-                    onBack = back,
-                    modifier = Modifier
-                        .windowInsetsPadding(WindowInsets.safeGestures.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-                        .padding(ReaderChromeDefaults.inset),
-                )
             }
             // Over the book's own toasts while this covers it, as Download again's.
             AppToastHost(modifier = Modifier.matchParentSize())
@@ -147,6 +140,7 @@ private fun ReaderOpeningContent(
     step: ReaderOpeningStep,
     cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
     wordsAtOnce: Boolean,
+    onBack: () -> Unit,
 ) {
     var showWords by remember { mutableStateOf(wordsAtOnce) }
     LaunchedEffect(Unit) {
@@ -161,7 +155,10 @@ private fun ReaderOpeningContent(
     ) {
         // A little above the middle, where the eye goes first.
         Spacer(modifier = Modifier.weight(0.82f))
-        if (cover != null) ReaderOpeningCover(item, cover)
+        if (cover != null) {
+            val compact = currentAppWindowWidth() == AppWindowWidth.Compact
+            ReaderOpeningCover(item, cover, if (compact) 112.dp else 132.dp)
+        }
         Text(
             text = item.libraryPrimaryText(),
             style = AppBookType.title(item.libraryPrimaryText()).copy(fontSize = 22.sp, lineHeight = 28.sp),
@@ -184,21 +181,40 @@ private fun ReaderOpeningContent(
             )
         }
         ReaderOpeningLine(colors = colors, modifier = Modifier.padding(top = 22.dp))
-        // The words have their line kept, so nothing moves when they appear.
-        val wordsAlpha by animateFloatAsState(if (showWords) 1f else 0f, AppMotion.effects(), label = "readerOpeningWords")
+        ReaderOpeningWords(readerOpeningWords(step, item.sourceType), colors, showWords, onBack)
+        Spacer(modifier = Modifier.weight(1f))
+    }
+}
+
+/** What is taking time, and Back. Their room is kept before they [show], so nothing moves when they appear. */
+@Composable
+private fun ReaderOpeningWords(
+    words: String,
+    colors: ReaderPageColors,
+    show: Boolean,
+    onBack: () -> Unit,
+) {
+    val alpha by animateFloatAsState(if (show) 1f else 0f, AppMotion.effects(), label = "readerOpeningWords")
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(modifier = Modifier.height(36.dp), contentAlignment = Alignment.Center) {
-            if (showWords) {
+            if (show) {
                 Text(
-                    text = readerOpeningWords(step, item.sourceType),
+                    text = words,
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.number,
-                    modifier = Modifier
-                        .alpha(wordsAlpha)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    modifier = Modifier.alpha(alpha).semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
         }
-        Spacer(modifier = Modifier.weight(1f))
+        Box(modifier = Modifier.height(48.dp), contentAlignment = Alignment.Center) {
+            if (show) {
+                AppTextButton(
+                    onClick = onBack,
+                    modifier = Modifier.alpha(alpha),
+                    colors = AppButtonDefaults.textColors(colors.text),
+                ) { Text("Back") }
+            }
+        }
     }
 }
 
@@ -253,15 +269,14 @@ private const val ReaderOpeningLineSegment = 0.34f
 const val ReaderOpeningLayerTag = "reader-opening"
 const val ReaderErrorTag = "reader-error"
 
-
+/** The book's cover, [width] wide and half as tall again. */
 @Composable
-internal fun ReaderOpeningCover(item: ReadableItem, cover: @Composable (ReadableItem, Modifier) -> Unit) {
-    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
+internal fun ReaderOpeningCover(item: ReadableItem, cover: @Composable (ReadableItem, Modifier) -> Unit, width: Dp) {
     val coverShape = RoundedCornerShape(6.dp)
     cover(
         item,
         Modifier
-            .size(width = if (compact) 112.dp else 132.dp, height = if (compact) 168.dp else 198.dp)
+            .size(width = width, height = width * 1.5f)
             .shadow(10.dp, coverShape)
             .clip(coverShape),
     )

@@ -7,14 +7,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,14 +31,19 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.roundToInt
+
+/** Room to leave around what an [AppAnchoredCard] points at, such as a selection's handles and toolbar. */
+data class AppAnchoredCardClearance(val above: Dp = 0.dp, val below: Dp = 0.dp, val beside: Dp = 0.dp)
 
 /**
  * A small card that opens at something on screen rather than at an edge: a word you selected
- * in a book. It sits under [anchor] with a 12 gap, or over it when there isn't room below, and
- * stays inside the window's gutter. A tap anywhere else or Back calls [onDismissRequest] (a drag
- * isn't a tap); the card has no scrim, so what it points at stays readable. Without an anchor it
- * sits in the middle of the slot.
+ * in a book, on the sheets' own surface. It sits under [anchor] with a 12 gap after [clearance],
+ * or over it when there isn't room below, and stays inside the window's gutter. A window too short
+ * for either, a phone on its side, puts it beside [anchor], so it never covers what it is about.
+ * A tap anywhere else or Back calls [onDismissRequest] (a drag isn't a tap); the card has no scrim,
+ * so what it points at stays readable. Without an anchor it sits in the middle of the slot.
  *
  * [dismissOnOutsideTap] false passes every touch outside the card to what is under it, for a card
  * that follows something the page owns (a text selection): the page's own tap closes it then,
@@ -52,10 +58,10 @@ fun AppAnchoredCard(
     modifier: Modifier = Modifier,
     maxWidth: Dp = AppAnchoredCardDefaults.maxWidth,
     dismissOnOutsideTap: Boolean = true,
+    clearance: AppAnchoredCardClearance = AppAnchoredCardClearance(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BackHandler(onBack = onDismissRequest)
-    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     val gutter = appGutter()
     val latestDismiss by rememberUpdatedState(onDismissRequest)
     Box(
@@ -69,42 +75,52 @@ fun AppAnchoredCard(
                 },
             ),
     ) {
-        Layout(
-            content = {
-                AnimatedVisibility(
-                    visibleState = visible,
-                    enter = fadeIn(AppMotion.effects()) + scaleIn(AppMotion.spatial(), initialScale = 0.96f),
-                    exit = fadeOut(AppMotion.effects()) + scaleOut(AppMotion.spatial(), targetScale = 0.96f),
-                ) {
-                    AppPanel(
-                        // Taps on the card stay on the card.
-                        modifier = Modifier.pointerInput(Unit) { detectTapGestures { } },
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shadowElevation = AppAnchoredCardDefaults.elevation,
-                    ) {
-                        androidx.compose.foundation.layout.Column(
-                            modifier = Modifier.padding(AppLayout.inset),
-                            content = content,
-                        )
-                    }
-                }
-            },
-        ) { measurables, constraints ->
+        Layout(content = { AnchoredPanel(content) }) { measurables, constraints ->
             val gutterPx = gutter.roundToPx()
-            val width = minOf(maxWidth.roundToPx(), constraints.maxWidth - 2 * gutterPx).coerceAtLeast(0)
+            val gapPx = AppAnchoredCardDefaults.gap.roundToPx()
+            val window = IntSize(constraints.maxWidth, constraints.maxHeight)
+            val cleared = anchor?.let {
+                Rect(
+                    left = it.left - clearance.beside.toPx(), top = it.top - clearance.above.toPx(),
+                    right = it.right + clearance.beside.toPx(), bottom = it.bottom + clearance.below.toPx(),
+                )
+            }
+            val beside = cleared?.let {
+                val least = IntSize(AppAnchoredCardDefaults.minWidth.roundToPx(), AppAnchoredCardDefaults.minHeight.roundToPx())
+                anchoredCardSide(it, window, gutterPx, gapPx, least)
+            }
+            val width = minOf(maxWidth.roundToPx(), beside?.room ?: (window.width - 2 * gutterPx)).coerceAtLeast(0)
             val placeable = measurables.single().measure(
                 Constraints(maxWidth = width, maxHeight = (constraints.maxHeight - 2 * gutterPx).coerceAtLeast(0)),
             )
-            val position = placeAnchoredCard(
-                anchor = anchor,
-                card = IntSize(placeable.width, placeable.height),
-                window = IntSize(constraints.maxWidth, constraints.maxHeight),
-                gutter = gutterPx,
-                gap = AppAnchoredCardDefaults.gap.roundToPx(),
-            )
+            val card = IntSize(placeable.width, placeable.height)
+            val position = beside?.place(cleared, card, window, gutterPx, gapPx)
+                ?: placeAnchoredCard(cleared, card, window, gutterPx, gapPx)
             layout(constraints.maxWidth, constraints.maxHeight) {
                 placeable.place(position)
             }
+        }
+    }
+}
+
+/** The card itself, on the sheets' surface, growing in as it opens. */
+@Composable
+private fun AnchoredPanel(content: @Composable ColumnScope.() -> Unit) {
+    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
+    AnimatedVisibility(
+        visibleState = visible,
+        enter = fadeIn(AppMotion.effects()) + scaleIn(AppMotion.spatial(), initialScale = 0.96f),
+        exit = fadeOut(AppMotion.effects()) + scaleOut(AppMotion.spatial(), targetScale = 0.96f),
+    ) {
+        val colors = LocalLoopColors.current
+        AppPanel(
+            // Taps on the card stay on the card.
+            modifier = Modifier.sheetShadow(AppPanelDefaults.shape, colors).pointerInput(Unit) { detectTapGestures { } },
+            color = colors.sheetBase(),
+            contentColor = colors.onBackground,
+            border = BorderStroke(1.dp, colors.sheetEdge()),
+        ) {
+            Column(Modifier.sheetLight(colors, custom = null).padding(AppLayout.inset), content = content)
         }
     }
 }
@@ -130,7 +146,39 @@ private suspend fun PointerInputScope.detectStillTap(onTap: () -> Unit) {
 object AppAnchoredCardDefaults {
     val maxWidth: Dp = 380.dp
     val gap: Dp = 12.dp
-    val elevation: Dp = 8.dp
+
+    /** Less room than this both under and over the anchor, and the card goes beside it. */
+    val minHeight: Dp = 240.dp
+
+    /** The narrowest the card gets beside its anchor. */
+    val minWidth: Dp = 280.dp
+}
+
+/** The side of the anchor the card goes to, and how wide it can be there. */
+internal data class AnchoredCardSide(val after: Boolean, val room: Int) {
+    fun place(anchor: Rect, card: IntSize, window: IntSize, gutter: Int, gap: Int) = IntOffset(
+        x = if (after) anchor.right.roundToInt() + gap else anchor.left.roundToInt() - gap - card.width,
+        y = (anchor.center.y - card.height / 2f).roundToInt()
+            .coerceIn(gutter, (window.height - gutter - card.height).coerceAtLeast(gutter)),
+    )
+}
+
+/**
+ * The room beside the anchor where the window is too short to put a card under or over it. Null when
+ * there is room under or over it, or less than [least] on either side: then [placeAnchoredCard] decides.
+ */
+internal fun anchoredCardSide(
+    anchor: Rect,
+    window: IntSize,
+    gutter: Int,
+    gap: Int,
+    least: IntSize,
+): AnchoredCardSide? {
+    val tallest = maxOf(anchor.top, window.height - anchor.bottom).roundToInt() - gap - gutter
+    if (tallest >= least.height) return null
+    val before = anchor.left.roundToInt() - gap - gutter
+    val after = window.width - anchor.right.roundToInt() - gap - gutter
+    return AnchoredCardSide(after >= before, maxOf(before, after)).takeIf { it.room >= least.width }
 }
 
 /**

@@ -1,6 +1,15 @@
 package com.example.unifiedreader.feature.reader.epub
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,10 +17,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import com.example.unifiedreader.ui.components.AppToastIcon
-import com.example.unifiedreader.ui.components.AppToastMessage
-import com.example.unifiedreader.ui.components.LocalAppToastState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LoopReaderDefaults
+import com.example.unifiedreader.ui.components.LoopReaderPill
+import com.example.unifiedreader.ui.theme.AppMotion
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.shared.publication.Link
@@ -26,6 +44,23 @@ internal data class EpubNoteReturn(
     val noteHref: String,
 )
 
+/**
+ * The way back once [note] opens from [page]. A note opened from the notes' own file
+ * still leads back to the passage in the text, not to the note before it.
+ */
+internal fun EpubNoteReturn?.openingNote(
+    note: Link,
+    locator: Locator?,
+    page: Int,
+    progress: Double,
+): EpubNoteReturn? {
+    locator ?: return null
+    val noteHref = note.url().removeFragment().toString()
+    val from = locator.href.removeFragment().toString()
+    val amongNotes = this != null && from == this.noteHref && from != this.locator.href.removeFragment().toString()
+    return if (amongNotes) this.copy(noteHref = noteHref) else EpubNoteReturn(locator, page, progress, noteHref)
+}
+
 /** Opens a note at the back of the book and marks it for a moment, so the eye finds it. */
 internal data class EpubNoteNavigationRequest(
     override val id: Int,
@@ -39,56 +74,74 @@ internal data class EpubLocatorNavigationRequest(
 ) : EpubNavigationRequest
 
 /**
- * The way back from a note opened with Go to note: a toast "Back to page 4" for 6 s, and the
- * system Back while you are still in the note's file. Turning out of that file ends it
- * ([onLeftNote]); [onReturn] goes back.
+ * The way back from a note opened with Go to note: a pill "Back to page 4" and the system Back, for as
+ * long as you are in the note's file. The pill takes the dock's place, clear of the notes, and moves
+ * above the dock while that is out ([dockVisible]). [onReturn] goes back; that, or turning out of the
+ * file, ends it ([onEnd]). [covered] hides the pill under an open panel.
  */
 @Composable
-internal fun EpubNoteReturnEffects(
+internal fun BoxScope.EpubNoteReturnPill(
     noteReturn: EpubNoteReturn?,
     currentHref: String?,
-    onReturn: () -> Unit,
-    onLeftNote: () -> Unit,
+    covered: Boolean,
+    dockVisible: Boolean,
+    onReturn: (EpubNoteReturn) -> Unit,
+    onEnd: () -> Unit,
 ) {
-    val toastState = LocalAppToastState.current
-    val latestOnReturn by rememberUpdatedState(onReturn)
     var arrived by remember(noteReturn) { mutableStateOf(false) }
-    var shownToast by remember { mutableStateOf<AppToastMessage?>(null) }
-    LaunchedEffect(noteReturn) {
-        // Back, or turning away from the note, ends the offer: the toast goes too.
-        shownToast?.let { toast -> toastState?.dismiss(toast) }
-        shownToast = null
-        val jump = noteReturn ?: return@LaunchedEffect
-        val toast = AppToastMessage(
-            text = epubNoteReturnLabel(jump.page),
-            icon = AppToastIcon.Back,
-            actionLabel = "Back",
-            onAction = { latestOnReturn() },
-        )
-        shownToast = toast
-        toastState?.show(toast)
-    }
+    // The page the pill names stays while it fades out, after the place itself is forgotten.
+    val last = remember { arrayOfNulls<EpubNoteReturn>(1) }
+    if (noteReturn != null) last[0] = noteReturn
+    val latestEnd by rememberUpdatedState(onEnd)
     LaunchedEffect(noteReturn, currentHref) {
         val jump = noteReturn ?: return@LaunchedEffect
         if (currentHref == jump.noteHref) {
             arrived = true
         } else if (arrived) {
-            onLeftNote()
+            latestEnd()
         }
     }
-    BackHandler(enabled = noteReturn != null && arrived) {
-        onReturn()
+    val goBack = {
+        noteReturn?.let(onReturn)
+        onEnd()
+    }
+    BackHandler(enabled = noteReturn != null && arrived, onBack = goBack)
+    val rise by animateDpAsState(
+        targetValue = if (dockVisible) {
+            LoopReaderDefaults.barHeight + AppLayout.gridGap
+        } else {
+            (LoopReaderDefaults.barHeight - LoopReaderDefaults.pillHeight) / 2
+        },
+        animationSpec = AppMotion.spatial(),
+        label = "noteReturnRise",
+    )
+    AnimatedVisibility(
+        visible = noteReturn != null && arrived && !covered,
+        enter = fadeIn(AppMotion.effects()),
+        exit = fadeOut(AppMotion.effects()),
+        modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.displayCutout)
+            .padding(bottom = LoopReaderDefaults.dockInset + rise),
+    ) {
+        LoopReaderPill(
+            label = epubNoteReturnLabel(last[0]?.page ?: 0),
+            icon = AppIcons.ArrowBack,
+            onClick = goBack,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 
 internal fun epubNoteReturnLabel(page: Int): String = if (page > 0) "Back to page $page" else "Back to where you were"
 
-/** Highlights the note [link] points at for [EpubNoteMarkMillis], once its page has drawn. */
+/**
+ * Highlights the note [link] points at for [EpubNoteMarkMillis], once its page has drawn. On the main
+ * thread by name: Readium leaves it while it compares decorations, then speaks to the page's WebView.
+ */
 internal suspend fun EpubNavigatorFragment.markEpubNote(
     link: Link,
     tint: Int,
-) {
-    val fragment = link.url().fragment ?: return
+) = withContext(Dispatchers.Main) {
+    val fragment = link.url().fragment ?: return@withContext
     val locator = Locator(
         href = link.url().removeFragment(),
         mediaType = MediaType.XHTML,

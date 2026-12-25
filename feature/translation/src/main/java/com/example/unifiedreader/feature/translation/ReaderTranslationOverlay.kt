@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.ui.components.AppAnchoredCard
+import com.example.unifiedreader.ui.components.AppAnchoredCardClearance
 import com.example.unifiedreader.ui.components.AppAdaptiveSheet
 import com.example.unifiedreader.ui.components.AppSheetOptions
 import com.example.unifiedreader.ui.components.AppLayout
@@ -122,7 +123,10 @@ internal fun TranslationSurface(
                     .padding(horizontal = AppLayout.inset),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TranslationLanguageRow(shown, state, actions.withoutOpenFull(), showClose = false)
+                TranslationLanguageRow(
+                    shown, state, actions.withoutOpenFull(), showClose = false,
+                    modifier = Modifier.padding(bottom = AppLayout.headingGap),
+                )
                 TranslationPhaseBody(shown, asSheet = true, actions = actions)
             }
             Column(modifier = Modifier.fillMaxWidth().padding(AppLayout.inset)) {
@@ -149,6 +153,7 @@ private fun TranslationCard(
         // little, or a long press on another word, must reach the text, not close the card.
         // Tapping the page clears the selection, which closes the card.
         dismissOnOutsideTap = !translation.selection.followsSelection,
+        clearance = if (translation.selection.followsSelection) SelectionClearance else AppAnchoredCardClearance(),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TranslationLanguageRow(translation, state, actions, showClose = true)
@@ -162,6 +167,9 @@ private fun TranslationCard(
         }
     }
 }
+
+/** The handles hang under the selected words, the system's Copy toolbar sits over them. */
+private val SelectionClearance = AppAnchoredCardClearance(above = 56.dp, below = 24.dp, beside = 24.dp)
 
 /** A passage in the card scrolls past this; Open full shows it in the sheet. */
 private val CardBodyMaxHeight = 320.dp

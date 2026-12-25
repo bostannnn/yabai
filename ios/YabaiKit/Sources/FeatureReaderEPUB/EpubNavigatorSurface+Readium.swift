@@ -213,7 +213,9 @@ import YabaiUI
             if paginated {
                 guard let event = measuredLocation() else { return }
                 var blank: String?
-                if preferences.layoutMode == .DoublePage, controller.viewport?.resources.first?.progression.upperBound == 1 {
+                // A resource's last spread can end on Readium's blank column, and a low window shows one column.
+                if preferences.layoutMode == .DoublePage,
+                   controller.viewport?.resources.first?.progression.upperBound == 1 || screen.curl.showsTwoColumns != true {
                     pagination.awaitingProbe(event)
                     blank = try await probe(EpubSecondColumnBlankScript)
                 }

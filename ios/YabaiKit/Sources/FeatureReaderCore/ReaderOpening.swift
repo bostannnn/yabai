@@ -35,13 +35,13 @@ public enum ReaderOpenFailure: Hashable, Sendable, CustomStringConvertible {
     case .ServerUnreachable(let source):
       return
         "\(source.displayName()) didn’t answer. Check that you’re on the same network as your server, then try again."
-    case .ServerNotConnected:
-      return "This book’s server isn’t connected. Connect it in Settings, then try again."
+    case .ServerNotConnected(let source):
+      return "You’re signed out of \(source.displayName()). Reconnect to open this book."
     case .LocalFileGone:
-      return "The file was moved or deleted. Import it again from where it is now."
-    case .DownloadGone: return "The downloaded file is gone. Download it again."
+      return "Import it again from where it is now."
+    case .DownloadGone: return "Download it again to open this book."
     case .NotReadable:
-      return downloaded ? "The download is damaged or missing." : "This file isn’t a book yabai can read. It may be damaged."
+      return downloaded ? "This copy can’t be read. Download it again to open this book." : "This file isn’t a book yabai can read. It may be damaged."
     case .NoComicPages: return "This archive has no pages yabai can show."
     case .NoPdfPages: return "This PDF has no pages."
     case .PdfUnreadable: return "This PDF is damaged or locked with a password."
@@ -82,16 +82,28 @@ public func readerOpeningWords(step: ReaderOpeningStep, source: SourceType) -> S
   case .FindingPage: return "Finding your page…"
   }
 }
-public enum ReaderErrorAction: String, Hashable, Sendable { case TryAgain, DownloadAgain }
-public func readerErrorActions(failure: ReaderOpenFailure, canRetry: Bool, canDownloadAgain: Bool)
-  -> [ReaderErrorAction]
-{
+public enum ReaderErrorAction: String, Hashable, Sendable {
+  case TryAgain, Reconnect, DownloadAgain
+
+  var label: String {
+    switch self {
+    case .TryAgain: "Try again"
+    case .Reconnect: "Reconnect"
+    case .DownloadAgain: "Download again"
+    }
+  }
+}
+
+public func readerErrorActions(
+  failure: ReaderOpenFailure, canRetry: Bool, canDownloadAgain: Bool, canReconnect: Bool = false
+) -> [ReaderErrorAction] {
   let downloadFixes: Bool
   switch failure {
   case .DownloadGone, .NotReadable, .NoComicPages, .NoPdfPages, .PdfUnreadable: downloadFixes = true
   default: downloadFixes = false
   }
   if canDownloadAgain && downloadFixes { return [.DownloadAgain] }
+  if canReconnect, case .ServerNotConnected = failure { return [.Reconnect] }
   switch failure {
   case .ServerUnreachable, .ServerNotConnected, .Unknown: return canRetry ? [.TryAgain] : []
   default: return []

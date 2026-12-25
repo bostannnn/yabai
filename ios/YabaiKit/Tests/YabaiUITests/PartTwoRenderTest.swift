@@ -302,7 +302,14 @@ struct PartTwoRenderTest {
         }, width: 400, height: 600)
         #expect(image.pixel(150, 152) == [255, 0, 0, 255])
         #expect(image.pixel(249, 201) == [255, 0, 0, 255])
-        #expect(image.pixel(200, 80)[3] == 0)
+        // The sheet's soft shadow reaches above the card. The rest of the page has no scrim.
+        #expect(image.pixel(200, 20)[3] == 0)
+        #expect(image.pixel(200, 80)[3] < 12)
+        #expect(image.pixel(200, 125)[3] > image.pixel(200, 80)[3])
+        let flat = try render(AppAnchoredCard(anchor: CGRect(x: 180, y: 100, width: 40, height: 20), onDismissRequest: {}) {
+            Color(red: 1, green: 0, blue: 0).frame(width: 100, height: 50)
+        }, theme: DesignTokens.oled, width: 400, height: 600)
+        #expect(flat.pixel(200, 125)[3] == 0)
     }
     @Test func anchoredCardUsesPhysicalAnchorCoordinatesInRTL() throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {

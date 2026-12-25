@@ -41,6 +41,7 @@ public struct EpubReaderScreen: View {
                                 sideStrip: CGFloat(state.sideStrip))
                                 .ignoresSafeArea(.container, edges: state.reflowablePages ? .bottom : [])
                         } }, sheet: {
+                            EpubNoteReturnPill(screen: state)
                             EpubFootnoteCard(footnote: state.footnote, type: epubFootnoteType(state.preferences),
                                 fontsDirectory: state.fontsDirectory, onDismiss: state.dismissFootnote,
                                 onGoToNote: { link in state.perform { try await state.goToNote(link) } })
@@ -67,7 +68,7 @@ public struct EpubReaderScreen: View {
                 }
                 ReportReaderOpening(status: state.openingStatus, colors: state.preferences.theme.colors, retry: state.retry)
             }
-        }.environment(\.appToastState, state.toast)
+        }
             .task(id: state.openAttempt) { do { try await state.open() } catch { state.report(error) } }
             .task { do { try await state.observeStores() } catch { state.report(error) } }
             .onChange(of: reduced, initial: true) { _, value in

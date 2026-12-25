@@ -63,14 +63,29 @@ extension LoopAcceptanceTests {
     ).firstMatch
     attachScreen("soundings-start")
     XCTAssertTrue(link.waitForExistence(timeout: 8))
+    // In Scroll the book can reopen further down the chapter.
+    if !link.isHittable {
+      for _ in 0..<4 where !link.isHittable { app.swipeDown() }
+      Thread.sleep(forTimeInterval: 2)
+    }
     link.tap()
+    if !element("Go to note").waitForExistence(timeout: 4) {
+      // After a long glide the web view can still report the link's old place. The tap then
+      // lands beside it and shows the bars; the second one reads the new place.
+      setReaderBars(visible: false)
+      link.tap()
+    }
     XCTAssertTrue(element("Go to note").waitForExistence(timeout: 8))
     attachScreen("footnote")
     open("Go to note")
-    let back = button("Back")
-    XCTAssertTrue(back.waitForExistence(timeout: 4))
+    let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Back to page")).firstMatch
+    // Scroll loads the notes' chapter and its neighbours before it reports the new place.
+    XCTAssertTrue(back.waitForExistence(timeout: 20))
+    Thread.sleep(forTimeInterval: 8)
+    XCTAssertTrue(back.isHittable)
     attachScreen("endnote")
     back.tap()
+    XCTAssertTrue(back.waitForNonExistence(timeout: 4))
     XCTAssertTrue(link.waitForExistence(timeout: 10))
     attachScreen("note-return")
   }
@@ -84,6 +99,8 @@ extension LoopAcceptanceTests {
     let settings = app.buttons["reader-settings"].firstMatch
     let overlay = app.descendants(matching: .any)["reader-opening"].firstMatch
     XCTAssertTrue(overlay.waitForNonExistence(timeout: 20))
+    // A book left in Scroll opens without its bars.
+    setReaderBars(visible: true)
     XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 15))
     assertFirstChapterRendered()
     attachScreen("soundings")
@@ -94,7 +111,7 @@ extension LoopAcceptanceTests {
     scroll.tap()
     XCTAssertTrue(scroll.wait(for: \.isSelected, toEqual: true, timeout: 12))
     attachScreen("epub-layout")
-    open("Close")
+    open("Done")
     XCTAssertTrue(readerElement("epub-scroll-0").waitForExistence(timeout: 20))
     assertFirstChapterRendered()
     let start = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.68))
