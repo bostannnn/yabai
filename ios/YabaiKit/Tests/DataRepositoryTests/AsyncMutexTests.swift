@@ -1,5 +1,7 @@
-@testable import DataRepository
+import Foundation
 import Testing
+
+@testable import DataRepository
 
 struct AsyncMutexTests {
   private func waitForQueue(_ mutex: AsyncMutex, count: Int) async throws {
@@ -55,5 +57,32 @@ struct AsyncMutexTests {
       do { _ = try await task.value } catch is CancellationError {} catch { throw error }
       #expect(try await mutex.withLock { 2 } == 2)
     }
+  }
+  /// Runs both on threads of their own at the same moment. False when they are still busy after ten seconds.
+  private func finishAtOnce(_ actions: [@Sendable () -> Void]) -> Bool {
+    let arrived = Recorder(0)
+    let done = DispatchSemaphore(value: 0)
+    for action in actions {
+      Thread.detachNewThread {
+        arrived.update { $0 += 1 }
+        while arrived.value < actions.count {}
+        action()
+        done.signal()
+      }
+    }
+    return actions.allSatisfy { _ in done.wait(timeout: .now() + 10) == .success }
+  }
+  /// Cancelling holds the task while it asks the mutex to forget it, so the mutex must not wake a task from inside
+  /// its own lock. It did, and a page of covers that closed at the wrong moment froze the app for good.
+  @Test func cancellingAndHandingOffAtOnceDoNotWaitForEachOther() async throws {
+    let mutex = AsyncMutex()
+    for _ in 0..<5_000 {
+      try await mutex.lock()
+      let task = Task { try await mutex.withLock {} }
+      try await waitForQueue(mutex, count: 1)
+      try #require(finishAtOnce([{ mutex.unlock() }, { task.cancel() }]))
+      _ = await task.result
+    }
+    #expect(try await mutex.withLock { 3 } == 3)
   }
 }
