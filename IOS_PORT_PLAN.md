@@ -20,6 +20,21 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-25, the rest of the EPUB reader on Loop (3.5 and 3.6 in `docs/plans/LOOP_NATIVE_PLAN.md`)**
+
+- Built on both apps, not in `main` yet. Waits for the owner's visual review. What changed and why is in the
+  [log](docs/design/loop-system/implementation/STATUS.md#epub-notes-translation-and-recovery).
+- One Codex pass from a brief. The second Codex session, the review, stopped at the account's usage limit, so Claude reviewed the
+  Swift against the Kotlin and made the fixes. Codex is available again on 27 December.
+- Found in that review and fixed on both apps: a note opened from the notes made the way back lead to the notes, not the text.
+- UI tests: `launch()` knows a book that reopens behind its opening screen or in Scroll without bars. `test8ScrollingAndSelection`
+  looked for "Close" on a settings sheet that says "Done". The server walk expected a backup address in the connect form.
+- Differs from the last Codex slice: one word translates in the anchored card on an upright phone too (the sheet copied from Loop could
+  cover the word), and the languages are a full sheet, as on Android. The From search is no longer remembered between openings.
+- Checks: the whole package (4,013 tests), seven simulator walks for selection, notes, translation and files that can't open, and
+  the server walks. No second Codex review: its usage limit ends on 27 December 2026. The last fixes (translation card, language
+  sheet, note pill, page count) should get one then.
+
 **2026-12-25, fixes after the UX review of the shared look**
 
 - In `main` since 25 December, together with the Android half. The [review](docs/design/loop-system/implementation/reviews/shared-look-ux-review.md)

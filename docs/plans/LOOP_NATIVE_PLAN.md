@@ -1,12 +1,12 @@
 # Yabai · Loop on iOS and Android
 
-**25 December 2026 · Shared look and Journal built on both apps and merged into `main`, not released · Both await the owner's review, as do iPhone build 26 and Phase 0.5 · Next: Lists**
+**25 December 2026 · Shared look and Journal built on both apps and merged into `main`, not released · The rest of EPUB (3.5, 3.6) built on both · All await the owner's review, as do iPhone build 26 and Phase 0.5 · Next: Settings and sources**
 
 **Start with the [Finishing plan](#finishing-plan).** It sets the order of what is left.
 
 **Review [Phase 0.5 · Backgrounds and visual depth](#phase-05--backgrounds-and-visual-depth).** Open `output/captures/loop-depth-05/Compare.html` locally. Compare Graphite panels in Library, Book details and reading settings against build 25 and Loop. Use Motion to check the panel edges while opening, scrolling and closing.
 
-**The next EPUB step is [3.5 · Selection, notes and translation](#phase-3--epub-reader).** Library 1.1–1.7, Book details and EPUB 3.2–3.4 still await visual review. The [3.4 comparison](../design/loop-system/implementation/STATUS.md#epub-typography-and-paper) covers text scaling and publisher styles.
+**The EPUB reader is complete for review.** [3.5 and 3.6](../design/loop-system/implementation/STATUS.md#epub-notes-translation-and-recovery) (notes, translation, opening, finishing and recovery) were built on 25 December: open `output/captures/loop-epub-35/Compare.html`. Library 1.1–1.7, Book details and EPUB 3.2–3.4 still await visual review. The [3.4 comparison](../design/loop-system/implementation/STATUS.md#epub-typography-and-paper) covers text scaling and publisher styles.
 
 ## Finishing plan
 
@@ -18,17 +18,17 @@ Agreed with the owner in December 2026 after comparing both apps with all of Loo
 
 25 December 2026. Steps 1 and 2 and the Journal are built, tested and in `main` on top of 0.52.2. No release has them yet.
 
-- **Waits for the owner's look.** The shared look first, because every later screen inherits it. Then the Journal. From before: Library 1.1–1.7, Book details, EPUB 3.2–3.4 and Phase 0.5.
+- **Waits for the owner's look.** The shared look first, because every later screen inherits it. Then the Journal. From before: Library 1.1–1.7, Book details, EPUB 3.2–3.4 and Phase 0.5. New: EPUB 3.5 and 3.6.
 - **What the Journal's review holds up.** Only step 4, where its charts and numbers get their motion. Lists shares none of the Journal's panels, so it can start before that review.
-- **Next to build.** Lists, then Settings and sources, Search and filters, Comics and PDF, EPUB 3.5 and 3.6. The shared look and the UX review already did part of Settings and of Search and filters.
-- **For the owner to decide.** On a two-page spread the EPUB page line says "1–2 / 2 · 1 left", because it counts from the left page. A test asserts it.
+- **Next to build.** The owner's order since 25 December: the rest of EPUB (built), Settings and sources, Search and filters, then Lists, then Comics and PDF. The shared look and the UX review already did part of Settings and of Search and filters. Comics and PDF already have the EPUB reader's opening and recovery screens, which all readers share.
+- **For the owner to decide.** (1) On a two-page spread the EPUB page line now counts what is left from the right page, "1–2 / 2 · 0 left"; it said "1 left". Say so if you want the old count. (2) Finished opens as soon as the last page comes into view, as chosen on 24 October 2026. Loop opens it on the turn after the last page, which lets you read that page first.
 - **Not checked for any of it.** The owner's tablet and iPhone, TalkBack and VoiceOver. On the iPhone, offline covers and picking books across two servers are covered by tests only.
 
 | Done | Step | What it covers |
 |---|---|---|
 | [x] | 1 · One design to follow | `CLAUDE.md`, `ROADMAP.md`, `ios/AGENTS.md` and the design system point at Loop. The Shelf plan is in `docs/archive/`. |
 | [ ] | 2 · Shared look | Text weights and spacing, icons, rows, groups, panels and "Follow device", once for both apps. Everything below inherits it. **Built and tested on both, in `main` since 25 December, not released, awaiting the owner's review:** open `output/captures/loop-shared-2/Compare.html`. The [UX review](../design/loop-system/implementation/reviews/shared-look-ux-review.md) of 25 December found 25 things. 1–24 are fixed where they apply, and 25 was the Journal; its first table has the details. |
-| [ ] | 3 · Screens | Journal, then Lists, Settings and sources, Search and filters, Comics and PDF, and the rest of EPUB (3.5, 3.6). **Journal is built on Android and iPhone, in `main` since 25 December, not released, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. |
+| [ ] | 3 · Screens | Journal, the rest of EPUB (3.5, 3.6), Settings and sources, Search and filters, Lists, then Comics and PDF. **Journal is built on Android and iPhone, in `main` since 25 December, not released, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. **EPUB 3.5 and 3.6 are built on Android and iPhone, awaiting the owner's review:** open `output/captures/loop-epub-35/Compare.html`. |
 | [ ] | 4 · Depth and motion | Across finished screens. Prototype in Loop first, then build what the owner picks. |
 | [ ] | 5 · Final check | On the owner's tablet and iPhone. |
 
@@ -93,7 +93,7 @@ Rows reflect the current priority. A check records acceptance for the stated sco
 | [ ] | **0.5 · Backgrounds and visual depth · under review** | Implemented and tested on both platforms. Review the device appearance and motion checks below. | Cross-screen |
 | [ ] | **1 · Library · in progress** | Review the 1.1–1.7 captures. Verify resizing, assistive focus and motion on devices. | 2.1–2.3 |
 | [ ] | **2 · Book details · under review** | Reversible cover transition, title hierarchy, primary action, download, membership, issues and adaptive sheets. Return to the same shelf position. | 1.1–1.3 |
-| [ ] | 3 · EPUB reader · 3.4 under review | Review controls, Contents, page layouts, type and paper. Notes, translation and recovery follow. | 6.1–6.3, 6.6 |
+| [ ] | 3 · EPUB reader · 3.2–3.6 under review | Review controls, Contents, page layouts, type and paper, notes, translation, finishing and recovery. | 6.1–6.3, 6.6 |
 | [ ] | 4 · Comics and PDF | Page picker, zoom, direction, spreads, continuous comics, last position and format-specific recovery. | 6.4–6.6 |
 | [ ] | 5 · Search, filters and sort · partly done | Results, counts, active values, clear, dismiss, selection, saved filters, sort and empty states. | 2.3–2.5 |
 | [ ] | 6 · Lists | Browse, manual order, smart rules, membership, import and failed edits. | 4.1–4.5 |
@@ -180,8 +180,8 @@ Keep Phase 2 open for visual approval and device checks, including interactive d
 - [ ] **3.2 · Controls and table of contents.** Implemented on both platforms, awaiting visual review. Compare [reading controls](../design/loop-system/screens/Yabai.html?view=chrome) and [Contents](../design/loop-system/screens/Yabai.html?view=chapters). Show and hide the bars without shifting the text. Verify the title, active chapter, slider and progress agree after a scroll, scrub, chapter jump, dismissal and reopen. Check nested entries and long titles.
 - [ ] **3.3 · Pages and spreads.** Implemented on both platforms, awaiting [visual review](../design/loop-system/implementation/STATUS.md#epub-pages-and-spreads). Check [immersive pages](../design/loop-system/screens/Yabai.html?view=epub) and [layout](../design/loop-system/screens/Yabai.html?view=layout). Compare single pages and two-page spreads, reading direction, rotation and page turns. Keep the same passage when switching modes.
 - [ ] **3.4 · Typography and paper.** Implemented on both platforms, awaiting [visual review](../design/loop-system/implementation/STATUS.md#epub-typography-and-paper). Compare [type](../design/loop-system/screens/Yabai.html?view=text), [fonts](../design/loop-system/screens/Yabai.html?view=fonts), [spacing](../design/loop-system/screens/Yabai.html?view=spacing) and [paper](../design/loop-system/screens/Yabai.html?view=paper). Test publisher styles, reflow, large type, persisted preferences and app theme changes.
-- [ ] **3.5 · Selection, notes and translation.** Check text selection, footnote return, highlights, sharing and translation, including cancellation and offline fallback.
-- [ ] **3.6 · Progress and recovery.** Verify reopening at the saved passage, completion, next book, return to the originating shelf, missing files and retry. Preserve locators and sync behavior. Keep comics and PDF verification in Phase 4.
+- [ ] **3.5 · Selection, notes and translation.** Implemented on both platforms, awaiting [visual review](../design/loop-system/implementation/STATUS.md#epub-notes-translation-and-recovery). Check text selection, footnote return, sharing and translation, including cancellation and offline fallback. Saved highlights are a feature of their own (`READER_FEATURES_PLAN.md`).
+- [ ] **3.6 · Progress and recovery.** Implemented on both platforms, awaiting the same review. Verify reopening at the saved passage, completion, next book, return to the originating shelf, missing files and retry. Preserve locators and sync behavior. Keep comics and PDF verification in Phase 4.
 
 **Reading behavior agreed on 20 December.** In reflowable Scroll mode, leave only the book visible. A tap reveals the chapter, reading progress, settings and Contents. Another tap or a vertical drag dismisses the bars without reflowing the text. Leave Loop’s floating page number out of this mode, even when page numbers are enabled. The owner emphasized phone space. The same choice is applied to the tablet for review.
 
