@@ -22,7 +22,7 @@ change, and the reviewer applies it.
 
 **2026-12-25, the sliding-title test no longer fails now and then (tests only)**
 
-- On the worktree branch `claude/angry-ellis-77c0d5`, not in `main` yet.
+- In `main` since 25 December. Written in the worktree branch `claude/angry-ellis-77c0d5`.
 - `movingStripDoesNotBuildTextOnEveryDisplayUpdate` failed on its last check, `probe.running` (line 251), in every recorded
   failure: the title had already finished sliding. It was first reported as a slide that had not started.
 - Cause, measured: one pass lasts 8.6 s of real time, and in the full group each `await` hands the main actor to the other tests
