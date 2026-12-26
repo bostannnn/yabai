@@ -84,7 +84,9 @@ struct LoopFoldTrial: View {
                 .background { FoldMoving(pile: pile, frames: frames) }
                 .onChange(of: swipe, initial: true) { _, value in
                     pile.swipe = value.kit
-                    if let pull { pile.pull(pull) }
+                    guard let pull else { return }
+                    pile.pull(0) // A finger takes the pile, then moves.
+                    pile.pull(pull)
                 }
                 .onDisappear { frames.stop() }
                 .overlay(alignment: .bottom) {
