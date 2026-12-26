@@ -102,8 +102,10 @@ private fun Modifier.pileTaps(page: LibraryFoldPage, touch: LibraryPileTouch, op
     val details by rememberUpdatedState(openDetails)
     return pointerInput(page, toEnd) {
         fun booksAside(at: Offset): Int? = page.metrics.booksAside((at.x - size.width / 2).toDp() * toEnd, at.y.toDp() + LibraryFoldBar)
+        var start = Offset.Zero
         detectTapGestures(
             onPress = { at ->
+                start = at
                 touch.pressed = booksAside(at) == 0
                 tryAwaitRelease()
                 touch.pressed = false
@@ -115,7 +117,9 @@ private fun Modifier.pileTaps(page: LibraryFoldPage, touch: LibraryPileTouch, op
                 }
             },
             onTap = { at ->
-                when (val aside = booksAside(at)) {
+                // A swipe so quick that nothing came between its start and its end is still not a tap.
+                val stayed = (at - start).getDistance() <= viewConfiguration.touchSlop
+                when (val aside = booksAside(at).takeIf { stayed }) {
                     null -> Unit
                     0 -> page.readFront()
                     else -> page.pile.turnBy(aside)

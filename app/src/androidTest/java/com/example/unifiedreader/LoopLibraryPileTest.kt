@@ -186,6 +186,25 @@ class LoopLibraryPileTest {
     }
 
     @Test
+    fun aPullOrASwipeOnTheFrontBookIsNeverATap() {
+        launch()
+        val rest = heading.top()
+        reading.performTouchInput { swipe(cover(0f), cover(0f) + Offset(0f, 80.dp.toPx()), 160) }
+        // So quick that nothing comes between down and up.
+        reading.performTouchInput {
+            down(cover(0f))
+            updatePointerTo(0, cover(0f) + Offset(0f, 60.dp.toPx()))
+            up()
+        }
+        settle()
+        assertNull(opened)
+        assertEquals(rest, heading.top(), 1f)
+        reading.performTouchInput { click(cover(0f)) }
+        settle()
+        assertEquals(books.first(), opened)
+    }
+
+    @Test
     fun theDockMakesWayForTheListAndTheLastBookClearsIt() {
         launch()
         val dock = rule.onNodeWithContentDescription("Library")
