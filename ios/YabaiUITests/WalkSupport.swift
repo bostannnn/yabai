@@ -7,6 +7,25 @@ enum Walk {
   /// The app under test. `activate()` attaches to a running copy instead of relaunching it, so a
   /// trace attached to the process covers every test.
   @MainActor static let app = XCUIApplication(bundleIdentifier: "com.example.unifiedreader")
+
+  /// `TEST_RUNNER_LOOP_FIXTURE_PORT` lets two walks run beside each other, each with its own server.
+  static var server: String {
+    "http://127.0.0.1:" + (ProcessInfo.processInfo.environment["LOOP_FIXTURE_PORT"] ?? "18785")
+  }
+
+  /// Tells `ios/scripts/loop-server-walks.py`, which runs every walk against one server, that this test begins, so the
+  /// server starts afresh. Without that runner nothing answers, and nothing changes. `test` is `XCTestCase.name`.
+  @MainActor static func begin(_ test: String) {
+    // An earlier walk's app could still be asking for something.
+    app.terminate()
+    let walk = test.split(separator: " ").last.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "]")) } ?? ""
+    guard let url = URL(string: server + "/fixture/walk/" + walk) else { return }
+    var request = URLRequest(url: url, timeoutInterval: 4)
+    request.httpMethod = "POST"
+    let answered = XCTestExpectation(description: "The server is ready for \(walk)")
+    URLSession.shared.dataTask(with: request) { _, _, _ in answered.fulfill() }.resume()
+    _ = XCTWaiter().wait(for: [answered], timeout: 6)
+  }
 }
 
 enum ReaderWalkBook: String {
@@ -84,8 +103,14 @@ extension XCTestCase {
   @MainActor
   func openGridBookActions(_ card: XCUIElement) {
     XCTAssertTrue(card.waitForExistence(timeout: 15))
-    // A book further down can lie under the dock or below the screen.
-    for _ in 0..<3 where !card.isHittable { app.swipeUp(velocity: .slow) }
+    // A book further down can lie under the dock or below the screen. Go by its place first: asking whether something off the
+    // screen can be tapped is a failure in itself. One that is only covered, by a page that is closing or by the offer to
+    // save the password, stays where it is: scrolling would push it off the top.
+    for _ in 0..<5 {
+      declineSavingPassword()
+      if card.frame.midY > app.frame.height * 0.8 { app.swipeUp(velocity: .slow) }
+      else if card.wait(for: \.isHittable, toEqual: true, timeout: 3) { break }
+    }
     XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 15))
     card.press(forDuration: 0.8)
     let actions = button("Book actions")
@@ -98,10 +123,7 @@ extension XCTestCase {
   @MainActor
   func button(_ label: String) -> XCUIElement { app.buttons[label].firstMatch }
 
-  /// `TEST_RUNNER_LOOP_FIXTURE_PORT` lets two walks run beside each other, each with its own server.
-  var fixtureAddress: String {
-    "http://127.0.0.1:" + (ProcessInfo.processInfo.environment["LOOP_FIXTURE_PORT"] ?? "18785")
-  }
+  var fixtureAddress: String { Walk.server }
 
   /// The system offers to save the password whenever the form gives way to another page.
   @MainActor

@@ -20,11 +20,43 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-25, Settings and sources in Loop's look (Swift by Claude; the Codex review is still open)**
+**2026-12-26, the two reviews still open are done and their faults fixed (iPhone, for 0.53.1)**
+
+- Branch `claude/loop-iphone-review-db3b13`. Not merged; no version yet.
+- Two fresh Codex sessions, read-only, side by side: [Settings and sources](ios/reviews/loop-settings-review.md) (3 P1, 6 P2,
+  1 P3) and [EPUB and comics](ios/reviews/loop-epub-35-review.md) (5 P1, 5 P2, 1 P3).
+- Fixed in one Codex round, each with a test ([report](ios/reviews/loop-review-fixes-swift.md)):
+  - "Reconnect" on a book that needs a sign-in showed "Your library is here" and no sign-in form. Android's Reconnect start mode
+    had never been ported.
+  - At an endnote, a tap onward or the check marked the book finished and saved the note as your place. A refused jump to a note
+    or back could also save the note, or stop saving. In Scroll, a drag at a short notes file at the end finished the book.
+  - A fixed-layout book ending in a pair of pages had no turn past the end. "Pages left" was wrong on two-column pages in Slide.
+  - A downward drag while a comic strip bounced at its end opened Finished.
+  - A sign-in could stay busy until a relaunch (a keystroke arriving after Connect), sync without a second tap, or close Edit
+    account while you typed.
+  - A long translation covered the selected word.
+- Left for later, with reasons in the two reviews: what Android does the same (two sign-in cases, "2 left" on a last spread,
+  one-screen books), Settings' nested destinations (no stall seen), a stale message after a failed "Download again".
+- Also left, from reading the fix, not run: if you switch tabs while Edit account is signing in, the page no longer closes
+  itself when you come back. Back closes it. Android closes it.
+- **For Android:** the translation card's fallback can cover the word there too, and a note that will not open stops the saving
+  of later pages.
+- **For the design system:** the `AppAnchoredCard` note says a card beside a word is 280 to 380 wide. On iPhone it now goes down
+  to 220, so that it can stand beside the word on a phone on its side.
+- Checked: the whole package (4,067 tests, 9 known theme issues) and a Release build. On a Debug build, all 23 server walks:
+  21 passed, and a damaged download and a relaunch during a download passed when run again alone (under load, the first had
+  timed out behind a 17 s stall and the second was still at 92% of its first sync). Then the walks for the ends of books: a
+  comic in Paged and Scroll, an EPUB in Scroll, a note and back in pages and in Scroll, and selecting a word.
+- Not reached by any walk, unit tests only: a fixed-layout pair at the end, pages left in two columns, a short notes file at
+  the end, a downward drag on a bouncing comic strip, a long translation.
+- `ios/scripts/loop-server-walks.py` now takes the next free port, keeps one simulator's results if the other fails, and
+  refuses a Release build.
+- Not checked: a real iPhone, VoiceOver, a live server.
+
+**2026-12-25, Settings and sources in Loop's look (Swift by Claude; reviewed by Codex on 26 December)**
 
 - In `main` since 26 December and in 0.53.0. It ports Android's `93fa6aa9` and `c7efb6c5`. The owner had it merged without waiting for the
-  Codex review. That review is still to be done, possible from 27 December, 00:49. The brief with the command is ready:
-  `ios/reviews/loop-settings-review-brief.md`. The coder's report: `ios/reviews/loop-settings-swift.md`.
+  Codex review, which ran on 26 December (the entry above). The coder's report: `ios/reviews/loop-settings-swift.md`.
 - A server's page lists its actions as rows. Edit account, Cached covers and Reading defaults are pages over it. First launch and
   adding a server share one page frame, from connecting to the arrived library.
 - Running the app showed faults the tests had missed. In `main` too: quick typing in the server form lost letters, and Reading
@@ -39,10 +71,19 @@ change, and the reviewer applies it.
   Translation and EPUB screen tests first ran out of their five seconds on an overloaded Mac; both groups then passed in full.
   No walk was run on the merged code.
 - Not checked: a real iPhone, VoiceOver.
-- **Known fault in 0.53.0, iPhone only** (since `bd8b81a0`): opening a server's form from Add a source can go on redrawing for up
-  to two minutes, because the Reconnect page is one `navigationDestination(isPresented:)` inside another
-  (`SourceStartFlow+Views.swift`). Another session has the fix in work; it follows as its own commit.
-- Next: that fix, the Codex review, one fix round, the owner's look.
+- **Known fault in 0.53.0, iPhone only** (since `bd8b81a0`), fixed after it on 26 December, in no version yet: opening a server's
+  form from Add a source could go on redrawing for up to two minutes, because the Reconnect page was one
+  `navigationDestination(isPresented:)` inside another (`SourceStartFlow+Views.swift`). The flow now has one list of open pages.
+  Six openings in a row took 12 to 117 seconds before, on a very busy Mac, and 1.7 to 2.8 after. `testServerFormSettles` keeps
+  watch. `SettingsScreen.swift` has a similar pair; `testSettingsPages` never stood still there, so it was left alone.
+- The four walks that were still due, and all others that use the pretend server, ran on 26 December: 22 of 23
+  passed at once and no app stood still. `testBrowseLibraryFromSeries` failed through its own helper (it asked whether a
+  book below the screen can be tapped, which XCTest counts as a failure); with that corrected it passed too. `CISmokeTests` passed on a clean
+  simulator.
+- **How the walks run changed on 26 December**, because they had cost whole evenings. `ios/scripts/loop-server-walks.py` shares
+  them over two simulators (18 minutes for all 23; 16 of them had taken 36). The owner's rule is in `CLAUDE.md`, "Which tests
+  to run": up to three walks after a change to a screen, all of them only before a new version goes on the owner's iPhone.
+- Next: the owner's look.
 - **Fixed in shared code** (`34ade99a`): the app could freeze for good when a page closed while its covers were
   loading. 0.52.2 and older have it. Found when a UI test stood still and the main thread was sampled.
 - Seen and left, because it is shared: a message at the bottom lies over the tab bar and takes its taps for about six seconds.
@@ -70,8 +111,7 @@ change, and the reviewer applies it.
 - Differs from the last Codex slice: one word translates in the anchored card on an upright phone too (the sheet copied from Loop could
   cover the word), and the languages are a full sheet, as on Android. The From search is no longer remembered between openings.
 - Checks: the whole package (4,013 tests), seven simulator walks for selection, notes, translation and files that can't open, and
-  the server walks. No second Codex review: its usage limit ends on 27 December 2026. The last fixes (translation card, language
-  sheet, note pill, page count) should get one then.
+  the server walks. Its second Codex session had stopped at the usage limit; the independent review ran on 26 December (above).
 
 **2026-12-25, the tests no longer use up the Mac's preferences service**
 
@@ -4827,3 +4867,21 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   text until the app has caught up.
 - iOS's "Save Password?" sheet swallows the taps of a UI test. `declineSavingPassword()` in `WalkSupport.swift` handles it, and
   turning AutoFill off on the test simulator avoids it.
+
+**2026-12-26, the two open reviews (iPhone, for 0.53.1)**
+
+- Codex was available again. Both reviews ran side by side (18 minutes; 217k and 302k tokens), then one fix round in a fresh
+  session (14 minutes, 212k), all `gpt-6.3-astra`, high. No second round.
+- Each review loaded Codex's own work security skill on this personal project and tried to list the work code mount, which timed
+  out. Nothing was sent anywhere that the logs show. A brief that forbids work skills stopped it in the fix round: put that line
+  in every brief.
+- A fresh worktree has no `YabaiKit/.build`, and a Codex sandbox has no network. Build once outside it first (`kit-test.sh
+  --filter NoSuchTest`, about 5 minutes with the downloads), so that the review's test runs do not fail on packages.
+- Fixed only what breaks on the iPhone. Where Android behaves the same and the harm is small, it waits for a change to both apps.
+- Build the walks with `-configuration Debug`. The `YabaiUITests` scheme tests in Release, which leaves out the switch that gives
+  each walk a clean app: every walk after the first then fails on its first screen. A run was lost to this.
+- The walks that read the sample books (`LoopFormatTests.swift`) belong to the `LoopAcceptanceTests` class. An
+  `-only-testing` filter with the file's name runs nothing and reports success. They need the books from
+  `docs/design/loop-system/implementation/native/fixtures/` in the simulator's Files app, and an app past first launch
+  (`test1FirstLaunchAndLocalLibrary` gets there). The page layout is saved per book: `test8ScrollingAndSelection` leaves
+  Tide Log in Scroll for a note walk after it.

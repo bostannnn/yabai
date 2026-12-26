@@ -38,7 +38,7 @@ and a book that opens. The prototype is the drawing to build from. Each built sc
 
 | Done | Stage | What it brings | Version |
 |---|---|---|---|
-| [ ] | 1 · Close what is open | The iPhone fix for "Add a source"; Codex reviews the iPhone code of Settings and EPUB, and one fix round; the owner's comments on 0.53.0 | 0.53.1 |
+| [ ] | 1 · Close what is open | The iPhone fix for "Add a source"; Codex reviews the iPhone code of Settings and EPUB, and one fix round (**both done, in `main` since 26 December**); the owner's comments on 0.53.0 | 0.53.1 |
 | [ ] | 2 · Search and filters | [Slice 1 of the Library plan](../design/loop-system/motion/LIBRARY_BUILD.md) first (the list Finished, the heading becomes a menu; **built on Android, in `main` since 26 December with the owner's OK**, iPhone next), then Loop's look for search, filters and sort, Back closes the docked Filters pane, and sheets that come from their edge (**[built on Android](../design/loop-system/implementation/STATUS.md#search-filters-and-sort) on 26 December, awaiting the owner's review**, iPhone next) | 0.54.0 |
 | [ ] | 3 · The new Library | Slices 2 to 4: the deep colour and the pile, the phone, the tablet. Before slice 3, today's scrolling is measured on the owner's devices. iPhone may be released after slice 3, Android only after slice 4 | 0.55.0 |
 | [ ] | 4 · Kavita and Lists | Slice 5, then Lists as folders in a drawer | 0.56.0 |
@@ -52,6 +52,22 @@ and a book that opens. The prototype is the drawing to build from. Each built sc
 - Session `local_98e2f20b` orchestrates: it writes the briefs, starts the sessions, checks their results and merges after the
   owner's OK. Every session starts fresh and builds one piece.
 - Tests follow "Which tests to run" in `CLAUDE.md`, and heavy jobs take the lock described there.
+
+**Without the owner's review, from 26 December 2026, 12:20.** The owner is away and said: "start next slices of the plan as soon
+as possible, don't wait for my review". So the orchestrating session reviews each branch itself, merges it into local `main` when
+its checks pass and starts the next piece, two building sessions at most. Waiting for the owner: pushing to GitHub, a release or
+version tag, anything on their phone or tablet, and accepting a screen. Each piece leaves a `Compare.html` for that.
+
+| Order | Android | iPhone (Codex, then a second Codex review) |
+|---|---|---|
+| Now | Loop's look for search, filters and sort; sheets from their edge | The Library menu and the list Finished |
+| Then | Slice 2 (deep colour, real covers), once the search session gives the shared look back | Search, filters and sort |
+| Then | Slice 3 (the new Library on a phone), then slice 4 (tablet) | Slice 3 |
+
+- Today's scrolling was to be measured on the owner's devices before slice 3. Release 0.53.0 stays the version to measure against,
+  so building can start; no version with the new Library is released before that comparison.
+- Small Android fix still to do, found by the iPhone review: the translation card can cover the selected word, and a note that will
+  not open stops later pages from being saved.
 
 The table below keeps the older step numbers, because the rest of this file uses them.
 

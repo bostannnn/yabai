@@ -8,8 +8,8 @@ import Testing
 
 @Suite struct SourceStartRequestRestoreTest {
   @Test func unknownSavedServerIsOmittedAndEveryKnownRequestRestoresUnchanged() throws {
-    for mode in [SourceStartMode.firstLaunch, .addSource] {
-      let name = mode == .firstLaunch ? "FirstLaunch" : "AddSource"
+    for (mode, name) in [(SourceStartMode.firstLaunch, "FirstLaunch"), (.addSource, "AddSource"),
+                         (.reconnect, "Reconnect")] {
       #expect(try restoreSourceStartRequest(name + ":BOOKORBIT") == nil)
       #expect(try restoreSourceStartRequest(name + ":") == SourceStartRequest(mode: mode))
       for source in SourceType.allCases {

@@ -59,6 +59,14 @@ import Observation
             showsTwoColumns = columns.trimmingCharacters(in: CharacterSet(charactersIn: "\" ")) == "2"
         }
     }
+    /// Slide and Curl share the same CSS columns. The virtual page belongs only to the last spread.
+    func secondColumnBlank(_ page: EpubResourcePage) async throws -> Bool {
+        try await refreshColumns()
+        if showsTwoColumns == false { return true }
+        guard let total = page.totalPages, page.pageIndex == total - 1 else { return false }
+        let blank = try await navigator?.evaluateScript(EpubSecondColumnBlankScript)
+        return blank == "true" || blank == "1"
+    }
     func canTurn(_ target: PageCurlTarget) -> Bool {
         navigator != nil && !bounds.isEmpty && (target == .Next ? !isAtBookEnd : !isAtBookStart)
     }

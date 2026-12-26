@@ -47,7 +47,7 @@ private struct ReaderPage: View {
         onChooseFile: { frame.files.present() },
         onReconnect: {
           frame.closeReader()
-          frame.start.request = .init(mode: .addSource, server: item.sourceType)
+          frame.start.request = .init(mode: .reconnect, server: item.sourceType)
         },
         currentOpenMode: owner.routeState.selectedReaderOpenMode),
       readerWorkCoordinator: owner.readerWorkCoordinator,
@@ -84,7 +84,7 @@ struct ReaderRecoveryPage: View {
       },
       onReconnect: {
         owner.dismissReaderIssue(issue)
-        frame.start.request = .init(mode: .addSource, server: issue.item.sourceType)
+        frame.start.request = .init(mode: .reconnect, server: issue.item.sourceType)
       },
       onBack: { owner.dismissReaderIssue(issue) }
     ).task(id: checking) {

@@ -37,6 +37,7 @@ import FeatureSettings
 
   public func onPasswordChanged(password: String, updateState: AppUiStateUpdater) {
     update(updateState) {
+      guard !$0.isConnecting || $0.activeAction != .connect else { return }
       $0.password = password
       $0.activeAction = nil
       $0.message = nil
@@ -62,6 +63,7 @@ import FeatureSettings
     _ updateState: AppUiStateUpdater, transform: @escaping (inout RemoteSourceConnectionUiState) -> Void
   ) {
     update(updateState) {
+      guard !$0.isConnecting || $0.activeAction != .connect else { return }
       transform(&$0)
       $0.activeAction = nil
       $0.message = nil

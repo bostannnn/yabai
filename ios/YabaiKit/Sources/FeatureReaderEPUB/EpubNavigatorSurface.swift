@@ -16,6 +16,16 @@ let EpubLineLengthRem = 40.0
     func startLocator(_ initialLocator: EpubLocator?) -> EpubLocator? { removedNavigatorLocator ?? initialLocator }
     func onNavigatorRemoved(_ locator: EpubLocator) { removedNavigatorLocator = locator }
 }
+extension EpubPublicationModel {
+    /// A fixed spread's locator is its leading page. Its trailing page can be the end.
+    func fixedSpread(_ locator: EpubLocator, visibleHrefs: [String]) -> EpubNavigatorLocation? {
+        guard metadata.layout == .FIXED, let first = visibleHrefs.first, let last = visibleHrefs.last,
+              isSameEpubResource(first, locator.href), let final = readingOrder.last else { return nil }
+        return .init(locator: locator, page: .init(pageIndex: 0, totalPages: 1),
+                     isAtBookEnd: isSameEpubResource(last, final.href))
+    }
+}
+
 func isEpubBookEnd(isLastResource: Bool, isScrollMode: Bool, pageIndex: Int, totalPages: Int?, scrolledToResourceEnd: Bool?) -> Bool {
     guard isLastResource else { return false }
     if isScrollMode { return scrolledToResourceEnd == true }

@@ -156,6 +156,10 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
   `onTermination` waits for that lock, a cancel during a publish deadlocks. In `onTermination` use
   `withLockIfAvailable` and drop continuations whose `yield` returns `.terminated`, or yield outside your lock
   (slice 18).
+- **Pages that open one over another are one list: `NavigationStack(path:)` with `navigationDestination(for:)`.** A page
+  opened by `navigationDestination(isPresented:)` that declares the next page the same way can redraw itself for up to
+  two minutes with the processor busy: drawing it declares the next page, and declaring that draws it again. It comes
+  and goes with the load on the Mac, and tests still pass, only slowly (the add-a-server form, 2026-12-26).
 - **Never write UserDefaults by reading the whole persistent domain and setting it back.** A write made by another
   call between the read and the write is lost. Write key by key under the lock every writer of that suite takes
   (`UserDefaultsStartupPreferences` does) (slice 15).
@@ -182,6 +186,26 @@ A test that needs preferences takes its suite from `PreferencesTestSupport`: `te
 `removeTemporarySuite(_:)` when it ends. The suite is then a file in the temporary folder. Never give a test a plain suite
 name or call `removePersistentDomain`: each one leaves a file in `~/Library/Preferences`, and a burst of about 500 makes the
 Mac's preferences service refuse the writes of every app until it is restarted. `TestPreferencesRuleTest` checks this.
+
+### iPhone walks (UI tests)
+
+The walks that need a server run together, shared out over two simulators, each with a local server of its own. The script
+makes the simulators the first time ("Loop QA walks 1" and "2") and keeps them switched off for the next run:
+
+```bash
+ios/scripts/loop-server-walks.py --product X.xctestrun --only testStopping OUT   # up to three, after a change
+ios/scripts/loop-server-walks.py --product X.xctestrun --release OUT             # all, before a new iPhone version
+```
+
+- Everyday work and merges need the unit tests only. A changed screen also gets the one to three walks that open it, once,
+  when it is done. All of them run once before a new version goes on the user's iPhone. That is the user's rule
+  (`CLAUDE.md`, "Which tests to run"), and the script refuses more than three walks without `--release`.
+- Do not start them one by one: every start costs about a minute.
+- Nothing else heavy runs meanwhile: start the script as `lockf -k /tmp/yabai-heavy.lock <command>`, like every build. A second build on this Mac turns seconds into minutes and fails walks on time.
+- Read the "stood still for" lines even when a walk passes. XCTest waits quietly for up to a minute while an app
+  keeps drawing, so a stall of 15 seconds or more is a fault in the app until shown otherwise. Find it with
+  `sample <pid of the app>` during the stall; do not raise a timeout to get past it.
+- A new walk calls `Walk.begin(name)` in `setUp` and gets a line in `WALKS` with the state its server starts in.
 
 ## Fixtures (logic targets)
 

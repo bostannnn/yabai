@@ -67,6 +67,8 @@ import Testing
             page: .init(pageIndex: 0, totalPages: 1), isAtBookEnd: true))
         drag(h.screen, by: -200)
         #expect(!h.completionRequested)
+        #expect(h.screen.noteReturnLabel == "Back to page 1")
+        #expect(h.store.writes.withLock { $0.isEmpty })
         try await h.screen.returnFromNote()
         try h.screen.acceptLocation(.init(locator: epubScreenLocator(10, href: "notes.xhtml"),
             page: .init(pageIndex: 0, totalPages: 1), isAtBookEnd: true))

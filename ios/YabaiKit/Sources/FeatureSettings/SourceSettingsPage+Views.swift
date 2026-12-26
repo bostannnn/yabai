@@ -64,22 +64,26 @@ private struct SourceSignIn: View {
         "Sign in to read your \(entry.sourceType.displayName()) library here and keep your place on every device.")
     }.frame(maxWidth: LoopSettingsLayout.formWidth, alignment: .leading)
     ServerConnectionForm(
-      model: .init(entry.connection), actions: entry.actions, connect: entry.actions.onConnect,
+      model: .init(entry.connection), actions: entry.actions, connect: { entry.actions.onConnect { _ in } },
       cancel: entry.actions.onCancelConnect)
   }
 }
 
-/// Follows one reconnect from its button to its end. The app applies the tap a moment later, so only a change in
-/// the connection counts as an answer.
+/// Only the submitted operation can advance its page, even if SwiftUI skips the busy frame.
 @MainActor @Observable final class SourceAccountOwner {
-  private(set) var submitted = false
-  func submit() { submitted = true }
-  func cancel() { submitted = false }
-  /// True once, when the reconnect worked.
-  func ended(_ connection: RemoteSourceConnectionUiState) -> Bool {
-    guard submitted, !connection.isConnecting else { return false }
-    submitted = false
-    return connection.hasStoredSession && !connection.isError
+  private var attempt: UUID?
+  var submitted: Bool { attempt != nil }
+  func cancel() { attempt = nil }
+
+  func submit(_ actions: RemoteSourceSettingsActions, done: @escaping @MainActor () -> Void) {
+    guard !submitted else { return }
+    let id = UUID()
+    attempt = id
+    actions.onConnect { [weak self] success in
+      guard let self, attempt == id else { return }
+      attempt = nil
+      if success { done() }
+    }
   }
 }
 
@@ -87,32 +91,18 @@ private struct SourceSignIn: View {
 /// doesn't says why and keeps what you typed.
 struct SourceAccountPage: View {
   let entry: SourceSettingsEntry
-  let done: () -> Void
+  let done: @MainActor () -> Void
   @State private var owner = SourceAccountOwner()
-
-  private struct Phase: Equatable {
-    let connecting, stored, error: Bool
-    init(_ connection: RemoteSourceConnectionUiState) {
-      connecting = connection.isConnecting
-      stored = connection.hasStoredSession
-      error = connection.isError
-    }
-  }
 
   var body: some View {
     ServerConnectionForm(
       model: .init(entry.connection), actions: entry.actions,
-      connect: {
-        owner.submit()
-        entry.actions.onConnect()
-      },
+      connect: { owner.submit(entry.actions, done: done) },
       cancel: {
         owner.cancel()
         entry.actions.onCancelConnect()
       }
-    ).onChange(of: Phase(entry.connection)) {
-      if owner.ended(entry.connection) { done() }
-    }
+    ).onDisappear { owner.cancel() }
   }
 }
 

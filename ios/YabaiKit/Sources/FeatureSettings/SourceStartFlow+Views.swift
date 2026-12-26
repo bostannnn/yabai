@@ -5,11 +5,10 @@ import YabaiUI
 
 @MainActor @Observable public final class SourceStartOwner {
   public private(set) var page: SourceType?
-  public private(set) var signingIn = false
+  private let account = SourceAccountOwner()
+  public var signingIn: Bool { account.submitted }
   /// The form is open over a server that is signed in and hasn't synced yet.
   private(set) var editingDetails = false
-  /// The app applies a sign-in a moment after the tap. Over a saved account, only a sign-in seen running can end.
-  @ObservationIgnored private var awaitsStart = false
   public let files = FilesImportState()
   let live = LiveServers()
   let initialServer: SourceType?
@@ -64,7 +63,7 @@ import YabaiUI
     if let page { open(page) }
   }
   func connectAnother() {
-    signingIn = false
+    account.cancel()
     editingDetails = false
     page = nil
   }
@@ -72,34 +71,33 @@ import YabaiUI
   /// Ends a sign-in, and puts the saved server back over anything typed and not sent.
   func closeEditor(_ entry: SourceSettingsEntry) {
     guard editingDetails else { return }
-    signingIn = false
+    account.cancel()
     editingDetails = false
     entry.actions.onCancelConnect()
   }
-  func back(close: () -> Void) {
+  func back(entry: SourceSettingsEntry? = nil, mode: SourceStartMode = .addSource, close: () -> Void) {
+    if let entry, signingIn || mode == .reconnect {
+      account.cancel()
+      entry.actions.onCancelConnect()
+    }
     if initialServer == nil && page != nil { connectAnother() } else { close() }
   }
   func cancelSignIn(_ entry: SourceSettingsEntry) {
     guard signingIn, page == entry.sourceType else { return }
-    signingIn = false
+    account.cancel()
     entry.actions.onCancelConnect()
   }
-  func signIn(_ entry: SourceSettingsEntry) {
-    guard entry.connection.canSubmit else { return }
-    signingIn = true
-    awaitsStart = entry.connection.hasStoredSession
-    entry.actions.onConnect()
-  }
-  func startSync(_ entry: SourceSettingsEntry, connected: (SourceType) -> Void) {
-    if entry.connection.isConnecting { awaitsStart = false }
-    guard !Task.isCancelled, page == entry.sourceType, signingIn, !awaitsStart, entry.connection.hasStoredSession,
-      !entry.connection.isConnecting
-    else { return }
-    signingIn = false
-    guard !entry.connection.isError else { return }
-    editingDetails = false
-    connected(entry.sourceType)
-    entry.actions.onSync()
+  func signIn(
+    _ entry: SourceSettingsEntry, mode: SourceStartMode = .addSource,
+    close: @escaping @MainActor () -> Void = {}, connected: @escaping @MainActor (SourceType) -> Void
+  ) {
+    guard entry.connection.canSubmit, page == entry.sourceType else { return }
+    account.submit(entry.actions) { [weak self, source = entry.sourceType, sync = entry.actions.onSync] in
+      guard let self, page == source else { return }
+      editingDetails = false
+      if mode == .reconnect { close() } else { connected(source) }
+      sync()
+    }
   }
 
   private struct ChoiceKey: Equatable {
@@ -235,8 +233,7 @@ public struct SourceStartFlow: View {
   private var direct: Bool { owner.initialServer != nil }
   private var showsBack: Bool { owner.showsBack(mode) }
   private func back() {
-    if let entry { owner.cancelSignIn(entry) }
-    owner.back(close: onClose)
+    owner.back(entry: entry, mode: mode, close: onClose)
   }
   private func select(_ source: SourceType) {
     owner.select(source, servers: pages.servers, importFile: onImportFile, presentPicker: onPick != nil)
@@ -247,15 +244,8 @@ public struct SourceStartFlow: View {
     Binding(get: { entry == nil ? [] : owner.steps }, set: { owner.keep($0, entry: entry, back: back) })
   }
 
-  private struct SignInPhase: Equatable {
-    let source: SourceType?
-    let signingIn, stored, connecting, error: Bool
-  }
-  private var phase: SignInPhase {
-    let connection = entry?.connection
-    return SignInPhase(
-      source: owner.page, signingIn: owner.signingIn, stored: connection?.hasStoredSession == true,
-      connecting: connection?.isConnecting == true, error: connection?.isError == true)
+  private func signIn(_ entry: SourceSettingsEntry) {
+    owner.signIn(entry, mode: mode, close: { onClose() }) { onServerConnected($0) }
   }
 
   public var body: some View {
@@ -263,14 +253,17 @@ public struct SourceStartFlow: View {
     NavigationStack(path: steps) {
       Group {
         if direct, entry != nil {
-          StartServer(owner: owner, handed: pages.servers) { connect($0, $1) }
+          StartServer(owner: owner, handed: pages.servers) { entry, model in
+            if mode == .reconnect { reconnect(entry, model) }
+            else { connect(entry, model) }
+          }
         } else {
           SourceStartHost {
             SourceStartChoices(mode: mode, choices: owner.choices, select: select, close: onClose)
           }
         }
       }
-      .modifier(StartBar(title: showsBack ? Self.title : nil, back: back))
+      .modifier(StartBar(title: showsBack ? (mode == .reconnect ? "Reconnect" : Self.title) : nil, back: back))
       .appInternalBackAction(enabled: showsBack && steps.wrappedValue.isEmpty, action: back)
       .navigationDestination(for: SourceStartOwner.Step.self) { step in
         switch step {
@@ -284,8 +277,6 @@ public struct SourceStartFlow: View {
       }
     }.feeds(owner.live, pages.servers)
       .filesImportPicker(isPresented: $files.isPresented, onPick: { onPick?($0) })
-      // Every page of the flow is under this one, so a sign-in is followed whichever of them is on top.
-      .task(id: phase) { if let entry { owner.startSync(entry, connected: onServerConnected) } }
       .appDynamicType()
       #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
@@ -298,7 +289,7 @@ public struct SourceStartFlow: View {
     SourceStartHost {
       SourceConnectPage(
         model: model, entry: entry,
-        signIn: { owner.signIn(entry) }, open: { owner.openLibrary(onOpenLibrary) },
+        signIn: { signIn(entry) }, open: { owner.openLibrary(onOpenLibrary) },
         another: owner.connectAnother, cancel: { owner.cancelSignIn(entry) }, editDetails: owner.editDetails,
         catalog: catalog, cover: cover
       ).id(entry.sourceType)
@@ -309,7 +300,7 @@ public struct SourceStartFlow: View {
     SourceStartHost {
       ConnectionStep(
         entry: entry, form: model.form, initiallyEditing: true, cancel: { owner.cancelSignIn(entry) },
-        closeForm: { owner.closeEditor(entry) }, connect: { owner.signIn(entry) })
+        closeForm: mode == .reconnect ? nil : { owner.closeEditor(entry) }, connect: { signIn(entry) })
     }
   }
 }

@@ -26,19 +26,38 @@ import YabaiUI
     #expect(changes == 2)
   }
 
+  @Test func readerReconnectClosesAndSyncsOnceOrRestoresOnBack() {
+    var entry = screenServer(stored: true)
+    entry.lastSyncedAtEpochMillis = 1_700_000_000_000
+    let calls = Mutex<[String]>([])
+    var answer: SignInCompletion?
+    entry.actions.onConnect = { answer = $0 }
+    entry.actions.onCancelConnect = { calls.withLock { $0.append("restore") } }
+    entry.actions.onSync = { calls.withLock { $0.append("sync") } }
+    let owner = SourceStartOwner(initialServer: .KAVITA)
+    func close() { calls.withLock { $0.append("close") } }
+    owner.back(entry: entry, mode: .reconnect, close: close)
+    #expect(calls.withLock { $0 } == ["restore", "close"])
+    owner.signIn(entry, mode: .reconnect, close: close) { _ in Issue.record("Reordered a saved server") }
+    answer?(true)
+    answer?(true)
+    #expect(calls.withLock { $0 } == ["restore", "close", "close", "sync"])
+  }
+
   @Test func cancelledAttemptDoesNotStartFirstSync() {
     var entry = screenServer()
     entry.connection.password = "fixture"
     let calls = Mutex<[String]>([])
-    entry.actions.onConnect = { calls.withLock { $0.append("connect") } }
+    var reply: SignInCompletion?
+    entry.actions.onConnect = { reply = $0; calls.withLock { $0.append("connect") } }
     entry.actions.onCancelConnect = { calls.withLock { $0.append("cancel") } }
     entry.actions.onSync = { calls.withLock { $0.append("sync") } }
     let owner = SourceStartOwner(initialServer: .KAVITA)
-    owner.signIn(entry)
+    owner.signIn(entry) { _ in Issue.record("Unexpected first sync after Cancel") }
     owner.cancelSignIn(entry)
     owner.cancelSignIn(entry)
     entry.connection.hasStoredSession = true
-    owner.startSync(entry) { _ in Issue.record("Unexpected first sync after Cancel") }
+    reply?(true)
     #expect(calls.withLock { $0 } == ["connect", "cancel"])
     #expect(owner.connectPage(entry, servers: [entry]).retry == "Sync now")
   }
@@ -74,11 +93,12 @@ import YabaiUI
   func pendingEditor() {
     var entry = screenServer(stored: true)
     let calls = Mutex<[String]>([])
-    entry.actions.onConnect = { calls.withLock { $0.append("connect") } }
+    var reply: SignInCompletion?
+    entry.actions.onConnect = { reply = $0; calls.withLock { $0.append("connect") } }
     entry.actions.onCancelConnect = { calls.withLock { $0.append("cancel") } }
     entry.actions.onSync = { calls.withLock { $0.append("sync") } }
     let owner = SourceStartOwner(initialServer: .KAVITA)
-    func follow() { owner.startSync(entry) { _ in calls.withLock { $0.append("connected") } } }
+    func submit() { owner.signIn(entry) { _ in calls.withLock { $0.append("connected") } } }
 
     owner.editDetails()
     owner.closeEditor(entry)
@@ -86,22 +106,20 @@ import YabaiUI
     #expect(!owner.editingDetails && calls.withLock { $0 } == ["cancel"])
 
     owner.editDetails()
-    owner.signIn(entry)
+    submit()
     // The app starts the sign-in a moment later: until then the saved session is not an answer.
-    follow()
     #expect(owner.signingIn && calls.withLock { $0 } == ["cancel", "connect"])
-    entry.connection.isConnecting = true
-    follow()
-    entry.connection.isConnecting = false
+    entry.connection.hasStoredSession = false
     entry.connection.isError = true
-    follow()
+    reply?(false)
     #expect(owner.editingDetails && !owner.signingIn)
     entry.connection.isError = false
-    owner.signIn(entry)
-    entry.connection.isConnecting = true
-    follow()
-    entry.connection.isConnecting = false
-    follow()
+    entry.connection.hasStoredSession = true
+    owner.receive([entry])
+    #expect(owner.editingDetails && calls.withLock { $0 } == ["cancel", "connect"])
+    submit()
+    reply?(true)
+    reply?(true)
     #expect(!owner.editingDetails && !owner.signingIn)
     #expect(calls.withLock { $0 } == ["cancel", "connect", "connect", "connected", "sync"])
   }
@@ -328,26 +346,23 @@ import YabaiUI
     var entry = screenServer()
     entry.connection.password = "example"
     let calls = Mutex<[String]>([])
-    entry.actions.onConnect = { calls.withLock { $0.append("connect") } }
+    var reply: SignInCompletion?
+    entry.actions.onConnect = { reply = $0; calls.withLock { $0.append("connect") } }
     entry.actions.onSync = { calls.withLock { $0.append("sync") } }
     let owner = SourceStartOwner()
     owner.select(.KAVITA, servers: [entry], importFile: {}, presentPicker: false)
-    owner.signIn(entry)
+    owner.signIn(entry) { source in calls.withLock { $0.append(source.displayName()) } }
     entry.connection.hasStoredSession = true
     entry.connection.isConnecting = true
     entry.connection.activeAction = .connect
-    func finish() {
-      owner.startSync(entry) { source in calls.withLock { $0.append(source.displayName()) } }
-    }
-    finish()
     #expect(owner.signingIn)
     entry.connection.isConnecting = false
     func page() -> ConnectPresentation {
       owner.connectPage(entry, servers: [entry, screenServer(.GRIMMORY)])
     }
     #expect(page().sync?.running == true)
-    finish()
-    finish()
+    reply?(true)
+    reply?(true)
     #expect(calls.withLock { $0 } == ["connect", "Kavita", "sync"])
     #expect(!owner.signingIn && page().retry == "Sync now")
     entry.connection.activeAction = .sync
@@ -368,7 +383,7 @@ import YabaiUI
     owner.connectAnother()
     #expect(owner.page == nil)
     owner.select(.KAVITA, servers: [entry], importFile: {}, presentPicker: false)
-    finish()
+    reply?(true)
     #expect(calls.withLock { $0.count } == 3)
   }
 }

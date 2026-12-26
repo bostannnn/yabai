@@ -3,6 +3,49 @@ import CoreModel
 import Testing
 
 @MainActor struct RemoteSourceConnectionLifecycleTest {
+  @Test func eachConnectReportsItsOwnResultEvenWhenValidationRepeats() async throws {
+    let f = RemoteSourceTestFixture()
+    defer { f.scope.cancel() }
+    var results: [Bool] = []
+    func submit() throws {
+      try f.coordinator.connectServer(source: .KAVITA, stateProvider: f.stateProvider,
+        updateState: f.updateState, scope: f.scope) { results.append($0) }
+    }
+    f.kavita.invalid.withLock { $0 = true }
+    try submit()
+    try submit()
+    #expect(results == [false, false])
+    f.kavita.invalid.withLock { $0 = false }
+    f.kavita.failed.withLock { $0 = true }
+    try submit()
+    try await f.drain()
+    #expect(results == [false, false, false])
+    f.kavita.failed.withLock { $0 = false }
+    try submit()
+    try await f.drain()
+    #expect(results == [false, false, false, true])
+  }
+
+  @Test func lateEditsCannotOrphanSignIn() async throws {
+    let f = RemoteSourceTestFixture()
+    defer { f.scope.cancel() }
+    let controller = f.factory.create(f.kavita)
+    let job = try #require(controller.connect(stateProvider: f.stateProvider, updateState: f.updateState, scope: f.scope))
+    let active = f.state.connection(.KAVITA)
+    let form = controller.form
+    form.onBaseUrlChanged(baseUrl: "https://typo.example", updateState: f.updateState)
+    form.onBackupBaseUrlChanged(backupBaseUrl: "https://backup.example", updateState: f.updateState)
+    form.onUsernameChanged(username: "typo", updateState: f.updateState)
+    form.onDisplayNameChanged(displayName: "typo", updateState: f.updateState)
+    form.onPasswordChanged(password: "typo", updateState: f.updateState)
+    #expect(f.state.connection(.KAVITA) == active)
+    controller.cancelConnect(updateState: f.updateState)
+    _ = await job.result
+    let restored = f.state.connection(.KAVITA)
+    #expect(!restored.isConnecting && restored.hasStoredSession && restored.activeAction == nil)
+    #expect(restored.baseUrl == "https://kavita.example")
+  }
+
   @Test("leaving the account form puts the saved server back")
   func leavingTheAccountFormPutsTheSavedServerBack() async throws {
     let f = RemoteSourceTestFixture()
