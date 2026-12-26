@@ -9,6 +9,10 @@ final class W12ReaderSheetsTests: XCTestCase {
 
   @MainActor func testLibraryHeadingRow() {
     launchSeeded()
+    // The app opens on the tab the last test left.
+    let library = app.buttons["loop-dock-library"].firstMatch
+    XCTAssertTrue(library.waitForExistence(timeout: 60))
+    library.tap()
     let filters = app.buttons["Filters"].firstMatch
     XCTAssertTrue(filters.waitForExistence(timeout: 60))
     let row = app.buttons.allElementsBoundByIndex.filter {
