@@ -39,10 +39,19 @@ change, and the reviewer applies it.
   Translation and EPUB screen tests first ran out of their five seconds on an overloaded Mac; both groups then passed in full.
   No walk was run on the merged code.
 - Not checked: a real iPhone, VoiceOver.
-- **Known fault in 0.53.0, iPhone only** (since `bd8b81a0`): opening a server's form from Add a source can go on redrawing for up
-  to two minutes, because the Reconnect page is one `navigationDestination(isPresented:)` inside another
-  (`SourceStartFlow+Views.swift`). Another session has the fix in work; it follows as its own commit.
-- Next: that fix, the Codex review, one fix round, the owner's look.
+- **Known fault in 0.53.0, iPhone only** (since `bd8b81a0`), fixed after it on 26 December, in no version yet: opening a server's
+  form from Add a source could go on redrawing for up to two minutes, because the Reconnect page was one
+  `navigationDestination(isPresented:)` inside another (`SourceStartFlow+Views.swift`). The flow now has one list of open pages.
+  Six openings in a row took 12 to 117 seconds before, on a very busy Mac, and 1.7 to 2.8 after. `testServerFormSettles` keeps
+  watch. `SettingsScreen.swift` has a similar pair; `testSettingsPages` never stood still there, so it was left alone.
+- The four walks that were still due, and all others that use the pretend server, ran on 26 December: 22 of 23
+  passed at once and no app stood still. `testBrowseLibraryFromSeries` failed through its own helper (it asked whether a
+  book below the screen can be tapped, which XCTest counts as a failure); with that corrected it passed too. `CISmokeTests` passed on a clean
+  simulator.
+- **How the walks run changed on 26 December**, because they had cost whole evenings. `ios/scripts/loop-server-walks.py` shares
+  them over two simulators (18 minutes for all 23; 16 of them had taken 36). The owner's rule is in `CLAUDE.md`, "Which tests
+  to run": up to three walks after a change to a screen, all of them only before a new version goes on the owner's iPhone.
+- Next: the Codex review, one fix round, the owner's look.
 - **Fixed in shared code** (`34ade99a`): the app could freeze for good when a page closed while its covers were
   loading. 0.52.2 and older have it. Found when a UI test stood still and the main thread was sampled.
 - Seen and left, because it is shared: a message at the bottom lies over the tab bar and takes its taps for about six seconds.

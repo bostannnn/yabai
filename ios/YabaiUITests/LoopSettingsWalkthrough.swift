@@ -13,6 +13,7 @@ final class LoopSettingsWalkthrough: XCTestCase {
     continueAfterFailure = false
     let environment = ProcessInfo.processInfo.environment
     try XCTSkipUnless((environment["SIMULATOR_DEVICE_NAME"] ?? "").hasPrefix("Loop QA "), "Requires a disposable simulator")
+    Walk.begin(name)
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-YabaiLoopbackSession"]
     app.launchEnvironment["YABAI_LOOP_FIXTURE_ID"] = UUID().uuidString
     app.launch()
