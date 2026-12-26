@@ -67,12 +67,12 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Order | Android | iPhone (Codex) |
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
-| Now | Slice 3, the new Library on a phone | Slice 2, from the values Android wrote down, and the trial for slice 3 (session `iphone-pile`) |
+| Now | Slice 3, the new Library on a phone | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
 | Now, beside it | Loop's look for comics and PDF, from stage 5, written by Codex (session `comics-and-pdf`) | |
 | Then | Slice 4, the new Library on the tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
 | Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders | |
 
-- **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone, everything up to
+- **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. Slice 3 may go into `main` now. From then until slice 4 is done no Android version can be released.
 - Every walk with the pretend server ran on it. They found two faults: on Android, covers stayed blank after a server's first
   sync until you left the page (old, also in 0.53.0; `8803ba03`); on the iPhone, books came 4 points lower than their
