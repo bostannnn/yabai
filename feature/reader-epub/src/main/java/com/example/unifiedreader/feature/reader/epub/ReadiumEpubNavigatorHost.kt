@@ -533,6 +533,7 @@ internal fun ReadiumEpubNavigatorHost(
         val request = navigationRequest ?: return@LaunchedEffect
         val navigator = fragmentManager.findFragmentByTag(fragmentTag) as? EpubNavigatorFragment
         if (navigator == null) {
+            (request as? EpubNoteNavigationRequest)?.onRefused?.invoke()
             onNavigationRequestConsumed()
             return@LaunchedEffect
         }
@@ -558,8 +559,8 @@ internal fun ReadiumEpubNavigatorHost(
             }
 
             is EpubNoteNavigationRequest -> {
-                navigator.go(request.link, animated = false)
                 val tint = preferences.theme.colors.number.toArgb()
+                if (!navigator.go(request.link, animated = false)) request.onRefused()
                 footnoteNavigationScope.launch { navigator.markEpubNote(request.link, tint) }
             }
         }

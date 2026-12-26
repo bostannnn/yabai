@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.translation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.ui.components.AppAnchoredCard
@@ -155,15 +157,20 @@ private fun TranslationCard(
         dismissOnOutsideTap = !translation.selection.followsSelection,
         clearance = if (translation.selection.followsSelection) SelectionClearance else AppAnchoredCardClearance(),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TranslationLanguageRow(translation, state, actions, showClose = true)
-            Column(
-                modifier = Modifier.heightIn(max = CardBodyMaxHeight).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TranslationPhaseBody(translation, asSheet = false, actions = actions)
+        BoxWithConstraints {
+            // Beside a word on a small phone, or with large text, the languages go by their codes.
+            val compact = maxWidth < CardFullWidth * LocalDensity.current.fontScale
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TranslationLanguageRow(translation, state, actions, showClose = true, compact = compact)
+                // The controls take their height first; the text scrolls in what is left of the card.
+                Column(
+                    modifier = Modifier.weight(1f, fill = false).heightIn(max = CardBodyMaxHeight).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TranslationPhaseBody(translation, asSheet = false, actions = actions)
+                }
+                TranslationCardFooter(translation, state, actions, compact)
             }
-            TranslationCardFooter(translation, state, actions)
         }
     }
 }
@@ -173,3 +180,6 @@ private val SelectionClearance = AppAnchoredCardClearance(above = 56.dp, below =
 
 /** A passage in the card scrolls past this; Open full shows it in the sheet. */
 private val CardBodyMaxHeight = 320.dp
+
+/** Room inside the card for two languages by name and the row of buttons, at the default text size. */
+private val CardFullWidth = 240.dp

@@ -48,7 +48,7 @@ internal data class LibraryGridHeading(
 internal data class LibraryViewChoice(
     val view: LibraryView,
     val title: String,
-    // Null until the catalog has been counted.
+    // Null until the catalog has been counted, as the heading's own.
     val count: String?,
     val selected: Boolean,
     val enabled: Boolean,
@@ -84,31 +84,50 @@ internal fun libraryGridHeading(
     return when {
         searchActive -> LibraryGridHeading(title = "Results", count = shownCount?.let(::formatCount))
         totalCount == 0 -> LibraryGridHeading(title = "All titles", count = null)
-        else -> LibraryGridHeading(
-            title = view.title(kind, libraryTitlesById),
-            count = when {
+        else -> {
+            val count = when {
                 filters.besides(view).isEmpty -> (if (view == LibraryView.All) whole ?: shownCount else shownCount)?.let(::formatCount)
                 shownCount != null && whole != null && whole > shownCount -> "${formatCount(shownCount)} of ${formatCount(whole)}"
                 else -> shownCount?.let(::formatCount)
-            },
-            view = view,
-            choices = if (choosesView) {
-                val shelves = viewCounts.keys.filterIsInstance<LibraryView.Library>()
-                    .sortedBy { it.title(kind, libraryTitlesById).lowercase() }
-                libraryViews(source, shelves.map(LibraryView.Library::id)).map { offered ->
-                    val held = viewCounts[offered]
-                    LibraryViewChoice(
-                        view = offered,
-                        title = offered.title(kind, libraryTitlesById),
-                        count = held?.let(::formatCount),
-                        selected = offered == view,
-                        enabled = held != 0 || offered == view,
-                        filters = filters.withView(offered, source),
-                    )
-                }
-            } else {
-                emptyList()
-            },
+            }
+            LibraryGridHeading(
+                title = view.title(kind, libraryTitlesById),
+                count = count,
+                view = view,
+                choices = if (choosesView) {
+                    // While the heading holds its own number back, the first few books must not count or grey the rows.
+                    libraryViewChoices(kind, source, filters, view, viewCounts, libraryTitlesById, counted = count != null)
+                } else {
+                    emptyList()
+                },
+            )
+        }
+    }
+}
+
+@Suppress("LongParameterList") // Part of [libraryGridHeading].
+private fun libraryViewChoices(
+    kind: LibraryCatalogKind,
+    source: SourceType,
+    filters: LibraryFilterState,
+    view: LibraryView,
+    viewCounts: Map<LibraryView, Int>,
+    libraryTitlesById: Map<String, String>,
+    counted: Boolean,
+): List<LibraryViewChoice> {
+    // A library that a sync emptied is in no count any more; while it is picked it keeps its row, with 0.
+    val counts = if (view is LibraryView.Library && view !in viewCounts) viewCounts + (view to 0) else viewCounts
+    val shelves = counts.keys.filterIsInstance<LibraryView.Library>().sortedBy { it.title(kind, libraryTitlesById).lowercase() }
+    val views = libraryViews(source, shelves.map(LibraryView.Library::id))
+    return (if (view in views) views else views + view).map { offered ->
+        val held = counts[offered].takeIf { counted }
+        LibraryViewChoice(
+            view = offered,
+            title = offered.title(kind, libraryTitlesById),
+            count = held?.let(::formatCount),
+            selected = offered == view,
+            enabled = held != 0 || offered == view,
+            filters = filters.withView(offered, source),
         )
     }
 }
@@ -122,7 +141,8 @@ private fun LibraryView.title(kind: LibraryCatalogKind, libraryTitlesById: Map<S
     LibraryView.InProgress -> LibraryReadingStatus.IN_PROGRESS.label
     LibraryView.NotStarted -> LibraryReadingStatus.NOT_STARTED.label
     LibraryView.OnThisDevice -> "On this device"
-    is LibraryView.Library -> libraryTitlesById[id] ?: id
+    // The server's own id says nothing to a reader.
+    is LibraryView.Library -> libraryTitlesById[id]?.takeIf(String::isNotBlank) ?: "Library"
 }
 
 private fun formatCount(count: Int): String = NumberFormat.getIntegerInstance().format(count)

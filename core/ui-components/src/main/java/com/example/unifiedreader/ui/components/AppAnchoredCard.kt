@@ -41,7 +41,8 @@ data class AppAnchoredCardClearance(val above: Dp = 0.dp, val below: Dp = 0.dp, 
  * A small card that opens at something on screen rather than at an edge: a word you selected
  * in a book, on the sheets' own surface. It sits under [anchor] with a 12 gap after [clearance],
  * or over it when there isn't room below, and stays inside the window's gutter. A window too short
- * for either, a phone on its side, puts it beside [anchor], so it never covers what it is about.
+ * for either, a phone on its side, puts it beside [anchor]. The card is never higher than the room it
+ * goes to, so it doesn't cover what it is about: let the part that can grow scroll, with a weight.
  * A tap anywhere else or Back calls [onDismissRequest] (a drag isn't a tap); the card has no scrim,
  * so what it points at stays readable. Without an anchor it sits in the middle of the slot.
  *
@@ -85,16 +86,13 @@ fun AppAnchoredCard(
                     right = it.right + clearance.beside.toPx(), bottom = it.bottom + clearance.below.toPx(),
                 )
             }
-            val beside = cleared?.let {
-                val least = IntSize(AppAnchoredCardDefaults.minWidth.roundToPx(), AppAnchoredCardDefaults.minHeight.roundToPx())
-                anchoredCardSide(it, window, gutterPx, gapPx, least)
-            }
-            val width = minOf(maxWidth.roundToPx(), beside?.room ?: (window.width - 2 * gutterPx)).coerceAtLeast(0)
+            val least = IntSize(AppAnchoredCardDefaults.minWidth.roundToPx(), AppAnchoredCardDefaults.minHeight.roundToPx())
+            val room = anchoredCardRoom(cleared, window, gutterPx, gapPx, least)
             val placeable = measurables.single().measure(
-                Constraints(maxWidth = width, maxHeight = (constraints.maxHeight - 2 * gutterPx).coerceAtLeast(0)),
+                Constraints(maxWidth = minOf(maxWidth.roundToPx(), room.width).coerceAtLeast(0), maxHeight = room.height),
             )
             val card = IntSize(placeable.width, placeable.height)
-            val position = beside?.place(cleared, card, window, gutterPx, gapPx)
+            val position = cleared?.let { room.side?.place(it, card, window, gutterPx, gapPx) }
                 ?: placeAnchoredCard(cleared, card, window, gutterPx, gapPx)
             layout(constraints.maxWidth, constraints.maxHeight) {
                 placeable.place(position)
@@ -150,8 +148,8 @@ object AppAnchoredCardDefaults {
     /** Less room than this both under and over the anchor, and the card goes beside it. */
     val minHeight: Dp = 240.dp
 
-    /** The narrowest the card gets beside its anchor. */
-    val minWidth: Dp = 280.dp
+    /** The narrowest the card gets beside its anchor: what a word in the middle of a small phone on its side leaves. */
+    val minWidth: Dp = 220.dp
 }
 
 /** The side of the anchor the card goes to, and how wide it can be there. */
@@ -163,22 +161,26 @@ internal data class AnchoredCardSide(val after: Boolean, val room: Int) {
     )
 }
 
+/** Where the card can be without covering the anchor: beside it ([side]), else under or over it, and how large. */
+internal data class AnchoredCardRoom(val side: AnchoredCardSide?, val width: Int, val height: Int)
+
 /**
- * The room beside the anchor where the window is too short to put a card under or over it. Null when
- * there is room under or over it, or less than [least] on either side: then [placeAnchoredCard] decides.
+ * The room for a card at [anchor]. Beside it only when the window is too short under and over it and there
+ * is [least] on one side. A long passage can leave no such room anywhere: the card then keeps [least]'s
+ * height and lies over a part of it.
  */
-internal fun anchoredCardSide(
-    anchor: Rect,
-    window: IntSize,
-    gutter: Int,
-    gap: Int,
-    least: IntSize,
-): AnchoredCardSide? {
-    val tallest = maxOf(anchor.top, window.height - anchor.bottom).roundToInt() - gap - gutter
-    if (tallest >= least.height) return null
+internal fun anchoredCardRoom(anchor: Rect?, window: IntSize, gutter: Int, gap: Int, least: IntSize): AnchoredCardRoom {
+    val whole = AnchoredCardRoom(null, window.width - 2 * gutter, (window.height - 2 * gutter).coerceAtLeast(0))
+    if (anchor == null) return whole
+    val tallest = maxOf(anchor.top.roundToInt(), window.height - anchor.bottom.roundToInt()) - gap - gutter
     val before = anchor.left.roundToInt() - gap - gutter
     val after = window.width - anchor.right.roundToInt() - gap - gutter
-    return AnchoredCardSide(after >= before, maxOf(before, after)).takeIf { it.room >= least.width }
+    val side = AnchoredCardSide(after >= before, maxOf(before, after))
+    return when {
+        tallest >= least.height -> whole.copy(height = minOf(tallest, whole.height))
+        side.room >= least.width -> whole.copy(side = side, width = side.room)
+        else -> whole.copy(height = minOf(least.height, whole.height))
+    }
 }
 
 /**

@@ -1,14 +1,22 @@
 package com.example.unifiedreader.ui.components
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
@@ -36,6 +44,17 @@ object AppBookType {
     private val CyrillicLetters = '\u0400'..'\u052F'
 }
 
+/** How far each issue under a comic series' cover shows, [aside] toward the end and [down]. The cover gives up twice that. */
+@Immutable
+class ComicPileStep private constructor(val aside: Dp, val down: Dp) {
+    companion object {
+        val Close = ComicPileStep(4.dp, 4.dp)
+
+        /** From Large covers on, where the pictures below are big enough to know. */
+        val Wide = ComicPileStep(7.dp, 10.dp)
+    }
+}
+
 /**
  * A cover as a bound book: 2 on the spine side and 5 on the fore-edge, a soft shadow under it and its spine
  * edge shaded. Covers are the one piece of content that is not flat on the ground. A comic is a stapled
@@ -57,35 +76,50 @@ object AppCoverShape {
     val comicCorner: Dp = 2.dp
     val comicShape: Shape = RoundedCornerShape(comicCorner)
 
-    /** How far each issue under a comic series' cover shows, down and toward the end. */
-    val pileStep: Dp = 4.dp
-
     /** What the cover gives up at its end and bottom for the pile: two issues show under it. */
-    val pileDepth: Dp = pileStep * 2
+    val pileDepth: Dp = ComicPileStep.Close.aside * 2
 
-    // The far issue, then the near one: the cover's own art this much darker.
-    private val pileShades = floatArrayOf(0.55f, 0.35f)
+    // How much darker the near issue is, then the far one: the cover's own art, and a cover of its own.
+    private val pileShades = floatArrayOf(0.35f, 0.55f)
+    private val issueShades = floatArrayOf(0.20f, 0.40f)
     private val pileEdge: Dp = 1.dp
 
     /**
-     * The issues under a comic series' cover: what this draws (the cover, already [pileDepth] smaller than
-     * its slot) twice more behind itself, [pileStep] and twice that down and toward the end, darkened, each
-     * outlined in [gap] (the ground) so the issues read apart. Put it before the cover's shadow and clip.
+     * The issues under a comic series' cover: what this draws (the cover, already smaller than its slot by twice
+     * [step]) twice more behind itself, a [step] and two away, darkened, each outlined in [gap] (the ground) so the
+     * issues read apart. Put it before the cover's shadow and clip.
+     *
+     * [issues] are the real covers of the next two, the nearer one first. One that isn't there yet, or doesn't
+     * exist, looks as without them, on the same place: nothing jumps when the picture arrives. Take [step] by the
+     * size of the cover, never by whether there are pictures.
      */
-    fun Modifier.comicPile(gap: Color): Modifier = drawWithContent {
+    fun Modifier.comicPile(
+        gap: Color,
+        step: ComicPileStep = ComicPileStep.Close,
+        issues: List<Painter?> = emptyList(),
+    ): Modifier = drawWithContent {
         val outline = comicShape.createOutline(size, layoutDirection, this)
         val toEnd = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
-        val step = pileStep.toPx()
         val edge = Stroke(width = pileEdge.toPx())
-        pileShades.forEachIndexed { index, shade ->
-            val offset = step * (pileShades.size - index)
-            translate(left = offset * toEnd, top = offset) {
+        for (under in pileShades.indices.reversed()) {
+            val issue = issues.getOrNull(under)
+            translate(left = step.aside.toPx() * (under + 1) * toEnd, top = step.down.toPx() * (under + 1)) {
+                // The shadow comes with the cover's own art, so it is drawn under a real cover too.
                 this@drawWithContent.drawContent()
-                drawOutline(outline, Color.Black.copy(alpha = shade))
+                if (issue != null) clipPath(Path().apply { addOutline(outline) }) { drawCropped(issue) }
+                drawOutline(outline, Color.Black.copy(alpha = if (issue != null) issueShades[under] else pileShades[under]))
                 drawOutline(outline, gap, style = edge)
             }
         }
         drawContent()
+    }
+
+    // Fills the cover from its middle, as the covers' own images do.
+    private fun DrawScope.drawCropped(image: Painter) {
+        val own = image.intrinsicSize.takeIf { it.isSpecified && !it.isEmpty() } ?: size
+        val scale = maxOf(size.width / own.width, size.height / own.height)
+        val drawn = Size(own.width * scale, own.height * scale)
+        translate((size.width - drawn.width) / 2, (size.height - drawn.height) / 2) { with(image) { draw(drawn) } }
     }
 
     // A dark line at the spine, a thin light one beside it, then nothing within the first 9% of the width.
