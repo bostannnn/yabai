@@ -57,7 +57,11 @@ import QuartzCore
 }
 
 /// How the pile answers a finger. The trial app compares them on a phone; one stays.
-public enum AppCoverPileSwipe: Sendable { case old, deck, throwing }
+public enum AppCoverPileSwipe: Sendable {
+    case old, deck, throwing
+    /// The app's. The owner's choice goes here.
+    public static let standard = AppCoverPileSwipe.throwing
+}
 
 @MainActor @Observable public final class AppCoverPileState {
     public private(set) var count: Int

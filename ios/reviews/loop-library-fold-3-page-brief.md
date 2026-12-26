@@ -10,6 +10,8 @@ For a fresh Codex session, after [part 1](loop-library-fold-1-logic-brief.md) an
 `LibraryFoldTopBar.kt` in `../app/src/main/java/com/example/unifiedreader/`; what a reader sees: `LoopLibraryPileTest.kt` and `LibraryFoldTest.kt` in the `androidTest` folders. Then "On a phone the books you are reading lie behind the list" in
 `../docs/design/system/project/components/LibraryHome/README.md` and, in `../docs/design/loop-system/motion/LIBRARY_BUILD.md`, slice 3 with its table and "The iPhone's trial".
 
+**How it looks:** Android's pictures are in `../../library-phone-157d08/output/captures/loop-library-phone/` (`now`, `states`; the prototype's own in `prototype`). Look at the ones you need; the iPhone should show the same.
+
 ## 1. The page
 
 From back to front: the page's ground, `LibraryPileLayer`, and over it a column of the bar (59 high) and the list.

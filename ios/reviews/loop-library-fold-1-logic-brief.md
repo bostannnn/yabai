@@ -8,6 +8,7 @@ The four parts run one after the other: 1 this one, 2 [the header and the bar](l
 repository. Read `AGENTS.md`. Write only under `ios/`. No commits, no `git stash`, no simulator, no `xcodebuild`. Every build or test
 goes through the lock: `lockf -k /tmp/yabai-heavy.lock scripts/kit-test.sh --filter '<targets>'`; waiting for it is normal. Make no
 second build folder: the disk is nearly full. While you build, run only the unit tests of the targets you change; I run the rest once at the end.
+The Mac is short of memory: **one** combined test run when the code is finished, and a second only if it failed. Not one per target, and none to see whether something compiles so far.
 Another session writes `FeatureReader*` and its own new files in `YabaiUI`: leave those alone.
 
 **The specification** is the Kotlin in `../feature/library/src/main/java/com/example/unifiedreader/feature/library/`: `LibraryFoldMetrics.kt`,
@@ -74,6 +75,8 @@ Another session writes `FeatureReader*` and its own new files in `YabaiUI`: leav
 
 ## 5. Small things in `YabaiUI`
 
+- **How a swipe feels is still being chosen.** It lives in `AppCoverPileSwipe.swift`, `AppCoverPileState.swift` and `AppCoverPileTurns.swift` and nowhere else. `LibraryFoldPage` sets `pile.swipe = .standard` once, and nothing in the
+  Library knows more about it: not the other cases, no speeds, no `spread`. Don't change those files beyond the points below.
 - `pileRamp` becomes public. `AppCoverPileState.restock(books:front:)`: other books, or another order, with one in front at once. `AppMotion.listFold`: damping 1,
   stiffness 190, mass 1, an `Animation` like its neighbours.
 - `AppIcons.PileN` draws the glyph `pileN`, which I have put into `Generated/LoopPaths.swift`, with a stroke of 1.9. Add it to the glyph test.

@@ -12,6 +12,9 @@ have to do is in `../app/src/androidTest/java/com/example/unifiedreader/LoopLibr
 you are reading lie behind the list", and the table "What the prototype doesn't show" in `../docs/design/loop-system/motion/LIBRARY_BUILD.md`. A trial of the same thing, tried on a simulator:
 `YabaiApp/LoopFoldTrialBehind.swift` and `LoopFoldTrial.swift`. One Swift file per Kotlin file in `YabaiKit/Sources/FeatureLibrary/`, the same names.
 
+**How it looks:** Android's pictures are in `../../library-phone-157d08/output/captures/loop-library-phone/` (`now`, `states`; the prototype's own in `prototype`). Look at the ones you need; the iPhone should show the same.
+Read "What the iPhone should know" in the same document for the timings.
+
 Everything takes a `LibraryFoldPage` from part 1. All heights count from the lower edge of the status bar; the colour goes on under it.
 
 ## 1. What a scroll may cost
