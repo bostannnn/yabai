@@ -284,32 +284,41 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     open("Clear search")
   }
 
+  @MainActor private func pickGenre(_ title: String) {
+    let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title + ", ")).firstMatch
+    XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 12))
+    XCTAssertEqual(row.value as? String, "Unchecked")
+    row.tap()
+    XCTAssertTrue(row.wait(for: \.isSelected, toEqual: true, timeout: 10))
+    XCTAssertEqual(row.value as? String, "Checked")
+  }
+
   @MainActor func testSmartListDraft() {
     start("lists")
     open("New list")
     open("Smart list")
     open("Build with rules")
-    let name = app.textFields.firstMatch
+    let name = app.textFields["Name"].firstMatch
     XCTAssertTrue(name.wait(for: \.isHittable, toEqual: true, timeout: 12))
     name.tap()
     name.typeText("Mystery picks\n")
     capture("smartDraft", showing: "Add rule")
     open("Limit")
     capture("smartLimit", showing: "10")
-    open("Close")
+    closeSheet()
     open("Sort by")
     capture("smartOrder", showing: "Published")
-    open("Close")
+    closeSheet()
     open("Add rule")
     capture("changeRule", showing: "Genre")
     open("Genre")
-    open("Mystery")
+    pickGenre("Mystery")
     capture("rule", showing: "Save rule")
     open("Save rule")
     capture("smart", showing: "Add group")
     open("Add group")
     open("Genre")
-    open("Adventure")
+    pickGenre("Adventure")
     open("Save rule")
     capture("group", showing: "And this group")
   }

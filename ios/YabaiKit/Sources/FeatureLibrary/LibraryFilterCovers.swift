@@ -70,6 +70,9 @@ struct LibraryCoverIndex: Sendable {
         fetch = onCoverVisible
     }
 
+    // Search has its own projection. Comparing equal, separately allocated pools can be expensive.
+    @concurrent func matches(_ items: [ReadableItem]) async -> Bool { pool == items }
+
     @concurrent private static func build(_ pool: [ReadableItem]) async -> LibraryCoverIndex {
         LibraryCoverIndex.of(pool)
     }
@@ -106,13 +109,14 @@ struct LibraryValueJackets: View {
     let covers: LibraryFilterCovers
     let panel: LibraryFilterPanel
     let value: String
+    var width = LoopJacketDefaults.row
     var grid = false
     var picked = false
 
     var body: some View {
         let slots = grid ? 2 : LibraryCoverIndex.perValue
         let books = arrived ? covers.books(panel, value, limit: slots) : []
-        LoopJackets(count: books.count, width: grid ? LoopJacketDefaults.grid : LoopJacketDefaults.row,
+        LoopJackets(count: books.count, width: grid ? LoopJacketDefaults.grid : width,
                     slots: slots, picked: picked) { index in
             if books.indices.contains(index) { covers.cover(books[index]) }
         }

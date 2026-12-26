@@ -16,6 +16,7 @@ struct LibraryFilterOverviewFixtureTest {
     private struct Options: Decodable { let panel: String; let state: State; let counted: Bool; let limit: Int }
     private struct Picks: Decodable { let panel: String; let state: State }
     private struct Line: Decodable { let total: Int?; let read: Int }
+    private struct ReadState: Decodable { let fraction: Float?; let isFinished: Bool }
     private struct Key: Decodable { let panel, value: String }
     private struct Book: Decodable {
         let id, title, library: String
@@ -52,6 +53,7 @@ struct LibraryFilterOverviewFixtureTest {
             let sectionOptions: [Sample<Options, [Option]>]
             let rowPicks: [Sample<Picks, String?>]
             let seriesLine: [Sample<Line, String?>]
+            let readState: [Sample<ReadState, String?>]
             let books: [Book]
             let coverBooks: [Sample<Key, [String]>]
         }
@@ -76,6 +78,13 @@ struct LibraryFilterOverviewFixtureTest {
         let sizes = [cases.overviewOrder.count, cases.panel.count, cases.sectionOptions.count, cases.rowPicks.count,
                      cases.seriesLine.count, cases.books.count, cases.coverBooks.count]
         #expect(sizes == [58, 14, 60, 70, 35, 7, 32])
+        #expect(cases.readState.count == 15)
+        for sample in cases.readState {
+            let progress = sample.input.fraction.map {
+                ItemProgressSummary(label: "", fraction: $0, isFinished: sample.input.isFinished)
+            }
+            #expect(try librarySearchReadState(progress: progress) == sample.output)
+        }
         for sample in cases.overviewOrder {
             let panels = try sample.input.panels.map { try #require(LibraryFilterPanel(rawValue: $0)) }
             #expect(libraryFilterOverviewOrder(panels).map(\.rawValue) == sample.output)

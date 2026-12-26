@@ -37,7 +37,7 @@ import Testing
         #expect(sheet.filters.isEmpty)
     }
 
-    @Test func recentTitlesRespectVisibleScopeAndDoNotSubmitOnBlank() {
+    @Test func recentTitlesRespectVisibleScopeAndDoNotSubmitOnBlank() async throws {
         let books = (0...9).map { slice55Book(String($0)) }
         var progress: ModelStringMap<ItemProgressSummary> = [:]
         for (index, book) in books.enumerated() {
@@ -51,6 +51,7 @@ import Testing
         #expect(!state.isClosing)
         state.setQuery("new")
         state.update(sourceItems: books, results: [], filters: .init(), panels: [], sorting: .init(), progress: progress, localIDs: [])
+        try await state.resolveSuggestions()
         #expect(state.sections == [.noMatches])
         state.setQuery("")
         state.update(sourceItems: books, results: Array(books.prefix(1)), filters: .init(), panels: [], sorting: .init(), progress: progress, localIDs: [])

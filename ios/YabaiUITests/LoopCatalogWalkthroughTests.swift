@@ -150,17 +150,51 @@ extension LoopAcceptanceTests {
     defer { if button("Show shelves").isHittable { open("Show shelves") } }
     open("Filters")
     XCTAssertTrue(element("Not started").waitForExistence(timeout: 10))
-    // The seeded catalog has four genres and 48 series.
+    // The 96 Kavita titles have four genres and 24 series.
+    XCTAssertTrue(button("Adventure").waitForExistence(timeout: 10))
     let series = element("Series")
     for _ in 0..<4 where !series.exists || !series.isHittable { app.swipeUp() }
     open("Series")
-    XCTAssertTrue(element("Find a series").waitForExistence(timeout: 10))
-    XCTAssertTrue(button("filter-detail-done").waitForExistence(timeout: 10))
+    let find = app.textFields["Find a series"].firstMatch
+    XCTAssertTrue(find.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    let rail = element("Jump to a letter")
+    XCTAssertTrue(rail.waitForExistence(timeout: 10))
+    let done = button("filter-detail-done")
+    XCTAssertTrue(done.waitForExistence(timeout: 10))
     captureCatalog("facet")
-    open("Done")
-    XCTAssertTrue(button("filter-detail-done").waitForNonExistence(timeout: 10))
-    open("Close")
-    XCTAssertTrue(element("Filters").waitForExistence(timeout: 10))
+    find.tap()
+    find.typeText("zzzznomatch")
+    XCTAssertTrue(element("No matches").waitForExistence(timeout: 10))
+    let clear = button("filter-empty-clear")
+    XCTAssertTrue(clear.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    clear.tap()
+    XCTAssertTrue(rail.waitForExistence(timeout: 10))
+    XCTAssertTrue(done.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    done.tap()
+    XCTAssertTrue(done.waitForNonExistence(timeout: 10))
+    closeSheet()
+    XCTAssertTrue(button("Filters").wait(for: \.isHittable, toEqual: true, timeout: 10))
+
+    let search = catalogTab("Search")
+    XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    search.tap()
+    let field = app.textFields["library-search-field"].firstMatch
+    XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    let recent = app.buttons.matching(NSPredicate(format: "value CONTAINS %@", "% read")).firstMatch
+    XCTAssertTrue(recent.waitForExistence(timeout: 10))
+    field.tap()
+    field.typeText("Adventure")
+    let genre = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Adventure, Genre · '")).firstMatch
+    XCTAssertTrue(genre.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertTrue(element("Filter by").exists)
+    XCTAssertTrue(element("Books").waitForExistence(timeout: 10))
+    captureCatalog("search-genre")
+    if app.keyboards.firstMatch.exists {
+      genre.swipeUp()
+      XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+    }
+    open("Close search")
+    XCTAssertTrue(field.waitForNonExistence(timeout: 10))
   }
 
   /// Kavita EPUB progress counts chapters, not printed pages. Use the actual
@@ -193,7 +227,7 @@ extension LoopAcceptanceTests {
     open("Length")
     XCTAssertTrue(element("Done").waitForExistence(timeout: 10))
     captureCatalog("pages")
-    let minimum = app.textFields.firstMatch
+    let minimum = app.textFields["Minimum"].firstMatch
     XCTAssertTrue(minimum.waitForExistence(timeout: 10))
     minimum.tap()
     minimum.typeText("999")
@@ -268,8 +302,8 @@ extension LoopAcceptanceTests {
       open("Filters")
       open("Clear all")
       XCTAssertTrue(element("Clear all").waitForNonExistence(timeout: 10))
-      open("Close")
-      XCTAssertTrue(element("Filters").waitForExistence(timeout: 10))
+      closeSheet()
+      XCTAssertTrue(button("Filters").wait(for: \.isHittable, toEqual: true, timeout: 10))
     }
   }
 }
@@ -343,7 +377,7 @@ extension LoopAcceptanceTests {
       facet.tap()
       XCTAssertTrue(button("filter-detail-done").waitForExistence(timeout: 10))
       captureCatalog(scene)
-      open("Done")
+      button("filter-detail-done").tap()
       XCTAssertTrue(button("filter-detail-done").waitForNonExistence(timeout: 10))
     }
     open("Close")

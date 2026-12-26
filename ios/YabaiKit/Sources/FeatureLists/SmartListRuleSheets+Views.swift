@@ -28,6 +28,7 @@ public struct ListRulePickerSheetContent: View {
   }
 }
 public struct ListRuleValueSheetContent: View {
+  @Environment(\.loopColors) private var colors
   let state: ListRuleValueState
   let cover: ListCover
   public init(state: ListRuleValueState, cover: @escaping ListCover = libraryListCover) {
@@ -80,7 +81,10 @@ public struct ListRuleValueSheetContent: View {
             .accessibilityAddTraits(row.checked ? .isSelected : [])
         }
       }
-      if !state.emptyLine.isEmpty { AppEmptyState(state.emptyLine, body: "") {} }
+      if !state.emptyLine.isEmpty {
+        Text(state.emptyLine).loopText(DesignTokens.Typography.bodyMedium)
+          .foregroundStyle(colors.muted).padding(AppLayout.inset)
+      }
     }
   }
   private var numbers: some View {

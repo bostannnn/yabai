@@ -30,6 +30,9 @@ public let LibrarySearchPanelMaxRows = 50
     public private(set) var focusRequested = false
     public private(set) var outcome: LibrarySearchPanelOutcome = .Cancel
     public private(set) var isClosing = false
+    private(set) var covers: LibraryFilterCovers?
+    @ObservationIgnored private weak var library: LibraryScreenState?
+    let onCoverVisible: LibraryCoverVisibleAction
     @ObservationIgnored public var coverURL: LibraryCoverURLProvider
     @ObservationIgnored public var onQueryChanged: (String) -> Void
     @ObservationIgnored public var onFiltersChanged: (LibraryFilterState) -> Void
@@ -43,6 +46,7 @@ public let LibrarySearchPanelMaxRows = 50
                 progress: ModelStringMap<ItemProgressSummary> = [:], localIDs: ModelStringSet = [],
                 resultsReady: Bool = true, picks: Picks? = nil,
                 coverURL: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl },
+                onCoverVisible: @escaping LibraryCoverVisibleAction = { _, _ in }, library: LibraryScreenState? = nil,
                 onQueryChanged: @escaping (String) -> Void = { _ in }, onFiltersChanged: @escaping (LibraryFilterState) -> Void = { _ in },
                 onOpenItem: @escaping (ReadableItem) -> Void = { _ in }, onClosed: @escaping (LibrarySearchPanelOutcome) -> Void = { _ in }) {
         self.controller = controller; self.query = query; self.source = source; self.filters = filters; self.panels = panels; self.sorting = sorting
@@ -50,11 +54,14 @@ public let LibrarySearchPanelMaxRows = 50
         self.onQueryChanged = onQueryChanged; self.onFiltersChanged = onFiltersChanged; self.onOpenItem = onOpenItem; self.onClosed = onClosed
         model = librarySearchPanelHostModel(sourceItems: sourceItems, visibleItems: results, isSeriesBrowseActive: isSeriesBrowseActive, query: query, contextTitle: contextTitle, source: source)
         self.picks = picks
+        self.onCoverVisible = onCoverVisible
+        self.library = library
         refreshRecent(results)
         ready = resultsReady
         if !controller.isOpen { controller.open(currentQuery: query) }
     }
     private var ready = false
+    private var resolvedSuggestions: Int?
     public struct Picks {
         public let contains: (String) -> Bool
         let toggle: (ReadableItem) -> Void
@@ -87,7 +94,10 @@ public let LibrarySearchPanelMaxRows = 50
         if !displayingSearch { return recent.isEmpty ? (searching ? [] : [.hint]) : [.books] }
         var result: [LibrarySearchPanelSection] = suggestions.isEmpty ? [] : [.tags]
         if model.results.isEmpty {
-            if current && searching { result.append(.noMatches) }
+            // Avoid announcing an empty page while the phrase may still match a tag.
+            if current && searching && suggestions.isEmpty && (model.tagPool.isEmpty || resolvedSuggestions == revision) {
+                result.append(.noMatches)
+            }
         } else {
             result.append(.books)
             if current && searching && picks == nil { result.append(.showAll) }
@@ -97,7 +107,7 @@ public let LibrarySearchPanelMaxRows = 50
     func clearNoMatches(forQuery displayed: String) {
         if textEquals(displayed, query), sections.contains(.noMatches) { setQuery("") }
     }
-    public var note: String { displayingSearch ? "No books match “\(trimmed(resultsQuery))”" : "Titles, authors, series, tags and the words of a description" }
+    public var note: String { "Titles, authors, series, tags and the words of a description" }
     public var showAllLabel: String { "Show all \(appCount(Int32(clamping: model.results.count))) in All books" }
     public func requestFocus() { if !isClosing { focusRequested = true } }
     public func setQuery(_ value: String) {
@@ -112,10 +122,26 @@ public let LibrarySearchPanelMaxRows = 50
                        filters: LibraryFilterState, panels: [LibraryFilterPanel], sorting: LibraryTagSorting,
                        progress: ModelStringMap<ItemProgressSummary>, localIDs: ModelStringSet,
                        recentBooks: [ReadableItem]? = nil) {
+        let previousPool = model.tagPool
         self.filters = filters; self.panels = panels; self.sorting = sorting; self.progress = progress; self.localIDs = localIDs
         model = librarySearchPanelHostModel(sourceItems: sourceItems, visibleItems: results, isSeriesBrowseActive: isSeriesBrowseActive, query: query, contextTitle: contextTitle, source: source)
+        if covers != nil && previousPool != model.tagPool { covers = nil }
         refreshRecent(results, prepared: recentBooks)
         revision += 1; suggestionRevision += 1
+    }
+    // Separate from the query and suggestion jobs. Neither needs to wait for the jacket index.
+    func prepareCovers() async {
+        guard searching, !model.tagPool.isEmpty, !isClosing else { return }
+        if covers == nil {
+            let ticket = revision
+            let pool = model.tagPool
+            let shared = library?.filterCovers
+            let matches = await shared?.matches(pool) == true
+            guard ticket == revision, !Task.isCancelled, !isClosing else { return }
+            covers = matches ? shared : LibraryFilterCovers(pool: pool, coverImageUrlProvider: coverURL,
+                                                            onCoverVisible: onCoverVisible)
+        }
+        await covers?.prepare()
     }
     public func resolveSuggestions() async throws {
         suggestionRevision += 1; let ticket = suggestionRevision
@@ -124,9 +150,10 @@ public let LibrarySearchPanelMaxRows = 50
         try Task.checkCancellation()
         guard ticket == suggestionRevision, !isClosing else { return }
         suggestions = next
+        resolvedSuggestions = revision
     }
     @concurrent private static func computeSuggestions(_ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting) async throws -> [LibrarySearchTagSuggestion] {
-        try Task.checkCancellation(); return try librarySearchTagSuggestions(items, query, sorting)
+        try Task.checkCancellation(); return try librarySearchTagSuggestions(items, query, sorting, limit: 3)
     }
     // A row can still receive a tap while SwiftUI replaces the preceding query's results.
     func choose(_ outcome: LibrarySearchPanelOutcome, forQuery displayed: String) {

@@ -54,7 +54,7 @@ extension PhoneFrame {
       sorting: graph.tags.sortings?[ui.selectedSource] ?? .init(),
       progress: ui.displayProgressByItemId, localIDs: ui.locallyAvailableRemoteItemIds,
       resultsReady: false, picks: picks,
-      coverURL: owner.coverImageUrlFor,
+      coverURL: owner.coverImageUrlFor, onCoverVisible: owner.ensureCoverCached, library: library.home,
       onQueryChanged: { [weak self] _ in
         if current() { self?.updateSearch(owner.uiState) }
       },
@@ -147,7 +147,7 @@ extension PhoneFrame {
       let result = try computer.computeQuick(request)
       try Task.checkCancellation()
       let recent = nonblank(request.selectedLibrarySearchQuery) == nil
-        ? LibrarySearchPanelState.recentBooks(result.visibleItems, source: request.selectedSource,
+        ? LibrarySearchPanelState.recentBooks(result.sourceItems, source: request.selectedSource,
                                               progress: result.displayProgressByItemId) : []
       try await MainActor.run {
         try Task.checkCancellation()

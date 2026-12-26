@@ -28,11 +28,17 @@ public enum LoopType {
 private struct LoopText: ViewModifier {
     let style: AppTextStyle
     let naturalHeight: Bool
+    #if os(macOS)
+    @Environment(\.phonePreviewScale) private var scale
+    #else
     @ScaledMetric private var scale: CGFloat
+    #endif
     init(style: AppTextStyle, naturalHeight: Bool, relativeTo: Font.TextStyle) {
         self.style = style
         self.naturalHeight = naturalHeight
+        #if !os(macOS)
         _scale = ScaledMetric(wrappedValue: 1, relativeTo: relativeTo)
+        #endif
     }
     func body(content: Content) -> some View {
         let scaled = LoopType.scaled(style, by: scale)

@@ -54,8 +54,9 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
   }
   @Test func added_search_none_and_suggestions_without_books() async throws {
     let state = LibrarySearchPanelState(query: " Japan ", source: .GRIMMORY, sourceItems: [slice55Book()], results: [])
+    #expect(!state.sections.contains(.noMatches))
     try await state.resolveSuggestions()
-    #expect(state.sections == [.tags, .noMatches] && state.note == "No books match “Japan”")
+    #expect(state.sections == [.tags])
     let none = LibrarySearchPanelState(query: "unknown", source: .GRIMMORY, sourceItems: [], results: [])
     try await none.resolveSuggestions(); #expect(none.sections == [.noMatches])
     none.submit(); #expect(!none.isClosing)

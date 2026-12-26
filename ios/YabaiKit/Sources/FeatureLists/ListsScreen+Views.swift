@@ -217,7 +217,8 @@ public struct ListsScreen: View {
         AppTextButton("What Lists shows", action: state.actions.onShowWhatListsShows)
       }
     case .NoMatch(let query):
-      AppEmptyState("No list or book in a list matches “\(query)”.", body: "")
+      Text("No list or book in a list matches “\(query)”.")
+        .loopText(DesignTokens.Typography.bodyMedium).foregroundStyle(colors.muted)
     }
   }
   func stripTile(_ list: UserList, width: CGFloat) -> some View {

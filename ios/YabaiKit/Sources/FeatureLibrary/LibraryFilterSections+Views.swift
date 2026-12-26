@@ -8,6 +8,7 @@ struct LibraryFilterNoMatches: View {
     var body: some View {
         LoopEmptyMessage("No matches", body: message) {
             LoopSecondaryAction("Clear search", action: clear)
+                .accessibilityIdentifier("filter-empty-clear")
         }.frame(maxWidth: .infinity)
             .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.sectionGap)
     }

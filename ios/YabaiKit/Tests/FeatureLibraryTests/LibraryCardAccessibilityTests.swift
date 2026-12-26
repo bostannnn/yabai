@@ -6,7 +6,7 @@ import YabaiUI
 @testable import FeatureLibrary
 
 @MainActor struct LibraryCardAccessibilityTests {
-  @Test func recentTilesAllowTwoLinesForResume() throws {
+  @Test func recentTilesUseReadStateRegardlessOfResumeLabel() throws {
     let book = slice55Book()
     func height(_ label: String) throws -> Int {
       let state = LibrarySearchPanelState(query: "", source: .GRIMMORY, sourceItems: [book], results: [book],
@@ -15,8 +15,8 @@ import YabaiUI
       return try #require(ImageRenderer(content: view).cgImage).height
     }
     let short = try height("50%")
-    #expect(try height("Resume from saved location") > short)
-    #expect(try height("Resume on page 19 of 40") > short)
+    #expect(try height("Resume from saved location") == short)
+    #expect(try height("Resume on page 19 of 40") == short)
   }
 
   @Test func onlyUnavailableRemoteIssuesFadeAndAnnounceTheirState() {

@@ -125,19 +125,8 @@ private struct JournalPhoneText: ViewModifier {
     @Environment(\.dynamicTypeSize) private var size
     let style: AppTextStyle
 
-    private var bodyPoints: CGFloat {
-        switch size {
-        case .accessibility1: 28
-        case .accessibility2: 33
-        case .accessibility3: 40
-        case .accessibility4: 47
-        case .accessibility5: 53
-        default: 17
-        }
-    }
-
     func body(content: Content) -> some View {
-        content.loopText(LoopType.scaled(style, by: bodyPoints / 17))
+        content.loopText(LoopType.scaled(style, by: size.phoneBodyPoints / 17))
     }
 }
 #endif
