@@ -45,23 +45,30 @@ and a book that opens. The prototype is the drawing to build from. Each built sc
 | [ ] | 5 · Comics and PDF, opening a book | Loop's look for both readers; a cover slips into its details (with slice 6); the book opens, after a trial on the owner's tablet | 0.57.0 |
 | [ ] | 6 · Final check | The owner's devices, speed, TalkBack and VoiceOver, what is left over; the Journal as a pile of cards if the owner still wants it | |
 
-**How a stage runs**
+**How a stage runs** (the faster way, agreed with the owner on 26 December 2026, 21:55)
 
-- One session builds Android. The owner looks at it. Then Codex writes the iPhone version and a second Codex session reviews
-  it, while the next Android piece starts.
+- **Build first, test at the end.** The first day of this plan went mostly into timing animations on the emulator, reviews and
+  repeated app tests. While a piece is built only unit tests run, and its screen is looked at once. The review, the app tests and
+  the walks come once, before a version. The rule is "Which tests to run" in `CLAUDE.md`.
+- **Up to three pieces at a time,** when they write different files: Android, iPhone, and one written by Codex.
+- **Codex writes Android too.** From the worktree's root: `STEFANIA_MEMORY=off codex exec -C . -s workspace-write -c
+  model_provider=openai -m gpt-6.3-astra -c model_reasoning_effort=high -o <report> "<brief>"`. It does not read `CLAUDE.md` and
+  cannot run Gradle, so the brief names the rules and the files it may write, and the Claude session builds, tests and looks.
+- Android comes first where both apps get the same thing; Codex then writes the iPhone version from the values Android wrote down.
 - Session `local_98e2f20b` orchestrates: it writes the briefs, starts the sessions, checks their results and merges after the
   owner's OK. Every session starts fresh and builds one piece.
 - Tests follow "Which tests to run" in `CLAUDE.md`, and heavy jobs take the lock described there.
 
 **Without the owner's review, from 26 December 2026, 12:20.** The owner is away and said: "start next slices of the plan as soon
 as possible, don't wait for my review". So the orchestrating session reviews each branch itself, merges it into local `main` when
-its checks pass and starts the next piece, two building sessions at most. Waiting for the owner: pushing to GitHub, a release or
+its checks pass and starts the next piece, three building sessions at most. Waiting for the owner: pushing to GitHub, a release or
 version tag, anything on their phone or tablet, and accepting a screen. Each piece leaves a `Compare.html` for that.
 
-| Order | Android | iPhone (Codex, then a second Codex review) |
+| Order | Android | iPhone (Codex) |
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
 | Now | Slice 3, the new Library on a phone | Slice 2, from the values Android wrote down, and the trial for slice 3 (session `iphone-pile`) |
+| Now, beside it | Loop's look for comics and PDF, from stage 5, written by Codex (session `comics-and-pdf`) | |
 | Then | Slice 4, the new Library on the tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
 | Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders | |
 
