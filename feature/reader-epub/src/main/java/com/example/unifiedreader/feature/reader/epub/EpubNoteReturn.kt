@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,26 +46,67 @@ internal data class EpubNoteReturn(
 )
 
 /**
- * The way back once [note] opens from [page]. A note opened from the notes' own file
+ * The way back once the note in [noteHref] opens from [page]. A note opened from the notes' own file
  * still leads back to the passage in the text, not to the note before it.
  */
 internal fun EpubNoteReturn?.openingNote(
-    note: Link,
+    noteHref: String,
     locator: Locator?,
     page: Int,
     progress: Double,
 ): EpubNoteReturn? {
     locator ?: return null
-    val noteHref = note.url().removeFragment().toString()
     val from = locator.href.removeFragment().toString()
     val amongNotes = this != null && from == this.noteHref && from != this.locator.href.removeFragment().toString()
     return if (amongNotes) this.copy(noteHref = noteHref) else EpubNoteReturn(locator, page, progress, noteHref)
 }
 
-/** Opens a note at the back of the book and marks it for a moment, so the eye finds it. */
+/**
+ * The visit to a note opened with Go to note. While it lasts ([place] isn't null) the pages shown are not
+ * where you are in the book, so nothing saves them: a note that doesn't open has to end it ([refused]).
+ */
+@Stable
+internal class EpubNoteVisit {
+    var place by mutableStateOf<EpubNoteReturn?>(null)
+        private set
+    private var before: EpubNoteReturn? = null
+
+    /** Starts the visit to [note], or returns false when its file isn't one of the book's pages ([readingOrder]). */
+    fun open(
+        readingOrder: List<Link>,
+        note: Link,
+        locator: Locator?,
+        page: Int,
+        progress: Double,
+    ): Boolean {
+        val file = note.url().removeFragment()
+        // The book's own spelling of the address: the one the open page is reported with.
+        val noteHref = readingOrder.map { it.url().removeFragment() }.firstOrNull { it.isEquivalent(file) }?.toString() ?: return false
+        before = place?.takeIf { it.noteHref == locator?.href?.removeFragment()?.toString() }
+        place = place.openingNote(noteHref, locator, page, progress)
+        return true
+    }
+
+    /** The note didn't open after all: you are still where you were, in the text or at the note before. */
+    fun refused() {
+        place = before
+    }
+
+    /** Turning out of the note's file ends the visit. */
+    fun moved(from: String?, to: String) {
+        if (place?.noteHref == from && from != to) end()
+    }
+
+    fun end() {
+        place = null
+    }
+}
+
+/** Opens a note at the back of the book and marks it for a moment, so the eye finds it; [onRefused] when it can't. */
 internal data class EpubNoteNavigationRequest(
     override val id: Int,
     val link: Link,
+    val onRefused: () -> Unit,
 ) : EpubNavigationRequest
 
 /** Back to a place the reader saved, such as the page a note was opened from. */

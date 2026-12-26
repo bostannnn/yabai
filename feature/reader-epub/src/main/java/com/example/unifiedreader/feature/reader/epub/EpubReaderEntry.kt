@@ -190,7 +190,7 @@ fun EpubReaderScreen(
     val translationSession = translation?.let { service -> rememberTranslationSession(service) }
     val translationState = translation?.state?.collectAsStateWithLifecycle()?.value
     val translationShown = translationSession?.current?.collectAsStateWithLifecycle()?.value != null
-    var noteReturn by remember(item.id) { mutableStateOf<EpubNoteReturn?>(null) }
+    val noteVisit = remember(item.id) { EpubNoteVisit() }
     val readerPreferences = EpubReaderPreferences(
         typographyMode = typographyMode,
         fontFamily = fontFamily,
@@ -260,9 +260,9 @@ fun EpubReaderScreen(
     val persistReaderState by rememberUpdatedState(
         newValue = {
             // At a note opened with Go to note, the place to keep is the page it was opened from.
-            val savedLocator = noteReturn?.locator ?: currentLocator
-            val savedPage = noteReturn?.page ?: currentPage
-            val savedProgress = noteReturn?.progress ?: currentProgress
+            val savedLocator = noteVisit.place?.locator ?: currentLocator
+            val savedPage = noteVisit.place?.page ?: currentPage
+            val savedProgress = noteVisit.place?.progress ?: currentProgress
             if (hydrated &&
                 restoredSessionState &&
                 shouldFlushEpubReaderProgress(
@@ -425,7 +425,7 @@ fun EpubReaderScreen(
                     page = currentPage,
                     isAtBookEnd = true,
                     readerTouched = true,
-                    visitingNote = noteReturn != null,
+                    visitingNote = noteVisit.place != null,
                 )
                 if (finished) {
                     readerTouched = false
@@ -438,7 +438,8 @@ fun EpubReaderScreen(
             val previewBesidePanel = isPreferencesPaneOpen && layoutMode == EpubReaderLayoutMode.SinglePage &&
                 !fixedLayout && configuration.screenWidthDp >= 1100
             val previewOffset = if (previewBesidePanel) -(LoopReaderDefaults.settingsWidth + 36.dp) / 2 else 0.dp
-            val showPageFrame = fixedLayout || (!overlayState.isVisible && noteReturn == null && layoutMode != EpubReaderLayoutMode.Scroll)
+            val showPageFrame = fixedLayout ||
+                (!overlayState.isVisible && noteVisit.place == null && layoutMode != EpubReaderLayoutMode.Scroll)
             ImmersiveReaderOverlay(
                 overlayState = overlayState,
                 autoHideDelayMillis = 0L,
@@ -465,12 +466,12 @@ fun EpubReaderScreen(
                 },
                 sheet = {
                     EpubNoteReturnPill(
-                        noteReturn = noteReturn,
+                        noteReturn = noteVisit.place,
                         currentHref = currentHref,
                         covered = isTocSheetOpen || isPreferencesPaneOpen,
                         dockVisible = overlayState.isVisible,
                         onReturn = { jump -> navigationRequest = EpubLocatorNavigationRequest(seekRequestId++, jump.locator) },
-                        onEnd = { noteReturn = null },
+                        onEnd = noteVisit::end,
                     )
                     EpubFootnoteCard(
                         footnote = footnoteContent,
@@ -478,9 +479,10 @@ fun EpubReaderScreen(
                         onDismissRequest = { footnoteContent = null },
                         onGoToNote = { link ->
                             footnoteContent = null
-                            noteReturn = noteReturn.openingNote(link, currentLocator, currentPage, currentProgress)
-                            readerTouched = true
-                            navigationRequest = EpubNoteNavigationRequest(id = seekRequestId++, link = link)
+                            if (noteVisit.open(state.publication.readingOrder, link, currentLocator, currentPage, currentProgress)) {
+                                readerTouched = true
+                                navigationRequest = EpubNoteNavigationRequest(seekRequestId++, link, onRefused = noteVisit::refused)
+                            }
                         },
                     )
                     if (translation != null && translationSession != null) {
@@ -505,9 +507,7 @@ fun EpubReaderScreen(
                             initialRestoreLocked = true
                             showsBookEnd = isAtBookEnd
                             val href = locator.href.removeFragment().toString()
-                            noteReturn?.let { note ->
-                                if (currentHref == note.noteHref && href != note.noteHref) noteReturn = null
-                            }
+                            noteVisit.moved(from = currentHref, to = href)
                             currentLocator = locator
                             currentHref = href
                             val bookPageCount = bookProgress.pageCount
@@ -538,7 +538,7 @@ fun EpubReaderScreen(
                                 page = resourcePage.passage?.locations?.position ?: currentPage,
                                 isAtBookEnd = isAtBookEnd,
                                 readerTouched = wasShowingBook && readerTouched,
-                                visitingNote = noteReturn != null,
+                                visitingNote = noteVisit.place != null,
                             )
                             // The last page is there to be read. Finished opens on the turn after it (finishBook).
                             if (moved) readingProgress.save(sessionStore, item, pageCount)
@@ -592,7 +592,7 @@ fun EpubReaderScreen(
                                 isPreferencesPaneOpen = false
                             },
                             onProgressSelected = { selectedProgress ->
-                                if (noteReturn == null) readingProgress.seek(selectedProgress.toDouble())
+                                if (noteVisit.place == null) readingProgress.seek(selectedProgress.toDouble())
                                 readerTouched = true
                                 navigationRequest = EpubProgressSeekRequest(
                                     id = seekRequestId++,
