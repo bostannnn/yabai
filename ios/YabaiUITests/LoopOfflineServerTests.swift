@@ -219,7 +219,10 @@ final class LoopOfflineServerTests: XCTestCase {
     let loadingBounds = placeholder.frame
     attachScreen("loading")
     try await fixture("ready")
-    XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 25))
+    // The offer to save the password can also come only now, and then it lies over the grid.
+    let deadline = Date().addingTimeInterval(25)
+    repeat { declineSavingPassword() } while !first.wait(for: \.isHittable, toEqual: true, timeout: 2) && Date() < deadline
+    XCTAssertTrue(first.isHittable)
     XCTAssertFalse(placeholder.exists)
     let id = first.identifier
     let before = first.frame
