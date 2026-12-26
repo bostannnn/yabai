@@ -7,7 +7,7 @@ in the system there; deleting that folder removes everything (besides `~/.androi
 |---|---|
 | `env/default.nix`, `env/result` | The usual Linux folders and libraries for Gradle and the emulator, which NixOS doesn't have (`default.nix` here) |
 | `run.sh` | One Gradle run at a time, inside that environment |
-| `emulator.sh` | The emulator without a window, on ports 5560 and 5561, drawn by the graphics card |
+| `emulator.sh` | An emulator without a window, drawn by the graphics card. Two fit at the same time: ports 5560 and 5561, and 5562 and 5563 |
 | `sdk/` | Android SDK: platforms 36 and 37.0, build tools 36.0.0 and 36.1.0, platform tools, emulator, the Android 13 Google APIs image (x86_64) |
 | `home/` | Gradle's own folder, with JetBrains Java 21 in `jdks/jetbrains-21`, named in `home/gradle.properties` |
 | `trees/<worktree>/` | A copy of each checkout that built there. Safe to delete |

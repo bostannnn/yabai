@@ -260,7 +260,8 @@ def run_android(serial, out, scenario="recovery", replace_debug=False):
                                     stdout=stream, stderr=subprocess.STDOUT, timeout=400)
         return result.returncode == 0 and "OK (1 test)" in log.read_text()
 
-    port = free_port(18786)
+    # The PC's emulators reach this Mac at three ports each: 18786 on for the first, 18796 on for the second.
+    port = free_port(18796 if serial == "emulator-5562" else 18786)
     log = out / "instrumentation.log"
     with fixture(port, scenario, out) as server:
         passed = instrument(test, log)
