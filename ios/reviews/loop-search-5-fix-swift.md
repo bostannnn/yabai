@@ -48,3 +48,11 @@ lockf -k /tmp/yabai-heavy.lock scripts/kit-test.sh --filter 'YabaiUITests|Featur
 ✔ Test run with 190 tests in 62 suites passed after 3.147 seconds.
 ✔ Test run with 587 tests in 95 suites passed after 1.084 seconds.
 ```
+
+## Afterwards, by Claude
+
+The fix brief left out findings 18 and 19 of the review by mistake.
+
+- **18.** The scan for suggestions checks for cancellation at every book (`LibrarySearchMatches.swift`, test `cancelledScanStops`). The cover index still finishes once it has begun: one build per library, and the next opening uses it.
+- **19.** A presentation that ends after its sheet was asked for again no longer closes the new one (`AppSheet.swift`). Double taps that close and reopen Sort behaved the same before and after on a simulator, so this is a precaution. It has no test: the path exists only in a native presentation.
+- The rows of a sheet fade in with the system's own offset and opacity (`AppSheetMotion.swift`).

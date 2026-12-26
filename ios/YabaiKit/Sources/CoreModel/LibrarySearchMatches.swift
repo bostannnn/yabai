@@ -91,6 +91,8 @@ public func librarySearchTagSuggestions(
   var order: [Key] = []
   var counts: [Key: (String, Int)] = [:]
   for item in items {
+    // The reader typed on: another scan is on its way.
+    try Task.checkCancellation()
     for row in rows where !filtersOnly || row != .SHELF {
       let values = item.libraryBrowseValues(row, sorting).filter { value in
         let key = searchKey(value)

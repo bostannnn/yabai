@@ -61,7 +61,6 @@ struct AppSheetMotion: Equatable {
     }
 
     var blockDelay: CGSize { side ? CGSize(width: 74, height: 0) : CGSize(width: 0, height: 76) }
-    static func blockOpacity(late: CGFloat) -> Double { max(0, 1 - late * 1.15) }
 
     /// The corners are round before the edge is far enough from the glass to show a square one.
     static func corner(depth: CGFloat) -> CGFloat { min(1, max(0, depth) * 4) }
@@ -83,23 +82,9 @@ struct SheetFollowingBlock: ViewModifier {
 
     func body(content: Content) -> some View {
         let waiting = arrival?.visible == false
-        content.modifier(Follow(side: arrival?.side == true, late: waiting ? 1 : 0))
+        let delay = waiting ? AppSheetMotion(side: arrival?.side == true).blockDelay : .zero
+        // The system's own offset and opacity: a modifier with a body of its own works out every frame on the main thread.
+        content.offset(delay).opacity(waiting ? 0 : 1)
             .animation(waiting ? nil : AppSheetMotion.arrive.animation, value: waiting)
-    }
-
-    private struct Follow: ViewModifier, Animatable {
-        let side: Bool
-        nonisolated var late: CGFloat
-        nonisolated var animatableData: CGFloat {
-            get { late }
-            set { late = newValue }
-        }
-
-        func body(content: Content) -> some View {
-            let delay = AppSheetMotion(side: side).blockDelay
-            let amount = min(1, max(0, late))
-            content.offset(x: delay.width * amount, y: delay.height * amount)
-                .opacity(AppSheetMotion.blockOpacity(late: amount))
-        }
     }
 }

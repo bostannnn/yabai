@@ -62,6 +62,7 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
         if value {
             place.offset = 0
             place.velocity = 0
+            showing = false
         }
         var transaction = Transaction()
         transaction.disablesAnimations = true
@@ -77,6 +78,8 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
     }
 
     private func dismissed() {
+        // Asked for again before the system reported the last one gone: that report must not close the new one.
+        guard !mounted else { return }
         windowBackdrop?.hide(backdropID)
         showing = false
         if isPresented { isPresented = false }

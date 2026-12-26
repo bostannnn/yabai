@@ -37,9 +37,6 @@ import Testing
         #expect(wide.m11 == 0.97 && wide.m41 == -46 && wide.m42 == 0)
         #expect(bottom.blockDelay == CGSize(width: 0, height: 76))
         #expect(side.blockDelay == CGSize(width: 74, height: 0))
-        #expect(AppSheetMotion.blockOpacity(late: 1) == 0)
-        #expect(abs(AppSheetMotion.blockOpacity(late: 0.5) - 0.425) < 0.001)
-        #expect(AppSheetMotion.blockOpacity(late: 0) == 1)
     }
 
     @Test func pictureLeavesAtTheCriticalSpringCrossing() {
