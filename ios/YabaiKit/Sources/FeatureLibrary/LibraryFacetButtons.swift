@@ -5,12 +5,28 @@ import YabaiUI
 struct LibraryFacetButtons: View {
     let options: [LibraryFilterChipOption]
     let state: LibraryFilterSheetState
+    var balanced = false
+
+    @ViewBuilder private func buttons(fill: Bool) -> some View {
+        ForEach(options, id: \.literalID) { option in
+            LoopFacetButton(option.label, selected: option.selected, count: option.count,
+                            enabled: option.available, fill: fill) {
+                state.apply(option.toggled)
+            }
+        }
+    }
+
     var body: some View {
-        AppFlowRow(horizontal: LoopFacetDefaults.gap, vertical: .zero) {
-            ForEach(options, id: \.literalID) { option in
-                LoopFacetButton(option.label, selected: option.selected, count: option.count, enabled: option.available) {
-                    state.apply(option.toggled)
+        Group {
+            if balanced {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: LoopFacetDefaults.gap) { buttons(fill: false) }
+                        .fixedSize(horizontal: true, vertical: false)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LoopFacetDefaults.gap), count: 2),
+                              spacing: .zero) { buttons(fill: true) }
                 }
+            } else {
+                AppFlowRow(horizontal: LoopFacetDefaults.gap, vertical: .zero) { buttons(fill: false) }
             }
         }.padding(.horizontal, AppLayout.inset)
     }

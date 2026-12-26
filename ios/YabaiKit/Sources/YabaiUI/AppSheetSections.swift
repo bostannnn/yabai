@@ -18,7 +18,7 @@ public struct AppSheetLabel: View {
     }
 
     public var body: some View {
-        let reach = more == nil ? 0 : AppLayout.headingGap
+        let reach = more == nil || size.isAccessibilitySize ? 0 : AppLayout.headingGap
         let layout = size.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.tinyGap))
             : AnyLayout(HStackLayout(alignment: more == nil ? .firstTextBaseline : .center, spacing: AppLayout.headingGap))

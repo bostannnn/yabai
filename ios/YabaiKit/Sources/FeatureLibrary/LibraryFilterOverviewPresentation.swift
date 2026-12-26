@@ -6,7 +6,10 @@ extension LibraryFilterSheetState {
     func options(_ panel: LibraryFilterPanel, limit: Int = OpenValueLimit) -> [LibraryFilterChipOption] {
         (try? libraryFilterSectionOptions(panel: panel, state: filters, facets: facets, libraryTitlesById: libraryTitlesById, limit: limit)) ?? []
     }
-    func valueCount(_ panel: LibraryFilterPanel) -> Int { libraryFacetValueCount(panel: panel, state: filters, facets: facets) }
+    func valueCount(_ panel: LibraryFilterPanel) -> Int {
+        if let result = prepared, result.request == facetRequest, let count = result.counts[panel] { return count }
+        return libraryFacetValueCount(panel: panel, state: filters, facets: facets)
+    }
     func places(limit: Int = OpenValueLimit) -> [LibraryFilterPlaceRow] { (try? libraryFilterPlaceRows(state: filters, facets: facets, limit: limit)) ?? [] }
     var timeline: [AppTimelineEntry] { libraryFilterTimelineRows(state: filters, facets: facets).map { .init(key: $0.value, label: $0.value, count: $0.count.map { Int32(clamping: $0) }, selected: $0.selected, period: $0.period) } }
     var lengths: [LibraryFilterChipOption] {

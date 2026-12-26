@@ -276,9 +276,7 @@ import YabaiUI
       let window = try #require(home.paging)
       home.openFilters(nil)
       let host = LibraryFilterSheetHost(screen: home)
-      let sheet = try #require(
-        Mirror(reflecting: host).descendant("_owner") as? State<LibraryFilterSheetState>
-      ).wrappedValue
+      let sheet = host.owner
       #if os(macOS)
         var slots = LibraryScreenSlots()
         slots.filterSheet = { _ in AnyView(host) }
@@ -300,6 +298,8 @@ import YabaiUI
       #expect(updated.paging != nil && updated.paging !== window)
       #expect(
         updated.saved.isFilterSheetOpen && sheet.page == .Genre && sheet.saved.facetQuery == "Fan")
+      let dock = LibraryFilterSheetHost(screen: updated, docked: true)
+      #expect(dock.owner === sheet)
       #expect(updated.pendingScrollRestore?.index == 1)
       #if os(macOS)
         try await eventually {

@@ -168,7 +168,7 @@ public struct LibraryScrollCommand: Equatable {
   @ObservationIgnored private(set) var headingComputations = 0
   @ObservationIgnored private let picks = LibraryContextPicks()
   @ObservationIgnored private var commandSerial = 0
-  @ObservationIgnored private var tagRevision = 0
+  private(set) var tagRevision = 0
   @ObservationIgnored private var previousPagedTopID: [UInt16]?
   @ObservationIgnored private var lastReportedPosition: LibraryScrollPosition?
   @ObservationIgnored private var lastReportedScrolled: Bool?
@@ -345,6 +345,7 @@ public struct LibraryScrollCommand: Equatable {
       sortCache = nil
     }
     if cachedFilterCovers != nil && previous.filterPool != next.filterPool { cachedFilterCovers = nil }
+    if !tagSuggestions.isEmpty { tagRevision += 1; tagSuggestions = [] }
     input = next
     updateActiveLetter()
     updateBackToTop()
@@ -487,15 +488,48 @@ public struct LibraryScrollCommand: Equatable {
     }
     closeSelection()
   }
+  // Sheet and dock are interchangeable presenters for the same editing session.
+  private let filterTags = LibraryFilterTagIndex()
+  private let filterFacets = LibraryFacetIndex()
+  @ObservationIgnored private var currentFilters: LibraryFilterSheetState?
+  var filterSession: LibraryFilterSheetState {
+    if let currentFilters { return currentFilters }
+    let session = LibraryFilterSheetState(
+      panels: input.filterPanels, filters: input.filters, facets: input.filterFacets,
+      libraryTitlesById: input.libraryTitlesById, shownCount: filterShownCount, totalCount: input.totalItemCount,
+      source: input.source, initialPanel: saved.openFilterPanel.flatMap(LibraryFilterPanel.init(rawValue:)),
+      listMode: input.filterListMode,
+      onFilterStateChanged: { [weak self] in self?.callbacks.onFilterStateChanged($0) },
+      onClearFilters: { [weak self] in self?.callbacks.onClearFilters() },
+      onDismiss: { [weak self] in self?.dismissFilters() },
+      onSaveAsList: callbacks.onSaveFiltersAsList.map { _ in
+        { [weak self] in
+          guard let self else { return }
+          callbacks.onSaveFiltersAsList?(input.filters)
+        }
+      })
+    session.tagIndex = filterTags
+    session.facetIndex = filterFacets
+    currentFilters = session
+    return session
+  }
   private func openRequestedFilters() {
-    if input.filterListMode != nil { saved.openFilterPanel = nil }
-    saved.isFilterSheetOpen = true
+    openFilters(input.filterListMode == nil ? saved.openFilterPanel.flatMap(LibraryFilterPanel.init(rawValue:)) : nil)
   }
   public func openFilters(_ panel: LibraryFilterPanel?) {
     saved.openFilterPanel = panel?.rawValue
     saved.isFilterSheetOpen = true
+    currentFilters?.open(at: panel)
   }
-  public func dismissFilters() { saved.isFilterSheetOpen = false }
+  func toggleFilters() {
+    if !saved.isFilterSheetOpen { openFilters(nil) }
+    else if let currentFilters { currentFilters.dismiss() }
+    else { dismissFilters() }
+  }
+  public func dismissFilters() {
+    currentFilters = nil
+    saved.isFilterSheetOpen = false
+  }
   public func reportViewport(position: LibraryScrollPosition, visible: [Int], scrolling: Bool, headerTitleVisible: Bool? = nil) {
     let titleVisible = headerTitleVisible ?? (position.index == 0)
     if self.headerTitleVisible != titleVisible { self.headerTitleVisible = titleVisible }
@@ -578,6 +612,12 @@ public struct LibraryScrollCommand: Equatable {
       updateActiveLetter()
     }
   }
+  func chooseSuggestion(_ chip: LibraryBrowseChip, version: Int) {
+    guard version == tagRevision, chip.filterPanel != nil,
+          tagSuggestions.contains(where: { $0.chip == chip }) else { return }
+    callbacks.onFilterByTag?(chip)
+  }
+
   public func updateSuggestions(sorting: LibraryTagSorting) async throws {
     tagRevision += 1
     let ticket = tagRevision
@@ -585,14 +625,16 @@ public struct LibraryScrollCommand: Equatable {
       tagSuggestions = []
       return
     }
+    tagSuggestions = []
+    let version = revision
     let suggestions = try await Self.suggestions(input.searchPool, input.searchQuery, sorting)
     try Task.checkCancellation()
-    if ticket == tagRevision { tagSuggestions = suggestions }
+    if ticket == tagRevision && version == revision { tagSuggestions = suggestions }
   }
   @concurrent private static func suggestions(
     _ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting
   ) async throws -> [LibrarySearchTagSuggestion] {
-    try librarySearchTagSuggestions(items, query, sorting)
+    try librarySearchTagSuggestions(items, query, sorting, filtersOnly: true)
   }
   public func dispose() { callbacks.onCoverViewportScrollingChanged(false) }
 }

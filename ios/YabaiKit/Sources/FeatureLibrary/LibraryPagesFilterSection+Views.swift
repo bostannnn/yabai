@@ -7,6 +7,16 @@ public struct LibraryPagesFilterSection: View {
     let shownCount: Int?
     let state: LibraryPagesFilterState
     public init(state: LibraryPagesFilterState, shownCount: Int? = nil) { self.state = state; self.shownCount = shownCount }
+    var slider: AppRangeSlider {
+        AppRangeSlider(values: Binding(get: { Double(state.positions.lowerBound)...Double(state.positions.upperBound) },
+                                      set: { try? state.drag(Float($0.lowerBound)...Float($0.upperBound)) }),
+                       label: "Pages", valueRange: 0...Double(LibraryPagePositionEnd), steps: LibraryPagePositionEnd - 1,
+                       boundDescription: { upper in
+            guard let pages = upper ? state.shownRange?.max : state.shownRange?.min else { return "Any" }
+            return pages == 1 ? "1 page" : "\(pages.formatted()) pages"
+        }, onCancel: state.cancelDrag, onValueChangeFinished: { try? state.finishDrag() })
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: .zero) {
             VStack(spacing: AppLayout.headingGap) {
@@ -21,9 +31,7 @@ public struct LibraryPagesFilterSection: View {
                 AppHistogram(counts: state.histogram.bars,
                              highlighted: highlighted.first <= highlighted.last ? highlighted.first...highlighted.last : nil)
                     .padding(.top, AppLayout.gridGap)
-                AppRangeSlider(values: Binding(get: { Double(state.positions.lowerBound)...Double(state.positions.upperBound) },
-                                               set: { try? state.drag(Float($0.lowerBound)...Float($0.upperBound)) }),
-                               label: "Pages", valueRange: 0...Double(LibraryPagePositionEnd), onValueChangeFinished: { try? state.finishDrag() })
+                slider
                 AppSliderScale(marks: LibraryPageScaleMarks.map { (Double($0.0), $0.1) })
                 if let shownCount {
                     Text(bookCountLabel(count: shownCount)).loopText(LoopControlType.label)
@@ -33,9 +41,11 @@ public struct LibraryPagesFilterSection: View {
             if state.showUnknown {
                 AppSettingsRow("Include unknown length", supporting: libraryUnknownLengthText(count: state.histogram.unknown),
                                onClick: { state.setIncludeUnknown(state.range?.includeUnknown != true) }, enabled: state.range != nil,
-                               showChevron: false, trailing: {
+                               showChevron: false, buttonLabel: state.unknownLabel, trailing: {
                     AppSwitch(checked: state.range?.includeUnknown == true, label: "Include unknown length", enabled: state.range != nil, onCheckedChange: nil)
-                })
+                }).appAccessibleSwitch(state.unknownLabel, isOn: Binding(
+                    get: { state.range?.includeUnknown == true }, set: state.setIncludeUnknown
+                ), enabled: state.range != nil)
             } else { AppSheetSectionEnd() }
         }
     }

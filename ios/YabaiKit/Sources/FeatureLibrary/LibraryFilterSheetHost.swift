@@ -1,4 +1,5 @@
 import CoreModel
+import Foundation
 import SwiftUI
 
 /// Slot adapter: the host still owns coherent catalog/filter recomputes and persistence.
@@ -7,27 +8,21 @@ package struct LibraryFilterSheetHost: View {
     private var dialog: AnyView?
     @Environment(\.libraryTagSorting) private var tagSorting
     let screen: LibraryScreenState
-    @State private var owner: LibraryFilterSheetState
-    @State private var tagged = LibraryFilterFacetsState()
+    let owner: LibraryFilterSheetState
+    @State private var presenter = UUID()
+    private var tagged: LibraryFilterFacetsState { owner.tagged }
+
     package init(screen: LibraryScreenState, dialog: AnyView? = nil, docked: Bool = false) {
         self.docked = docked
         self.dialog = dialog
         self.screen = screen
-        let input = screen.input
-        _owner = State(initialValue: LibraryFilterSheetState(panels: input.filterPanels, filters: input.filters, facets: input.filterFacets,
-            libraryTitlesById: input.libraryTitlesById, shownCount: screen.filterShownCount, totalCount: input.totalItemCount,
-            source: input.source, initialPanel: screen.saved.openFilterPanel.flatMap(LibraryFilterPanel.init(rawValue:)),
-            listMode: input.filterListMode, onFilterStateChanged: { screen.callbacks.onFilterStateChanged($0) }, onClearFilters: { screen.callbacks.onClearFilters() },
-            onDismiss: screen.dismissFilters, onSaveAsList: screen.callbacks.onSaveFiltersAsList.map { callback in { callback(screen.input.filters) } }))
+        owner = screen.filterSession
     }
     package var body: some View {
         LibraryFilterSheet(state: owner, covers: screen.filterCovers, dialog: dialog, docked: docked,
-                           headingView: screen.gridHeading()?.view ?? .All)
+                           headingView: screen.gridHeading()?.view ?? .All, presenter: presenter)
+            .onAppear { owner.presenter = presenter }
             .onChange(of: screen.revision) { _, _ in synchronize() }
-            .onChange(of: screen.saved.openFilterPanel) { _, name in owner.open(at: name.flatMap(LibraryFilterPanel.init(rawValue:))) }
-            .onChange(of: screen.input.filterPanelRequest) { _, request in
-                owner.open(at: screen.saved.openFilterPanel.flatMap(LibraryFilterPanel.init(rawValue:)), request: request)
-            }
             .task(id: FacetTaskKey(revision: screen.revision, sorting: tagSorting.sortingFor(source: screen.input.source))) {
                 let context = screen.effectiveContext
                 do {

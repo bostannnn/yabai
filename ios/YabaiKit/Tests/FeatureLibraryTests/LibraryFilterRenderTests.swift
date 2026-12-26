@@ -24,7 +24,7 @@ import YabaiUI
         }
     }
 
-    private func surface(_ scene: Scene, _ screen: LibraryScreenState) -> some View {
+    private func surface(_ scene: Scene, _ screen: LibraryScreenState) -> LibraryFilterSurface {
         let series = distinctText(screen.input.filterPool.compactMap { $0.bookMetadata?.seriesName })
         let counts = LibraryFilterFacetCounts(formats: [.EPUB: 28, .PDF: 8], fileLocations: [.LOCAL: 18, .SERVER: 18],
             readingStatuses: [.NOT_STARTED: 19, .IN_PROGRESS: 9, .FINISHED: 8], libraries: ["1": 24, "2": 12],
@@ -43,17 +43,51 @@ import YabaiUI
             libraryTitlesById: ["1": "Books", "2": "Comics"], shownCount: picks.isEmpty ? 36 : 8, totalCount: 36,
             initialPanel: scene == .series ? .Series : scene == .length ? .Pages : nil,
             listMode: scene == .saved ? mode : nil, onSaveAsList: {})
-        return LibraryFilterSurface(state: state, covers: screen.filterCovers, editingRules: .constant(false))
+        return LibraryFilterSurface(state: state, covers: screen.filterCovers)
     }
 
-    @ViewBuilder private func page(_ scene: Scene, _ screen: LibraryScreenState) -> some View {
+    @ViewBuilder private func page(_ scene: Scene, _ filters: LibraryFilterSurface) -> some View {
         if scene == .sort {
             let sort = LibraryBrowseControlsState(sortMode: .LAST_READ, onCoverAsPrintedChanged: { _ in })
             AppSheetLayout(title: "Sort and display", height: .content) {
                 LibraryBrowseOptionsContent(state: sort)
             } primaryAction: { LoopPrimaryAction("Done", icon: .Check, action: sort.dismiss) }
         } else {
-            surface(scene, screen)
+            filters
+        }
+    }
+
+    @Test func scaledSearchAndSectionNamesGrowAndLengthUsesPairs() {
+        let state = LibraryFilterSheetState(panels: [.Language, .Pages],
+            facets: .init(languages: ["en", "de"], pages: .init(bars: Array(repeating: 1, count: 15))), shownCount: 32)
+        func height<V: View>(_ view: V, _ size: DynamicTypeSize, width: CGFloat = 402) -> CGFloat {
+            NSHostingView(rootView: view.frame(width: width).fixedSize(horizontal: false, vertical: true)
+                .appDynamicType().dynamicTypeSize(size).environment(\.phonePreviewScale, size.phoneBodyPoints / 17)).fittingSize.height
+        }
+        let section = LibraryFilterOverviewSection(panel: .Language, state: state, covers: nil, hasChoice: true)
+        #expect(height(section, .accessibility3) > height(section, .large))
+        for query in ["", "Example"] {
+            let field = AppSearchField(query: .constant(query), placeholder: "Find an author")
+            #expect(height(field, .accessibility3) > height(field, .large))
+        }
+        let lengths = LibraryFacetButtons(options: state.lengths, state: state, balanced: true)
+        #expect(height(lengths, .large, width: 600) == AppLayout.iconTouchSize)
+        #expect(height(lengths, .large) == 2 * AppLayout.iconTouchSize)
+        #expect(AppLayout.chipCloseIcon == 12)
+        #expect(height(AppRemovableChip("Fantasy", onClick: {}, onRemove: {}), .large) == 44)
+    }
+
+    @Test func lengthCountMovesIntoTheFixedFootWhileTyping() {
+        let state = LibraryFilterSheetState(panels: [.Pages], shownCount: 32, initialPanel: .Pages)
+        func height() -> CGFloat {
+            NSHostingView(rootView: LibraryFilterSurface(state: state, covers: nil).footer.frame(width: 350)).fittingSize.height
+        }
+        let resting = height()
+        for upper in [false, true] {
+            state.pagesState.focus(true, upper: upper)
+            #expect(height() > resting)
+            state.pagesState.focus(false, upper: upper)
+            #expect(height() == resting)
         }
     }
 
@@ -73,16 +107,24 @@ import YabaiUI
                 for scene in Scene.allCases {
                     var visible = Set<String>()
                     screen.onCoverVisible = { item, _ in visible.insert(item.id) }
-                    let content = page(scene, screen).environment(\.loopSheet, true)
+                    let filters = surface(scene, screen)
+                    let content = page(scene, filters).environment(\.loopSheet, true)
                         .frame(width: CGFloat(width), height: 812, alignment: .bottom)
                         .background(theme.colors.background.color)
                         .appDynamicType().dynamicTypeSize(size).appTheme(theme)
+                        .environment(\.phonePreviewScale, size.phoneBodyPoints / 17)
                     let mount = ScreenTestMount(content)
                     defer { mount.close() }
                     mount.window.setContentSize(.init(width: CGFloat(width), height: 812))
                     if scene == .overview || scene == .picked || scene == .series {
                         let header = Set(input.items.map(\.id))
                         let showsHeader = scene != .series && !size.isAccessibilitySize
+                        // At AX3 the three status bands alone fill the viewport. Bring
+                        // Genre on screen before expecting its lazy jackets to be requested.
+                        if size.isAccessibilitySize && scene != .series {
+                            try await mount.settle { filters.state.prepared != nil }
+                            filters.state.saved.overviewSection = LibraryFilterPanel.Genre.rawValue
+                        }
                         try await mount.settle {
                             !visible.isSubset(of: header) && (!showsHeader || visible.isSuperset(of: header))
                         }

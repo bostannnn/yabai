@@ -18,8 +18,8 @@ public struct LibraryFilterFacetPage: View {
 
     var length: some View {
         VStack(spacing: AppLayout.gridGap) {
-            LibraryFacetButtons(options: state.lengths, state: state)
-            LibraryPagesFilterSection(state: state.pagesState, shownCount: state.shownCount)
+            LibraryFacetButtons(options: state.lengths, state: state, balanced: true)
+            LibraryPagesFilterSection(state: state.pagesState, shownCount: state.pagesState.typing ? nil : state.shownCount)
         }.padding(.top, AppLayout.headingGap)
     }
 
@@ -46,16 +46,16 @@ public struct LibraryFilterFacetPage: View {
                             else { timeline }
                         }.padding(.vertical, AppLayout.headingGap)
                     }.appSheetScrollContent()
-                } else {
-                    let data = libraryFacetPageData(panel: page, state: state.filters, facets: state.facets,
-                        libraryTitlesById: state.libraryTitlesById, query: state.saved.facetQuery)
-                    if data.groups.isEmpty {
+                } else if let result = state.prepared, result.request.page == page,
+                          result.request.query == state.facetRequest.query, let data = result.rows {
+                    if data.rows.count == 1 {
                         ScrollView { noMatches }.appSheetScrollContent()
                     } else {
-                        LibraryFacetList(state: state, covers: covers, panel: page, groups: data.groups,
-                            letters: data.letters, lettered: state.valueCount(page) > AppLetterStripDefaults.minimumCount,
-                            searching: !blank)
+                        LibraryFacetList(state: state, covers: covers, panel: page, data: data, searching: !blank)
+                            .disabled(result.request != state.facetRequest)
                     }
+                } else {
+                    Spacer()
                 }
             }
         }
@@ -93,42 +93,13 @@ private extension LibraryFilterPlaceRow {
 /// The scroll target is the item, never its position in the changing list.
 /// A value moving between groups cannot drag the viewport to its new group.
 struct LibraryFacetList: View {
-    enum Target: Hashable {
-        case top, heading(String), value([UInt16], selected: Bool)
-    }
-    struct Row: Identifiable {
-        let id: Target
-        let group: String
-        let value: LibraryFacetPageValue?
-    }
     let state: LibraryFilterSheetState
     let covers: LibraryFilterCovers?
     let panel: LibraryFilterPanel
-    let letters: [String]
-    let lettered: Bool
-    let rail: Bool
-    let rows: [Row]
-    let starts: ModelStringMap<Int>
-    @State private var first: Target? = .top
-
-    init(state: LibraryFilterSheetState, covers: LibraryFilterCovers?, panel: LibraryFilterPanel,
-         groups: [LibraryFacetPageGroup], letters: [String], lettered: Bool, searching: Bool) {
-        self.state = state
-        self.covers = covers
-        self.panel = panel
-        self.letters = letters
-        self.lettered = lettered
-        rail = lettered && !searching
-        starts = libraryFacetLetterStarts(groups)
-        var items = [Row(id: .top, group: "", value: nil)]
-        for group in groups {
-            items.append(Row(id: .heading(group.title), group: group.title, value: nil))
-            for value in group.values {
-                items.append(Row(id: .value(textKey(value.value), selected: value.selected), group: group.title, value: value))
-            }
-        }
-        rows = items
-    }
+    let data: LibraryFacetRows
+    let searching: Bool
+    var rail: Bool { data.lettered && !searching }
+    @State private var first: LibraryFacetRows.Target? = .top
 
     var body: some View {
         HStack(spacing: .zero) {
@@ -140,9 +111,9 @@ struct LibraryFacetList: View {
             .appSheetScrollContent().scrollPosition(id: $first, anchor: .top)
             .onChange(of: state.saved.facetQuery) { _, _ in first = .top }
             if rail {
-                let active = rows.first { $0.id == first }?.group
-                AlphabetNavigationRail(sections: letters, activeSection: active) { letter in
-                    if let index = starts[letter], rows.indices.contains(index) { first = rows[index].id }
+                let active = first.flatMap { data.groupByID[$0] }
+                AlphabetNavigationRail(sections: data.letters, activeSection: active) { letter in
+                    if let index = data.starts[letter], data.rows.indices.contains(index) { first = data.rows[index].id }
                     else { first = .top }
                 }.padding(.vertical, AppLayout.headingGap)
             }
@@ -150,12 +121,12 @@ struct LibraryFacetList: View {
     }
 
     var facetRows: some View {
-        ForEach(rows) { row in
+        ForEach(data.rows) { row in
             if let value = row.value {
                 LibraryFilterValueRow(state: state, covers: covers, panel: panel, value: value, rail: rail)
             } else if row.id == .top {
                 Spacer().frame(height: AppLayout.headingGap)
-            } else if lettered || row.group == SelectedGroupTitle {
+            } else if data.lettered || row.group == SelectedGroupTitle {
                 AppSheetLabel(row.group)
             }
         }

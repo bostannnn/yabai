@@ -33,12 +33,41 @@ import YabaiUI
         #expect(state.sections == [.tags])
         await state.prepareCovers()
         let first = try #require(state.covers)
-        let next = slice55Book("next")
+        let version = state.revision
+        let chip = try #require(state.suggestions.first?.chip)
+        let next = slice55Book("next", tags: ["Italy"])
         state.update(sourceItems: [next], results: [next], filters: .init(), panels: [], sorting: .init(),
                      progress: [:], localIDs: [])
+        #expect(state.suggestions.isEmpty)
+        state.choose(.FilterByTag(chip), forQuery: "Japan", suggestionVersion: version)
+        #expect(!state.isClosing)
         await state.prepareCovers()
         #expect(first !== state.covers)
-        #expect(state.covers?.books(.Tag, "Japan") == [next])
+        #expect(state.covers?.books(.Tag, "Italy") == [next])
+    }
+
+    @Test func hiddenGenreAppliesOnlyFromCurrentOrderAndShelvesTakeNoSlots() async throws {
+        let book = ReadableItem(id: "1", sourceType: .GRIMMORY, libraryId: "1", title: "Test", format: .EPUB,
+            bookMetadata: .init(genres: ["Adventure", "Adventure two", "Adventure three"], shelves: ["Ad"]))
+        var applied = LibraryFilterState()
+        let panel = LibrarySearchPanelState(query: "Ad", source: .GRIMMORY, sourceItems: [book], results: [],
+            panels: [.Format], onFiltersChanged: { applied = $0 })
+        try await panel.resolveSuggestions()
+        #expect(panel.suggestions.count == 3 && panel.suggestions.allSatisfy { $0.chip.row == .GENRE })
+        let chip = try #require(panel.suggestions.first?.chip)
+        let version = panel.revision
+        panel.update(sourceItems: [book], results: [], filters: .init(), panels: [.Format],
+                     sorting: .init(tags: ["new": .init(kind: .ERA)]), progress: [:], localIDs: [])
+        try await panel.resolveSuggestions()
+        panel.choose(.FilterByTag(chip), forQuery: "Ad", suggestionVersion: version)
+        #expect(!panel.isClosing)
+        panel.choose(.FilterByTag(chip), forQuery: "Ad", suggestionVersion: panel.revision)
+        panel.finishClosing()
+        var input = LibraryScreenInput(source: .GRIMMORY, browseContextKey: "genre", items: [book])
+        input.filterPanels = [.Format]
+        input.filters = applied
+        let screen = LibraryScreenState(input: input)
+        #expect(screen.appliedFilterCount == 1 && screen.appliedFilterValues.first?.label == chip.value)
     }
 
     @Test func visibleBookAndTagAskOnceWithoutFetchingTheWholeList() async throws {

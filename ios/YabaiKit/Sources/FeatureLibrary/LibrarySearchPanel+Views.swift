@@ -64,12 +64,13 @@ public struct LibrarySearchPanelResults: View {
                 .foregroundStyle(colors.muted).padding(AppLayout.inset)
         }
         if sections.contains(.tags) {
+            let version = state.revision
             AppSheetLabel("Filter by")
             ForEach(state.suggestions.enumerated(), id: \.element.chip) { index, suggestion in
                 VStack(spacing: .zero) {
                     if index > 0 { AppSheetDivider() }
                     LibrarySearchTagRow(suggestion: suggestion, covers: state.covers) {
-                        state.choose(.FilterByTag(suggestion.chip), forQuery: displayed)
+                        state.choose(.FilterByTag(suggestion.chip), forQuery: displayed, suggestionVersion: version)
                     }.padding(.horizontal, AppLayout.inset)
                 }
             }

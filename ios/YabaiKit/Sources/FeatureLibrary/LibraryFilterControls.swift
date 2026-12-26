@@ -4,7 +4,6 @@ import YabaiUI
 
 struct LibraryFilterOverview: View {
     @Environment(\.loopColors) private var colors
-    @Environment(\.dynamicTypeSize) private var size
     let state: LibraryFilterSheetState
     let covers: LibraryFilterCovers?
     var headingView: LibraryView = .All
@@ -16,7 +15,7 @@ struct LibraryFilterOverview: View {
 
     var search: some View {
         AppSearchField(query: Binding(get: { state.saved.findQuery }, set: state.setFindQuery),
-                       placeholder: size >= .xxxLarge ? "Search filters" : "Genre, author, place or tag",
+                       placeholder: "Genre, author, place or tag", compactPlaceholder: "Search filters",
                        contentDescription: "Search filters by genre, author, place or tag")
             .padding(.horizontal, AppLayout.inset)
     }

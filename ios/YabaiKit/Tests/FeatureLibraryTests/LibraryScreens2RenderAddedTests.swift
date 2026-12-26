@@ -25,7 +25,7 @@ import YabaiUI
       filters: .init(formats: [.EPUB], genres: ["Mystery"]),
       facets: .init(formats: [.EPUB, .CBZ], authors: ["Ruth Amari", "Lena Aster"], genres: genres,
                     counts: counts), shownCount: 3, totalCount: 12)
-    let sheet = LibraryFilterSurface(state: state, covers: covers, editingRules: .constant(false))
+    let sheet = LibraryFilterSurface(state: state, covers: covers)
     try render55(VStack(spacing: 0) {
       AppPanelHeader(state.title, subtitle: state.subtitle, onClose: state.dismiss) { sheet.headerActions }
       AppSearchField(query: .constant(""), placeholder: "Genre, author, place or tag")
@@ -39,7 +39,7 @@ import YabaiUI
     try render55(VStack(spacing: 0) {
       AppPanelHeader(state.title, onBack: state.back, onClose: state.dismiss)
       AppSearchField(query: .constant(""), placeholder: state.facetSearchPlaceholder)
-      LibraryFacetList(state: state, covers: nil, panel: .Author, groups: state.facetGroups, letters: [], lettered: false, searching: false).facetRows
+      LibraryFacetList(state: state, covers: nil, panel: .Author, data: .init(groups: state.facetGroups, letters: [], lettered: false), searching: false).facetRows
     }, "facet-author", minHeight: 250)
   }
   @Test func added_exact_pages_return_does_not_add_inline_range_controls() throws {

@@ -186,45 +186,73 @@ internal func libraryFacetPageData(
   panel: LibraryFilterPanel, state: LibraryFilterState, facets: LibraryFilterFacets,
   libraryTitlesById: ModelStringMap<String>, query: String = ""
 ) -> (groups: [LibraryFacetPageGroup], letters: [String]) {
-  let selected = state.selectedValues(panel: panel)
-  let counts = facets.counts.isEmpty ? nil : facets.counts
-  let label = { (value: String) in
-    panel.valueLabel(value: value, libraryTitlesById: libraryTitlesById)
-  }
-  let letterKey = { (value: String) in
-    panel == .Author ? label(value).authorFacetKey() : label(value)
-  }
-  let needle = trimmed(query)
-  let values = searchableFacetDisplayValues(
-    values: facets.values(panel: panel), selectedValues: selected,
-    valueKey: { rootLower(label($0)) }, valueLabel: label, letterKey: letterKey
-  ).filter {
-    needle.isEmpty || libraryCaseInsensitiveIndex(label($0), needle) != nil
-  }.map {
-    LibraryFacetPageValue(
-      value: $0, label: label($0), count: counts?.countOf(panel, $0),
-      selected: selected.contains($0))
-  }
-  var groups: [LibraryFacetPageGroup] = []
-  let picked = values.filter(\.selected)
-  if !picked.isEmpty {
-    groups.append(LibraryFacetPageGroup(title: SelectedGroupTitle, values: picked))
-  }
-  var byLetter = ModelStringMap<[LibraryFacetPageValue]>()
-  for value in values {
-    let key = trimmed(letterKey(value.value))
-    let first = key.utf16.first.flatMap(UnicodeScalar.init)
-    let letter =
-      first.map { CharacterSet.letters.contains($0) ? rootUpper(String($0)) : "#" } ?? "#"
-    // Keep the rail slot even when the last value of a letter moves up to Selected.
-    if value.selected {
-      if byLetter[letter] == nil { byLetter[letter] = [] }
-    } else {
-      byLetter[letter, default: []].append(value)
+  let order = LibraryFacetOrder(panel: panel, values: facets.values(panel: panel),
+                                selected: state.selectedValues(panel: panel), titles: libraryTitlesById)
+  return (try? order.groups(state, facets, query: query, cancellable: false)) ?? ([], [])
+}
+
+struct LibraryFacetOrder: Sendable {
+  let panel: LibraryFilterPanel
+  let values: [String]
+  let titles: ModelStringMap<String>
+  let extras: [String]
+  let keys: ModelStringSet
+  let sorted: [(value: String, label: String, letter: String)]
+
+  init(panel: LibraryFilterPanel, values: [String], selected: ModelStringSet, titles: ModelStringMap<String>) {
+    self.panel = panel
+    self.values = values
+    self.titles = titles
+    let keys = ModelStringSet(values.map(rootLower))
+    self.keys = keys
+    extras = panel == .Library ? Array(selected) : selected.filter { !keys.contains(rootLower($0)) }
+    let label = { panel.valueLabel(value: $0, libraryTitlesById: titles) }
+    let letterKey = { (value: String) in panel == .Author ? label(value).authorFacetKey() : label(value) }
+    sorted = searchableFacetDisplayValues(
+      values: values, selectedValues: selected, valueKey: { rootLower(label($0)) },
+      valueLabel: label, letterKey: letterKey
+    ).map { value in
+      let first = trimmed(letterKey(value)).utf16.first.flatMap(UnicodeScalar.init)
+      let letter = first.map { CharacterSet.letters.contains($0) ? rootUpper(String($0)) : "#" } ?? "#"
+      return (value, label(value), letter)
     }
   }
-  groups += byLetter.compactMap { $0.value.isEmpty ? nil : LibraryFacetPageGroup(title: $0.key, values: $0.value) }
-  return (groups, byLetter.keys)
+
+  func matches(_ values: [String], _ selected: ModelStringSet, _ titles: ModelStringMap<String>) -> Bool {
+    guard self.values.count == values.count, panel != .Library || titles == self.titles else { return false }
+    let shared = self.values.withUnsafeBufferPointer { left in
+      values.withUnsafeBufferPointer { right in left.baseAddress == right.baseAddress }
+    }
+    guard shared || self.values.elementsEqual(values, by: textEquals) else { return false }
+    if panel == .Library { return extras.elementsEqual(selected, by: textEquals) }
+    return extras.elementsEqual(selected.filter { !keys.contains(rootLower($0)) }, by: textEquals)
+  }
+
+  func groups(_ state: LibraryFilterState, _ facets: LibraryFilterFacets, query: String, cancellable: Bool = true)
+    throws -> (groups: [LibraryFacetPageGroup], letters: [String]) {
+    let selected = state.selectedValues(panel: panel)
+    let counts = facets.counts.isEmpty ? nil : facets.counts
+    let needle = trimmed(query)
+    var picked: [LibraryFacetPageValue] = []
+    var byLetter = ModelStringMap<[LibraryFacetPageValue]>()
+    for (index, row) in sorted.enumerated() {
+      if cancellable && index.isMultiple(of: 128) { try Task.checkCancellation() }
+      guard needle.isEmpty || libraryCaseInsensitiveIndex(row.label, needle) != nil else { continue }
+      let value = LibraryFacetPageValue(value: row.value, label: row.label, count: counts?.countOf(panel, row.value),
+                                        selected: selected.contains(row.value))
+      if value.selected {
+        picked.append(value)
+        // Keep the rail slot even when the last value moves up to Selected.
+        if byLetter[row.letter] == nil { byLetter[row.letter] = [] }
+      } else {
+        byLetter[row.letter, default: []].append(value)
+      }
+    }
+    var groups: [LibraryFacetPageGroup] = []
+    if !picked.isEmpty { groups.append(.init(title: SelectedGroupTitle, values: picked)) }
+    groups += byLetter.compactMap { $0.value.isEmpty ? nil : LibraryFacetPageGroup(title: $0.key, values: $0.value) }
+    return (groups, byLetter.keys)
+  }
 }
 internal func libraryFacetValueCount(
   panel: LibraryFilterPanel, state: LibraryFilterState, facets: LibraryFilterFacets

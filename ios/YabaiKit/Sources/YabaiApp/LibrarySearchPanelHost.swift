@@ -136,6 +136,7 @@ extension PhoneFrame {
     let sorting = frame.graph.tags.sortings?[ui.selectedSource] ?? .init()
     if input == lastInput && lastSorting == sorting && lastPanels == ui.selectedLibraryFilterPanels { return }
     cancel()
+    panel.beginResultsUpdate()
     lastInput = input
     lastSorting = sorting
     lastPanels = ui.selectedLibraryFilterPanels

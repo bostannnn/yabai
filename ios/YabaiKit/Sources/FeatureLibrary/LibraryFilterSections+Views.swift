@@ -48,8 +48,10 @@ struct LibraryFilterFindResults: View {
     let covers: LibraryFilterCovers?
 
     var body: some View {
-        let groups = state.findGroups
-        if groups.isEmpty {
+        let groups = state.prepared?.found ?? []
+        if state.prepared?.request != state.facetRequest {
+            Spacer()
+        } else if groups.isEmpty {
             LibraryFilterNoMatches(message: "Try part of a genre, an author, a place or a tag.") {
                 state.setFindQuery("")
             }

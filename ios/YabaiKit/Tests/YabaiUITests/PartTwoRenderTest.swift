@@ -1,3 +1,4 @@
+import CoreModel
 import SwiftUI
 import Testing
 import ImageIO
@@ -222,7 +223,7 @@ struct PartTwoRenderTest {
     @Test func letterStripCompactHeightAndReorderHandlesInBothDirections() throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let strip = try render(AppLetterStrip(letters: ["#", "A", "B"], present: ["A"], current: "A", onLetter: { _ in }).environment(\.layoutDirection, direction))
-            #expect(strip.width == 18); #expect(strip.height == 45)
+            #expect(strip.width == 44); #expect(strip.height == 45)
             let state = AppReorderState { _, _ in }
             let handle = try render(AppReorderHandleIcon(state: state, index: 0, label: "Source").environment(\.layoutDirection, direction))
             #expect(handle.width == 40); #expect(handle.height == 40)
@@ -233,6 +234,23 @@ struct PartTwoRenderTest {
             #expect(row.crop(rect) == handle.bytes)
         }
     }
+    @Test func shortRailStillReachesEveryLetter() throws {
+        let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ").map(String.init)
+        for (height, printed) in [(390, 26), (200, 13), (140, 9), (70, 4)] {
+            let marks = AppLetterStripDefaults.marks(count: letters.count, height: CGFloat(height))
+            #expect(marks.count == printed)
+            let slot = CGFloat(height) / CGFloat(letters.count)
+            let present = ModelStringSet(letters)
+            for i in letters.indices {
+                #expect(AppLetterStripDefaults.letterAt(y: slot * (CGFloat(i) + 0.5), letters: letters,
+                                                       present: present, letterHeight: slot) == letters[i])
+            }
+            let strip = try render(AppLetterStrip(letters: letters, present: present, current: "A", onLetter: { _ in }),
+                                   height: CGFloat(height))
+            #expect(strip.width == 44 && strip.height == height)
+        }
+    }
+
     @Test func activeLetterBubbleRendersOnTheInnerSideInRTL() throws {
         let primary = try render(DesignTokens.paper.colors.primary.color.frame(width: 1, height: 1)).pixel(0, 0)
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {

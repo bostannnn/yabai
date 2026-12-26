@@ -10,11 +10,15 @@ public enum AppRangeSliderDefaults {
 public struct AppRangeSlider: View {
     @Binding var values: ClosedRange<Double>
     let label: String; let enabled: Bool; let valueRange: ClosedRange<Double>; let steps: Int; let onValueChangeFinished: (() -> Void)?
+    let onCancel: (() -> Void)?
+    let boundDescription: ((Bool) -> String)?
     @Environment(\.loopColors) private var loop
     @Environment(\.layoutDirection) private var direction
     @State private var activeUpper: Bool?
     public init(values: Binding<ClosedRange<Double>>, label: String, enabled: Bool = true, valueRange: ClosedRange<Double> = 0...1,
-                steps: Int = 0, onValueChangeFinished: (() -> Void)? = nil) {
+                steps: Int = 0, boundDescription: ((Bool) -> String)? = nil, onCancel: (() -> Void)? = nil,
+                onValueChangeFinished: (() -> Void)? = nil) {
+        self.onCancel = onCancel; self.boundDescription = boundDescription
         _values = values; self.label = label; self.enabled = enabled; self.valueRange = valueRange; self.steps = max(0, steps); self.onValueChangeFinished = onValueChangeFinished
     }
     private func fraction(_ value: Double) -> Double { valueRange.upperBound > valueRange.lowerBound ? min(1, max(0, (value - valueRange.lowerBound) / (valueRange.upperBound - valueRange.lowerBound))) : 0 }
@@ -52,13 +56,29 @@ public struct AppRangeSlider: View {
                     update(fraction: f, upper: activeUpper ?? false)
                 }, ended: { _ in
                     if activeUpper != nil { activeUpper = nil; onValueChangeFinished?() }
-                }, cancelled: { activeUpper = nil }))
+                }, cancelled: { activeUpper = nil; cancelDrag() }))
         }.frame(height: AppLayout.minimumTouch).opacity(enabled ? 1 : AppLayout.disabledAlpha).disabled(!enabled)
             .accessibilityElement(children: .contain).accessibilityLabel(label)
     }
-    private func adjust(_ delta: Double, upper: Bool) {
+    package func cancelDrag() { onCancel?() }
+
+    package func adjust(increasing: Bool, upper: Bool) {
         guard enabled else { return }
-        update(fraction: fraction(upper ? values.upperBound : values.lowerBound) + delta, upper: upper); onValueChangeFinished?()
+        let current = upper ? values.upperBound : values.lowerBound
+        let next: Double
+        if steps > 0, valueRange.upperBound > valueRange.lowerBound {
+            let intervals = Double(steps) + 1
+            let position = (current - valueRange.lowerBound) * intervals / (valueRange.upperBound - valueRange.lowerBound)
+            next = (increasing ? floor(position) + 1 : ceil(position) - 1) / intervals
+        } else {
+            next = fraction(current) + (increasing ? 0.01 : -0.01)
+        }
+        update(fraction: next, upper: upper)
+        onValueChangeFinished?()
+    }
+
+    package func description(upper: Bool) -> String {
+        boundDescription?(upper) ?? (upper ? values.upperBound : values.lowerBound).formatted()
     }
     private func thumb(upper: Bool) -> some View {
         Circle().fill(loop.raised)
@@ -67,10 +87,10 @@ public struct AppRangeSlider: View {
             .overlay { Circle().fill(loop.action).padding(AppRangeSliderDefaults.handleRim) }
             .frame(width: AppRangeSliderDefaults.handle, height: AppRangeSliderDefaults.handle)
             .accessibilityElement().accessibilityLabel("\(label), \(upper ? "upper" : "lower") bound")
-            .accessibilityValue((upper ? values.upperBound : values.lowerBound).formatted())
-            .accessibilityAdjustableAction { change in adjust((change == .increment ? 1 : -1) * (steps > 0 ? 1 / (Double(steps) + 1) : 0.01), upper: upper) }
+            .accessibilityValue(description(upper: upper))
+            .accessibilityAdjustableAction { change in adjust(increasing: change == .increment, upper: upper) }
             .modifier(AppSliderKeys(enabled: enabled, steps: steps, direction: direction) { delta in
-                adjust(delta, upper: upper)
+                adjust(increasing: delta > 0, upper: upper)
             })
     }
 }

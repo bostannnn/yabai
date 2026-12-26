@@ -11,13 +11,15 @@ public struct LoopFacetButton: View {
     @Environment(\.loopColors) private var colors
     private let label: String
     private let selected, enabled: Bool
+    private let fill: Bool
     private let count: Int?
     private let onToggle: () -> Void
 
-    public init(_ label: String, selected: Bool, count: Int?, enabled: Bool = true, onToggle: @escaping () -> Void) {
+    public init(_ label: String, selected: Bool, count: Int?, enabled: Bool = true, fill: Bool = false, onToggle: @escaping () -> Void) {
         self.label = label
         self.selected = selected
         self.count = count
+        self.fill = fill
         self.enabled = enabled
         self.onToggle = onToggle
     }
@@ -32,7 +34,7 @@ public struct LoopFacetButton: View {
                 LoopChoiceEnd(selected: selected, count: count, size: LoopFacetDefaults.check)
             }
             .padding(.horizontal, AppLayout.controlInset)
-            .frame(minHeight: AppLayout.buttonHeight)
+            .frame(maxWidth: fill ? .infinity : nil, minHeight: AppLayout.buttonHeight)
             .background(selected ? ink.background : colors.soft, in: shape)
             .overlay { if selected { shape.strokeBorder(colors.edge) } }
             .frame(minWidth: AppLayout.minimumTouch, minHeight: AppLayout.iconTouchSize)

@@ -118,16 +118,24 @@ public let LibrarySearchPanelMaxRows = 50
         suggestions = []
         onQueryChanged(value)
     }
+    // Retire outgoing rows immediately, even while the host is computing a replacement pool.
+    package func beginResultsUpdate() {
+        ready = false
+        suggestions = []
+        suggestionRevision += 1
+        resolvedSuggestions = nil
+    }
     public func update(sourceItems: [ReadableItem], results: [ReadableItem], contextTitle: String? = nil, isSeriesBrowseActive: Bool = false,
                        filters: LibraryFilterState, panels: [LibraryFilterPanel], sorting: LibraryTagSorting,
                        progress: ModelStringMap<ItemProgressSummary>, localIDs: ModelStringSet,
                        recentBooks: [ReadableItem]? = nil) {
+        beginResultsUpdate()
         let previousPool = model.tagPool
         self.filters = filters; self.panels = panels; self.sorting = sorting; self.progress = progress; self.localIDs = localIDs
         model = librarySearchPanelHostModel(sourceItems: sourceItems, visibleItems: results, isSeriesBrowseActive: isSeriesBrowseActive, query: query, contextTitle: contextTitle, source: source)
         if covers != nil && previousPool != model.tagPool { covers = nil }
         refreshRecent(results, prepared: recentBooks)
-        revision += 1; suggestionRevision += 1
+        revision += 1
     }
     // Separate from the query and suggestion jobs. Neither needs to wait for the jacket index.
     func prepareCovers() async {
@@ -153,11 +161,15 @@ public let LibrarySearchPanelMaxRows = 50
         resolvedSuggestions = revision
     }
     @concurrent private static func computeSuggestions(_ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting) async throws -> [LibrarySearchTagSuggestion] {
-        try Task.checkCancellation(); return try librarySearchTagSuggestions(items, query, sorting, limit: 3)
+        try Task.checkCancellation(); return try librarySearchTagSuggestions(items, query, sorting, limit: 3, filtersOnly: true)
     }
     // A row can still receive a tap while SwiftUI replaces the preceding query's results.
-    func choose(_ outcome: LibrarySearchPanelOutcome, forQuery displayed: String) {
+    func choose(_ outcome: LibrarySearchPanelOutcome, forQuery displayed: String, suggestionVersion: Int? = nil) {
         guard current, textEquals(query, displayed) else { return }
+        if case .FilterByTag(let chip) = outcome {
+            guard suggestionVersion == revision, resolvedSuggestions == revision,
+                  chip.filterPanel != nil, suggestions.contains(where: { $0.chip == chip }) else { return }
+        }
         leave(outcome)
     }
     public func leave(_ outcome: LibrarySearchPanelOutcome) {
@@ -180,7 +192,7 @@ public let LibrarySearchPanelMaxRows = 50
         case .ShowAll: filters = result.filters
         case .Cancel, .Open: query = result.query; onQueryChanged(result.query)
         case .FilterByTag(let chip):
-            if chip.filterPanel.map(panels.contains) == true { filters = result.filters; onFiltersChanged(result.filters) }
+            if chip.filterPanel != nil { filters = result.filters; onFiltersChanged(result.filters) }
             query = result.query; onQueryChanged(result.query)
         }
         if let item = result.itemToOpen { onOpenItem(item) }

@@ -10,13 +10,25 @@ public struct AppRemovableChip: View {
         self.label = label; self.onClick = onClick; self.onRemove = onRemove
     }
     public var body: some View {
+        let ink = colors.filterInk(selected: true)
         HStack(spacing: .zero) {
-            Button(action: onClick) { Text(label).appTextStyle(AppTypography.chip).lineLimit(1).frame(maxWidth: 200).fixedSize(horizontal: true, vertical: false)
-                .padding(.leading, AppLayout.gridGap).frame(minHeight: AppLayout.iconTouchSize).contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-            AppIconButton(.Close, label: "Remove \(label)", size: AppLayout.iconTouchSize, iconSize: AppLayout.smallIcon, action: onRemove)
+            Button(action: onClick) {
+                Text(label).loopText(LoopFacetDefaults.label).lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.leading, AppLayout.gridGap)
+                    .frame(minWidth: AppLayout.minimumTouch, minHeight: AppLayout.minimumTouch)
+                    .contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            Button(action: onRemove) {
+                AppIcon(.Close, size: AppLayout.chipCloseIcon)
+                    .frame(width: AppLayout.minimumTouch, height: AppLayout.minimumTouch)
+                    .contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityLabel("Remove \(label)")
         }
-            .foregroundStyle(colors.action)
-            .background(colors.wash, in: Capsule())
+        .foregroundStyle(ink.label)
+        .background {
+            Capsule().fill(ink.background).overlay { Capsule().strokeBorder(colors.edge) }
+                .padding(.vertical, (AppLayout.minimumTouch - AppLayout.buttonHeight) / 2)
+        }
     }
 }

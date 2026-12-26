@@ -8,24 +8,24 @@ public struct LibraryFilterSheet: View {
     private var dialog: AnyView?
     private var docked = false
     private var headingView: LibraryView = .All
-    @State private var editingRules: Bool
+    private let presenter: UUID?
 
     public init(state: LibraryFilterSheetState, covers: LibraryFilterCovers? = nil) {
         self.init(state: state, covers: covers, dialog: nil)
     }
 
     init(state: LibraryFilterSheetState, covers: LibraryFilterCovers?, dialog: AnyView?,
-         docked: Bool = false, headingView: LibraryView = .All) {
+         docked: Bool = false, headingView: LibraryView = .All, presenter: UUID? = nil) {
         self.headingView = headingView
         self.docked = docked
         self.state = state
         self.covers = covers
         self.dialog = dialog
-        _editingRules = State(initialValue: state.page != nil)
+        self.presenter = presenter
     }
 
     private func dismiss() {
-        guard state.isPresented else { return }
+        guard state.isPresented, presenter == nil || presenter == state.presenter else { return }
         let cancel = state.listMode?.countBefore == nil ? nil : state.listMode?.onCancel
         state.dismiss()
         cancel?()
@@ -33,7 +33,7 @@ public struct LibraryFilterSheet: View {
 
     private var surface: LibraryFilterSurface {
         LibraryFilterSurface(state: state, covers: covers, dialog: dialog, docked: docked,
-                             headingView: headingView, editingRules: $editingRules)
+                             headingView: headingView)
     }
 
     public var body: some View {
@@ -58,8 +58,14 @@ struct LibraryFilterSurface: View {
     var dialog: AnyView?
     var docked = false
     var headingView: LibraryView = .All
-    @Binding var editingRules: Bool
-    @State private var editedName: String?
+    private var editingRules: Bool {
+        get { state.editingRules }
+        nonmutating set { state.editingRules = newValue }
+    }
+    private var editedName: String? {
+        get { state.editedName }
+        nonmutating set { state.editedName = newValue }
+    }
     @State private var arrived = false
 
     private var savedList: LibraryFilterListMode? {
@@ -99,6 +105,8 @@ struct LibraryFilterSurface: View {
                 } primaryAction: { footer }
             }
         }
+        .appDynamicType()
+        .task(id: state.facetRequest) { await state.prepareFacets() }
         .environment(\.filterCoversArrived, arrived)
         .task(id: covers.map(ObjectIdentifier.init)) {
             await Task.yield()
@@ -106,8 +114,7 @@ struct LibraryFilterSurface: View {
             arrived = true
             await covers?.prepare()
         }
-        .onChange(of: ObjectIdentifier(tagContext), initial: true) { _, _ in state.updateTagContext(tagContext) }
-        .onChange(of: savedList?.title) { _, _ in editedName = nil; editingRules = state.page != nil }
+        .task(id: ObjectIdentifier(tagContext)) { await state.updateTagContext(tagContext) }
     }
 
     private var beside: AnyView? {
@@ -166,15 +173,21 @@ struct LibraryFilterSurface: View {
 
     @ViewBuilder var footer: some View {
         if state.page != nil {
-            LoopPrimaryAction("Done", icon: .Check, action: state.back)
-                .accessibilityIdentifier("filter-detail-done")
+            VStack(spacing: AppLayout.headingGap) {
+                if state.page == .Pages && state.pagesState.typing {
+                    Text(bookCountLabel(count: state.shownCount)).loopText(LoopControlType.label)
+                        .foregroundStyle(colors.action)
+                }
+                LoopPrimaryAction("Done", icon: .Check, action: state.back)
+                    .accessibilityIdentifier("filter-detail-done")
+            }
         } else if let mode = state.listMode {
             let name = editedName ?? mode.title
             LibraryFilterFoot(label: savedList != nil && editingRules ? "Done" : mode.primaryLabel,
-                              enabled: mode.primaryEnabled && (!showsSummary || !trimmed(name).isEmpty),
+                              enabled: mode.primaryEnabled && (!(showsSummary || docked) || !trimmed(name).isEmpty),
                               primary: {
                 if savedList != nil && editingRules { editingRules = false }
-                else if showsSummary, let save = mode.onSaveNamed { save(name) }
+                else if showsSummary || docked, let save = mode.onSaveNamed { save(name) }
                 else { mode.onPrimary() }
             }, quietLabel: mode.cancelLabel, quiet: mode.onCancel)
         } else if docked {

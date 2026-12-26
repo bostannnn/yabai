@@ -27,8 +27,8 @@ struct LibraryFilterOverviewSection: View {
 
     private var facetRow: some View {
         let picks = libraryFilterRowPicks(panel: panel, state: state.filters, libraryTitlesById: state.libraryTitlesById)
-        let count = state.valueCount(panel)
-        let value = hasChoice ? (picks ?? (count > 0 ? appCount(Int32(clamping: count)) : "Any")) : "None"
+        let count = panel == .Pages ? 0 : state.prepared?.counts[panel]
+        let value = hasChoice ? (picks ?? count.map { $0 > 0 ? appCount(Int32(clamping: $0)) : "Any" } ?? "") : "None"
         return AppSettingsRow(panel.sectionLabel, onClick: { state.push(panel) }, enabled: hasChoice,
                               buttonLabel: panel.sectionLabel, sheetValue: true, trailing: {
             Text(value).loopText(picks == nil ? LoopControlType.hint : LoopControlType.minor)
