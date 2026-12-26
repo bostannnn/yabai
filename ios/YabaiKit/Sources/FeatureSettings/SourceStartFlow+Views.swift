@@ -18,6 +18,18 @@ import YabaiUI
     page = initialServer
   }
 
+  /// The pages open over the first one, in order.
+  enum Step: Hashable { case server, reconnect }
+  var steps: [Step] {
+    (initialServer == nil && page != nil ? [.server] : []) + (page != nil && editingDetails ? [.reconnect] : [])
+  }
+  /// Back, or the Back button's menu, closed everything after `left`.
+  func keep(_ left: [Step], entry: SourceSettingsEntry?, back: () -> Void) {
+    let open = steps
+    if open.contains(.reconnect), !left.contains(.reconnect), let entry { closeEditor(entry) }
+    if open.contains(.server), !left.contains(.server) { back() }
+  }
+
   struct Choice {
     let source: SourceType
     let title: String
@@ -229,11 +241,10 @@ public struct SourceStartFlow: View {
   private func select(_ source: SourceType) {
     owner.select(source, servers: pages.servers, importFile: onImportFile, presentPicker: onPick != nil)
   }
-  private var pushed: Binding<Bool> {
-    Binding(get: { !direct && entry != nil }, set: { if !$0 && owner.page != nil { back() } })
-  }
-  private var editing: Binding<Bool> {
-    Binding(get: { owner.editingDetails && entry != nil }, set: { if !$0, let entry { owner.closeEditor(entry) } })
+  /// One list of open pages. A page that declares the next one with `navigationDestination(isPresented:)` while it is
+  /// itself such a destination can redraw for minutes: each redraw declares it again, and declaring it redraws.
+  private var steps: Binding<[SourceStartOwner.Step]> {
+    Binding(get: { entry == nil ? [] : owner.steps }, set: { owner.keep($0, entry: entry, back: back) })
   }
 
   private struct SignInPhase: Equatable {
@@ -249,21 +260,28 @@ public struct SourceStartFlow: View {
 
   public var body: some View {
     @Bindable var files = owner.files
-    NavigationStack {
+    NavigationStack(path: steps) {
       Group {
         if direct, entry != nil {
           StartServer(owner: owner, handed: pages.servers) { connect($0, $1) }
         } else {
           SourceStartHost {
             SourceStartChoices(mode: mode, choices: owner.choices, select: select, close: onClose)
-          }.navigationDestination(isPresented: pushed) {
-            StartServer(owner: owner, handed: pages.servers) { connect($0, $1) }
-              .appPageBar(title: Self.title, size: .step)
           }
         }
       }
       .modifier(StartBar(title: showsBack ? Self.title : nil, back: back))
-      .appInternalBackAction(enabled: showsBack && !pushed.wrappedValue && !editing.wrappedValue, action: back)
+      .appInternalBackAction(enabled: showsBack && steps.wrappedValue.isEmpty, action: back)
+      .navigationDestination(for: SourceStartOwner.Step.self) { step in
+        switch step {
+        case .server:
+          StartServer(owner: owner, handed: pages.servers) { connect($0, $1) }
+            .appPageBar(title: Self.title, size: .step)
+        case .reconnect:
+          StartServer(owner: owner, handed: pages.servers) { reconnect($0, $1) }
+            .appPageBar(title: "Reconnect", size: .step)
+        }
+      }
     }.feeds(owner.live, pages.servers)
       .filesImportPicker(isPresented: $files.isPresented, onPick: { onPick?($0) })
       // Every page of the flow is under this one, so a sign-in is followed whichever of them is on top.
@@ -284,14 +302,14 @@ public struct SourceStartFlow: View {
         another: owner.connectAnother, cancel: { owner.cancelSignIn(entry) }, editDetails: owner.editDetails,
         catalog: catalog, cover: cover
       ).id(entry.sourceType)
-    }.navigationDestination(isPresented: editing) {
-      StartServer(owner: owner, handed: pages.servers) { entry, model in
-        SourceStartHost {
-          ConnectionStep(
-            entry: entry, form: model.form, initiallyEditing: true, cancel: { owner.cancelSignIn(entry) },
-            closeForm: { owner.closeEditor(entry) }, connect: { owner.signIn(entry) })
-        }
-      }.appPageBar(title: "Reconnect", size: .step)
+    }
+  }
+
+  private func reconnect(_ entry: SourceSettingsEntry, _ model: ConnectPresentation) -> some View {
+    SourceStartHost {
+      ConnectionStep(
+        entry: entry, form: model.form, initiallyEditing: true, cancel: { owner.cancelSignIn(entry) },
+        closeForm: { owner.closeEditor(entry) }, connect: { owner.signIn(entry) })
     }
   }
 }

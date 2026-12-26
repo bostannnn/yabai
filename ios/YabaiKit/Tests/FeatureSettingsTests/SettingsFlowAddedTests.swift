@@ -43,6 +43,33 @@ import YabaiUI
     #expect(owner.connectPage(entry, servers: [entry]).retry == "Sync now")
   }
 
+  @Test("added: the open pages are one list, and closing one, or all from the Back menu, undoes what it opened")
+  func openPages() {
+    var entry = screenServer(stored: true)
+    let cancels = Mutex(0)
+    entry.actions.onCancelConnect = { cancels.withLock { $0 += 1 } }
+    let owner = SourceStartOwner()
+    func back() { owner.back(close: { Issue.record("Closed the flow") }) }
+    #expect(owner.steps.isEmpty)
+    owner.select(.KAVITA, servers: [entry], importFile: {}, presentPicker: false)
+    #expect(owner.steps == [.server])
+    owner.editDetails()
+    #expect(owner.steps == [.server, .reconnect])
+    owner.keep([.server], entry: entry, back: back)
+    #expect(owner.steps == [.server] && cancels.withLock { $0 } == 1)
+    owner.editDetails()
+    owner.keep([], entry: entry, back: back)
+    #expect(owner.steps.isEmpty && owner.page == nil && cancels.withLock { $0 } == 2)
+
+    // Opened for one server, its page is the first one.
+    let direct = SourceStartOwner(initialServer: .KAVITA)
+    #expect(direct.steps.isEmpty)
+    direct.editDetails()
+    #expect(direct.steps == [.reconnect])
+    direct.keep([], entry: entry, back: back)
+    #expect(direct.steps.isEmpty && direct.page == .KAVITA && cancels.withLock { $0 } == 3)
+  }
+
   @Test("added: details edited over a saved server reconnect before the first sync, and leaving restores them")
   func pendingEditor() {
     var entry = screenServer(stored: true)
