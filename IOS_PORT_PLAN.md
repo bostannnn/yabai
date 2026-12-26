@@ -20,6 +20,24 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-26, the pile of covers, and the trial for the new Library (slice 2 of the Library plan, for 0.55.0)**
+
+- `8a841fec` (slice 2, in `main`) and `5d81c934` (the trial, branch `claude/loop-pile-ios-44936f`). Nothing in the app shows them yet. What was built, what
+  differs from Android and what slice 3 needs: [`LIBRARY_BUILD.md`](docs/design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-iphone).
+  Pictures: `output/captures/loop-library-pile-ios/Compare.html`, and `Trial.html` beside it.
+- **The trial says: the header lies behind the list**, fed by `onScrollGeometryChange`
+  ([numbers](docs/design/loop-system/motion/LIBRARY_BUILD.md#the-iphones-trial)). No gap in either way; with the header in the page the list
+  stood still for 100 to 283 ms on every throw back to the top.
+- **Next:** the owner tries the trial on their iPhone (the plan has the command; ask first, it adds a second app). Then slice 3, against
+  Android's finished one. It deletes the trial.
+- Checked: the whole package with `main` merged in (4,153 tests in 28 targets, no failures, the 9 known theme issues); Kotlin's 421 covers without a difference; the gallery by eye beside Android and the prototype; the trial's two app
+  tests with recordings read frame by frame. `testLoadingGridPlacement` now closes
+  "Save Password?" while it waits; it passed in its one run, in which iOS did not ask.
+- Not checked: a real iPhone, VoiceOver by ear, the pile's own app tests (`LoopCoverPileTests`: run them before the next version). The
+  code review waits for the next version too ([what to look at](ios/reviews/loop-pile-3-review-brief.md)).
+- Not republished to the Design System artifact: `AppCoverPile`. `gen_components.py` would undo hand edits in the pages `AppSearchPanel` and
+  `AppSideSheet`: put those into the generator before running it for them.
+
 **2026-12-26, version 0.54.0, build 31**
 
 - Tagged from `main` at `3114a8c5` and installed on the owner's iPhone, in place over build 30. It brings the Library menu, Finished,
@@ -28,7 +46,7 @@ change, and the reviewer applies it.
   - `testLoadingGridPlacement` found a real fault, new since the Library menu: the books came 4 points lower than their placeholders,
     because the plain heading was less tall than the menu. Fixed in `3114a8c5`, with `plainHeadingIsAsTallAsTheMenu`. Then the walk
     passed once out of four: twice this Mac was too busy for the app's 5-second limit, once iOS laid "Save Password?" over the grid.
-    The walk has to close that question while it waits (given to the session `iphone-pile`).
+    The walk closes that question since `97d75d2d`.
   - `testDamagedDownload` stood still for 18 to 31 seconds among the first tests, and passed alone in 70. Not seen again.
 - All Swift unit tests passed on the final code. The signing check ends on 26 December at 22:45: Xcode gives a new profile only after that.
 - After a change of `docs/design/system/project/tokens.json` run `ios/scripts/gen-tokens.py` and `ios/scripts/test-gen-tokens.py`.
@@ -2832,6 +2850,8 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-26 | The page behind comes to rest under the clock, not at the top of the screen as on Android. | Its edge would cut through the clock. |
 | 2026-12-26 | A search suggestion from a section the reader has hidden applies, and its chip shows. | Since slice 1 a pick in a hidden section has its chip and its count. Android's tap does nothing; it should follow. |
 | 2026-12-26 | The rows of a sheet fade in with the system's offset and opacity, not a modifier of our own. | Ours was worked out on the main thread for every frame. |
+| 2026-12-26 | The new Library's header lies behind the scrolling list and follows it by `onScrollGeometryChange`. Not a row of the page held by `visualEffect`. Holds until the owner's iPhone has confirmed it. | In the trial neither showed a gap, but the page stalled on every throw back to the top, and it needs a second header for the bar. Android is built the same way. |
+| 2026-12-26 | The pile of covers runs on its own frame clock, not on SwiftUI's animations. | A finger has to catch it halfway, and covers and colour need one position in one frame. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -4985,3 +5005,14 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - `W1LibraryTests` only takes pictures; its tests cannot fail. For search, filters and sort use `testCatalogFacets`, `testCatalogAlphabet`
   and `testZZWalkSaveFilters`. The last needs `TEST_RUNNER_LOOP_FILE_FAULTS=1` and a simulator named "Loop QA Catalog …", or it is skipped
   and the run still says success. `W12ReaderSheetsTests` needs an app that no other test has used.
+
+**2026-12-26, slice 2 of the Library plan and the trial (iPhone, for 0.55.0)**
+
+- Two coding runs side by side, 33 and 21 minutes (195,000 and 168,000 tokens), `gpt-6.3-astra`, high. Claude read the code instead of a second
+  Codex session, as the owner's new rule says (build first, review once before a version).
+- Reading found what the tests had not: a light edge drawn half as thin as Android's, new books easing in from black, and a comic
+  series whose next issues stood on the wrong side from right to left, in the released app too.
+- For a trial, put marks on both edges and let a small program read the recording. It saw at once that the edges were fine, and then, in
+  the times between the pictures, the stall that nobody was looking for.
+- A setting on `xcodebuild`'s command line replaces what the packages set for themselves. `SWIFT_ACTIVE_COMPILATION_CONDITIONS` broke Readium;
+  `OTHER_SWIFT_FLAGS='$(inherited) -D …'` adds a condition without that.
