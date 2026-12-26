@@ -24,10 +24,6 @@ internal fun epubDockProgress(
 /** The most a page before the last can show: rounds to 99%. */
 private const val BeforeLastPageMaxProgress = 0.994
 
-/** Mirror only the physical track. Accessibility and saved progress always increase in reading order. */
-internal fun epubSliderFraction(value: Float, isRightToLeft: Boolean): Float =
-    (if (isRightToLeft) 1f - value else value).coerceIn(0f, 1f)
-
 /** Repeated positions are normal when two columns share one Readium position. */
 internal fun buildEpubDockPositionLabel(
     position: Int,

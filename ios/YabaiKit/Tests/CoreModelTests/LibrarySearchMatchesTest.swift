@@ -61,4 +61,14 @@ struct LibrarySearchMatchesTest {
       ])
     #expect(try librarySearchTagSuggestions(items, "j", sorting).isEmpty)
   }
+
+  @Test("a scan the reader has typed past stops")
+  func cancelledScanStops() async {
+    let items = [lustCaution]
+    let scan = Task {
+      withUnsafeCurrentTask { $0?.cancel() }
+      return try librarySearchTagSuggestions(items, "japan", LibraryTagSorting())
+    }
+    await #expect(throws: CancellationError.self) { try await scan.value }
+  }
 }

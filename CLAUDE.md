@@ -75,13 +75,16 @@ the Swift; the Claude session writes the brief, builds, tests, reviews against t
 - **Spend the user's Claude limit sparingly.** Adopted 2026-12-06, after one session used up a whole 5-hour
   limit on subagents. Binding for every session:
   - No Claude subagents and no multi-run comparisons unless you first state the rough cost and the user agrees.
-  - The independent review of a slice is a second Codex session, not Claude agents. Claude reads the two
-    reports, runs the tests and spot-checks a few findings.
+  - The independent review is a second Codex session, not Claude agents. Since 26 December 2026 it runs once before a
+    version, over everything since the last one, not after every slice. Claude reads each coder's report, runs the
+    unit tests and spot-checks the code.
   - Parity of logic is checked with fixtures generated from the Kotlin, not by reading both sides.
   - One slice per session, started fresh from `IOS_PORT_PLAN.md`. Do not carry a long chat forward.
     Slices are started by a dispatcher session in two lanes, not by hand (`IOS_PORT_PLAN.md`, "The chain").
   - Do not hunt for differences on exotic input; the tolerance is in `IOS_PORT_PLAN.md` (Decisions).
-  - Batch findings into one fix round per slice.
+  - Batch findings into one fix round.
+  - Give Codex the next brief while the last job is being checked, and run two Codex jobs side by side when they
+    write different files. Codex also writes Android screens (`LOOP_NATIVE_PLAN.md`, "How a stage runs").
 - `main` includes the native port and the iPhone build 4 fixes. For new work, start from a revision that
   includes those fixes. The earlier slice workflow in `IOS_PORT_PLAN.md` used `ios-port` as its integration branch.
 - `ios/AGENTS.md` holds the rules Codex reads (it does not read this file): boundaries, the module-to-target
@@ -109,16 +112,20 @@ export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 ./gradlew :feature:library:testDebugUnitTest     # one module
 ```
 
-**Which tests to run** (the user's rule for both apps, 26 December 2026). "App tests" drive the real app on an emulator or a
-simulator: `src/androidTest` and `ios/YabaiUITests`. Each takes one to three minutes, and running them again after every small
-fix cost whole evenings.
+**Which tests to run** (the user's rule for both apps, 26 December 2026: build first, test at the end). "App tests" drive the
+real app on an emulator or a simulator: `src/androidTest` and `ios/YabaiUITests`. Each takes one to three minutes, and running
+them again after every small fix cost whole evenings.
 
-- Everyday work and merges: unit tests, detekt and lint.
-- A changed screen: also the one to three app tests that open that screen, once, when it is done. A failed one is run again
-  alone.
-- A new version for the user's phone or tablet: every walk with the pretend server, once, on the final code, for the app that
-  gets the version (iPhone: `ios/scripts/loop-server-walks.py --release`; Android: `LoopOfflineServerTest` through
-  `run_server_walk.py`).
+- While building a screen: only the unit tests of the modules you change.
+- When it is done, before it is merged: all unit tests, detekt and lint, once, and one look at the running screen beside its Loop
+  scene, on a phone and on a landscape tablet (iPhone: on the simulator). Fix what you see in one round. No app tests: change the
+  ones your work breaks so that they compile, and name them in your report.
+- Never time an animation or scrolling on an emulator or simulator. Those numbers don't count; speed is judged on the user's
+  devices.
+- Before a new version goes on the user's phone or tablet, once, on the final code of the app that gets it: one review by a fresh
+  Codex session of everything since the last version, one round of fixes, the one to three app tests of each changed screen, and
+  every walk with the pretend server (iPhone: `ios/scripts/loop-server-walks.py --release`; Android: `LoopOfflineServerTest`
+  through `run_server_walk.py`). A failed one is run again alone.
 - Never a whole `connectedDebugAndroidTest` or the whole `YabaiUITests`: always name the class or the test.
 - One heavy job on this Mac at a time, over all sessions: a second build or test run makes both slow and fails tests on time.
   Start every Gradle, `xcodebuild`, `kit-test.sh` and app-test command as `lockf -k /tmp/yabai-heavy.lock <command>`: it waits

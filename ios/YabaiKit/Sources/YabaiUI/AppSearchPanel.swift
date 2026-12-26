@@ -9,6 +9,10 @@ public enum AppSearchPanelDefaults {
     public static let maxWidth: CGFloat = 680 // Android compatibility; the phone fills its host.
     public static let rowMargin: CGFloat = 8
     public static let rowPadding = EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
+    public static let resultTitle = LoopType.title.adjusted(size: 22, lineHeight: 26)
+    public static let resultArrow: CGFloat = 15
+    public static let recentTitle = LoopControlType.style(14, AppWeight.strong, -0.3).adjusted(lineHeight: 17)
+    public static let recentLine = DesignTokens.Typography.labelMedium.adjusted(size: 13, lineHeight: 17)
     public static let listBottom: CGFloat = 8
 }
 /// Full-screen phone content. For the native searchable tab use `showsField: false`;
@@ -39,7 +43,11 @@ public struct AppSearchPanel<Results: View, Footer: View>: View {
                 if Footer.self != EmptyView.self { AppSheetDivider(); footer }
                 Color.clear.frame(height: AppSearchPanelDefaults.listBottom)
             }.frame(maxWidth: .infinity, alignment: .leading)
-        }.onChange(of: scrollReset) { _, _ in proxy.scrollTo("search-top", anchor: .top) }
+        }
+        #if os(iOS)
+        .scrollDismissesKeyboard(.immediately)
+        #endif
+        .onChange(of: scrollReset) { _, _ in proxy.scrollTo("search-top", anchor: .top) }
         }.safeAreaInset(edge: .top, spacing: 0) {
             if showsField { fieldRow }
         }.background(loop.background)

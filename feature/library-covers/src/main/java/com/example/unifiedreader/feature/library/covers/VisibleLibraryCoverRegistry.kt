@@ -15,7 +15,7 @@ class VisibleLibraryCoverRegistry @Inject constructor() {
         variant: LibraryCoverVariant,
         coverIdentity: String? = null,
     ): String? {
-        val entry = entryFor(itemId, variant, coverIdentity)
+        val entry = watchedEntryFor(itemId, variant, coverIdentity)
         return entry.resolvedUri.value ?: entry.displayedUri
     }
 
@@ -23,7 +23,7 @@ class VisibleLibraryCoverRegistry @Inject constructor() {
         itemId: String,
         variant: LibraryCoverVariant,
         coverIdentity: String? = null,
-    ): String? = entryFor(itemId, variant, coverIdentity).resolvedUri.value
+    ): String? = watchedEntryFor(itemId, variant, coverIdentity).resolvedUri.value
 
     fun rememberDisplayedFallbackUri(
         itemId: String,
@@ -71,12 +71,29 @@ class VisibleLibraryCoverRegistry @Inject constructor() {
         }
     }
 
+    /**
+     * Forgets an item's covers. A card on screen that has no picture yet is told to look again: it watches the
+     * forgotten entry and would never see the picture that arrives in the new one. A card with a picture keeps it,
+     * so a catalog sync doesn't blink.
+     */
     fun remove(
         itemId: String,
     ) {
         entries.keys
             .filter { key -> key.itemId == itemId }
-            .forEach(entries::remove)
+            .mapNotNull(entries::remove)
+            .filter { entry -> entry.resolvedUri.value == null }
+            .forEach { entry -> entry.forgotten.value = true }
+    }
+
+    /** The entry for a cover being drawn: reading [VisibleLibraryCoverEntry.forgotten] is what redraws the card. */
+    private fun watchedEntryFor(
+        itemId: String,
+        variant: LibraryCoverVariant,
+        coverIdentity: String?,
+    ): VisibleLibraryCoverEntry {
+        val entry = entryFor(itemId, variant, coverIdentity)
+        return if (entry.forgotten.value) entryFor(itemId, variant, coverIdentity) else entry
     }
 
     private fun entryFor(
@@ -98,6 +115,7 @@ private data class VisibleLibraryCoverKey(
 
 private data class VisibleLibraryCoverEntry(
     val resolvedUri: MutableState<String?>,
+    val forgotten: MutableState<Boolean> = mutableStateOf(false),
     var displayedUri: String? = null,
     var pendingResolvedUri: String? = null,
 ) {

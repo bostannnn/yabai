@@ -10,11 +10,12 @@ public struct VisibleResolvedLibraryCover: View {
   let enabled: Bool
   let downloaded: Bool
   let read: Bool
+  let showReadBadge: Bool
   public init(
     item: ReadableItem, coverImageUrlProvider: @escaping LibraryCoverURLProvider,
     onCoverVisible: @escaping LibraryCoverVisibleAction,
     imageVariant: LibraryCoverImageVariant = .Grid,
-    enabled: Bool = true, isDownloaded: Bool = false, isRead: Bool = false
+    enabled: Bool = true, isDownloaded: Bool = false, isRead: Bool = false, showReadBadge: Bool = true
   ) {
     self.item = item
     provider = coverImageUrlProvider
@@ -23,11 +24,12 @@ public struct VisibleResolvedLibraryCover: View {
     self.enabled = enabled
     downloaded = isDownloaded
     read = isRead
+    self.showReadBadge = showReadBadge
   }
   public var body: some View {
     ResolvedLibraryCover(
       item: item, coverImageUrlProvider: provider, imageVariant: variant, isDownloaded: downloaded,
-      isRead: read
+      isRead: read, showReadBadge: showReadBadge
     )
     .task(id: VisibilityKey(item: item, variant: variant, generation: generation, enabled: enabled))
     { if enabled { visible(item, variant) } }

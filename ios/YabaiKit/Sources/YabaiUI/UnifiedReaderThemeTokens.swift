@@ -27,10 +27,34 @@ extension EnvironmentValues {
     @Entry var appTypeScale: CGFloat = 1
 }
 
+#if os(macOS)
+// Mac hosting views do not scale @ScaledMetric. Opt in only for phone previews.
+extension EnvironmentValues {
+    @Entry package var phonePreviewScale: CGFloat = 1
+}
+extension DynamicTypeSize {
+    package var phoneBodyPoints: CGFloat {
+        switch self {
+        case .accessibility1: 28
+        case .accessibility2: 33
+        case .accessibility3: 40
+        case .accessibility4: 47
+        case .accessibility5: 53
+        default: 17
+        }
+    }
+}
+#endif
+
 private struct AppDynamicType: ViewModifier {
+    #if os(macOS)
+    @Environment(\.phonePreviewScale) private var scale
+    #else
     @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
+    private var scale: CGFloat { bodySize / 17 }
+    #endif
     func body(content: Content) -> some View {
-        content.environment(\.appTypeScale, bodySize / 17)
+        content.environment(\.appTypeScale, scale)
     }
 }
 

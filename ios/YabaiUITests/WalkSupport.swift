@@ -135,6 +135,8 @@ extension XCTestCase {
 
   @MainActor
   func tab(_ label: String) -> XCUIElement {
+    let dock = button("loop-dock-" + label.lowercased())
+    if dock.exists { return dock }
     let item = app.tabBars.buttons[label].firstMatch
     // The system tab bar minimises on a scroll down and then shows only the selected tab: scroll up once.
     var tries = 0
@@ -142,6 +144,15 @@ extension XCTestCase {
       app.swipeDown(velocity: .fast); tries += 1; _ = item.waitForExistence(timeout: 1.5)
     }
     return item
+  }
+
+  /// A dismissed sheet can still be animating while its page becomes interactive.
+  @MainActor
+  func closeSheet(file: StaticString = #filePath, line: UInt = #line) {
+    let close = button("Close")
+    XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 10), file: file, line: line)
+    close.tap()
+    XCTAssertTrue(close.waitForNonExistence(timeout: 10), file: file, line: line)
   }
 
   @MainActor

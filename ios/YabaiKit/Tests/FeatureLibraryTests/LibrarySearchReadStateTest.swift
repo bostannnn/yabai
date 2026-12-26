@@ -11,7 +11,7 @@ struct LibrarySearchReadStateTest {
     libraryAssertNil(
       try librarySearchReadState(progress: ItemProgressSummary(label: "", fraction: 0.002)))
     libraryAssertEqual(
-      "12%", try librarySearchReadState(progress: ItemProgressSummary(label: "", fraction: 0.12)))
+      "12% read", try librarySearchReadState(progress: ItemProgressSummary(label: "", fraction: 0.12)))
     libraryAssertEqual(
       "Finished",
       try librarySearchReadState(

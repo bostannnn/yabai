@@ -103,13 +103,16 @@ package struct LoopFlowPanel<Body: View, Footer: View>: View {
     let dismiss: () -> Void
     let panel: Body
     let footer: Footer
-    package init(_ title: String, dismiss: @escaping () -> Void,
+    let visible: Bool
+
+    package init(_ title: String, visible: Bool, dismiss: @escaping () -> Void,
                  @ViewBuilder panel: () -> Body, @ViewBuilder footer: () -> Footer = { EmptyView() }) {
+        self.visible = visible
         self.title = title; self.dismiss = dismiss; self.panel = panel(); self.footer = footer()
     }
 
     package var body: some View {
-        AppSheetSurface(visible: true, height: .content, dismiss: dismiss) {
+        AppSheetSurface(visible: visible, height: .content, dismiss: dismiss) {
             AppPanelHeader(title, onClose: dismiss)
             ViewThatFits(in: .vertical) {
                 panel.fixedSize(horizontal: false, vertical: true)

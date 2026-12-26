@@ -71,7 +71,7 @@ public struct NewListForm: View {
 
   public var body: some View {
     VStack(spacing: AppLayout.gridGap) {
-      LoopNameField("Name", value: $state.name, focusRequest: state.focusName)
+      LoopNameField("Name", value: $state.name, readingTitle: true, focusRequest: state.focusName)
         .padding(.horizontal, AppLayout.inset)
       VStack(spacing: KeepItTileGap) {
         AppSheetLabel("Save to")

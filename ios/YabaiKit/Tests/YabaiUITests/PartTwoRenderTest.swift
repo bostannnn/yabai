@@ -1,3 +1,4 @@
+import CoreModel
 import SwiftUI
 import Testing
 import ImageIO
@@ -14,7 +15,7 @@ struct PartTwoRenderTest {
         }
         func columns(y: Int) -> [Int] { (0..<width).filter { pixel($0, y)[3] > 200 } }
     }
-    private func render<V: View>(_ view: V, theme: AppTheme = DesignTokens.paper, width: CGFloat? = nil, height: CGFloat? = nil) throws -> Raster {
+    func render<V: View>(_ view: V, theme: AppTheme = DesignTokens.paper, width: CGFloat? = nil, height: CGFloat? = nil) throws -> Raster {
         // Static rasters use the SDK's writable Reduce Motion backing key; entrance motion is tested in a live host.
         let renderer = ImageRenderer(content: view.appTheme(theme).environment(\._accessibilityReduceMotion, true))
         renderer.scale = 1; renderer.proposedSize = ProposedViewSize(width: width, height: height)
@@ -161,7 +162,7 @@ struct PartTwoRenderTest {
             #expect(try render(AppSettingsRow("Font", value: "Manrope"), theme: theme, width: 393).height == 64)
             #expect(try render(AppSettingsRow("Font", value: "Manrope", sheetValue: true), theme: theme, width: 393).height == 52)
             #expect(try render(AppSettingsRow("Font", value: "Manrope", onClick: {}, sheetValue: true), theme: theme, width: 393).height == 52)
-            #expect(try render(AppCheckRow("English", checked: true, count: 42) {}, theme: theme, width: 393).height == 52)
+            #expect(try render(AppCheckRow("English", checked: true, count: 42) {}, theme: theme, width: 393).height == 60)
             #expect(try render(AppCheckRow("London", checked: false, indent: true) {}, theme: theme, width: 393).height == 52)
             #expect(try render(AppSettingsRow("Sync", supporting: "Ready", icon: .Download), theme: theme, width: 393).height >= 64)
         }
@@ -186,14 +187,21 @@ struct PartTwoRenderTest {
     @Test func rangeSliderHandlesAndFillMirrorInRTL() throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let image = try render(AppRangeSlider(values: .constant(0.2...0.55), label: "Pages").environment(\.layoutDirection, direction), width: 300)
-            #expect(image.height == 40)
-            let primary = try render(DesignTokens.paper.colors.primary.color.frame(width: 1, height: 1)).pixel(0, 0)
-            let track = try render(DesignTokens.paper.colors.surfaceContainerHighest.color.frame(width: 1, height: 1)).pixel(0, 0)
+            #expect(image.height == 44)
+            let colors = try #require(LoopColors.palettes[.paper])
+            let primary = try render(colors.action.frame(width: 1, height: 1)).pixel(0, 0)
+            let track = try render(colors.hair.frame(width: 1, height: 1)).pixel(0, 0)
             let inside = direction == .leftToRight ? 110 : 190, outside = direction == .leftToRight ? 220 : 80
-            #expect(image.pixel(inside, 20) == primary); #expect(image.pixel(outside, 20) == track)
-            let centers = [0.2, 0.55].map { 296 * (direction == .rightToLeft ? 1 - $0 : $0) + 2 }
-            for center in centers { #expect(image.pixel(Int(center), 8)[3] == 255) }
-            #expect(image.columns(y: 8).count >= 6 && image.columns(y: 8).count <= 10)
+            #expect(image.pixel(inside, 22) == primary)
+            #expect(image.pixel(outside, 22) == track)
+            #expect(image.pixel(inside, 19)[3] == 0 && image.pixel(inside, 24)[3] == 0)
+            let centers = [0.2, 0.55].map { 276 * (direction == .rightToLeft ? 1 - $0 : $0) + 12 }
+            for center in centers {
+                #expect(image.pixel(Int(center), 22) == primary)
+                #expect(image.pixel(Int(center), 11)[3] == 255)
+                #expect(image.pixel(Int(center), 11) != primary)
+                #expect(image.pixel(Int(center) + 10, 11)[3] < 100)
+            }
         }
     }
     @Test func sliderScaleLabelsMirrorInRTL() throws {
@@ -208,14 +216,14 @@ struct PartTwoRenderTest {
     @Test func histogramReversesSlotsAndUsesSquareRootHeights() throws {
         let ltr = try render(AppHistogram(counts: [0, 1, 4], highlighted: 1...2), width: 304)
         let rtl = try render(AppHistogram(counts: [0, 1, 4], highlighted: 1...2).environment(\.layoutDirection, .rightToLeft), width: 304)
-        #expect(ltr.height == 56); #expect(ltr.pixel(50, 40)[3] == 0)
-        #expect(ltr.pixel(150, 27)[3] == 0); #expect(ltr.pixel(150, 28)[3] == 255); #expect(ltr.pixel(250, 1)[3] == 255)
+        #expect(ltr.height == 92); #expect(ltr.pixel(50, 40)[3] == 0)
+        #expect(ltr.pixel(150, 45)[3] == 0); #expect(ltr.pixel(150, 46)[3] == 255); #expect(ltr.pixel(250, 1)[3] == 255)
         #expect(rtl.pixel(50, 1)[3] == 255); #expect(rtl.pixel(250, 40)[3] == 0)
     }
     @Test func letterStripCompactHeightAndReorderHandlesInBothDirections() throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let strip = try render(AppLetterStrip(letters: ["#", "A", "B"], present: ["A"], current: "A", onLetter: { _ in }).environment(\.layoutDirection, direction))
-            #expect(strip.width == 18); #expect(strip.height == 45)
+            #expect(strip.width == 44); #expect(strip.height == 45)
             let state = AppReorderState { _, _ in }
             let handle = try render(AppReorderHandleIcon(state: state, index: 0, label: "Source").environment(\.layoutDirection, direction))
             #expect(handle.width == 40); #expect(handle.height == 40)
@@ -226,6 +234,23 @@ struct PartTwoRenderTest {
             #expect(row.crop(rect) == handle.bytes)
         }
     }
+    @Test func shortRailStillReachesEveryLetter() throws {
+        let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ").map(String.init)
+        for (height, printed) in [(390, 26), (200, 13), (140, 9), (70, 4)] {
+            let marks = AppLetterStripDefaults.marks(count: letters.count, height: CGFloat(height))
+            #expect(marks.count == printed)
+            let slot = CGFloat(height) / CGFloat(letters.count)
+            let present = ModelStringSet(letters)
+            for i in letters.indices {
+                #expect(AppLetterStripDefaults.letterAt(y: slot * (CGFloat(i) + 0.5), letters: letters,
+                                                       present: present, letterHeight: slot) == letters[i])
+            }
+            let strip = try render(AppLetterStrip(letters: letters, present: present, current: "A", onLetter: { _ in }),
+                                   height: CGFloat(height))
+            #expect(strip.width == 44 && strip.height == height)
+        }
+    }
+
     @Test func activeLetterBubbleRendersOnTheInnerSideInRTL() throws {
         let primary = try render(DesignTokens.paper.colors.primary.color.frame(width: 1, height: 1)).pixel(0, 0)
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
@@ -242,23 +267,6 @@ struct PartTwoRenderTest {
             #expect(image.height == 64)
             #expect(image.pixel(direction == .leftToRight ? 570 : 30, 30) == [255, 0, 0, 255])
             #expect(image.pixel(direction == .leftToRight ? 30 : 570, 40)[0] != 255 || image.pixel(direction == .leftToRight ? 30 : 570, 40)[3] == 0)
-        }
-    }
-    @Test func tilesShareTheTallestRowHeight() throws {
-        let tiles = [AppTile(key: "long", label: "A much longer title", supporting: "12"), AppTile(key: "short", label: "Short", supporting: "4")]
-        let image = try render(AppTileGrid(tiles: tiles, onTileClick: { _ in }), width: 260)
-        #expect(image.height >= 70)
-        #expect(image.pixel(30, 3) == image.pixel(164, 3))
-        #expect(image.pixel(30, image.height - 4) == image.pixel(164, image.height - 4))
-    }
-    @Test func coverStackFansTowardTheEndInBothDirections() throws {
-        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
-            let image = try render(AppCoverStack("Series", coverCount: 3, selected: false, onClick: {}) { index in
-                [Color(red: 1, green: 0, blue: 0), Color(red: 0, green: 1, blue: 0), Color(red: 0, green: 0, blue: 1)][index]
-            }.environment(\.layoutDirection, direction))
-            #expect(image.pixel(direction == .leftToRight ? 10 : 86, 40) == [255, 0, 0, 255])
-            let back = image.pixel(direction == .leftToRight ? 78 : 18, 40)
-            #expect(back[0] == 0 && back[3] == 255)
         }
     }
     @Test func coverMosaicUsesFirstCoverUntilFourAndEmptyDrawsGround() throws {

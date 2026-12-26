@@ -28,16 +28,16 @@ import Testing
     @Test func statusBandsTrackCountsTogglesAndReset() {
         let counts = LibraryFilterFacetCounts(readingStatuses: [.NOT_STARTED: 6, .IN_PROGRESS: 4, .FINISHED: 2])
         let sheet = LibraryFilterSheetState(panels: [.ReadingStatus], facets: .init(counts: counts), shownCount: 12)
-        #expect(sheet.tiles(.ReadingStatus).tiles.compactMap { $0.count } == [6, 4, 2])
-        for index in [1, 2] { sheet.apply(sheet.tiles(.ReadingStatus).tiles[index].toggled) }
+        #expect(sheet.options(.ReadingStatus).compactMap { $0.count } == [6, 4, 2])
+        for index in [1, 2] { sheet.apply(sheet.options(.ReadingStatus)[index].toggled) }
         #expect(sheet.filters.readingStatuses.count == 2)
-        sheet.apply(sheet.tiles(.ReadingStatus).tiles[1].toggled)
+        sheet.apply(sheet.options(.ReadingStatus)[1].toggled)
         #expect(sheet.filters.readingStatuses == [.FINISHED])
         sheet.clearAll()
         #expect(sheet.filters.isEmpty)
     }
 
-    @Test func recentTitlesRespectVisibleScopeAndDoNotSubmitOnBlank() {
+    @Test func recentTitlesRespectVisibleScopeAndDoNotSubmitOnBlank() async throws {
         let books = (0...9).map { slice55Book(String($0)) }
         var progress: ModelStringMap<ItemProgressSummary> = [:]
         for (index, book) in books.enumerated() {
@@ -51,6 +51,7 @@ import Testing
         #expect(!state.isClosing)
         state.setQuery("new")
         state.update(sourceItems: books, results: [], filters: .init(), panels: [], sorting: .init(), progress: progress, localIDs: [])
+        try await state.resolveSuggestions()
         #expect(state.sections == [.noMatches])
         state.setQuery("")
         state.update(sourceItems: books, results: Array(books.prefix(1)), filters: .init(), panels: [], sorting: .init(), progress: progress, localIDs: [])

@@ -164,7 +164,9 @@ def unique_object(pairs):
 def generate(data, source_bytes=None):
     if source_bytes is None:
         source_bytes = json.dumps(data, ensure_ascii=False).encode('utf-8')
-    fields(data, ('name', 'version', 'meta', 'color', 'type', 'spacing', 'radius'))
+    # `coverTones` stays out of the Swift: the colours behind a pile are computed per cover (LIBRARY_BUILD.md, slice 2)
+    # and compared with Android by the fixture LoopCoverTones.json.
+    fields(data, ('name', 'version', 'meta', 'color', 'type', 'spacing', 'radius'), optional=('coverTones',))
     require(data['name'] == 'yabai' and type(data['version']) is int and data['version'] == 1,
             'Unknown token document name/version')
     fields(data['type'], ('fonts', 'families', 'groups'))

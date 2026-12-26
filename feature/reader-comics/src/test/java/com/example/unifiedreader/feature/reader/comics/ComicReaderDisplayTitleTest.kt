@@ -9,13 +9,33 @@ import org.junit.Test
 
 class ComicReaderDisplayTitleTest {
     @Test
-    fun `an issue reads as its series and number, over its place in the series`() {
+    fun `the file title follows a repeated issue title`() {
         val item = displayTitleItem(
             title = "Neon-Ronin-002",
             comicMetadata = ComicMetadata(series = "Neon Ronin", issueTitle = "Neon Ronin #2", issueNumber = "2"),
         )
 
-        assertEquals(ComicReaderTitles("Neon Ronin #2", "Neon Ronin · issue 2"), comicReaderTitles(item))
+        assertEquals(ComicReaderTitles("Neon Ronin #2", "Neon-Ronin-002"), comicReaderTitles(item))
+    }
+
+    @Test
+    fun `the first two writers come before the file name and after the volume`() {
+        val metadata = ComicMetadata(
+            series = "Star Courier",
+            issueNumber = "2",
+            writers = listOf(" Alex Kim ", "", "Robin Lee", "Sam Lin"),
+        )
+        val item = displayTitleItem("Star Courier 002", metadata)
+
+        assertEquals(ComicReaderTitles("Star Courier #2", "Alex Kim, Robin Lee"), comicReaderTitles(item))
+        assertEquals("Volume 3", comicReaderTitles(item.copy(comicMetadata = metadata.copy(volume = "3"))).subtitle)
+    }
+
+    @Test
+    fun `a repeated file title leaves the subtitle empty`() {
+        val item = displayTitleItem("STAR COURIER #2", ComicMetadata(series = "Star Courier", issueNumber = "2"))
+
+        assertEquals(ComicReaderTitles("Star Courier #2", null), comicReaderTitles(item))
     }
 
     @Test

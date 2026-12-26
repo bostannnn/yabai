@@ -167,7 +167,7 @@ fun ImmersiveReaderOverlay(
 
 /**
  * How far the reader's dock reaches up from the bottom of the frame while the bars show, as
- * [ReaderChromeFrame] measures it; 0 without a dock on screen.
+ * [ReaderControlsFrame] measures it; 0 without a dock on screen.
  */
 internal val LocalReaderDockReach = staticCompositionLocalOf<MutableState<Dp>?> { null }
 

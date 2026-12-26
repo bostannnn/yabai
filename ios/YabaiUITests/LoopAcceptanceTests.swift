@@ -310,7 +310,7 @@ final class LoopAcceptanceTests: XCTestCase {
     defer {
       if button("Show shelves").exists && button("Show shelves").isHittable { open("Show shelves") }
     }
-    open("Last read")
+    open("Sort by Last read")
     XCTAssertTrue(element("Cover size").waitForExistence(timeout: 10))
     attachScreen("order")
     open("Done")
@@ -322,8 +322,8 @@ final class LoopAcceptanceTests: XCTestCase {
     attachScreen("filters-picked")
     open("Clear all")
     XCTAssertTrue(element("Clear all").waitForNonExistence(timeout: 10))
-    open("Close")
-    XCTAssertTrue(button("Filters").waitForExistence(timeout: 10))
+    closeSheet()
+    XCTAssertTrue(button("Filters").wait(for: \.isHittable, toEqual: true, timeout: 10))
   }
 
   @MainActor func test9SearchLocalBooks() {
@@ -334,18 +334,30 @@ final class LoopAcceptanceTests: XCTestCase {
     XCTAssertTrue(field.waitForExistence(timeout: 10))
     XCTAssertTrue(element("Recently read").waitForExistence(timeout: 10))
     XCTAssertTrue(element("Field Notes").waitForExistence(timeout: 10))
+    XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show all '")).firstMatch.exists)
+    XCTAssertFalse(app.buttons.matching(NSPredicate(format: "value CONTAINS 'Resume from saved location'")).firstMatch.exists)
     attachScreen("search")
     field.tap()
     field.typeText("zzzznomatch")
     XCTAssertTrue(element("No matches").waitForExistence(timeout: 10))
     attachScreen("miss")
-    open("Clear search")
+    // The field's clear icon has the same spoken name.
+    let clear = button("search-empty-clear")
+    XCTAssertTrue(clear.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertEqual(clear.label, "Clear search")
+    clear.tap()
     XCTAssertTrue(element("No matches").waitForNonExistence(timeout: 10))
     field.tap()
     field.typeText("Field")
-    XCTAssertTrue(element("Field Notes").waitForExistence(timeout: 10))
+    let showAll = button("Show all 1 in All books")
+    XCTAssertTrue(showAll.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertTrue(element("Books").exists)
+    XCTAssertTrue(element("Field Notes").exists)
+    if app.keyboards.firstMatch.exists {
+      XCTAssertLessThanOrEqual(showAll.frame.maxY, app.keyboards.firstMatch.frame.minY)
+    }
     attachScreen("hits")
-    open("Show all 1 in All books")
+    showAll.tap()
     XCTAssertTrue(field.waitForNonExistence(timeout: 10))
     XCTAssertTrue(button("Clear search").waitForExistence(timeout: 10))
     XCTAssertTrue(element("Field Notes").waitForExistence(timeout: 10))
@@ -457,11 +469,11 @@ final class LoopAcceptanceTests: XCTestCase {
     }
     XCTAssertTrue(filters.wait(for: \.isHittable, toEqual: true, timeout: 10))
     filters.tap()
-    XCTAssertTrue(element("Exact pages").waitForExistence(timeout: 10))
+    XCTAssertTrue(element("Not started").waitForExistence(timeout: 10))
     try audit("filters")
     let close = button("Close filters")
     if close.exists { close.tap() } else { open("Close") }
-    XCTAssertTrue(element("Exact pages").waitForNonExistence(timeout: 10))
+    XCTAssertTrue(element("Not started").waitForNonExistence(timeout: 10))
     attachScreen("after-filters")
     XCTAssertTrue(filters.wait(for: \.isHittable, toEqual: true, timeout: 10))
   }

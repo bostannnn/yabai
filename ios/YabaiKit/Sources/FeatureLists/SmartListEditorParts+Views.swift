@@ -132,7 +132,6 @@ extension SmartListEditorState {
   }
 }
 struct SmartListMatches: View {
-  @Environment(\.loopColors) private var colors
   let state: SmartListEditorState
   let cover: ListCover
   var body: some View {
@@ -149,13 +148,11 @@ struct SmartListMatches: View {
           AppSettingsRow("No rules yet", supporting: "Add a rule and the books it picks show here.")
         }
       } else if state.matches.isEmpty {
-        VStack(spacing: AppLayout.headingGap) {
-          Text("No matching books").loopText(LoopType.section)
-          Text(state.emptiedBy.map {
+        AppPanel {
+          AppSettingsRow("No matching books", supporting: state.emptiedBy.map {
               "Without “\($0.first.field.label): \($0.first.phrase())”, \(appCount(Int32(clamping: $0.second))) \($0.second == 1 ? "book" : "books") would match."
             } ?? "Try changing a rule or removing a group.")
-            .loopText(LoopType.sourceDescription).foregroundStyle(colors.muted)
-        }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, AppLayout.gridGap)
+        }
       } else {
         ScrollView(.horizontal) {
           HStack(spacing: AppLayout.gridGap) {

@@ -15,6 +15,12 @@ public enum AppBookType {
         title("", style: style)
     }
 }
+public struct ComicPileStep: Equatable, Hashable, Sendable {
+    public let aside, down: CGFloat
+    public static let close = Self(aside: AppLayout.coverPileStep, down: AppLayout.coverPileStep)
+    public static let wide = Self(aside: 7, down: 10)
+}
+
 public struct AppCoverShape: Shape {
     public var comic: Bool
     public init(comic: Bool = false) { self.comic = comic }
@@ -47,14 +53,27 @@ private struct CoverSpine: ViewModifier {
 }
 private struct ComicPile: ViewModifier {
     @Environment(\.appTheme) private var theme
-    @Environment(\.layoutDirection) private var direction
     let gap: AppColorToken
+    let step: ComicPileStep
+    let issues: [Image?]
     func body(content: Content) -> some View {
         ZStack {
             ForEach([2, 1], id: \.self) { layer in
-                content.overlay { AppCoverShape(comic: true).fill(AppBookType.coverShadow.opacity(layer == 2 ? 0.55 : 0.35)) }
+                let issue = issues.indices.contains(layer - 1) ? issues[layer - 1] : nil
+                let shade = issue == nil ? (layer == 2 ? 0.55 : 0.35) : (layer == 2 ? 0.40 : 0.20)
+                content.overlay {
+                    if let issue {
+                        GeometryReader { proxy in
+                            issue.resizable().scaledToFill()
+                                .frame(width: proxy.size.width, height: proxy.size.height)
+                                .clipShape(AppCoverShape(comic: true))
+                        }.accessibilityHidden(true).allowsHitTesting(false)
+                    }
+                }
+                    .overlay { AppCoverShape(comic: true).fill(AppBookType.coverShadow.opacity(shade)) }
                     .overlay { AppCoverShape(comic: true).stroke(theme.colors[gap].color, lineWidth: AppLayout.hairline) }
-                    .offset(x: CGFloat(layer) * AppLayout.coverPileStep * (direction == .rightToLeft ? -1 : 1), y: CGFloat(layer) * AppLayout.coverPileStep)
+                    // SwiftUI turns the offset round from right to left itself.
+                    .offset(x: CGFloat(layer) * step.aside, y: CGFloat(layer) * step.down)
             }
             content
         }
@@ -62,6 +81,8 @@ private struct ComicPile: ViewModifier {
 }
 public extension View {
     func coverSpine(comic: Bool = false) -> some View { modifier(CoverSpine(comic: comic)) }
-    func comicPile(gap: AppColorToken = .background) -> some View { modifier(ComicPile(gap: gap)) }
+    func comicPile(gap: AppColorToken = .background, step: ComicPileStep = .close, issues: [Image?] = []) -> some View {
+        modifier(ComicPile(gap: gap, step: step, issues: issues))
+    }
 }
 #Preview { KitPreview { Text("The Lantern Keepers").appTextStyle(AppBookType.title(AppTypography.displayTitle)); Text("Neon Ronin").appTextStyle(AppBookType.title(AppTypography.displayTitle, comic: true)) } }

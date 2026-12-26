@@ -25,4 +25,4 @@ One way to narrow a source's library: by anything its books carry, the places, t
 - **Counts narrow.** Each section counts the books every other section leaves. Two picks in one section mean either one (Japan or France); picks in different sections narrow (Japan and Dark).
 - **A saved list** (Save as list, or a smart list's Filters) shows its name in the reading serif on a thin line, how many books it finds, what it asks for as label and value lines, Change filters, then Discard and Save changes in the foot.
 - **Large text:** the Genre grid and the foot stack, names wrap to two lines, and nothing is cut.
-- **On the iPhone** (decided 2026-12-07) Filters is a full-height sheet with the same sections in the same order. A section's page opens inside the same sheet with Back.
+- **On the iPhone** (decided 2026-12-07, rebuilt 2026-12-26) Filters is a full-height sheet with the same sections in the same order. A section's page, Length too, opens inside the same sheet with Back, and the sheet keeps its height, so nothing jumps when you go in and out. The foot stands above the number keyboard, so Done is the only way out of a field that the reader needs.

@@ -4,6 +4,12 @@ import CoreModel
 struct LibraryFilterOffered {
     private var values = LibraryFilterFacets()
     private var ranked = false
+    private var shown = Set<LibraryFilterPanel>()
+
+    mutating func sections(_ panels: [LibraryFilterPanel], now: [LibraryFilterPanel]) -> [LibraryFilterPanel] {
+        shown.formUnion(now)
+        return panels.filter(shown.contains)
+    }
 
     mutating func steady(_ facets: LibraryFilterFacets) -> LibraryFilterFacets {
         let counts = facets.counts

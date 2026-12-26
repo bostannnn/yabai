@@ -270,7 +270,7 @@ public struct AppTheme: Equatable, Hashable, Sendable {
 
 public enum DesignTokens {
     // Provenance for the independent source test, including prose and schema changes.
-    static let sourceSHA256 = "09000b0c598084c082259294005a7f75a05c0fbab97d805324b041772c1828c0"
+    static let sourceSHA256 = "cb6efbc291566fbfa4754f0dc970fa59e24771d9cb256ade0710cca6bcd5ea16"
 
     /// All source colour-section names, including the separately typed ground pattern.
     public static let colorTokenNames: [String] = [

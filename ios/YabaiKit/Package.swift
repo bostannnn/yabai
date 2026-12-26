@@ -162,7 +162,7 @@ let package = Package(
             dependencies: ["DataRepository", .product(name: "GRDB", package: "GRDB.swift")]
         ),
         .target(name: "YabaiUI", dependencies: ["CoreModel"], resources: [.process("Resources")]),
-        .testTarget(name: "YabaiUITests", dependencies: ["YabaiUI"]),
+        .testTarget(name: "YabaiUITests", dependencies: ["YabaiUI"], resources: [.process("Fixtures")]),
         .testTarget(
             name: "CoreNetworkTests", dependencies: ["CoreNetwork"],
             resources: [.copy("Fixtures")]

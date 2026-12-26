@@ -13,16 +13,19 @@ import Testing
         let dim = AppSheetBackdrop()
         let filter = UUID(), sort = UUID()
         dim.show(filter)
-        #expect(dim.opacity == AppSheetMetrics.dim)
-        dim.track(filter, opacity: 0.11)
-        #expect(dim.opacity == 0.11)
+        #expect(dim.step.opacity == AppSheetMetrics.dim)
+        dim.follow(filter, depth: 0.5)
+        #expect(dim.step.opacity == 0.11)
         dim.show(sort)
-        dim.track(filter, opacity: 0.05)
+        dim.follow(filter, depth: 0.1)
+        dim.turn(filter, side: true)
+        dim.settle(filter)
+        #expect(!dim.step.side)
         dim.hide(filter)
         #expect(dim.owner == sort)
-        #expect(dim.opacity == AppSheetMetrics.dim)
+        #expect(dim.step.opacity == AppSheetMetrics.dim)
         dim.hide(sort)
-        #expect(dim.opacity == 0)
+        #expect(dim.step.opacity == 0)
     }
 
     @Test func bottomExtendsOnlyUnderTheHomeIndicator() {
@@ -39,11 +42,20 @@ import Testing
         #expect(AppSheetMetrics.dim == 0.22)
     }
 
-    @Test func nestedPresentationsDoNotStackBackdropOpacity() {
-        #expect(AppSheetMetrics.backdropOpacity(nested: false, offset: 0, height: 400) == 0.22)
-        #expect(AppSheetMetrics.backdropOpacity(nested: false, offset: 200, height: 400) == 0.11)
-        #expect(AppSheetMetrics.backdropOpacity(nested: true, offset: 0, height: 400) == 0)
-        #expect(AppSheetMetrics.backdropOpacity(nested: false, offset: 500, height: 400) == 0)
+    @Test func nestedPresentationsOnlyMoveAndDimTheirOwnUnderlay() {
+        let page = AppSheetBackdrop(), panel = AppSheetBackdrop()
+        let first = UUID(), second = UUID()
+        page.show(first)
+        panel.show(second, side: true)
+        panel.follow(second, depth: AppSheetMotion.depth(offset: 200, height: 400))
+        #expect(panel.step == AppSheetStep(depth: 0.5, side: true, moves: true))
+        #expect(panel.step.opacity == 0.11)
+        #expect(page.step.opacity == 0.22)
+        panel.hide(second)
+        #expect(panel.step.opacity == 0)
+        #expect(page.owner == first)
+        #expect(AppSheetMotion.depth(offset: 500, height: 400) == 0)
+        #expect(AppSheetMotion.depth(offset: -10, height: 400) == 1)
     }
 
     @Test func readerSettingsAndContentsUseThePhysicalWindow() {

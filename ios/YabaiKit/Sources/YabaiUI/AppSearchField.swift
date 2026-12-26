@@ -7,17 +7,19 @@ public enum AppSearchFieldDefaults {
 }
 public struct AppSearchField<Trailing: View>: View {
     @Binding var query: String
+    let compactPlaceholder: String?
     let placeholder: String; let label: String; let height: CGFloat; let containerColor: AppColorToken
     let autoFocus: Bool; let showActiveEdge: Bool; let showClear: Bool
     let onClick: (() -> Void)?; let onSearch: (() -> Void)?; let trailing: Trailing
     @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @FocusState private var focused: Bool
-    public init(query: Binding<String>, placeholder: String, height: CGFloat = AppSearchFieldDefaults.height,
+    public init(query: Binding<String>, placeholder: String, compactPlaceholder: String? = nil, height: CGFloat = AppSearchFieldDefaults.height,
                 containerColor: AppColorToken = AppSearchFieldDefaults.containerColor, autoFocus: Bool = false,
                 contentDescription: String? = nil, onClick: (() -> Void)? = nil, onSearch: (() -> Void)? = nil,
                 showActiveEdge: Bool = true, showClear: Bool = true,
                 @ViewBuilder trailingContent: () -> Trailing = { EmptyView() }) {
+        self.compactPlaceholder = compactPlaceholder
         _query = query; self.placeholder = placeholder; self.height = height; self.containerColor = containerColor
         self.autoFocus = autoFocus; label = contentDescription ?? placeholder; self.onClick = onClick; self.onSearch = onSearch
         self.showActiveEdge = showActiveEdge; self.showClear = showClear; trailing = trailingContent()
@@ -30,10 +32,21 @@ public struct AppSearchField<Trailing: View>: View {
                     Button(action: onClick) { Text(query.isEmpty ? placeholder : query).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
                         .buttonStyle(.plain).accessibilityLabel(label).accessibilityValue(query)
                 } else {
-                    TextField("", text: $query, prompt: Text(placeholder).foregroundColor(loop.muted)).textFieldStyle(.plain).focused($focused).submitLabel(.search)
+                    TextField("", text: $query).textFieldStyle(.plain).focused($focused).submitLabel(.search)
+                        .overlay(alignment: .leading) {
+                            if query.isEmpty {
+                                ViewThatFits(in: .horizontal) {
+                                    Text(placeholder).fixedSize()
+                                    if let compactPlaceholder { Text(compactPlaceholder).fixedSize() }
+                                    Text("Search")
+                                }
+                                .foregroundStyle(loop.muted).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
                         .accessibilityLabel(label).onSubmit { if let onSearch { onSearch() } else { focused = false } }
                 }
-            }.appTextStyle(LoopControlType.hint).lineLimit(1)
+            }.loopText(LoopControlType.hint, naturalHeight: true).lineLimit(1)
+                .padding(.vertical, AppLayout.headingGap)
             trailing
             if !query.isEmpty && showClear {
                 AppIconButton(.Close, label: "Clear search", size: AppLayout.icon, iconSize: AppLayout.icon) { query = "" }

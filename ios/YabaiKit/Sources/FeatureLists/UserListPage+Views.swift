@@ -76,7 +76,7 @@ public struct UserListPage: View {
     .appDialog(isPresented: $state.renameOpen) {
       AppDialogCard("Rename") {
         VStack(spacing: AppLayout.gridGap) {
-          LoopNameField("Name", value: $state.renameName, focusRequest: true)
+          LoopNameField("Name", value: $state.renameName, readingTitle: true, focusRequest: true)
           if state.list.server == nil && state.list.smart == nil {
             LoopDescriptionField("Description", value: $state.renameDescription)
           }
@@ -106,12 +106,15 @@ public struct UserListPage: View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
       UserListHeader(state: state, cover: cover)
       if state.books.isEmpty {
-        if state.firstBooksAction == nil { AppEmptyState(state.emptyTitle, body: state.emptyLine) {} }
+        if state.firstBooksAction == nil { emptyBooks }
       } else {
         booksContent
       }
     }.animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision).padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop)
       .padding(.bottom, AppLayout.contentBottom)
+  }
+  private var emptyBooks: some View {
+    AppPanel { AppSettingsRow(state.emptyTitle, supporting: state.emptyLine) }
   }
   @ViewBuilder private var booksContent: some View {
       if let keepDownloadedLine {
@@ -145,7 +148,7 @@ public struct UserListPage: View {
         if state.selection != nil { selectionActions }
       }
       if state.shown.isEmpty {
-        AppEmptyState(state.emptyTitle, body: state.emptyLine) {}
+        emptyBooks
       } else if state.list.kind == .ServerCollection {
         AppPanel {
           ForEach(state.shown) { row in

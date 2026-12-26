@@ -45,27 +45,16 @@ public struct LibraryEmptyState: View {
         : "Books added to \(source.displayName()) will appear after the next sync."
     }
   }
+
   private func recovery(_ title: String, action: @escaping () -> Void) -> some View {
-    LoopFooterButton(title, icon: "next", action: action)
-      .frame(maxWidth: LoopRecoveryLayout.primaryWidth)
-      .padding(.top, AppLayout.gridGap - LoopRecoveryLayout.headingGap)
+    LoopPrimaryAction(title, icon: .ArrowForward, action: action)
+      .padding(.top, AppLayout.headingGap)
   }
 
   public var body: some View {
-    if reason == .NoSearchMatches {
-      AppEmptyState(title, body: message, actions: {
-        if let action = callbacks.onClearSearch {
-          AppButton(containerColor: colors.action, contentColor: colors.onAction, action: action) {
-            Text("Clear search").loopText(LoopType.action)
-          }
-        }
-      }).foregroundStyle(colors.onBackground)
-    } else {
-      VStack(spacing: LoopRecoveryLayout.headingGap) {
-        Text(title).loopText(LoopRecoveryLayout.title)
-          .foregroundStyle(colors.onBackground).accessibilityAddTraits(.isHeader)
-        Text(message).loopText(LoopRecoveryLayout.message).foregroundStyle(colors.muted)
-          .frame(maxWidth: LoopRecoveryLayout.primaryWidth)
+    VStack(spacing: .zero) {
+      LoopRecoveryLayout.catalogInset
+      LoopEmptyMessage(title, body: message) {
         switch reason {
         case .NoFilterMatches: recovery("Show all titles", action: callbacks.onClearFilters)
         case .SourceUnreachable:
@@ -80,20 +69,19 @@ public struct LibraryEmptyState: View {
                 recovery("Connect a server", action: action)
               } else {
                 AppButton("Connect a server", kind: .tonal, height: LoopRecoveryLayout.actionHeight,
-                          containerColor: colors.soft, contentColor: colors.onBackground,
+                          containerColor: colors.soft, contentColor: colors.action,
                           textStyle: LoopControlType.minor, action: action)
                   .appDynamicType().environment(\.appButtonFullWidth, true)
-                  .padding(.top, LoopRecoveryLayout.actionGap - LoopRecoveryLayout.headingGap)
+                  .padding(.top, AppLayout.gridGap)
               }
             }
           } else if let onSyncLibrary {
             recovery("Sync now", action: onSyncLibrary)
           }
-        case .NoSearchMatches: EmptyView()
+        case .NoSearchMatches:
+          if let action = callbacks.onClearSearch { recovery("Clear search", action: action) }
         }
-      }.multilineTextAlignment(.center)
-        .padding(.vertical, AppLayout.rowHeight)
-        .frame(maxWidth: LoopRecoveryLayout.secondaryWidth).frame(maxWidth: .infinity)
-    }
+      }.frame(maxWidth: .infinity)
+    }.padding(.vertical, AppLayout.sectionGap)
   }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,6 +19,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
+import com.example.unifiedreader.ui.components.LoopReaderDefaults
 import com.example.unifiedreader.ui.components.appSystemBars
 
 enum class ReaderChrome {
@@ -109,11 +111,12 @@ fun ReaderHost(
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.appSystemBars),
                 ) {
-                    ReaderTopBar(
+                    ReaderHeader(
                         title = item.title,
                         subtitle = null,
                         onBack = onBack,
-                    )
+                        modifier = Modifier.padding(horizontal = LoopReaderDefaults.barMargin),
+                    ) {}
                     factory.Content(
                         item = item,
                         onBack = onBack,

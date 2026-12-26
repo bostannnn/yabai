@@ -318,6 +318,10 @@ class ComicsReaderState internal constructor(
     var isCurrentPageZoomed by mutableStateOf(false)
         private set
 
+    // The pager owns and saves its viewport. Chrome only borrows it for the zoom map.
+    internal var activeViewport by mutableStateOf<ComicPageViewportState?>(null)
+        private set
+
     var readerMode by mutableStateOf(initialReaderMode)
         private set
 
@@ -348,17 +352,11 @@ class ComicsReaderState internal constructor(
         private set
 
     private var hasUserNavigated by mutableStateOf(false)
-
     private var hasExplicitReaderMode by mutableStateOf(false)
-
     private var hasExplicitReadingDirection by mutableStateOf(false)
-
     private var hasExplicitPageFitMode by mutableStateOf(false)
-
     private var hasExplicitSpreadMode by mutableStateOf(false)
-
     private var hasExplicitPageTurnStyle by mutableStateOf(false)
-
     private var hasExplicitSplitWidePages by mutableStateOf(false)
 
     private var hasRestoredResumeAnchor by mutableStateOf(initialResumeAnchorPage != null)
@@ -392,7 +390,8 @@ class ComicsReaderState internal constructor(
         hasRestoredResumeScrollOffsetRatio = false
     }
 
-    fun onCurrentPageZoomChanged(isZoomed: Boolean) {
+    fun onCurrentPageZoomChanged(isZoomed: Boolean, viewport: ComicPageViewportState? = null) {
+        activeViewport = viewport
         isCurrentPageZoomed = isZoomed
     }
 

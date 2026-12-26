@@ -4,15 +4,18 @@ public struct AppPanelHeader<Actions: View>: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.loopSheet) private var loop
     let containerColor: Color?; let contentColor: Color?
+    @Environment(\.dynamicTypeSize) private var size
+    let beside: AnyView?
     let bookTitle: Bool
     let title: String?; let subtitle: String?; let onBack: (() -> Void)?; let onClose: (() -> Void)?
     let closeIdentifier: String?; let backIdentifier: String?
     let backLabel: String; let closeLabel: String; let actions: Actions
     public init(_ title: String?, subtitle: String? = nil, onBack: (() -> Void)? = nil, onClose: (() -> Void)? = nil,
                 backContentDescription: String = "Back", closeContentDescription: String = "Close", closeIdentifier: String? = nil, backIdentifier: String? = nil,
-                containerColor: Color? = nil, contentColor: Color? = nil, bookTitle: Bool = false,
+                containerColor: Color? = nil, contentColor: Color? = nil, bookTitle: Bool = false, beside: AnyView? = nil,
                 @ViewBuilder actions: () -> Actions = { EmptyView() }) {
         self.bookTitle = bookTitle
+        self.beside = beside
         self.containerColor = containerColor; self.contentColor = contentColor
         self.title = title; self.subtitle = subtitle; self.onBack = onBack; self.onClose = onClose
         self.closeIdentifier = closeIdentifier; self.backIdentifier = backIdentifier
@@ -28,17 +31,20 @@ public struct AppPanelHeader<Actions: View>: View {
                 if let title {
                     let base = loop ? LoopControlType.heading : DesignTokens.Typography.panelTitle
                     let style = bookTitle ? AppBookType.title(title, style: base) : base
-                    if loop {
-                        Text(title)
-                            .loopText(style,
-                                      naturalHeight: true, relativeTo: .title)
+                    let layout = size.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.tinyGap))
+                        : AnyLayout(HStackLayout(spacing: AppLayout.gridGap))
+                    layout {
+                        Text(title).loopText(style, naturalHeight: loop, relativeTo: .title)
                             .accessibilityAddTraits(.isHeader)
-                    } else {
-                        Text(title).appTextStyle(style)
-                            .lineLimit(1).accessibilityAddTraits(.isHeader)
+                        beside?.accessibilityHidden(true)
                     }
                 }
-                if let subtitle { Text(subtitle).appTextStyle(DesignTokens.Typography.labelMedium).foregroundStyle(contentColor?.opacity(0.74) ?? theme.colors[.onSurfaceVariant].color).lineLimit(2) }
+                if let subtitle {
+                    Text(subtitle).loopText(DesignTokens.Typography.labelMedium)
+                        .foregroundStyle(contentColor?.opacity(0.74) ?? theme.colors[.onSurfaceVariant].color)
+                        .lineLimit(size.isAccessibilitySize ? nil : 2)
+                }
             }.frame(maxWidth: .infinity, alignment: .leading)
             actions
             if let onClose, loop {

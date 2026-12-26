@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library.covers
 
+import androidx.compose.runtime.derivedStateOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -150,5 +151,28 @@ class VisibleLibraryCoverRegistryTest {
             val variantField = keyClass.getDeclaredField("variant").apply { isAccessible = true }
             itemIdField.get(key) == itemId && variantField.get(key) == variant
         }
+    }
+
+    @Test
+    fun `a card still waiting for its cover gets the one that arrives after a catalog sync`() {
+        // derivedStateOf looks again only when a state it read changes, as a card on screen does.
+        val card = derivedStateOf { registry.presentedUriFor("item-1", LibraryCoverVariant.Grid) }
+        assertNull(card.value)
+
+        registry.remove("item-1")
+        registry.promoteResolvedUriImmediately("item-1", LibraryCoverVariant.Grid, "file:///cached/cover.jpg")
+
+        assertEquals("file:///cached/cover.jpg", card.value)
+    }
+
+    @Test
+    fun `a card with a cover keeps it through a catalog sync`() {
+        registry.promoteResolvedUriImmediately("item-1", LibraryCoverVariant.Grid, "file:///cached/cover.jpg")
+        val card = derivedStateOf { registry.presentedUriFor("item-1", LibraryCoverVariant.Grid) }
+        assertEquals("file:///cached/cover.jpg", card.value)
+
+        registry.remove("item-1")
+
+        assertEquals("file:///cached/cover.jpg", card.value)
     }
 }

@@ -33,7 +33,7 @@ import YabaiUI
         state.pagesState.commit(upper: true)
         #expect(state.filters.pages?.min == 150 && state.filters.pages?.max == 500)
       }
-      let sheet = LibraryFilterSheet(state: state, seriesCovers: nil, dialog: nil, docked: true)
+      let sheet = LibraryFilterSheet(state: state, covers: nil, dialog: nil, docked: true)
       try await mount(sheet, scene)
       if panel == .SetIn { state.toggle(panel, value: "Japan") }
       state.back()

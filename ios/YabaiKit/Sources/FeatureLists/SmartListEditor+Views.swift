@@ -24,7 +24,7 @@ public struct SmartListEditor: View {
           "Name",
           value: Binding(
             get: { state.draft.name }, set: { name in try? state.change { $0.name = name } }),
-          focusRequest: state.nameFocus, onFocusChanged: state.setNameFocus)
+          readingTitle: true, focusRequest: state.nameFocus, onFocusChanged: state.setNameFocus)
         keepIt
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
           if state.draft.rules.isEmpty { AppGroupLabel("Rules") }

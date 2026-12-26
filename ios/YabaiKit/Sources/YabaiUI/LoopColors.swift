@@ -8,6 +8,14 @@ public struct LoopColors: Equatable, Sendable {
     public var hair: Color { onBackground.opacity(highContrast ? 0.6 : 0.11) }
     // Match Kotlin's sRGB blends, including on the raised panel surface.
     package var soft: Color { background.mix(with: onBackground, by: 0.06, in: .device) }
+    /// What a page that stepped back leaves in sight: black, or on a light page its own paper, darker.
+    /// It lies beside the tinted page, so it carries the tint of an open sheet already.
+    var behindPage: Color {
+        let ink = background.resolve(in: EnvironmentValues())
+        let light = 0.2126 * ink.linearRed + 0.7152 * ink.linearGreen + 0.0722 * ink.linearBlue
+        guard light >= 0.5 else { return .black }
+        return background.mix(with: onBackground, by: 0.16, in: .device).mix(with: Self.rgb(0x080713), by: AppSheetMetrics.dim, in: .device)
+    }
     var key: Color { highContrast ? onBackground : onBackground.mix(with: action, by: 0.64, in: .device) }
     public var onWash: Color { self == Self.palettes[.panelPop] ? key : action }
     private static let mutedFadesOnWash: [AppThemeID] = [.panelPop, .blueprint, .terminal95, .vhsNight]

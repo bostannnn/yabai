@@ -26,6 +26,7 @@ public enum AppLayout {
     public static let iconButtonSize: CGFloat = 40 // components/bundle.css: visible control.
     public static let iconTouchSize: CGFloat = 48 // Same CSS: 48 target around the 40 visible control.
     public static let chipHeight: CGFloat = 36
+    public static let chipCloseIcon = icon / 2
     public static let smallIcon: CGFloat = 18
     public static let fieldIcon: CGFloat = 20
     public static let hairline: CGFloat = 1

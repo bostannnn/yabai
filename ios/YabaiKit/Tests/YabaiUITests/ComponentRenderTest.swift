@@ -30,9 +30,6 @@ struct ComponentRenderTest {
     @Test func sharedLookTouchAndWidth() throws {
         try render(AppButton("Done") {}.minimumTouchTarget(), height: 44, source: "Done hit target")
         try render(AppButton("Details", kind: .text, horizontalPadding: .zero) {}.minimumTouchTarget(), height: 44, source: "Details hit target")
-        let letters = AppLetterGrid(alphabets: [AppLetterGridDefaults.latin], available: ["A"], onLetter: { _ in })
-        try render(letters.frame(width: 350), height: 188, source: "Four rows of seven 44 pt targets")
-        try render(letters.frame(width: 300), height: 236, source: "Five rows of six")
         for width in [370, 480, 481] {
             let action = LoopPrimaryAction("Connect", icon: .Cloud) {}
             let renderer = ImageRenderer(content: action)
@@ -166,7 +163,7 @@ struct ComponentRenderTest {
     @Test func gallerySnapshots() throws {
         let output = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(".build/ui-kit-renders")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        for theme in [DesignTokens.graphite, DesignTokens.paper] {
+        for theme in [DesignTokens.graphite, DesignTokens.paper, DesignTokens.highContrast] {
             let renderer = ImageRenderer(content: AppBackground { KitGallery().samples.padding(16) }.frame(width: 393).appTheme(theme))
             renderer.scale = 1
             let image = try #require(renderer.cgImage)

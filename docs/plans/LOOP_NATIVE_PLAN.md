@@ -1,6 +1,6 @@
 # Yabai · Loop on iOS and Android
 
-**26 December 2026 · The shared look, Journal, EPUB 3.5 and 3.6, Settings and sources are built on both apps and released in 0.53.0 · The owner looked at 0.53.0 on the iPhone and takes it as the baseline; the tablet still waits for their look · Next: [the six stages](#the-plan-from-here)**
+**26 December 2026 · The shared look, Journal, EPUB 3.5 and 3.6, Settings and sources are built on both apps and released in 0.53.0; the Library menu, Finished, search, filters, sort and the sheets in 0.54.0 · The owner looked at 0.53.0 on the iPhone and takes it as the baseline; the tablet and 0.54.0 still wait for their look · Next: [the six stages](#the-plan-from-here)**
 
 **Start with the [Finishing plan](#finishing-plan).** It sets the order of what is left.
 
@@ -18,7 +18,7 @@ Agreed with the owner in December 2026 after comparing both apps with all of Loo
 
 26 December 2026. Steps 1 and 2, the Journal, the rest of EPUB and Settings and sources are built, in `main` and released in 0.53.0.
 
-- **Waits for the owner's look.** The shared look first, because every later screen inherits it. Then the Journal. From before: Library 1.1–1.7, Book details, EPUB 3.2–3.4 and Phase 0.5. New: EPUB 3.5 and 3.6.
+- **Waits for the owner's look.** The shared look first, because every later screen inherits it. Then the Journal. From before: Library 1.1–1.7, Book details, EPUB 3.2–3.4 and Phase 0.5. New: EPUB 3.5 and 3.6, and all of 0.54.0.
 - **What the Journal's review holds up.** Only step 4, where its charts and numbers get their motion. Lists shares none of the Journal's panels, so it can start before that review.
 - **Settings and sources** is built on Android and iPhone, in `main` since 26 December, and waits for the owner's look. Claude wrote its iPhone part, by the owner's choice, and the owner had it merged before its Codex review. That review is still open (from 27 December): [brief](../../ios/reviews/loop-settings-review-brief.md).
 - **Next to build.** See [the plan from here](#the-plan-from-here), agreed on 26 December 2026.
@@ -39,34 +39,55 @@ and a book that opens. The prototype is the drawing to build from. Each built sc
 | Done | Stage | What it brings | Version |
 |---|---|---|---|
 | [ ] | 1 · Close what is open | The iPhone fix for "Add a source"; Codex reviews the iPhone code of Settings and EPUB, and one fix round (**both done, in `main` since 26 December**); the owner's comments on 0.53.0 | 0.53.1 |
-| [ ] | 2 · Search and filters | [Slice 1 of the Library plan](../design/loop-system/motion/LIBRARY_BUILD.md) first (the list Finished, the heading becomes a menu; **built on both, in `main` since 26 December**, Android with the owner's OK, the iPhone awaiting it), then Loop's look for search, filters and sort, Back closes the docked Filters pane, and sheets that come from their edge (**[built on Android](../design/loop-system/implementation/STATUS.md#search-filters-and-sort), in `main` since 26 December, awaiting the owner's review**, iPhone next) | 0.54.0 |
+| [ ] | 2 · Search and filters | [Slice 1 of the Library plan](../design/loop-system/motion/LIBRARY_BUILD.md) first (the list Finished, the heading becomes a menu; **built on both, in `main` since 26 December**, Android with the owner's OK, the iPhone awaiting it), then Loop's look for search, filters and sort, Back closes the docked Filters pane, and sheets that come from their edge (**[built on both](../design/loop-system/implementation/STATUS.md#search-filters-and-sort), in `main` since 26 December; the owner looked at the Android pictures, "they look alright"**) | 0.54.0 |
 | [ ] | 3 · The new Library | Slices 2 to 4: the deep colour and the pile, the phone, the tablet. Before slice 3, today's scrolling is measured on the owner's devices. iPhone may be released after slice 3, Android only after slice 4 | 0.55.0 |
 | [ ] | 4 · Kavita and Lists | Slice 5, then Lists as folders in a drawer | 0.56.0 |
 | [ ] | 5 · Comics and PDF, opening a book | Loop's look for both readers; a cover slips into its details (with slice 6); the book opens, after a trial on the owner's tablet | 0.57.0 |
 | [ ] | 6 · Final check | The owner's devices, speed, TalkBack and VoiceOver, what is left over; the Journal as a pile of cards if the owner still wants it | |
 
-**How a stage runs**
+**How a stage runs** (the faster way, agreed with the owner on 26 December 2026, 21:55)
 
-- One session builds Android. The owner looks at it. Then Codex writes the iPhone version and a second Codex session reviews
-  it, while the next Android piece starts.
+- **Build first, test at the end.** The first day of this plan went mostly into timing animations on the emulator, reviews and
+  repeated app tests. While a piece is built only unit tests run, and its screen is looked at once. The review, the app tests and
+  the walks come once, before a version. The rule is "Which tests to run" in `CLAUDE.md`.
+- **Up to three pieces at a time,** when they write different files: Android, iPhone, and one written by Codex.
+- **Codex writes Android too.** From the worktree's root: `STEFANIA_MEMORY=off codex exec -C . -s workspace-write -c
+  model_provider=openai -m gpt-6.3-astra -c model_reasoning_effort=high -o <report> "<brief>"`. It does not read `CLAUDE.md` and
+  cannot run Gradle, so the brief names the rules and the files it may write, and the Claude session builds, tests and looks.
+- Android comes first where both apps get the same thing; Codex then writes the iPhone version from the values Android wrote down.
 - Session `local_98e2f20b` orchestrates: it writes the briefs, starts the sessions, checks their results and merges after the
   owner's OK. Every session starts fresh and builds one piece.
 - Tests follow "Which tests to run" in `CLAUDE.md`, and heavy jobs take the lock described there.
 
 **Without the owner's review, from 26 December 2026, 12:20.** The owner is away and said: "start next slices of the plan as soon
 as possible, don't wait for my review". So the orchestrating session reviews each branch itself, merges it into local `main` when
-its checks pass and starts the next piece, two building sessions at most. Waiting for the owner: pushing to GitHub, a release or
+its checks pass and starts the next piece, three building sessions at most. Waiting for the owner: pushing to GitHub, a release or
 version tag, anything on their phone or tablet, and accepting a screen. Each piece leaves a `Compare.html` for that.
 
-| Order | Android | iPhone (Codex, then a second Codex review) |
+| Order | Android | iPhone (Codex) |
 |---|---|---|
-| Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished |
-| Now | Slice 3, the new Library on a phone | Search, filters and sort; sheets from their edge |
-| Then | Slice 4, the new Library on the tablet | Slice 2, from the values Android wrote down, then slice 3 with its trial first |
-| Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders | Stage 4 waits for Android |
+| Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
+| Now | Slice 3, the new Library on a phone | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
+| Now, beside it | Loop's look for comics and PDF, from stage 5, is in `main` since 26 December | The same for comics and PDF, from the values in [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf) (session `comics-and-pdf`) |
+| Then | Slice 4, the new Library on the tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
+| Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders | |
 
-- **Before slice 3 goes into `main`** the owner decides about an Android version with everything up to slice 2: between slice 3
-  and slice 4 no Android version can be released.
+- **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
+  Android's slice 2. Slice 3 may go into `main` now. From then until slice 4 is done no Android version can be released.
+- Every walk with the pretend server ran on it. They found two faults: on Android, covers stayed blank after a server's first
+  sync until you left the page (old, also in 0.53.0; `8803ba03`); on the iPhone, books came 4 points lower than their
+  placeholders (new with the Library menu; `3114a8c5`). On Android they passed at a phone's size.
+- **At the tablet's size nine Android walks still stop at a step made for a phone,** so the owner's own device is covered less.
+  `recovery` and `seriesEnd` wait for "About", which lies further down there. `pending`, `defaults` and `outage` look for Kavita in
+  Settings and tap the rail's Kavita. `transfer` and `resume` wait for "3 / 4" where two pages show. `catalog` goes back from a
+  Settings page, which lies beside its list there, and so leaves the app. `reader` waited for a heading that is gone, and has not
+  run at that size since. This was read from the code and the pictures. Slice 4 makes them fit the tablet.
+- For the owner to decide, with slice 4: should Back on a tablet go from Settings, Lists or Journal to the Library first, instead of
+  leaving the app?
+- Small things seen on the way, for a later session: a Kavita series without an author says "1 issue" twice under its cover; both
+  apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
+  behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a
+  Grimmory server shows progress for only one book until the app starts again.
 - The owner looked at the pictures of search and filters (Android) and of the Library menu (iPhone) on 26 December: "they look
   alright". Trying them on the devices is still open.
 - Slice 2 was planned as one session for both platforms. It is split, because the iPhone's search needs `YabaiUI` at the same time:
@@ -76,6 +97,13 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - The six small Android faults, all found by the iPhone reviews: the four of the
   [Library menu](../design/loop-system/motion/LIBRARY_BUILD.md#slice-1-on-iphone), the translation card that can cover the selected
   word, and a note that will not open and stops later pages from being saved. **All six are fixed** (26 December 2026).
+- Left over from comics and PDF on Android, for whoever has the file open: the panel dims the page by 22% while the comic settings are
+  open and Loop keeps it bright (an option in `core/ui-components`); on a phone with a camera cutout the readers' top bar sits 47 dp below
+  the cutout, Loop's 47 includes it; a double page is paired with its neighbour in the strip until the reader has met it. The app tests to
+  run before 0.55.0 because of it: `LoopRecoveryTest.tapsMirrorForRightToLeftBooks`, `LoopSourceFlowTest.adjustReadingPositionWithAccessibility`,
+  `LoopReaderCompletionTest` (`pagePicker`, `comicPreferences`), the comic and PDF walks of `LoopInstalledReaderWalkthrough`,
+  `LoopReaderReviewTest`, `LoopTransferRecovery`, `LoopOfflineServerTest.seriesCompletion`, and in `feature:reader-comics` `ComicPagesStateTest`,
+  `ComicsReaderGestureModifierTest`, `ComicsReaderPageCountRetentionTest`, `ComicsReaderRestoreSmokeTest`, `PageCurlGestureTest`.
 - Slice 2 on Android shows nothing in the app yet. Its pictures beside the prototype: `output/captures/loop-library-pile/Compare.html`.
 
 The table below keeps the older step numbers, because the rest of this file uses them.
@@ -84,14 +112,14 @@ The table below keeps the older step numbers, because the rest of this file uses
 |---|---|---|
 | [x] | 1 · One design to follow | `CLAUDE.md`, `ROADMAP.md`, `ios/AGENTS.md` and the design system point at Loop. The Shelf plan is in `docs/archive/`. |
 | [ ] | 2 · Shared look | Text weights and spacing, icons, rows, groups, panels and "Follow device", once for both apps. Everything below inherits it. **Built and tested on both, in `main` since 25 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-shared-2/Compare.html`. The [UX review](../design/loop-system/implementation/reviews/shared-look-ux-review.md) of 25 December found 25 things. 1–24 are fixed where they apply, and 25 was the Journal; its first table has the details. |
-| [ ] | 3 · Screens | Journal, the rest of EPUB (3.5, 3.6), Settings and sources, Search and filters, Lists, then Comics and PDF. **Journal is built on Android and iPhone, in `main` since 25 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. **EPUB 3.5 and 3.6 are built on Android and iPhone, in `main` since 26 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-epub-35/Compare.html`. **Settings and sources are built on Android and iPhone, in `main` since 26 December, awaiting the owner's review;** the Codex review of the iPhone part is open. Open `output/captures/loop-settings/Compare.html`. **Search, filters and sort are built on Android**, in `main` since 26 December, awaiting the owner's review: open `output/captures/loop-search/Compare.html`. |
+| [ ] | 3 · Screens | Journal, the rest of EPUB (3.5, 3.6), Settings and sources, Search and filters, Lists, then Comics and PDF. **Journal is built on Android and iPhone, in `main` since 25 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. **EPUB 3.5 and 3.6 are built on Android and iPhone, in `main` since 26 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-epub-35/Compare.html`. **Settings and sources are built on Android and iPhone, in `main` since 26 December, awaiting the owner's review;** the Codex review of the iPhone part is open. Open `output/captures/loop-settings/Compare.html`. **Search, filters and sort are built on Android**, in `main` since 26 December, **and on the iPhone**, awaiting the owner's review: open `output/captures/loop-search/Compare.html` and `output/captures/loop-search-ios/Compare.html`. |
 | [ ] | 4 · Depth and motion | Across finished screens. Prototype in Loop first, then build what the owner picks. |
 | [ ] | 5 · Final check | On the owner's tablet and iPhone. |
 
 **Decisions**
 
 - "Follow device" switches between Loop's Paper and Graphite. Wallpaper colours (Android 12 and later) are a separate theme that the reader picks.
-- Sheets keep the approved plain dimming. The page behind a sheet steps back since 26 December 2026 (Android); it is not blurred.
+- Sheets keep the approved plain dimming. The page behind a sheet steps back since 26 December 2026; it is not blurred.
 - Loop's look wins over `docs/design/system/`. Correct the system in the same change.
 
 **Known differences by screen** (found on an emulated tablet with 0.52.0, in the 14–20 December iPhone captures and in code; check each against the current build before fixing it)
@@ -100,14 +128,14 @@ The table below keeps the older step numbers, because the rest of this file uses
 - **Journal.** Rebuilt on Android and iPhone on 25 December 2026, see the [results](../design/loop-system/implementation/STATUS.md#journal). Left for step 4: numbers that roll, bars and curves that grow in, panels that land one after another, and the iPhone's drifting light on Android.
 - **Lists.** Rows, piles and the list page are close in layout. On the iPhone the title and its buttons sit almost on the search field; Loop leaves about 30 units. Check the title face (Crimson), counts, the menu and the smart-rule editor. Done by the UX review: the New list page, picking books from search or another source, and rows that grow with larger text.
 - **Settings and sources.** Fixed on 25 December 2026: the tablet's page titles, divider and spare space, raw connection errors, uneven text and hairline edges. Source rows keep a status dot that Loop doesn't have: it says at a glance which server is offline. Rebuilt on Android the same day (a server's page, its account, covers and reading defaults as pages, adding a source, progress sync), see the [results](../design/loop-system/implementation/STATUS.md#settings-and-sources). The iPhone still has the older pages and small centred titles; Loop puts a large title beside Back. For the shared bar: on a phone, Back stands 12 dp inside the page's edge on Settings and Lists pages.
-- **Search, filters and sort.** Rebuilt on Android on 26 December 2026, see the [results](../design/loop-system/implementation/STATUS.md#search-filters-and-sort): what was built, which differences from Loop are deliberate and what the iPhone needs. Back closes the docked Filters pane now. The iPhone still has the older look.
-- **Comics and PDF.** The comic reader's bars are dark in every theme since the UX review. Neither platform has any motion of its own here. Controls, page picker and recovery still use the older look.
+- **Search, filters and sort.** Rebuilt on Android and iPhone on 26 December 2026, see the [results](../design/loop-system/implementation/STATUS.md#search-filters-and-sort): what was built and which differences are deliberate. Back closes the docked Filters pane now. Left: three small faults of the shared logic, and how Filters opens on a real iPhone.
+- **Comics and PDF.** The comic reader's bars are dark in every theme since the UX review. Rebuilt on Android on 26 December 2026 with the EPUB reader's controls, see the [results](../design/loop-system/implementation/STATUS.md#comics-and-pdf): what was built, which differences are deliberate and what is left. The iPhone still has the older look.
 - **Not drawn in Loop.** Journal's four extra panels and the per-book Reading log need a Loop mock before any code.
 
 **Depth and motion to prototype (step 4)**
 
 - The Library grid slides over the reading card, which shrinks to a small bar.
-- The page behind a sheet steps back, and nested sheets stack. **Built on Android on 26 December 2026** with search, filters and sort.
+- The page behind a sheet steps back, and nested sheets stack. **Built on Android and iPhone on 26 December 2026** with search, filters and sort.
 - A cover lifts off its shelf, opens into the reader and returns to the same place.
 - Journal months behave as a deck of cards, and charts grow in.
 - A list's cover pile fans out. A finished book drops onto its shelf.
@@ -152,7 +180,7 @@ Rows reflect the current priority. A check records acceptance for the stated sco
 | [ ] | **2 · Book details · under review** | Reversible cover transition, title hierarchy, primary action, download, membership, issues and adaptive sheets. Return to the same shelf position. | 1.1–1.3 |
 | [ ] | 3 · EPUB reader · 3.2–3.6 under review | Review controls, Contents, page layouts, type and paper, notes, translation, finishing and recovery. | 6.1–6.3, 6.6 |
 | [ ] | 4 · Comics and PDF | Page picker, zoom, direction, spreads, continuous comics, last position and format-specific recovery. | 6.4–6.6 |
-| [ ] | 5 · Search, filters and sort · built on Android, under review | Results, counts, active values, clear, dismiss, selection, saved filters, sort and empty states. | 2.3–2.5 |
+| [ ] | 5 · Search, filters and sort · built, under review | Results, counts, active values, clear, dismiss, selection, saved filters, sort and empty states. | 2.3–2.5 |
 | [ ] | 6 · Lists | Browse, manual order, smart rules, membership, import and failed edits. | 4.1–4.5 |
 | [ ] | **7 · Journal · under review** | Aurora overview, periods, day and session detail, ratings, history and accessible charts. | 3.1–3.3 |
 | [ ] | 8 · Settings, sources and downloads · under review | Appearance, accounts, import, sync, transfer queue, retries, offline access and Android-only updates. | 5.1–5.5, 7.1–7.3 |

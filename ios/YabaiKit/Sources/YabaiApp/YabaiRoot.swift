@@ -82,6 +82,18 @@ public struct YabaiRoot: View {
   }
 
   public var body: some View {
+    #if DEBUG
+      if let gallery = LoopPileGallery(arguments: ProcessInfo.processInfo.arguments) {
+        gallery
+      } else {
+        application
+      }
+    #else
+      application
+    #endif
+  }
+
+  private var application: some View {
     Group {
       if bootstrap.failed {
         AppEmptyState("Couldn’t open yabai", body: "Close the app and try again.")
@@ -98,7 +110,7 @@ public struct YabaiRoot: View {
         AppBackground { Rectangle().opacity(.zero) }
       }
     }
-    .modifier(AppSheetBackdropHost())
+    .modifier(AppSheetBackdropHost(bookOpen: bootstrap.graph?.owner.routeState.isReading == true))
     .unifiedReaderTheme(bootstrap.theme, comicOpen: comicOpen, deviceIsDark: screenIsDark)
     .task { await bootstrap.load() }
   }
