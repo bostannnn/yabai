@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -151,6 +152,8 @@ internal fun LibraryFilterDockedPanel(
     modifier: Modifier = Modifier,
     listMode: LibraryFilterListMode? = null,
     seriesCovers: LibraryFilterSeriesCovers? = null,
+    // What the heading over the covers already names: it gets no chip.
+    headingView: LibraryView = LibraryView.All,
 ) {
     AppPanel(
         modifier = modifier,
@@ -177,6 +180,7 @@ internal fun LibraryFilterDockedPanel(
             onSaveAsList = onSaveAsList,
             listMode = listMode,
             seriesCovers = seriesCovers,
+            headingView = headingView,
             modifier = Modifier.weight(1f),
         )
     }
@@ -205,6 +209,7 @@ private fun LibraryFilterContent(
     listMode: LibraryFilterListMode?,
     modifier: Modifier = Modifier,
     seriesCovers: LibraryFilterSeriesCovers? = null,
+    headingView: LibraryView = LibraryView.All,
 ) {
     // Another library or source starts over; a pick keeps what the panel already offers.
     val offered = remember(filterPanels, libraryTitlesById, totalCount) { LibraryFilterOffered() }
@@ -214,7 +219,7 @@ private fun LibraryFilterContent(
     LibraryFilterPages(
         docked, offered, filterPanels, languages.state, languages.facets, libraryTitlesById, shownCount, totalCount,
         initialPanel, openRequest, { changed -> onFilterStateChanged(languages.restore(changed)) }, onClearFilters,
-        onClose, onSaveAsList, listMode, modifier, seriesCovers,
+        onClose, onSaveAsList, listMode, headingView, modifier, seriesCovers,
     )
 }
 
@@ -235,6 +240,7 @@ private fun LibraryFilterPages(
     onClose: () -> Unit,
     onSaveAsList: (() -> Unit)?,
     listMode: LibraryFilterListMode?,
+    headingView: LibraryView,
     modifier: Modifier = Modifier,
     seriesCovers: LibraryFilterSeriesCovers? = null,
 ) {
@@ -286,6 +292,7 @@ private fun LibraryFilterPages(
                     title = listMode?.title ?: "Filters",
                     countBefore = listMode?.countBefore,
                     seriesCovers = seriesCovers,
+                    headingView = headingView,
                 )
             } else if (shown == LibraryFilterPanel.Pages) {
                 PageRangeDetail(filterState, filterFacets, shownCount, onFilterStateChanged) { page = null }
@@ -333,6 +340,7 @@ private fun LibraryFilterOverview(
     onHeaderSave: (() -> Unit)?,
     onClose: () -> Unit,
     title: String,
+    headingView: LibraryView,
     countBefore: Int? = null,
     seriesCovers: LibraryFilterSeriesCovers? = null,
 ) {
@@ -353,12 +361,8 @@ private fun LibraryFilterOverview(
             onHeaderSave, onClose, onClearFilters,
         )
         FilterOverviewSearch(findQuery, onFindQueryChanged)
-        if (docked && anyApplied) {
-            DockedFilterChoices(
-                appliedLibraryFilters(filterState, filterPanels, libraryTitlesById),
-                onOpenPage, onFilterStateChanged, onClearFilters,
-            )
-        }
+        val choices = if (docked) appliedLibraryFilters(filterState, filterPanels, libraryTitlesById).besides(headingView) else emptyList()
+        if (choices.isNotEmpty()) DockedFilterChoices(choices, onOpenPage, onFilterStateChanged, onClearFilters)
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),

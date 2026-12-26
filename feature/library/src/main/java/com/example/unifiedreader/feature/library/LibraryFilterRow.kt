@@ -34,8 +34,8 @@ import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibrarySortMode
+import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.ui.components.LoopAppliedFilter
-import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
@@ -68,8 +68,9 @@ internal fun LibraryFilterRow(
     modifier: Modifier = Modifier,
     onCoverAsPrintedChanged: ((Boolean) -> Unit)? = null,
 ) {
-    val appliedFilters = remember(filterPanels, filterState, libraryTitlesById) {
-        appliedLibraryFilters(filterState, filterPanels, libraryTitlesById)
+    val view = heading?.view ?: LibraryView.All
+    val appliedFilters = remember(filterPanels, filterState, libraryTitlesById, view) {
+        appliedLibraryFilters(filterState, filterPanels, libraryTitlesById).besides(view)
     }
     val filtersEnabled = remember(filterPanels, filterState, filterFacets, libraryTitlesById) {
         !filterState.isEmpty || filterPanels.any { it.isEnabled(filterState, filterFacets, libraryTitlesById) }
@@ -82,10 +83,7 @@ internal fun LibraryFilterRow(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (heading != null) {
-                AppSectionHeading(
-                    text = heading.title, count = heading.count, prominent = true,
-                    modifier = Modifier.padding(end = AppLayout.headingGap),
-                )
+                LibraryViewHeading(heading, onFilterStateChanged, Modifier.padding(end = AppLayout.headingGap))
             }
             CompositionLocalProvider(LocalScaleJacket provides scaleJacket) {
                 FlowRow(

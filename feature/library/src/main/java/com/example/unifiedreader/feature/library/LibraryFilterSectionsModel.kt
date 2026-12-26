@@ -190,14 +190,6 @@ private fun wordStartMatch(label: String, needle: String): Int? {
     return null
 }
 
-/** A book's reading status from the progress under its cover, for the sections counted on screen. */
-internal fun libraryFilterReadingStatus(progress: ItemProgressSummary?): LibraryReadingStatus = when {
-    progress == null -> LibraryReadingStatus.NOT_STARTED
-    progress.isComplete -> LibraryReadingStatus.FINISHED
-    progress.hasStarted -> LibraryReadingStatus.IN_PROGRESS
-    else -> LibraryReadingStatus.NOT_STARTED
-}
-
 internal const val PlaceRowLimit = 6
 private const val LibraryChipLimit = 6
 private const val LanguageChipLimit = 5

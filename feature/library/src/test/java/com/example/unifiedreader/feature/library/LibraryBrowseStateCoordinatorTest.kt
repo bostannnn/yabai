@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.library
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.SourceType
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LibraryBrowseStateCoordinatorTest {
@@ -125,6 +127,21 @@ class LibraryBrowseStateCoordinatorTest {
             ),
             updatedState.filtersBySource[SourceType.GRIMMORY],
         )
+    }
+
+    @Test
+    fun `hiding the status section from Filters keeps the heading's view`() {
+        val coordinator = LibraryBrowseStateCoordinator(FakeLibraryBrowsePreferencesStore())
+        fun hideStatus(filters: LibraryFilterState) = coordinator.updateFilterPanels(
+            currentState = LibraryBrowseState(filtersBySource = mapOf(SourceType.GRIMMORY to filters)),
+            selectedSource = SourceType.GRIMMORY,
+            panels = listOf(LibraryFilterPanel.Format),
+        ).filtersBySource[SourceType.GRIMMORY]
+
+        val inProgress = LibraryFilterState(readingStatuses = setOf(LibraryReadingStatus.IN_PROGRESS))
+        assertEquals(inProgress, hideStatus(inProgress.copy(authors = setOf("Ursula K. Le Guin"))))
+        // Finished is only a filter, and goes with its section.
+        assertNull(hideStatus(LibraryFilterState(readingStatuses = setOf(LibraryReadingStatus.FINISHED))))
     }
 
     @Test

@@ -277,9 +277,7 @@ fun buildContextualLibraryFilterFacets(
     val libraries = tallyTextFacet(itemsWithout(filters.copy(libraries = emptySet()))) { item -> listOf(item.libraryId) }
     val authors = tallyTextFacet(itemsWithout(filters.copy(authors = emptySet()))) { item -> item.facetMetadata().authors }
     val series = tallyTextFacet(itemsWithout(filters.copy(series = emptySet()))) { item -> item.facetMetadata().series }
-    val publishers = tallyTextFacet(itemsWithout(filters.copy(publishers = emptySet()))) { item ->
-        item.facetMetadata().publishers
-    }
+    val publishers = tallyTextFacet(itemsWithout(filters.copy(publishers = emptySet()))) { item -> item.facetMetadata().publishers }
     val genres = tallyTextFacet(itemsWithout(filters.copy(genres = emptySet()))) { item -> item.facetMetadata().genres }
     val tags = tallyTextFacet(itemsWithout(filters.copy(tags = emptySet()))) { item ->
         item.facetMetadata().tags.filter { tag -> tagKindOf(tag) == LibraryTagKind.THEME }
@@ -325,6 +323,7 @@ fun buildContextualLibraryFilterFacets(
             places = places.counts,
             times = times.counts,
             moods = moods.counts,
+            views = countLibraryViews(items, downloadedRemoteItemIds, readingStatusProvider),
         ),
         pages = buildLibraryPageHistogram(itemsWithout(filters.copy(pages = null)), pageCountProvider),
     )
@@ -507,7 +506,7 @@ private fun String.normalizedSearchText(): String =
         .lowercase(Locale.ROOT)
         .replace('ё', 'е')
 
-private fun ReadableItem.fileLocation(
+internal fun ReadableItem.fileLocation(
     downloadedRemoteItemIds: Set<String>,
 ): LibraryFileLocation = if (
     isLocalImport ||

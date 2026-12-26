@@ -66,12 +66,15 @@ import com.example.unifiedreader.core.model.LibraryBrowseChip
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.LibraryTagSorting
+import com.example.unifiedreader.core.model.besides
 import com.example.unifiedreader.core.model.librarySearchTagSuggestions
+import com.example.unifiedreader.core.model.libraryView
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
@@ -107,6 +110,7 @@ fun LibraryScreen(
     ratingByItemId: Map<String, LibraryRatingBadgeState> = emptyMap(),
     // Each item's length in pages (a series tile's is all its issues), for the Pages sort.
     pageCountByItemId: Map<String, Int> = emptyMap(),
+    readingStatusByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
     fadeReadItems: Boolean = false,
     locallyAvailableItemIds: Set<String> = emptySet(),
     downloadableItemIds: Set<String> = emptySet(),
@@ -240,7 +244,7 @@ fun LibraryScreen(
         pool = filterPool,
         filters = filterState,
         sorting = LocalLibraryTagSorting.current.sortingFor(selectedSource),
-        progressByItemId = progressByItemId,
+        readingStatusByItemId = readingStatusByItemId,
         pageCountByItemId = pageCountByItemId,
         locallyAvailableItemIds = locallyAvailableItemIds,
     )
@@ -358,7 +362,8 @@ fun LibraryScreen(
     val showGridLoading = isLoadingSource || (isPaged && pagedItems!!.loadState.refresh is LoadState.Loading)
     val emptyReason = libraryEmptyReason(
         searchActive = searchQuery.isNotBlank(),
-        filtersActive = !filterState.isEmpty,
+        // Filters kept from before the library was emptied don't explain why it is empty.
+        filtersActive = !filterState.isEmpty && !(catalogCountKnown && totalItemCount == 0),
         sourceUnreachable = sourceUnreachable,
         sourceNotConnected = sourceNotConnected,
     )
@@ -645,6 +650,7 @@ fun LibraryScreen(
                 onSaveAsList = onSaveFiltersAsList?.let { save -> { save(filterState) } },
                 listMode = filterListMode,
                 seriesCovers = filterSeriesCovers,
+                headingView = libraryHeadingView(selectedSource, filterState, searchQuery.isNotBlank(), filterListMode == null),
                 modifier = filterFrame,
             )
         }
@@ -761,9 +767,8 @@ fun LibraryScreen(
                     },
                     heading = catalogKind?.let { kind ->
                         libraryGridHeading(
-                            kind = kind,
-                            searchActive = searchQuery.isNotBlank(),
-                            filtersActive = !filterState.isEmpty,
+                            kind, selectedSource, filterState, searchQuery.isNotBlank(), choosesView = filterListMode == null,
+                            filterFacets.counts.views, libraryTitlesById,
                             shownCount = shownItemCount().takeIf { catalogCountKnown },
                             totalCount = totalItemCount.takeIf { catalogCountKnown },
                         )
@@ -898,6 +903,7 @@ fun LibraryScreen(
                             } else {
                                 LibraryEmptyState(
                                     reason = emptyReason,
+                                    view = filterState.libraryView(selectedSource).takeIf { filterState.besides(it).isEmpty },
                                     selectedSource = selectedSource,
                                     onClearFilters = onClearFilters,
                                     onClearSearch = onClearSearch,
@@ -1020,22 +1026,6 @@ fun LibraryScreen(
             listMode = filterListMode,
             seriesCovers = filterSeriesCovers,
         )
-    }
-}
-
-private fun librarySortModesAvailableFor(
-    items: List<ReadableItem>,
-    selectedSortMode: LibrarySortMode,
-    pageCountByItemId: Map<String, Int>,
-): List<LibrarySortMode> {
-    val hasIssueCounts = items.any { item -> item.issueCount != null }
-    val hasPageCounts = items.any { item -> pageCountByItemId.pageCountOf(item) != null }
-    return LibrarySortMode.entries.filter { mode ->
-        when (mode) {
-            LibrarySortMode.ISSUE_COUNT -> hasIssueCounts || selectedSortMode == mode
-            LibrarySortMode.PAGES -> hasPageCounts || selectedSortMode == mode
-            else -> true
-        }
     }
 }
 

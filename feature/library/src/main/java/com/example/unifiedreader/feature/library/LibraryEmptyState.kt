@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.AppButton
@@ -70,6 +71,8 @@ internal fun LibraryEmptyState(
     selectedSource: SourceType,
     onClearFilters: () -> Unit,
     modifier: Modifier = Modifier,
+    // The heading's view when nothing else is picked: then it says what an empty one means.
+    view: LibraryView? = null,
     onClearSearch: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
     onConnectServer: (() -> Unit)? = null,
@@ -78,7 +81,7 @@ internal fun LibraryEmptyState(
 ) {
     val source = selectedSource.displayName()
     val local = selectedSource == SourceType.LOCAL
-    val (title, body) = reason.copyFor(source, local)
+    val (title, body) = view.takeIf { reason == LibraryEmptyReason.NoFilterMatches }?.let(::emptyViewCopy) ?: reason.copyFor(source, local)
     if (reason == LibraryEmptyReason.NoSearchMatches) {
         AppEmptyState(
             title = title, body = body,

@@ -274,6 +274,7 @@ internal fun LibraryRoute(
                     progressByItemId = frame.uiState.displayProgressByItemId,
                     ratingByItemId = frame.uiState.displayRatingByItemId,
                     pageCountByItemId = frame.uiState.displayPageCountByItemId,
+                    readingStatusByItemId = frame.uiState.displayReadingStatusByItemId,
                     fadeReadItems = frame.uiState.libraryFadeReadItems,
                     locallyAvailableItemIds = frame.uiState.locallyAvailableRemoteItemIds,
                     downloadableItemIds = frame.uiState.remoteDownloadActionAvailability.downloadableItemIds,
