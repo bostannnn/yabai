@@ -845,8 +845,11 @@ The books you are reading as covers lying on each other, the one in front on a g
 - On the iPhone the pieces have the same names in `YabaiUI`. `AppCoverPile(state:count:…)` takes the number of books itself, so a list that just got shorter is never asked for a book it no longer has. The touches are `appCoverPileSwipe`, what VoiceOver reads is `appCoverPileAccessibility`.
 - **At rest** the cover in front is whole. Its neighbours lie 60% of a cover aside at 80% of the size and 30% darker, the next two 82% aside at 67% and 52% darker. Never more than five. A cover has a light edge (white, 18%) and a soft shadow that is weaker behind.
 - **From three books on it goes round.** Two lie side by side and give way a little at the ends. One lies alone and doesn't swipe.
-- **A swipe** of four fifths of a cover brings the next book; a flick (250 a second) brings one at any distance. It goes on with the finger's speed (`AppMotion.coverTurn`: damping .86, stiffness 170). Half way both covers are clear of each other. From right to left the next book lies on the left. With animations off in Android's settings nothing travels: the book changes when the finger lets go. With Reduce Motion on the iPhone the covers fade out (90 ms) and the new ones in (210 ms), and the ground goes from one colour to the other over both.
-- **On the iPhone** a finger that comes down on a moving pile stops it there, and a drag up or down that begins on the covers scrolls the page.
+- **A swipe** keeps the cover in front under the finger, one to one, all the way. For that the pile opens within the first half cover: the covers stand clear of each other, 102% of a cover from one to the next, and lie back together on the book it ends at. A slow drag ends at the nearest book. A flick (250 a second) brings the next one at any distance, and a throw faster than 800 runs through several: the way its speed takes it in a third of a second, six books at most and none twice. Swipes one after another add up. The movement goes on with the finger's speed and never swings past its book. The values are `coverPile` in tokens.json.
+- **Each book that a swipe brings to the front is a light tick** in the hand. Taps, keys, TalkBack and VoiceOver turn the pile without one.
+- **A finger takes a moving pile where it is**, as open as it is. Until the finger's direction is clear the pile goes on by itself. On Android a tap on a pile that is still on its way opens nothing.
+- **A thumb's arc still turns the pile.** Only a steep drag, less than 6 across for 10 up or down, scrolls the page.
+- From right to left the next book lies on the left. With animations off in Android's settings nothing travels: the book changes when the finger lets go. With Reduce Motion on the iPhone the covers fade out (90 ms) and the new ones in (210 ms), and the ground goes from one colour to the other over both.
 - **The ground** (`loopCoverTones`) is three tones of the cover's leading colour: `deep` at the top, `night` at the bottom, and `glow` falling in from the top end. The values are `coverTones` in tokens.json. Deep and night go darker until white has a contrast of 8, glow until 5.8, for every hue. The next book's ground comes in evenly over the whole swipe.
   - The leading colour is the cover's, not its smallest vivid spot: the two main colours count by their size, vivid ones count more, neighbouring hues count together. Paper and near black are no colours. Two orange berries leave a green book green; a large coral sun does lead on a navy one.
   - A quiet cover (sage, fog, slate blue) gets a quieter ground of its hue. A cover without colour, and one not read yet, gets a neutral slate. Yellow and orange go towards copper, or they turn into mud.
@@ -857,7 +860,7 @@ The books you are reading as covers lying on each other, the one in front on a g
 """, f"""
 <div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;gap:20px;max-width:390px">
   {pile(TONES["Violet"], "Glass Meridian", "J. R. Okafor", [(3, -.82, .67, .52, 1), (0, .82, .67, .52, 1), (1, -.6, .8, .3, 2), (6, .6, .8, .3, 2), (4, 0, 1, 0, 3)])}
-  {pile(HALFWAY, "The Salt Orchard", "Ines Marlow", [(1, -.71, .735, .41, 1), (0, .71, .735, .41, 1), (4, -.53, .9, .15, 2), (6, .53, .9, .15, 3)])}
+  {pile(HALFWAY, "The Salt Orchard", "Ines Marlow", [(1, -1.53, .735, .41, 1), (0, 1.53, .735, .41, 1), (4, -.51, .9, .15, 2), (6, .51, .9, .15, 3)])}
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">{TONE_TILES}</div>
 </div>""")
 
