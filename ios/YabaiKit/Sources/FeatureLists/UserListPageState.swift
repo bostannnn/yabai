@@ -27,11 +27,13 @@ import YabaiUI
   public private(set) var narrowing = LibraryFilterState()
   public private(set) var onDeviceItemIds: ModelStringSet
   public private(set) var revision = 0
+  private var ratings: ModelStringMap<LibraryRatingBadgeState>
   @ObservationIgnored private var booksKey: [UserListBook]?
   @ObservationIgnored private var shownKey: ShownKey?
   private struct ShownKey: Equatable {
     let books: [UserListBook]
     let kind: UserListKind
+    let ratings: ModelStringMap<LibraryRatingBadgeState>
     let numbered: Bool
     let hideFinished: Bool
     let canAddBooks: Bool
@@ -77,6 +79,7 @@ import YabaiUI
   }
   public init(
     list: UserList, books: [UserListBook], onDeviceItemIds: ModelStringSet = [],
+    ratingByItemId: ModelStringMap<LibraryRatingBadgeState> = [:],
     canSelect: Bool = false, allowsBookChanges: @escaping (UserList) -> Bool = { _ in true },
     onOpenBook: @escaping (UserListBook) -> Void, onEdit: @escaping () -> Void,
     onAddBooks: (() -> Void)? = nil, onFilters: @escaping (UserListPageState) -> Void,
@@ -84,6 +87,7 @@ import YabaiUI
   ) throws {
     self.list = list
     self.books = books
+    ratings = ratingByItemId
     self.onDeviceItemIds = onDeviceItemIds
     selectionEnabled = canSelect
     self.allowsBookChanges = allowsBookChanges
@@ -96,10 +100,11 @@ import YabaiUI
     renameDescription = list.description ?? ""
     try rebuild()
   }
-  public func update(list: UserList, books: [UserListBook], onDeviceItemIds: ModelStringSet = [])
+  public func update(list: UserList, books: [UserListBook], onDeviceItemIds: ModelStringSet = [],
+                     ratingByItemId: ModelStringMap<LibraryRatingBadgeState> = [:])
     throws
   {
-    guard self.list != list || self.books != books || self.onDeviceItemIds != onDeviceItemIds else {
+    guard ratings != ratingByItemId || self.list != list || self.books != books || self.onDeviceItemIds != onDeviceItemIds else {
       return
     }
     if !textEquals(self.list.id, list.id) {
@@ -111,6 +116,7 @@ import YabaiUI
     }
     self.list = list
     self.books = books
+    ratings = ratingByItemId
     self.onDeviceItemIds = onDeviceItemIds
     try rebuild()
   }
@@ -200,7 +206,11 @@ import YabaiUI
       booksKey = books
     }
     caption = list.headerCaption(books)
-    summary = list.kind == .ServerCollection ? books.seriesSummaryLine() : books.summaryLine()
+    switch list.kind {
+    case .Finished: summary = books.finishedSummaryLine()
+    case .ServerCollection: summary = books.seriesSummaryLine()
+    default: summary = books.summaryLine()
+    }
     pills = list.smart?.rules.pills() ?? []
     if let picks = list.smart?.filter, list.server == nil && list.isEditable {
       showsFilters = true
@@ -211,7 +221,7 @@ import YabaiUI
       filtersCount = libraryAppliedFilterCount(state: narrowing, panels: filterPanels)
     }
     let key = ShownKey(
-      books: books, kind: list.kind, numbered: list.isReadingOrder, hideFinished: list.hideFinished,
+      books: books, kind: list.kind, ratings: ratings, numbered: list.isReadingOrder, hideFinished: list.hideFinished,
       canAddBooks: onAddBooks != nil, narrowing: narrowing, onDevice: onDeviceItemIds)
     guard key != shownKey else { return }
     shownKey = key
@@ -223,7 +233,7 @@ import YabaiUI
         applyLibraryFilters(
           items: listItems, filters: narrowing,
           downloadedRemoteItemIds: onDeviceItemIds,
-          readingStatusProvider: { readingStatus(progress[$0.id] ?? nil) }
+          readingStatusProvider: { (progress[$0.id] ?? nil).readingStatus() }
         ).map(\.id))
     let mixesSources = Set(books.map { $0.entry.sourceType }).count > 1
     var seen = ModelStringMap<Int>()
@@ -235,16 +245,18 @@ import YabaiUI
       seen[book.entry.itemId] = count
       let isNext = book == next && list.isReadingOrder
       let isSeries = book.item.map { $0.sourceType == .KAVITA && $0.isSeriesContainer() } == true
-      let line =
-        try isSeries
-        ? book.seriesRowLine() : book.rowLine(showSource: mixesSources)
+      let read = list.kind == .Finished
+      let line = try isSeries
+        ? book.seriesRowLine(everyBookIsRead: read)
+        : book.rowLine(showSource: mixesSources, everyBookIsRead: read)
       return Book(
         id: textKey("book:\(book.entry.itemId)" + (count > 1 ? ":\(count)" : "")), book: book,
         number: list.isReadingOrder ? position + 1 : nil, isNext: isNext, isSeries: isSeries,
         title: book.item?.libraryBookTitle() ?? book.entry.title,
-        line: (isNext ? "Next · " : "") + line)
+        line: [isNext ? "Next" : nil, ratings[book.entry.itemId]?.mark, line].compactMap { $0 }.joined(separator: " · "))
     }
-    headingCount = narrowed != nil ? "\(shown.count) of \(books.count)" : String(shown.count)
+    let count = appCount(Int32(clamping: shown.count))
+    headingCount = narrowed != nil ? "\(count) of \(appCount(Int32(clamping: books.count)))" : count
     emptyTitle =
       narrowed != nil
       ? "No book here fits these filters"
@@ -255,6 +267,7 @@ import YabaiUI
       emptyLine = "Hide finished is on."
     } else {
       switch list.kind {
+      case .Finished: emptyLine = "A book you finish lands here by itself."
       case .Stalled:
         emptyLine =
           "Nothing has stalled: every book you started was opened in the last three weeks."

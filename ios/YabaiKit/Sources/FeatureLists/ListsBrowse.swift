@@ -186,7 +186,7 @@ public final class ListsCatalog: Sendable {
     showing: ListsShowing, progressByItemId: ModelStringMap<ItemProgressSummary>,
     sourceOrder: [SourceType] = SourceType.allCases
   ) {
-    self.own = own.filter { $0.kind != .Stalled || !$0.entries.isEmpty }
+    self.own = own.filter { !$0.kind.worksItselfOut || !$0.entries.isEmpty }
     self.server = server
     self.preferences = preferences
     self.showing = showing
@@ -200,7 +200,7 @@ public final class ListsCatalog: Sendable {
     preference(list).hidden || list.isLeftOutBy(showing)
   }
   public func isFinished(_ list: UserList) -> Bool {
-    !list.entries.isEmpty
+    list.kind != .Finished && !list.entries.isEmpty
       && list.entries.allSatisfy { progressByItemId[$0.itemId]?.isFinished == true }
   }
   public func openedAt(_ list: UserList) -> Int64 {
@@ -264,11 +264,13 @@ public final class ListsCatalog: Sendable {
     let groups: [ListsGroup]
     if sort == .Name {
       var byLetter = ModelStringMap<[UserList]>()
-      for list in sorted {
+      let last = sorted.filter { $0.kind == .Finished }
+      for list in sorted where list.kind != .Finished {
         byLetter[AppLetterStripDefaults.letterOf(list.name), default: []].append(list)
       }
       groups = AppLetterStripDefaults.lettersFor(present: ModelStringSet(byLetter.keys)).compactMap
       { letter in byLetter[letter].map { ListsGroup(letter: letter, lists: $0) } }
+        + (last.isEmpty ? [] : [ListsGroup(letter: nil, lists: last)])
     } else {
       groups = [ListsGroup(letter: nil, lists: sorted)]
     }
@@ -286,6 +288,9 @@ public final class ListsCatalog: Sendable {
         ? ModelStringSet(groups.compactMap(\.letter)) : nil)
   }
   func sortLists(_ lists: [UserList], _ sort: ListsSort, _ filter: ListsFilter) -> [UserList] {
+    sortOthers(lists.filter { $0.kind != .Finished }, sort, filter) + lists.filter { $0.kind == .Finished }
+  }
+  private func sortOthers(_ lists: [UserList], _ sort: ListsSort, _ filter: ListsFilter) -> [UserList] {
     switch sort {
     case .Name: return lists.sorted(by: byName)
     case .Recent:

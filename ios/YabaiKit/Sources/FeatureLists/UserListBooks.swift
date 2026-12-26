@@ -1,6 +1,7 @@
 import CoreModel
 import FeatureLibrary
 import Foundation
+import YabaiUI
 
 public struct UserListBook: Hashable, Sendable, ModelCopying {
   public var entry: UserListEntry
@@ -75,8 +76,12 @@ extension UserList {
   ) -> [UserListBook] {
     sortedEntries().map { entry in
       let item = itemsById[entry.itemId]
-      return UserListBook(
-        entry: entry, item: item, progress: progressByItemId[item?.id ?? entry.itemId])
+      var progress = progressByItemId[item?.id ?? entry.itemId]
+      if kind == .Finished {
+        // A series has no progress of its own. A last-screen finish may not be marked.
+        progress = (progress ?? ItemProgressSummary(label: "Finished", fraction: 1)).copy { $0.isFinished = true }
+      }
+      return UserListBook(entry: entry, item: item, progress: progress)
     }
   }
   public func tileCaption(_ progressByItemId: ModelStringMap<ItemProgressSummary>) -> String {
@@ -89,8 +94,9 @@ extension UserList {
   func tileCaption(read: Int) -> String {
     let count = entries.count
     switch kind {
-    case .Stalled: return count == 0 ? "Nothing stalled" : "Updates itself · \(count)"
-    case .Smart: return count == 0 ? "Updates itself · nothing now" : "Updates itself · \(count)"
+    case .Finished: return count == 0 ? "Nothing finished yet" : "Updates itself · \(appCount(Int32(clamping: count)))"
+    case .Stalled: return count == 0 ? "Nothing stalled" : "Updates itself · \(appCount(Int32(clamping: count)))"
+    case .Smart: return count == 0 ? "Updates itself · nothing now" : "Updates itself · \(appCount(Int32(clamping: count)))"
     case .ServerShelf: return "Shelf · \(rootLower(bookCountLabel(count)))"
     case .ServerMagicShelf: return "Magic shelf · \(rootLower(bookCountLabel(count)))"
     case .ServerCollection: return "Collection · \(count) series"
@@ -121,7 +127,7 @@ public func stalledList(
   let stalled = distinctBy(
     items.filter { item in
       guard !item.isSeriesContainer(), let p = progressByItemId[item.id] else { return false }
-      return !p.isFinished && p.fraction > 0 && p.lastReadAtEpochMillis >= 1
+      return Optional(p).readingStatus() == .IN_PROGRESS && p.lastReadAtEpochMillis >= 1
         && p.lastReadAtEpochMillis <= cutoff
     }, { textKey($0.id) }
   ).sorted {
@@ -155,21 +161,21 @@ public func readingOrderUnderWay(
   }
   return nil
 }
-public func orderedForScreen(_ stored: [UserList], _ stalled: UserList) -> [UserList] {
+public func orderedForScreen(_ stored: [UserList], _ stalled: UserList, _ finished: UserList) -> [UserList] {
   stored.filter { $0.kind == .WantToRead } + [stalled]
     + stored.filter { $0.kind == .User || $0.kind == .Smart }.sorted {
       max($0.lastOpenedAtEpochMillis, $0.updatedAtEpochMillis)
         > max($1.lastOpenedAtEpochMillis, $1.updatedAtEpochMillis)
-    }
+    } + [finished]
 }
 public func bookCountLabel(_ count: Int) -> String {
-  count == 0 ? "No books yet" : count == 1 ? "1 book" : "\(count) books"
+  count == 0 ? "No books yet" : count == 1 ? "1 book" : "\(appCount(Int32(clamping: count))) books"
 }
 public func bookListMemberships(_ itemId: String, _ lists: [UserList])
   -> [LibraryItemListMembership]
 {
   func rank(_ list: UserList) -> Int { list.kind == .WantToRead ? 0 : list.server == nil ? 1 : 2 }
-  return lists.filter { $0.kind != .Stalled && $0.contains(itemId) }.sorted { rank($0) < rank($1) }
+  return lists.filter { !$0.kind.worksItselfOut && $0.contains(itemId) }.sorted { rank($0) < rank($1) }
     .map { list in
       let count = list.entries.count
       let source = list.server?.sourceType.displayName() ?? ""

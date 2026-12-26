@@ -24,6 +24,7 @@ import YabaiUI
     let state = try page(list)
     let captions: [UserListKind: String] = [
       .User: "Your list · on this device", .WantToRead: "Built in · on this device",
+      .Finished: "Updates itself · every source",
       .Stalled: "Updates itself · every source", .Smart: "Smart list · updates itself",
       .ServerShelf: "Grimmory shelf · on the server",
       .ServerMagicShelf: "Grimmory magic shelf · updates itself",
@@ -31,11 +32,12 @@ import YabaiUI
       .ServerReadingList: "Kavita reading list · on the server",
     ]
     #expect(state.caption == captions[kind])
-    #expect(state.summary == (kind == .ServerCollection ? "0 series" : "No books yet"))
+    #expect(state.summary == (kind == .ServerCollection ? "0 series" : kind == .Finished ? "" : "No books yet"))
     #expect(state.emptyTitle == "No books yet")
     if kind == .Smart {
       #expect(state.emptyLine == "Nothing in your library matches these filters now.")
     }
+    if kind == .Finished { #expect(state.emptyLine == "A book you finish lands here by itself.") }
     if kind == .Stalled { #expect(state.emptyLine.contains("three weeks")) }
     if kind == .ServerCollection {
       #expect(state.emptyLine == "Nothing in this collection that your library holds.")

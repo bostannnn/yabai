@@ -44,6 +44,9 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": []
             }
           }
         },
@@ -319,6 +322,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -503,6 +548,48 @@
                 {
                   "key": "1930s",
                   "value": 1
+                }
+              ]
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
                 }
               ]
             }
@@ -698,6 +785,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -929,6 +1058,48 @@
                   "value": 1
                 }
               ]
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -1071,6 +1242,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -1300,6 +1513,48 @@
                 {
                   "key": "world war ii",
                   "value": 1
+                }
+              ]
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
                 }
               ]
             }
@@ -1577,6 +1832,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -1738,6 +2035,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -1904,6 +2243,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -2042,6 +2423,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -2180,6 +2603,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -2370,6 +2835,48 @@
                   "value": 2
                 }
               ]
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -2529,6 +3036,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -2752,6 +3301,48 @@
                   "value": 1
                 }
               ]
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -2924,6 +3515,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -3080,6 +3713,48 @@
                   "value": 1
                 }
               ]
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -3223,6 +3898,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -3346,6 +4063,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -3479,6 +4238,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -3593,6 +4394,48 @@
             },
             "times": {
               "entries": []
+            },
+            "views": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "All"
+                  },
+                  "value": 10
+                },
+                {
+                  "key": {
+                    "type": "InProgress"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "NotStarted"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "OnThisDevice"
+                  },
+                  "value": 6
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:books"
+                  },
+                  "value": 5
+                },
+                {
+                  "key": {
+                    "type": "Library",
+                    "id": "lib:comics"
+                  },
+                  "value": 5
+                }
+              ]
             }
           }
         },
@@ -3693,6 +4536,9 @@
                   "value": 9
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -3796,6 +4642,9 @@
                   "value": 9
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -3899,6 +4748,9 @@
                   "value": 10
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -4002,6 +4854,9 @@
                   "value": 10
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -4105,6 +4960,9 @@
                   "value": 11
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -4208,6 +5066,9 @@
                   "value": 11
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -4311,6 +5172,9 @@
                   "value": 12
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -4414,6 +5278,9 @@
                   "value": 12
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -4517,6 +5384,9 @@
                   "value": 13
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -4620,6 +5490,9 @@
                   "value": 13
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -4723,6 +5596,9 @@
                   "value": 14
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -4826,6 +5702,9 @@
                   "value": 14
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -4929,6 +5808,9 @@
                   "value": 15
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -5032,6 +5914,9 @@
                   "value": 15
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -5135,6 +6020,9 @@
                   "value": 16
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -5238,6 +6126,9 @@
                   "value": 16
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -5341,6 +6232,9 @@
                   "value": 17
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -5444,6 +6338,9 @@
                   "value": 17
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -5547,6 +6444,9 @@
                   "value": 18
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -5650,6 +6550,9 @@
                   "value": 18
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -5753,6 +6656,9 @@
                   "value": 19
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -5856,6 +6762,9 @@
                   "value": 19
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -5959,6 +6868,9 @@
                   "value": 20
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -6062,6 +6974,9 @@
                   "value": 20
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -6165,6 +7080,9 @@
                   "value": 21
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -6268,6 +7186,9 @@
                   "value": 21
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -6371,6 +7292,9 @@
                   "value": 22
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {
@@ -6474,6 +7398,9 @@
                   "value": 22
                 }
               ]
+            },
+            "views": {
+              "entries": []
             }
           },
           "panel": {

@@ -1,5 +1,32 @@
 import SwiftUI
 
+extension View {
+    func kitMenuPopover<Ground: View, Rows: View>(isPresented: Binding<Bool>, background: Ground,
+                                    width: CGFloat? = nil, onDismiss: (() -> Void)? = nil,
+                                    @ViewBuilder rows: @escaping () -> Rows) -> some View {
+        popover(isPresented: isPresented, arrowEdge: .top) {
+            KitMenuContent(width: width, rows: rows())
+            .presentationCompactAdaptation(.popover)
+            .presentationBackground { background }
+            .onDisappear { onDismiss?() }
+        }
+    }
+}
+
+struct KitMenuContent<Rows: View>: View {
+    let width: CGFloat?
+    let rows: Rows
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            rows.fixedSize(horizontal: false, vertical: true)
+            ScrollView { rows }
+        }
+        .frame(idealWidth: width, maxWidth: width)
+        .fixedSize(horizontal: width == nil, vertical: false)
+    }
+}
+
 /// Anchored kit popover: custom rows keep the specified dimensions and allow switches to stay open.
 public struct AppMenu<Label: View, Content: View>: View {
     @Binding var expanded: Bool
@@ -23,16 +50,8 @@ public struct AppMenu<Label: View, Content: View>: View {
     }
 
     public var body: some View {
-        label.popover(isPresented: $expanded, arrowEdge: .top) {
-            ViewThatFits(in: .vertical) {
-                rows
-                ScrollView { rows }
-            }
-            .frame(idealWidth: AppLayout.menuWidth, maxWidth: AppLayout.menuWidth)
-            .presentationCompactAdaptation(.popover)
-            .presentationBackground(colors.raised)
-            .onDisappear { onDismiss?() }
-        }
+        label.kitMenuPopover(isPresented: $expanded, background: colors.raised,
+                             width: AppLayout.menuWidth, onDismiss: onDismiss) { rows }
     }
 }
 public struct AppMenuPanel<Content: View>: View {

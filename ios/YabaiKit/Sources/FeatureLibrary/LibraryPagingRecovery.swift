@@ -3,17 +3,21 @@ import SwiftUI
 import YabaiUI
 
 extension LibraryScreenState {
+  var filtersExplainEmptyGrid: Bool {
+    !input.filters.isEmpty && !(input.catalogCountKnown && input.totalItemCount == 0)
+  }
+
   /// Only replace the toolbar retry when the same action is visible in the empty grid.
   package var showsInlineConnectionRetry: Bool {
     itemCount == 0 && !loading && pagingRetry == nil && input.sourceUnreachable
       && !input.sourceNotConnected && callbacks.onRetrySource != nil
-      && input.filters.isEmpty && trimmed(input.searchQuery).isEmpty
+      && !filtersExplainEmptyGrid && trimmed(input.searchQuery).isEmpty
   }
 
   var showsEmptyCatalog: Bool {
     itemCount == 0 && input.source != .LOCAL && input.showSortControl
       && !input.sourceNotConnected && !input.sourceUnreachable
-      && input.filters.isEmpty && trimmed(input.searchQuery).isEmpty
+      && !filtersExplainEmptyGrid && trimmed(input.searchQuery).isEmpty
   }
 
   var emptyCatalogSync: (@MainActor @Sendable () -> Void)? {
@@ -64,9 +68,11 @@ extension LibraryScreen {
         body: "Try again or check the server details in Settings.",
         actions: { AppButton("Try again", action: retry) })
     } else {
+      let view = state.input.filters.libraryView(state.input.source)
       LibraryEmptyState(
         source: state.input.source, searchActive: !trimmed(state.input.searchQuery).isEmpty,
-        filtersActive: !state.input.filters.isEmpty,
+        filtersActive: state.filtersExplainEmptyGrid,
+        view: state.input.filters.besides(view).isEmpty ? view : nil,
         sourceUnreachable: state.input.sourceUnreachable,
         sourceNotConnected: state.input.sourceNotConnected, callbacks: state.callbacks,
         onSyncLibrary: state.emptyCatalogSync)

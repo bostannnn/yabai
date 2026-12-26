@@ -3,14 +3,19 @@ import SwiftUI
 import YabaiUI
 
 @MainActor extension LibraryScreenState {
-    var appliedFilterValues: [LibraryAppliedFilter] { appliedLibraryFilters(state: input.filters, panels: input.filterPanels, libraryTitlesById: input.libraryTitlesById) }
+    var appliedFilterValues: [LibraryAppliedFilter] {
+        let view = gridHeading()?.view ?? .All
+        return appliedLibraryFilters(state: input.filters, panels: input.filterPanels,
+                                     libraryTitlesById: input.libraryTitlesById).filter { $0.panel != view.filterPanel }
+    }
     public var appliedFilterCount: Int { appliedFilterValues.count }
     public var filtersEnabled: Bool {
         !input.filters.isEmpty || input.filterPanels.contains { $0.isEnabled(filterState: input.filters, filterFacets: input.filterFacets, libraryTitlesById: input.libraryTitlesById) }
     }
     public func tapAppliedFilter(at index: Int) {
         guard appliedFilterValues.indices.contains(index) else { return }
-        openFilters(appliedFilterValues[index].panel)
+        let panel = appliedFilterValues[index].panel
+        openFilters(input.filterPanels.contains(panel) ? panel : nil)
     }
     public func removeAppliedFilter(at index: Int) {
         guard appliedFilterValues.indices.contains(index) else { return }
@@ -32,22 +37,6 @@ public struct LibraryFiltersChip: View {
             .accessibilityLabel(appliedCount > 0 ? "Filters, \(appliedCount) applied" : "Filters")
     }
 }
-@MainActor @ViewBuilder func libraryHeadingContent(_ heading: LibraryGridHeading?, actions: AnyView?) -> some View {
-    if let heading, let actions {
-        LoopCommandPair(spread: true) {
-            ViewThatFits(in: .horizontal) {
-                AppSectionHeading(heading.title, count: heading.count, titleStyle: LoopReadingLayout.catalogHeading).fixedSize()
-                AppSectionHeading(heading.title, count: heading.count, countBelow: true, titleStyle: LoopReadingLayout.catalogHeading).fixedSize()
-            }
-            actions
-        }
-    } else if let heading {
-        AppSectionHeading(heading.title, count: heading.count, titleStyle: LoopReadingLayout.catalogHeading).fixedSize()
-    } else {
-        actions
-    }
-}
-
 extension LibraryScreenState {
     func makeBrowseControls() -> LibraryBrowseControlsState {
         let controls = LibraryBrowseControlsState(

@@ -55,6 +55,7 @@ public struct LibraryDerivedState: Hashable, Sendable, ModelCopying {
   public var displayProgressByItemId: ModelStringMap<ItemProgressSummary>
   public var displayRatingByItemId: ModelStringMap<LibraryRatingBadgeState>
   public var pageCountByItemId: ModelStringMap<Int>
+  public var readingStatusByItemId: ModelStringMap<LibraryReadingStatus>
   public var remoteDownloadActionAvailability: RemoteDownloadActionAvailability
   public var visibleItems: [ReadableItem]
   public var libraryBrowseContextKey: String
@@ -66,6 +67,7 @@ public struct LibraryDerivedState: Hashable, Sendable, ModelCopying {
     displayProgressByItemId: ModelStringMap<ItemProgressSummary> = [:],
     displayRatingByItemId: ModelStringMap<LibraryRatingBadgeState> = [:],
     pageCountByItemId: ModelStringMap<Int> = [:],
+    readingStatusByItemId: ModelStringMap<LibraryReadingStatus> = [:],
     remoteDownloadActionAvailability: RemoteDownloadActionAvailability =
       RemoteDownloadActionAvailability(), visibleItems: [ReadableItem] = [],
     libraryBrowseContextKey: String = "", hasAllBadges: Bool = true
@@ -76,6 +78,7 @@ public struct LibraryDerivedState: Hashable, Sendable, ModelCopying {
     self.displayProgressByItemId = displayProgressByItemId
     self.displayRatingByItemId = displayRatingByItemId
     self.pageCountByItemId = pageCountByItemId
+    self.readingStatusByItemId = readingStatusByItemId
     self.remoteDownloadActionAvailability = remoteDownloadActionAvailability
     self.visibleItems = visibleItems
     self.libraryBrowseContextKey = libraryBrowseContextKey
@@ -132,6 +135,7 @@ extension LibraryDerivedState {
       && lhs.displayProgressByItemId == rhs.displayProgressByItemId
       && lhs.displayRatingByItemId == rhs.displayRatingByItemId
       && lhs.pageCountByItemId == rhs.pageCountByItemId
+      && lhs.readingStatusByItemId == rhs.readingStatusByItemId
       && lhs.remoteDownloadActionAvailability == rhs.remoteDownloadActionAvailability
       && lhs.visibleItems == rhs.visibleItems
       && textKey(lhs.libraryBrowseContextKey) == textKey(rhs.libraryBrowseContextKey)
@@ -145,6 +149,7 @@ extension LibraryDerivedState {
     hasher.combine(self.displayProgressByItemId)
     hasher.combine(self.displayRatingByItemId)
     hasher.combine(self.pageCountByItemId)
+    hasher.combine(self.readingStatusByItemId)
     hasher.combine(self.remoteDownloadActionAvailability)
     hasher.combine(self.visibleItems)
     hasher.combine(textKey(self.libraryBrowseContextKey))

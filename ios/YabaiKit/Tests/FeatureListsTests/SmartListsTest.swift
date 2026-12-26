@@ -27,16 +27,7 @@ struct SmartListsTest {
       book("long", .KAVITA, 400, 20), book("short-read", .KAVITA, 30, 40),
       book("elsewhere", .GRIMMORY, 20, 50),
     ]
-    let spec = try decodeSmartListSpec(
-      SmartListFilter(
-        sourceType: .KAVITA,
-        filters: LibraryFilterState(
-          readingStatuses: [.NOT_STARTED], pages: LibraryPageRange(max: 60))
-      ).encode())
-    let smart = testList("list:smart", name: "Short reads", kind: .Smart).copy {
-      $0.order = .DateAdded
-      $0.smart = spec
-    }
+    let smart = try savedFilters(.KAVITA, .init(readingStatuses: [.NOT_STARTED], pages: .init(max: 60)))
     let progress: ModelStringMap<ItemProgressSummary> = [
       "short-read": ItemProgressSummary(label: "Finished", fraction: 1, isFinished: true)
     ]
@@ -113,5 +104,31 @@ struct SmartListsTest {
     #expect(try results(false, "archive", 2) == ["older", "both"])
     #expect(try results(true, "archive", nil) == ["both"])
     #expect(try results(true, "nature", nil).isEmpty)
+  }
+}
+
+func savedFilters(_ source: SourceType, _ filters: LibraryFilterState) throws -> UserList {
+  let spec = try decodeSmartListSpec(SmartListFilter(sourceType: source, filters: filters).encode())
+  return testList("list:smart", name: "Short reads", kind: .Smart).copy {
+    $0.order = .DateAdded
+    $0.smart = spec
+  }
+}
+
+extension SmartListsTest {
+  @Test func onlyOpenedIsNotStartedAndLastScreenIsFinished() throws {
+    let items = ["opened", "half", "last screen"].map {
+      ReadableItem(id: $0, sourceType: .LOCAL, libraryId: "lib", title: $0, format: .CBZ,
+                   pageCount: 20, addedAtEpochMillis: 1)
+    }
+    let progress: ModelStringMap<ItemProgressSummary> = [
+      "opened": .init(label: "", fraction: 0.004, lastReadAtEpochMillis: 1),
+      "half": .init(label: "", fraction: 0.5, lastReadAtEpochMillis: 1),
+      "last screen": .init(label: "", fraction: 0.9995, lastReadAtEpochMillis: 1)]
+    for (status, expected) in [(LibraryReadingStatus.NOT_STARTED, "opened"), (.IN_PROGRESS, "half"), (.FINISHED, "last screen")] {
+      let smart = try savedFilters(.LOCAL, .init(readingStatuses: [status]))
+      let result = try single([smart].withSmartBooks(items, progress, onDevice: []))
+      #expect(result.entries.map(\.itemId) == [expected])
+    }
   }
 }

@@ -3,7 +3,7 @@ import AppKit
 import CoreModel
 import SwiftUI
 import Testing
-import YabaiUI
+@testable import YabaiUI
 
 @testable import FeatureLibrary
 
@@ -107,5 +107,146 @@ import YabaiUI
 /// The scale the test window renders at (1 where the process has no Retina screen, as in Codex's sandbox).
 @MainActor private func headingRenderScale() -> CGFloat {
   NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true).backingScaleFactor
+}
+#endif
+
+#if os(macOS)
+extension LibraryHeadingRenderAddedTests {
+  private struct InlineHeadingProbe: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+      subviews.first?.sizeThatFits(proposal) ?? .zero
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+      // SwiftUI also probes the minimum size with zero before the render.
+      if proposal.width != 0 {
+        #expect(proposal.width == nil, "An inline heading must keep its ideal proposal during placement")
+      }
+      subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: proposal)
+    }
+  }
+
+  @Test func inProgressPlacementKeepsTheIdealProposal() throws {
+    let pair = LoopCommandPair(spread: true) {
+      InlineHeadingProbe {
+        AppSectionHeading("In progress", count: "8", titleStyle: LoopReadingLayout.catalogHeading, onChoose: {})
+      }
+      LoopCatalogGroup {
+        LibraryFiltersChip(appliedCount: 0, enabled: true) {}
+        LoopCatalogCommand("Sort", icon: .SwapVert) {}
+      }
+    }
+    let renderer = ImageRenderer(content: pair)
+    renderer.proposedSize = .init(width: 370, height: nil)
+    let image = try #require(renderer.cgImage)
+    #expect(image.height == Int(AppLayout.iconTouchSize))
+  }
+
+  @Test func menuHeadingInkStartsAtTheGutterAndFitsBesideCommands() throws {
+    let names = ["All books", "All comics", "All titles", "In progress", "Not started",
+                 "On this device", "Harbour Press", "Night Comics"]
+    for (size, scale) in [(DynamicTypeSize.large, 1.0), (.xxxLarge, 1.35), (.accessibility3, 2.0)] {
+      func draw(_ view: some View, width: CGFloat? = nil) throws -> CGImage {
+        let renderer = ImageRenderer(content: view.appTheme(DesignTokens.paper)
+          .environment(\.dynamicTypeSize, size).environment(\.appTypeScale, scale))
+        renderer.proposedSize = .init(width: width, height: nil)
+        renderer.scale = 2
+        return try #require(renderer.cgImage)
+      }
+      func ink(_ image: CGImage, upTo end: Int) throws -> Int {
+        let data = try #require(image.dataProvider?.data)
+        let pixels = try #require(CFDataGetBytePtr(data))
+        for x in 0..<min(40, image.width) {
+          for y in 0..<min(end, image.height) where pixels[y * image.bytesPerRow + x * image.bitsPerPixel / 8 + 3] > 50 {
+            return x
+          }
+        }
+        return image.width
+      }
+      let actions = AnyView(LoopCatalogGroup {
+        LibraryFiltersChip(appliedCount: 0, enabled: true) {}
+        LoopCatalogCommand("Sort", icon: .SwapVert) {}
+      })
+      let controls = try draw(actions)
+      for name in names {
+        for count in ["8", "21", "257", "1,474"] + (name == "In progress" ? ["2 of 8"] : []) {
+          let choice = LibraryViewChoice(view: .All, title: name, count: count, selected: true, enabled: true, filters: .init())
+          let heading = LibraryGridHeading(title: name, count: count, choices: [choice])
+          let ideal = try draw(LibraryViewHeading(heading: heading, onFilterStateChanged: { _ in }).fixedSize())
+          let edge = try ink(ideal, upTo: ideal.height)
+          for width: CGFloat in [343, 361, 370, 408] {
+            let pair = try draw(libraryHeadingContent(heading, actions: actions), width: width)
+            let context = "\(name) \(count) at \(width), \(size)"
+            let left = try ink(pair, upTo: ideal.height)
+            // At 2x, the bottom of the sloping A can move by three pixels with vertical snapping.
+            #expect(abs(left - edge) <= 3 && left <= 10, "\(context)")
+            #expect(pair.width == Int(width * 2), "\(context)")
+            if ideal.width + controls.width <= Int((width - AppLayout.controlInset) * 2) {
+              #expect(pair.height <= max(ideal.height, controls.height) + 1, "\(context)")
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /// An iPhone draws three pixels to a point. The heading's width, rounded to them, must not cost it its one line.
+  @Test(arguments: [2.0, 3.0]) func headingThatFitsStaysOnOneLineAtTheGutter(pixels: Double) throws {
+    for name in ["All books", "All comics", "All titles", "In progress", "Not started", "On this device", "Night Comics"] {
+      for count in ["1", "8", "11", "21", "257"] {
+        let choice = LibraryViewChoice(view: .All, title: name, count: count, selected: true, enabled: true, filters: .init())
+        let heading = LibraryGridHeading(title: name, count: count, choices: [choice])
+        let row = libraryHeadingContent(heading, actions: AnyView(Color.clear.frame(width: 60, height: 44)))
+        let renderer = ImageRenderer(content: row.appTheme(DesignTokens.paper))
+        renderer.proposedSize = .init(width: 370, height: nil)
+        renderer.scale = pixels
+        let image = try #require(renderer.cgImage)
+        let data = try #require(image.dataProvider?.data)
+        let bytes = try #require(CFDataGetBytePtr(data))
+        func inked(_ x: Int, _ y: Int) -> Bool { bytes[y * image.bytesPerRow + x * image.bitsPerPixel / 8 + 3] > 50 }
+        let left = (0..<image.width).first { x in (0..<image.height).contains { inked(x, $0) } }
+        #expect(Double(left ?? image.width) <= 3 * pixels, "\(name) \(count)")
+        // The letters end above this line. A second one would not.
+        let foot = Int(38 * pixels)..<image.height
+        #expect(!(0..<image.width).contains { x in foot.contains { inked(x, $0) } }, "\(name) \(count)")
+      }
+    }
+  }
+
+  @Test func longLibraryNameAndCommandsStayInside375PointPage() throws {
+    let name = String(repeating: "Northern Passage Library and Archives ", count: 6)
+    let heading = libraryGridHeading(kind: .Mixed, source: .KAVITA, filters: .init(libraries: ["1"]),
+      searchActive: false, choosesView: true, viewCounts: [.All: 1474, .Library("1"): 474, .Library("2"): 1000],
+      libraryTitlesById: ["1": name, "2": "Comics"], shownCount: 474, totalCount: 1474)
+    for theme in [DesignTokens.graphite, DesignTokens.paper, DesignTokens.highContrast] {
+      for size in [DynamicTypeSize.large, .accessibility3] {
+        let actions = AnyView(LoopCatalogGroup {
+          LibraryFiltersChip(appliedCount: 0, enabled: true) {}
+          LoopCatalogCommand("Sort", icon: .SwapVert) {}
+        })
+        let row = libraryHeadingContent(heading, actions: actions)
+          .padding(.horizontal, AppLayout.gutter)
+          .appTheme(theme).environment(\.dynamicTypeSize, size)
+          .environment(\.appTypeScale, size.isAccessibilitySize ? 2 : 1)
+        let renderer = ImageRenderer(content: row)
+        renderer.proposedSize = .init(width: 375, height: nil)
+        let image = try #require(renderer.cgImage)
+        #expect(image.width == 375)
+        #expect(image.height >= 48 + 44)
+        let data = try #require(image.dataProvider?.data)
+        let pixels = try #require(CFDataGetBytePtr(data))
+        let step = image.bitsPerPixel / 8
+        let gutter = Int(AppLayout.gutter) - 1
+        var left = image.width, right = 0
+        for y in 0..<image.height {
+          for x in 0..<image.width where pixels[y * image.bytesPerRow + x * step + 3] > 0 {
+            left = min(left, x)
+            right = max(right, x)
+          }
+        }
+        #expect(left >= gutter && left < 40)
+        #expect(right < image.width - gutter && right > 150)
+      }
+    }
+  }
 }
 #endif

@@ -24,7 +24,8 @@ struct LibraryAppliedFilter: Hashable, Sendable, ModelCopying {
 internal func appliedLibraryFilters(
   state: LibraryFilterState, panels: [LibraryFilterPanel], libraryTitlesById: ModelStringMap<String>
 ) -> [LibraryAppliedFilter] {
-  panels.flatMap { panel -> [LibraryAppliedFilter] in
+  let hidden = LibraryFilterPanel.allCases.filter { !panels.contains($0) && $0.selectedCount(filterState: state) > 0 }
+  return (panels + hidden).flatMap { panel -> [LibraryAppliedFilter] in
     switch panel {
     case .Format:
       return FormatType.allCases.filter { state.formats.contains($0) }.map { value in

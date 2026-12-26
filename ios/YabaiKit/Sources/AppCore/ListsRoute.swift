@@ -1,6 +1,7 @@
 import CoreCommon
 import CoreModel
 import FeatureLists
+import FeatureLibrary
 
 public func connectedListServers(_ uiState: AppUiState) -> ModelOrderedSet<SourceType> {
   ModelOrderedSet(SourceType.allCases.inRailOrder(uiState.sourceOrder).filter { source in
@@ -26,6 +27,8 @@ public func smartListSources(_ uiState: AppUiState) -> [SourceType] {
   private let openSeries: @MainActor (ReadableItem) -> Void
   private let openBookPage: @MainActor (ReadableItem) -> Void
   private let scope: TaskScope
+  private var stars: (data: ListsCatalogData, entries: [ItemJournalEntry],
+                      ratings: ModelStringMap<LibraryRatingBadgeState>)?
   private var lastConnected: ModelOrderedSet<SourceType>?
   private var lastPage: [UInt16]?
   private var missing: [UInt16]?
@@ -83,15 +86,16 @@ public func smartListSources(_ uiState: AppUiState) -> [SourceType] {
       catalog = kept.catalog
     } else {
       catalog = ListsCatalog(
-        own: orderedForScreen(data.stored, data.stalled), server: data.shelves,
+        own: orderedForScreen(data.stored, data.stalled, data.finished.list), server: data.shelves,
         preferences: key.preferences, showing: key.showing, progressByItemId: ui.progressByItemId,
         sourceOrder: ui.sourceOrder)
       kept = (key, catalog)
     }
     let open = state.openListId.flatMap { id in
-      // An empty Stalled list still resolves by ID although it has no overview tile.
+      // A computed list can become empty while its page is open.
       data.stored.first { textEquals($0.id, id) }
         ?? (textEquals(data.stalled.id, id) ? data.stalled : nil)
+        ?? (textEquals(data.finished.list.id, id) ? data.finished.list : nil)
         ?? data.shelves.first { textEquals($0.id, id) }
     }
     reconcilePage(open, loaded: !model.lists.isEmpty && model.shelves != nil)
@@ -102,9 +106,14 @@ public func smartListSources(_ uiState: AppUiState) -> [SourceType] {
       if state.isChangeFiltersRequested { state.isChangeFiltersRequested = false; modes.editList(open) }
     }
     if state.isImportRequested { state.isImportRequested = false; requestImport() }
+    if open?.kind != .Finished {
+      stars = nil
+    } else if stars?.data !== data || stars?.entries != ui.journalSnapshot.entries {
+      stars = (data, ui.journalSnapshot.entries, data.finished.ratings(ui.journalRatingByItemId()))
+    }
     return ListsPresentation(
       catalog: catalog, data: data, openList: open, state: state, ui: ui, model: model,
-      connected: inputs.connected)
+      connected: inputs.connected, ratings: stars?.ratings ?? [:])
   }
 
   private func reconcilePage(_ open: UserList?, loaded: Bool) {

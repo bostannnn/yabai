@@ -74,7 +74,6 @@ public final class LibraryDerivedStateComputer: Sendable {
   private struct Projection: Sendable {
     let key: LibraryDerivedStateInput
     let base: LibraryDerivedState
-    let statuses: ModelStringMap<LibraryReadingStatus>
     var filtered: [ReadableItem]?
     var search: LibrarySearchIndex?
     var sorted: [ReadableItem]?
@@ -220,7 +219,7 @@ public final class LibraryDerivedStateComputer: Sendable {
       projection.filtered = applyLibraryFilters(
         items: base.sourceItems, filters: input.selectedLibraryFilters,
         downloadedRemoteItemIds: input.locallyAvailableRemoteItemIds,
-        readingStatusProvider: { projection.statuses[$0.id] },
+        readingStatusProvider: { base.readingStatusByItemId[$0.id] },
         pageCountProvider: { base.pageCountByItemId[$0.id] ?? $0.libraryPageCount() })
     }
     let filtered = projection.filtered ?? []
@@ -285,8 +284,8 @@ public final class LibraryDerivedStateComputer: Sendable {
       sourceItems: sourceItems, selectedLibraryFilterFacets: facets,
       selectedSourceLibraryTitlesById: index.selectedSourceLibraryTitlesById(input.selectedSource),
       displayProgressByItemId: progress, displayRatingByItemId: ratings, pageCountByItemId: pages,
-      visibleItems: sourceItems, hasAllBadges: false)
-    return Projection(key: input, base: base, statuses: statuses)
+      readingStatusByItemId: statuses, visibleItems: sourceItems, hasAllBadges: false)
+    return Projection(key: input, base: base)
   }
 }
 internal func containerFactory(_ source: SourceType) -> (@Sendable (String) -> String)? {
@@ -338,16 +337,10 @@ private func readingStatus(
     if item.isSeriesContainer(), let key = item.remoteId,
       let issues = index.issueGroupsFor(item.sourceType)[key], !issues.isEmpty
     {
-      let values = issues.map { progress[$0.id] }
-      if values.allSatisfy({ $0?.isComplete == true }) { return .FINISHED }
-      if values.contains(where: { $0?.hasStarted == true || $0?.isComplete == true }) {
-        return .IN_PROGRESS
-      }
-      return .NOT_STARTED
+      return seriesReadingStatus(issues.map { progress[$0.id] })
     }
   }
-  if progress[item.id]?.isComplete == true { return .FINISHED }
-  return progress[item.id]?.hasStarted == true ? .IN_PROGRESS : .NOT_STARTED
+  return progress[item.id].readingStatus()
 }
 private func lastReadMap(
   _ input: LibraryDerivedStateInput, index: LibrarySourceIndex,

@@ -12,7 +12,7 @@ extension Array where Element == ReadableItem {
 extension UserListPageState {
   public func filterFacets(tagKindOf: (String) -> LibraryTagKind) -> LibraryFilterFacets {
     let progress = ModelStringMap(books.map { ($0.item?.id ?? $0.entry.itemId, $0.progress) })
-    func status(_ item: ReadableItem) -> LibraryReadingStatus? { readingStatus(progress[item.id] ?? nil) }
+    func status(_ item: ReadableItem) -> LibraryReadingStatus? { (progress[item.id] ?? nil).readingStatus() }
     return buildContextualLibraryFilterFacets(
       items: listItems, filters: narrowing, downloadedRemoteItemIds: onDeviceItemIds,
       readingStatusProvider: status

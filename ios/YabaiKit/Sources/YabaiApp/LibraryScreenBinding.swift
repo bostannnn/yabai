@@ -59,6 +59,7 @@ extension LibraryRoute {
     input.actionContext = actions
     input.ratings = ui.displayRatingByItemId
     input.pageCounts = ui.displayPageCountByItemId
+    input.readingStatusByItemId = ui.displayReadingStatusByItemId
     input.fadeReadItems = ui.libraryFadeReadItems
     input.isLoadingSource =
       !ui.isSelectedSourceHydrated || ui.isSelectedLibraryLocalAvailabilityPending

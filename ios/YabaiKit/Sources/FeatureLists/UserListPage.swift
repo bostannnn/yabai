@@ -12,22 +12,22 @@ public enum UserListPageDefaults {
   public static let ringBackdropAlpha: Float = 0.25
 }
 extension UserListBook {
-  public func seriesRowLine() throws -> String {
+  public func seriesRowLine(everyBookIsRead: Bool = false) throws -> String {
     if isMissing { return "Not in your library" }
     let issues = item?.issueCount.map { $0 == 1 ? "1 issue" : "\($0) issues" }
     let reading: String? =
-      try isFinished ? "Finished" : (progress?.fraction ?? 0) > 0 ? progress?.percentLabel : nil
+      try everyBookIsRead ? nil : isFinished ? "Finished" : (progress?.fraction ?? 0) > 0 ? progress?.percentLabel : nil
     let line = [issues, reading].compactMap { $0 }.joined(separator: " · ")
     return line.isEmpty ? "Series" : line
   }
-  public func rowLine(showSource: Bool) throws -> String {
+  public func rowLine(showSource: Bool, everyBookIsRead: Bool = false) throws -> String {
     if isMissing { return "Not in your library" }
     guard let book = item else { return entry.title }
     let primary = book.libraryPrimaryText()
     let title = book.libraryBookTitle()
     let context = textEquals(primary, title) ? entry.secondaryText : primary
     let reading: String? =
-      try isFinished
+      try everyBookIsRead ? nil : isFinished
       ? "Finished"
       : (progress?.fraction ?? 0) > 0 ? progress?.pageLine() ?? progress?.percentLabel : nil
     let line = [context, reading, showSource ? book.sourceType.displayName() : nil].compactMap {
@@ -46,7 +46,7 @@ extension Array where Element == UserListBook {
 extension UserList {
   public func headerCaption(_ books: [UserListBook]) -> String {
     switch kind {
-    case .Stalled: return "Updates itself · every source"
+    case .Stalled, .Finished: return "Updates itself · every source"
     case .Smart: return "Smart list · updates itself"
     case .ServerMagicShelf:
       return "\(server?.sourceType.displayName() ?? "") magic shelf · updates itself"

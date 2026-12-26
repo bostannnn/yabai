@@ -1,0 +1,6743 @@
+{
+  "functions": {
+    "LibraryView.filterPanel": [
+      {
+        "name": "All",
+        "input": {
+          "view": {
+            "type": "All"
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "InProgress",
+        "input": {
+          "view": {
+            "type": "InProgress"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterPanel",
+          "name": "ReadingStatus"
+        }
+      },
+      {
+        "name": "NotStarted",
+        "input": {
+          "view": {
+            "type": "NotStarted"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterPanel",
+          "name": "ReadingStatus"
+        }
+      },
+      {
+        "name": "OnThisDevice",
+        "input": {
+          "view": {
+            "type": "OnThisDevice"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterPanel",
+          "name": "Location"
+        }
+      },
+      {
+        "name": "Library(id=lib:books)",
+        "input": {
+          "view": {
+            "type": "Library",
+            "id": "lib:books"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterPanel",
+          "name": "Library"
+        }
+      }
+    ],
+    "libraryViews": [
+      {
+        "name": "KAVITA-0",
+        "input": {
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "libraryIds": []
+        },
+        "output": [
+          {
+            "type": "All"
+          },
+          {
+            "type": "InProgress"
+          },
+          {
+            "type": "NotStarted"
+          },
+          {
+            "type": "OnThisDevice"
+          }
+        ]
+      },
+      {
+        "name": "KAVITA-1",
+        "input": {
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "libraryIds": [
+            "lib:books"
+          ]
+        },
+        "output": [
+          {
+            "type": "All"
+          },
+          {
+            "type": "InProgress"
+          },
+          {
+            "type": "NotStarted"
+          },
+          {
+            "type": "OnThisDevice"
+          }
+        ]
+      },
+      {
+        "name": "KAVITA-2",
+        "input": {
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "libraryIds": [
+            "lib:books",
+            "lib:comics"
+          ]
+        },
+        "output": [
+          {
+            "type": "All"
+          },
+          {
+            "type": "InProgress"
+          },
+          {
+            "type": "NotStarted"
+          },
+          {
+            "type": "OnThisDevice"
+          },
+          {
+            "type": "Library",
+            "id": "lib:books"
+          },
+          {
+            "type": "Library",
+            "id": "lib:comics"
+          }
+        ]
+      },
+      {
+        "name": "GRIMMORY-0",
+        "input": {
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "libraryIds": []
+        },
+        "output": [
+          {
+            "type": "All"
+          },
+          {
+            "type": "InProgress"
+          },
+          {
+            "type": "NotStarted"
+          },
+          {
+            "type": "OnThisDevice"
+          }
+        ]
+      },
+      {
+        "name": "GRIMMORY-1",
+        "input": {
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "libraryIds": [
+            "lib:books"
+          ]
+        },
+        "output": [
+          {
+            "type": "All"
+          },
+          {
+            "type": "InProgress"
+          },
+          {
+            "type": "NotStarted"
+          },
+          {
+            "type": "OnThisDevice"
+          }
+        ]
+      },
+      {
+        "name": "GRIMMORY-2",
+        "input": {
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "libraryIds": [
+            "lib:books",
+            "lib:comics"
+          ]
+        },
+        "output": [
+          {
+            "type": "All"
+          },
+          {
+            "type": "InProgress"
+          },
+          {
+            "type": "NotStarted"
+          },
+          {
+            "type": "OnThisDevice"
+          }
+        ]
+      },
+      {
+        "name": "LOCAL-0",
+        "input": {
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "libraryIds": []
+        },
+        "output": [
+          {
+            "type": "All"
+          },
+          {
+            "type": "InProgress"
+          },
+          {
+            "type": "NotStarted"
+          }
+        ]
+      },
+      {
+        "name": "LOCAL-1",
+        "input": {
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "libraryIds": [
+            "lib:books"
+          ]
+        },
+        "output": [
+          {
+            "type": "All"
+          },
+          {
+            "type": "InProgress"
+          },
+          {
+            "type": "NotStarted"
+          }
+        ]
+      },
+      {
+        "name": "LOCAL-2",
+        "input": {
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "libraryIds": [
+            "lib:books",
+            "lib:comics"
+          ]
+        },
+        "output": [
+          {
+            "type": "All"
+          },
+          {
+            "type": "InProgress"
+          },
+          {
+            "type": "NotStarted"
+          }
+        ]
+      }
+    ],
+    "LibraryFilterState.libraryView": [
+      {
+        "name": "KAVITA-0",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "KAVITA-1",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "InProgress"
+        }
+      },
+      {
+        "name": "KAVITA-2",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "KAVITA-3",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "KAVITA-4",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "OnThisDevice"
+        }
+      },
+      {
+        "name": "KAVITA-5",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "KAVITA-6",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "Library",
+          "id": "lib:comics"
+        }
+      },
+      {
+        "name": "KAVITA-7",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "KAVITA-8",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "NotStarted"
+        }
+      },
+      {
+        "name": "GRIMMORY-0",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "GRIMMORY-1",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": {
+          "type": "InProgress"
+        }
+      },
+      {
+        "name": "GRIMMORY-2",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "GRIMMORY-3",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "GRIMMORY-4",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": {
+          "type": "OnThisDevice"
+        }
+      },
+      {
+        "name": "GRIMMORY-5",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "GRIMMORY-6",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "GRIMMORY-7",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "GRIMMORY-8",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": {
+          "type": "NotStarted"
+        }
+      },
+      {
+        "name": "LOCAL-0",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "LOCAL-1",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "InProgress"
+        }
+      },
+      {
+        "name": "LOCAL-2",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "LOCAL-3",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "LOCAL-4",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "LOCAL-5",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "LOCAL-6",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "LOCAL-7",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "All"
+        }
+      },
+      {
+        "name": "LOCAL-8",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "NotStarted"
+        }
+      }
+    ],
+    "LibraryFilterState.withView": [
+      {
+        "name": "LOCAL-0-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-0-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-0-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-1-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-1-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-1-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-2-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [
+            "Adventure"
+          ],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "FINISHED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-2-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [
+            "Adventure"
+          ],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-2-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [
+            "Adventure"
+          ],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-3-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            },
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-3-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-3-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-4-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [
+            "Frank Herbert"
+          ],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-4-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [
+            "Frank Herbert"
+          ],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-4-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [
+            "Frank Herbert"
+          ],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-5-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "SERVER"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-5-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "SERVER"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-5-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "SERVER"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-6-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-6-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-6-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-7-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books",
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-7-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books",
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-7-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books",
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-8-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": {
+            "type": "LibraryPageRange",
+            "includeUnknown": false,
+            "max": null,
+            "min": 100
+          },
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-8-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": {
+            "type": "LibraryPageRange",
+            "includeUnknown": false,
+            "max": null,
+            "min": 100
+          },
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "LOCAL-8-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": {
+            "type": "LibraryPageRange",
+            "includeUnknown": false,
+            "max": null,
+            "min": 100
+          },
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-0-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-0-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-0-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-0-OnThisDevice",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "OnThisDevice"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-0-Library(id=lib:books)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:books"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-0-Library(id=lib:comics)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:comics"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-1-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-1-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-1-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-1-OnThisDevice",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "OnThisDevice"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-1-Library(id=lib:books)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:books"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-1-Library(id=lib:comics)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:comics"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-2-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [
+            "Adventure"
+          ],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "FINISHED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-2-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [
+            "Adventure"
+          ],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-2-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [
+            "Adventure"
+          ],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-2-OnThisDevice",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "OnThisDevice"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [
+            "Adventure"
+          ],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "FINISHED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-2-Library(id=lib:books)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:books"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [
+            "Adventure"
+          ],
+          "languages": [],
+          "libraries": [
+            "lib:books"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "FINISHED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-2-Library(id=lib:comics)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [
+              "Adventure"
+            ],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "FINISHED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:comics"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [
+            "Adventure"
+          ],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "FINISHED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-3-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            },
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-3-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-3-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-3-OnThisDevice",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "OnThisDevice"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            },
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-3-Library(id=lib:books)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:books"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            },
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-3-Library(id=lib:comics)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              },
+              {
+                "type": "LibraryReadingStatus",
+                "name": "IN_PROGRESS"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:comics"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            },
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-4-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [
+            "Frank Herbert"
+          ],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-4-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [
+            "Frank Herbert"
+          ],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-4-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [
+            "Frank Herbert"
+          ],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-4-OnThisDevice",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "OnThisDevice"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [
+            "Frank Herbert"
+          ],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-4-Library(id=lib:books)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:books"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [
+            "Frank Herbert"
+          ],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-4-Library(id=lib:comics)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [
+              "Frank Herbert"
+            ],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:comics"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [
+            "Frank Herbert"
+          ],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-5-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "SERVER"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-5-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "SERVER"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-5-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "SERVER"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-5-OnThisDevice",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "OnThisDevice"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-5-Library(id=lib:books)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:books"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "SERVER"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-5-Library(id=lib:comics)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "SERVER"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:comics"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "SERVER"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-6-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-6-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-6-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-6-OnThisDevice",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "OnThisDevice"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-6-Library(id=lib:books)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:books"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-6-Library(id=lib:comics)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:comics"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-7-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books",
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-7-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books",
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-7-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books",
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-7-OnThisDevice",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "OnThisDevice"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books",
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-7-Library(id=lib:books)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:books"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-7-Library(id=lib:comics)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:books",
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": null,
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:comics"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": null,
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-8-All",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "All"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": {
+            "type": "LibraryPageRange",
+            "includeUnknown": false,
+            "max": null,
+            "min": 100
+          },
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-8-InProgress",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "InProgress"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": {
+            "type": "LibraryPageRange",
+            "includeUnknown": false,
+            "max": null,
+            "min": 100
+          },
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "IN_PROGRESS"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-8-NotStarted",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "NotStarted"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": {
+            "type": "LibraryPageRange",
+            "includeUnknown": false,
+            "max": null,
+            "min": 100
+          },
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [
+            {
+              "type": "LibraryReadingStatus",
+              "name": "NOT_STARTED"
+            }
+          ],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-8-OnThisDevice",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "OnThisDevice"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [],
+          "moods": [],
+          "pages": {
+            "type": "LibraryPageRange",
+            "includeUnknown": false,
+            "max": null,
+            "min": 100
+          },
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-8-Library(id=lib:books)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:books"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:books"
+          ],
+          "moods": [],
+          "pages": {
+            "type": "LibraryPageRange",
+            "includeUnknown": false,
+            "max": null,
+            "min": 100
+          },
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      },
+      {
+        "name": "KAVITA-8-Library(id=lib:comics)",
+        "input": {
+          "filters": {
+            "type": "LibraryFilterState",
+            "authors": [],
+            "fileLocations": [
+              {
+                "type": "LibraryFileLocation",
+                "name": "LOCAL"
+              }
+            ],
+            "formats": [],
+            "genres": [],
+            "languages": [],
+            "libraries": [
+              "lib:comics"
+            ],
+            "moods": [],
+            "pages": {
+              "type": "LibraryPageRange",
+              "includeUnknown": false,
+              "max": null,
+              "min": 100
+            },
+            "places": [],
+            "publishers": [],
+            "readingStatuses": [
+              {
+                "type": "LibraryReadingStatus",
+                "name": "NOT_STARTED"
+              }
+            ],
+            "series": [],
+            "tags": [],
+            "times": []
+          },
+          "view": {
+            "type": "Library",
+            "id": "lib:comics"
+          },
+          "source": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterState",
+          "authors": [],
+          "fileLocations": [],
+          "formats": [],
+          "genres": [],
+          "languages": [],
+          "libraries": [
+            "lib:comics"
+          ],
+          "moods": [],
+          "pages": {
+            "type": "LibraryPageRange",
+            "includeUnknown": false,
+            "max": null,
+            "min": 100
+          },
+          "places": [],
+          "publishers": [],
+          "readingStatuses": [],
+          "series": [],
+          "tags": [],
+          "times": []
+        }
+      }
+    ],
+    "countLibraryViews": [
+      {
+        "name": "catalog",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": null,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": []
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": null,
+                "issueTitle": null,
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": null,
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+              "description": null,
+              "format": {
+                "type": "FormatType",
+                "name": "CBZ"
+              },
+              "id": "item:0",
+              "isLocalImport": false,
+              "issueCount": 0,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "COMIC"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": null,
+              "publishedYear": null,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "0",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "KAVITA"
+              },
+              "title": ""
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796515200000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": " ",
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": []
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": null,
+                "issueTitle": " ",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": " ",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=1&apiKey=fixture-key&size=small",
+              "description": "",
+              "format": {
+                "type": "FormatType",
+                "name": "CBR"
+              },
+              "id": "item:1",
+              "isLocalImport": false,
+              "issueCount": 1,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "COMIC"
+              },
+              "libraryId": "lib:books",
+              "pageCount": 0,
+              "publishedYear": 1,
+              "remoteFileId": null,
+              "remoteFileType": null,
+              "remoteId": "1",
+              "seriesCoverUrl": " ",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": " "
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": "Frank Herbert",
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": []
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "LOCAL"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": null,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": " Frank Herbert ",
+                "authors": [
+                  "frank herbert",
+                  "Ursula Le Guin",
+                  ""
+                ],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": []
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "v1",
+                "issueTitle": "Chapter v1",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "進撃の巨人",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=3&apiKey=fixture-key&size=small",
+              "description": "Москва. Ёжик в тумане.",
+              "format": {
+                "type": "FormatType",
+                "name": "EPUB"
+              },
+              "id": "item:3",
+              "isLocalImport": false,
+              "issueCount": 0,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:books",
+              "pageCount": 24,
+              "publishedYear": 2021,
+              "remoteFileId": null,
+              "remoteFileType": null,
+              "remoteId": "3",
+              "seriesCoverUrl": " ",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "KAVITA"
+              },
+              "title": "dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [
+                  "",
+                  "Лев Толстой",
+                  "ЛЕВ ТОЛСТОЙ",
+                  "藤本タツキ"
+                ],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": []
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "2",
+                "issueTitle": "Issue Vol. 2",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Saga",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+              "description": null,
+              "format": {
+                "type": "FormatType",
+                "name": "CBZ"
+              },
+              "id": "item:4",
+              "isLocalImport": false,
+              "issueCount": 1,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "COMIC"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": 100,
+              "publishedYear": 2021,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "4",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune Vol. 2"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796515200000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": "Alexandre Dumas",
+                "authors": [],
+                "genres": [
+                  "Adventure"
+                ],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": "D'Artagnan 1",
+                "shelves": [],
+                "tags": []
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "3",
+                "issueTitle": "Начало",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Ёжик",
+                "tags": [],
+                "volume": "2",
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=5&apiKey=fixture-key&size=small",
+              "description": "",
+              "format": {
+                "type": "FormatType",
+                "name": "CBR"
+              },
+              "id": "item:5",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "COMIC"
+              },
+              "libraryId": "lib:books",
+              "pageCount": 300,
+              "publishedYear": null,
+              "remoteFileId": null,
+              "remoteFileType": null,
+              "remoteId": "5",
+              "seriesCoverUrl": " ",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "LOCAL"
+              },
+              "title": "Война и мир"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": null,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": "Virginia Woolf",
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [
+                  "Vintage",
+                  " vintage "
+                ],
+                "seriesName": " ",
+                "shelves": [],
+                "tags": []
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": null,
+                "issueTitle": "  A beginning  ",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Saga",
+                "tags": [],
+                "volume": null,
+                "writers": [
+                  " Brian Vaughan ",
+                  "brian vaughan"
+                ]
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=6&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:6",
+              "isLocalImport": false,
+              "issueCount": 0,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": 1000,
+              "publishedYear": 1,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "6",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "KAVITA"
+              },
+              "title": "Ёжик"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796515200000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [
+                  "en",
+                  "ja"
+                ],
+                "moods": [],
+                "publishers": [],
+                "seriesName": "Dune",
+                "shelves": [],
+                "tags": [
+                  "Tokyo",
+                  "1930s",
+                  "Espionage",
+                  "TOKYO"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": null,
+                "issueTitle": null,
+                "languages": [
+                  "ja"
+                ],
+                "locations": [],
+                "pencillers": [
+                  "藤本タツキ"
+                ],
+                "publishers": [
+                  "集英社"
+                ],
+                "series": "東京",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=7&apiKey=fixture-key&size=small",
+              "description": "Москва. Ёжик в тумане.",
+              "format": {
+                "type": "FormatType",
+                "name": "EPUB"
+              },
+              "id": "item:7",
+              "isLocalImport": false,
+              "issueCount": 1,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:books",
+              "pageCount": 1500,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": null,
+              "remoteId": "7",
+              "seriesCoverUrl": " ",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "進撃の巨人"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [
+                  "tense",
+                  "Tense",
+                  "reflective"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "Read next",
+                  "Favorites"
+                ],
+                "tags": []
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": null,
+                "issueTitle": null,
+                "languages": [],
+                "locations": [
+                  "Tokyo",
+                  "Gotham"
+                ],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Batman",
+                "tags": [
+                  "Tokyo",
+                  "1930s",
+                  "Espionage"
+                ],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=8&apiKey=fixture-key&size=small",
+              "description": null,
+              "format": {
+                "type": "FormatType",
+                "name": "CBZ"
+              },
+              "id": "item:8",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "COMIC"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": 200,
+              "publishedYear": 2021,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "8",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "LOCAL"
+              },
+              "title": "東京 2"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": null,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": "Иван Тургенев",
+                "authors": [],
+                "genres": [],
+                "languages": [
+                  "ru"
+                ],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "Moscow",
+                  "19th century"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": null,
+                "issueTitle": null,
+                "languages": [],
+                "locations": [
+                  "Moscow",
+                  "Paris"
+                ],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Batman",
+                "tags": [
+                  "TOKYO",
+                  "War",
+                  "World War II"
+                ],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=9&apiKey=fixture-key&size=small",
+              "description": "",
+              "format": {
+                "type": "FormatType",
+                "name": "CBR"
+              },
+              "id": "item:9",
+              "isLocalImport": true,
+              "issueCount": 0,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "COMIC"
+              },
+              "libraryId": "lib:books",
+              "pageCount": 200,
+              "publishedYear": 2021,
+              "remoteFileId": null,
+              "remoteFileType": null,
+              "remoteId": "9",
+              "seriesCoverUrl": " ",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "KAVITA"
+              },
+              "title": "1984"
+            }
+          ],
+          "downloadedRemoteItemIds": [
+            "item:0",
+            "item:2",
+            "item:4",
+            "item:6",
+            "item:8"
+          ],
+          "readingStatusById": {
+            "entries": [
+              {
+                "key": "item:0",
+                "value": {
+                  "type": "LibraryReadingStatus",
+                  "name": "NOT_STARTED"
+                }
+              },
+              {
+                "key": "item:1",
+                "value": {
+                  "type": "LibraryReadingStatus",
+                  "name": "IN_PROGRESS"
+                }
+              },
+              {
+                "key": "item:2",
+                "value": {
+                  "type": "LibraryReadingStatus",
+                  "name": "FINISHED"
+                }
+              },
+              {
+                "key": "item:3",
+                "value": null
+              },
+              {
+                "key": "item:4",
+                "value": {
+                  "type": "LibraryReadingStatus",
+                  "name": "NOT_STARTED"
+                }
+              },
+              {
+                "key": "item:5",
+                "value": {
+                  "type": "LibraryReadingStatus",
+                  "name": "IN_PROGRESS"
+                }
+              },
+              {
+                "key": "item:6",
+                "value": {
+                  "type": "LibraryReadingStatus",
+                  "name": "FINISHED"
+                }
+              },
+              {
+                "key": "item:7",
+                "value": null
+              },
+              {
+                "key": "item:8",
+                "value": {
+                  "type": "LibraryReadingStatus",
+                  "name": "NOT_STARTED"
+                }
+              },
+              {
+                "key": "item:9",
+                "value": {
+                  "type": "LibraryReadingStatus",
+                  "name": "IN_PROGRESS"
+                }
+              }
+            ]
+          }
+        },
+        "output": {
+          "entries": [
+            {
+              "key": {
+                "type": "All"
+              },
+              "value": 10
+            },
+            {
+              "key": {
+                "type": "InProgress"
+              },
+              "value": 3
+            },
+            {
+              "key": {
+                "type": "NotStarted"
+              },
+              "value": 3
+            },
+            {
+              "key": {
+                "type": "OnThisDevice"
+              },
+              "value": 6
+            },
+            {
+              "key": {
+                "type": "Library",
+                "id": "lib:books"
+              },
+              "value": 5
+            },
+            {
+              "key": {
+                "type": "Library",
+                "id": "lib:comics"
+              },
+              "value": 5
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

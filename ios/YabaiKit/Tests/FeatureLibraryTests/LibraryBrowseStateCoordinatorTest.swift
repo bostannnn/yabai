@@ -120,3 +120,16 @@ final class FakeLibraryBrowsePreferencesStore: LibraryBrowsePreferencesStore {
     preferencesFlow.update { $0.fadeReadItems = fadeReadItems }
   }
 }
+
+extension LibraryBrowseStateCoordinatorTest {
+  @Test func hidingStatusKeepsHeadingView() {
+    let coordinator = LibraryBrowseStateCoordinator(preferencesStore: FakeLibraryBrowsePreferencesStore())
+    func hide(_ filters: LibraryFilterState) -> LibraryFilterState? {
+      coordinator.updateFilterPanels(currentState: .init(filtersBySource: [.GRIMMORY: filters]),
+                                     selectedSource: .GRIMMORY, panels: [.Format]).filtersBySource[.GRIMMORY]
+    }
+    let view = LibraryFilterState(readingStatuses: [.IN_PROGRESS])
+    #expect(hide(view.copy { $0.authors = ["Ursula K. Le Guin"] }) == view)
+    #expect(hide(.init(readingStatuses: [.FINISHED])) == nil)
+  }
+}

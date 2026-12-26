@@ -68,7 +68,7 @@ extension RemoteCatalogDao {
   package func insertCatalogIfEmpty(
     sources: [SourceType], updatedAt: Int64,
     makeCatalog: @escaping @Sendable (SourceType) throws -> (
-      library: Library, items: [ReadableItem], progress: [ReadingProgressEntity]
+      libraries: [Library], items: [ReadableItem], progress: [ReadingProgressEntity]
     )
   ) async throws -> Bool {
     try await database.write { db in
@@ -77,7 +77,7 @@ extension RemoteCatalogDao {
       for source in sources {
         try Task.checkCancellation()
         let catalog = try makeCatalog(source)
-        try catalog.library.toEntity().insert(db)
+        for library in catalog.libraries { try library.toEntity().insert(db) }
         try Self.insertOrReplaceItems(
           db, items: catalog.items.map { $0.toEntity(updatedAtEpochMillis: updatedAt) })
         for row in catalog.progress { try row.insert(db) }

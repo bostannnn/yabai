@@ -137,6 +137,13 @@ import YabaiUI
   }
 
   public func onItemSelected(_ item: ReadableItem) { reader.selection(item, nil) }
+  package func openListSeries(_ series: ReadableItem) {
+    openLibrarySource(series.sourceType)
+    onItemSelected(series)
+    services.browse.onLibraryFiltersChanged(
+      currentState: uiState, updateState: state.clearingListSeriesFilters, scope: scope,
+      filters: .init(), sourceType: series.sourceType, persist: false)
+  }
   public func onListItemSelected(_ item: ReadableItem, listContext: AppReaderListContext?) {
     reader.selection(item, listContext)
   }

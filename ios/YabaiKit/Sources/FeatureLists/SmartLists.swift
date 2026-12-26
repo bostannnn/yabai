@@ -72,7 +72,7 @@ public func listRuleContext(
   nowEpochMillis: Int64
 ) -> ListRuleContext {
   ListRuleContext(
-    nowEpochMillis: nowEpochMillis, readingStatus: { readingStatus(progressByItemId[$0.id]) },
+    nowEpochMillis: nowEpochMillis, readingStatus: { progressByItemId[$0.id].readingStatus() },
     lastReadAtEpochMillis: { item in
       progressByItemId[item.id].flatMap {
         $0.lastReadAtEpochMillis > 0 ? $0.lastReadAtEpochMillis : nil
@@ -130,10 +130,6 @@ extension Array where Element == UserList {
       return list.copy { $0.entries = entries }
     }
   }
-}
-func readingStatus(_ progress: ItemProgressSummary?) -> LibraryReadingStatus {
-  guard let progress else { return .NOT_STARTED }
-  return progress.isFinished ? .FINISHED : progress.fraction > 0 ? .IN_PROGRESS : .NOT_STARTED
 }
 extension SmartListFilter {
   public func encode() -> String {

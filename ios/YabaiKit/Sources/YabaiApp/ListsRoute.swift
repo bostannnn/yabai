@@ -45,10 +45,7 @@ import YabaiUI
     route = ListsRoute(
       model: graph.lists, app: owner, scope: graph.applicationScope, toast: graph.toasts.show,
       onListItemSelected: owner.onListItemSelected,
-      onOpenSeries: { series in
-        owner.openLibrarySource(series.sourceType)
-        owner.onItemSelected(series)
-      },
+      onOpenSeries: owner.openListSeries,
       onOpenBookPage: { [weak library] item in
         library?.requestBook(item.id, source: item.sourceType)
       })
@@ -146,23 +143,47 @@ import YabaiUI
     } catch { showError(error) }
   }
 
+  @ObservationIgnored private var pageBooksKey: ListsPresentation.PageBooksKey?
+  @ObservationIgnored private var filterKey: FilterKey?
+  private struct FilterKey: Equatable {
+    let revision: Int
+    let sortings: ModelOrderedMap<SourceType, LibraryTagSorting>?
+    let titles: ModelStringMap<String>
+  }
+
+  @ObservationIgnored var onPageComputation: (PageComputation) -> Void = { _ in }
+  enum PageComputation { case books, facets }
+
   private func updatePage(_ next: ListsPresentation, ui: AppUiState) throws {
     guard let list = state.openListSnapshot else {
       page = nil
+      pageBooksKey = nil
       filters = nil
+      filterKey = nil
       downloadLine = nil
       return
     }
+    let key = next.pageBooksKey(list)
     if let page, textEquals(page.list.id, list.id) {
+      let books: [UserListBook]
+      if key == pageBooksKey {
+        books = page.books
+      } else {
+        onPageComputation(.books)
+        books = list.books(next.data.itemsById, ui.progressByItemId)
+      }
       try page.update(
-        list: list, books: list.books(next.data.itemsById, ui.progressByItemId),
-        onDeviceItemIds: ui.locallyAvailableRemoteItemIds)
+        list: list, books: books,
+        onDeviceItemIds: ui.locallyAvailableRemoteItemIds, ratingByItemId: next.ratings)
       route.bar.synchronize(page)
       updateFilters(page)
     } else {
       filters = nil
+      filterKey = nil
+      onPageComputation(.books)
       page = try next.page(list, route: route) { [weak self] page in self?.openFilters(page) }
     }
+    pageBooksKey = key
     downloadLine = try next.downloadLine(list)
   }
 
@@ -197,6 +218,7 @@ import YabaiUI
   }
 
   private func openFilters(_ page: UserListPageState) {
+    filterKey = nil
     filters = .init(
       panels: page.filterPanels, shownCount: page.shown.count,
       onFilterStateChanged: { [weak self] in self?.narrow($0) },
@@ -215,7 +237,11 @@ import YabaiUI
 
   private func updateFilters(_ page: UserListPageState) {
     guard let filters, let presentation else { return }
-    let facets = page.filterFacets { graph.tags.sortings?.tagKindOf($0) ?? .THEME }
+    let key = FilterKey(revision: page.revision, sortings: graph.tags.sortings, titles: presentation.libraryTitlesById)
+    guard key != filterKey else { return }
+    onPageComputation(.facets)
+    let facets = page.filterFacets { key.sortings?.tagKindOf($0) ?? .THEME }
+    filterKey = key
     filters.update(
       panels: page.filterPanels, filters: page.narrowing, facets: facets,
       libraryTitlesById: presentation.libraryTitlesById, shownCount: page.shown.count,

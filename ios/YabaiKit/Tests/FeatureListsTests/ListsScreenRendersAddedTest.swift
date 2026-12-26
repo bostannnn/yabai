@@ -36,6 +36,42 @@ import YabaiUI
         }
       }.padding(.horizontal, appGutter()).padding(.top, AppLayout.contentTop), name: "lists-top")
   }
+  @Test func finishedCoversAlignAcrossOneAndTwoLineTitles() throws {
+    let list = testList(UserListIds.Finished, name: "Finished", kind: .Finished,
+                        entries: [entry("a", 0), entry("b", 1), entry("c", 2)])
+    var catalog = items("a", "b", "c")
+    catalog["a"]?.title = "The Lighthouse at the Far End of the Northern Passage"
+    catalog["b"]?.title = "Star Courier"
+    catalog["c"]?.title = "The Last Night Train Across the Mountains"
+    let state = try UserListPageState(list: list, books: list.books(catalog, [:]),
+      onOpenBook: { _ in }, onEdit: {}, onFilters: { _ in })
+    let page = UserListPage(state: state, contentTopInset: 0,
+      cover: { _ in AnyView(Color(red: 1, green: 0, blue: 1)) }, onSetOrder: { _ in },
+      onSetHideFinished: { _ in }, onRename: { _, _ in }, onDelete: {})
+    let renderer = ImageRenderer(content: page.pageContent.frame(width: 402).appTheme(DesignTokens.paper))
+    let image = try #require(renderer.cgImage)
+    let data = try #require(image.dataProvider?.data)
+    let bytes = try #require(CFDataGetBytePtr(data))
+    // Scan upwards to skip the smaller header mosaic, stopping at the top of each cover.
+    func coverTop(_ x: Int) -> Int? {
+      var height = 0
+      for y in (0..<image.height).reversed() {
+        let i = y * image.bytesPerRow + x * image.bitsPerPixel / 8
+        if bytes[i] > 220 && bytes[i + 1] < 30 && bytes[i + 2] > 220 {
+          height += 1
+        } else if height > 100 {
+          return y + 1
+        } else {
+          height = 0
+        }
+      }
+      return nil
+    }
+    let tops = try [75, 201, 327].map { try #require(coverTop($0)) }
+    let first = try #require(tops.first)
+    #expect(tops.allSatisfy { abs($0 - first) <= 1 }, "Cover tops at 1x: \(tops)")
+  }
+
   @Test func addedListPageAt393() throws {
     let list = testList(
       name: "Gothic before bed", entries: [entry("a", 0), entry("b", 1), entry("missing", 2)])

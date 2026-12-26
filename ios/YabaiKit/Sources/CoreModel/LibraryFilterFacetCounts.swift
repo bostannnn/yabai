@@ -15,6 +15,7 @@ public struct LibraryFilterFacetCounts: Hashable, Sendable, ModelCopying {
   public var places: ModelStringMap<Int>
   public var times: ModelStringMap<Int>
   public var moods: ModelStringMap<Int>
+  public var views: ModelOrderedMap<LibraryView, Int>
 
   public init(
     formats: ModelOrderedMap<FormatType, Int> = [:],
@@ -29,7 +30,8 @@ public struct LibraryFilterFacetCounts: Hashable, Sendable, ModelCopying {
     languages: ModelStringMap<Int> = [:],
     places: ModelStringMap<Int> = [:],
     times: ModelStringMap<Int> = [:],
-    moods: ModelStringMap<Int> = [:]
+    moods: ModelStringMap<Int> = [:],
+    views: ModelOrderedMap<LibraryView, Int> = [:]
   ) {
     self.formats = formats
     self.fileLocations = fileLocations
@@ -44,6 +46,7 @@ public struct LibraryFilterFacetCounts: Hashable, Sendable, ModelCopying {
     self.places = places
     self.times = times
     self.moods = moods
+    self.views = views
   }
 }
 extension LibraryFilterFacetCounts {
@@ -117,6 +120,7 @@ extension LibraryFilterFacetCounts {
       && lhs.places == rhs.places
       && lhs.times == rhs.times
       && lhs.moods == rhs.moods
+      && lhs.views == rhs.views
   }
   public func hash(into hasher: inout Hasher) {
     hasher.combine(self.formats)
@@ -132,5 +136,6 @@ extension LibraryFilterFacetCounts {
     hasher.combine(self.places)
     hasher.combine(self.times)
     hasher.combine(self.moods)
+    hasher.combine(views)
   }
 }

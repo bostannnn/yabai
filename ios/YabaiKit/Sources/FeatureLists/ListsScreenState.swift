@@ -319,7 +319,7 @@ public func listMenuActions(
 ) -> [AppContextAction] {
   let place = list.server?.sourceType.displayName()
   let reason =
-    list.kind == .Stalled
+    list.kind.worksItselfOut
     ? "Works itself out from your reading" : !list.isEditable ? "Someone else's: read-only" : nil
   var actions = [
     AppContextAction(

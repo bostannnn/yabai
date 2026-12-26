@@ -81,7 +81,7 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
       switch outcome {
       case .ShowAll:
         #expect(state.query == "Japan" && state.filters.isEmpty && queries == ["Japan"] && opened.isEmpty)
-        let heading = libraryGridHeading(kind: .Books, searchActive: !state.query.isEmpty, filtersActive: false, shownCount: 1, totalCount: 1)
+        let heading = libraryGridHeading(kind: .Books, source: .LOCAL, filters: .init(), searchActive: !state.query.isEmpty, choosesView: true, viewCounts: [:], libraryTitlesById: [:], shownCount: 1, totalCount: 1)
         #expect(heading.title == "Results" && heading.count == "1")
       case .FilterByTag:
         #expect(state.query.isEmpty && state.filters == .init(tags: ["Japan"]))
@@ -217,12 +217,12 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
   }
   @Test func added_tag_facets_recompute_uses_classification_and_cancels() async throws {
     let state = LibraryFilterFacetsState(); let books = [slice55Book()]
-    try await state.resolve(pool: books, filters: .init(), sorting: nil, progress: [:], pages: [:], localIDs: [])
+    try await state.resolve(pool: books, filters: .init(), sorting: nil, statuses: [:], pages: [:], localIDs: [])
     #expect(state.value == nil)
     let sorting = LibraryTagSorting().with([.init(field: .TAG, name: "Japan", choice: .init(kind: .PLACE, region: .ASIA))])
-    try await state.resolve(pool: books, filters: .init(), sorting: sorting, progress: [:], pages: [:], localIDs: [])
+    try await state.resolve(pool: books, filters: .init(), sorting: sorting, statuses: [:], pages: [:], localIDs: [])
     #expect(state.value?.places == ["Japan"] && state.value?.tags.isEmpty == true)
-    let cancelled = Task { try await state.resolve(pool: books, filters: .init(), sorting: .init(), progress: [:], pages: [:], localIDs: []) }; cancelled.cancel()
+    let cancelled = Task { try await state.resolve(pool: books, filters: .init(), sorting: .init(), statuses: [:], pages: [:], localIDs: []) }; cancelled.cancel()
     do { try await cancelled.value; Issue.record("Cancelled facets task returned") } catch is CancellationError {} catch { throw error }
     #expect(state.value?.places == ["Japan"])
   }

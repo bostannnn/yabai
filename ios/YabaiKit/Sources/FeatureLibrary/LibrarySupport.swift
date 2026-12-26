@@ -75,12 +75,12 @@ extension ItemProgressSummary {
   }
   public var tileLabel: String? {
     get throws {
-      if isFinished || fraction >= 0.999 { return nil }
-      return try isJustStarted ? "Just started" : percentLabel
+      if isComplete || isJustStarted { return nil }
+      return try percentLabel
     }
   }
   public var tileBarFraction: Float? {
-    get throws { try tileLabel != nil && !isJustStarted ? fraction : nil }
+    get throws { try tileLabel != nil ? fraction : nil }
   }
 }
 internal enum LibraryNumberError: Error { case notANumber, invalidRange }

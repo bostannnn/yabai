@@ -42,3 +42,55 @@ struct AppListsCatalogDataTest {
     #expect(!data.isFor(inputs()))
   }
 }
+
+extension AppListsCatalogDataTest {
+  @Test func aFinishedComicSeriesIsFoundByItsId() throws {
+    let issues = ["1", "2"].map { number in
+      book.copy {
+        $0.id = "kavita:item:" + number
+        $0.libraryId = "kavita:1"
+        $0.title = "Saga " + number
+        $0.format = .CBZ
+        $0.kind = .COMIC
+        $0.remoteFileType = "7"
+      }
+    }
+    let read = ItemProgressSummary(label: "Finished", fraction: 1, lastReadAtEpochMillis: 1, isFinished: true)
+    let input = AppUiState(items: issues + [book], progressByItemId: ModelStringMap(issues.map { ($0.id, read) }))
+    let data = try ListsCatalogInputs(stored: [], storedShelves: [], uiState: input).catalogData()
+    #expect(data.finished.list.entries.count == 1)
+    let entry = try #require(data.finished.list.entries.first)
+    #expect(data.itemsById[entry.itemId]?.issueCount == 2)
+  }
+
+  @MainActor @Test func tappingFinishedSeriesOpensIssues() throws {
+    let h = try ListsHarness()
+    defer { h.stop() }
+    let read = ItemProgressSummary(label: "Finished", fraction: 1, isFinished: true)
+    h.uiState.progressByItemId = [listIssue(1).id: read, listIssue(2).id: read]
+    var opened: ReadableItem?
+    let route = ListsRoute(model: h.model, app: h, scope: h.scope, toast: h.toast,
+      onListItemSelected: { _, _ in Issue.record("Opened an individual book") }, onOpenSeries: { opened = $0 })
+    let issue = listIssue(1)
+    h.uiState.journalSnapshot.entries = [
+      ItemJournalEntry(itemId: issue.id, sourceType: issue.sourceType, libraryId: issue.libraryId,
+                       itemTitle: issue.title, coverUrl: nil, itemKind: issue.kind, format: issue.format,
+                       rating: 7, reviewText: "", reviewedAtEpochMillis: nil, updatedAtEpochMillis: 1)
+    ]
+    let closed = try route.update {}
+    #expect(closed.ratings.isEmpty)
+    route.state.openList(UserListIds.Finished)
+    let result = try route.update {}
+    let list = try #require(route.state.openListSnapshot)
+    #expect(list.kind == .Finished)
+    let page = try result.page(list, route: route, onFilters: { _ in })
+    let only = try #require(page.books.first)
+    #expect(page.books.count == 1 && only.isFinished)
+    #expect(result.ratings[only.entry.itemId]?.mark == "Avg 3.5 ★")
+    h.uiState.journalSnapshot.entries[0].rating = 9
+    let changed = try route.update {}
+    #expect(changed.ratings[only.entry.itemId]?.mark == "Avg 4.5 ★")
+    route.openBook(list, only)
+    #expect(opened?.isSeriesContainer() == true && opened?.issueCount == 2)
+  }
+}

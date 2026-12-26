@@ -188,7 +188,8 @@ public struct UserListDraft: Hashable, Sendable, ModelCopying {
 }
 
 public enum UserListKind: String, CaseIterable, Hashable, Sendable {
-  case User, WantToRead, Stalled, ServerShelf, ServerReadingList, Smart, ServerMagicShelf,
+  public var worksItselfOut: Bool { self == .Stalled || self == .Finished }
+  case User, WantToRead, Stalled, Finished, ServerShelf, ServerReadingList, Smart, ServerMagicShelf,
     ServerCollection
 }
 public enum UserListOrder: String, CaseIterable, Hashable, Sendable {
@@ -204,21 +205,22 @@ public enum UserListOrder: String, CaseIterable, Hashable, Sendable {
 }
 public enum UserListIds {
   public static let WantToRead = "list:want-to-read"
+  public static let Finished = "list:finished"
   public static let Stalled = "list:stalled"
   public static func newId() -> String { "list:\(rootLower(UUID().uuidString))" }
 }
 extension UserList {
   public var isReadingOrder: Bool { order == .Custom }
-  public var isEditable: Bool { kind != .Stalled && server?.isOwned != false }
+  public var isEditable: Bool { !kind.worksItselfOut && server?.isOwned != false }
   public var orders: [UserListOrder] {
     switch kind {
     case .ServerShelf, .ServerCollection: [.DateAdded, .Title]
-    case .Smart, .ServerMagicShelf, .Stalled: [.DateAdded, .Title, .Published]
+    case .Smart, .ServerMagicShelf, .Stalled, .Finished: [.DateAdded, .Title, .Published]
     case .ServerReadingList: [.Custom]
     default: [.Custom, .DateAdded, .Title]
     }
   }
-  public var isBuiltFromRules: Bool { [.Smart, .ServerMagicShelf, .Stalled].contains(kind) }
+  public var isBuiltFromRules: Bool { kind == .Smart || kind == .ServerMagicShelf || kind.worksItselfOut }
   public func contains(_ itemId: String) -> Bool {
     entries.contains { textEquals($0.itemId, itemId) }
   }
