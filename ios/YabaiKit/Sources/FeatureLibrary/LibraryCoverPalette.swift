@@ -78,7 +78,7 @@ public final class LibraryCoverPalettes: Sendable {
     } catch { /* Kotlin runCatching deliberately ignores cache I/O failures. */  }
   }
 }
-internal func coverSwatches(_ pixels: [Int32]) -> AppCoverSwatches? {
+package func coverSwatches(_ pixels: [Int32]) -> AppCoverSwatches? {
   var counts = [Int](repeating: 0, count: 4096)
   var red = [Int64](repeating: 0, count: 4096)
   var green = red

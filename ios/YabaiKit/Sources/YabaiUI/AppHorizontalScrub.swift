@@ -6,11 +6,16 @@ package enum AppScrubDirection { case undecided, horizontal, vertical }
 package struct AppHorizontalScrub: ViewModifier {
   let began: (CGPoint) -> Void
   let moved: (CGPoint, CGPoint) -> AppScrubDirection
-  let ended: (CGPoint) -> Void
+  let ended: (CGPoint, CGFloat) -> Void
   let cancelled: () -> Void
 
   package init(began: @escaping (CGPoint) -> Void, moved: @escaping (CGPoint, CGPoint) -> AppScrubDirection,
                ended: @escaping (CGPoint) -> Void, cancelled: @escaping () -> Void) {
+    self.init(began: began, moved: moved, ended: { point, _ in ended(point) }, cancelled: cancelled)
+  }
+
+  package init(began: @escaping (CGPoint) -> Void, moved: @escaping (CGPoint, CGPoint) -> AppScrubDirection,
+               ended: @escaping (CGPoint, CGFloat) -> Void, cancelled: @escaping () -> Void) {
     self.began = began
     self.moved = moved
     self.ended = ended
@@ -34,7 +39,7 @@ package struct AppHorizontalScrub: ViewModifier {
       }.onEnded { value in
         tracking = false
         if moved(value.startLocation, value.location) == .vertical { cancelled() }
-        else { ended(value.location) }
+        else { ended(value.location, value.velocity.width) }
       })
       .onChange(of: active) { _, active in
         if !active && tracking { tracking = false; cancelled() }
@@ -108,7 +113,7 @@ private final class ScrubPan: UIPanGestureRecognizer, UIGestureRecognizerDelegat
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
     guard let location = sample(touches) else { return }
     origin = nil
-    owner?.ended(location)
+    owner?.ended(location, velocity(in: view).x)
     super.touchesEnded(touches, with: event)
   }
 

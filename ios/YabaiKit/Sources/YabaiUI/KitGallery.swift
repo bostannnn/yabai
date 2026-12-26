@@ -78,6 +78,7 @@ public struct KitGallery: View {
             AppDialogCard("Remove from library?") { Text("This clears local reading state.") } actions: { AppDialogDismissButton("Cancel") {}; AppDialogConfirmButton("Remove", destructive: true) {} }
             Text("Glass").padding(AppLayout.inset).appGlass(in: Capsule())
             AppPanel { Text("Loading").padding(AppLayout.inset) }.appSkeletonPulse()
+            KitPileSamples()
             Text("Book face").appTextStyle(AppBookType.title(AppTypography.displayTitle))
             AppTopBarCentredRow { AppIcon(.ArrowBack) } trailing: { AppIcon(.MoreHoriz) } centre: { Text("Centred") }
             TabBarPreview().frame(height: AppLayout.sheetWidth)
@@ -85,3 +86,65 @@ public struct KitGallery: View {
     }
 }
 #Preview { KitPreview { NavigationStack { KitGallery() } } }
+
+struct KitPileSamples: View {
+    private let rest = AppCoverPileState(count: 7)
+    private let halfway: AppCoverPileState
+    private let tones = [Float(212), 20, 349, 156, 42, 272, 184].map { loopCoverTonesOf(hue: $0) }
+    private let issues: [Image?]
+
+    init() {
+        halfway = AppCoverPileState(count: tones.count)
+        halfway.drag(0.5)
+        issues = tones.dropFirst().prefix(2).map { tone in
+            let art = Self.art(tone).frame(width: 96, height: 144)
+            return ImageRenderer(content: art).cgImage.map { Image(decorative: $0, scale: 1) }
+        }
+    }
+
+    private static func art(_ tone: LoopCoverTones) -> some View {
+        tone.glow.color.overlay {
+            Circle().fill(.white.opacity(0.72)).padding(12)
+                .overlay { Circle().fill(tone.night.color).padding(24) }
+        }.overlay(alignment: .bottom) {
+            tone.deep.color.frame(height: 17)
+        }
+    }
+
+    private func pile(_ state: AppCoverPileState) -> some View {
+        LoopCoverField(state: state, tones: tones)
+            .frame(height: 212)
+            .overlay {
+                AppCoverPile(state: state, count: tones.count, coverSize: CGSize(width: 104, height: 156)) { index in
+                    Self.art(tones[index]).coverSpine()
+                }
+            }.clipped()
+    }
+
+    var body: some View {
+        VStack(spacing: AppLayout.gridGap) {
+            pile(rest)
+            pile(halfway)
+            ForEach([ComicPileStep.wide, .close], id: \.self) { step in
+                HStack(spacing: AppLayout.gridGap) {
+                    ForEach([2, 1, 0], id: \.self) { count in
+                        Self.art(loopCoverTones(nil))
+                            .modifier(LoopJacket(comic: true))
+                            .comicPile(step: step, issues: Array(issues.prefix(count)))
+                            .padding(.trailing, step.aside * 2)
+                            .padding(.bottom, step.down * 2)
+                            .frame(width: step == .wide ? 94 : 74, height: step == .wide ? 141 : 111)
+                    }
+                }
+            }
+        }
+    }
+}
+
+#Preview("Cover piles") {
+    HStack {
+        ForEach([DesignTokens.graphite, DesignTokens.paper, DesignTokens.highContrast], id: \.id) { theme in
+            AppBackground { KitPileSamples().frame(width: 360) }.appTheme(theme)
+        }
+    }
+}
