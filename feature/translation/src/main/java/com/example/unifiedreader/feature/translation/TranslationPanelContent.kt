@@ -15,6 +15,7 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -84,6 +88,7 @@ internal fun TranslationLanguageRow(
     actions: TranslationPanelActions,
     showClose: Boolean,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().clip(CircleShape).background(LocalLoopColors.current.raised),
@@ -96,6 +101,7 @@ internal fun TranslationLanguageRow(
             selected = translation.from,
             state = state,
             onPick = actions::pickFrom,
+            code = translation.from.takeIf { compact },
             onPickBookLanguage = { actions.pickFrom(null) },
         )
         AppIconButton(onClick = actions::swap, enabled = translation.to != null) {
@@ -108,6 +114,7 @@ internal fun TranslationLanguageRow(
             selected = translation.to,
             state = state,
             onPick = { tag -> tag?.let(actions::pickTo) },
+            code = translation.to?.takeIf { compact },
         )
         if (showClose) {
             AppIconButton(onClick = actions.onClose) {
@@ -126,13 +133,21 @@ private fun LanguagePill(
     onPick: (String?) -> Unit,
     modifier: Modifier = Modifier,
     onPickBookLanguage: (() -> Unit)? = null,
+    // Shown for the name where the name has no room.
+    code: String? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        AppTextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(name, modifier = Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
-            Spacer(modifier = Modifier.width(4.dp))
-            Icon(AppIcons.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
+        if (code != null) {
+            AppTextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = name }) {
+                Text(code.uppercase(), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        } else {
+            AppTextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(name, modifier = Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(AppIcons.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
         }
         TranslationLanguageMenu(
             expanded = open,
@@ -217,15 +232,16 @@ internal fun TranslationCardFooter(
     translation: TextSelectionTranslation,
     state: TranslationState,
     actions: TranslationPanelActions,
+    compact: Boolean = false,
 ) {
     val done = translation.phase as? TranslationPhase.Done
     val clipboard = LocalClipboardManager.current
     // The chip shows on a failure too: switching to the tablet is the way out of DeepL's.
     if (done == null && translation.phase !is TranslationPhase.Failed) return
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        ProviderControl(translation, state, actions)
-        Spacer(modifier = Modifier.weight(1f))
-        if (done == null) return@Row
+    FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
+        ProviderControl(translation, state, actions, compact = compact)
+        if (done == null) return@FlowRow
+        if (!compact) Spacer(modifier = Modifier.weight(1f))
         AppTextButton(onClick = { clipboard.setText(AnnotatedString(done.translation)) }) { Text(TranslationCopy.Copy) }
         actions.onOpenFull?.let { open -> AppTextButton(onClick = open) { Text(TranslationCopy.OpenFull) } }
     }
@@ -289,6 +305,7 @@ private fun ProviderControl(
     state: TranslationState,
     actions: TranslationPanelActions,
     asRow: Boolean = false,
+    compact: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     val shown = (translation.phase as? TranslationPhase.Done)?.by ?: state.provider
@@ -300,12 +317,14 @@ private fun ProviderControl(
             AppTonalButton(onClick = { open = true }) {
                 Icon(
                     if (shown == TranslationProvider.DeepL) AppIcons.Public else AppIcons.TabletAndroid,
-                    contentDescription = null,
+                    contentDescription = name.takeIf { compact },
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(name, style = MaterialTheme.typography.labelMedium)
-                Spacer(modifier = Modifier.width(2.dp))
+                if (!compact) {
+                    Text(name, style = MaterialTheme.typography.labelMedium)
+                    Spacer(modifier = Modifier.width(2.dp))
+                }
                 Icon(AppIcons.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp))
             }
         }
