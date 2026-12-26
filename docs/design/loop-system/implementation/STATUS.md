@@ -11,7 +11,7 @@
 - **The slider** moves the strip and the numbers while you drag; the page turns when you let go. On the last page a ✓ slides in and finishes the book.
 - **Pages** has four columns on a tablet and opens at your page. The strip folds away meanwhile, so the grid gets the height. PDFs have it too now.
 - **Comic settings** use Loop's panel. While it is open the comic is a small live copy beside it, so spreads, direction and fit are seen at once. The copy is sized by the page, not by the screen with its black bars.
-- **A tap between a bar's buttons** stays on the bar. It used to reach the page underneath and turn it. EPUB's bars still have that gap by their code; it was left alone, because EPUB was not to change here.
+- **A tap between a bar's buttons** stays on the bar, in all three readers. It used to reach the page underneath and turn it.
 - **Zoomed in,** a pill shows a small map of the page, the page number and Whole page, the way back. Comics have it too.
 - **Behind a PDF page** is the near-black surround comics have. In Paper a white page had no edge before.
 - **Kept or changed on purpose.**
