@@ -8,4 +8,5 @@ A small menu of choices, one of them picked, under the heading or button that op
 - A choice that holds nothing is at 40% and can't be picked. The picked one always can.
 - A hairline separates two kinds of choices.
 - TalkBack reads a row as a radio button: "In progress, 8, selected". Back or a tap outside closes the menu and changes nothing.
+- iPhone: `LoopMenu(isPresented:choices:)`, the same rows in a system popover, which stays a popover on the phone, finds its own place and adds a small arrow to what opened it. The system's own `Menu` is for actions: it sets its own type and has no place for a count beside a name. VoiceOver reads a row as a button: "In progress, 8, selected" (decided 2026-12-26).
 - For actions use `AppMenu`; for more than about ten choices use a sheet.

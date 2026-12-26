@@ -23,6 +23,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - Finished (`recentlyFinished`): complete items with a last-read time above 0, newest first.
   - No caps on the shelf lists themselves (tests check this). — `FS/LibraryShelvesStateComputer.kt`
 - [ ] **"Complete"** means finished, or progress ≥ 0.999. **"Just started"** means not finished and under 1%, or on page 1 of more than one page. **"Activity"** means a last-read time above 0, any progress, or finished. — `FL/LibrarySupport.kt` (`ItemProgressSummary`), `FL/LibraryProgress.kt`
+  - 2026-12-26: **one reading status** (`readingStatus()`, `seriesReadingStatus`). Never opened or just started is Not started, complete is Finished, the rest is In progress. The shelf, the heading's menu, Filters, smart lists, a list's own filters and Stalled all ask it. Checked against the Kotlin by `LibraryReadingStatus.json`.
 - [ ] **Series keys for Up next:** Kavita and Stump use their own series group key. Grimmory and Local use `libraryId::lowercased comic series`. — `FS/LibraryShelvesStateComputer.kt`, `FL/LibrarySeriesContinuationResolver.kt`
 - [ ] **Reading card** for the most recent In-progress item: overline "Continue reading · yesterday", title, then "author · Chapter 4 of 6" (or "Page 5 of 8"), a bar split at chapter starts or short-comic pages (drawn whole past 30 pieces), and "47% · 25 min left". The time left comes from journal reading pace. Tapping the card continues; its ••• opens the book page. — `FL/LibraryReadingCard.kt`, `FL/LibraryReadingCardModel.kt`, `FL/LibraryReadingCardText.kt`, `APP/LibraryRoute.kt`
 - [ ] **Reading-order card:** when a reading order is under way, the card shows its next book instead, e.g. "Next in X · 7 of 14", "Then …", with a Read/Continue label. — `FL/LibraryItemActionContext.kt` (`LibraryReadingOrderCard`), `FS/LibraryShelvesZone.kt`
@@ -33,7 +34,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - The selected tab is remembered per browse context.
   - "See all" sits at the end of the tab row.
   - — `FS/LibraryShelvesSections.kt`
-- [ ] **Strip:** up to 12 cards, scrolling sideways. Covers for the first 4 of each shelf are prefetched. Every strip has the same height, so switching tabs never moves the grid. Each card: cover with a progress bar, title, a second line, and a meta line ("47%" / "Just started", "After <current issue>", or "3 days ago" within a week, then "17 Oct", with the year if it isn't this year). — `FS/LibraryShelvesSections.kt`, `FS/LibraryShelvesText.kt`, `FS/LibraryShelvesCards.kt`
+- [ ] **Strip:** up to 12 cards, scrolling sideways. Covers for the first 4 of each shelf are prefetched. Every strip has the same height, so switching tabs never moves the grid. Each card: cover with a progress bar, title, a second line, and a meta line ("47%", "After <current issue>", or "3 days ago" within a week, then "17 Oct", with the year if it isn't this year). — `FS/LibraryShelvesSections.kt`, `FS/LibraryShelvesText.kt`, `FS/LibraryShelvesCards.kt`
 - [ ] **Layout:** at 6+ grid columns the card sits beside the tabs (2 of 6 columns, bottoms aligned) and the strip's covers are always Small (96). Below that, the card spans the full width above the tabs, 24 apart. — `FS/LibraryShelvesZone.kt`, `FL/LibraryReadingCard.kt` (`readingCardBesideWidth`)
 - [ ] **When the shelves show:** only on a source's home, with no search and not inside a series, and only if there is content or a load in progress. While loading, a placeholder of the same size keeps the space. The shelves also hide while Filters is docked open. — `APP/AppUiState.kt` (`shouldShowLibraryShelves`, `shouldReserveLibraryShelvesSlot`), `FS/LibraryShelvesTopSlot.kt`, `FS/LibraryShelvesPlaceholders.kt`, `FL/LibraryScreen.kt`
 - [ ] **Stale shelves:** each server's last root shelves are kept and shown as "loading" while recomputing, but only if all their books are still in the catalog. — `APP/AppLibraryRetainedPresentations.kt`
@@ -64,8 +65,10 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Order from the top:** optional large header (series name plus "3 issues · 1 read · 1 in progress"), then the shelves slot, then the filter row, then the grid. The summary line keeps its space while unknown. — `FL/LibraryHeader.kt`, `FL/LibraryScreen.kt`, `APP/LibraryRoute.kt` (`libraryHeader`)
 - [ ] **Heading by the filter chips:**
   - "All books 1,474" / "All comics" / "All titles", by what the catalog holds.
-  - With filters: "Books 304 of 1,474".
+  - It names the view: also "In progress 8", "Not started", "On this device" or a Kavita library. With other filters: "All books 304 of 1,474", "In progress 2 of 8".
   - With a search: "Results 2".
+  - A tap opens the menu of views (2026-12-26). It is a filter, not a second state: no chip and no number on the Filter button. No menu in a search, in an empty library or while Filters choose books for a list. An empty view is grey. Kavita's libraries come after a line, by name, when there are two or more. — `CM/LibraryView.kt`, `FL/LibraryViewMenu.kt`
+  - An empty view has its own words ("Nothing in progress"). — `FL/LibraryEmptyState.kt`
   - No count until the catalog has loaded.
   - No heading inside a series. — `FL/LibraryGridHeading.kt`
 - [ ] **Cover sizes:** Tiny 70 / Small 96 / Medium 140 / Large 176 (default) / Huge 240 dp minimum width, adaptive columns. Old saved values 160 and 200 read as Large. Tiny hides titles. The size is one global setting (also used by See all). — `FL/LibraryGridConfiguration.kt`

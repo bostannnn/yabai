@@ -20,6 +20,30 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-26, the Library's heading is a menu, and Lists has Finished (slice 1 of the Library plan, for 0.54.0)**
+
+- Branch `claude/loop-library-menu-ios-9520f0`. Not merged when this was written; no version yet. It ports Android's
+  `a1710b63..1fa7a460`. What was built, what differs and what Android should take back:
+  [`LIBRARY_BUILD.md`](docs/design/loop-system/motion/LIBRARY_BUILD.md#slice-1-on-iphone).
+- For the reader: a tap on "All books 1,474" chooses In progress, Not started, On this device or one of Kavita's libraries. In
+  progress means the same in the shelf, the menu, Filters, smart lists, a list's own filters and Stalled. Finished is the last of your
+  own lists, with your stars, and a Kavita series stands in it once. Covers no longer say "Just started".
+- Codex wrote it from a [brief](ios/reviews/loop-library-menu-brief.md) ([report](ios/reviews/loop-library-menu-swift.md)), a second
+  session [reviewed it](ios/reviews/loop-library-menu-review.md) (1 P1, 4 P2, 4 P3), and one
+  [fix round](ios/reviews/loop-library-menu-fix-brief.md) followed.
+- Seen only in the running app, and fixed: "In progress 8" was drawn on two lines and 20 points to the right although one line fits;
+  glass showed along the menu's top edge; the counts stood above the baseline; on a list's page a cover with a short title stood
+  lower than its neighbours; in High Contrast the menu's edge broke off at the round corners.
+- Put off: search in Lists sorts Finished by its name, as on Android. When large text stacks Filter over Sort, a thin line from
+  their one-row form stays at the left of Sort; it was there before this slice.
+- Checked: the whole package outside Codex's sandbox (4,099 tests in 28 targets, no failures, the 9 known theme issues), Kotlin's
+  fixtures, and on an iPhone 17 simulator `LoopLibraryViewTests` (both servers, all views, Finished and its series, High Contrast,
+  Paper, large text), `LoopJournalListsWalkthrough/testListActions` and `W12ReaderSheetsTests/testLibraryHeadingRow`.
+  `testListsVisibility` still fails, as recorded on 2026-12-14: it looks for "Date added", which the page no longer has.
+- Not checked: a real iPhone, VoiceOver by ear, a live server, rotation with the menu open.
+- `LoopLibraryViewTests` fills its own library with `-YabaiSeedSyntheticLibrary 48 -YabaiLoopViews` on a simulator named "Loop QA …". It
+  starts Kavita and Grimmory separately, because the source list offers only signed-in servers.
+
 **2026-12-26, the two reviews still open are done and their faults fixed (iPhone, for 0.53.1)**
 
 - Branch `claude/loop-iphone-review-db3b13`. Not merged; no version yet.
@@ -2768,6 +2792,9 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-25 | An EPUB or a comic opens Finished on the turn after its last page: a tap, a swipe, a pull up in Scroll, or an EPUB's ✓. Reaching the page only saves the book as finished. PDF always worked this way. | The owner chose it over the choice of 24 October: the last page can be read first. Same on Android, and as Loop has it. |
 | 2026-12-25 | A control that follows a finger inside a scrolling page uses `AppHorizontalScrub`, not `DragGesture(minimumDistance: 0)`. | A vertical swipe over the reader's text panel changed the text size from 100% to 125%. Offscreen renders can't show this: check it on a simulator. |
 | 2026-12-25 | A catalog snapshot read before an import or a removal keeps its remote half and takes the current imports. | Dropping it was rejected: it would also hold back the server's books and a theme change, and while covers are being made for many imports every snapshot is a little old, so the library could stay empty until they are done. |
+| 2026-12-26 | The Library heading's menu is the kit's own (`LoopMenu`), in a system popover, not the system's `Menu`. | The system's menu sets its own type and has no place for a count beside a name. A trial on a simulator showed the popover right under the heading, close to Loop and Android; only its small arrow stays the system's glass, and nothing SwiftUI offers colours it. |
+| 2026-12-26 | One meaning of In progress everywhere, the shelf's: never opened or only just opened is Not started. This replaces the row of 2026-12-13 that let Filters count every started book. | The menu's number and the shelf's stand on one page. Same on Android, the owner's OK there. |
+| 2026-12-26 | A series opened from a list shows all its issues; the Library's filters are set aside, unsaved, and come back when the reader leaves the series. | With the Library on In progress, a finished series opened empty. Android does the same and should follow. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -4885,3 +4912,22 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   `docs/design/loop-system/implementation/native/fixtures/` in the simulator's Files app, and an app past first launch
   (`test1FirstLaunchAndLocalLibrary` gets there). The page layout is saved per book: `test8ScrollingAndSelection` leaves
   Tide Log in Scroll for a note walk after it.
+
+**2026-12-26, slice 1 of the Library plan (iPhone, for 0.54.0)**
+
+- The coding run took 30 minutes (390,000 tokens), the review 21 (400,000), the fix round 35 (257,000). All `gpt-6.3-astra`, high.
+- The orchestrating session asked for the port without waiting for the owner, who is away. Small choices were made here and are in
+  Decisions and in `LIBRARY_BUILD.md`.
+- A look at the running app before the fix round paid off: four faults of layout went into the same round. No test had seen them,
+  because the Mac's drawings hand the heading other widths than the page does.
+- The first fix for "In progress 8" passed 396 drawings on the Mac and changed nothing on the iPhone. Only a new screenshot showed it.
+  The cause is most likely `ViewThatFits` inside a frame: it measures one line, gets a rounded width back that is a hair too small, and
+  draws the two-line version in the one-line space. The heading now has its own small layout (`HeadingLine`), and the walk checks where
+  the letters start on the screen. Look at the pictures again after the fix round, not only before it.
+- The review compares with the Kotlin, so it also finds what the Kotlin gets wrong. Four of its nine findings are Android's too. They
+  were fixed here and written down for Android, not left out as "parity".
+- A walk that starts on a simulator that has just booted fails on a busy Mac: one lookup took four seconds and the tab "did not
+  exist". Boot first, wait until the Mac is calm, then test, and keep the simulator on between runs.
+- With an accessibility text size the tab bar's buttons have no identifier in a UI test, only their labels.
+- A fresh worktree's `YabaiKit/.build` can take its packages from a sibling: clone `artifacts`, `checkouts`, `repositories` and
+  `workspace-state.json` and correct the paths in the last one. No download, and the first build works offline.

@@ -2,7 +2,7 @@
 
 25 December 2026. The owner asked for this plan after trying the [prototype](index.html?idea=over). It covers the Library
 on Android and iPhone, for Grimmory, Kavita and Local books. It was written against the code on that day. **Built so far:**
-slice 1 on Android (26 December 2026, [what was built](#slice-1-on-android)).
+slice 1 on both (26 December 2026: [Android](#slice-1-on-android), [iPhone](#slice-1-on-iphone)).
 
 The prototype shows how it looks and moves. This page says in which order to build it, what the apps already have, what
 the prototype doesn't show, and how to prove that it is smooth. The other ideas (a cover that slips into its details,
@@ -108,7 +108,7 @@ No new look. Useful on its own, and it has to be there before the Finished shelf
 list agree on every count; tests cover the mapping both ways, the trap above and the one meaning of In progress.
 
 - [x] Android
-- [ ] iPhone
+- [x] iPhone
 
 ### Slice 1 on Android
 
@@ -145,20 +145,34 @@ were not opened for 21 days. Covers no longer say "Just started" under a book th
 **How long a change of view takes**, on the emulator with 5,000 generated Grimmory books (medians, `LibraryPerf`): choosing
 the books 29.5 ms before and 28.5 ms after, the counts 1.5 and 1.3 ms. Not slower.
 
-**For the iPhone**
+### Slice 1 on iPhone
 
-- New files to port: `LibraryView.kt` (core model), `LibraryViewMenu.kt` and the new `LibraryGridHeading.kt` (Library),
-  `FinishedBooks.kt` (Lists), `LoopMenu.kt` (kit). On the iPhone the menu can be the system's `Menu` if it looks right.
-- Fixtures, written by the Kotlin tests: `core/model/src/test/fixtures/LibraryView.json` (which views a source has, a filter
-  to its view, a view to its filter, the counts) and `feature/library/src/test/fixtures/LibraryReadingStatus.json` (a book and
-  a series). Their writers are `IosFixtureWriterTest.libraryView` and `LibraryProgressTest`, both with
-  `YABAI_IOS_FIXTURES_DIR`.
-- `stalledList` in `UserListBooks.swift` asks `readingStatus` too: only books in progress, still after 21 days
-  (`UserListBooksTest`, "stalled holds books in progress left for three weeks").
-- `tileLabel` in `LibrarySupport.swift` returns nothing for a book that was only opened, and four checks there still expect
-  "Just started" (`LibraryTileProgressTest.swift`, `LibraryParityAddedTest.swift`).
-- `LibraryFilterFacetCounts` has a new last field, `views`. The iPhone's `LibraryFilters.json` gets it when it is written
-  again, so the Swift type needs it first.
+Built on 26 December 2026 by Codex from the Android version, reviewed by a second Codex session, one fix round. Pictures:
+`output/captures/loop-library-menu-ios/Compare.html` (local, not in git). The reports are `ios/reviews/loop-library-menu-*.md`.
+
+The words, the counts, the greyed views and Kavita's libraries are Android's, checked with the fixtures the Kotlin tests write
+(`LibraryView.json`, `LibraryReadingStatus.json`, and `LibraryFilters.json` with the new field `views`).
+
+**What differs from Android, and why**
+
+- **The menu is the kit's own on the iPhone too** (`YabaiUI/LoopMenu.swift`), in a system popover. The system's `Menu` sets its own
+  type and has no place for a count beside a name. The popover finds its own place, closes on a tap outside, and adds a small arrow
+  that points at the heading. The arrow stays the system's glass: nothing SwiftUI offers colours it. In black and High Contrast the
+  menu has an edge, as on Android, that follows the system's corner (`ConcentricRectangle`).
+- **VoiceOver** reads the heading as a heading and a button with its count as the value, and a row as a button that is selected or dimmed.
+- **The four faults below are fixed on the iPhone only.**
+
+**For Android, found while reviewing the iPhone.** Both apps had them, because the Swift follows the Kotlin:
+
+1. **A pick in a hidden section is silent.** Hide Library in Settings › Filter chips, pick a Kavita library in the heading, then In
+   progress in Filters. The library still narrows the grid, but the heading now says In progress, and no chip, number or "Clear all"
+   shows it. "Save as list" takes it along. On the iPhone such a pick gets its chip and counts.
+2. **A finished series opens empty.** Leave the Library on In progress, then tap a series in Finished: its read issues are filtered
+   out. On the iPhone a series opened from a list shows every issue, and the Library's view comes back when you leave it.
+3. **Counts while the library loads.** The heading holds its number back, the rows of the menu don't: they show the first few books
+   and grey what is not there yet. On the iPhone the rows have no count until the heading has one.
+4. **A Kavita library that a sync empties while it is picked** loses its row and its check, and the heading can say its id. On the
+   iPhone it keeps the row, with 0.
 
 ## Slice 2 · The deep colour and the real covers
 
