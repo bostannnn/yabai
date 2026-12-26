@@ -31,8 +31,6 @@ internal fun LibraryBookPageHost(
     onBack: (() -> Unit)?,
     onDeleteImportedItem: (ReadableItem) -> Unit,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
-    // Runs before a tag filters the library (the host closes what covers it).
-    onFilterByTag: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val item = remember(itemId, uiState.items, uiState.sourceItems, uiState.libraryShelvesState) {
@@ -69,7 +67,6 @@ internal fun LibraryBookPageHost(
         // A tag filters the library by it and the page makes way; one Filters doesn't show stays put.
         onFilterByTag = { chip ->
             if (chip.filterPanel in panels) {
-                onFilterByTag()
                 onFilterStateChanged(filters.filteringBy(chip))
                 onDismiss()
             }

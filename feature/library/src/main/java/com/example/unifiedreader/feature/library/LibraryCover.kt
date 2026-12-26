@@ -1,13 +1,10 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +76,7 @@ fun LibraryCover(
                     },
                 )
                 .then(if (piled) Modifier.comicPile(gap = semanticColors.appBackground) else Modifier)
-                .loopCoverDepth(coverShape, LocalJacketPressure.current)
+                .loopCoverDepth(coverShape)
                 .clip(coverShape)
                 .background(semanticColors.surfaceRaised),
             contentAlignment = Alignment.Center,

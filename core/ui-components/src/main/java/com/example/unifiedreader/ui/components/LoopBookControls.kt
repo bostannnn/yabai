@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -225,25 +224,22 @@ fun LoopMembershipRow(
 }
 
 @Composable
-fun LoopProgress(fraction: Float, modifier: Modifier = Modifier, ink: Color? = null) {
+fun LoopProgress(fraction: Float, modifier: Modifier = Modifier) {
     val colors = LocalLoopColors.current
     val progress = fraction.coerceIn(0f, 1f)
-    // The reading card has a round position marker. Transfers and book details keep the slim tick.
-    val markerWidth = if (ink != null) 14.dp else 6.dp
-    val markerHeight = if (ink != null) 14.dp else 12.dp
+    val markerWidth = 6.dp
+    val markerHeight = 12.dp
     BoxWithConstraints(modifier.fillMaxWidth().height(markerHeight), contentAlignment = Alignment.CenterStart) {
         Box(
-            Modifier.fillMaxWidth().height(if (ink != null) 6.dp else 5.dp).clip(CircleShape)
-                .appProgressFill(progress, progressColor = ink ?: colors.action, trackColor = ink?.copy(alpha = 0.17f) ?: colors.hair),
+            Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                .appProgressFill(progress, progressColor = colors.action, trackColor = colors.hair),
         )
         val travel = (maxWidth - markerWidth).coerceAtLeast(0.dp)
-        val marker = if (ink == null) travel * progress else (maxWidth * progress - markerWidth / 2).coerceIn(0.dp, travel)
-        val rim = if (ink == null || colors.highContrast) colors.background else Color.White
         Box(
-            Modifier.offset(x = marker)
+            Modifier.offset(x = travel * progress)
                 .size(markerWidth, markerHeight)
-                .background(ink ?: colors.action, CircleShape)
-                .border(if (ink == null) 1.dp else 2.dp, rim, CircleShape),
+                .background(colors.action, CircleShape)
+                .border(1.dp, colors.background, CircleShape),
         )
     }
 }

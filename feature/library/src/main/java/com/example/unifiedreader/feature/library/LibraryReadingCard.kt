@@ -170,21 +170,11 @@ object LibraryReadingCardDefaults {
     internal val menuClearance: Dp = 28.dp
 }
 
-/**
- * At this many grid columns or more the reading card sits beside the shelf tabs on the home, over
- * [LibraryReadingCardBesideColumns] of them, and spans half of them above a series' issues.
- */
+/** From this many columns the series card spans half the row. */
 const val LibraryReadingCardSideBySideColumns = 6
-
-/** Beside the shelves the card takes 2 of the 6 columns, about a third; the shelves take the rest. */
-const val LibraryReadingCardBesideColumns = 2
 
 /** The width of [cells] grid cells and the gaps between them. */
 private fun LibraryGridColumns.span(cells: Int, spacing: Dp): Dp = cellWidth * cells + spacing * (cells - 1)
-
-/** The card's width beside the home's shelves, or null below [LibraryReadingCardSideBySideColumns] (above them, the full row). */
-fun LibraryGridColumns.readingCardBesideWidth(spacing: Dp): Dp? =
-    if (count >= LibraryReadingCardSideBySideColumns) span(LibraryReadingCardBesideColumns, spacing) else null
 
 /** The card's width above a series' issues: half the row from [LibraryReadingCardSideBySideColumns] columns, else null (the full row). */
 fun LibraryGridColumns.readingCardWidth(spacing: Dp): Dp? =

@@ -33,10 +33,9 @@ import com.example.unifiedreader.feature.library.LibraryRefreshAction
 import com.example.unifiedreader.feature.library.LibrarySelectionTools
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
-import com.example.unifiedreader.feature.library.ReadingShelfButton
 import com.example.unifiedreader.feature.library.bindTabletLibraryTools
 import com.example.unifiedreader.feature.library.libraryFoldTools
-import com.example.unifiedreader.feature.library.readingShelfAction
+import com.example.unifiedreader.feature.library.libraryStandsOnColour
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppStatusPill
 import com.example.unifiedreader.ui.components.AppStatusTone
@@ -92,7 +91,7 @@ fun LibraryTopBar(
 ) {
     val selecting = downloadSelectionState.isSelectionMode
     val fold = if (contextTitle == null) libraryFoldTools() else null
-    LibraryTopBarEffects(searchQuery, selecting, onColour = fold != null, onSearchQueryChanged)
+    LibraryTopBarEffects(searchQuery, selecting, onColour = contextTitle == null && libraryStandsOnColour(), onSearchQueryChanged)
     if (waitsForHome(contextTitle)) return
     val rail = onDrawerClick == null && onSourceClick == null
     val actions = @Composable { ink: Color? ->
@@ -112,7 +111,7 @@ fun LibraryTopBar(
         )
     }
     // Keep the grid in place through Offline → Checking → Online, and a selection, on a wide tablet.
-    val joined = fold == null && rail && home && bindTabletLibraryTools(
+    val joined = fold == null && rail && contextTitle == null && bindTabletLibraryTools(
         source = selectedSource,
         status = { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick, wide = true) },
         onSearch = onSearchFieldClick,
@@ -121,6 +120,14 @@ fun LibraryTopBar(
             downloadSelectionState.selectedCount, downloadSelectionState.selectableCount,
             { onDownloadSelectionModeChanged(false) }, onSelectAllDownloadItems, addingToList, onDoneAdding,
         ).takeIf { selecting },
+        field = if (home) null else {
+            {
+                LibraryBrowseTopBarSearchField(
+                    query = searchQuery, onQueryChanged = onSearchQueryChanged, onClick = onSearchFieldClick,
+                    modifier = Modifier.fillMaxWidth().onGloballyPositioned { onSearchFieldBounds(it.boundsInWindow()) },
+                )
+            }
+        },
     ) { actions(null) }
     if (fold != null) {
         LibraryPileBar(
@@ -133,7 +140,6 @@ fun LibraryTopBar(
         SelectableBar(selecting, scrolled, picked) {
             LibraryBrowseBar(
                 selectedSource, sourceConnectivity, searchQuery, contextTitle, scrolled,
-                besideSearch = rail && contextTitle == null && readingShelfAction() != null,
                 onSourceConnectivityClick, onDrawerClick, onSourceClick, onSearchQueryChanged,
                 onSearchFieldClick, onSearchFieldBounds, onLeaveSeries,
                 actions,
@@ -170,7 +176,6 @@ private fun LibraryBrowseBar(
     searchQuery: String,
     contextTitle: String?,
     scrolled: Boolean,
-    besideSearch: Boolean,
     onSourceConnectivityClick: () -> Unit,
     onDrawerClick: (() -> Unit)?,
     onSourceClick: (() -> Unit)?,
@@ -202,10 +207,8 @@ private fun LibraryBrowseBar(
     // The field is centred on the bar, so it shares one centre with the page under it.
     AppTopBarCentredRow(
         modifier = Modifier.fillMaxWidth(),
-        leadingFieldGap = if (besideSearch) 12.dp else null,
         leading = {
-            if (besideSearch) ReadingShelfButton(LocalLoopColors.current.onBackground)
-            else LibraryLeadingAction(contextTitle, onLeaveSeries, onDrawerClick)
+            LibraryLeadingAction(contextTitle, onLeaveSeries, onDrawerClick)
         },
         trailing = { actions(null) },
     ) {

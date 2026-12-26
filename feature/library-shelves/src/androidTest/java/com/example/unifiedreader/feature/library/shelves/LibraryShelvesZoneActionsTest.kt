@@ -1,18 +1,9 @@
 package com.example.unifiedreader.feature.library.shelves
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.unifiedreader.core.model.ComicMetadata
@@ -20,9 +11,12 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
-import com.example.unifiedreader.feature.library.LibraryItemActionContext
+import com.example.unifiedreader.feature.library.LibraryPile
+import com.example.unifiedreader.feature.library.LibraryPileBook
+import com.example.unifiedreader.feature.library.LibraryPileEntry
+import com.example.unifiedreader.feature.library.LibraryScreen
+import com.example.unifiedreader.feature.library.LibraryViewMode
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,212 +27,27 @@ class LibraryShelvesZoneActionsTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun readingCardDetailsOpensTheBookPage() {
+    fun pileDetailsOpensTheBookPage() {
         val item = comicItem("continue-1")
         var opened: ReadableItem? = null
-
+        val progress = progress()
         composeRule.setContent {
             MaterialTheme {
-                LibraryShelvesZone(
-                    state = LibraryShelvesState(
-                        continueReading = listOf(
-                            ContinueReadingShelfItem(
-                                item = item,
-                                progress = progress(),
-                            ),
-                        ),
-                    ),
-                    itemActionContext = LibraryItemActionContext(onOpenItemPage = { opened = it }),
-                    coverImageUrlProvider = { _, _ -> null },
-                    onCoverVisible = { _, _ -> },
+                LibraryScreen(
+                    selectedSource = item.sourceType,
+                    browseContextKey = item.id,
+                    items = listOf(item),
+                    viewMode = LibraryViewMode.Grid,
+                    pile = LibraryPile(listOf(LibraryPileBook(LibraryPileEntry(item, progress, progress.lastReadAtEpochMillis)))),
+                    onOpenItemPage = { opened = it },
                     onItemSelected = {},
                 )
             }
         }
 
-        composeRule.onNodeWithText("Continue reading", substring = true).assertExists()
-        composeRule.onNodeWithTag("library-reading-card").assertTextContains("Akira")
+        composeRule.onNodeWithTag("library-pile").assertExists()
         composeRule.onNodeWithContentDescription("Details").assertExists().performClick()
         composeRule.runOnIdle { assertEquals(item, opened) }
-    }
-
-    @Test
-    fun shelfTabsSwitchTheStrip() {
-        val finishedItem = comicItem("finished-1", series = "Blame")
-        composeRule.setContent {
-            MaterialTheme {
-                LibraryShelvesZone(
-                    state = LibraryShelvesState(
-                        continueReading = listOf(
-                            ContinueReadingShelfItem(item = comicItem("card"), progress = progress()),
-                            ContinueReadingShelfItem(item = comicItem("strip", series = "Metro"), progress = progress()),
-                        ),
-                        recentlyFinished = listOf(
-                            RecentlyFinishedShelfItem(
-                                item = finishedItem,
-                                progress = ItemProgressSummary(
-                                    label = "Finished",
-                                    fraction = 1f,
-                                    isFinished = true,
-                                    lastReadAtEpochMillis = 100L,
-                                ),
-                            ),
-                        ),
-                    ),
-                    coverImageUrlProvider = { _, _ -> null },
-                    onCoverVisible = { _, _ -> },
-                    onItemSelected = {},
-                )
-            }
-        }
-
-        composeRule.onNodeWithContentDescription("Metro").assertExists()
-        assertTrue(composeRule.onAllNodesWithContentDescription("Blame").fetchSemanticsNodes().isEmpty())
-
-        composeRule.onNodeWithText("Finished").assertExists().performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithContentDescription("Blame").assertExists()
-        assertTrue(composeRule.onAllNodesWithContentDescription("Metro").fetchSemanticsNodes().isEmpty())
-    }
-
-    @Test
-    fun shelfItemsBrowserMoreActionsOpensTheBookPage() {
-        val item = comicItem("continue-2")
-        var opened: ReadableItem? = null
-
-        composeRule.setContent {
-            MaterialTheme {
-                LibraryShelfItemsBrowser(
-                    shelves = LibraryShelvesState(
-                        continueReading = listOf(
-                            ContinueReadingShelfItem(
-                                item = item,
-                                progress = progress(),
-                            ),
-                        ),
-                    ),
-                    kind = LibraryShelfBrowserKind.ContinueReading,
-                    onKindSelected = {},
-                    viewState = LibraryShelfBrowserViewState(),
-                    searchQuery = "",
-                    onSearchQueryChanged = {},
-                    itemActionContext = LibraryItemActionContext(onOpenItemPage = { opened = it }),
-                    coverImageUrlProvider = { _, _ -> null },
-                    onCoverVisible = { _, _ -> },
-                    onBack = {},
-                    onItemSelected = {},
-                )
-            }
-        }
-
-        composeRule.onNodeWithText("In progress").assertExists()
-        composeRule.onNodeWithContentDescription("More actions").assertExists().performClick()
-        composeRule.runOnIdle { assertEquals(item, opened) }
-    }
-
-    @Test
-    fun seeAllOpensBrowserAndBackReturnsToShelves() {
-        val shelfItems = (1..5).map { index ->
-            ContinueReadingShelfItem(
-                item = comicItem("continue-see-all-$index"),
-                progress = progress(),
-            )
-        }
-
-        composeRule.setContent {
-            var activeShelfKind by remember { mutableStateOf<LibraryShelfBrowserKind?>(null) }
-            val shelvesState = LibraryShelvesState(continueReading = shelfItems)
-            val viewState = remember { LibraryShelfBrowserViewState() }
-
-            MaterialTheme {
-                val kind = activeShelfKind
-                if (kind != null) {
-                    // The shell draws See all's bar over the browser.
-                    Column {
-                        LibraryShelfBrowserTopBar(
-                            searchQuery = "",
-                            onSearchQueryChanged = {},
-                            onBack = { activeShelfKind = null },
-                        )
-                        LibraryShelfItemsBrowser(
-                            shelves = shelvesState,
-                            kind = kind,
-                            onKindSelected = { activeShelfKind = it },
-                            viewState = viewState,
-                            searchQuery = "",
-                            onSearchQueryChanged = {},
-                            itemActionContext = LibraryItemActionContext(),
-                            coverImageUrlProvider = { _, _ -> null },
-                            onCoverVisible = { _, _ -> },
-                            onBack = { activeShelfKind = null },
-                            onItemSelected = {},
-                        )
-                    }
-                } else {
-                    LibraryShelvesZone(
-                        state = shelvesState,
-                        itemActionContext = LibraryItemActionContext(),
-                        coverImageUrlProvider = { _, _ -> null },
-                        onCoverVisible = { _, _ -> },
-                        onItemSelected = {},
-                        onBrowseShelf = { shelfKind -> activeShelfKind = shelfKind },
-                    )
-                }
-            }
-        }
-
-        composeRule.onNodeWithText("See all").assertExists().performClick()
-
-        composeRule.onNodeWithContentDescription("Back").assertExists()
-        // The bar holds the search field and names no shelf: the tabs say which is open and its count.
-        assertTrue(composeRule.onAllNodesWithText("Search shelves").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeRule.onAllNodesWithText("5 items").fetchSemanticsNodes().isEmpty())
-
-        composeRule.onNodeWithContentDescription("Back").performClick()
-
-        composeRule.onNodeWithText("See all").assertExists()
-    }
-
-    @Test
-    fun shelfItemsBrowserExternalSearchFiltersWithoutEmbeddedSearch() {
-        val firstItem = comicItem("alpha")
-        val secondItem = comicItem("metro")
-
-        composeRule.setContent {
-            MaterialTheme {
-                LibraryShelfItemsBrowser(
-                    shelves = LibraryShelvesState(
-                        continueReading = listOf(
-                            ContinueReadingShelfItem(
-                                item = firstItem,
-                                progress = progress(),
-                            ),
-                            ContinueReadingShelfItem(
-                                item = secondItem,
-                                progress = progress(),
-                            ),
-                        ),
-                    ),
-                    itemActionContext = LibraryItemActionContext(),
-                    coverImageUrlProvider = { _, _ -> null },
-                    onCoverVisible = { _, _ -> },
-                    onBack = {},
-                    onItemSelected = {},
-                    searchQuery = "metro",
-                    onSearchQueryChanged = {},
-                    kind = LibraryShelfBrowserKind.ContinueReading,
-                    onKindSelected = {},
-                    viewState = LibraryShelfBrowserViewState(),
-                )
-            }
-        }
-
-        assertTrue(composeRule.onAllNodesWithText("Search shelf").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithContentDescription("Search shelf").fetchSemanticsNodes().isEmpty())
-        // Entries show the series ("Akira") over the issue line; the query matched the title of "metro" only.
-        assertTrue(composeRule.onAllNodesWithText("Issue alpha").fetchSemanticsNodes().isEmpty())
-        composeRule.onNodeWithText("Issue metro").assertExists()
     }
 }
 

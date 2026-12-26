@@ -23,7 +23,7 @@ On iPhone, follow the Compact frame with 16-point gutters and bottom sheets. The
 - **Covers.** All books starts at Small (three columns); the shelf strip is always Small. See Library home.
 - **Bottom.** Content scrolls under the tab bar, and the last content ends `content-bottom` 24 above it. On the Library grid the entire dock, including Search, hides on downward scroll and returns on upward scroll or at the top. Keep it visible for High Contrast, reduced motion and keyboard focus.
 - **Sheets** are the system's bottom sheets with the kit's `AppPanelHeader` under the handle. The book page and Filters open at full height only. Downloads and a journal day open at half height and drag to full. Sort and view is half height. Add to list and a tag's sheet are as tall as their content. Downloads opens from the Library tab's Downloads button, with its sections and row buttons as written, and a row opens the book page over it. A sheet with a primary action pins it to the sheet's bottom edge.
-- **Back** is the system's swipe from the left edge on every page you opened, beside the bar's Back button, and in the readers too.
+- **Back** is the system's swipe from the left edge on every page you opened, beside the bar's Back button, and in the readers too. On Android, Back from Lists, Journal or Settings with nothing open on them goes to the Library, on a phone and on a tablet; only from the Library does it leave the app.
 - **The readers** keep the Compact reader frame as written (the app's own glass bars 8 from the window, the dock, a quarter of the width at each side to turn the page, the middle for the bars, panels as bottom sheets up to 70% of the height), with these additions:
   - **Leaving.** A swipe that starts at the screen's left edge leaves the book, as it leaves any page; so does Back in the reader's bar. A tap in the left zone, or a swipe that starts inside the page, turns the page. The reader is a page pushed over the tab bar, which hides.
   - **Status bar and home indicator** hide while reading; the status bar returns with the bars.
@@ -53,7 +53,7 @@ On iPhone, follow the Compact frame with 16-point gutters and bottom sheets. The
 
 ## The frame
 
-1. **Gutter.** Content starts `gutter` from the window edge, or from the rail's hairline when the rail shows, and ends `gutter` from the other edge. This holds for the library grid, the reading card, the shelf strip, settings, the journal, the shelf browser and first launch. A centred column with a maximum width (settings 800, journal 1140, first launch 560) keeps the gutter as its minimum. Large covers, the default size, are 176 wide at least (not 180), so the library grid keeps its columns with the 24 gutter: 4 at 800 portrait, 6 beside the rail in landscape, where the reading card sits beside the shelves.
+1. **Gutter.** Content starts `gutter` from the window edge, or from the rail's hairline when the rail shows, and ends `gutter` from the other edge. This holds for the library grid, settings, the journal and first launch. A centred column with a maximum width (settings 800, journal 1140, first launch 560) keeps the gutter as its minimum. Large covers, the default size, are 176 wide at least (not 180), so the library grid keeps its columns with the 24 gutter: 4 at 800 portrait, and 5 beside the rail and the strip at 1280.
 2. **Top bar.** `bar-top` 12 under the status bar, `bar-height` 56, its glass edge on the gutter line, so the bar's sides line up with the panels below it. Its icons sit 8 inside the glass. Every bar icon button is the kit's default size.
 3. **Content top.** The first content starts `content-top` 8 below the bar's 76 inset, on every screen: 84 below the status bar. No screen adds its own 4, 12 or 16.
 4. **Sections.** `section-gap` 24 between sections. A heading or group label is `heading-gap` 8 above what it heads. Cover tiles and side-by-side panels are `grid-gap` 16 apart.
@@ -101,10 +101,11 @@ Use the [phone dock](components/AppTabBar/README.md) on iPhone and Android phone
 Android uses the same dock on a tablet held upright, and the rail on Expanded. Content may pass behind the glass. Reserve space once
 at the end of the grid so restoring the dock never moves the books.
 
-On Android in wide landscape, align the reading and catalogue headings. Keep Search with the catalogue
-actions and the shelf toggle before Search. At larger font sizes and narrower widths, use the separate
-toolbar with a centered Search field up to 640 dp wide. On phones keep the shelf toggle before Downloads. Use VisibilityOff
-for Hide shelves and Visibility for Show shelves, including at large type. The same action appears in
+On Android in wide landscape the books you are reading lie beside the list, which slides over them. The list's heading and
+all the tools share one row over the covers: the pane's button before Search (`HidePane` for Hide reading pane, `ShowPane`
+for Show reading pane), Search, Filter and Sort, Downloads, More. With less than 720 dp for that row, times the text size, Filter and Sort have
+a row of their own. At larger font sizes and narrower widths, use the separate toolbar with a centered Search field up to
+640 dp wide, and the phone's page. The pane's button is also in
 the anchored More menu. Keep the queue and Sort and display in their own panels.
 
 Filters has an outline and an applied-value count. Sort has a raised surface, key and fixed direction.

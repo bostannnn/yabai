@@ -114,7 +114,7 @@ class LibraryFoldTest {
             fold = rememberLibraryFold(grid, metrics.range, held)
             Box(
                 Modifier.padding(top = LibraryFoldMetrics.CoverTop).fillMaxWidth().height(metrics.cover.height)
-                    .libraryFoldedCover(fold, metrics),
+                    .libraryFoldedCover(metrics, { fold.pose }, metrics::coverAt),
                 contentAlignment = Alignment.TopCenter,
             ) { Spacer(Modifier.size(metrics.cover).background(Cover)) }
             LazyVerticalGrid(

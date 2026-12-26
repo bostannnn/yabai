@@ -2,8 +2,8 @@
 
 25 December 2026. The owner asked for this plan after trying the [prototype](index.html?idea=over). It covers the Library
 on Android and iPhone, for Grimmory, Kavita and Local books. It was written against the code on that day. **Built so far:**
-slice 1 on both (26 December 2026: [Android](#slice-1-on-android), [iPhone](#slice-1-on-iphone)) and slice 2 on Android (the
-same day: [what was built](#slice-2-on-android)).
+slice 1 on both (26 December 2026: [Android](#slice-1-on-android), [iPhone](#slice-1-on-iphone)) and slices 2 to 4 on Android
+([the pile](#slice-2-on-android), [the phone](#slice-3-on-android), [the tablet](#slice-4-on-android); 26 and 27 December).
 
 The prototype shows how it looks and moves. This page says in which order to build it, what the apps already have, what
 the prototype doesn't show, and how to prove that it is smooth. The other ideas (a cover that slips into its details,
@@ -457,6 +457,84 @@ Android only.
 **Done when:** the slide can be turned round half way without a jump, also far down in a long list, where the first
 visible book stays the first; the pane, the strip and docked Filters work at 840, 1,280 and 1,500 wide; the frame numbers
 hold on the tablet.
+
+### Slice 4 on Android
+
+Built on 27 December 2026. Pictures at every place of the slide beside the prototype, and a recording:
+`output/captures/loop-library-tablet/Compare.html` (local, not in git). The design page is
+[LibraryHome](../../system/project/components/LibraryHome/README.md), the values are `librarySlide` in the system's `tokens.json`.
+
+| Piece | Where (`feature:library` unless said) | What it does |
+| --- | --- | --- |
+| Sizes | `LibraryPaneMetrics.kt` | Pane, strip, cover and words for a window. Plain numbers with a unit test |
+| Pane | `LibraryPane.kt`, `LibraryPaneContent.kt`, `LibraryGround.kt` | Colour, covers and words, and the strip. The covers and the words are the phone's, with other metrics |
+| Slide | `LibrarySlide.kt`, `LibrarySlideDrag.kt` | One number from the pane to the strip, the button's way, the finger on the edge, the one column change |
+| Places | `LibrarySlidePlaces.kt` | Where a cover of the first row is while it travels, how faded the others are. Plain numbers with a unit test |
+| List | `ParallelLibraryBody.kt`, `LibraryListCommands.kt`, `LibraryRows.kt` | The list as one layer; the row with the heading, the search and the buttons |
+| Colour over the rail | `AppNavigationRail.kt`, `LoopCoverField.kt` in `core:ui-components` | `LocalRailStatusGround`: the Library lends the rail its colour for the status bar |
+
+**How the slide works.** The list always has the width it needs beside the strip and is pushed aside by `translationX`, so nothing is laid
+out while it moves. Its columns turn at .55 of the way out and .45 of the way back, once for each way. At the top of the list the
+first row travels to its new places. Further down every row fades to 10% before the change, an anchor keeps the first visible book in
+the first row, and sliding back returns to exactly the line you left.
+
+**What differs from the plan and the prototype, and why**
+
+- **The colour runs over the rail too,** at the height of the status bar. Android gives clock and battery one colour, and in Paper it
+  would be dark on dark or white on white on one side. **The owner should look at this in Paper.** The list's round corner therefore
+  stands below the status bar, not at the window's edge.
+- **Five columns beside the strip at 1,280, not six.** The number is the reader's cover size, as decided above.
+- **Filter and Sort get a row of their own in a narrow window** (under 720 for the list beside the pane). They have it beside the strip
+  too, so the covers don't change their height on the way.
+- **A search has the list's first row,** in place of the heading, and the results with Filter and Sort stand below it. Before, the search field
+  took a bar over the whole window.
+- **A window 840 wide has the phone's page.** The rail takes 88 of it, and pane and list need 840 together. The pane starts at 928.
+- **Selecting books** leaves the pane where it is, at 38%, so that the book under the finger doesn't move.
+
+**What was removed.** The old reading card, the tabs, the strip of covers with its placeholders and preloading, the pages behind See all
+with their search and options, `recentlyFinished` and `LoopAmbientField`: 21 files, about 3,900 lines. The enum
+`LibraryShelfBrowserKind` stays, because an app that is updated while it was open can still get it back from Android; without it that
+start would fail. No other saved choice named the shelves. `LibrarySeriesReadingCard` stays until slice 5: it is a row of its own above
+a series' issues.
+
+**What slice 5 should know**
+
+- A series page is the same `LibraryScreen` with `seriesNext` and without a pile. Give it a `LibraryPile` instead, and it gets pane,
+  strip, slide and the phone's fold without further work; then `seriesNext`, `SetAside` and the card can go.
+- `LibraryListFrame` says how the list lies in its window. `slide == null` is the list alone; `stacked` gives Filter and Sort their row.
+- `LibrarySlide.moves` is true only while the column change is on its way. Read it in a composable and every card recomposes twice;
+  read `slide.progress` only while drawing.
+- Changing the library should push the pile up and down here. `LibraryPaneContent` is one layer and can be moved as it is.
+
+**Checked** (27 December 2026, on the owner's Linux PC)
+
+- All unit tests, detekt and lint.
+- App tests on the wide tablet: `LoopShelvesTest` (with `fullHome`, which had failed since before slice 3), `LoopLibraryMotionTest`,
+  `LoopLibraryReviewTest`, `LoopIssuesTest`, `LoopBookHostTest`, `LoopCoverPileTest`, `LibraryFoldTest`, `LibraryScreenTopContentTest`,
+  `LoopBookRenderTest`, `LibraryShelvesTopSlotTest` and `LibraryShelvesZoneActionsTest`. At a phone's size `LoopLibraryPileTest` (22)
+  and the first six again.
+- The nine walks that stopped at the tablet's size, now at both sizes: `recovery`, `seriesEnd`, `pending`, `defaults`, `outage`,
+  `transfer`, `resume`, `catalog` and `reader`; `grid` at a phone's size. `catalog` also goes Back from Journal to the Library.
+- On the emulator with a pretend server, beside the prototype, in Graphite and Paper: 1,280, 1,500 and 928 wide with pane, strip and
+  Filters, and 840 with the phone's page. A recording of a slide turned round half way, looked at frame by frame: list, covers and words
+  stay together and nothing jumps. Far down in the list the first visible book stays in the first row, and back lands on the same line.
+- The change of columns looks right as drawn, so the way out under "Proof" was not needed. The emulator takes 65 to 125 ms for it,
+  which says nothing about the tablet.
+
+**Before the version with this slice:** measure on the owner's tablet. `adb logcat -d -s LibraryPerf` has a line "columns for the strip"
+or "columns for the pane, two frames" for each change. Slide 20 times far down in the list. At most two late frames are good enough; if
+there are more, take the way out. `LoopInstalledCatalogWalkthrough` and `LoopInstalledLibraryTest` compile, but need the owner's own
+library and have not run.
+
+**On a fresh phone emulator** Android's own notice "Viewing full screen" stops `transfer`, `resume` and `reader`. Confirm it once:
+`adb shell settings put secure immersive_mode_confirmations confirmed`.
+
+**Not done:** the owner's look and the numbers from their tablet. The published design system is not updated, only the files here.
+
+**Back goes to the Library first** (the owner, 27 December 2026: "Yes, Library first"). From Lists, Journal and Settings, Back shows the
+Library, and only from there it leaves the app. What is open on those screens closes first. A phone left the app from them too, and
+nothing in the code spoke against one rule for both, so both have it. The swipe back shows the Library underneath, as everywhere else.
+A series left open is still there. `backTarget()` in `TopLevelScreens.kt`, with `TopLevelBackTest`.
 
 ## Slice 5 · Kavita: stacks, and the page of a series
 

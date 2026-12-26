@@ -72,22 +72,19 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
 | Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; in `main`, awaits the owner's look | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
 | Now, beside it | Loop's look for comics and PDF, from stage 5, is in `main` since 26 December | The same for comics and PDF, from the values in [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf) (session `comics-and-pdf`) |
-| Now | Slice 4, the new Library on the tablet (session `library-phone`, branch `claude/library-phone-157d08`); it starts with "What slice 4 should know" there | Slice 3, against Android's finished one; stage 4 waits for Android |
+| Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet (branch `claude/library-phone-157d08`); awaits the owner's look and the numbers from their tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
 | Now, beside it | The Throw swipe in the pile (session `android-throw`) | It is the model for Android's |
-| Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders | |
+| Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders; it starts with "What slice 5 should know" there | |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
-  Android's slice 2. Slice 3 may go into `main` now. From then until slice 4 is done no Android version can be released.
+  Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
 - Every walk with the pretend server ran on it. They found two faults: on Android, covers stayed blank after a server's first
   sync until you left the page (old, also in 0.53.0; `8803ba03`); on the iPhone, books came 4 points lower than their
   placeholders (new with the Library menu; `3114a8c5`). On Android they passed at a phone's size.
-- **At the tablet's size nine Android walks still stop at a step made for a phone,** so the owner's own device is covered less.
-  `recovery` and `seriesEnd` wait for "About", which lies further down there. `pending`, `defaults` and `outage` look for Kavita in
-  Settings and tap the rail's Kavita. `transfer` and `resume` wait for "3 / 4" where two pages show. `catalog` goes back from a
-  Settings page, which lies beside its list there, and so leaves the app. `reader` waited for a heading that is gone, and has not
-  run at that size since. This was read from the code and the pictures. Slice 4 makes them fit the tablet.
+- **The nine Android walks that stopped at the tablet's size pass there and at a phone's** (27 December, with slice 4): `recovery`,
+  `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`.
 - **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
-  Library first; only from the Library does it leave the app. Built with slice 4.
+  Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
 - Small things seen on the way, for a later session: a Kavita series without an author says "1 issue" twice under its cover; both
   apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
   behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a
@@ -117,6 +114,9 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   `LoopReaderCompletionTest` (`pagePicker`, `comicPreferences`), the comic and PDF walks of `LoopInstalledReaderWalkthrough`,
   `LoopReaderReviewTest`, `LoopTransferRecovery`, `LoopOfflineServerTest.seriesCompletion`, and in `feature:reader-comics` `ComicPagesStateTest`,
   `ComicsReaderGestureModifierTest`, `ComicsReaderPageCountRetentionTest`, `ComicsReaderRestoreSmokeTest`, `PageCurlGestureTest`.
+- Slice 4 on Android beside the prototype and the version before, with a recording of the slide:
+  `output/captures/loop-library-tablet/Compare.html`. For the owner to judge there: in Paper the deep colour runs over the rail at the
+  height of the status bar.
 - Slice 3 on Android beside the version before and the prototype, with three recordings: `output/captures/loop-library-phone/Compare.html`
   (also in the orchestrator's worktree). The app tests to run before the version are named in its notes. Reviewed and merged on 27 December,
   00:30; the merged code is the tested one (2,399 unit tests, detekt, lint).

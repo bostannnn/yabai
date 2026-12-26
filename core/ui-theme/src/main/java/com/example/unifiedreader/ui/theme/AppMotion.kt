@@ -40,6 +40,10 @@ object AppMotion {
     fun <T> listFold(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
         spring(dampingRatio = 1f, stiffness = 190f, visibilityThreshold = visibilityThreshold)
 
+    /** On a wide tablet the list slides over the books beside it. The way is longer, so it takes more time. */
+    fun <T> listSlide(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        spring(dampingRatio = 1f, stiffness = 110f, visibilityThreshold = visibilityThreshold)
+
     /** A screen change first fades the outgoing screen out over this, linearly. */
     const val screenFadeOutMillis: Int = 90
 

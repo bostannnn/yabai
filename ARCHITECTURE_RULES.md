@@ -255,7 +255,6 @@ Current hotspot files that should shrink over time, not grow:
 - `feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderEntry.kt`
 - `feature/reader-comics/src/main/java/com/example/unifiedreader/feature/reader/comics/ComicsReaderSpreadLayout.kt`
 - `feature/reader-comics/src/main/java/com/example/unifiedreader/feature/reader/comics/ComicPagePreviewStrip.kt`
-- `feature/library-shelves/src/main/java/com/example/unifiedreader/feature/library/shelves/LibraryShelfItemsSheet.kt`
 - `feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterComponents.kt`
 - `data/kavita/src/main/kotlin/com/example/unifiedreader/data/kavita/KavitaApi.kt`
 - `data/kavita/src/main/kotlin/com/example/unifiedreader/data/kavita/KavitaDtos.kt`

@@ -24,18 +24,18 @@ val LocalLibraryDockInset = staticCompositionLocalOf { 0.dp }
 
 internal class HeaderAction(val label: String, val open: () -> Unit)
 
-/** The button for the shelves beside the list. */
-class ReadingShelfAction(val hidden: Boolean, val open: () -> Unit) {
+/** The button that slides the list over the books beside it, and back. */
+internal class ReadingPaneAction(val hidden: Boolean, val toggle: () -> Unit) {
     val icon: ImageVector
         @Composable get() = if (hidden) LoopIcons.ShowPane else LoopIcons.HidePane
-    val label get() = if (hidden) "Show shelves" else "Hide shelves"
+    val label get() = if (hidden) "Show reading pane" else "Hide reading pane"
 }
 
 internal class HeaderState {
     var tools by mutableStateOf<TabletLibraryTools?>(null)
     val toolsHosts = TabletToolsHosts()
     var bookOrigin: BookJacket? = null
-    var shelfToggle by mutableStateOf<ReadingShelfAction?>(null)
+    var paneToggle by mutableStateOf<ReadingPaneAction?>(null)
     var sort by mutableStateOf<HeaderAction?>(null)
     var home by mutableStateOf<LibraryHome?>(null)
 }
@@ -43,17 +43,17 @@ internal class HeaderState {
 internal val LocalHeader = staticCompositionLocalOf<HeaderState?> { null }
 
 @Composable
-fun readingShelfAction(): ReadingShelfAction? = LocalHeader.current?.shelfToggle
+internal fun readingPaneAction(): ReadingPaneAction? = LocalHeader.current?.paneToggle
 
 @Composable
-fun ReadingShelfButton(tint: Color, modifier: Modifier = Modifier) {
-    val action = readingShelfAction() ?: return
+internal fun ReadingPaneButton(tint: Color, modifier: Modifier = Modifier) {
+    val action = readingPaneAction() ?: return
     LoopIconButton(
         icon = action.icon,
         label = action.label,
-        onClick = action.open,
+        onClick = action.toggle,
         modifier = modifier,
-        style = if (action.hidden) LoopIconStyle.Active else LoopIconStyle.Plain,
+        style = if (action.hidden) LoopIconStyle.Active else LoopIconStyle.Raised,
         surfaceSize = 44.dp,
         tint = if (action.hidden) MaterialTheme.colorScheme.onPrimaryContainer else tint,
     )

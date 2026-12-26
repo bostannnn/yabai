@@ -297,7 +297,7 @@ private fun CoversScene(books: List<GalleryBook>) {
                         ) {
                             Box(
                                 Modifier.fillMaxWidth(if (phone) 0.62f else 0.55f).aspectRatio(2f / 3)
-                                    .loopCoverDepth(book.shape(), null).clip(book.shape()),
+                                    .loopCoverDepth(book.shape()).clip(book.shape()),
                             ) { GalleryCover(book) }
                             Text(
                                 book.title, Modifier.padding(top = 6.dp), color = colors.coverInk, fontSize = if (phone) 10.sp else 13.sp,
@@ -338,7 +338,7 @@ private fun IssuesScene(books: List<GalleryBook>) {
                         Box(
                             Modifier.width(width).aspectRatio(2f / 3).padding(end = step.aside * 2, bottom = step.down * 2)
                                 .comicPile(colors.background, step, issues)
-                                .loopCoverDepth(AppCoverShape.comicShape, null).clip(AppCoverShape.comicShape),
+                                .loopCoverDepth(AppCoverShape.comicShape).clip(AppCoverShape.comicShape),
                         ) { GalleryCover(next) }
                         Text(label, Modifier.padding(top = 8.dp), color = colors.muted, fontSize = 13.sp)
                     }

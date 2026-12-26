@@ -56,8 +56,6 @@ fun LibraryCoverActionCard(
     showReadBadge: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    // Holding the cover opens the book's page, on a shelf too small for a ⋯.
-    onOpenDetails: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     coverModifier: Modifier = Modifier.fillMaxWidth(),
     titleStyle: TextStyle = MaterialTheme.typography.labelMedium,
@@ -85,9 +83,8 @@ fun LibraryCoverActionCard(
     // Pressing the cover shrinks it a little.
     val coverInteractionSource = remember { MutableInteractionSource() }
     val jacket = remember(item.id) { BookJacket(item.id) }
-    val captionTitle = title.takeIf { showTitle && captionStyle != LibraryCaptionStyle.ReadingShelf }
+    val captionTitle = title.takeIf { showTitle }
     val catalog = captionStyle != LibraryCaptionStyle.Standard
-    val onHold = onLongClick ?: onOpenDetails?.let { open -> rememberBookDetails(jacket, open) }
     val presence by animateFloatAsState(if (outOfReach) OutOfReachAlpha else 1f, AppMotion.effects(), label = "outOfReach")
     val reach = if (outOfReach) Modifier.semantics { stateDescription = "Not on this device" } else Modifier
     Column(modifier = modifier.fillMaxWidth()) {
@@ -97,11 +94,7 @@ fun LibraryCoverActionCard(
                 .graphicsLayer { alpha = presence }
                 .then(reach)
                 .appPressScale(coverInteractionSource)
-                .libraryCoverClickable(
-                    interactionSource = coverInteractionSource,
-                    onClick = onClick,
-                    onLongClick = onHold,
-                )
+                .libraryCoverClickable(coverInteractionSource, onClick = onClick, onLongClick = onLongClick)
                 .then(
                     if (captionTitle != null && !item.coverUrl.isNullOrBlank()) Modifier
                     else Modifier.semantics { contentDescription = title },
@@ -126,16 +119,16 @@ fun LibraryCoverActionCard(
             if (catalog) {
                 CatalogCaption(
                     title = captionTitle,
-                    onClick = onClick, onLongClick = onHold,
+                    onClick = onClick, onLongClick = onLongClick,
                     byline = supportingText,
                     progress = trailingText,
-                    fraction = progressFraction, style = captionStyle,
+                    fraction = progressFraction,
                     variant = imageVariant,
                     menuContent = menuContent,
                 )
             } else {
                 StandardCaption(
-                    title, onClick, onHold, showTitle, titleStyle, titleColor,
+                    title, onClick, onLongClick, showTitle, titleStyle, titleColor,
                     supportingText, supportingStyle, supportingColor, trailingText, trailingStyle, trailingColor,
                     metadataTopPadding, metadataVerticalSpacing, reserveTrailingLine, menuContent,
                 )

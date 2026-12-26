@@ -74,15 +74,10 @@ fun Modifier.appActionWidth(): Modifier =
 object LoopLayout {
     val readingRadius = 32.dp
     val libraryHeaderRadius = 34.dp
-    val readingPaneRadius = 22.dp
     val paperSampleRadius = 5.dp
     val paperSelectionRadius = 8.dp
-    val readingTextInset = 18.dp
-    val readingJacketTop = 28.dp
     val readingFooterInset = 14.dp
     val readingLabelGap = 4.dp
-    val readingTitleAuthorGap = 10.dp
-    val readingAuthorPlaceGap = 12.dp
     val controlRadius = 12.dp
     val rowRadius = 16.dp
     val segmentInset = 3.dp

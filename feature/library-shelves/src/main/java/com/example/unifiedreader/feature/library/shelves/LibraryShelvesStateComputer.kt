@@ -51,14 +51,9 @@ class LibraryShelvesStateComputer @Inject constructor(
             items = sourceItems,
             progressByItemId = input.progressByItemId,
         )
-        val recentlyFinished = buildRecentlyFinishedShelf(
-            items = sourceItems,
-            progressByItemId = input.progressByItemId,
-        )
         return LibraryShelvesState(
             continueReading = continueReading,
             nextInSeries = nextInSeries,
-            recentlyFinished = recentlyFinished,
             pile = buildPile(continueReading, nextInSeries, sourceItems, input.progressByItemId),
         ).also { shelvesState ->
             stateCache[cacheKey] = shelvesState
@@ -140,20 +135,6 @@ class LibraryShelvesStateComputer @Inject constructor(
             }
             .sortedByDescending(NextInSeriesShelfItem::lastActivityAtEpochMillis)
     }
-
-    private fun buildRecentlyFinishedShelf(
-        items: List<ReadableItem>,
-        progressByItemId: Map<String, ItemProgressSummary>,
-    ): List<RecentlyFinishedShelfItem> = items.mapNotNull { item ->
-        val progress = progressByItemId[item.id] ?: return@mapNotNull null
-        if (progress.readingStatus() != LibraryReadingStatus.FINISHED) return@mapNotNull null
-        if (progress.lastReadAtEpochMillis <= 0L) return@mapNotNull null
-        RecentlyFinishedShelfItem(
-            item = item,
-            progress = progress,
-        )
-    }
-        .sortedByDescending { entry -> entry.progress.lastReadAtEpochMillis }
 }
 
 private val ItemProgressSummary.hasActivity: Boolean

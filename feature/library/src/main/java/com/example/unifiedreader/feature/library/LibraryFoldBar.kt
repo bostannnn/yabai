@@ -67,7 +67,8 @@ internal fun LibraryFoldBar(page: LibraryFoldPage, modifier: Modifier = Modifier
             fold.grid, Orientation.Vertical, enabled = !fold.held, reverseDirection = true, flingBehavior = page.fling,
         ),
     ) {
-        if (page.books.isEmpty()) return@Box
+        val reading = page.reading
+        if (reading.books.isEmpty()) return@Box
         Box(
             Modifier.padding(start = BarWordsStart, end = LibraryFoldToolsWidth)
                 .fillMaxHeight().widthIn(max = WidestBarWords).fillMaxWidth()
@@ -79,16 +80,16 @@ internal fun LibraryFoldBar(page: LibraryFoldPage, modifier: Modifier = Modifier
                 .clearAndSetSemantics {},
             contentAlignment = Alignment.CenterStart,
         ) {
-            page.near().forEach { index ->
-                key(index) { BarWords(page.words[index], Modifier.sweptWith(page.pile, index, BarWordsSweep)) }
+            reading.near().forEach { index ->
+                key(index) { BarWords(reading.words[index], Modifier.sweptWith(reading.pile, index, BarWordsSweep)) }
             }
         }
         if (fold.isUp && !fold.held) {
-            val words = page.words[page.pile.settled.coerceIn(page.words.indices)]
+            val words = reading.words[reading.pile.settled.coerceIn(reading.words.indices)]
             Box(
                 Modifier.padding(end = LibraryFoldToolsWidth).fillMaxHeight().widthIn(max = BarWordsStart + WidestBarWords).fillMaxWidth()
                     .clip(ContinueShape)
-                    .clickable(role = Role.Button, onClick = page::readFront)
+                    .clickable(role = Role.Button, onClick = reading::readFront)
                     .semantics { contentDescription = "${words.action}: ${words.spoken}" },
             )
         }
@@ -127,11 +128,11 @@ class LibraryFoldTools internal constructor(internal val fold: LibraryFoldState)
 internal class LibraryInProgress(val count: Int, val shown: Boolean, val toggle: () -> Unit)
 
 /** The library on screen, once it is there: with books behind its list ([tools]) or without. */
-internal class LibraryHome(val tools: LibraryFoldTools?)
+internal class LibraryHome(val tools: LibraryFoldTools?, val onColour: Boolean)
 
-/** Tells the app's bar what lies under it. */
+/** Tells the app's bar what lies under it: the books behind the list, or [beside] it. */
 @Composable
-internal fun BindLibraryHome(page: LibraryFoldPage?, inProgress: LibraryInProgress?) {
+internal fun BindLibraryHome(page: LibraryFoldPage?, beside: Boolean, inProgress: LibraryInProgress?) {
     val header = LocalHeader.current ?: return
     val fold = page?.fold
     val tools = remember(fold) { fold?.let(::LibraryFoldTools) }
@@ -142,8 +143,8 @@ internal fun BindLibraryHome(page: LibraryFoldPage?, inProgress: LibraryInProgre
             tools.inProgress = inProgress?.let { LibraryInProgress(it.count, it.shown) { toggle?.invoke() } }
         }
     }
-    DisposableEffect(header, tools) {
-        val home = LibraryHome(tools)
+    DisposableEffect(header, tools, beside) {
+        val home = LibraryHome(tools, onColour = beside || tools != null)
         header.home = home
         onDispose { if (header.home === home) header.home = null }
     }
@@ -152,6 +153,10 @@ internal fun BindLibraryHome(page: LibraryFoldPage?, inProgress: LibraryInProgre
 /** Whether a library has come up under the app's bar. Before that the bar can't know what it will stand on. */
 @Composable
 fun libraryHomeIsThere(): Boolean = LocalHeader.current?.let { it.home != null } ?: true
+
+/** Whether the colour of the book in front lies under the status bar: the clock on it is white. */
+@Composable
+fun libraryStandsOnColour(): Boolean = LocalHeader.current?.home?.onColour == true
 
 /** Set while the books you are reading lie behind the library's list. */
 @Composable
@@ -193,7 +198,7 @@ fun LibraryFoldCommand(tools: LibraryFoldTools, searchToo: Boolean, modifier: Mo
 }
 
 @Composable
-private fun InProgressButton(inProgress: LibraryInProgress, modifier: Modifier = Modifier) {
+internal fun InProgressButton(inProgress: LibraryInProgress, modifier: Modifier = Modifier, wide: Boolean = false) {
     val colors = LocalLoopColors.current
     val ink = if (inProgress.shown) colors.background else colors.coverInk
     Row(
@@ -217,7 +222,8 @@ private fun InProgressButton(inProgress: LibraryInProgress, modifier: Modifier =
     ) {
         Icon(LoopIcons.PileN, null, Modifier.size(InProgressIcon), tint = ink)
         Text(
-            inProgress.count.toString(), Modifier.clearAndSetSemantics {}, color = ink,
+            if (wide) "${inProgress.count} in progress" else inProgress.count.toString(),
+            Modifier.clearAndSetSemantics {}, color = ink,
             fontSize = 15.sp, fontWeight = FontWeight(780), letterSpacing = (-0.3).sp, maxLines = 1,
         )
     }

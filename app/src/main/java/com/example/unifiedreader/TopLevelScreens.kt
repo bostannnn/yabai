@@ -10,28 +10,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
+import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.appGlassSource
 
 /**
  * The top-level screens and the change from one to the next. They fill the window up to its edges, so the library's
  * colour can go on under the status bar while it fades in; every other screen starts below it, as does the library's
- * own content ([LibraryScreens]).
+ * own content ([LibraryScreens]). Back goes to the Library first ([backTarget]), after whatever is open on the screen.
  */
 @Composable
 internal fun TopLevelScreens(
     topLevel: TopLevelDestination,
     edges: PaddingValues,
+    onSelected: (TopLevelDestination) -> Unit,
     content: @Composable (TopLevelDestination) -> Unit,
 ) {
     CompositionLocalProvider(LocalLibraryEdges provides edges) {
         Box(Modifier.fillMaxSize().reachingOut(edges).appGlassSource()) {
-            AppScreenHost(screen = topLevel, modifier = Modifier.fillMaxSize()) { shown ->
+            val back = topLevel.backTarget()?.let { target -> AppScreenBack(target) { onSelected(target) } }
+            AppScreenHost(screen = topLevel, modifier = Modifier.fillMaxSize(), back = back) { shown ->
                 Box(if (shown == TopLevelDestination.Library) Modifier else Modifier.padding(edges)) { content(shown) }
             }
         }
     }
 }
+
+/** Where Back leads from a top-level screen with nothing open on it; from the Library it leaves the app. */
+internal fun TopLevelDestination.backTarget(): TopLevelDestination? =
+    TopLevelDestination.Library.takeIf { this != it }
 
 /** Measured as large as the window without the padding of [edges] around it, and placed over that padding. */
 private fun Modifier.reachingOut(edges: PaddingValues): Modifier = layout { measurable, constraints ->

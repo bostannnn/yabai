@@ -34,7 +34,7 @@ class LoopBookRenderTest {
     @get:Rule val rule = createComposeRule()
 
     @Test
-    fun readingCardSeparatesWrappedAuthorFromTitleAndChapter() {
+    fun readingCardSeparatesTitleBylineAndProgress() {
         val author = "Алексей Константинович Толстой"
         val book = ReadableItem(
             id = "resume", sourceType = SourceType.GRIMMORY, libraryId = "books", remoteId = "1",
@@ -42,7 +42,7 @@ class LoopBookRenderTest {
         )
         rule.setContent {
             MaterialTheme {
-                LoopReadingCard(
+                LibraryReadingCard(
                     item = book, progress = ItemProgressSummary("1%", .01f, chapter = 1, chapterCount = 13, chapterTitle = "Упырь"),
                     overline = "Continue reading", modifier = Modifier.width(358.dp),
                     coverImageUrlProvider = { _, _ -> null }, onCoverVisible = { _, _ -> },
@@ -52,11 +52,9 @@ class LoopBookRenderTest {
             }
         }
         fun bounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val byline = bounds(author)
-        assertTrue(byline.bottom - byline.top > 30.dp)
-        // The title can be centered within a taller fitting area.
-        assertTrue(byline.top - bounds(book.title).bottom >= 9.5.dp)
-        assertEquals(12f, (bounds("Chapter 1 of 13 · Упырь").top - byline.bottom).value, 0.5f)
+        val byline = bounds("$author · Chapter 1 of 13")
+        assertTrue(byline.top >= bounds(book.title).bottom)
+        assertTrue(bounds("1%").top >= byline.bottom)
     }
 
     @Test
