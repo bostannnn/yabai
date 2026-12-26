@@ -32,7 +32,7 @@ class AppLibraryBrowseController @Inject constructor(
         persist: Boolean = true,
     ) {
         updateLibraryBrowseState(
-            updateState = updateState,
+            updateState = { transform -> updateState { state -> transform(state).withoutFiltersAside(sourceType) } },
         ) { state ->
             libraryBrowseStateCoordinator.updateFilters(
                 currentState = state,

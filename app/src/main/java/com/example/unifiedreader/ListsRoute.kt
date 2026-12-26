@@ -167,7 +167,7 @@ internal fun ListsRoute(
                     listId = list.id,
                     listName = list.name,
                     sourceType = picks.sourceType,
-                    previousFilters = uiState.libraryFiltersBySource[picks.sourceType] ?: LibraryFilterState(),
+                    previousFilters = uiState.ownLibraryFilters(picks.sourceType),
                 ),
                 filters = picks.filters,
                 state = state,
@@ -393,7 +393,7 @@ internal fun ListsRoute(
             onPick = { source ->
                 state.isSmartSourcePickOpen = false
                 startListLibraryMode(
-                    mode = ListLibraryMode.NewSmart(source, previousFilters = uiState.libraryFiltersBySource[source] ?: LibraryFilterState()),
+                    mode = ListLibraryMode.NewSmart(source, previousFilters = uiState.ownLibraryFilters(source)),
                     filters = LibraryFilterState(),
                     state = state,
                     viewModel = viewModel,

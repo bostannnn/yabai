@@ -286,6 +286,12 @@ class AppViewModel @Inject constructor(
         onListItemSelected(item, listContext = null)
     }
 
+    /** A series opened from a list shows every issue, whatever its library shows. */
+    fun openListSeries(series: ReadableItem) {
+        updateUiState { state -> state.openedFromList(series) }
+        onItemSelected(series)
+    }
+
     /** A book opened from a list: with a [listContext], Read next follows the list instead of the series. */
     fun onListItemSelected(item: ReadableItem, listContext: AppReaderListContext?) {
         updateUiState { state -> state.copy(readerListContext = listContext) }
@@ -1028,7 +1034,7 @@ class AppViewModel @Inject constructor(
     ) {
         libraryStateRecomputeCoordinator.updateState(
             currentState = uiState,
-            transform = transform,
+            transform = { state -> transform(state).withFiltersBackAfterSeries() },
             scope = viewModelScope,
             publishState = { nextState ->
                 uiState = nextState

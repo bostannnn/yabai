@@ -608,10 +608,7 @@ fun UnifiedReaderScaffold(
                                     listsViewModel = listsViewModel,
                                     contentTopInset = AppTopBarDefaults.contentInset,
                                     modifier = Modifier.fillMaxSize(),
-                                    onOpenSeries = { series ->
-                                        viewModel.openLibrarySource(series.sourceType)
-                                        viewModel.onItemSelected(series)
-                                    },
+                                    onOpenSeries = viewModel::openListSeries,
                                     tagKindOf = remember(tagSorting.sortingBySource) {
                                         val sortings = tagSorting.sortingBySource.orEmpty()
                                         val kindOf: (String) -> LibraryTagKind = { tag -> sortings.tagKindOf(tag) }
