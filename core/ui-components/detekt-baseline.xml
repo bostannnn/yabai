@@ -32,13 +32,8 @@
     <ID>MagicNumber:AppGround.kt$24f</ID>
     <ID>MagicNumber:AppGround.kt$4f</ID>
     <ID>MagicNumber:AppSkeleton.kt$0.5f</ID>
-    <ID>MagicNumber:AppTileGrid.kt$AppTileGridDefaults$3</ID>
-    <ID>MagicNumber:AppTileGrid.kt$AppTileGridDefaults$4</ID>
     <ID>MaxLineLength:AppCheckRow.kt$Icon(imageVector = AppIcons.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(AppCheckRowDefaults.checkSize))</ID>
     <ID>MaxLineLength:AppCheckRow.kt$style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")</ID>
-    <ID>MaxLineLength:AppCoverStack.kt$.</ID>
-    <ID>MaxLineLength:AppCoverStack.kt$style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)</ID>
-    <ID>MaxLineLength:AppCoverStack.kt$style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")</ID>
     <ID>MaxLineLength:AppListRow.kt$Icon(imageVector = AppIcons.Keep, contentDescription = "Pinned", tint = secondary, modifier = Modifier.size(AppListRowDefaults.markSize))</ID>
     <ID>MaxLineLength:AppListRow.kt$Icon(imageVector = AppIcons.Tune, contentDescription = "Updates itself", tint = secondary, modifier = Modifier.size(AppListRowDefaults.markSize))</ID>
     <ID>MaxLineLength:AppSearchPanel.kt$Box</ID>
@@ -46,8 +41,6 @@
     <ID>MaxLineLength:AppSearchPanel.kt$scaleOut(AppMotion.spatial(), targetScale = AppMotion.fadeThroughInitialScale, transformOrigin = TransformOrigin(0.5f, 0f))</ID>
     <ID>MaxLineLength:AppSettingsList.kt$start = if (leading != null) (horizontalInset - AppSettingsDefaults.handleOverhang).coerceAtLeast(0.dp) else horizontalInset</ID>
     <ID>MaxLineLength:AppTabPill.kt$style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")</ID>
-    <ID>MaxLineLength:AppTileGrid.kt$.</ID>
-    <ID>MaxLineLength:AppTileGrid.kt$style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")</ID>
     <ID>MaxLineLength:AppTimeline.kt$style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")</ID>
     <ID>MaxLineLength:AppToast.kt$Text(text = label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)</ID>
     <ID>MaxLineLength:AppTopBar.kt$.</ID>

@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library
 
+import com.example.unifiedreader.core.model.AllLibraryFilterPanels
 import com.example.unifiedreader.core.model.LibraryFilterFacetCounts
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
@@ -8,54 +9,43 @@ import com.example.unifiedreader.core.model.LibraryPageHistogram
 import com.example.unifiedreader.core.model.LibraryPageRange
 import com.example.unifiedreader.core.model.LibraryPageStops
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryFilterOverviewModelTest {
     @Test
-    fun `each kind of choice has its own form`() {
-        assertEquals(LibraryFilterSectionStyle.Tiles, LibraryFilterPanel.Library.sectionStyle)
-        assertEquals(LibraryFilterSectionStyle.Tiles, LibraryFilterPanel.ReadingStatus.sectionStyle)
-        assertEquals(LibraryFilterSectionStyle.Tiles, LibraryFilterPanel.Mood.sectionStyle)
-        assertEquals(LibraryFilterSectionStyle.Checks, LibraryFilterPanel.Language.sectionStyle)
-        assertEquals(LibraryFilterSectionStyle.Checks, LibraryFilterPanel.Location.sectionStyle)
-        assertEquals(LibraryFilterSectionStyle.TopChips, LibraryFilterPanel.Genre.sectionStyle)
-        assertEquals(LibraryFilterSectionStyle.Letters, LibraryFilterPanel.Publisher.sectionStyle)
-        assertEquals(LibraryFilterSectionStyle.Stacks, LibraryFilterPanel.Series.sectionStyle)
-        assertEquals(LibraryFilterSectionStyle.Timeline, LibraryFilterPanel.When.sectionStyle)
-        assertEquals(LibraryFilterSectionStyle.Length, LibraryFilterPanel.Pages.sectionStyle)
+    fun `the sections you answer in one tap stand open, the long ones are rows under them`() {
+        val order = libraryFilterOverviewOrder(AllLibraryFilterPanels)
+
+        assertEquals(
+            listOf(
+                LibraryFilterPanel.ReadingStatus, LibraryFilterPanel.Genre, LibraryFilterPanel.Library,
+                LibraryFilterPanel.Format, LibraryFilterPanel.Location,
+            ),
+            order.takeWhile { it.opensInPlace },
+        )
+        assertEquals(AllLibraryFilterPanels.toSet(), order.toSet())
+        assertTrue(order.dropWhile { it.opensInPlace }.none { it.opensInPlace })
     }
 
     @Test
-    fun `past six libraries the tiles are the five with most books and a tile for the rest`() {
-        val ids = (1..9).map(Int::toString)
-        val facets = LibraryFilterFacets(
-            libraries = ids,
-            counts = LibraryFilterFacetCounts(libraries = ids.associateWith { id -> 100 - id.toInt() }),
-        )
+    fun `an order of the reader's own stays as it is`() {
+        val own = listOf(LibraryFilterPanel.Author, LibraryFilterPanel.Genre, LibraryFilterPanel.ReadingStatus)
 
-        val tiles = libraryFilterTiles(
-            panel = LibraryFilterPanel.Library,
-            state = LibraryFilterState(libraries = setOf("9")),
-            facets = facets,
-            libraryTitlesById = ids.associateWith { id -> "Library $id" },
-            maxTiles = 6,
-        )
-
-        assertEquals(listOf("1", "2", "3", "4", "5", "9"), tiles.tiles.map { it.key })
-        assertEquals(3, tiles.moreCount)
-        assertEquals(listOf("Library 6", "Library 7"), tiles.moreNames)
+        assertEquals(own, libraryFilterOverviewOrder(own))
     }
 
     @Test
-    fun `four libraries all fit as tiles`() {
-        val facets = LibraryFilterFacets(libraries = listOf("1", "2", "3", "4"))
+    fun `a row says what is picked in it by name`() {
+        val state = LibraryFilterState(authors = setOf("Oona Fitch"), pages = LibraryPageRange(min = 150, max = 299))
 
-        val tiles = libraryFilterTiles(LibraryFilterPanel.Library, LibraryFilterState(), facets, emptyMap(), maxTiles = 6)
-
-        assertEquals(4, tiles.tiles.size)
-        assertEquals(0, tiles.moreCount)
+        assertEquals("Oona Fitch", libraryFilterRowPicks(LibraryFilterPanel.Author, state, emptyMap()))
+        assertNull(libraryFilterRowPicks(LibraryFilterPanel.Publisher, state, emptyMap()))
+        assertNotNull(libraryFilterRowPicks(LibraryFilterPanel.Pages, state, emptyMap()))
+        assertNull(libraryFilterRowPicks(LibraryFilterPanel.Pages, LibraryFilterState(), emptyMap()))
+        assertEquals("Length", LibraryFilterPanel.Pages.sectionLabel)
     }
 
     @Test
@@ -130,15 +120,14 @@ class LibraryFilterOverviewModelTest {
         )
 
         // The top spacer, then Selected's label and value, then A's label and two values.
-        assertEquals(3, libraryFacetPageLetterIndex(groups, "A"))
-        assertEquals(6, libraryFacetPageLetterIndex(groups, "C"))
-        assertNull(libraryFacetPageLetterIndex(groups, "Z"))
+        assertEquals(mapOf("A" to 3, "C" to 6), libraryFacetLetterStarts(groups))
     }
 
     @Test
     fun `a series line says how far you are`() {
-        assertEquals("41 · 12 read", libraryFilterSeriesLine(41, 12))
-        assertEquals("9 · all read", libraryFilterSeriesLine(9, 9))
-        assertEquals("6", libraryFilterSeriesLine(6, 0))
+        assertEquals("12 of 41 read", libraryFilterSeriesLine(41, 12))
+        assertEquals("All 9 read", libraryFilterSeriesLine(9, 9))
+        assertEquals("6 books", libraryFilterSeriesLine(6, 0))
+        assertEquals("1 book", libraryFilterSeriesLine(1, 0))
     }
 }

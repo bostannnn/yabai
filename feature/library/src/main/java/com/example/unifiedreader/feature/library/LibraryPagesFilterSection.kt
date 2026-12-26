@@ -1,14 +1,12 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,118 +16,157 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import com.example.unifiedreader.core.model.LibraryFilterFacets
+import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryPageHistogram
 import com.example.unifiedreader.core.model.LibraryPageRange
+import com.example.unifiedreader.feature.library.tags.bookCountLabel
 import com.example.unifiedreader.ui.components.AppHistogram
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppRangeSlider
 import com.example.unifiedreader.ui.components.AppSettingsRow
-import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppSheetSectionEnd
 import com.example.unifiedreader.ui.components.AppSliderScale
 import com.example.unifiedreader.ui.components.AppSwitch
-import com.example.unifiedreader.ui.components.AppTextField
+import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.LoopNumberField
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
- * The filter sheet's Pages section: the range at the label's end, a histogram of the view's
- * lengths over a range slider, From and To fields, and, while some books have no page count, a
- * switch that keeps them in. The handles snap to [com.example.unifiedreader.core.model.LibraryPageStops]
- * and the range applies when a drag ends; a typed bound applies on Done or when its field loses focus.
+ * Length as a page inside Filters. Four plain lengths first, since "a short one" is what is mostly meant; then the exact
+ * bounds, large enough to read across the sheet, and the view's lengths over a slider with two handles. The handles
+ * snap to [com.example.unifiedreader.core.model.LibraryPageStops]; the range applies when a drag ends, and a typed
+ * bound on Done or when its field loses focus. While some books have no page count, a switch keeps them in.
  */
 @Composable
-internal fun LibraryPagesFilterSection(
+internal fun LibraryLengthPage(
+    state: LibraryFilterState,
+    facets: LibraryFilterFacets,
+    shownCount: Int,
+    onFilterStateChanged: (LibraryFilterState) -> Unit,
+    onBack: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    val histogram = facets.pages
+    val change = { range: LibraryPageRange? -> onFilterStateChanged(state.copy(pages = range)) }
+    Column {
+        AppPanelHeader(
+            title = LibraryFilterPanel.Pages.sectionLabel, onBack = onBack, backContentDescription = "Back to filters",
+            onClose = onClose, closeContentDescription = "Close filters",
+        ) {
+            if (state.pages != null) {
+                AppTextButton(onClick = {
+                    focus.clearFocus()
+                    change(null)
+                }) { Text("Clear") }
+            }
+        }
+        Column(
+            Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = AppLayout.headingGap),
+            verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+        ) {
+            LengthChoices(state, histogram, onFilterStateChanged)
+            ExactLength(state.pages, histogram, shownCount, change)
+            if (histogram.unknown > 0 || state.pages?.includeUnknown == true) {
+                UnknownLengthRow(state.pages, histogram.unknown, change)
+            } else {
+                AppSheetSectionEnd()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LengthChoices(state: LibraryFilterState, histogram: LibraryPageHistogram, onChange: (LibraryFilterState) -> Unit) {
+    val options = remember(state, histogram) {
+        val picked = libraryLengthBuckets(state.pages).orEmpty()
+        LibraryLengthBucket.entries.map { bucket ->
+            LibraryFilterChipOption(
+                key = bucket.name, label = bucket.label, count = bucket.count(histogram), selected = bucket in picked,
+                toggled = state.copy(pages = libraryLengthRangeToggling(state.pages, bucket)),
+            )
+        }
+    }
+    LibraryFacetButtons(options, onChange)
+}
+
+@Composable
+private fun ExactLength(
     range: LibraryPageRange?,
     histogram: LibraryPageHistogram,
+    shownCount: Int,
     onRangeChanged: (LibraryPageRange?) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     // The handles while they move, and after a drag until the filter comes back with its range.
     var dragPositions by remember { mutableStateOf<ClosedFloatingPointRange<Float>?>(null) }
     LaunchedEffect(range) { dragPositions = null }
     val positions = dragPositions ?: libraryPageSliderPositions(range)
     val shownRange = dragPositions?.let { libraryPageRangeAt(it, range) } ?: range
-    Column(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppLayout.inset),
-            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
-                LibraryPageBoundField(
-                    label = "Minimum",
-                    placeholder = "0",
-                    bound = shownRange?.min,
-                    onCommit = { min -> onRangeChanged(libraryPageRange(min, range?.max, range?.includeUnknown ?: false)) },
-                    modifier = Modifier.weight(1f),
-                )
-                LibraryPageBoundField(
-                    label = "Maximum",
-                    placeholder = "No limit",
-                    bound = shownRange?.max,
-                    onCommit = { max -> onRangeChanged(libraryPageRange(range?.min, max, range?.includeUnknown ?: false)) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            PageRangePalette {
-                AppHistogram(
-                    counts = histogram.bars,
-                    highlighted = libraryPageHighlightedBars(positions),
-                )
-                AppRangeSlider(
-                    values = positions,
-                    onValuesChange = { moved -> dragPositions = snapLibraryPagePositions(positions, moved) },
-                    valueRange = 0f..LibraryPagePositionEnd.toFloat(),
-                    onValueChangeFinished = {
-                        dragPositions?.let { finished ->
-                            val picked = libraryPageRangeAt(finished, range)
-                            if (picked != range) onRangeChanged(picked)
-                        }
-                    },
-                )
-                AppSliderScale(marks = LibraryPageScaleMarks)
-            }
-        }
-        if (histogram.unknown > 0 || range?.includeUnknown == true) {
-            val includeUnknown = range?.includeUnknown == true
-            AppSettingsRow(
-                title = "Include unknown length",
-                supporting = libraryUnknownLengthText(histogram.unknown),
-                // Nothing is left out while every length is in.
-                enabled = range != null,
-                onClick = { range?.let { onRangeChanged(it.copy(includeUnknown = !includeUnknown)) } },
-                showChevron = false,
-                trailing = {
-                    AppSwitch(checked = includeUnknown, onCheckedChange = null, enabled = range != null)
-                },
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset),
+        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AppLayout.sectionGap)) {
+            LibraryPageBoundField(
+                label = "Minimum",
+                placeholder = "0",
+                bound = shownRange?.min,
+                onCommit = { min -> onRangeChanged(libraryPageRange(min, range?.max, range?.includeUnknown ?: false)) },
+                modifier = Modifier.weight(1f),
             )
-        } else {
-            AppSheetSectionEnd()
+            LibraryPageBoundField(
+                label = "Maximum",
+                placeholder = "Any",
+                bound = shownRange?.max,
+                onCommit = { max -> onRangeChanged(libraryPageRange(range?.min, max, range?.includeUnknown ?: false)) },
+                modifier = Modifier.weight(1f),
+            )
         }
+        AppHistogram(
+            counts = histogram.bars, highlighted = libraryPageHighlightedBars(positions),
+            modifier = Modifier.padding(top = AppLayout.gridGap),
+        )
+        AppRangeSlider(
+            values = positions,
+            onValuesChange = { moved -> dragPositions = snapLibraryPagePositions(positions, moved) },
+            valueRange = 0f..LibraryPagePositionEnd.toFloat(),
+            onValueChangeFinished = {
+                dragPositions?.let { finished ->
+                    val picked = libraryPageRangeAt(finished, range)
+                    if (picked != range) onRangeChanged(picked)
+                }
+            },
+        )
+        AppSliderScale(marks = LibraryPageScaleMarks)
+        Text(
+            bookCountLabel(shownCount), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+            color = LocalLoopColors.current.action, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+        )
     }
 }
 
-/** The shared histogram and range control use Material primary as their active colour. */
 @Composable
-private fun PageRangePalette(content: @Composable () -> Unit) {
-    val colors = LocalLoopColors.current
-    MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme.copy(
-            primary = colors.action,
-            onSurface = colors.onBackground,
-            outlineVariant = colors.raised,
-            surfaceContainerHighest = colors.raised,
-        ),
-        content = content,
+private fun UnknownLengthRow(range: LibraryPageRange?, unknown: Int, onRangeChanged: (LibraryPageRange?) -> Unit) {
+    val included = range?.includeUnknown == true
+    AppSettingsRow(
+        title = "Include unknown length",
+        supporting = libraryUnknownLengthText(unknown),
+        // Nothing is left out while every length is in.
+        enabled = range != null,
+        onClick = { range?.let { onRangeChanged(it.copy(includeUnknown = !included)) } },
+        showChevron = false,
+        trailing = { AppSwitch(checked = included, onCheckedChange = null, enabled = range != null) },
     )
 }
 
@@ -145,52 +182,16 @@ private fun LibraryPageBoundField(
     val focusManager = LocalFocusManager.current
     var text by remember(bound) { mutableStateOf(bound?.toString().orEmpty()) }
     var focused by remember { mutableStateOf(false) }
-    AppTextField(
-        value = text,
+    LoopNumberField(
+        label = label, value = text, placeholder = placeholder,
         onValueChange = { typed -> text = libraryPageBoundInput(typed) },
+        onDone = { focusManager.clearFocus() },
         modifier = modifier.onFocusChanged { state ->
-            if (focused && !state.isFocused) {
+            if (focused && !state.hasFocus) {
                 val typed = parseLibraryPageBound(text)
                 if (typed != bound) onCommit(typed)
             }
-            focused = state.isFocused
+            focused = state.hasFocus
         },
-        singleLine = true,
-        label = { Text(text = label) },
-        placeholder = { Text(text = placeholder) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
     )
-}
-
-@Composable
-internal fun PageRangeDetail(
-    state: LibraryFilterState,
-    facets: LibraryFilterFacets,
-    shownCount: Int,
-    changed: (LibraryFilterState) -> Unit,
-    back: () -> Unit,
-) {
-    val focus = LocalFocusManager.current
-    Column {
-        AppPanelHeader(title = "Page range", onBack = back, backContentDescription = "Back to filters") {
-            if (state.pages != null) {
-                AppTextButton(onClick = {
-                    focus.clearFocus()
-                    changed(state.copy(pages = null))
-                }) { Text("Clear") }
-            }
-        }
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            LibraryPagesFilterSection(
-                range = state.pages,
-                histogram = facets.pages,
-                onRangeChanged = { changed(state.copy(pages = it)) },
-            )
-            Text(if (shownCount == 1) "1 book" else "$shownCount books", color = LocalLoopColors.current.action)
-        }
-    }
 }

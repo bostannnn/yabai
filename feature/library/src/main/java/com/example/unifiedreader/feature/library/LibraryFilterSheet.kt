@@ -1,27 +1,15 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.ui.unit.IntOffset
-import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,30 +17,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryView
-import com.example.unifiedreader.ui.components.AppGroupLabel
-import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppSheetDivider
-import com.example.unifiedreader.ui.components.AppSheetSectionEnd
 import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.followsSheet
+import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import androidx.compose.foundation.shape.RoundedCornerShape
-import com.example.unifiedreader.ui.components.AppTextButton
 
 /**
  * Filters opened on a list's behalf: [title] in the header ("New smart list", the list's name),
@@ -71,11 +52,10 @@ data class LibraryFilterListMode(
 )
 
 /**
- * Every library filter in one side sheet (a bottom sheet on phones), group by group under their
- * headings. Short choices stay open as chips with counts; Library, Language, Genre, About and Mood show
- * their values with most books; the long facets (Set in and When among them) are rows naming their top
- * values, each opening its own page inside the sheet; Find searches them all. Filters apply as they are tapped; "Show N books" closes the sheet. [shownCount] is what
- * the grid shows now, of [totalCount] in this view.
+ * Every library filter in one side sheet (a bottom sheet on phones). What is asked most stands open: how far you have
+ * read, six genres told by their covers, library, format and place. Every longer list is a row with what is picked in
+ * it, and opens its own page inside the sheet; the search finds a value in any of them. Filters apply as they are
+ * tapped; "Show 36 books" closes the sheet. [shownCount] is what the grid shows now, of [totalCount] in this view.
  */
 @Composable
 fun LibraryFilterSheet(
@@ -93,8 +73,8 @@ fun LibraryFilterSheet(
     onSaveAsList: (() -> Unit)? = null,
     // The panel opened on a list's behalf: its title and its own two buttons instead of Save as list.
     listMode: LibraryFilterListMode? = null,
-    // Covers for Series' stacks; without them Series is a row naming its top values.
-    seriesCovers: LibraryFilterSeriesCovers? = null,
+    // The books behind each value; without them the values stand alone.
+    covers: LibraryFilterCovers? = null,
 ) {
     val saved = listMode?.takeIf { it.countBefore != null }
     var editing by rememberSaveable(saved?.title) { mutableStateOf(initialPanel != null) }
@@ -124,7 +104,7 @@ fun LibraryFilterSheet(
             onClose = close,
             onSaveAsList = onSaveAsList,
             listMode = saved?.copy(primaryLabel = "Done", onPrimary = { editing = false }) ?: listMode,
-            seriesCovers = seriesCovers,
+            covers = covers,
             modifier = Modifier.weight(1f, fill = false),
         )
     }
@@ -151,7 +131,7 @@ internal fun LibraryFilterDockedPanel(
     onSaveAsList: (() -> Unit)?,
     modifier: Modifier = Modifier,
     listMode: LibraryFilterListMode? = null,
-    seriesCovers: LibraryFilterSeriesCovers? = null,
+    covers: LibraryFilterCovers? = null,
     // What the heading over the covers already names: it gets no chip.
     headingView: LibraryView = LibraryView.All,
 ) {
@@ -179,7 +159,7 @@ internal fun LibraryFilterDockedPanel(
             onClose = onHide,
             onSaveAsList = onSaveAsList,
             listMode = listMode,
-            seriesCovers = seriesCovers,
+            covers = covers,
             headingView = headingView,
             modifier = Modifier.weight(1f),
         )
@@ -208,19 +188,22 @@ private fun LibraryFilterContent(
     onSaveAsList: (() -> Unit)?,
     listMode: LibraryFilterListMode?,
     modifier: Modifier = Modifier,
-    seriesCovers: LibraryFilterSeriesCovers? = null,
+    covers: LibraryFilterCovers? = null,
     headingView: LibraryView = LibraryView.All,
 ) {
     // Another library or source starts over; a pick keeps what the panel already offers.
     val offered = remember(filterPanels, libraryTitlesById, totalCount) { LibraryFilterOffered() }
+    PrepareLibraryFilterCovers(covers)
     val languages = remember(offered, filterFacets, filterState) {
         LibraryFilterLanguages(offered.steady(filterFacets), filterState)
     }
-    LibraryFilterPages(
-        docked, offered, filterPanels, languages.state, languages.facets, libraryTitlesById, shownCount, totalCount,
-        initialPanel, openRequest, { changed -> onFilterStateChanged(languages.restore(changed)) }, onClearFilters,
-        onClose, onSaveAsList, listMode, headingView, modifier, seriesCovers,
-    )
+    CoversAfterRows {
+        LibraryFilterPages(
+            docked, offered, filterPanels, languages.state, languages.facets, libraryTitlesById, shownCount, totalCount,
+            initialPanel, openRequest, { changed -> onFilterStateChanged(languages.restore(changed)) }, onClearFilters,
+            onClose, onSaveAsList, listMode, headingView, modifier, covers,
+        )
+    }
 }
 
 @Composable
@@ -242,21 +225,14 @@ private fun LibraryFilterPages(
     listMode: LibraryFilterListMode?,
     headingView: LibraryView,
     modifier: Modifier = Modifier,
-    seriesCovers: LibraryFilterSeriesCovers? = null,
+    covers: LibraryFilterCovers? = null,
 ) {
     // The facet page on screen; null is the overview.
-    var page by rememberSaveable {
-        mutableStateOf(initialFilterPage(initialPanel, filterPanels))
-    }
-    // The letter a letter grid opened the page at; null opens it at the top.
-    var pageLetter by rememberSaveable { mutableStateOf<String?>(null) }
+    var page by rememberSaveable { mutableStateOf(initialFilterPage(initialPanel, filterPanels)) }
     var findQuery by rememberSaveable { mutableStateOf("") }
     // A docked panel stays open: an applied value's chip opens its section again.
     LaunchedEffect(openRequest) {
-        if (openRequest != 0) {
-            page = initialFilterPage(initialPanel, filterPanels)
-            pageLetter = null
-        }
+        if (openRequest != 0) page = initialFilterPage(initialPanel, filterPanels)
     }
     // Kept out here so the overview comes back where it was left.
     val overviewListState = rememberLazyListState()
@@ -266,6 +242,7 @@ private fun LibraryFilterPages(
             page = page,
             docked = docked,
             onBack = { page = null },
+            onHide = onClose,
             modifier = Modifier.weight(1f, fill = docked),
         ) { shown ->
             if (shown == null) {
@@ -283,34 +260,23 @@ private fun LibraryFilterPages(
                     listState = overviewListState,
                     onFilterStateChanged = onFilterStateChanged,
                     onClearFilters = onClearFilters,
-                    onOpenPage = { panel, letter ->
-                        pageLetter = letter
-                        page = panel
-                    },
+                    onOpenPage = { panel -> page = panel },
                     onClose = onClose,
                     onHeaderSave = onSaveAsList.takeIf { saveInHeader },
                     title = listMode?.title ?: "Filters",
                     countBefore = listMode?.countBefore,
-                    seriesCovers = seriesCovers,
+                    covers = covers,
                     headingView = headingView,
                 )
-            } else if (shown == LibraryFilterPanel.Pages) {
-                PageRangeDetail(filterState, filterFacets, shownCount, onFilterStateChanged) { page = null }
             } else {
-                LibraryFilterFacetPage(
-                    panel = shown,
-                    filterState = filterState,
-                    filterFacets = filterFacets,
-                    libraryTitlesById = libraryTitlesById,
-                    onFilterStateChanged = onFilterStateChanged,
-                    onBack = { page = null },
-                    initialLetter = pageLetter,
-                    covers = seriesCovers,
+                LibraryFilterDetail(
+                    shown, filterState, filterFacets, libraryTitlesById, shownCount, onFilterStateChanged,
+                    onBack = { page = null }, onClose = onClose, covers = covers,
                 )
             }
         }
         if (page != null) {
-            FilterDetailDone(range = page == LibraryFilterPanel.Pages) { page = null }
+            FilterDetailDone { page = null }
             return@Column
         }
         when {
@@ -318,6 +284,32 @@ private fun LibraryFilterPages(
             docked -> if (!saveInHeader) DockedSaveFooter(filterState, onSaveAsList)
             else -> LibraryFilterSheetFoot(shownCount, onSaveAsList, onClose)
         }
+    }
+}
+
+/** The page a row of the overview opens: the lengths, or a long section's values. */
+@Composable
+private fun LibraryFilterDetail(
+    panel: LibraryFilterPanel,
+    filterState: LibraryFilterState,
+    filterFacets: LibraryFilterFacets,
+    libraryTitlesById: Map<String, String>,
+    shownCount: Int,
+    onFilterStateChanged: (LibraryFilterState) -> Unit,
+    onBack: () -> Unit,
+    onClose: () -> Unit,
+    covers: LibraryFilterCovers?,
+) {
+    if (panel == LibraryFilterPanel.Pages) {
+        LibraryLengthPage(
+            state = filterState, facets = filterFacets, shownCount = shownCount,
+            onFilterStateChanged = onFilterStateChanged, onBack = onBack, onClose = onClose,
+        )
+    } else {
+        LibraryFilterFacetPage(
+            panel = panel, filterState = filterState, filterFacets = filterFacets, libraryTitlesById = libraryTitlesById,
+            onFilterStateChanged = onFilterStateChanged, onBack = onBack, onClose = onClose, covers = covers,
+        )
     }
 }
 
@@ -336,249 +328,67 @@ private fun LibraryFilterOverview(
     listState: LazyListState,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     onClearFilters: () -> Unit,
-    onOpenPage: (LibraryFilterPanel, String?) -> Unit,
+    onOpenPage: (LibraryFilterPanel) -> Unit,
     onHeaderSave: (() -> Unit)?,
     onClose: () -> Unit,
     title: String,
     headingView: LibraryView,
     countBefore: Int? = null,
-    seriesCovers: LibraryFilterSeriesCovers? = null,
+    covers: LibraryFilterCovers? = null,
 ) {
-    val anyApplied = filterPanels.any { panel -> panel.selectedCount(filterState) > 0 }
-    // The sections in panel order: those with something to offer (Pages while it has lengths, Library while
-    // there is more than one), and those a pick has emptied since the panel opened.
+    // The sections with something to offer (Pages while it has lengths, Library while there is more than one), and
+    // those a pick has emptied since the panel opened.
     val withChoice = remember(filterPanels, filterState, filterFacets, libraryTitlesById) {
         libraryFilterSectionsWithChoice(filterPanels, filterState, filterFacets, libraryTitlesById)
     }
-    val sections = remember(offered, filterPanels, withChoice) { offered.sections(filterPanels, withChoice) }
-    val groupHeadings = remember(sections) { libraryFilterGroupHeadings(sections) }
+    val sections = remember(offered, filterPanels, withChoice) {
+        libraryFilterOverviewOrder(offered.sections(filterPanels, withChoice))
+    }
     val findGroups = remember(findQuery, filterPanels, filterState, filterFacets, libraryTitlesById) {
         libraryFilterFindGroups(findQuery, filterPanels, filterState, filterFacets, libraryTitlesById)
     }
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         FilterOverviewHeader(
-            title, docked, countBefore, shownCount, totalCount, anyApplied, !filterState.isEmpty,
-            onHeaderSave, onClose, onClearFilters,
+            title, docked, countBefore, shownCount, totalCount, !filterState.isEmpty, covers, onHeaderSave, onClose,
         )
         FilterOverviewSearch(findQuery, onFindQueryChanged)
-        val choices = if (docked) appliedLibraryFilters(filterState, filterPanels, libraryTitlesById).besides(headingView) else emptyList()
-        if (choices.isNotEmpty()) DockedFilterChoices(choices, onOpenPage, onFilterStateChanged, onClearFilters)
+        val choices = appliedLibraryFilters(filterState, filterPanels, libraryTitlesById).besides(headingView)
+        if (choices.isNotEmpty()) FilterChoices(choices, onOpenPage, onFilterStateChanged, onClearFilters)
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = OverviewBottomPadding),
+            modifier = Modifier.weight(1f, fill = docked),
+            contentPadding = PaddingValues(bottom = AppLayout.headingGap),
         ) {
             if (findQuery.isNotBlank()) {
                 item(key = "find") {
-                    LibraryFilterFindResults(groups = findGroups, state = filterState, onFilterStateChanged = onFilterStateChanged)
+                    LibraryFilterFindResults(findGroups, filterState, covers, onFilterStateChanged) { onFindQueryChanged("") }
                 }
                 return@LazyColumn
             }
-            sections.forEachIndexed { index, panel ->
-                item(key = "section:${panel.name}") {
-                    OverviewSectionItem(
-                        index, panel, panel in withChoice, groupHeadings[index], filterState, filterFacets,
-                        libraryTitlesById, seriesCovers, onFilterStateChanged, onOpenPage,
-                    )
+            items(sections, key = { panel -> "section:${panel.name}" }) { panel ->
+                // A pick that adds or drops sections moves the ones below instead of cutting.
+                Column(
+                    Modifier.fillMaxWidth().animateItem(
+                        fadeInSpec = AppMotion.effects(),
+                        placementSpec = AppMotion.spatial(IntOffset.VisibilityThreshold),
+                        fadeOutSpec = AppMotion.effects(),
+                    ),
+                ) {
+                    val choice = panel in withChoice
+                    when {
+                        !panel.opensInPlace -> {
+                            AppSheetDivider(Modifier.followsSheet())
+                            LibraryFilterFacetRow(panel, choice, filterState, filterFacets, libraryTitlesById) { onOpenPage(panel) }
+                        }
+                        choice -> LibraryFilterOpenSection(
+                            panel, filterState, filterFacets, libraryTitlesById, covers, onFilterStateChanged,
+                            onShowAll = { onOpenPage(panel) },
+                        )
+                        else -> LibraryFilterNothingSection(panel)
+                    }
                 }
             }
-            if (sections.isNotEmpty()) {
-                item(key = "end") { AppSheetDivider() }
-            }
         }
-    }
-}
-
-@Composable
-private fun LazyItemScope.OverviewSectionItem(
-    index: Int,
-    panel: LibraryFilterPanel,
-    hasChoice: Boolean,
-    heading: String?,
-    filterState: LibraryFilterState,
-    filterFacets: LibraryFilterFacets,
-    libraryTitlesById: Map<String, String>,
-    seriesCovers: LibraryFilterSeriesCovers?,
-    onFilterStateChanged: (LibraryFilterState) -> Unit,
-    onOpenPage: (LibraryFilterPanel, String?) -> Unit,
-) {
-    // A pick that adds or drops sections moves the ones below instead of cutting.
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateItem(
-                fadeInSpec = AppMotion.effects(),
-                placementSpec = AppMotion.spatial(IntOffset.VisibilityThreshold),
-                fadeOutSpec = AppMotion.effects(),
-            ),
-    ) {
-        if (index > 0) AppSheetDivider()
-        heading?.let {
-            AppGroupLabel(
-                text = heading,
-                modifier = Modifier
-                    .padding(horizontal = AppLayout.inset)
-                    .padding(top = AppLayout.gridGap),
-            )
-        }
-        if (hasChoice) {
-            LibraryFilterOverviewSection(
-                panel = panel,
-                filterState = filterState,
-                filterFacets = filterFacets,
-                libraryTitlesById = libraryTitlesById,
-                seriesCovers = seriesCovers,
-                onFilterStateChanged = onFilterStateChanged,
-                onOpenPage = onOpenPage,
-            )
-        } else {
-            LibraryFilterNothingSection(panel)
-        }
-        AppSheetSectionEnd()
-    }
-}
-
-/** One section of the overview, in the form its kind of choice takes. */
-@Composable
-private fun LibraryFilterOverviewSection(
-    panel: LibraryFilterPanel,
-    filterState: LibraryFilterState,
-    filterFacets: LibraryFilterFacets,
-    libraryTitlesById: Map<String, String>,
-    seriesCovers: LibraryFilterSeriesCovers?,
-    onFilterStateChanged: (LibraryFilterState) -> Unit,
-    onOpenPage: (LibraryFilterPanel, String?) -> Unit,
-) {
-    when (panel.sectionStyle) {
-        LibraryFilterSectionStyle.Tiles -> LibraryFilterTilesSection(
-            panel = panel,
-            state = filterState,
-            facets = filterFacets,
-            libraryTitlesById = libraryTitlesById,
-            onFilterStateChanged = onFilterStateChanged,
-            onShowAll = { onOpenPage(panel, null) },
-        )
-        LibraryFilterSectionStyle.Checks -> LibraryFilterChecksSection(
-            panel = panel,
-            state = filterState,
-            facets = filterFacets,
-            libraryTitlesById = libraryTitlesById,
-            onFilterStateChanged = onFilterStateChanged,
-            onShowAll = { onOpenPage(panel, null) },
-        )
-        LibraryFilterSectionStyle.TopChips -> {
-            LibraryFilterTopChipsSection(
-                covers = seriesCovers,
-                panel = panel,
-                state = filterState,
-                facets = filterFacets,
-                libraryTitlesById = libraryTitlesById,
-                onFilterStateChanged = onFilterStateChanged,
-                onShowAll = { onOpenPage(panel, null) },
-            )
-        }
-        LibraryFilterSectionStyle.Letters -> LibraryFilterLettersSection(
-            panel = panel,
-            state = filterState,
-            facets = filterFacets,
-            libraryTitlesById = libraryTitlesById,
-            onOpenAtLetter = { letter -> onOpenPage(panel, letter) },
-        )
-        LibraryFilterSectionStyle.Stacks -> if (seriesCovers != null) {
-            LibraryFilterStacksSection(
-                state = filterState,
-                facets = filterFacets,
-                covers = seriesCovers,
-                onFilterStateChanged = onFilterStateChanged,
-                onShowAll = { onOpenPage(panel, null) },
-            )
-        } else {
-            LibraryFilterFacetRow(
-                label = panel.label,
-                summary = libraryFacetSelectionSummary(panel, filterState, libraryTitlesById),
-                topValues = libraryFilterTopValuesLine(panel, filterFacets, libraryTitlesById),
-                enabled = true,
-                onClick = { onOpenPage(panel, null) },
-            )
-        }
-        LibraryFilterSectionStyle.Places -> LibraryFilterPlacesChecksSection(
-            state = filterState,
-            facets = filterFacets,
-            onFilterStateChanged = onFilterStateChanged,
-            onShowAll = { onOpenPage(panel, null) },
-        )
-        LibraryFilterSectionStyle.Timeline -> {
-            LibraryFilterTimelineSection(state = filterState, facets = filterFacets, onFilterStateChanged = onFilterStateChanged)
-            AppTextButton(onClick = { onOpenPage(panel, null) }, modifier = Modifier.padding(start = AppLayout.headingGap)) {
-                Text("All periods")
-            }
-        }
-        LibraryFilterSectionStyle.Length -> LibraryFilterLengthSection(
-            range = filterState.pages,
-            histogram = filterFacets.pages,
-            onRangeChanged = { range -> onFilterStateChanged(filterState.copy(pages = range)) },
-            onExact = { onOpenPage(panel, null) },
-        )
-    }
-}
-
-/**
- * A long facet in the overview: its name with its values with most books under it ([topValues]),
- * what is picked ("Any" when nothing), and a chevron.
- */
-@Composable
-private fun LibraryFilterFacetRow(
-    label: String,
-    summary: String?,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    topValues: String? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = LibraryFilterSheetRowHeight)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(start = AppLayout.inset, end = 14.dp)
-            .alpha(if (enabled) 1f else DisabledFacetRowAlpha),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(vertical = FacetRowVerticalPadding)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-                maxLines = 1,
-            )
-            if (topValues != null) {
-                Text(
-                    text = topValues,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(
-            text = when {
-                !enabled -> "None"
-                summary == null -> "Any"
-                else -> summary
-            },
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-            color = if (summary != null) LocalLoopColors.current.action else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(max = FacetSummaryMaxWidth),
-        )
-        Icon(
-            imageVector = AppIcons.NavigateNext,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp),
-        )
     }
 }
 
@@ -600,12 +410,6 @@ internal fun LibraryFilterState.clearing(panel: LibraryFilterPanel): LibraryFilt
     LibraryFilterPanel.Mood -> copy(moods = emptySet())
 }
 
-internal val LibraryFilterSheetRowHeight = 52.dp
-internal val LibraryFilterSheetButtonHeight = 46.dp
-private val OverviewBottomPadding = 8.dp
-private val FacetRowVerticalPadding = 6.dp
-private val FacetSummaryMaxWidth = 168.dp
-private const val DisabledFacetRowAlpha = 0.38f
 private const val DockedPanelEdge = 0.15f
 private val DockedPanelBorder = 1.dp
 private val DockedPanelRadius = 24.dp

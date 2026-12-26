@@ -792,6 +792,7 @@ fun UnifiedReaderScaffold(
                         controller = librarySearchPanel,
                         uiState = uiState,
                         coverImageUrlProvider = viewModel::coverImageUrlFor,
+                        onCoverVisible = viewModel::ensureCoverCached,
                         onSearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
                         onFiltersChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },
                         onOpenItem = viewModel::onItemSelected,

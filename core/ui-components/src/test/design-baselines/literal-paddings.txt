@@ -6,8 +6,6 @@
 2 feature/library-shelves/src/main/java/com/example/unifiedreader/feature/library/shelves/LibraryShelvesPlaceholders.kt
 4 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookDescription.kt
 7 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookPage.kt
-5 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterFacetPage.kt
-2 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterSheet.kt
 1 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryHeader.kt
 4 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryNavigationControls.kt
 2 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryReadingCardText.kt

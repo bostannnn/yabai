@@ -1,14 +1,5 @@
 package com.example.unifiedreader.feature.library
 
-import com.example.unifiedreader.ui.components.LoopCatalogCommand
-import com.example.unifiedreader.ui.components.LoopCatalogCommands
-import com.example.unifiedreader.ui.components.LoopIcons
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
-import com.example.unifiedreader.ui.components.AppLayout
-import androidx.compose.runtime.CompositionLocalProvider
-import com.example.unifiedreader.ui.components.LocalScaleJacket
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,23 +12,32 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import com.example.unifiedreader.ui.components.AppSearchField
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.LibraryView
-import com.example.unifiedreader.ui.components.LoopAppliedFilter
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppSearchField
 import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LocalScaleJacket
+import com.example.unifiedreader.ui.components.LoopAppliedFilter
+import com.example.unifiedreader.ui.components.LoopCatalogCommand
+import com.example.unifiedreader.ui.components.LoopCatalogCommands
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** Keep Filters and Sort together, wrapping below the heading when both controls no longer fit. */
 @Composable

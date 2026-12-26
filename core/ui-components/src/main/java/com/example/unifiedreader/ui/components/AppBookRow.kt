@@ -109,6 +109,9 @@ fun AppBookRowLine(
 
 object AppBookRowDefaults {
     val coverWidth = 40.dp
+
+    /** Where the cover is what a book is known by: a search result. */
+    val largeCoverWidth = 50.dp
     val numberWidth = 24.dp
     val coverGap = 14.dp
     val cornerRadius = 12.dp
