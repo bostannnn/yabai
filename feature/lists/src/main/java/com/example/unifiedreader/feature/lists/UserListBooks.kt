@@ -1,10 +1,11 @@
 package com.example.unifiedreader.feature.lists
 
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryItemListMembership
+import com.example.unifiedreader.ui.components.appCount
 
 /** A list's book with what the library knows about it now: [item] is null once it has left the library. */
 data class UserListBook(
@@ -41,13 +42,17 @@ fun UserList.books(
     progressByItemId: Map<String, ItemProgressSummary>,
 ): List<UserListBook> = sortedEntries().map { entry ->
     val item = itemsById[entry.itemId]
+    // A collection's book series is found as its book, whose progress it shows.
+    val progress = progressByItemId[item?.id ?: entry.itemId]
     UserListBook(
         entry = entry,
         item = item,
-        // A collection's book series is found as its book, whose progress it shows.
-        progress = progressByItemId[item?.id ?: entry.itemId],
+        // A series in Finished has no progress of its own, and a book read to its last screen may not be marked read.
+        progress = if (kind == UserListKind.Finished) (progress ?: ReadToTheEnd).copy(isFinished = true) else progress,
     )
 }
+
+private val ReadToTheEnd = ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true)
 
 /** The first book in the list's order that is still there and not finished: what Continue opens. */
 fun List<UserListBook>.nextToRead(): UserListBook? = firstOrNull { book -> !book.isMissing && !book.isFinished }
@@ -120,28 +125,32 @@ fun readingOrderUnderWay(
         )
     }
 
-/** Lists on the Lists screen: Want to read, Stalled, then the user's and the smart ones, most recently opened or changed first. */
-fun orderedForScreen(stored: List<UserList>, stalled: UserList): List<UserList> {
+/**
+ * Lists on the Lists screen: Want to read, Stalled, then the user's and the smart ones, most recently opened or changed
+ * first, and Finished after them all.
+ */
+fun orderedForScreen(stored: List<UserList>, stalled: UserList, finished: UserList): List<UserList> {
     val wantToRead = stored.filter { it.kind == UserListKind.WantToRead }
     val own = stored
         .filter { it.kind == UserListKind.User || it.kind == UserListKind.Smart }
         .sortedByDescending { maxOf(it.lastOpenedAtEpochMillis, it.updatedAtEpochMillis) }
-    return wantToRead + stalled + own
+    return wantToRead + stalled + own + finished
 }
 
 /** "9 books", "1 book", "No books yet". */
 fun bookCountLabel(count: Int): String = when (count) {
     0 -> "No books yet"
     1 -> "1 book"
-    else -> "$count books"
+    else -> "${appCount(count)} books"
 }
 
 /** A list tile's line: "6 of 14 read", "9 books", "Updates itself · 4", "Shelf · 5 books", "Reading list · 32 issues". */
 fun UserList.tileCaption(progressByItemId: Map<String, ItemProgressSummary>): String {
     val count = entries.size
     return when {
-        kind == UserListKind.Stalled -> if (count == 0) "Nothing stalled" else "Updates itself · $count"
-        kind == UserListKind.Smart -> if (count == 0) "Updates itself · nothing now" else "Updates itself · $count"
+        kind == UserListKind.Stalled -> if (count == 0) "Nothing stalled" else "Updates itself · ${appCount(count)}"
+        kind == UserListKind.Finished -> if (count == 0) "Nothing finished yet" else "Updates itself · ${appCount(count)}"
+        kind == UserListKind.Smart -> if (count == 0) "Updates itself · nothing now" else "Updates itself · ${appCount(count)}"
         kind == UserListKind.ServerShelf -> "Shelf · ${bookCountLabel(count).lowercase()}"
         kind == UserListKind.ServerMagicShelf -> "Magic shelf · ${bookCountLabel(count).lowercase()}"
         kind == UserListKind.ServerCollection -> "Collection · $count series"
@@ -160,11 +169,11 @@ fun UserList.tileCaption(progressByItemId: Map<String, ItemProgressSummary>): St
 
 /**
  * The lists that hold [itemId], for its book page: Want to read, the user's lists and smart lists,
- * then the servers' lists (magic shelves among them), never Stalled. In an order the line says
+ * then the servers' lists (magic shelves among them), never Stalled or Finished. In an order the line says
  * where the book is; otherwise what the list is and its size.
  */
 fun bookListMemberships(itemId: String, lists: List<UserList>): List<LibraryItemListMembership> = lists
-    .filter { list -> list.kind != UserListKind.Stalled && list.contains(itemId) }
+    .filter { list -> !list.kind.worksItselfOut && list.contains(itemId) }
     .sortedBy { list -> if (list.kind == UserListKind.WantToRead) 0 else if (list.server == null) 1 else 2 }
     .map { list ->
         val count = list.entries.size

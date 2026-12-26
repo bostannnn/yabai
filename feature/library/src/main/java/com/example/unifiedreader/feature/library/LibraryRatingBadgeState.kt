@@ -21,7 +21,8 @@ fun ratingBadgeState(
     )
 }
 
-internal fun seriesAverageRatingBadgeState(
+/** The average of a series' rated issues; null when none is rated. */
+fun seriesAverageRatingBadgeState(
     ratings: List<Int>,
 ): LibraryRatingBadgeState? {
     if (ratings.isEmpty()) return null

@@ -173,7 +173,7 @@ internal fun buildListsCells(
                 add(ListsCell.Heading("main", page.heading, page.count))
                 if (asRows && page.groups.any { it.letter != null }) {
                     page.groups.forEach { group ->
-                        add(ListsCell.Letter(group.letter ?: '#'))
+                        group.letter?.let { add(ListsCell.Letter(it)) }
                         rows("letter:${group.letter}", group.lists, withKind)
                     }
                 } else {

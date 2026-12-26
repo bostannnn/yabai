@@ -107,6 +107,36 @@ class ListsBrowseTest {
     }
 
     @Test
+    fun `Finished holds only read books, and stays in Lists whatever happens to lists read through`() {
+        val read = ItemProgressSummary(label = "", fraction = 1f, isFinished = true)
+        val finished = list(UserListIds.Finished, "Finished", UserListKind.Finished, entries = 2)
+        val progress = (finished.entries + mine.entries).associate { it.itemId to read }
+        val own = listOf(wantToRead, mine, smart, finished)
+        ListsFinished.entries.forEach { setting ->
+            val catalog = catalog(own = own, progress = progress, showing = ListsShowing(finished = setting))
+            assertEquals("$setting", finished, catalog.overview().yours.last())
+            assertEquals("$setting", setting == ListsFinished.WithTheRest, mine in catalog.overview().yours)
+            ListsSort.entries.forEach { sort ->
+                val page = catalog.placePage(ListsFilter.Yours, ListsPlaceChoice(ListsKind.All, sort, ListsView.Rows))
+                assertEquals("$setting, $sort", finished, page.groups.flatMap(ListsGroup::lists).last())
+                assertTrue("$setting, $sort", finished !in page.finished)
+            }
+        }
+        // Empty it doesn't show, as Stalled doesn't.
+        assertTrue(catalog(own = listOf(mine, finished.copy(entries = emptyList()))).own.none { it.kind == UserListKind.Finished })
+    }
+
+    @Test
+    fun `Finished stands after the letters, under none of its own`() {
+        val finished = list(UserListIds.Finished, "Finished", UserListKind.Finished, entries = 1)
+        val page = catalog(own = listOf(wantToRead, mine, finished))
+            .placePage(ListsFilter.Yours, ListsPlaceChoice(ListsKind.All, ListsSort.Name, ListsView.Rows))
+
+        assertEquals(listOf('N', 'W', null), page.groups.map(ListsGroup::letter))
+        assertEquals(3, page.count)
+    }
+
+    @Test
     fun `finished lists fold away, leave, or stay with the rest, and hidden ones wait at the end`() {
         val read = ItemProgressSummary(label = "", fraction = 1f, isFinished = true)
         val progress = shelf.entries.associate { it.itemId to read }

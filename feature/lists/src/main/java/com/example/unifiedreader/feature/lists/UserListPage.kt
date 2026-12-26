@@ -70,8 +70,10 @@ import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryFilterSheet
 import com.example.unifiedreader.feature.library.LibraryFiltersChip
 import com.example.unifiedreader.feature.library.LibraryGridMetrics
+import com.example.unifiedreader.feature.library.LibraryRatingBadgeState
 import com.example.unifiedreader.feature.library.libraryAppliedFilterCount
 import com.example.unifiedreader.feature.library.libraryBookTitle
+import com.example.unifiedreader.feature.library.mark
 import com.example.unifiedreader.feature.library.readingStatus
 import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppButton
@@ -88,6 +90,7 @@ import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSwitch
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.appCount
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -130,6 +133,8 @@ fun UserListPage(
     onDeviceItemIds: Set<String> = emptySet(),
     // Where each tag goes (Settings › Tags): Set in, When or About.
     tagKindOf: (String) -> LibraryTagKind = { LibraryTagKind.THEME },
+    // Finished says your stars under each title.
+    ratingByItemId: Map<String, LibraryRatingBadgeState> = emptyMap(),
 ) {
     val gridState = rememberLazyGridState()
     val scrolled by remember {
@@ -276,7 +281,7 @@ fun UserListPage(
                     }
                     if (list.isEditable && list.orders.size > 1) {
                         UserListOrderChip(list, onSetOrder, onSetHideFinished)
-                    } else {
+                    } else if (list.kind != UserListKind.Finished) {
                         AppChip(
                             selected = list.hideFinished,
                             onClick = { onSetHideFinished(!list.hideFinished) },
@@ -288,7 +293,7 @@ fun UserListPage(
                     Row(headingModifier, verticalAlignment = Alignment.CenterVertically) {
                         AppSectionHeading(
                             text = if (list.kind == UserListKind.ServerCollection) "Series" else "Books",
-                            count = if (narrowedIds != null) "${shown.size} of ${books.size}" else shown.size.toString(),
+                            count = if (narrowedIds != null) "${appCount(shown.size)} of ${appCount(books.size)}" else appCount(shown.size),
                             modifier = Modifier.weight(1f),
                         )
                         if (canSelect && selection == null && shown.isNotEmpty()) {
@@ -331,6 +336,8 @@ fun UserListPage(
                 cover = cover,
                 isSeries = book.item?.let { it.sourceType == SourceType.KAVITA && it.isSeriesContainer() } == true,
                 selected = selection?.contains(itemId),
+                everyBookIsRead = list.kind == UserListKind.Finished,
+                rating = ratingByItemId[itemId],
                 onClick = {
                     when {
                         selection != null -> onSelectionChange(if (itemId in selection) selection - itemId else selection + itemId)
@@ -358,6 +365,7 @@ private fun UserListEmpty(list: UserList, books: List<UserListBook>, narrowed: B
                 narrowed -> "Filters only narrow what shows here; the list keeps its books."
                 books.isNotEmpty() -> "Hide finished is on."
                 list.kind == UserListKind.Stalled -> "Nothing has stalled: every book you started was opened in the last three weeks."
+                list.kind == UserListKind.Finished -> "A book you finish lands here by itself."
                 list.kind == UserListKind.Smart -> "Nothing in your library matches these filters now."
                 list.kind == UserListKind.ServerMagicShelf -> "Nothing on $server matches these rules now."
                 list.kind == UserListKind.ServerCollection -> "Nothing in this collection that your library holds."
@@ -415,7 +423,8 @@ private fun UserListOrderChip(
 
 /**
  * A book in a list as a cover, like the library's: its number on the cover in Your order, a check
- * when finished, the title and one line under it. Picking shows a round check on the cover.
+ * when finished, the title and one line under it. Picking shows a round check on the cover. Where
+ * [everyBookIsRead] (Finished) nothing is faded or checked, and the line starts with your stars.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -430,6 +439,8 @@ private fun UserListBookTile(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    everyBookIsRead: Boolean = false,
+    rating: LibraryRatingBadgeState? = null,
 ) {
     val item: ReadableItem = book.item ?: book.entry.asReadableItem()
     val title = book.item?.libraryBookTitle() ?: book.entry.title
@@ -438,7 +449,7 @@ private fun UserListBookTile(
             .alpha(
                 when {
                     book.isMissing -> 0.55f
-                    book.isFinished && selected == null -> 0.7f
+                    book.isFinished && selected == null && !everyBookIsRead -> 0.7f
                     else -> 1f
                 },
             )
@@ -468,7 +479,7 @@ private fun UserListBookTile(
                     ringBackdrop = Color.Black.copy(alpha = UserListPageDefaults.ringBackdropAlpha),
                     modifier = Modifier.align(Alignment.TopEnd).padding(UserListPageDefaults.badgeInset),
                 )
-                book.isFinished -> Box(
+                book.isFinished && !everyBookIsRead -> Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(UserListPageDefaults.badgeInset)
@@ -492,8 +503,9 @@ private fun UserListBookTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        val line = if (isSeries) book.seriesRowLine(everyBookIsRead) else book.rowLine(showSource, everyBookIsRead)
         Text(
-            text = (if (isSeries) book.seriesRowLine() else book.rowLine(showSource)).let { line -> if (isNext) "Next · $line" else line },
+            text = listOfNotNull("Next".takeIf { isNext }, rating?.mark, line).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Normal),
             color = if (isNext) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -526,11 +538,12 @@ object UserListPageDefaults {
     val checkIconSize: Dp = 16.dp
 }
 
-/** A series row's line in a collection: "24 issues · Finished", "12 issues · 40%". */
-private fun UserListBook.seriesRowLine(): String {
+/** A series row's line in a collection: "24 issues · Finished", "12 issues · 40%"; in Finished "24 issues". */
+private fun UserListBook.seriesRowLine(everyBookIsRead: Boolean): String {
     if (isMissing) return "Not in your library"
     val issues = item?.issueCount?.let { count -> if (count == 1) "1 issue" else "$count issues" }
     val reading = when {
+        everyBookIsRead -> null
         isFinished -> "Finished"
         (progress?.fraction ?: 0f) > 0f -> progress?.percentLabel
         else -> null
@@ -547,7 +560,7 @@ internal fun List<UserListBook>.seriesSummaryLine(): String {
 
 /** "Your list · Kavita and Local", "Built in", "Smart list · updates itself", "Grimmory shelf · on the server". */
 internal fun UserList.headerCaption(books: List<UserListBook>): String = when (kind) {
-    UserListKind.Stalled -> "Updates itself · every source"
+    UserListKind.Stalled, UserListKind.Finished -> "Updates itself · every source"
     UserListKind.Smart -> "Smart list · updates itself"
     UserListKind.ServerMagicShelf -> "${server?.sourceType?.displayName().orEmpty()} magic shelf · updates itself"
     UserListKind.WantToRead -> "Built in · on this device"
@@ -571,11 +584,11 @@ internal fun UserList.headerCaption(books: List<UserListBook>): String = when (k
 }
 
 /** The line under a row's title: where it is in its series or who wrote it, where you are, and its source when the list mixes them. */
-private fun UserListBook.rowLine(showSource: Boolean): String {
-    if (isMissing) return "Not in your library"
-    val book = item ?: return entry.title
+private fun UserListBook.rowLine(showSource: Boolean, everyBookIsRead: Boolean): String {
+    val book = item.takeUnless { isMissing } ?: return if (isMissing) "Not in your library" else entry.title
     val context = book.libraryPrimaryText().takeUnless { it == book.libraryBookTitle() } ?: entry.secondaryText
     val reading = when {
+        everyBookIsRead -> null
         isFinished -> "Finished"
         (progress?.fraction ?: 0f) > 0f -> progress?.pageLine() ?: progress?.percentLabel
         else -> null

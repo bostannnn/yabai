@@ -106,7 +106,7 @@ internal fun ListsRoute(
     val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
     val choices by listsViewModel.choices.collectAsStateWithLifecycle()
     // The books by id (with the series Kavita's collections hold, which the catalog lists only as issues),
-    // smart lists, Stalled and the servers' lists, worked out off the main thread; opening Lists shows
+    // smart lists, Stalled, Finished and the servers' lists, worked out off the main thread; opening Lists shows
     // the last ones at once.
     val catalogData = rememberListsCatalogData(listsViewModel, uiState, computeNowWhenMissing = true).value
         ?: error("Lists' catalog data is worked out at once when none is kept")
@@ -114,7 +114,7 @@ internal fun ListsRoute(
     SideEffect { listsViewModel.catalog = itemsById }
     val progress = uiState.progressByItemId
     val onDevice = uiState.locallyAvailableRemoteItemIds
-    val lists = remember(catalogData) { orderedForScreen(catalogData.stored, catalogData.stalled) }
+    val lists = remember(catalogData) { orderedForScreen(catalogData.stored, catalogData.stalled, catalogData.finished.list) }
     val connected = connectedListServers(uiState)
     val shelves = catalogData.shelves
     LaunchedEffect(connected) { if (connected.isNotEmpty()) listsViewModel.refreshShelves() }
@@ -303,6 +303,10 @@ internal fun ListsRoute(
                 libraryTitlesById = remember(uiState.libraries) { uiState.libraries.associate { library -> library.id to library.title } },
                 onDeviceItemIds = uiState.locallyAvailableRemoteItemIds,
                 tagKindOf = tagKindOf,
+                ratingByItemId = remember(openList.kind, catalogData, uiState.journalSnapshot) {
+                    val finished = catalogData.finished.takeIf { openList.kind == UserListKind.Finished }
+                    finished?.ratings(uiState.journalRatingByItemId()).orEmpty()
+                },
                 keepDownloadedLine = if (openList.kind == UserListKind.User || openList.kind == UserListKind.WantToRead) {
                     keepDownloadedLine(
                         next = remember(openList, itemsById, progress) { openList.nextToKeepDownloaded(itemsById, progress) },

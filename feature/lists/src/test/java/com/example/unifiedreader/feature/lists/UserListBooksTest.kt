@@ -85,26 +85,32 @@ class UserListBooksTest {
     }
 
     @Test
-    fun `the screen puts Want to read and Stalled first, then the lists you used last`() {
+    fun `the screen puts Want to read and Stalled first, then the lists you used last, and Finished after them`() {
         val want = list(id = UserListIds.WantToRead).copy(kind = UserListKind.WantToRead)
         val older = list(id = "list:older").copy(updatedAtEpochMillis = 1)
         val newer = list(id = "list:newer", opened = 50)
         val stalled = stalledList(emptyList(), emptyMap(), now)
 
-        val ordered = orderedForScreen(listOf(older, want, newer), stalled)
+        val finished = finishedBooks(emptyList(), emptyMap(), now).list
 
-        assertEquals(listOf(UserListIds.WantToRead, UserListIds.Stalled, "list:newer", "list:older"), ordered.map { it.id })
+        val ordered = orderedForScreen(listOf(older, want, newer), stalled, finished)
+
+        assertEquals(
+            listOf(UserListIds.WantToRead, UserListIds.Stalled, "list:newer", "list:older", UserListIds.Finished),
+            ordered.map { it.id },
+        )
     }
 
     @Test
-    fun `a book page names the lists that hold the book, Want to read first, and never Stalled`() {
+    fun `a book page names the lists that hold the book, Want to read first, and never Stalled or Finished`() {
         val order = list(id = "list:order", entries = listOf(entry("x", 0), entry("a", 1), entry("y", 2)))
         val byTitle = list(id = "list:titles", entries = listOf(entry("a", 0))).copy(order = UserListOrder.Title)
         val want = list(id = UserListIds.WantToRead, entries = listOf(entry("a", 0))).copy(kind = UserListKind.WantToRead, name = "Want to read")
         val stalled = list(id = UserListIds.Stalled, entries = listOf(entry("a", 0))).copy(kind = UserListKind.Stalled)
+        val finished = stalled.copy(id = UserListIds.Finished, kind = UserListKind.Finished)
         val other = list(id = "list:other", entries = listOf(entry("b", 0)))
 
-        val memberships = bookListMemberships("a", listOf(order, byTitle, stalled, other, want))
+        val memberships = bookListMemberships("a", listOf(order, byTitle, stalled, finished, other, want))
 
         assertEquals(listOf(UserListIds.WantToRead, "list:order", "list:titles"), memberships.map { it.listId })
         assertEquals("Number 2 of 3 · Read next follows this list", memberships[1].line)
