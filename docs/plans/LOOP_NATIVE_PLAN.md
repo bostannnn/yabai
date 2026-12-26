@@ -61,7 +61,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Order | Android | iPhone (Codex, then a second Codex review) |
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge | The Library menu and the list Finished |
-| Now | Six small faults (below), then slice 2: deep colour, real covers, the pile | Search, filters and sort; sheets from their edge |
+| Now | Six small faults (below) and slice 2, deep colour, real covers, the pile: both [built on 26 December](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android) | Search, filters and sort; sheets from their edge |
 | Then | Slice 3, the new Library on a phone | Slice 2, from the values Android wrote down, then slice 3 with its trial first |
 | Then | Slice 4, the new Library on the tablet | Stage 4 waits for Android |
 
@@ -71,7 +71,8 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   so building can start; no version with the new Library is released before that comparison.
 - The six small Android faults, all found by the iPhone reviews: the four of the
   [Library menu](../design/loop-system/motion/LIBRARY_BUILD.md#slice-1-on-iphone), the translation card that can cover the selected
-  word, and a note that will not open and stops later pages from being saved.
+  word, and a note that will not open and stops later pages from being saved. **All six are fixed** (26 December 2026).
+- Slice 2 on Android shows nothing in the app yet. Its pictures beside the prototype: `output/captures/loop-library-pile/Compare.html`.
 
 The table below keeps the older step numbers, because the rest of this file uses them.
 
@@ -108,7 +109,7 @@ The table below keeps the older step numbers, because the rest of this file uses
 - A list's cover pile fans out. A finished book drops onto its shelf.
 
 Each needs a speed check on the real tablet and a Reduce Motion version.
-The [depth and motion prototype](../design/loop-system/motion/index.html) is in its fourth version: two layers on every screen, a book that opens, and Kavita with its series, with build notes and a ranked list. The owner confirmed it on 26 December 2026; "The plan from here" says what is built when. Its Library has its own plan of [six slices](../design/loop-system/motion/LIBRARY_BUILD.md); slice 1 is in `main` for both.
+The [depth and motion prototype](../design/loop-system/motion/index.html) is in its fourth version: two layers on every screen, a book that opens, and Kavita with its series, with build notes and a ranked list. The owner confirmed it on 26 December 2026; "The plan from here" says what is built when. Its Library has its own plan of [six slices](../design/loop-system/motion/LIBRARY_BUILD.md); slice 1 is in `main` for both, slice 2 is built on Android.
 
 **Who works on what.** One session at a time owns the shared look (`core/ui-theme`, `core/ui-components`, `YabaiUI` and the type tokens). After step 2, at most two building sessions run together, each with one screen on both platforms, plus one that only edits the prototype. More than two builds at once overloads this Mac. Screen sessions do not edit shared files: they ask for the change here. State the expected usage to the owner before starting parallel sessions.
 

@@ -2,7 +2,8 @@
 
 25 December 2026. The owner asked for this plan after trying the [prototype](index.html?idea=over). It covers the Library
 on Android and iPhone, for Grimmory, Kavita and Local books. It was written against the code on that day. **Built so far:**
-slice 1 on both (26 December 2026: [Android](#slice-1-on-android), [iPhone](#slice-1-on-iphone)).
+slice 1 on both (26 December 2026: [Android](#slice-1-on-android), [iPhone](#slice-1-on-iphone)) and slice 2 on Android (the
+same day: [what was built](#slice-2-on-android)).
 
 The prototype shows how it looks and moves. This page says in which order to build it, what the apps already have, what
 the prototype doesn't show, and how to prove that it is smooth. The other ideas (a cover that slips into its details,
@@ -62,7 +63,7 @@ Journal still counts each issue.
 - Loop's plan decides who builds: at most two building sessions, and shared files (`core/ui-theme`, `core/ui-components`,
   `YabaiUI`) only through the session that owns the shared look. The iPhone half follows `IOS_PORT_PLAN.md`: a brief,
   Codex writes the Swift, a second Codex session reviews it. State the expected usage before each slice.
-- `docs/design/system/` changes first, in the same commit series: `LibraryHome`, `ListsScreen`, `AppCoverStack`,
+- `docs/design/system/` changes first, in the same commit series: `LibraryHome`, `ListsScreen`, `AppCoverPile`,
   `tokens.json`.
 - Nothing goes into the big files. `LibraryScreen.kt` has 1,056 lines, `LibraryRoute.kt` 506, `LibraryScreen.swift` 494.
   Each slice names its new files, and what it replaces is deleted in the same slice.
@@ -160,19 +161,28 @@ The words, the counts, the greyed views and Kavita's libraries are Android's, ch
   that points at the heading. The arrow stays the system's glass: nothing SwiftUI offers colours it. In black and High Contrast the
   menu has an edge, as on Android, that follows the system's corner (`ConcentricRectangle`).
 - **VoiceOver** reads the heading as a heading and a button with its count as the value, and a row as a button that is selected or dimmed.
-- **The four faults below are fixed on the iPhone only.**
+- **The four faults below were fixed on the iPhone first.** Android followed the same day.
 
-**For Android, found while reviewing the iPhone.** Both apps had them, because the Swift follows the Kotlin:
+**For Android, found while reviewing the iPhone.** Both apps had them, because the Swift follows the Kotlin. All four are
+fixed on Android too (26 December 2026), the same way:
 
-1. **A pick in a hidden section is silent.** Hide Library in Settings › Filter chips, pick a Kavita library in the heading, then In
+1. [x] **A pick in a hidden section is silent.** Hide Library in Settings › Filter chips, pick a Kavita library in the heading, then In
    progress in Filters. The library still narrows the grid, but the heading now says In progress, and no chip, number or "Clear all"
    shows it. "Save as list" takes it along. On the iPhone such a pick gets its chip and counts.
-2. **A finished series opens empty.** Leave the Library on In progress, then tap a series in Finished: its read issues are filtered
+2. [x] **A finished series opens empty.** Leave the Library on In progress, then tap a series in Finished: its read issues are filtered
    out. On the iPhone a series opened from a list shows every issue, and the Library's view comes back when you leave it.
-3. **Counts while the library loads.** The heading holds its number back, the rows of the menu don't: they show the first few books
+3. [x] **Counts while the library loads.** The heading holds its number back, the rows of the menu don't: they show the first few books
    and grey what is not there yet. On the iPhone the rows have no count until the heading has one.
-4. **A Kavita library that a sync empties while it is picked** loses its row and its check, and the heading can say its id. On the
+4. [x] **A Kavita library that a sync empties while it is picked** loses its row and its check, and the heading can say its id. On the
    iPhone it keeps the row, with 0.
+
+Two more from the reviews of the EPUB reader are fixed on Android as well: a long translation no longer covers the word it is
+about (the card takes the side with more room and never grows higher than it, the text scrolls), and a note that doesn't open no
+longer stops the pages after it from being saved.
+
+Left as they are: after Android ends the app in the background, a series opened from a list gets the Library's filters again; a
+search that is still open in the Library narrows such a series too. A selection that fills the page is still partly covered by
+its translation: there is no room beside it.
 
 ## Slice 2 · The deep colour and the real covers
 
@@ -200,6 +210,73 @@ Shared files only, so the owner of the shared look builds it. Nothing visible ch
 
 **Done when:** the galleries on both platforms show the pile and the colour with 20 real-looking covers in Graphite, Paper
 and High Contrast, and the contrast test passes for every hue.
+
+- [x] Android
+- [ ] iPhone
+
+### Slice 2 on Android
+
+Built on 26 December 2026. Nothing in the app shows it yet. Pictures beside the prototype:
+`output/captures/loop-library-pile/Compare.html` (local, not in git). The design page is
+[AppCoverPile](../../system/project/components/AppCoverPile/README.md), the values are `coverTones` in the system's `tokens.json`.
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| `loopCoverTones(swatches)` | `LoopCoverTones.kt` | Deep, glow and night for a cover; `coverInk` and `coverSecondInk` for the words |
+| `LoopCoverField(state, tones)` | `LoopCoverField.kt` | Draws the ground, and one book's colours turning into the next one's. One entry of `tones` per book |
+| `AppCoverPile(state, coverSize)` | `AppCoverPile.kt` | The covers. The numbers are plain functions in `AppCoverPilePose.kt` and `AppCoverPileTurns.kt` |
+| `rememberAppCoverPileState(count)` | `AppCoverPileState.kt` | Which book lies in front, with `appCoverPileSwipe` and `appCoverPileSemantics` as modifiers |
+| `comicPile(gap, step, issues)` | `AppBookType.kt` | A stack with the next two issues' covers. `ComicPileStep.Wide` from Large on, `Close` below that |
+
+**What differs from the plan and the prototype, and why**
+
+- **The hue is the cover's leading colour, not its accent.** The accent is the most vivid colour, so two orange berries gave a
+  green book a brown ground, and a navy one too. Now the two main colours count with 0.5 and 0.2, the accent with 0.01, each times
+  its chroma to the power of 2.1 (the prototype's own weight), and hues within 30° of each other count together. A main colour
+  lighter than 72 % is paper and doesn't count, and neither does one with a chroma under 0.06. Of 84 samples (60 pictures, 24 of
+  them read in two ways) 80 are within 20° of the prototype, which looks at every pixel. The other four are two covers that are
+  better for it: a cream one takes the teal of its sea instead of brown, a navy one stays navy.
+- **Quiet covers get a quieter ground.** Below an HSL saturation of 0.4 the tones lose up to half of theirs. Sage, slate and fog
+  got the same loud green and blue as a poster, and it looked painted beside them. Contrast is not affected: each tone still goes
+  darker until white reads.
+- **Grey, black and white get slate.** The prototype falls back to violet.
+- **The colour turns evenly over the whole swipe.** The prototype brings the next colour in over the last half and changes the two
+  layers at half way, so just before it the ground is all the new colour and just after it all the old one. The mix of two
+  readable colours is readable too; a test holds that.
+- **A flick before the last one has landed** counts from where that one was going, so three quick flicks are three books.
+- **Three and four books.** Going round, a cover leaves on one side and comes back on the other. It is gone where the two sides
+  meet, so four books show three at rest. Two books lie side by side and don't go round.
+- **Animations off** (Android's own setting): the covers don't follow the finger and the book changes when it lets go, without
+  the short fade the table in slice 3 asks for. With that setting Android ends every animation at once, fades too.
+- **The soft shadow is drawn by the kit.** Compose's `dropShadow` stops at its blur radius, where a wide blur still shows: on a
+  coloured ground that was a hard rectangle around each cover.
+
+**What slice 3 should know**
+
+- `position`, `lean` and `distance()` change with every frame: read them only in `graphicsLayer` and `drawBehind`. `front` and
+  `settled` change once per book and are for the words. A swipe lays nothing out again until the book in front changes; a test
+  counts it. The caller recomposes once when a swipe starts and once when it ends (`startDragImmediately`).
+- `gathered` (0 to 1) tucks the neighbours in behind the front cover and fades them, for the fold: pass its progress times two.
+  To make the pile smaller and move it, put one `graphicsLayer` on the whole of it.
+- The touches and TalkBack are modifiers without a place of their own, for the transparent window in the grid. The covers' own
+  semantics have to be cleared there. A tap on a cover at the side is not told apart from one on the front.
+- `turnBy(1)` and `turnBy(-1)` are for the arrow keys, `show(0)` for entering the Library, `turnTo(book)` for the rest. When the
+  number of books changes, the front one stays where it can. To keep the order while a finger is down, look at `isMoving`.
+- On a tablet the colour fills the whole window and the list lies on it: the light comes from behind the list.
+- `tones` needs one entry per book. A cover that isn't read yet is slate and eases into its colour.
+- `LoopCoverPileTest` is the gallery and the touch test. The pictures are not in the app: copy
+  `output/captures/loop-library-pile/covers/loop-*.jpg` into the debug app's cache (`adb push`, then `run-as`), and run it with
+  `-e capture true`. Without them the covers are grey and the test still runs.
+- **Not measured:** how smooth it is on the owner's devices. "Proof" below asks for that before slice 3 is released.
+
+**What the iPhone needs**
+
+- `core/ui-components/src/test/fixtures/LoopCoverTones.json` holds 421 covers with their three tones (every hue, dark, quiet, grey,
+  black, white, cream, none). Copy it into the fixtures under `ios/`; the colours should be equal, or 1 of 255 apart where the
+  two round differently. To write it again:
+  `YABAI_IOS_FIXTURES_DIR=<dir> ./gradlew :core:ui-components:testDebugUnitTest --tests '*LoopCoverTones*'`.
+- `AppCoverPilePose.kt` and `AppCoverPileTurns.kt` have no Compose in them; port them line by line with `AppCoverPilePoseTest`.
+- The tints are the same in every theme, with white words. Reduce Motion can have its fade there.
 
 ## Slice 3 · Phone: the pile, and the list that slides over it
 
@@ -241,7 +318,7 @@ time the Library is entered from the reader.
 **Values, on a screen 844 high:** header 480, bar 106 including the status bar, cover 160 × 240 becoming 34 wide. The
 words are gone after a third of the way, the small title comes in the last third. The cover gets small first and moves
 after that. Snap: no bounce, stiffness 190. Swipe: damping .86, stiffness 170, keeping the finger's speed. The next colour
-comes in over the old one in the last half of the swipe. On other phones the header is 57 % of the height, between 420 and
+comes in evenly over the whole swipe. On other phones the header is 57 % of the height, between 420 and
 540.
 
 **What the prototype doesn't show**
