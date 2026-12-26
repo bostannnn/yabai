@@ -10,13 +10,33 @@ import kotlin.math.sign
  */
 
 /**
- * How far a cover [distance] books from the front lies aside, in widths of a cover. Halfway through a swipe it is
- * clear of its neighbour.
+ * How far a cover [distance] books from the front lies aside, in widths of a cover. [spread] is how open the pile is:
+ * at 0 the covers lie on each other, at 1 they stand clear, a [PileStep] apart, so that one can stay under a finger.
  */
-internal fun pileOffset(distance: Float): Float {
+internal fun pileOffset(distance: Float, spread: Float = 0f): Float {
     val away = abs(distance)
     val near = if (away < HalfWay) away * 2 * ClearOffset else mix(ClearOffset, NextOffset, (min(away, 1f) - HalfWay) * 2)
-    return sign(distance) * (near + SecondOffset * part(away, 1f) + ThirdOffset * part(away, 2f))
+    val lying = near + SecondOffset * part(away, 1f) + ThirdOffset * part(away, 2f)
+    return sign(distance) * mix(lying, away * PileStep, spread)
+}
+
+/** From one book to the next in an open pile, in widths of a cover. The covers are clear of each other when they change places. */
+internal const val PileStep = 1.02f
+
+/** The distance at which a cover lies [offset] aside: [pileOffset] read backwards. */
+internal fun pileAway(offset: Float, spread: Float): Float {
+    val aside = abs(offset)
+    var from = 0f
+    var low = 0f
+    for (to in Bends) {
+        val high = pileOffset(to, spread)
+        if (aside <= high) return sign(offset) * (from + (aside - low) / (high - low) * (to - from))
+        from = to
+        low = high
+    }
+    // Beyond the third book a closed pile has no more room.
+    val more = if (spread > 0f) (aside - low) / (spread * PileStep) else 0f
+    return sign(offset) * (from + more)
 }
 
 /** Its size, of the front cover's: 80 % for the next one and 67 % for the one after. */
@@ -54,6 +74,9 @@ fun pileRamp(value: Float, from: Float, to: Float): Float {
 private fun part(away: Float, from: Float) = (away - from).coerceIn(0f, 1f)
 
 private fun mix(from: Float, to: Float, share: Float) = from + (to - from) * share
+
+// The offset is straight between these books, whatever the spread.
+private val Bends = floatArrayOf(0.5f, 1f, 2f, 3f)
 
 private const val EaseTop = 3f
 private const val HalfWay = 0.5f

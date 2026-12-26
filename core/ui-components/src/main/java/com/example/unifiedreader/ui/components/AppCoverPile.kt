@@ -44,7 +44,8 @@ import kotlin.math.roundToInt
 /**
  * Covers lying on each other around the one in front: the neighbours at 80 % and 67 %, darker, at most five in all.
  * It draws covers and knows nothing about books: [cover] fills one of [coverSize] for an index of [state], [shape]
- * is its outline. As wide as its place and as high as a cover; let the shadows under it out.
+ * is its outline. As wide as its place and as high as a cover; let the shadows under it out. While it moves the covers
+ * spread until they stand clear of each other, and lie back together on the book it stops at.
  *
  * A swipe (or anything else that moves [state]) and [gathered] only move layers and redraw: the covers are composed
  * and laid out again once per book, never per frame. [gathered] slides the neighbours in behind the front cover and
@@ -89,19 +90,19 @@ private fun pilePolicy(state: AppCoverPileState, coverSize: DpSize, lying: List<
                 val index = lying[at]
                 val rank = abs(pileDistance(index, state.front.toFloat(), state.count)).roundToInt()
                 placeable.placeWithLayer((width - placeable.width) / 2, 0, zIndex = -rank.toFloat()) {
-                    pileLayer(state.distance(index), state.count, toEnd, gathered())
+                    pileLayer(state.distance(index), state.spread, state.count, toEnd, gathered())
                 }
             }
         }
     }
 
-private fun GraphicsLayerScope.pileLayer(distance: Float, count: Int, toEnd: Float, gathered: Float) {
+private fun GraphicsLayerScope.pileLayer(distance: Float, spread: Float, count: Int, toEnd: Float, gathered: Float) {
     // The front cover stays while its neighbours gather behind it; in between a swipe has a bit of both.
     val behind = (abs(distance) * 2).coerceAtMost(1f)
     val scale = pileScale(distance)
     scaleX = scale
     scaleY = scale
-    translationX = toEnd * size.width * pileOffset(distance) * (1f - behind * pileRamp(gathered, 0f, 1f))
+    translationX = toEnd * size.width * pileOffset(distance, spread) * (1f - behind * pileRamp(gathered, 0f, 1f))
     alpha = pileAlpha(distance, count) * (1f - behind * pileRamp(gathered, FadeStart, FadeEnd))
     // An offscreen buffer would cut off the shadow outside the cover.
     compositingStrategy = CompositingStrategy.ModulateAlpha
