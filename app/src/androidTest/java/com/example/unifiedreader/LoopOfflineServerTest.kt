@@ -213,6 +213,9 @@ class LoopOfflineServerTest {
         fixture("ready")
         rule.openTab("Lists")
         openServerLists()
+        rule.openTab("Journal")
+        back()
+        waitFor("Island Notes")
     }
 
     private fun openServerLists() {

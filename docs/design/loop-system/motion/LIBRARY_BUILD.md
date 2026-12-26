@@ -525,8 +525,12 @@ a series' issues.
   `catalog` and `reader`. Their steps now fit the tablet and compile, but have not run. The least sure ones are `reader` (its
   old fault was never seen again) and the review editor, which puts the keyboard away first.
 
-**Not done:** the owner's look and the numbers from their tablet. The published design system is not updated, only the files here. Back from
-Settings, Lists or Journal on a tablet is as it was; that is the owner's decision.
+**Not done:** the owner's look and the numbers from their tablet. The published design system is not updated, only the files here.
+
+**Back goes to the Library first** (the owner, 27 December 2026: "Yes, Library first"). From Lists, Journal and Settings, Back shows the
+Library, and only from there it leaves the app. What is open on those screens closes first. A phone left the app from them too, and
+nothing in the code spoke against one rule for both, so both have it. The swipe back shows the Library underneath, as everywhere else.
+A series left open is still there. `backTarget()` in `TopLevelScreens.kt`, with `TopLevelBackTest`.
 
 ## Slice 5 · Kavita: stacks, and the page of a series
 

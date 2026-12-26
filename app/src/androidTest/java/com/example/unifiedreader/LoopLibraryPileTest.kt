@@ -491,7 +491,7 @@ class LoopLibraryPileTest {
                 bottomBar = { if (!selecting) LibraryDock(TopLevelDestination.Library, {}, {}, true, null) },
             ) { viewport, _ ->
                 Box(Modifier.fillMaxSize().padding(viewport)) {
-                    TopLevelScreens(TopLevelDestination.Library, viewport) {
+                    TopLevelScreens(TopLevelDestination.Library, viewport, onSelected = {}) {
                         LibraryPage { listSlidesUp ->
                             assertTrue(listSlidesUp)
                             Screen()

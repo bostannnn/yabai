@@ -458,7 +458,7 @@ fun UnifiedReaderScaffold(
             ) {
                 // Toasts float over the content (beside the rail), blurring it like the bars.
                 AppToastHost(modifier = Modifier.padding(bottom = dockHeight).zIndex(1f), aboveNavigationBar = false)
-                TopLevelScreens(uiState.topLevel, viewport) { topLevel ->
+                TopLevelScreens(uiState.topLevel, viewport, viewModel::onTopLevelSelected) { topLevel ->
                     when (topLevel) {
                         TopLevelDestination.Library -> LibraryRoute(
                             uiState = uiState,
