@@ -394,7 +394,7 @@ def library_fold(progress, tones, title, author, facts, paper=False):
     small = fold_ramp(progress, .62, .96)
     name = 1 - fold_ramp(progress, .2, .5)
     glass = "display:inline-flex;align-items:center;justify-content:center;height:40px;border-radius:20px;background:rgb(255 255 255/.13);gap:6px"
-    number = (f'<span style="{glass};padding:0 13px;font:760 15px/1 var(--font-sans);opacity:{name:.2f}">{PILE_ICON}8</span>' if progress < .5
+    number = (f'<span style="{glass};padding:0 13px;font:780 15px/1 var(--font-sans);opacity:{name:.2f}">{PILE_ICON}8</span>' if progress < .5
               else f'<span style="{glass};width:40px">{ic("search", 20)}</span>')
     ground, ink = ("#fff", "#17191e") if paper else ("#101318", "#f1f2f5")
     tiles = "".join(f'<div>{cover(i, 171, 15)}<div style="font:500 14px/20px var(--font-book);margin-top:6px">{name_}</div></div>'

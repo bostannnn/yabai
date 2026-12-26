@@ -218,7 +218,7 @@ private fun InProgressButton(inProgress: LibraryInProgress, modifier: Modifier =
         Icon(LoopIcons.PileN, null, Modifier.size(InProgressIcon), tint = ink)
         Text(
             inProgress.count.toString(), Modifier.clearAndSetSemantics {}, color = ink,
-            fontSize = 15.sp, fontWeight = FontWeight(760), letterSpacing = (-0.3).sp, maxLines = 1,
+            fontSize = 15.sp, fontWeight = FontWeight(780), letterSpacing = (-0.3).sp, maxLines = 1,
         )
     }
 }
