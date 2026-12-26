@@ -15,22 +15,25 @@ import UIKit
         CATransaction.commit()
     }
 
-    /// Out of sight until the first layout is done.
+    /// Out of sight until the first layout is done, but in its place: a sheet laid out elsewhere measures the wrong safe area.
     func wait(in host: UIView) {
         self.host = host
-        Self.still { host.layer.sublayerTransform = CATransform3DMakeTranslation(0, max(host.bounds.height, 2_000), 0) }
+        Self.still { host.layer.opacity = 0 }
     }
 
     func rest() {
         guard let host else { return }
-        Self.still { host.layer.sublayerTransform = CATransform3DIdentity }
+        Self.still { host.layer.opacity = 1 }
     }
+
+    /// The panel changed its edge on the way in. It is where it belongs already; only the old way ends.
+    func stop() { host?.layer.removeAnimation(forKey: Self.key) }
 
     func arrive(place: AppSheetPlace, fades: Bool) {
         guard let host else { return }
         let old = host.layer.presentation()?.sublayerTransform
         let running = host.layer.animation(forKey: Self.key) != nil
-        Self.still { host.layer.sublayerTransform = CATransform3DIdentity }
+        rest()
         if fades { return fade(host, from: running ? host.layer.presentation()?.opacity ?? 0 : 0, to: 1) }
         let start = running ? old ?? CATransform3DIdentity : Self.away(place.way, place)
         spring(host, from: start, AppSheetMotion.arrive, velocity: 0, duration: nil)

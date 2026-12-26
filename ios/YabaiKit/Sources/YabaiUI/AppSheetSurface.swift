@@ -41,6 +41,13 @@ package extension View {
     #endif
     var zooms = false
     var way: CGFloat { max(0, (side ? panel.width : panel.height) - offset) }
+
+    func turned(side: Bool) {
+        self.side = side
+        #if os(iOS)
+        stage.stop()
+        #endif
+    }
 }
 
 struct AppSheetSurface<Body: View>: View {
@@ -142,7 +149,7 @@ struct AppSheetSurface<Body: View>: View {
             .onChange(of: towardsEdge, initial: true) { _, value in place?.towardsEdge = value }
             .onChange(of: metrics.side, initial: true) { _, side in
                 if drag.fromHeader != nil { settle(expanded) }
-                place?.side = side
+                if let place, place.side != side { place.turned(side: side) }
                 if let backdropID { backdrop?.turn(backdropID, side: side) }
             }
         }
@@ -151,6 +158,7 @@ struct AppSheetSurface<Body: View>: View {
         #endif
         .onChange(of: place != nil && !book && !reduced, initial: true) { _, moves in
             covered.allowsMovement = moves
+            if !moves { covered.restrain() }
         }
         .onChange(of: visible) { if visible { reset() } }
         .onChange(of: height) { reset() }
@@ -277,8 +285,8 @@ struct AppSheetSurface<Body: View>: View {
         if let backdropID { backdrop?.settle(backdropID) }
     }
 
-    private func track(_ distance: CGFloat, start: CGFloat, scrollAtTop: Bool?, metrics: AppSheetMetrics) {
-        guard !dismissDisabled, !dismissing else { return }
+    private func track(_ distance: CGFloat, start: CGFloat, scrollAtTop: Bool?, metrics: AppSheetMetrics) -> Bool {
+        guard !dismissDisabled, !dismissing else { return false }
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
@@ -286,6 +294,7 @@ struct AppSheetSurface<Body: View>: View {
             drag.track(distance, header: start - panelFrame.minY <= AppSheetMetrics.headerReach,
                        atTop: scrollAtTop ?? atTop, collapse: expanded ? panelFrame.height - metrics.maximum : 0)
         }
+        return drag.fromHeader == true || drag.offset != 0
     }
 
     private func release(velocity: CGFloat, metrics: AppSheetMetrics) {

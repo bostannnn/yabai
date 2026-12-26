@@ -101,6 +101,21 @@ import Testing
         #expect(surface.step.travel == 1)
     }
 
+    @Test func aSettingStillsAnOpenSheet() {
+        let backdrop = AppSheetBackdrop(), id = UUID(), surface = Surface()
+        backdrop.underlay = surface
+        backdrop.show(id)
+        #expect(surface.step.travel == 1)
+        backdrop.restrain()
+        #expect(surface.last == nil && surface.step.travel == 0 && surface.step.opacity == 0.22)
+        backdrop.follow(id, depth: 0.5)
+        #expect(surface.step.travel == 0 && surface.step.opacity == 0.11)
+        backdrop.hide(id)
+        #expect(surface.last == .fade && surface.step.opacity == 0)
+        backdrop.show(id)
+        #expect(surface.step.travel == 1)
+    }
+
     @Test func sideFlickDistanceAndReversal() {
         var drag = AppSheetDrag()
         drag.trackSide(20)

@@ -46,6 +46,14 @@ struct AppSheetStep: Equatable {
         apply(AppSheetMotion.arrive)
     }
 
+    /// Reduce Motion or more contrast came on under an open sheet: the page goes home at once and stays there.
+    func restrain() {
+        guard owner != nil, step.moves else { return }
+        step.moves = false
+        fades = true
+        underlay?.apply(step, animation: nil)
+    }
+
     func turn(_ id: UUID, side: Bool) {
         guard owner == id, step.side != side else { return }
         step.side = side
@@ -86,7 +94,7 @@ package struct AppSheetBackdropHost: ViewModifier {
 
     package init(bookOpen: Bool = false) { self.bookOpen = bookOpen }
 
-    private var moves: Bool {
+    private func moves(bookOpen: Bool) -> Bool {
         AppSheetStep.pageMoves(bookOpen: bookOpen, highContrast: colors.highContrast,
                                increasedContrast: contrast == .increased, reduced: reduced)
     }
@@ -101,6 +109,8 @@ package struct AppSheetBackdropHost: ViewModifier {
                     .accessibilityHidden(true)
             }
             #endif
-            .onChange(of: moves, initial: true) { _, value in backdrop.allowsMovement = value }
+            .onChange(of: moves(bookOpen: bookOpen), initial: true) { _, value in backdrop.allowsMovement = value }
+            // A book that opens from a sheet leaves the page where it is. A setting does not wait.
+            .onChange(of: moves(bookOpen: false)) { _, value in if !value { backdrop.restrain() } }
     }
 }

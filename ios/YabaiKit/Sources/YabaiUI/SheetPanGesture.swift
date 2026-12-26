@@ -8,7 +8,8 @@ struct SheetPanGesture: UIGestureRecognizerRepresentable {
     let enabled: Bool
     let sideDirection: CGFloat
     let headerBottom: CGFloat
-    let changed: (CGFloat, CGFloat, Bool?) -> Void
+    /// Answers whether the sheet is what moves.
+    let changed: (CGFloat, CGFloat, Bool?) -> Bool
     let ended: (CGFloat) -> Void
     let cancelled: () -> Void
 
@@ -38,7 +39,7 @@ struct SheetPanGesture: UIGestureRecognizerRepresentable {
             let scroll = context.coordinator.scroll
             let atTop = scroll.map { $0.contentOffset.y + $0.adjustedContentInset.top <= 0.5 }
             if sideDirection == 0 && atTop == true && translation > 0 { context.coordinator.pinTop() }
-            changed(translation, pan.location(in: nil).y - delta.y, atTop)
+            if changed(translation, pan.location(in: nil).y - delta.y, atTop) { context.coordinator.endPresses(besides: pan) }
         case .ended:
             context.coordinator.reset()
             let speed = pan.velocity(in: nil)
@@ -58,11 +59,13 @@ struct SheetPanGesture: UIGestureRecognizerRepresentable {
         var side = false
         var headerBottom: CGFloat = 0
         weak var scroll: UIScrollView?
+        private weak var touch: UITouch?
         private var restoreBounce = false
 
         // Track the touched scroll view. A panel may contain several separate lists.
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             reset()
+            self.touch = touch
             // The body owns horizontal gestures (sliders, covers and navigation).
             if side { return touch.location(in: nil).y <= headerBottom }
             var view = touch.view
@@ -83,10 +86,22 @@ struct SheetPanGesture: UIGestureRecognizerRepresentable {
             scroll.bounces = false
         }
 
+        /// A button travels with the sheet, so the finger never leaves it and lifting would press it.
+        /// Switching a recognizer off and on ends what it follows.
+        func endPresses(besides pan: UIGestureRecognizer) {
+            for other in touch?.gestureRecognizers ?? [] where other !== pan && other.isEnabled {
+                if other is UIPanGestureRecognizer || other.view is UIWindow { continue }
+                other.isEnabled = false
+                other.isEnabled = true
+            }
+            touch = nil
+        }
+
         func reset() {
             if restoreBounce { scroll?.bounces = true }
             restoreBounce = false
             scroll = nil
+            touch = nil
         }
 
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
