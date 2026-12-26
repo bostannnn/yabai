@@ -477,7 +477,7 @@ Use the adaptive sheet for modal content, including Library options, Downloads, 
 - **Backdrop.** Use one 22% dim layer without blur. Fade it with dismissal. Keep the existing layer when opening a nested chooser such as Fonts.
 - **Surface.** Follow the [Loop sheet](../../../../loop-system/components/controls.css). Mix 70% raised with 30% canvas in sRGB and fade to canvas at 46% along the 168° CSS gradient. Use the full measured panel bounds so the header, rows and safe area share one opaque surface. Keep light fixed to the panel while the body scrolls. Reader tabs have their [own gradient](../../../../loop-system/components/secondary.css) at 167° from 45% raised to canvas over the entire strip.
 - **Edges.** Use an 11% foreground outline and fine inner top highlight. A soft black shadow follows the silhouette. On phone reading panels it falls toward the page above the sheet. Retain the solid OLED and High Contrast surfaces with visible outlines. Docked filters remain part of the tablet layout.
-- **From its edge.** The sheet comes from the bottom on a phone and from the side on a tablet, on Loop's springs (`AppMotion.SheetInStiffness` 112 with damping .94 in, 125 without overshoot out), and leaves the same way. While it comes, the page behind steps back: on a phone to 92.5% of its size around its middle, on a tablet to 95.5% towards the rail, with rounded corners. In a dark theme black shows behind it, in a light one a deeper shade of the paper. The header leads and the rows follow it, the lower ones a little later (`Modifier.followsSheet()` on each row, or the whole body as one block). A sheet over a sheet pushes the lower one back the same way. Over an open book nothing steps back: the passage keeps its place. Try it on the [motion page](../../../../loop-system/motion/index.html).
+- **From its edge.** The sheet comes from the bottom on a phone and from the side on a tablet, on Loop's springs (`AppMotion.SheetInStiffness` 112 with damping .94 in, 125 without overshoot out), and leaves the same way. While it comes, the page behind steps back: on a phone to 92.5% of its size around its middle, on a tablet to 95.5% towards the rail, with rounded corners. It is at rest when the sheet is 80% of the way in and moves in every second frame, so the sheet itself stays smooth: the two are separate windows. In a dark theme black shows behind it, in a light one a deeper shade of the paper. The header leads and the rows follow it, the lower ones a little later (`Modifier.followsSheet()` on each row, or the whole body as one block). A sheet over a sheet pushes the lower one back the same way. Over an open book nothing steps back: the passage keeps its place. Try it on the [motion page](../../../../loop-system/motion/index.html).
 - **In your hand.** Drag it back to its edge from the handle or from the top of its list: the page behind follows the finger. A flick, or a third of the way, closes it; anything less springs back.
 - **Animations switched off** in the system: the sheet only fades, and the page behind stays still. High Contrast keeps the page still too.
 - **Compact.** Extend the surface to the bottom of the window with 34-unit top corners and a centred 38 × 4 handle. Apply the bottom safe inset inside the surface. Keep controls above the home indicator and system navigation. Fit short menus and scroll longer content.
@@ -808,7 +808,7 @@ Books as a small group of covers that overlap, so a choice can be told by what i
 - Picked, the group gets a 2 ring in the action colour, 2 away from it.
 - **`LoopJacketChoice`**: two covers, the name in 14 Bold and the count in 13 at the end, at least 50 tall, two to a row (one at large text). Picked, the count becomes a check and the name takes the action colour.
 - **`LoopJacketRow`**: three covers, the name in 16 Bold, a line under it ("Genre · 38 books") and a diagonal arrow: it leaves the list you are in. At least 62 tall.
-- They only illustrate: the name beside them is what TalkBack reads. Which books a value shows is worked out once per library, away from the main thread, and never blocks a sheet from opening.
+- They only illustrate: the name beside them is what TalkBack reads. Which books a value shows is worked out once per library, away from the main thread, and never blocks a sheet from opening. A cover the Library has not shown yet is fetched when its group comes into view.
 """, f"""
 <div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;gap:14px;max-width:420px">
   <div style="display:flex;align-items:center;gap:12px"><h2 class="yb-panel-title">Filters</h2>{jackets([0, 3, 4], 22)}</div>
@@ -842,12 +842,13 @@ Nothing to list, on a page or in a sheet: what is missing, one plain sentence of
 
 - Kit: `LoopEmptyMessage(title, body, action)`. The title 29 on 34 ExtraBold, the sentence 15 on 23 `on-surface-variant`, 370 wide at most, centred, `heading-gap` 8 apart.
 - The title says it in a few words ("No matches", "No books match"), the sentence what to try, and the button names the step ("Clear search", "Clear filters"). The words you typed stay in the field above it.
+- The step is the full button with an arrow, as in Loop. Inside a sheet whose foot already holds the main action (Filters) it is the quiet one, so there is one main button at a time.
 - TalkBack announces the title when it appears. For a place that has nothing yet, with an illustration or two actions, use `AppEmptyState`.
 """, f"""
 <div class="yb yb-ground" style="padding:40px 24px;width:420px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
   <h2 style="margin:0;font:800 29px/34px var(--font-sans);letter-spacing:-1.9px">No matches</h2>
   <p style="margin:0;font:570 15px/23px var(--font-sans);color:var(--on-surface-variant)">Check the spelling, or try a title, an author or a series.</p>
-  <button class="yb-btn is-text">Clear search</button>
+  <button class="yb-btn is-filled" style="width:100%;margin-top:8px">Clear search<span data-icon="arrow_forward"></span></button>
 </div>""", width=468)
 
 comp("AppTimeline", "Selection", 480, """
