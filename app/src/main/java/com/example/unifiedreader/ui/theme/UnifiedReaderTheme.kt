@@ -12,7 +12,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
-import com.example.unifiedreader.ui.components.LocalRailStatusColor
+import com.example.unifiedreader.ui.components.LocalRailStatusGround
+import com.example.unifiedreader.ui.components.RailStatusGround
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -488,10 +489,7 @@ fun UnifiedReaderTheme(
     // theme. A character theme adds a ground pattern and a few accents (unifiedReaderThemeCharacter).
     CompositionLocalProvider(
         LocalLightStatusIcons provides lightStatusIcons,
-        // The rail keeps its own ground beside a deep colour, but the clock on it is as light as the rest of the bar.
-        LocalRailStatusColor provides if (lightStatusIcons.value && !resolvedTheme.isDark) {
-            resolvedTheme.colorScheme.onBackground
-        } else Color.Unspecified,
+        LocalRailStatusGround provides remember { RailStatusGround() },
         LocalLoopColors provides loopColors(themeMode.resolved(systemDarkTheme).storageValue, resolvedTheme.colorScheme),
         LocalUnifiedReaderSemanticColors provides resolvedTheme.semanticColors,
         LocalUnifiedReaderPresentationTokens provides UnifiedReaderDefaultPresentationTokens,

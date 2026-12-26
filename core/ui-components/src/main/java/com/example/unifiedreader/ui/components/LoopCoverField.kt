@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -26,21 +27,24 @@ import kotlin.math.abs
  */
 @Composable
 fun LoopCoverField(state: AppCoverPileState, tones: List<LoopCoverTones>, modifier: Modifier = Modifier) {
+    Spacer(modifier.drawBehind(rememberLoopCoverGround(state, tones)))
+}
+
+/** The drawing of [LoopCoverField], for a second place that shows another part of the same colour. */
+@Composable
+fun rememberLoopCoverGround(state: AppCoverPileState, tones: List<LoopCoverTones>): DrawScope.() -> Unit {
     val colors = LocalLoopColors.current
-    if (colors.highContrast) {
-        Spacer(modifier.drawBehind { drawRect(colors.raised) })
-        return
-    }
+    if (colors.highContrast) return remember(colors) { { drawRect(colors.raised) } }
     val shown = tones.mapIndexed { index, of -> key(index) { easedTones(of) } }
-    Spacer(
-        modifier.drawBehind {
-            if (shown.isEmpty()) return@drawBehind
+    return remember(state, shown) {
+        ground@{
+            if (shown.isEmpty()) return@ground
             val from = shown[state.front.coerceAtMost(shown.lastIndex)].now()
             val lean = state.lean
             val next = shown[state.around(state.front + if (lean < 0f) -1 else 1).coerceAtMost(shown.lastIndex)].now()
             drawCoverTones(from.mixedWith(next, pileRamp(abs(lean), 0f, 1f)))
-        },
-    )
+        }
+    }
 }
 
 /** The colours of one cover, where there is no pile to swipe. */
@@ -49,7 +53,7 @@ fun LoopCoverField(tones: LoopCoverTones, modifier: Modifier = Modifier) {
     LoopCoverField(rememberAppCoverPileState(count = 1), listOf(tones), modifier)
 }
 
-private class EasedTones(val deep: State<Color>, val glow: State<Color>, val night: State<Color>) {
+private data class EasedTones(val deep: State<Color>, val glow: State<Color>, val night: State<Color>) {
     fun now() = LoopCoverTones(deep.value, glow.value, night.value)
 }
 

@@ -125,9 +125,8 @@ private fun LibraryOptionRows(
     choose: (() -> Unit) -> Unit,
 ) {
     val header = LocalHeader.current
-    header?.shelfToggle?.let { shelves ->
-        val title = if (shelves.hidden) "Show Continue reading" else "Hide Continue reading"
-        LoopOptionRow(title, LoopIcons.Book, { choose(shelves.open) })
+    header?.paneToggle?.let { pane ->
+        LoopOptionRow(pane.label, LoopIcons.Book, { choose(pane.toggle) })
         AppDivider()
     }
     header?.sort?.let { sort ->

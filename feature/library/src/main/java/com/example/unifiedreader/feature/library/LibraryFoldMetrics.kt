@@ -19,24 +19,69 @@ import com.example.unifiedreader.ui.components.pileRamp
 /** What stands in the header: the books you are reading (or their places while they load), or one line without any. */
 internal enum class LibraryFoldContent { Books, Line }
 
+/** The room that the pile and its words have: the header of the list, or the pane beside it. */
+internal interface LibraryPilePlace {
+    val width: Dp
+
+    /** The front cover; [DpSize.Zero] where only a line of words stands. */
+    val cover: DpSize
+    val coverTop: Dp
+    val wordsTop: Dp
+
+    /** Below this nothing belongs to the book in front any more. */
+    val wordsEnd: Dp
+
+    /** One line of the title, its size in sp, and how far below it the line with the progress lies. */
+    val titleLine: Dp
+    val titleSize: Float
+    val progressGap: Dp
+    val factsWidth: Dp
+
+    /** Large text: how far you are, the page and the time left stand below each other. */
+    val stacked: Boolean
+
+    /** Where the pile's own centre lies: the front cover at rest. */
+    val coverCenterY: Dp get() = coverTop + cover.height / 2
+
+    /**
+     * Which book lies [aside] of the middle (above 0 towards the end) and [down] below the status bar while nothing is
+     * folded: 0 for the one in front and its words, 1 for the next one. Null where nothing lies.
+     */
+    fun booksAside(aside: Dp, down: Dp): Int? {
+        val away = (if (aside < 0.dp) -aside else aside) / cover.width
+        val books = when {
+            down < coverTop || down > wordsEnd -> null
+            down > coverTop + cover.height || away <= FrontHalf -> 0
+            away <= NextEnd -> 1
+            away <= SecondEnd -> 2
+            else -> null
+        }
+        return if (aside < 0.dp) books?.unaryMinus() else books
+    }
+}
+
 /** The header of one window. The list lies [height] below the status bar while it is open and [LibraryFoldBar] below it when it is up. */
 @Immutable
 internal data class LibraryFoldMetrics(
-    val width: Dp,
+    override val width: Dp,
     val height: Dp,
-    val cover: DpSize,
-    /** Large text: how far you are, the page and the time left stand below each other. */
-    val stacked: Boolean,
+    override val cover: DpSize,
+    override val stacked: Boolean,
     /** Too low a window for both: it opens with the list up, and the books are a pull away. */
     val startsUp: Boolean,
-    /** One line of the title. */
-    val titleLine: Dp,
-) {
+    override val titleLine: Dp,
+) : LibraryPilePlace {
+    override val coverTop: Dp get() = CoverTop
+    override val wordsEnd: Dp get() = height
+    override val titleSize: Float get() = TitleSize
+    override val progressGap: Dp get() = ProgressGap
+    override val factsWidth: Dp get() = FactsWidth
+
     /** How far the list travels. */
     val range: Dp get() = height - LibraryFoldBar
 
     /** Under the cover; without one, in the middle between the tools and the list. */
-    val wordsTop: Dp
+    override val wordsTop: Dp
         get() {
             val words = LineHeight * (titleLine / TitleLine)
             return if (cover == DpSize.Zero) LibraryFoldBar + (range - words) / 2 else CoverTop + cover.height + WordsGap
@@ -53,25 +98,6 @@ internal data class LibraryFoldMetrics(
             scale = size / cover.width,
         )
     }
-
-    /**
-     * Which book lies [aside] of the middle (above 0 towards the end) and [down] below the status bar while the
-     * header is open: 0 for the one in front and its words, 1 for the next one. Null where nothing lies.
-     */
-    fun booksAside(aside: Dp, down: Dp): Int? {
-        val away = (if (aside < 0.dp) -aside else aside) / cover.width
-        val books = when {
-            down < CoverTop -> null
-            down > CoverTop + cover.height || away <= FrontHalf -> 0
-            away <= NextEnd -> 1
-            away <= SecondEnd -> 2
-            else -> null
-        }
-        return if (aside < 0.dp) books?.unaryMinus() else books
-    }
-
-    /** Where the pile's own centre lies: [coverAt] at rest. */
-    val coverCenterY: Dp get() = CoverTop + cover.height / 2
 
     internal companion object {
         /** The tools stand above the cover. */
@@ -172,6 +198,8 @@ private const val StackedFacts = 3
 /** A long title gets smaller before it breaks: its two lines are no higher than this many of a short one's. */
 private const val TwoTitleLines = 1.5f
 private val TitleLine = 31.dp
+private const val TitleSize = 27f
+private val ProgressGap = 12.dp
 private val ByLine = 20.dp
 private val FactLine = 17.dp
 private val WordsSpaces = 45.dp

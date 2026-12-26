@@ -101,10 +101,11 @@ Use the [phone dock](components/AppTabBar/README.md) on iPhone and Android phone
 Android uses the same dock on a tablet held upright, and the rail on Expanded. Content may pass behind the glass. Reserve space once
 at the end of the grid so restoring the dock never moves the books.
 
-On Android in wide landscape, align the reading and catalogue headings. Keep Search with the catalogue
-actions and the shelf toggle before Search. At larger font sizes and narrower widths, use the separate
-toolbar with a centered Search field up to 640 dp wide. On phones keep the shelf toggle before Downloads. Use VisibilityOff
-for Hide shelves and Visibility for Show shelves, including at large type. The same action appears in
+On Android in wide landscape the books you are reading lie beside the list, which slides over them. The list's heading and
+all the tools share one row over the covers: the pane's button before Search (`HidePane` for Hide reading pane, `ShowPane`
+for Show reading pane), Search, Filter and Sort, Downloads, More. With less than 720 dp for that row, times the text size, Filter and Sort have
+a row of their own. At larger font sizes and narrower widths, use the separate toolbar with a centered Search field up to
+640 dp wide, and the phone's page. The pane's button is also in
 the anchored More menu. Keep the queue and Sort and display in their own panels.
 
 Filters has an outline and an applied-value count. Sort has a raised surface, key and fixed direction.

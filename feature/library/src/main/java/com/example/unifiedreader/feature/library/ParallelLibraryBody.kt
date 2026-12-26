@@ -1,30 +1,26 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
@@ -32,92 +28,129 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.appGutter
+import com.example.unifiedreader.ui.components.appSystemBars
 import com.example.unifiedreader.ui.theme.AppMotion
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 private val TabletFilterInset = 14.dp
 private const val PaneFontLimit = 1.3f
-private const val SetAsideAlpha = 0.38f
 // Leave four Large columns at 1280 dp after the rail, gutters and grid gaps.
 // The width bounds still protect narrow panes and keep wide screens adaptive.
 private const val PaneShare = 0.336f
 
-internal fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float, dockWidth: Dp = 0.dp): Dp? {
+internal fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
     if (width < AppWindowWidth.ExpandedMinDp.dp || width <= height || fontScale > PaneFontLimit) return null
-    // Reserve room for the grid heading, its actions and covers while the filter dock is visible.
-    val available = width - dockWidth
-    val paneWidth = (available * PaneShare).coerceIn(350.dp, 420.dp)
-    return paneWidth.takeIf { available - it >= 400.dp }
+    return (width * PaneShare).coerceIn(350.dp, 420.dp)
 }
 
-/** The grid always keeps its logical top row, including when its shelves move to the side.
- * Paging, letter jumps and saved item indices therefore use the same coordinates on rotation. */
+/** Filters docked beside the list. On a wide tablet they lie in the pane's place. */
+internal class LibraryDockedFilters(
+    val open: Boolean,
+    /** Set until the panel has gone. */
+    val there: Boolean,
+    val close: () -> Unit,
+    val panel: @Composable (Modifier) -> Unit,
+)
+
+/**
+ * The library's list and what stands beside it: the books you are reading ([pane]) or the docked [filters], or
+ * nothing, and then the list has the window for itself.
+ */
 @Composable
 internal fun ParallelLibraryBody(
-    enabled: Boolean,
-    combineTools: Boolean,
+    pane: LibraryPaneContent?,
+    filters: LibraryDockedFilters,
+    joinTools: Boolean,
     topInset: Dp,
-    dockWidth: Dp,
-    topSetAside: Boolean,
-    top: (@Composable (LibraryGridMetrics) -> Unit)?,
-    content: @Composable RowScope.((@Composable (LibraryGridMetrics) -> Unit)?, TabletLibraryTools?, Modifier, Dp) -> Unit,
+    content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
-    var hidden by rememberSaveable { mutableStateOf(false) }
-    val paneScroll = rememberScrollState()
-    val gutter = appGutter()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val width = readingPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
-        val shelves = enabled && top != null && width != null
-        val filters = dockWidth > 0.dp
-        val beside = shelves && !hidden && !filters
-        val shelfAction = remember(hidden) { ReadingShelfAction(hidden) { hidden = !hidden } }
-        if (shelves) BindShelfMenu(shelfAction)
-        val inHeader = LocalHeader.current != null
-        val side = occupiedPaneWidth(filters, beside, width, dockWidth)
-        val tools = joinedTabletTools(combineTools && width != null, 0.dp, maxWidth - side - gutter * 2)
-        val paneTop = if (tools != null) 0.dp else topInset + AppLayout.contentTop
-        Row(Modifier.fillMaxSize()) {
-            if (beside) {
-                ReadingPane(paneScroll, gutter, Modifier.width(width).padding(top = paneTop)) {
-                    SetAside(topSetAside) { top(LibraryGridMetrics()) }
-                }
-            }
-            val slot: (@Composable (LibraryGridMetrics) -> Unit)? = if (top == null) null else {
-                @Composable { metrics ->
-                    if (shelves) ShelfControl(inHeader, shelfAction) else SetAside(topSetAside) { top(metrics) }
-                }
-            }
-            val panel = filterFrame(side, gutter, paneTop, tools != null)
-            content(slot, tools, panel, this@BoxWithConstraints.maxWidth)
+        val room = readingPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
+        if (pane != null && room != null) {
+            // The bar for picked books takes room from the list; the books beside it stay where they are.
+            val bar = LocalLibraryEdges.current.calculateBottomPadding() -
+                WindowInsets.appSystemBars.asPaddingValues().calculateBottomPadding()
+            LibraryListBesidePane(
+                LibrarySlidePlaces(maxWidth, room), maxHeight + bar.coerceAtLeast(0.dp), pane, filters, joinTools, content,
+            )
+        } else {
+            LibraryListAlone(maxWidth, room, filters, joinTools, topInset, content)
         }
     }
 }
 
-/** The shelves beside the grid, with a hairline between the two. */
 @Composable
-private fun ReadingPane(scroll: ScrollState, gutter: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val hair = LocalLoopColors.current.hair
-    Column(
-        modifier.fillMaxHeight()
-            .drawBehind {
-                val x = if (layoutDirection == LayoutDirection.Ltr) size.width else 0f
-                drawLine(hair, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
-            }
-            .verticalScroll(scroll)
-            .padding(start = gutter, end = AppLayout.gridGap, bottom = AppLayout.contentBottom),
-    ) { content() }
+private fun LibraryListAlone(
+    window: Dp,
+    pane: Dp?,
+    filters: LibraryDockedFilters,
+    joinTools: Boolean,
+    topInset: Dp,
+    content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
+) {
+    val gutter = appGutter()
+    val side = if (filters.there) pane ?: (AppLayout.sheetWidth + gutter) else 0.dp
+    val room = window - side - gutter * 2
+    val tools = joinedTabletTools(joinTools && pane != null, room)
+    val top = if (tools != null) TabletFilterInset else topInset + AppLayout.contentTop
+    val bottom = if (tools != null) TabletFilterInset else AppLayout.contentBottom
+    Row(Modifier.fillMaxSize()) {
+        filters.panel(Modifier.width(side).fillMaxHeight().padding(start = gutter, end = AppLayout.gridGap, top = top, bottom = bottom))
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+            content(LibraryListFrame(slide = null, tools, window, stacked = false, commandRoom = room))
+        }
+    }
+}
+
+/** The books on their colour, and the list as a sheet that slides over them. */
+@Composable
+private fun LibraryListBesidePane(
+    places: LibrarySlidePlaces,
+    height: Dp,
+    pane: LibraryPaneContent,
+    filters: LibraryDockedFilters,
+    joinTools: Boolean,
+    content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
+) {
+    var strip by rememberSaveable { mutableStateOf(false) }
+    val slide = rememberLibrarySlide(places, strip = strip && !filters.open)
+    val fontScale = LocalDensity.current.fontScale
+    val metrics = remember(places, height, fontScale, pane.reading.content) {
+        libraryPaneMetrics(places.pane, height, fontScale, pane.reading.content)
+    }
+    BindPaneButton(hidden = strip && !filters.open) {
+        // The filters lie in the pane's place, so hiding it puts them away too.
+        strip = filters.open || !strip
+        if (filters.open) filters.close()
+    }
+    val margins = appGutter() * 2
+    val tools = joinedPaneTools(joinTools)
+    Box(Modifier.fillMaxSize().librarySlideDrag(slide, enabled = !filters.open && !pane.setAside) { strip = it }) {
+        LibraryPane(slide, metrics, pane, covered = filters.open)
+        filters.panel(Modifier.width(places.pane).fillMaxHeight().padding(TabletFilterInset))
+        BoxWithConstraints(
+            Modifier.align(Alignment.TopEnd).width(places.listWidth).fillMaxHeight().librarySlidWith(slide).libraryListSheet(),
+        ) {
+            content(
+                LibraryListFrame(
+                    slide, tools, places.window,
+                    // Decided beside the open pane and kept beside the strip, so the covers don't change height on the way.
+                    stacked = places.shown(narrow = false) - margins < TabletCommandWidth * fontScale.coerceAtLeast(1f),
+                    commandRoom = places.shown(slide.narrow) - margins,
+                ),
+            )
+        }
+    }
 }
 
 /** What the page is not about for now: it stays in place, faded, and takes no taps. A drag still scrolls the page. */
 @Composable
-private fun SetAside(active: Boolean, content: @Composable () -> Unit) {
+internal fun SetAside(active: Boolean, content: @Composable () -> Unit) {
     val alpha by animateFloatAsState(if (active) SetAsideAlpha else 1f, AppMotion.effects(), label = "setAside")
     val quiet = if (!active) Modifier else {
         Modifier
@@ -134,34 +167,13 @@ private fun SetAside(active: Boolean, content: @Composable () -> Unit) {
     Box(quiet.graphicsLayer { this.alpha = alpha }) { content() }
 }
 
-private fun filterFrame(side: Dp, gutter: Dp, paneTop: Dp, joined: Boolean): Modifier =
-    Modifier.width(side).fillMaxHeight().padding(
-        start = gutter,
-        end = AppLayout.gridGap,
-        top = if (joined) TabletFilterInset else paneTop,
-        bottom = if (joined) TabletFilterInset else AppLayout.contentBottom,
-    )
-
-private fun occupiedPaneWidth(filters: Boolean, beside: Boolean, width: Dp?, fallback: Dp): Dp =
-    if (filters || beside) width ?: fallback else 0.dp
-
 @Composable
-private fun BindShelfMenu(action: ReadingShelfAction) {
+private fun BindPaneButton(hidden: Boolean, toggle: () -> Unit) {
     val header = LocalHeader.current ?: return
+    val press by rememberUpdatedState(toggle)
+    val action = remember(hidden) { ReadingPaneAction(hidden) { press() } }
     DisposableEffect(header, action) {
-        header.shelfToggle = action
-        onDispose { if (header.shelfToggle === action) header.shelfToggle = null }
-    }
-}
-
-@Composable
-private fun ShelfControl(inHeader: Boolean, action: ReadingShelfAction) {
-    if (inHeader) return
-    AppTextButton(
-        onClick = action.open,
-        colors = AppButtonDefaults.textColors(contentColor = LocalLoopColors.current.action),
-    ) {
-        Icon(action.icon, null)
-        Text(action.label, Modifier.padding(start = AppLayout.headingGap))
+        header.paneToggle = action
+        onDispose { if (header.paneToggle === action) header.paneToggle = null }
     }
 }

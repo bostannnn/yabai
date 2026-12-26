@@ -51,13 +51,26 @@ import com.example.unifiedreader.ui.components.appCoverPileSwipe
  */
 @Composable
 internal fun LibraryPileWindow(page: LibraryFoldPage, touch: LibraryPileTouch, gap: Dp, modifier: Modifier = Modifier) {
-    val window = modifier.libraryFoldWindow(page.fold, gap).testTag(LibraryPileTag)
-    if (page.books.isEmpty()) {
-        val says = if (page.isLoading) "Loading the books you are reading" else "$NothingInProgress. $OpenAnything"
+    LibraryPileTouches(page.reading, page.metrics, touch, OpenAnything, modifier.libraryFoldWindow(page.fold, gap), top = LibraryFoldBar)
+}
+
+/** The touches of the books in [place], for an area that starts [top] below the status bar. */
+@Composable
+internal fun LibraryPileTouches(
+    reading: LibraryPiledBooks,
+    place: LibraryPilePlace,
+    touch: LibraryPileTouch,
+    invitation: String,
+    modifier: Modifier = Modifier,
+    top: Dp = 0.dp,
+) {
+    val window = modifier.testTag(LibraryPileTag)
+    if (reading.books.isEmpty()) {
+        val says = if (reading.isLoading) "Loading the books you are reading" else "$NothingInProgress. $invitation"
         Spacer(window.semantics { contentDescription = says })
         return
     }
-    val openDetails = rememberBookDetails({ touch.jacket }, page::showDetails)
+    val openDetails = rememberBookDetails({ touch.jacket }, reading::showDetails)
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     SideEffect { touch.focused = focused }
@@ -65,43 +78,49 @@ internal fun LibraryPileWindow(page: LibraryFoldPage, touch: LibraryPileTouch, g
     Box(window) {
         Box(
             Modifier.fillMaxSize()
-                .appCoverPileSwipe(page.pile, page.metrics.cover.width)
-                .pileTaps(page, touch, openDetails)
-                .onKeyEvent { event -> page.key(event) }
+                .appCoverPileSwipe(reading.pile, place.cover.width)
+                .pileTaps(reading, place, top, touch, openDetails)
+                .onKeyEvent { event -> reading.key(event) }
                 .focusable(interactionSource = interaction)
-                .appCoverPileSemantics(page.pile) { index -> page.words.getOrNull(index)?.spoken.orEmpty() }
+                .appCoverPileSemantics(reading.pile) { index -> reading.words.getOrNull(index)?.spoken.orEmpty() }
                 .semantics {
                     contentDescription = "In progress"
-                    onClick(page.words.getOrNull(page.pile.settled)?.action) { page.readFront(); true }
+                    onClick(reading.words.getOrNull(reading.pile.settled)?.action) { reading.readFront(); true }
                     onLongClick("Details") { openDetails(); true }
                 },
         )
         AppIconButton(
             onClick = openDetails,
-            modifier = Modifier.align(Alignment.TopCenter).pileMorePlace(page.metrics).size(MoreTouch)
+            modifier = Modifier.align(Alignment.TopCenter).pileMorePlace(place, top).size(MoreTouch)
                 .semantics { contentDescription = "Details" },
         ) {}
     }
 }
 
-/** The icon is drawn with the words. This is its touch, at the same place in the window. */
-private fun Modifier.pileMorePlace(metrics: LibraryFoldMetrics) = layout { measurable, constraints ->
+/** The icon is drawn with the words. This is its touch, at the same place. */
+private fun Modifier.pileMorePlace(place: LibraryPilePlace, top: Dp) = layout { measurable, constraints ->
     val button = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     layout(button.width, button.height) {
-        val aside = min(metrics.width, WidestWords) / 2 - MoreInset - MoreIcon / 2
-        val top = metrics.wordsTop + metrics.titleLine / 2 - LibraryFoldBar
-        button.placeRelative(aside.roundToPx(), top.roundToPx() - button.height / 2)
+        val aside = min(place.width, WidestWords) / 2 - MoreInset - MoreIcon / 2
+        val down = place.wordsTop + place.titleLine / 2 - top
+        button.placeRelative(aside.roundToPx(), down.roundToPx() - button.height / 2)
     }
 }
 
 /** A tap reads the book in front; on a cover beside it, it brings that one to the front. */
 @Composable
-private fun Modifier.pileTaps(page: LibraryFoldPage, touch: LibraryPileTouch, openDetails: () -> Unit): Modifier {
+private fun Modifier.pileTaps(
+    reading: LibraryPiledBooks,
+    place: LibraryPilePlace,
+    top: Dp,
+    touch: LibraryPileTouch,
+    openDetails: () -> Unit,
+): Modifier {
     val haptics = LocalHapticFeedback.current
     val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
     val details by rememberUpdatedState(openDetails)
-    return pointerInput(page, toEnd) {
-        fun booksAside(at: Offset): Int? = page.metrics.booksAside((at.x - size.width / 2).toDp() * toEnd, at.y.toDp() + LibraryFoldBar)
+    return pointerInput(reading, place, top, toEnd) {
+        fun booksAside(at: Offset): Int? = place.booksAside((at.x - size.width / 2).toDp() * toEnd, at.y.toDp() + top)
         var start = Offset.Zero
         detectTapGestures(
             onPress = { at ->
@@ -121,15 +140,15 @@ private fun Modifier.pileTaps(page: LibraryFoldPage, touch: LibraryPileTouch, op
                 val stayed = (at - start).getDistance() <= viewConfiguration.touchSlop
                 when (val aside = booksAside(at).takeIf { stayed }) {
                     null -> Unit
-                    0 -> page.readFront()
-                    else -> page.pile.turnBy(aside)
+                    0 -> reading.readFront()
+                    else -> reading.pile.turnBy(aside)
                 }
             },
         )
     }
 }
 
-private fun LibraryFoldPage.key(event: KeyEvent): Boolean {
+private fun LibraryPiledBooks.key(event: KeyEvent): Boolean {
     val down = event.type == KeyEventType.KeyDown
     val turn = when (event.key) {
         Key.DirectionRight -> 1

@@ -29,11 +29,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -58,8 +65,16 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-// The clock and the right-hand status icons always share the same ink on Android.
-val LocalRailStatusColor = compositionLocalOf { Color.Unspecified }
+/**
+ * The colour a page lays under the whole status bar, over the rail too: Android gives the clock and the battery one
+ * ink, so one ground has to do for both. The page draws it as large as the window; the rail shows its corner of it.
+ */
+@Stable
+class RailStatusGround {
+    var draw by mutableStateOf<(DrawScope.() -> Unit)?>(null)
+}
+
+val LocalRailStatusGround = staticCompositionLocalOf<RailStatusGround?> { null }
 
 /**
  * The navigation of expanded windows uses at least 88 dp at the start edge, on the screen's own
@@ -75,7 +90,8 @@ fun AppNavigationRail(
 ) {
     val colors = LocalLoopColors.current
     val lineColor = colors.hair
-    val statusColor = LocalRailStatusColor.current
+    val statusGround = LocalRailStatusGround.current
+    val window = LocalWindowInfo.current
     val statusBars = WindowInsets.statusBars
     Column(
         modifier = modifier
@@ -84,8 +100,15 @@ fun AppNavigationRail(
             .railLight()
             .appGroundPattern()
             .drawBehind {
-                if (statusColor != Color.Unspecified) {
-                    drawRect(statusColor, size = Size(size.width, statusBars.getTop(this).toFloat()))
+                statusGround?.draw?.let { draw ->
+                    val rest = window.containerSize.width - size.width
+                    val ltr = layoutDirection == LayoutDirection.Ltr
+                    clipRect(bottom = statusBars.getTop(this).toFloat()) {
+                        inset(
+                            left = if (ltr) 0f else -rest, top = 0f, right = if (ltr) -rest else 0f,
+                            bottom = size.height - window.containerSize.height,
+                        ) { draw() }
+                    }
                 }
                 if (colors.highContrast) {
                     val stroke = AppNavigationRailDefaults.lineWidth.toPx()

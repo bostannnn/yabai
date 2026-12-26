@@ -259,7 +259,7 @@ internal fun LibraryRoute(
                         null
                     }
                 }
-                val pile = if (listSlidesUp) rememberLibraryPile(frame.uiState, readingOrderCard, readingTimeLeftMillis) else null
+                val pile = rememberLibraryPile(frame.uiState, readingOrderCard, readingTimeLeftMillis)
                 DisposableEffect(frame.browseContextKey) {
                     onDispose { onScrolledChanged(frame.browseContextKey, null) }
                 }
@@ -303,6 +303,7 @@ internal fun LibraryRoute(
                     onCoverVisible = onCoverVisible,
                     onCoverViewportScrollingChanged = onCoverViewportScrollingChanged,
                     pile = pile,
+                    pileBeside = !listSlidesUp,
                     topContent = if (pile == null && frame.uiState.shouldShowLibraryShelves) {
                         @Composable { gridMetrics: LibraryGridMetrics ->
                             LibraryShelvesTopSlot(

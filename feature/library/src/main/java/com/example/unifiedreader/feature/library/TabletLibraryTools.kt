@@ -20,12 +20,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The app owns the source, Search and download actions. Only lend them to a wide
- * catalog while its reading pane has room for a parallel heading. */
+/** The app owns the source, Search and download actions, and lends them to the list of a wide tablet. */
 internal class TabletLibraryTools(
     val search: @Composable (showStatus: Boolean) -> Unit,
     val actions: @Composable () -> Unit,
-)
+    /** The search under way; beside the books you are reading it stands in the list's row, too. */
+    val field: @Composable () -> Unit = {},
+    private val searching: () -> Boolean = { false },
+) {
+    val isSearching: Boolean get() = searching()
+}
 
 /**
  * The pages that draw the app's tools beside their heading now. Changing the source draws two of them for a
@@ -45,7 +49,7 @@ internal class TabletToolsHosts {
     fun draws(tools: TabletLibraryTools): Boolean = hosts.values.any { it === tools }
 }
 
-/** Whether the toolbar beside the shelves carries "All titles" and its actions, so the grid starts with covers. */
+/** Whether the list's own row carries "All titles" and its actions, so the grid starts with covers. */
 internal fun HeaderState?.holdsLibraryHeading(): Boolean = this?.tools?.let(toolsHosts::draws) == true
 
 @Composable
@@ -56,22 +60,26 @@ fun bindTabletLibraryTools(
     onBounds: (Rect) -> Unit,
     // Set while books are picked: the toolbar keeps its place and shows the selection.
     selection: LibrarySelectionTools? = null,
+    // The field of a search under way.
+    field: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit,
 ): Boolean {
     return registerTabletTools(
+        searching = field != null && selection == null,
+        field = { field?.invoke() },
         search = { showStatus ->
             if (selection != null) {
                 TabletSelection(selection)
             } else {
                 if (showStatus) status()
-                ReadingShelfButton(LocalLoopColors.current.onBackground)
+                ReadingPaneButton(LocalLoopColors.current.onBackground)
             }
-            if (selection == null || selection.addingTo != null) {
+            if (if (selection == null) field == null else selection.addingTo != null) {
                 LoopIconButton(
                     icon = LoopIcons.ToolbarSearch,
                     label = "Search ${source.displayName()}",
                     iconSize = 21.dp,
-                    style = LoopIconStyle.Plain,
+                    style = LoopIconStyle.Raised,
                     onClick = onSearch,
                     modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag)
                         .onGloballyPositioned { onBounds(it.boundsInWindow()) },
@@ -84,13 +92,19 @@ fun bindTabletLibraryTools(
 
 @Composable
 private fun registerTabletTools(
+    searching: Boolean,
+    field: @Composable () -> Unit,
     search: @Composable (Boolean) -> Unit,
     actions: @Composable () -> Unit,
 ): Boolean {
     val header = LocalHeader.current ?: return false
     val currentSearch = rememberUpdatedState(search)
+    val currentField = rememberUpdatedState(field)
+    val currentSearching = rememberUpdatedState(searching)
     val currentActions = rememberUpdatedState(actions)
-    val tools = remember { TabletLibraryTools({ currentSearch.value(it) }, { currentActions.value() }) }
+    val tools = remember {
+        TabletLibraryTools({ currentSearch.value(it) }, { currentActions.value() }, { currentField.value() }, { currentSearching.value })
+    }
     DisposableEffect(header, tools) {
         header.tools = tools
         onDispose { if (header.tools === tools) header.tools = null }
@@ -103,11 +117,22 @@ internal val TabletCommandTop = 10.dp
 internal val TabletCommandHeight = 48.dp
 internal val TabletCommandWidth = 720.dp
 
+/** The app's tools for a list that has the window for itself, with [space] for a row of its own. */
 @Composable
-internal fun joinedTabletTools(eligible: Boolean, dockWidth: Dp, space: Dp): TabletLibraryTools? {
-    val header = LocalHeader.current
+internal fun joinedTabletTools(eligible: Boolean, space: Dp): TabletLibraryTools? {
     val fits = space >= TabletCommandWidth && LocalDensity.current.fontScale <= 1.1f
-    val tools = header?.tools?.takeIf { eligible && fits && dockWidth == 0.dp } ?: return null
+    val tools = LocalHeader.current?.tools
+    return joinTools(tools?.takeIf { eligible && fits && !it.isSearching })
+}
+
+/** The same beside the books you are reading, where the row always holds them. */
+@Composable
+internal fun joinedPaneTools(eligible: Boolean): TabletLibraryTools? = joinTools(LocalHeader.current?.tools?.takeIf { eligible })
+
+@Composable
+private fun joinTools(tools: TabletLibraryTools?): TabletLibraryTools? {
+    val header = LocalHeader.current ?: return null
+    if (tools == null) return null
     val host = remember { Any() }
     DisposableEffect(header, host, tools) {
         header.toolsHosts.join(host, tools)

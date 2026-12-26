@@ -43,15 +43,7 @@ class ParallelLibraryBodyTest {
     }
 
     @Test
-    fun dockReservesSpaceForTheGridBeforePlacingShelvesBesideIt() {
-        assertEquals(350.dp, readingPaneWidth(1192.dp, 800.dp, 1f, 424.dp))
-        assertNull(readingPaneWidth(1080.dp, 800.dp, 1f, 424.dp))
-        assertNull(readingPaneWidth(1192.dp, 800.dp, 1.5f, 424.dp))
-        assertNull(readingPaneWidth(1192.dp, 1280.dp, 1f, 424.dp))
-    }
-
-    @Test
-    fun onlyWideLandscapePutsShelvesBesideTheGrid() {
+    fun onlyAWideWindowOnItsSideHasAPane() {
         assertNull(readingPaneWidth(390.dp, 844.dp, 1f))
         assertNull(readingPaneWidth(960.dp, 1280.dp, 1f))
         assertNull(readingPaneWidth(839.dp, 650.dp, 1f))
