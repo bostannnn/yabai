@@ -37,11 +37,10 @@ import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
-/** The tablet pane uses a compact caption and keeps the full title for accessibility. */
+/** The caption is a compact one, with the full title for accessibility. */
 internal data class ShelfCoverLayout(
     val width: Dp,
     val imageVariant: LibraryCoverImageVariant,
-    val compact: Boolean,
 )
 
 @Composable
@@ -83,7 +82,7 @@ internal fun ShelfPreviewCard(
             coverModifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(LibraryCoverAspectRatio),
-            captionStyle = if (covers.compact) LibraryCaptionStyle.ReadingShelfCompact else LibraryCaptionStyle.ReadingShelf,
+            captionStyle = LibraryCaptionStyle.ReadingShelf,
             trailingColor = accentColor,
             onOpenDetails = onOpenDetails,
             progressFraction = progressFraction,

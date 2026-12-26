@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -27,7 +26,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,7 +34,6 @@ import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
-import com.example.unifiedreader.feature.library.LocalLibraryReadingPane
 import com.example.unifiedreader.feature.library.isDownloaded
 import com.example.unifiedreader.feature.library.isOutOfReach
 import com.example.unifiedreader.ui.components.AppLayout
@@ -130,15 +127,12 @@ internal fun LibraryShelfTabsBand(
     itemActionContext: LibraryItemActionContext,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     covers: ShelfCoverLayout,
-    spacing: Dp,
-    selection: LibraryShelfBrowserViewState,
     onItemSelected: (ReadableItem) -> Unit,
     onSeeAll: (LibraryShelfBrowserKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         LibraryShelfTabs(tabs, selectedTab, onTabSelected, onSeeAll)
-        val pane = LocalLibraryReadingPane.current
         val slide = with(LocalDensity.current) { 12.dp.roundToPx() }
         AnimatedContent(
             targetState = selectedTab,
@@ -148,17 +142,14 @@ internal fun LibraryShelfTabsBand(
             },
             contentAlignment = Alignment.TopStart,
             label = "libraryShelfStrip",
-            modifier = Modifier.padding(top = shelfCoverGap(pane)),
+            modifier = Modifier.padding(top = ShelfRowGap),
         ) { tab ->
             val single = tab == LibraryShelfTab.InProgress && state.continueReading.size == 1
-            val strip = Modifier.testTag("shelf-strip-" + tab.name)
             FlowRow(
-                modifier = if (pane || single) strip.fillMaxWidth() else strip.horizontalScroll(
-                    selection.stripScroll.getValue(tab.browserKind),
-                ),
-                horizontalArrangement = Arrangement.spacedBy(spacing),
+                modifier = Modifier.testTag("shelf-strip-" + tab.name).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ShelfCoverSpacing),
                 verticalArrangement = Arrangement.spacedBy(ShelfRowGap),
-                maxItemsInEachRow = if (pane) PaneColumns else Int.MAX_VALUE,
+                maxItemsInEachRow = PaneColumns,
             ) {
                 shelfPreview(state, tab, readingCardItemId, itemActionContext).forEach { preview ->
                     ShelfStripCard(
@@ -246,7 +237,7 @@ internal fun shelfPreview(
     }
 }
 
-/** Cards per strip; the strip scrolls sideways and See all opens the whole shelf. */
+/** Cards per shelf; See all opens the whole one. */
 internal const val ShelfStripItemLimit = 12
 
 /** Covers prefetched per shelf ahead of the strip being shown. */

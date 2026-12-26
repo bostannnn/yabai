@@ -16,14 +16,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -43,8 +41,6 @@ import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-
-val LocalLibraryReadingPane = staticCompositionLocalOf { false }
 
 private val TabletFilterInset = 14.dp
 private const val PaneFontLimit = 1.3f
@@ -78,12 +74,10 @@ internal fun ParallelLibraryBody(
     val gutter = appGutter()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = readingPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
-        val shelves = enabled && top != null
+        val shelves = enabled && top != null && width != null
         val filters = dockWidth > 0.dp
-        val beside = shelves && !hidden && width != null && !filters
-        val shelfAction = remember(hidden, width != null) {
-            ReadingShelfAction(hidden, { hidden = !hidden }, pane = width != null)
-        }
+        val beside = shelves && !hidden && !filters
+        val shelfAction = remember(hidden) { ReadingShelfAction(hidden) { hidden = !hidden } }
         if (shelves) BindShelfMenu(shelfAction)
         val inHeader = LocalHeader.current != null
         val side = occupiedPaneWidth(filters, beside, width, dockWidth)
@@ -97,10 +91,7 @@ internal fun ParallelLibraryBody(
             }
             val slot: (@Composable (LibraryGridMetrics) -> Unit)? = if (top == null) null else {
                 @Composable { metrics ->
-                    if (!shelves) SetAside(topSetAside) { top(metrics) } else Column {
-                        if (!hidden && !beside && !filters) SetAside(topSetAside) { top(metrics) }
-                        ShelfControl(inHeader, shelfAction)
-                    }
+                    if (shelves) ShelfControl(inHeader, shelfAction) else SetAside(topSetAside) { top(metrics) }
                 }
             }
             val panel = filterFrame(side, gutter, paneTop, tools != null)
@@ -121,9 +112,7 @@ private fun ReadingPane(scroll: ScrollState, gutter: Dp, modifier: Modifier = Mo
             }
             .verticalScroll(scroll)
             .padding(start = gutter, end = AppLayout.gridGap, bottom = AppLayout.contentBottom),
-    ) {
-        CompositionLocalProvider(LocalLibraryReadingPane provides true) { content() }
-    }
+    ) { content() }
 }
 
 /** What the page is not about for now: it stays in place, faded, and takes no taps. A drag still scrolls the page. */

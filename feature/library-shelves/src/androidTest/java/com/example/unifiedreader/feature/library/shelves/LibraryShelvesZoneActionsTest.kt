@@ -6,10 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -55,23 +57,21 @@ class LibraryShelvesZoneActionsTest {
         }
 
         composeRule.onNodeWithText("Continue reading", substring = true).assertExists()
-        composeRule.onNodeWithText("Akira").assertExists()
-        // The card's book is not repeated in a tab, so with nothing else there are no tabs.
-        assertTrue(composeRule.onAllNodesWithText("In progress").fetchSemanticsNodes().isEmpty())
+        composeRule.onNodeWithTag("library-reading-card").assertTextContains("Akira")
         composeRule.onNodeWithContentDescription("Details").assertExists().performClick()
         composeRule.runOnIdle { assertEquals(item, opened) }
     }
 
     @Test
     fun shelfTabsSwitchTheStrip() {
-        val finishedItem = comicItem("finished-1")
+        val finishedItem = comicItem("finished-1", series = "Blame")
         composeRule.setContent {
             MaterialTheme {
                 LibraryShelvesZone(
                     state = LibraryShelvesState(
                         continueReading = listOf(
                             ContinueReadingShelfItem(item = comicItem("card"), progress = progress()),
-                            ContinueReadingShelfItem(item = comicItem("strip"), progress = progress()),
+                            ContinueReadingShelfItem(item = comicItem("strip", series = "Metro"), progress = progress()),
                         ),
                         recentlyFinished = listOf(
                             RecentlyFinishedShelfItem(
@@ -92,14 +92,14 @@ class LibraryShelvesZoneActionsTest {
             }
         }
 
-        composeRule.onNodeWithText("Issue strip").assertExists()
-        assertTrue(composeRule.onAllNodesWithText("Issue finished-1").fetchSemanticsNodes().isEmpty())
+        composeRule.onNodeWithContentDescription("Metro").assertExists()
+        assertTrue(composeRule.onAllNodesWithContentDescription("Blame").fetchSemanticsNodes().isEmpty())
 
         composeRule.onNodeWithText("Finished").assertExists().performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Issue finished-1").assertExists()
-        assertTrue(composeRule.onAllNodesWithText("Issue strip").fetchSemanticsNodes().isEmpty())
+        composeRule.onNodeWithContentDescription("Blame").assertExists()
+        assertTrue(composeRule.onAllNodesWithContentDescription("Metro").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -244,15 +244,16 @@ class LibraryShelvesZoneActionsTest {
 
 private fun comicItem(
     remoteId: String,
+    series: String = "Akira",
 ): ReadableItem = ReadableItem(
     id = "kavita:item:$remoteId",
     sourceType = SourceType.KAVITA,
     libraryId = "kavita:library:comics",
     remoteId = remoteId,
-    title = "Akira $remoteId",
+    title = "$series $remoteId",
     format = FormatType.CBZ,
     comicMetadata = ComicMetadata(
-        series = "Akira",
+        series = series,
         issueTitle = "Issue $remoteId",
         issueNumber = remoteId,
     ),

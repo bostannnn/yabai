@@ -35,7 +35,6 @@ import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
 import com.example.unifiedreader.feature.library.ReadingShelfButton
 import com.example.unifiedreader.feature.library.bindTabletLibraryTools
-import com.example.unifiedreader.feature.library.hasReadingHeader
 import com.example.unifiedreader.feature.library.libraryFoldTools
 import com.example.unifiedreader.feature.library.readingShelfAction
 import com.example.unifiedreader.ui.components.AppLayout
@@ -45,7 +44,6 @@ import com.example.unifiedreader.ui.components.AppTopBarCentredRow
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
-import com.example.unifiedreader.ui.components.LoopReadingInk
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLightStatusIcons
@@ -97,11 +95,11 @@ fun LibraryTopBar(
     LibraryTopBarEffects(searchQuery, selecting, onColour = fold != null, onSearchQueryChanged)
     if (waitsForHome(contextTitle)) return
     val rail = onDrawerClick == null && onSourceClick == null
-    val actions = @Composable { ink: Color?, showShelves: Boolean ->
+    val actions = @Composable { ink: Color? ->
         BrowseBarActions(
             downloadsButtonState, onDownloadsClick, onImportLocalFileClick, refreshState.action(onRefreshClick),
             showSelectionTip && selectedSource != SourceType.LOCAL, downloadSelectionState.selectableCount,
-            onDownloadSelectionModeChanged, ink, showShelves,
+            onDownloadSelectionModeChanged, ink,
         )
     }
     val home = contextTitle == null && searchQuery.isBlank()
@@ -123,13 +121,13 @@ fun LibraryTopBar(
             downloadSelectionState.selectedCount, downloadSelectionState.selectableCount,
             { onDownloadSelectionModeChanged(false) }, onSelectAllDownloadItems, addingToList, onDoneAdding,
         ).takeIf { selecting },
-    ) { actions(null, false) }
+    ) { actions(null) }
     if (fold != null) {
         LibraryPileBar(
             fold, selecting, selectedSource, sourceConnectivity, searchQuery, onSourceConnectivityClick,
             onOpenSources = onSourceClick ?: onDrawerClick, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds,
             selectionBar = { picked(LocalLoopColors.current.coverInk) },
-            actions = { actions(LocalLoopColors.current.coverInk, false) },
+            actions = { actions(LocalLoopColors.current.coverInk) },
         )
     } else if (!joined) {
         SelectableBar(selecting, scrolled, picked) {
@@ -180,16 +178,14 @@ private fun LibraryBrowseBar(
     onSearchFieldClick: () -> Unit,
     onSearchFieldBounds: (Rect) -> Unit,
     onLeaveSeries: () -> Unit,
-    actions: @Composable (ink: Color?, showShelves: Boolean) -> Unit,
+    actions: @Composable (ink: Color?) -> Unit,
 ) {
     val home = contextTitle == null && searchQuery.isBlank()
-    // The compact home keeps source switching above an empty library or a
-    // finished shelf, too. Scrolling down hides the dock and its Search, so the scrolled bar has one,
-    // in the place of the Continue reading button: that shelf is off the screen then.
-    val showSource = onSourceClick != null || (onDrawerClick != null && hasReadingHeader())
-    if (home && showSource) {
-        ReadingControls(
-            selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick ?: onDrawerClick, actions,
+    // A library without books has no pile to stand on, and still switches to another one here. Scrolling down hides
+    // the dock and its Search, so the scrolled bar has one.
+    if (home && onSourceClick != null) {
+        SourceControls(
+            selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick, actions,
             search = {
                 if (scrolled) {
                     LoopIconButton(
@@ -200,7 +196,6 @@ private fun LibraryBrowseBar(
                     )
                 }
             },
-            scrolled = scrolled,
         )
         return
     }
@@ -212,7 +207,7 @@ private fun LibraryBrowseBar(
             if (besideSearch) ReadingShelfButton(LocalLoopColors.current.onBackground)
             else LibraryLeadingAction(contextTitle, onLeaveSeries, onDrawerClick)
         },
-        trailing = { actions(null, !besideSearch) },
+        trailing = { actions(null) },
     ) {
         LibraryBrowseTopBarSearchField(
             query = searchQuery,
@@ -247,12 +242,10 @@ private fun BrowseBarActions(
     selectable: Int,
     select: (Boolean) -> Unit,
     ink: Color?,
-    showShelves: Boolean,
 ) {
     val tint = ink ?: LocalLoopColors.current.onBackground
     val style = if (ink == null) LoopIconStyle.Raised else LoopIconStyle.Reading
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (showShelves) ReadingShelfButton(tint, overArt = ink != null)
         DownloadsToolbarButton(state = downloads, onClick = onDownloads, tint = tint, style = style)
         LibraryTopBarMoreMenu(
             onImportFile = onImport, refresh = refresh, showSelectionTip = showTip, ink = tint, style = style,
@@ -318,18 +311,15 @@ internal fun SourceConnectivityBadge(
 }
 
 @Composable
-private fun ReadingControls(
+private fun SourceControls(
     source: SourceType,
     connectivity: SourceConnectivityState,
     retry: () -> Unit,
-    open: (() -> Unit)?,
-    actions: @Composable (ink: Color?, showShelves: Boolean) -> Unit,
+    open: () -> Unit,
+    actions: @Composable (ink: Color?) -> Unit,
     search: @Composable () -> Unit,
-    scrolled: Boolean,
 ) {
-    val colors = LocalLoopColors.current
-    val bright = !scrolled && hasReadingHeader() && !colors.highContrast
-    val ink = if (bright) LoopReadingInk else colors.onBackground
+    val ink = LocalLoopColors.current.onBackground
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // The buttons keep their room: the status loses its word first, then the name shortens.
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -337,7 +327,7 @@ private fun ReadingControls(
             SourceConnectivityBadge(source, connectivity, retry, ink)
         }
         search()
-        actions(if (bright) ink else null, !scrolled)
+        actions(null)
     }
 }
 

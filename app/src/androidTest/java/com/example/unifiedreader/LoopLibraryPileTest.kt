@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,12 +32,14 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -57,12 +60,14 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
 import com.example.unifiedreader.feature.downloads.DownloadsButtonState
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
@@ -178,6 +183,36 @@ class LoopLibraryPileTest {
         settle()
         assertEquals(rest, heading.top(), 1f)
         assertNull(opened)
+    }
+
+    @Test
+    fun theDockMakesWayForTheListAndTheLastBookClearsIt() {
+        launch()
+        val dock = rule.onNodeWithContentDescription("Library")
+        val place = dock.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        drag(-0.5f)
+        dock.assertIsNotDisplayed()
+        drag(-0.5f)
+        drag(0.15f)
+        assertEquals(place, dock.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        grid().performScrollToIndex(many.size + 1)
+        settle()
+        val last = rule.onNodeWithTag("library-grid-card-grid-89").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(last.bottom <= dock.fetchSemanticsNode().boundsInRoot.top)
+        assertTrue(last.bottom <= rule.onNodeWithTag("library-back-to-top").fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Test
+    fun filtersOpenOverThePileAndAPickBringsTheListUp() {
+        launch()
+        val rest = heading.top()
+        rule.onNodeWithContentDescription("Filters").performClick()
+        rule.onNodeWithContentDescription("Close filters").assertIsDisplayed()
+        rule.onNode(hasText("In progress") and isToggleable()).performClick()
+        rule.onNodeWithContentDescription("Close filters").performClick()
+        settle()
+        rule.runOnIdle { assertEquals(setOf(LibraryReadingStatus.IN_PROGRESS), filters.readingStatuses) }
+        assertTrue("what was picked comes up", heading.top() < rest / 2)
     }
 
     @Test
@@ -361,7 +396,8 @@ class LoopLibraryPileTest {
         connectivity = SourceConnectivityState.Offline
         launch()
         rule.onRoot().captureLoop("pile-offline-dot")
-        assertEquals("the word makes room", 0f, rule.onNodeWithText("Offline", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width, 0f)
+        val word = rule.onNodeWithText("Offline", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals("the word makes room", 0f, word.width, 0f)
         rule.onNodeWithContentDescription("Grimmory connection is offline", substring = true).assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(1, retried) }
     }
@@ -450,10 +486,17 @@ class LoopLibraryPileTest {
 
     @Composable
     private fun Screen() {
+        val facets = remember(pile) {
+            val reading = pile?.books.orEmpty().mapTo(mutableSetOf()) { it.entry.item.id }
+            buildContextualLibraryFilterFacets(books, LibraryFilterState(), readingStatusProvider = { item ->
+                if (item.id in reading) LibraryReadingStatus.IN_PROGRESS else LibraryReadingStatus.NOT_STARTED
+            })
+        }
         LibraryScreen(
             selectedSource = SourceType.GRIMMORY, browseContextKey = "$filters $query $sort", gridIdentityKey = "grimmory",
             items = catalog, viewMode = LibraryViewMode.Grid, catalogKind = LibraryCatalogKind.Books, totalItemCount = catalog.size,
             sortMode = sort, searchQuery = query, filterState = filters, onFilterStateChanged = { filters = it },
+            filterPanels = listOf(LibraryFilterPanel.ReadingStatus), filterFacets = facets, filterPool = catalog,
             pile = pile, isDownloadSelectionMode = selecting, downloadableItemIds = catalog.mapTo(mutableSetOf(), ReadableItem::id),
             onItemSelected = { opened = it }, onOpenItemPage = { details = it },
         )

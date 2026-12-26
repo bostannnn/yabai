@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -839,7 +838,7 @@ fun LibraryScreen(
                     ) {
                         // The default size whatever the cover size: the slider sizes All books only, so its row, which the
                         // sort menu hangs from, stays put (Huge stacked the reading card and pushed the row off screen).
-                        CompositionLocalProvider(LocalReadingScroll provides gridState) { gridTop(LibraryGridMetrics()) }
+                        gridTop(LibraryGridMetrics())
                     }
                 }
 
