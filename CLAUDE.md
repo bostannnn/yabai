@@ -130,6 +130,11 @@ them again after every small fix cost whole evenings.
 - One heavy job on this Mac at a time, over all sessions: a second build or test run makes both slow and fails tests on time.
   Start every Gradle, `xcodebuild`, `kit-test.sh` and app-test command as `lockf -k /tmp/yabai-heavy.lock <command>`: it waits
   for the job another session has running. Switch emulators and simulators off when they are not in use.
+- **Gradle runs on the owner's Linux PC** (since 27 December 2026): `tools/pc-gradle.sh testDebugUnitTest detekt lintDebug --continue`
+  instead of `./gradlew`, without `lockf` (the PC has its own queue). It sends this checkout there, uncommitted changes too, and brings
+  back test results, reports and APKs. All unit tests take about 2.5 minutes there. If it ends with 75 the PC is off: use `./gradlew`
+  behind the lock. Emulators and signed releases stay on the Mac. The PC keeps everything in `~/yabai-build`; its files are in `tools/pc/`.
+  Never poll its login: after a few refused logins it shuts this Mac out for a while.
 - Put this rule in the brief of every session that builds a screen.
 
 - `testDebugUnitTest` skips `core:model`, `core:network`, `data:grimmory` and `data:kavita`, which are
