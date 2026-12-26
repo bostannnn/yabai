@@ -31,10 +31,15 @@ Agreed with the owner on 26 December 2026. It puts the ideas of the [motion prot
 into the screens they belong to, so that no screen is built twice. It replaces the older order (Search, Lists, Comics and PDF,
 then motion).
 
+**The owner confirmed the direction on 26 December 2026** ("Yes, that's it"), from mockups of every stage beside today's
+Library: the pile of books in front of its own colour, the list that slides over it (sideways on the tablet), the front book
+that becomes the bar, no In progress and Finished tabs, Kavita as stacks, lists as folders, a cover that slips into its details
+and a book that opens. The prototype is the drawing to build from. Each built screen still needs the owner's own acceptance.
+
 | Done | Stage | What it brings | Version |
 |---|---|---|---|
 | [ ] | 1 · Close what is open | The iPhone fix for "Add a source"; Codex reviews the iPhone code of Settings and EPUB, and one fix round; the owner's comments on 0.53.0 | 0.53.1 |
-| [ ] | 2 · Search and filters | [Slice 1 of the Library plan](../design/loop-system/motion/LIBRARY_BUILD.md) first (the list Finished, the heading becomes a menu; **built on Android on 26 December, awaiting the owner's look**, iPhone next), then Loop's look for search, filters and sort, Back closes the docked Filters pane, and sheets that come from their edge | 0.54.0 |
+| [ ] | 2 · Search and filters | [Slice 1 of the Library plan](../design/loop-system/motion/LIBRARY_BUILD.md) first (the list Finished, the heading becomes a menu; **built on Android, in `main` since 26 December with the owner's OK**, iPhone next), then Loop's look for search, filters and sort, Back closes the docked Filters pane, and sheets that come from their edge | 0.54.0 |
 | [ ] | 3 · The new Library | Slices 2 to 4: the deep colour and the pile, the phone, the tablet. Before slice 3, today's scrolling is measured on the owner's devices. iPhone may be released after slice 3, Android only after slice 4 | 0.55.0 |
 | [ ] | 4 · Kavita and Lists | Slice 5, then Lists as folders in a drawer | 0.56.0 |
 | [ ] | 5 · Comics and PDF, opening a book | Loop's look for both readers; a cover slips into its details (with slice 6); the book opens, after a trial on the owner's tablet | 0.57.0 |
@@ -83,7 +88,7 @@ The table below keeps the older step numbers, because the rest of this file uses
 - A list's cover pile fans out. A finished book drops onto its shelf.
 
 Each needs a speed check on the real tablet and a Reduce Motion version.
-The [depth and motion prototype](../design/loop-system/motion/index.html) is in its fourth version: two layers on every screen, a book that opens, and Kavita with its series, with build notes and a ranked list; it waits for the owner's choice. The owner asked for a plan for its Library: [six slices](../design/loop-system/motion/LIBRARY_BUILD.md), none built.
+The [depth and motion prototype](../design/loop-system/motion/index.html) is in its fourth version: two layers on every screen, a book that opens, and Kavita with its series, with build notes and a ranked list. The owner confirmed it on 26 December 2026; "The plan from here" says what is built when. Its Library has its own plan of [six slices](../design/loop-system/motion/LIBRARY_BUILD.md); slice 1 is in `main` for Android.
 
 **Who works on what.** One session at a time owns the shared look (`core/ui-theme`, `core/ui-components`, `YabaiUI` and the type tokens). After step 2, at most two building sessions run together, each with one screen on both platforms, plus one that only edits the prototype. More than two builds at once overloads this Mac. Screen sessions do not edit shared files: they ask for the change here. State the expected usage to the owner before starting parallel sessions.
 

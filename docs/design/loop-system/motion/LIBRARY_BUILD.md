@@ -32,13 +32,14 @@ header.
 
 **Decided by the owner:** no switch between In progress and Finished; finished books live in Lists only; the colour behind
 the books is deep, with white text, in Paper too.
+In the list Finished, a Kavita series is one entry, once all its issues are read, and a tap opens the series with its issues
+(26 December 2026). Single issues don't go there one by one: a reader of weekly comics would find nothing else in it. The
+Journal still counts each issue.
 
 **Assumed until the owner says otherwise:**
 
 - The next book of a Grimmory series does not lie on the pile, as today.
 - Inside a series the unread issues come first, and the sort button changes that.
-- In the list Finished, a Kavita series is one entry, once all its issues are read. Single issues don't go there one by
-  one: a reader of weekly comics would find nothing else in it. Today's shelf Finished does show single issues.
 
 **Decided here, because the prototype left it open or a phone can't do it:**
 
@@ -111,7 +112,7 @@ list agree on every count; tests cover the mapping both ways, the trap above and
 
 ### Slice 1 on Android
 
-Built on 26 December 2026, branch `claude/loop-library-menu-00d506`. It waits for the owner's look: open
+Built on 26 December 2026 and in `main` since that day, with the owner's OK. Pictures:
 `output/captures/loop-library-menu/Compare.html` (local, not in git).
 
 **What the plan left open, and what was chosen**
