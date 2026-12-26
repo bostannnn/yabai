@@ -163,7 +163,7 @@ struct ComponentRenderTest {
     @Test func gallerySnapshots() throws {
         let output = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(".build/ui-kit-renders")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        for theme in [DesignTokens.graphite, DesignTokens.paper] {
+        for theme in [DesignTokens.graphite, DesignTokens.paper, DesignTokens.highContrast] {
             let renderer = ImageRenderer(content: AppBackground { KitGallery().samples.padding(16) }.frame(width: 393).appTheme(theme))
             renderer.scale = 1
             let image = try #require(renderer.cgImage)
