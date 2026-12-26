@@ -44,24 +44,9 @@ class SmartListsTest {
             book("short-read", SourceType.KAVITA, pages = 30, added = 40),
             book("elsewhere", SourceType.GRIMMORY, pages = 20, added = 50),
         )
-        val smart = UserList(
-            id = "list:smart",
-            name = "Short reads",
-            description = null,
-            kind = UserListKind.Smart,
-            order = UserListOrder.DateAdded,
-            hideFinished = false,
-            createdAtEpochMillis = 1,
-            updatedAtEpochMillis = 1,
-            lastOpenedAtEpochMillis = 0,
-            entries = emptyList(),
-            // A list saved from the filters before rules: read back as rules, the library's source among them.
-            smart = decodeSmartListSpec(
-                SmartListFilter(
-                    SourceType.KAVITA,
-                    LibraryFilterState(pages = LibraryPageRange(max = 60), readingStatuses = setOf(LibraryReadingStatus.NOT_STARTED)),
-                ).encode(),
-            ),
+        val smart = savedFilters(
+            SourceType.KAVITA,
+            LibraryFilterState(pages = LibraryPageRange(max = 60), readingStatuses = setOf(LibraryReadingStatus.NOT_STARTED)),
         )
         val progress = mapOf("short-read" to ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true))
 
@@ -69,6 +54,24 @@ class SmartListsTest {
 
         assertEquals(listOf("short-new", "short-old"), resolved.sortedEntries().map(UserListEntry::itemId))
         assertEquals("Updates itself · 2", resolved.tileCaption(progress))
+    }
+
+    @Test
+    fun `a book that was only opened is Not started in a smart list, and one read to its last screen is Finished`() {
+        val items = listOf("opened", "half", "last screen").map { id -> book(id, SourceType.LOCAL, pages = 20, added = 1) }
+        val progress = mapOf(
+            "opened" to ItemProgressSummary(label = "", fraction = 0.004f, lastReadAtEpochMillis = 1),
+            "half" to ItemProgressSummary(label = "", fraction = 0.5f, lastReadAtEpochMillis = 1),
+            "last screen" to ItemProgressSummary(label = "", fraction = 0.9995f, lastReadAtEpochMillis = 1),
+        )
+        val held = LibraryReadingStatus.entries.associateWith { status ->
+            val list = savedFilters(SourceType.LOCAL, LibraryFilterState(readingStatuses = setOf(status)))
+            listOf(list).withSmartBooks(items, progress, onDevice = emptySet()).single().entries.map(UserListEntry::itemId)
+        }
+
+        assertEquals(listOf("opened"), held[LibraryReadingStatus.NOT_STARTED])
+        assertEquals(listOf("half"), held[LibraryReadingStatus.IN_PROGRESS])
+        assertEquals(listOf("last screen"), held[LibraryReadingStatus.FINISHED])
     }
 
     @Test
@@ -185,3 +188,18 @@ class SmartListsTest {
         addedAtEpochMillis = added,
     )
 }
+
+/** A list saved from Filters before rules: read back as rules, the library's source among them. */
+internal fun savedFilters(source: SourceType, filters: LibraryFilterState) = UserList(
+    id = "list:smart",
+    name = "Short reads",
+    description = null,
+    kind = UserListKind.Smart,
+    order = UserListOrder.DateAdded,
+    hideFinished = false,
+    createdAtEpochMillis = 1,
+    updatedAtEpochMillis = 1,
+    lastOpenedAtEpochMillis = 0,
+    entries = emptyList(),
+    smart = decodeSmartListSpec(SmartListFilter(source, filters).encode()),
+)

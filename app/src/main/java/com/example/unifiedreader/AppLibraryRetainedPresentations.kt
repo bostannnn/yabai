@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -79,6 +80,7 @@ internal data class LibraryPresentation(
     val displayProgressByItemId: Map<String, ItemProgressSummary>,
     val displayRatingByItemId: Map<String, LibraryRatingBadgeState>,
     val displayPageCountByItemId: Map<String, Int>,
+    val displayReadingStatusByItemId: Map<String, LibraryReadingStatus>,
     val remoteDownloadActionAvailability: RemoteDownloadActionAvailability,
     val libraryHasAllBadges: Boolean,
     val visibleItems: List<ReadableItem>,
@@ -93,6 +95,7 @@ internal fun AppUiState.libraryPresentation(): LibraryPresentation = LibraryPres
     displayProgressByItemId = displayProgressByItemId,
     displayRatingByItemId = displayRatingByItemId,
     displayPageCountByItemId = displayPageCountByItemId,
+    displayReadingStatusByItemId = displayReadingStatusByItemId,
     remoteDownloadActionAvailability = remoteDownloadActionAvailability,
     libraryHasAllBadges = libraryHasAllBadges,
     visibleItems = visibleItems,
@@ -107,6 +110,7 @@ internal fun AppUiState.withLibraryPresentation(presentation: LibraryPresentatio
     displayProgressByItemId = presentation.displayProgressByItemId,
     displayRatingByItemId = presentation.displayRatingByItemId,
     displayPageCountByItemId = presentation.displayPageCountByItemId,
+    displayReadingStatusByItemId = presentation.displayReadingStatusByItemId,
     remoteDownloadActionAvailability = presentation.remoteDownloadActionAvailability,
     libraryHasAllBadges = presentation.libraryHasAllBadges,
     visibleItems = presentation.visibleItems,

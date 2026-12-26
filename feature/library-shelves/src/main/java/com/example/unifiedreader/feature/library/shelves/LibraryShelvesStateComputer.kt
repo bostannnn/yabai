@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library.shelves
 
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.profile
@@ -7,6 +8,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibrarySeriesContinuationResolver
+import com.example.unifiedreader.feature.library.readingStatus
 import javax.inject.Inject
 
 class LibraryShelvesStateComputer @Inject constructor(
@@ -70,9 +72,7 @@ class LibraryShelvesStateComputer @Inject constructor(
         progressByItemId: Map<String, ItemProgressSummary>,
     ): List<ContinueReadingShelfItem> = items.mapNotNull { item ->
         val progress = progressByItemId[item.id] ?: return@mapNotNull null
-        if (progress.isComplete) return@mapNotNull null
-        // Opened but not yet begun (under 1%, or on the first page) doesn't count as In progress.
-        if (progress.isJustStarted) return@mapNotNull null
+        if (progress.readingStatus() != LibraryReadingStatus.IN_PROGRESS) return@mapNotNull null
         ContinueReadingShelfItem(
             item = item,
             progress = progress,
@@ -132,7 +132,7 @@ class LibraryShelvesStateComputer @Inject constructor(
         progressByItemId: Map<String, ItemProgressSummary>,
     ): List<RecentlyFinishedShelfItem> = items.mapNotNull { item ->
         val progress = progressByItemId[item.id] ?: return@mapNotNull null
-        if (!progress.isComplete) return@mapNotNull null
+        if (progress.readingStatus() != LibraryReadingStatus.FINISHED) return@mapNotNull null
         if (progress.lastReadAtEpochMillis <= 0L) return@mapNotNull null
         RecentlyFinishedShelfItem(
             item = item,
@@ -141,9 +141,6 @@ class LibraryShelvesStateComputer @Inject constructor(
     }
         .sortedByDescending { entry -> entry.progress.lastReadAtEpochMillis }
 }
-
-private val ItemProgressSummary.isComplete: Boolean
-    get() = isFinished || fraction >= 0.999f
 
 private val ItemProgressSummary.hasActivity: Boolean
     get() = lastReadAtEpochMillis > 0L || fraction > 0f || isFinished

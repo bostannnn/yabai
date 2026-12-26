@@ -140,6 +140,7 @@ class LibraryDerivedStateComputer @Inject constructor() {
             displayProgressByItemId = displayProgressByItemId,
             displayRatingByItemId = displayRatingByItemId,
             pageCountByItemId = pageCountByItemId,
+            readingStatusByItemId = readingStatusByItemId,
             remoteDownloadActionAvailability = remoteDownloadActionAvailability,
             visibleItems = visibleItems,
             libraryBrowseContextKey = buildLibraryBrowseContextKey(input),
@@ -179,6 +180,7 @@ class LibraryDerivedStateComputer @Inject constructor() {
             selectedSourceLibraryTitlesById = sourceIndex.selectedSourceLibraryTitlesById(input.selectedSource),
             displayProgressByItemId = displayProgressByItemId,
             pageCountByItemId = pageCountByItemId,
+            readingStatusByItemId = readingStatusByItemId,
             displayRatingByItemId = buildDisplayRatingByItemId(
                 input = input,
                 sourceIndex = sourceIndex,
@@ -347,22 +349,9 @@ private fun ReadableItem.libraryReadingStatus(
         } else {
             null
         }?.map { issue -> progressByItemId[issue.id] }
-        if (!seriesIssueProgress.isNullOrEmpty()) {
-            return when {
-                seriesIssueProgress.all { progress -> progress?.isComplete == true } -> LibraryReadingStatus.FINISHED
-                seriesIssueProgress.any { progress -> progress?.hasStarted == true || progress?.isComplete == true } ->
-                    LibraryReadingStatus.IN_PROGRESS
-
-                else -> LibraryReadingStatus.NOT_STARTED
-            }
-        }
+        if (!seriesIssueProgress.isNullOrEmpty()) return seriesReadingStatus(seriesIssueProgress)
     }
-    val progress = progressByItemId[id]
-    return when {
-        progress?.isComplete == true -> LibraryReadingStatus.FINISHED
-        progress?.hasStarted == true -> LibraryReadingStatus.IN_PROGRESS
-        else -> LibraryReadingStatus.NOT_STARTED
-    }
+    return progressByItemId[id].readingStatus()
 }
 
 internal fun MutableMap<String, LibraryRatingBadgeState>.putSeriesAverageRatings(

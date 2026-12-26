@@ -16,6 +16,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.readingStatus
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -143,13 +144,6 @@ fun List<UserList>.withSmartBooks(
         val smart = list.smart?.takeIf { list.kind == UserListKind.Smart } ?: return@map list
         list.copy(entries = smartListEntries(smart.rules, pool, context, list.order, smart.limit))
     }
-}
-
-internal fun ItemProgressSummary?.readingStatus(): LibraryReadingStatus = when {
-    this == null -> LibraryReadingStatus.NOT_STARTED
-    isFinished -> LibraryReadingStatus.FINISHED
-    fraction > 0f -> LibraryReadingStatus.IN_PROGRESS
-    else -> LibraryReadingStatus.NOT_STARTED
 }
 
 /** Writes [this] as the line-per-filter text smart lists kept before rules (kept for tests of the old text). */

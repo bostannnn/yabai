@@ -48,6 +48,7 @@ internal fun AppUiState.withLibraryDerivedState(
     displayProgressByItemId = derivedState.displayProgressByItemId,
     displayRatingByItemId = derivedState.displayRatingByItemId,
     displayPageCountByItemId = derivedState.pageCountByItemId,
+    displayReadingStatusByItemId = derivedState.readingStatusByItemId,
     remoteDownloadActionAvailability = derivedState.remoteDownloadActionAvailability,
     libraryHasAllBadges = derivedState.hasAllBadges,
     visibleItems = derivedState.visibleItems,
