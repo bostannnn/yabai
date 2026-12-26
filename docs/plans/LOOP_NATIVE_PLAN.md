@@ -113,7 +113,9 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   tables printed by the Swift itself. Decided on the way: the direction is clear after Android's own 8 dp, not 10, so the list never takes
   a thumb's arc first; a tick is the one the Journal's rating has, which every Android version knows; a finger that lay still for 40 ms
   before it left has no speed (Android's rule; the iPhone waits 80); **a tap on a pile still on its way opens nothing**, or a throw stopped
-  with a finger would open a book nobody chose. The iPhone's slice 3 should do that last one too.
+  with a finger would open a book nobody chose. The iPhone's slice 3 should do that last one too. Checked on
+  the PC's phone: `LoopCoverPileTest` (5) and `LoopLibraryPileTest` (22); stills in `output/captures/loop-android-throw/`. Not checked: how
+  it feels and how smooth it is on a real device, and Android's animation switch outside the unit tests.
 - **Android is built and tested on the owner's Linux PC** since the same night (`CLAUDE.md`, "Which tests to run"). Tried there on `main`:
   all unit tests, detekt, lint, the app, `LoopLibraryPileTest` at a phone's size (22 of 22) and the `grid` walk.
 - Left over from comics and PDF on Android, for whoever has the file open: the panel dims the page by 22% while the comic settings are

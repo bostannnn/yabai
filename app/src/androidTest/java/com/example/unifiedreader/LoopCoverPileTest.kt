@@ -237,7 +237,7 @@ class LoopCoverPileTest {
         assertTrue(list.firstVisibleItemScrollOffset > 0)
     }
 
-    /** Nine pictures of a slow drag and nine of a hard throw, a twentieth of a second apart. */
+    /** A slow drag, picture by picture every 30 dp, and a hard throw every 80 ms. */
     @Test
     fun stills() {
         rule.setContent {
