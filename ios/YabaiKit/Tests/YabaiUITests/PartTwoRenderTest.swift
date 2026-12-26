@@ -251,23 +251,6 @@ struct PartTwoRenderTest {
             #expect(image.pixel(direction == .leftToRight ? 30 : 570, 40)[0] != 255 || image.pixel(direction == .leftToRight ? 30 : 570, 40)[3] == 0)
         }
     }
-    @Test func tilesShareTheTallestRowHeight() throws {
-        let tiles = [AppTile(key: "long", label: "A much longer title", supporting: "12"), AppTile(key: "short", label: "Short", supporting: "4")]
-        let image = try render(AppTileGrid(tiles: tiles, onTileClick: { _ in }), width: 260)
-        #expect(image.height >= 70)
-        #expect(image.pixel(30, 3) == image.pixel(164, 3))
-        #expect(image.pixel(30, image.height - 4) == image.pixel(164, image.height - 4))
-    }
-    @Test func coverStackFansTowardTheEndInBothDirections() throws {
-        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
-            let image = try render(AppCoverStack("Series", coverCount: 3, selected: false, onClick: {}) { index in
-                [Color(red: 1, green: 0, blue: 0), Color(red: 0, green: 1, blue: 0), Color(red: 0, green: 0, blue: 1)][index]
-            }.environment(\.layoutDirection, direction))
-            #expect(image.pixel(direction == .leftToRight ? 10 : 86, 40) == [255, 0, 0, 255])
-            let back = image.pixel(direction == .leftToRight ? 78 : 18, 40)
-            #expect(back[0] == 0 && back[3] == 255)
-        }
-    }
     @Test func coverMosaicUsesFirstCoverUntilFourAndEmptyDrawsGround() throws {
         func mosaic(_ count: Int) -> some View { AppListCover(count: count) { index in [Color(red: 1, green: 0, blue: 0), Color(red: 0, green: 1, blue: 0), Color(red: 0, green: 0, blue: 1), Color(red: 1, green: 1, blue: 0)][index] }.frame(width: 40) }
         let zero = try render(mosaic(0)), one = try render(mosaic(1)), three = try render(mosaic(3)), four = try render(mosaic(4))

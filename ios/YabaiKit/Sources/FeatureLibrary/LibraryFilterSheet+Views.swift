@@ -2,216 +2,219 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
-/// Can also be hosted directly with a host-retained owner and its Codable saved form.
 public struct LibraryFilterSheet: View {
-    @Environment(\.loopColors) private var colors
-    @Environment(\.libraryTagSorting) private var tagContext
     let state: LibraryFilterSheetState
-    let covers: LibraryFilterSeriesCovers?
-    public init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers? = nil) { self.state = state; covers = seriesCovers }
+    let covers: LibraryFilterCovers?
     private var dialog: AnyView?
-    init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers?, dialog: AnyView?, docked: Bool = false, headingView: LibraryView = .All) {
+    private var docked = false
+    private var headingView: LibraryView = .All
+    @State private var editingRules: Bool
+
+    public init(state: LibraryFilterSheetState, covers: LibraryFilterCovers? = nil) {
+        self.init(state: state, covers: covers, dialog: nil)
+    }
+
+    init(state: LibraryFilterSheetState, covers: LibraryFilterCovers?, dialog: AnyView?,
+         docked: Bool = false, headingView: LibraryView = .All) {
         self.headingView = headingView
         self.docked = docked
         self.state = state
-        covers = seriesCovers
+        self.covers = covers
         self.dialog = dialog
+        _editingRules = State(initialValue: state.page != nil)
     }
+
+    private func dismiss() {
+        guard state.isPresented else { return }
+        let cancel = state.listMode?.countBefore == nil ? nil : state.listMode?.onCancel
+        state.dismiss()
+        cancel?()
+    }
+
+    private var surface: LibraryFilterSurface {
+        LibraryFilterSurface(state: state, covers: covers, dialog: dialog, docked: docked,
+                             headingView: headingView, editingRules: $editingRules)
+    }
+
+    public var body: some View {
+        if docked {
+            surface
+        } else {
+            Rectangle().opacity(0).frame(width: .zero, height: .zero)
+                .modifier(AppSheetPresentation(
+                    isPresented: Binding(get: { state.isPresented }, set: { if !$0 { dismiss() } }),
+                    height: surface.height, onDismiss: dismiss
+                ) { surface })
+        }
+    }
+}
+
+struct LibraryFilterSurface: View {
+    @Environment(\.loopColors) private var colors
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.libraryTagSorting) private var tagContext
+    let state: LibraryFilterSheetState
+    let covers: LibraryFilterCovers?
+    var dialog: AnyView?
     var docked = false
-    private var headingView: LibraryView = .All
+    var headingView: LibraryView = .All
+    @Binding var editingRules: Bool
     @State private var editedName: String?
-    @State private var editingRules = false
+    @State private var arrived = false
+
     private var savedList: LibraryFilterListMode? {
-        guard let mode = state.listMode, mode.onSaveNamed != nil, !docked else { return nil }
+        guard !docked, let mode = state.listMode, mode.countBefore != nil else { return nil }
         return mode
     }
     private var showsSummary: Bool { savedList != nil && state.page == nil && !editingRules }
-    private var backAction: (() -> Void)? {
-        if state.page != nil { return { state.back() } }
-        if savedList != nil && editingRules { return { editingRules = false } }
-        return nil
+    private var saveInHeader: Bool {
+        docked && state.listMode == nil && state.onSaveAsList != nil && size < .xxxLarge
     }
-    // The sheet itself supplies scrolling for short facet lists. Larger lists
-    // retain the searchable, lazy letter index and its own scroll position.
-    private var compactFacet: Bool {
-        guard !docked, let page = state.page, page == .SetIn || page == .When else { return false }
-        return state.valueCount(page) <= 10
+    var height: AppSheetHeight { showsSummary ? .content : .full }
+
+    private func close() {
+        if savedList != nil && !showsSummary {
+            if state.page != nil { state.back() }
+            editingRules = false
+        } else if let savedList {
+            state.dismiss()
+            savedList.onCancel()
+        } else { state.dismiss() }
     }
-    private var fitsContent: Bool { compactFacet || (!docked && state.page == .Pages) }
-    private var sheetHeight: AppSheetHeight { fitsContent || showsSummary ? .content : .full }
-    public var body: some View {
+
+    var body: some View {
         Group {
             if docked {
-                VStack(spacing: AppLayout.headingGap) {
-                    HStack {
-                        if state.page != nil {
-                            AppIconButton(.ArrowBack, label: "Back to filters", action: state.back)
-                        }
-                        VStack(alignment: .leading) {
-                            Text(state.title).loopText(LoopType.section)
-                            if let subtitle = state.subtitle { Text(subtitle).loopText(LoopType.caption).foregroundStyle(colors.muted) }
-                        }
-                        Spacer()
-                        headerActions
-                        AppIconButton(.Close, label: "Close filters", action: state.dismiss)
-                    }.padding(.horizontal, AppLayout.gridGap)
+                VStack(spacing: .zero) {
+                    header
                     panel
-                    footer.padding(.horizontal, AppLayout.gridGap)
+                    footer.padding(.horizontal, AppLayout.inset)
                 }
                 .padding(.vertical, AppLayout.gridGap)
+                .environment(\.loopSheet, true)
                 .loopDockedPanel()
             } else {
-                Rectangle().opacity(0).frame(width: .zero, height: .zero)
-                    .modifier(AppSideSheet(isPresented: Binding(get: { state.isPresented }, set: { if !$0 { state.dismiss() } }),
-                                           title: showsSummary ? "Smart list" : state.title,
-                                           subtitle: showsSummary ? nil : state.subtitle,
-                                           height: sheetHeight, scrollsContent: false,
-                                           onBack: backAction, headerActions: AnyView(headerActions),
-                                           onDismiss: state.dismiss, loop: true) { panel } primaryAction: { footer })
+                AppSheetLayout(title: nil, height: height, scrollsContent: false, headerContent: AnyView(header)) {
+                    panel
+                } primaryAction: { footer }
             }
-        }.onChange(of: ObjectIdentifier(tagContext), initial: true) { _, _ in state.updateTagContext(tagContext) }
-            .onChange(of: savedList?.title) { _, _ in editedName = nil; editingRules = false }
+        }
+        .environment(\.filterCoversArrived, arrived)
+        .task(id: covers.map(ObjectIdentifier.init)) {
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            arrived = true
+            await covers?.prepare()
+        }
+        .onChange(of: ObjectIdentifier(tagContext), initial: true) { _, _ in state.updateTagContext(tagContext) }
+        .onChange(of: savedList?.title) { _, _ in editedName = nil; editingRules = state.page != nil }
     }
-    private var panel: some View {
+
+    private var beside: AnyView? {
+        guard !docked, !showsSummary, state.page == nil, !size.isAccessibilitySize, let covers else { return nil }
+        let books = Array(covers.showing().prefix(3))
+        guard !books.isEmpty else { return nil }
+        return AnyView(LibraryFilterHeaderJackets(covers: covers, books: books))
+    }
+
+    private var goBack: (() -> Void)? {
+        guard state.page != nil else { return nil }
+        return { state.back() }
+    }
+
+    private var saveAsList: (() -> Void)? {
+        guard state.anyApplied, state.onSaveAsList != nil else { return nil }
+        return { state.saveAsList() }
+    }
+
+    var header: some View {
+        AppPanelHeader(showsSummary ? "Smart list" : state.title,
+                       subtitle: showsSummary || saveInHeader ? nil : state.subtitle,
+                       onBack: goBack, onClose: close,
+                       backContentDescription: "Back to filters", closeContentDescription: docked ? "Close filters" : "Close",
+                       beside: beside) { headerActions }
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    var panel: some View {
         Group {
             if showsSummary, let mode = savedList {
                 LibrarySavedListSummary(
                     state: state, name: Binding(get: { editedName ?? mode.title }, set: { editedName = $0 }),
-                    edit: { editingRules = true }, discard: mode.onCancel)
-            } else if fitsContent {
-                LibraryFilterFacetPage(state: state, covers: covers, fitsContent: true)
-            } else if docked && state.page == nil {
-                LibraryFilterOverview(state: state, covers: covers, dockedView: headingView)
+                    edit: { editingRules = true })
             } else {
-                LibraryFilterContent(state: state, seriesCovers: covers)
+                LibraryFilterContent(state: state, covers: covers, headingView: docked ? headingView : .All)
             }
         }
-            .background { dialog }
-            .overlay {
-                if let sheet = state.tagSheet {
-                    LibraryTagSortSheet(state: sheet, items: tagContext.items, coverImageUrlProvider: tagContext.coverImageUrlProvider)
-                }
-            }
-    }
-    @ViewBuilder var headerActions: some View {
-        if state.page != nil {
-            if let page = state.page, page.selectedCount(filterState: state.filters) > 0 { AppTextButton("Clear", action: state.clearPage) }
-        } else if !showsSummary && state.anyApplied { AppTextButton("Clear all", action: state.clearAll) }
-    }
-    @ViewBuilder var footer: some View {
-        if let page = state.page {
-            AppButton(containerColor: colors.action, contentColor: colors.onAction, action: {
-                if page == .Pages {
-                    state.pagesState.focus(false, upper: false)
-                    state.pagesState.focus(false, upper: true)
-                }
-                state.back()
-            }) {
-                HStack(spacing: AppLayout.headingGap) {
-                    Text(page == .Pages ? "Apply range" : "Done").loopText(LoopType.action)
-                    LoopGlyph(page == .Pages ? "next" : "check", size: AppLayout.fieldIcon)
-                }
-            }.environment(\.appButtonFullWidth, true)
-        } else if let mode = savedList, let save = mode.onSaveNamed {
-            if editingRules {
-                LoopPrimaryAction("Done", icon: .Check) { editingRules = false }
-            } else {
-                let name = trimmed(editedName ?? mode.title)
-                LoopPrimaryAction(mode.primaryLabel, icon: .Check, enabled: mode.primaryEnabled && !name.isEmpty) {
-                    save(name)
-                }
-            }
-        } else if let mode = state.listMode {
-            VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-                AppTextButton(mode.cancelLabel, contentColor: colors.action, action: mode.onCancel)
-                AppButton(enabled: mode.primaryEnabled, containerColor: colors.action,
-                          contentColor: colors.onAction, action: mode.onPrimary) {
-                    HStack(spacing: AppLayout.headingGap) {
-                        Text(mode.primaryLabel).loopText(LoopType.action)
-                        LoopGlyph("check", size: AppLayout.fieldIcon)
-                    }
-                }.environment(\.appButtonFullWidth, true)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-                // The arrow gives its room to the count when two buttons share the row, as on Android.
-                let savesList = state.onSaveAsList != nil && !state.filters.isEmpty
-                if savesList {
-                    Text("Save as list keeps these filters, so the list changes as your library does.").appTextStyle(DesignTokens.Typography.bodySmall)
-                }
-                HStack(spacing: AppLayout.headingGap) {
-                    if savesList { AppTonalButton("Save as list", action: state.saveAsList) }
-                    LoopFooterButton(state.showLabel, icon: savesList ? nil : "next", action: state.showBooks)
-                }
-            }
-        }
-    }
-}
-public struct LibraryFilterContent: View {
-    let state: LibraryFilterSheetState
-    let covers: LibraryFilterSeriesCovers?
-    public init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers? = nil) { self.state = state; covers = seriesCovers }
-    public var body: some View {
-        if state.page != nil { LibraryFilterFacetPage(state: state, covers: covers) }
-        else { LibraryFilterOverview(state: state, covers: covers) }
-    }
-}
-struct LibraryFilterOverview: View {
-    let state: LibraryFilterSheetState
-    let covers: LibraryFilterSeriesCovers?
-    var dockedView: LibraryView?
-    @ViewBuilder private var dockedChoices: some View {
-        if let dockedView {
-            let choices = appliedLibraryFilters(state: state.filters, panels: state.panels,
-                                                libraryTitlesById: state.libraryTitlesById)
-                .filter { $0.panel != dockedView.filterPanel }
-            if !choices.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: AppLayout.headingGap) {
-                        ForEach(Array(choices.enumerated()), id: \.offset) { _, choice in
-                            AppRemovableChip(choice.label, onClick: { state.open(at: choice.panel) },
-                                             onRemove: { state.apply(choice.without) })
-                        }
-                    }.padding(.horizontal, AppLayout.inset)
-                }.scrollIndicators(.hidden)
+        .background { dialog }
+        .overlay {
+            if let sheet = state.tagSheet {
+                LibraryTagSortSheet(state: sheet, items: tagContext.items, coverImageUrlProvider: tagContext.coverImageUrlProvider)
             }
         }
     }
 
-    var body: some View {
-        VStack(spacing: AppLayout.headingGap) {
-            AppSearchField(query: Binding(get: { state.saved.findQuery }, set: state.setFindQuery), placeholder: "Genre, author, place or tag")
-                .padding(.horizontal, AppLayout.inset)
-            dockedChoices
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: .zero) { sections }.scrollTargetLayout()
-                }.appSheetScrollContent().scrollPosition(id: Binding(get: { state.saved.overviewSection }, set: { state.saved.overviewSection = $0 }), anchor: .top)
-                .task(id: state.navigationRevision) {
-                    if let section = state.saved.overviewSection { proxy.scrollTo(section, anchor: .top) }
-                }
+    @ViewBuilder var headerActions: some View {
+        if let page = state.page {
+            if page.selectedCount(filterState: state.filters) > 0 {
+                AppTextButton("Clear", action: state.clearPage)
             }
+        } else if saveInHeader, let save = state.onSaveAsList {
+            AppTextButton("Save as list", enabled: state.anyApplied, contentColor: colors.action, action: save)
         }
     }
-    @ViewBuilder var sections: some View {
-        if !trimmed(state.saved.findQuery).isEmpty { LibraryFilterFindResults(state: state) }
-        else {
-            ForEach(Array(state.sections.enumerated()), id: \.element) { index, panel in
-                VStack(alignment: .leading, spacing: .zero) {
-                    if index > 0 { AppSheetDivider() }
-                    if let heading = state.groupHeadings[index] {
-                        AppGroupLabel(heading).padding(.horizontal, AppLayout.inset).padding(.top, AppLayout.gridGap)
-                    }
-                    if state.withChoice.contains(panel) {
-                        LibraryFilterOverviewSection(panel: panel, state: state, covers: covers)
-                    } else {
-                        AppSheetLabel(panel.label)
-                        Text("None with these filters").loopText(LoopType.caption).padding(.horizontal, AppLayout.inset)
-                    }
-                    AppSheetSectionEnd()
-                }.id(panel.rawValue)
+
+    @ViewBuilder var footer: some View {
+        if state.page != nil {
+            LoopPrimaryAction("Done", icon: .Check, action: state.back)
+                .accessibilityIdentifier("filter-detail-done")
+        } else if let mode = state.listMode {
+            let name = editedName ?? mode.title
+            LibraryFilterFoot(label: savedList != nil && editingRules ? "Done" : mode.primaryLabel,
+                              enabled: mode.primaryEnabled && (!showsSummary || !trimmed(name).isEmpty),
+                              primary: {
+                if savedList != nil && editingRules { editingRules = false }
+                else if showsSummary, let save = mode.onSaveNamed { save(name) }
+                else { mode.onPrimary() }
+            }, quietLabel: mode.cancelLabel, quiet: mode.onCancel)
+        } else if docked {
+            if !saveInHeader, state.anyApplied, let save = state.onSaveAsList {
+                LoopSecondaryAction("Save as list", action: save)
             }
-            if !state.sections.isEmpty { AppSheetDivider() }
+        } else {
+            LibraryFilterFoot(label: state.showLabel, icon: .ArrowForward, primary: state.showBooks,
+                              quiet: saveAsList)
+        }
+    }
+}
+
+public struct LibraryFilterContent: View {
+    let state: LibraryFilterSheetState
+    let covers: LibraryFilterCovers?
+    let headingView: LibraryView
+    public init(state: LibraryFilterSheetState, covers: LibraryFilterCovers? = nil, headingView: LibraryView = .All) {
+        self.state = state
+        self.covers = covers
+        self.headingView = headingView
+    }
+
+    public var body: some View {
+        if let page = state.page {
+            LibraryFilterFacetPage(state: state, covers: covers).id(page)
+        } else {
+            LibraryFilterOverview(state: state, covers: covers, headingView: headingView)
+        }
+    }
+}
+
+private struct LibraryFilterHeaderJackets: View {
+    let covers: LibraryFilterCovers
+    let books: [ReadableItem]
+    @Environment(\.filterCoversArrived) private var arrived
+
+    var body: some View {
+        LoopJackets(count: arrived ? books.count : 0, width: LoopJacketDefaults.header, slots: books.count) { i in
+            if books.indices.contains(i) { covers.cover(books[i]) }
         }
     }
 }

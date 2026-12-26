@@ -22,11 +22,9 @@ import YabaiUI
 }
 public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
     public var pages: [String] = []
-    public var pageLetter: String?
     public var findQuery = ""
     public var facetQuery = ""
     public var overviewSection: String?
-    public var exactPages = false
     public init() {}
 }
 
@@ -36,7 +34,7 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
     public private(set) var sections: [LibraryFilterPanel] = []
     private func rememberSections() {
         let current = withChoice
-        sections = panels.filter { sections.contains($0) || current.contains($0) }
+        sections = libraryFilterOverviewOrder(offered.sections(panels, now: current))
     }
     public private(set) var panels: [LibraryFilterPanel]
     public private(set) var filters: LibraryFilterState
@@ -51,7 +49,6 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
     @ObservationIgnored private var tagContext = LibraryTagSortingContext.Empty
     private var tagEntries: [LibraryTagEntry] = []
     public private(set) var isPresented = true
-    public private(set) var navigationRevision = 0
     public let pagesState: LibraryPagesFilterState
     @ObservationIgnored public var onFilterStateChanged: (LibraryFilterState) -> Void
     @ObservationIgnored public var onClearFilters: () -> Void
@@ -74,10 +71,7 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
         pagesState = .init(range: filters.pages, histogram: facets.pages)
         pagesState.onRangeChanged = { [weak self] range in guard let self else { return }; self.apply(self.filters.copy { $0.pages = range }) }
         rememberSections()
-        if saved == nil {
-            open(at: initialPanel)
-            if page == nil && libraryLengthBuckets(range: filters.pages) == nil { showExactPages() }
-        }
+        if saved == nil { open(at: initialPanel) }
     }
     public func updateTagContext(_ context: LibraryTagSortingContext) {
         tagContext = context
@@ -125,7 +119,7 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
         return entry.map { .init(source: source, field: $0.field, name: $0.name) }
     }
     public var page: LibraryFilterPanel? { saved.pages.last.flatMap(LibraryFilterPanel.init(rawValue:)) }
-    public var title: String { page == .Pages ? "Page range" : page?.label ?? listMode?.title ?? "Filters" }
+    public var title: String { page?.sectionLabel ?? listMode?.title ?? "Filters" }
     public var subtitle: String? {
         guard page == nil else { return nil }
         if let before = listMode?.countBefore { return "\(appCount(Int32(clamping: shownCount))) match now · \(appCount(Int32(clamping: before))) before" }
@@ -141,7 +135,6 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
             return available && panel.offersChoice(filterState: filters, filterFacets: facets)
         }
     }
-    var groupHeadings: ModelOrderedMap<Int, String> { libraryFilterGroupHeadings(sections: sections) }
     var findGroups: [LibraryFilterFindGroup] {
         // Fixed nonnegative limit, so the model's invalid-limit error cannot occur.
         (try? libraryFilterFindGroups(query: saved.findQuery, panels: panels, state: filters, facets: facets, libraryTitlesById: libraryTitlesById)) ?? []
@@ -150,34 +143,31 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
         guard let page else { return [] }
         return libraryFacetPageGroups(panel: page, state: filters, facets: facets, libraryTitlesById: libraryTitlesById, query: saved.facetQuery)
     }
-    public var letterScrollIndex: Int? { saved.pageLetter.flatMap { libraryFacetPageLetterIndex(facetGroups, $0) } }
-    public var facetSearchPlaceholder: String {
-        guard let page else { return "" }
-        return "Search \(libraryFacetValueCount(panel: page, state: filters, facets: facets)) \(page.pluralLabel)"
-    }
-    // On the phone the range belongs to its page, never to the overview after Back.
-    public var showsExactPages: Bool { page == .Pages }
+    public var facetSearchPlaceholder: String { page?.findPrompt ?? "" }
     public func setFindQuery(_ value: String) { saved.findQuery = value }
     public func setFacetQuery(_ value: String) { saved.facetQuery = value }
     public func open(at panel: LibraryFilterPanel?, request: Int? = nil) {
         if let request, lastOpenRequest == request { return }
         lastOpenRequest = request
-        saved.pages = []; saved.pageLetter = nil; saved.facetQuery = ""; saved.exactPages = false
+        saved.pages = []; saved.facetQuery = ""
         saved.overviewSection = panel.flatMap { panels.contains($0) ? $0.rawValue : nil }
         if let panel, panels.contains(panel), panel.opensAsPage { saved.pages = [panel.rawValue] }
-        if panel == .Pages, panels.contains(.Pages) { saved.exactPages = true; saved.pages = [LibraryFilterPanel.Pages.rawValue] }
-        navigationRevision += 1
+        if panel == .Pages, panels.contains(.Pages) { saved.pages = [LibraryFilterPanel.Pages.rawValue] }
     }
-    public func push(_ panel: LibraryFilterPanel, letter: String? = nil) {
+    public func push(_ panel: LibraryFilterPanel) {
         guard panels.contains(panel) else { return }
-        saved.pages.append(panel.rawValue); saved.pageLetter = letter; saved.facetQuery = ""; navigationRevision += 1
+        saved.pages.append(panel.rawValue); saved.facetQuery = ""
+    }
+    private func finishNumbers() {
+        guard page == .Pages else { return }
+        pagesState.focus(false, upper: false)
+        pagesState.focus(false, upper: true)
     }
     public func back() {
+        finishNumbers()
         if !saved.pages.isEmpty { saved.pages.removeLast() }
-        saved.exactPages = page == .Pages
-        saved.pageLetter = nil; saved.facetQuery = ""; navigationRevision += 1
+        saved.facetQuery = ""
     }
-    public func showExactPages() { saved.exactPages = true; push(.Pages) }
     public func toggle(_ panel: LibraryFilterPanel, value: String) { apply(filters.toggling(panel: panel, value: value)) }
     public func apply(_ value: LibraryFilterState) {
         filters = value; pagesState.update(range: value.pages, histogram: facets.pages); rememberSections()
@@ -185,14 +175,14 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
     }
     public func clearAll() { filters = .init(); _ = languages.restore(filters); pagesState.update(range: nil, histogram: facets.pages); onClearFilters() }
     public func clearPage() {
+        finishNumbers()
         if let page { apply(filters.visibleInPanels(LibraryFilterPanel.allCases.filter { $0 != page })) }
     }
-    public func dismiss() { guard isPresented else { return }; isPresented = false; onDismiss() }
+    public func dismiss() { guard isPresented else { return }; finishNumbers(); isPresented = false; onDismiss() }
     public func showBooks() { dismiss() }
     public func saveAsList() { guard let onSaveAsList else { return }; onSaveAsList(); dismiss() }
     public func update(panels: [LibraryFilterPanel], filters: LibraryFilterState, facets: LibraryFilterFacets,
                        libraryTitlesById: ModelStringMap<String>, shownCount: Int, totalCount: Int?) {
-        let previousRange = self.filters.pages
         if self.panels != panels || self.libraryTitlesById != libraryTitlesById || self.totalCount != totalCount {
             offered = .init()
             sections = []
@@ -202,6 +192,5 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
         self.shownCount = shownCount; self.totalCount = totalCount
         rememberSections()
         pagesState.update(range: filters.pages, histogram: facets.pages)
-        if previousRange != filters.pages && page == nil && libraryLengthBuckets(range: filters.pages) == nil { showExactPages() }
     }
 }

@@ -46,7 +46,10 @@ public struct AppTimeline: View {
                     .contentShape(Rectangle())
                 }
                 .accessibilityAddTraits(entry.selected ? .isSelected : [])
-                .accessibilityValue(entry.selected ? "Checked" : "Unchecked")
+                .disabled(!entry.selected && entry.count == 0)
+                .opacity(entry.selected || entry.count != 0 ? 1 : AppLayout.disabledAlpha)
+                .accessibilityLabel(entry.label)
+                .accessibilityValue(entry.count.map(appCount) ?? "")
             }
         }
     }

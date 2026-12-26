@@ -76,7 +76,7 @@ public struct UserListPage: View {
     .appDialog(isPresented: $state.renameOpen) {
       AppDialogCard("Rename") {
         VStack(spacing: AppLayout.gridGap) {
-          LoopNameField("Name", value: $state.renameName, focusRequest: true)
+          LoopNameField("Name", value: $state.renameName, readingTitle: true, focusRequest: true)
           if state.list.server == nil && state.list.smart == nil {
             LoopDescriptionField("Description", value: $state.renameDescription)
           }

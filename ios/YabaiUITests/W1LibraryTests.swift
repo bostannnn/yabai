@@ -43,7 +43,7 @@ final class W1LibraryTests: XCTestCase {
 
   @MainActor func test4Sort() {
     ready()
-    tapIf(button("Last read"), "Sort (Last read)")
+    tapIf(button("Sort by Last read"), "Sort (Last read)")
     sleep(2)
     look("w1-sort")
     backOrClose()

@@ -72,10 +72,6 @@ struct LoopChoiceEnd: View {
     let count: Int?
     var size = LoopJacketDefaults.check
 
-    static func spoken(_ label: String, _ count: Int?) -> String {
-        label + (count.map { ", " + appCount(Int32(clamping: $0)) } ?? "")
-    }
-
     var body: some View {
         if selected {
             LoopGlyph("check", size: size).foregroundStyle(colors.action)
@@ -106,7 +102,7 @@ public struct LoopJacketChoice<Jackets: View>: View {
     }
 
     public var body: some View {
-        AppCoverButton(LoopChoiceEnd.spoken(label, count), action: onToggle) {
+        AppCoverButton(label, action: onToggle) {
             HStack(spacing: AppLayout.actionGap) {
                 jackets.accessibilityHidden(true)
                 Text(label).loopText(LoopJacketDefaults.choice).lineLimit(size.isAccessibilitySize ? nil : 2)
@@ -116,7 +112,7 @@ public struct LoopJacketChoice<Jackets: View>: View {
             }.frame(minHeight: LoopJacketDefaults.choiceHeight)
         }
         .disabled(!enabled).accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityValue(selected ? "Checked" : "Unchecked")
+        .accessibilityValue(count.map { appCount(Int32(clamping: $0)) } ?? "")
     }
 }
 

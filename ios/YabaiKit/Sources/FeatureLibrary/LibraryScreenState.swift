@@ -106,6 +106,19 @@ public struct LibraryScrollCommand: Equatable {
   public private(set) var input: LibraryScreenInput
   public var saved: LibraryScreenSavedState
   public private(set) var paging: LibraryGridPagingWindow?
+  @ObservationIgnored private var cachedFilterCovers: LibraryFilterCovers?
+  var filterCovers: LibraryFilterCovers? {
+    guard !input.filterPool.isEmpty else { return nil }
+    if let cachedFilterCovers { return cachedFilterCovers }
+    let covers = LibraryFilterCovers(
+      pool: input.filterPool,
+      progress: { [weak self] in self?.effectiveContext.progressByItemId ?? [:] },
+      showing: { [weak self] in Array(self?.renderedItems.prefix(3) ?? []) },
+      coverImageUrlProvider: { [weak self] in self?.coverURL($0, $1) },
+      onCoverVisible: { [weak self] in self?.onCoverVisible($0, $1) })
+    cachedFilterCovers = covers
+    return covers
+  }
   public let badges = LibraryWindowBadgesState()
   public let prefetch = LibraryVisibleCoverPrefetcherState()
   public let refresh = LibraryRefreshState()
@@ -331,6 +344,7 @@ public struct LibraryScrollCommand: Equatable {
     {
       sortCache = nil
     }
+    if cachedFilterCovers != nil && previous.filterPool != next.filterPool { cachedFilterCovers = nil }
     input = next
     updateActiveLetter()
     updateBackToTop()

@@ -8,7 +8,6 @@ package struct LibraryFilterSheetHost: View {
     @Environment(\.libraryTagSorting) private var tagSorting
     let screen: LibraryScreenState
     @State private var owner: LibraryFilterSheetState
-    @State private var covers: LibraryFilterSeriesCovers?
     @State private var tagged = LibraryFilterFacetsState()
     package init(screen: LibraryScreenState, dialog: AnyView? = nil, docked: Bool = false) {
         self.docked = docked
@@ -22,7 +21,7 @@ package struct LibraryFilterSheetHost: View {
             onDismiss: screen.dismissFilters, onSaveAsList: screen.callbacks.onSaveFiltersAsList.map { callback in { callback(screen.input.filters) } }))
     }
     package var body: some View {
-        LibraryFilterSheet(state: owner, seriesCovers: covers, dialog: dialog, docked: docked,
+        LibraryFilterSheet(state: owner, covers: screen.filterCovers, dialog: dialog, docked: docked,
                            headingView: screen.gridHeading()?.view ?? .All)
             .onChange(of: screen.revision) { _, _ in synchronize() }
             .onChange(of: screen.saved.openFilterPanel) { _, name in owner.open(at: name.flatMap(LibraryFilterPanel.init(rawValue:))) }
@@ -31,7 +30,6 @@ package struct LibraryFilterSheetHost: View {
             }
             .task(id: FacetTaskKey(revision: screen.revision, sorting: tagSorting.sortingFor(source: screen.input.source))) {
                 let context = screen.effectiveContext
-                covers = screen.input.filterPool.isEmpty ? nil : .init(pool: screen.input.filterPool, progressByItemId: context.progressByItemId, coverImageUrlProvider: screen.coverURL)
                 do {
                     try await tagged.resolve(pool: screen.input.filterPool, filters: screen.input.filters,
                                              sorting: tagSorting.sortingFor(source: screen.input.source), statuses: screen.input.readingStatusByItemId,

@@ -8,15 +8,16 @@ import YabaiUI
 @testable import FeatureLibrary
 
 @MainActor struct LibraryScreens2RenderAddedTests {
-  @Test func added_filter_overview_render() throws {
+  @Test func added_filter_overview_render() async throws {
     let genres = ["Drama", "Mystery", "Adventure", "Historical", "Science fiction", "Nonfiction"]
     let pool = genres.map { name in
       ReadableItem(id: name, sourceType: .GRIMMORY, libraryId: "library", title: name,
                    format: .EPUB, bookMetadata: .init(genres: [name]))
     }
-    let covers = LibraryFilterSeriesCovers(pool: pool, progressByItemId: [:], coverImageUrlProvider: { _, _ in nil })
-    #expect(covers.genreCover("mYSTERY")?.id == "Mystery")
-    #expect(covers.genreCover("Missing") == nil)
+    let covers = LibraryFilterCovers(pool: pool, coverImageUrlProvider: { _, _ in nil }, onCoverVisible: { _, _ in })
+    await covers.prepare()
+    #expect(covers.books(.Genre, "mYSTERY").first?.id == "Mystery")
+    #expect(covers.books(.Genre, "Missing").isEmpty)
     let counts = LibraryFilterFacetCounts(formats: [.EPUB: 4, .CBZ: 2],
                                           readingStatuses: [.NOT_STARTED: 6, .IN_PROGRESS: 4, .FINISHED: 2],
                                           genres: ["mystery": 3, "drama": 2])
@@ -24,10 +25,10 @@ import YabaiUI
       filters: .init(formats: [.EPUB], genres: ["Mystery"]),
       facets: .init(formats: [.EPUB, .CBZ], authors: ["Ruth Amari", "Lena Aster"], genres: genres,
                     counts: counts), shownCount: 3, totalCount: 12)
-    let sheet = LibraryFilterSheet(state: state)
+    let sheet = LibraryFilterSurface(state: state, covers: covers, editingRules: .constant(false))
     try render55(VStack(spacing: 0) {
       AppPanelHeader(state.title, subtitle: state.subtitle, onClose: state.dismiss) { sheet.headerActions }
-      AppSearchField(query: .constant(""), placeholder: "Find a place, tag, mood or author")
+      AppSearchField(query: .constant(""), placeholder: "Genre, author, place or tag")
       LibraryFilterOverview(state: state, covers: covers).sections
       sheet.footer.padding(AppLayout.inset)
     }, "filters-overview", minHeight: 450)
@@ -38,20 +39,20 @@ import YabaiUI
     try render55(VStack(spacing: 0) {
       AppPanelHeader(state.title, onBack: state.back, onClose: state.dismiss)
       AppSearchField(query: .constant(""), placeholder: state.facetSearchPlaceholder)
-      LibraryFilterFacetPage(state: state).facetRows
+      LibraryFacetList(state: state, covers: nil, panel: .Author, groups: state.facetGroups, letters: [], lettered: false, searching: false).facetRows
     }, "facet-author", minHeight: 250)
   }
   @Test func added_exact_pages_return_does_not_add_inline_range_controls() throws {
     let state = LibraryFilterSheetState(panels: [.Pages], shownCount: 10)
     func overview() -> some View {
-      VStack(spacing: 0) { LibraryFilterLengthSection(state: state) }
+      VStack(spacing: 0) { LibraryFilterOverviewSection(panel: .Pages, state: state, covers: nil, hasChoice: true) }
         .frame(width: 393).appTheme(DesignTokens.graphite)
     }
     let before = try screenPixels(overview())
-    state.showExactPages(); state.back()
+    state.push(.Pages); state.back()
     let after = try screenPixels(overview())
     #expect(screenPixelDifference(before, after) <= 1)
-    #expect(!state.showsExactPages)
+    #expect(state.page == nil)
   }
   @Test func added_sort_and_view_render() throws {
     let state = LibraryBrowseControlsState(sortMode: .LAST_READ, availableSortModes: [.LAST_READ, .TITLE, .ISSUE_COUNT], onCoverAsPrintedChanged: { _ in })

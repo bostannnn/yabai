@@ -24,31 +24,6 @@ struct LibraryFilterPlaceRow: Hashable, Sendable, ModelCopying {
     hasher.combine(city)
   }
 }
-struct LibraryFilterPileRow: Hashable, Sendable, ModelCopying {
-  var value: String
-  var count: Int?
-  var selected: Bool
-  var spines: Int
-  var order: Int
-  init(value: String, count: Int?, selected: Bool, spines: Int, order: Int) {
-    self.value = value
-    self.count = count
-    self.selected = selected
-    self.spines = spines
-    self.order = order
-  }
-  static func == (lhs: Self, rhs: Self) -> Bool {
-    textKey(lhs.value) == textKey(rhs.value) && lhs.count == rhs.count
-      && lhs.selected == rhs.selected && lhs.spines == rhs.spines && lhs.order == rhs.order
-  }
-  func hash(into hasher: inout Hasher) {
-    hasher.combine(textKey(value))
-    hasher.combine(count)
-    hasher.combine(selected)
-    hasher.combine(spines)
-    hasher.combine(order)
-  }
-}
 struct LibraryFilterFindMatch: Hashable, Sendable, ModelCopying {
   var panel: LibraryFilterPanel
   var value: String
@@ -101,6 +76,8 @@ struct LibraryFilterFindGroup: Hashable, Sendable, ModelCopying {
   }
 }
 
+let OpenValueLimit = 6
+private let RankedOncePanels: Set<LibraryFilterPanel> = [.Library, .Language, .Mood]
 internal let PlaceRowLimit = 6
 internal func libraryFilterPlaceRows(
   state: LibraryFilterState, facets: LibraryFilterFacets, limit: Int = PlaceRowLimit
@@ -142,7 +119,7 @@ internal func libraryFilterTopChips(
   let counts = facets.counts.isEmpty ? nil : facets.counts
   let selected = state.selectedValues(panel: panel)
   var values = distinctBy(facets.values(panel: panel) + Array(selected)) { textKey(rootLower($0)) }
-  if ![LibraryFilterPanel.Library, .Language, .Mood].contains(panel) {
+  if !RankedOncePanels.contains(panel) {
     values.sort { a, b in
       let ac = counts?.countOf(panel, a) ?? 0
       let bc = counts?.countOf(panel, b) ?? 0
@@ -157,33 +134,6 @@ internal func libraryFilterTopChips(
       count: counts?.countOf(panel, value), selected: selected.contains(value),
       toggled: state.toggling(panel: panel, value: value))
   }
-}
-extension LibraryFilterPanel {
-  internal var topChipLimit: Int {
-    switch self {
-    case .Library: 6
-    case .Language: 5
-    case .Tag: 8
-    case .Genre: 10
-    default: 20
-    }
-  }
-}
-internal func libraryFilterTopValuesLine(
-  panel: LibraryFilterPanel, facets: LibraryFilterFacets, libraryTitlesById: ModelStringMap<String>,
-  limit: Int = 3
-) throws -> String? {
-  guard !facets.counts.isEmpty else { return nil }
-  guard limit >= 0 else { throw LibraryNumberError.invalidRange }
-  let values = facets.values(panel: panel).map { ($0, facets.counts.countOf(panel, $0)) }.filter {
-    $0.1 > 0
-  }.sorted {
-    $0.1 == $1.1 ? textLess(rootLower($0.0), rootLower($1.0)) : $0.1 > $1.1
-  }.prefix(limit)
-  guard !values.isEmpty else { return nil }
-  return values.map {
-    "\(panel.valueLabel(value: $0.0, libraryTitlesById: libraryTitlesById)) \(appCount(Int32(clamping: $0.1)))"
-  }.joined(separator: " · ")
 }
 internal func libraryFilterFindGroups(
   query: String, panels: [LibraryFilterPanel], state: LibraryFilterState,

@@ -150,11 +150,15 @@ extension LoopAcceptanceTests {
     defer { if button("Show shelves").isHittable { open("Show shelves") } }
     open("Filters")
     XCTAssertTrue(element("Not started").waitForExistence(timeout: 10))
-    open("All 24")
-    XCTAssertTrue(button("Done").waitForExistence(timeout: 10))
+    // The seeded catalog has four genres and 48 series.
+    let series = element("Series")
+    for _ in 0..<4 where !series.exists || !series.isHittable { app.swipeUp() }
+    open("Series")
+    XCTAssertTrue(element("Find a series").waitForExistence(timeout: 10))
+    XCTAssertTrue(button("filter-detail-done").waitForExistence(timeout: 10))
     captureCatalog("facet")
     open("Done")
-    XCTAssertTrue(button("Done").waitForNonExistence(timeout: 10))
+    XCTAssertTrue(button("filter-detail-done").waitForNonExistence(timeout: 10))
     open("Close")
     XCTAssertTrue(element("Filters").waitForExistence(timeout: 10))
   }
@@ -179,21 +183,24 @@ extension LoopAcceptanceTests {
     open("Close book page")
     open("Filters")
     XCTAssertTrue(element("Format").waitForExistence(timeout: 10))
-    let range = element("Exact pages")
+    let range = element("Length")
     for _ in 1...4 {
       if range.exists && range.isHittable { break }
       let start = app.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.76))
       let end = app.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.28))
       start.press(forDuration: 0.1, thenDragTo: end)
     }
-    open("Exact pages")
-    XCTAssertTrue(element("Apply range").waitForExistence(timeout: 10))
+    open("Length")
+    XCTAssertTrue(element("Done").waitForExistence(timeout: 10))
     captureCatalog("pages")
     let minimum = app.textFields.firstMatch
     XCTAssertTrue(minimum.waitForExistence(timeout: 10))
     minimum.tap()
     minimum.typeText("999")
-    open("Apply range")
+    // The number pad and the page each have a Done button.
+    let finish = app.buttons["filter-detail-done"].firstMatch
+    XCTAssertTrue(finish.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    finish.tap()
     XCTAssertTrue(element("Show 0 books").waitForExistence(timeout: 10))
     open("Show 0 books")
     XCTAssertTrue(element("Show all titles").waitForExistence(timeout: 10))
@@ -207,12 +214,12 @@ extension LoopAcceptanceTests {
   @MainActor func testCatalogAlphabet() throws {
     try openCatalog()
     defer { if button("Show shelves").isHittable { open("Show shelves") } }
-    open("Last read")
+    open("Sort by Last read")
     open("Title")
     if button("Done").exists { open("Done") }
     XCTAssertTrue(element("Filters").waitForExistence(timeout: 10))
     captureCatalog("alpha")
-    open("Title")
+    open("Sort by Title")
     open("Last read")
     if button("Done").exists { open("Done") }
     XCTAssertTrue(element("Filters").waitForExistence(timeout: 10))
@@ -328,16 +335,16 @@ extension LoopAcceptanceTests {
     backOrClose()
     catalogTab("Library").tap()
     open("Filters")
-    let periods = element("All periods")
-    let places = app.buttons.matching(NSPredicate(format: "label MATCHES 'All [0-9]+ places'")).firstMatch
+    let periods = element("When")
+    let places = element("Set in")
     for (facet, scene) in [(places, "place"), (periods, "era")] {
       for _ in 0..<8 where !facet.exists || !facet.isHittable { app.swipeUp() }
       XCTAssertTrue(facet.isHittable, scene)
       facet.tap()
-      XCTAssertTrue(button("Done").waitForExistence(timeout: 10))
+      XCTAssertTrue(button("filter-detail-done").waitForExistence(timeout: 10))
       captureCatalog(scene)
       open("Done")
-      XCTAssertTrue(button("Done").waitForNonExistence(timeout: 10))
+      XCTAssertTrue(button("filter-detail-done").waitForNonExistence(timeout: 10))
     }
     open("Close")
   }

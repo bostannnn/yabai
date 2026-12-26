@@ -134,7 +134,15 @@ extension PartTwoRenderTest {
         #expect(image.pixel(10, 24)[3] == 255)
         #expect(image.pixel(10, 30)[3] == 0)
         #expect(image.pixel(10, 47)[3] > 0 && image.pixel(10, 48)[3] > 0)
-        #expect(image.pixel(10, 64)[3] == 0)
+        // A Retina Canvas resampled to 1x can leave alpha 1 just outside the dot.
+        // Both pixels of the gap must match the same dot rendered without a line.
+        let dot = try render(AppTimeline(entries: [
+            .init(key: "b", label: "B", count: nil, selected: true)
+        ]) { _ in }, width: 300)
+        try #require(dot.height == 48)
+        #expect(image.pixel(10, 63)[3] == 0)
+        #expect(image.pixel(10, 64)[3] <= 1)
+        #expect(image.pixel(10, 64) == dot.pixel(10, 16))
         #expect(image.pixel(10, 72)[3] == 255)
         #expect(image.pixel(10, 95)[3] == 0)
     }

@@ -7,7 +7,7 @@ public struct LoopNameField<Trailing: View>: View {
   @Binding private var value: String
   private let label: String
   private let placeholder: String
-  private let enabled, secure: Bool
+  private let enabled, secure, readingTitle: Bool
   private let contentType: AppTextContentType?
   private let onSubmit: () -> Void
   private let trailing: Trailing
@@ -15,11 +15,12 @@ public struct LoopNameField<Trailing: View>: View {
   private let onFocusChanged: (Bool) -> Void
 
   public init(
-    _ label: String, value: Binding<String>, placeholder: String = "", focusRequest: Bool = false,
+    _ label: String, value: Binding<String>, readingTitle: Bool = false, placeholder: String = "", focusRequest: Bool = false,
     onFocusChanged: @escaping (Bool) -> Void = { _ in }, enabled: Bool = true, secure: Bool = false,
     contentType: AppTextContentType? = nil, onSubmit: @escaping () -> Void = {},
     @ViewBuilder trailing: () -> Trailing = { EmptyView() }
   ) {
+    self.readingTitle = readingTitle
     self.enabled = enabled
     self.secure = secure
     self.contentType = contentType
@@ -46,12 +47,12 @@ public struct LoopNameField<Trailing: View>: View {
         .keyboardType(contentType == .URL ? .URL : .default)
         .modifier(AppFieldAutofill(contentType: contentType))
         #endif
-        .loopText(LoopControlType.field)
+        .loopText(readingTitle ? LoopType.title.adjusted(size: 28, lineHeight: 34) : LoopControlType.field)
         .foregroundStyle(colors.onBackground).tint(colors.action).accessibilityLabel(label)
-        .focused($focused).frame(minHeight: 48)
+        .focused($focused).frame(minHeight: readingTitle ? NumberFieldDefaults.height : 48)
         trailing
       }
-      Rectangle().fill(colors.onBackground.opacity(colors.highContrast ? 1 : 0.15)).frame(height: AppLayout.hairline)
+      Rectangle().fill(focused ? colors.action : colors.hair).frame(height: AppLayout.hairline)
     }
     .disabled(!enabled)
     .onChange(of: focused) { _, value in onFocusChanged(value) }

@@ -174,7 +174,7 @@ public struct LoopCountBands: View {
                 let option = options[i]
                 let accent = i == 0 ? colors.action : i == 1 ? colors.positive : colors.spot
                 let count = option.count.map { appCount(Int32(clamping: $0)) } ?? "–"
-                AppCoverButton("\(option.label), \(count)", action: { toggle(i) }) {
+                AppCoverButton(option.label, action: { toggle(i) }) {
                     VStack(alignment: .leading, spacing: .zero) {
                         GeometryReader { bounds in
                             let share = min(1, max(0, CGFloat(option.count ?? 0) / total))
@@ -195,7 +195,8 @@ public struct LoopCountBands: View {
                     .multilineTextAlignment(.leading).padding(AppLayout.headingGap)
                 }
                 .accessibilityAddTraits(option.selected ? .isSelected : [])
-                .accessibilityValue(option.selected ? "Checked" : "Unchecked")
+                .disabled(!option.selected && option.count == 0)
+                .accessibilityValue(option.count == nil ? "" : count)
             }
         }
     }

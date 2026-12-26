@@ -2,38 +2,69 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
-struct LibraryFilterTopChipsSection: View {
-    let panel: LibraryFilterPanel
-    let state: LibraryFilterSheetState
+struct LibraryFilterNoMatches: View {
+    let message: String
+    let clear: () -> Void
     var body: some View {
-        let options = state.options(panel, limit: panel.topChipLimit)
-        AppFlowRow {
-            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
-                AppChip(option.label, selected: option.selected, count: option.count.map { Int32(clamping: $0) }, onLongClick: state.tagSortAction(panel, value: option.label), onLongClickLabel: "Sort tag") { state.apply(option.toggled) }
-            }
-        }.padding(.horizontal, AppLayout.inset)
-        if state.valueCount(panel) > options.count { LibraryFilterShowAllButton(label: state.allLabel(panel)) { state.push(panel) } }
+        LoopEmptyMessage("No matches", body: message) {
+            LoopSecondaryAction("Clear search", action: clear)
+        }.frame(maxWidth: .infinity)
+            .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.sectionGap)
     }
 }
+
+/// A separate view keeps jacket lookup, progress and tag actions inside the lazy row.
+struct LibraryFilterValueRow: View {
+    let state: LibraryFilterSheetState
+    let covers: LibraryFilterCovers?
+    let panel: LibraryFilterPanel
+    let value: LibraryFacetPageValue
+    var found: Range<Int>?
+    var rail = false
+
+    private var supporting: String? {
+        if found == nil, panel == .Series, let covers {
+            return libraryFilterSeriesLine(value.count, covers.readCount(value.label))
+        }
+        return value.count.map(bookCountLabel)
+    }
+
+    var body: some View {
+        AppCheckRow(value.label, checked: value.selected, supporting: supporting,
+                    enabled: value.selected || value.count != 0, found: found,
+                    onLongClick: state.tagSortAction(panel, value: value.value), jackets: {
+            if let covers {
+                LibraryValueJackets(covers: covers, panel: panel,
+                                    value: panel == .Library ? value.value : value.label)
+            }
+        }) { state.toggle(panel, value: value.value) }
+        .padding(.leading, AppLayout.inset).padding(.trailing, rail ? AppLayout.headingGap : AppLayout.inset)
+    }
+}
+
 struct LibraryFilterFindResults: View {
     let state: LibraryFilterSheetState
+    let covers: LibraryFilterCovers?
+
     var body: some View {
-        if state.findGroups.isEmpty {
-            Text("Nothing in the filters matches.").appTextStyle(DesignTokens.Typography.bodyMedium).padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)
+        let groups = state.findGroups
+        if groups.isEmpty {
+            LibraryFilterNoMatches(message: "Try part of a genre, an author, a place or a tag.") {
+                state.setFindQuery("")
+            }
         } else {
-            ForEach(Array(state.findGroups.enumerated()), id: \.offset) { _, group in
+            ForEach(groups, id: \.panel) { group in
                 AppSheetLabel(group.panel.label)
-                ForEach(Array(group.matches.enumerated()), id: \.offset) { _, match in
-                    AppFacetValueRow(match.label, count: match.count, checked: match.selected, marked: match.matchStart..<match.matchEnd, round: false, onLongClick: state.tagSortAction(match.panel, value: match.value)) {
-                        state.toggle(match.panel, value: match.value)
-                    }.disabled(!match.selected && match.count == 0).opacity(!match.selected && match.count == 0 ? 0.38 : 1)
+                ForEach(group.matches, id: \.literalID) { match in
+                    LibraryFilterValueRow(state: state, covers: covers, panel: group.panel,
+                        value: .init(value: match.value, label: match.label, count: match.count, selected: match.selected),
+                        found: match.matchStart..<match.matchEnd)
                 }
             }
         }
     }
 }
-struct LibraryFilterShowAllButton: View {
-    let label: String
-    let action: () -> Void
-    var body: some View { AppTextButton(label, action: action).padding(.leading, AppLayout.headingGap) }
+
+private extension LibraryFilterFindMatch {
+    var literalID: [UInt16] { textKey(value) }
 }

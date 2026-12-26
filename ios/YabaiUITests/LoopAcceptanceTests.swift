@@ -310,7 +310,7 @@ final class LoopAcceptanceTests: XCTestCase {
     defer {
       if button("Show shelves").exists && button("Show shelves").isHittable { open("Show shelves") }
     }
-    open("Last read")
+    open("Sort by Last read")
     XCTAssertTrue(element("Cover size").waitForExistence(timeout: 10))
     attachScreen("order")
     open("Done")
@@ -457,11 +457,11 @@ final class LoopAcceptanceTests: XCTestCase {
     }
     XCTAssertTrue(filters.wait(for: \.isHittable, toEqual: true, timeout: 10))
     filters.tap()
-    XCTAssertTrue(element("Exact pages").waitForExistence(timeout: 10))
+    XCTAssertTrue(element("Not started").waitForExistence(timeout: 10))
     try audit("filters")
     let close = button("Close filters")
     if close.exists { close.tap() } else { open("Close") }
-    XCTAssertTrue(element("Exact pages").waitForNonExistence(timeout: 10))
+    XCTAssertTrue(element("Not started").waitForNonExistence(timeout: 10))
     attachScreen("after-filters")
     XCTAssertTrue(filters.wait(for: \.isHittable, toEqual: true, timeout: 10))
   }

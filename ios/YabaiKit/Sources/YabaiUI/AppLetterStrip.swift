@@ -8,7 +8,7 @@ public enum AppLetterStripDefaults {
     public static let bubbleSize: CGFloat = 60
     public static let bubbleGap: CGFloat = 12
     public static let missingAlpha = 0.38
-    public static let alphabet = ["#"] + AppLetterGridDefaults.latin
+    public static let alphabet = ["#"] + Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ").map(String.init)
     public static let minimumCount = 20
     public static func letterOf(_ name: String) -> String {
         guard let unit = trimmed(name).utf16.first, let scalar = UnicodeScalar(unit), CharacterSet.letters.contains(scalar) else { return "#" }

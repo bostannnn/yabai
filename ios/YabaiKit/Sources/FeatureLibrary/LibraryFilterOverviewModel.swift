@@ -2,25 +2,24 @@ import CoreModel
 import Foundation
 import YabaiUI
 
-struct LibraryFilterTiles: Hashable, Sendable, ModelCopying {
-  var tiles: [LibraryFilterChipOption]
-  var moreCount: Int
-  var moreNames: [String]
-  init(tiles: [LibraryFilterChipOption], moreCount: Int, moreNames: [String]) {
-    self.tiles = tiles
-    self.moreCount = moreCount
-    self.moreNames = moreNames
-  }
-  static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.tiles == rhs.tiles && lhs.moreCount == rhs.moreCount
-      && lhs.moreNames.map(textKey) == rhs.moreNames.map(textKey)
-  }
-  func hash(into hasher: inout Hasher) {
-    hasher.combine(tiles)
-    hasher.combine(moreCount)
-    hasher.combine(moreNames.map(textKey))
-  }
+private let openPanels: [LibraryFilterPanel] = [.ReadingStatus, .Genre, .Library, .Format, .Location]
+
+extension LibraryFilterPanel {
+  var opensInPlace: Bool { openPanels.contains(self) }
+  var sectionLabel: String { self == .Pages ? "Length" : label }
 }
+
+func libraryFilterOverviewOrder(_ sections: [LibraryFilterPanel]) -> [LibraryFilterPanel] {
+  guard sections == AllLibraryFilterPanels.filter(sections.contains) else { return sections }
+  return openPanels.filter(sections.contains) + sections.filter { !$0.opensInPlace }
+}
+
+func libraryFilterRowPicks(panel: LibraryFilterPanel, state: LibraryFilterState,
+                           libraryTitlesById: ModelStringMap<String>, locale: Locale = .current) -> String? {
+  if panel == .Pages { return state.pages.map { libraryPageRangeChipLabel(range: $0, locale: locale) } }
+  return libraryFacetSelectionSummary(panel: panel, state: state, libraryTitlesById: libraryTitlesById)
+}
+
 struct LibraryFilterTimelineRow: Hashable, Sendable, ModelCopying {
   var value: String
   var count: Int?
@@ -56,35 +55,6 @@ internal func libraryFilterSectionOptions(
       panel: panel, state: state, facets: facets, limit: limit, libraryTitlesById: libraryTitlesById
     )
   }
-}
-internal func libraryFilterTiles(
-  panel: LibraryFilterPanel, state: LibraryFilterState, facets: LibraryFilterFacets,
-  libraryTitlesById: ModelStringMap<String>, maxTiles: Int
-) throws -> LibraryFilterTiles {
-  let all = try libraryFilterSectionOptions(
-    panel: panel, state: state, facets: facets, libraryTitlesById: libraryTitlesById,
-    limit: Int(Int32.max))
-  if panel == .Mood || all.count <= maxTiles {
-    return LibraryFilterTiles(tiles: all, moreCount: 0, moreNames: [])
-  }
-  guard maxTiles >= 1 else { throw LibraryNumberError.invalidRange }
-  let shown = distinctBy(Array(all.prefix(maxTiles - 1)) + all.filter(\.selected)) {
-    textKey($0.key)
-  }
-  let rest = all.filter { option in !shown.contains { textEquals($0.key, option.key) } }
-  return LibraryFilterTiles(
-    tiles: shown, moreCount: rest.count, moreNames: rest.prefix(2).map(\.label))
-}
-internal func libraryFilterLetters(
-  panel: LibraryFilterPanel, state: LibraryFilterState, facets: LibraryFilterFacets,
-  libraryTitlesById: ModelStringMap<String>
-) -> ModelStringSet {
-  // Clearing just this panel preserves selections in the other panels.
-  let cleared = state.visibleInPanels(LibraryFilterPanel.allCases.filter { $0 != panel })
-  return ModelStringSet(
-    libraryFacetPageGroups(
-      panel: panel, state: cleared, facets: facets, libraryTitlesById: libraryTitlesById
-    ).map(\.title))
 }
 internal func libraryFilterTimelineRows(state: LibraryFilterState, facets: LibraryFilterFacets)
   -> [LibraryFilterTimelineRow]

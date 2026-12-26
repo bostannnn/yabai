@@ -66,56 +66,21 @@ struct LibraryFacetPageGroup: Hashable, Sendable, ModelCopying {
   }
 }
 
-internal enum LibraryFilterSectionStyle: Hashable, Sendable {
-  case Tiles, Checks, TopChips, Letters, Stacks, Places, Timeline, Length
-}
 extension LibraryFilterPanel {
-  internal var sectionStyle: LibraryFilterSectionStyle {
-    switch self {
-    case .Library, .ReadingStatus, .Mood: .Tiles
-    case .Language, .Format, .Location: .Checks
-    case .Genre, .Tag: .TopChips
-    case .Author, .Publisher: .Letters
-    case .Series: .Stacks
-    case .SetIn: .Places
-    case .When: .Timeline
-    case .Pages: .Length
-    }
-  }
   internal var opensAsPage: Bool { ![.ReadingStatus, .Format, .Location, .Pages].contains(self) }
-  internal var pluralLabel: String {
+  var findPrompt: String {
     switch self {
-    case .Format: "formats"
-    case .Library: "libraries"
-    case .Location: "locations"
-    case .ReadingStatus: "statuses"
-    case .Pages: "page ranges"
-    case .Author: "authors"
-    case .Series: "series"
-    case .Publisher: "publishers"
-    case .Genre: "genres"
-    case .Tag: "tags"
-    case .Language: "languages"
-    case .SetIn: "places"
-    case .When: "times"
-    case .Mood: "moods"
+    case .Author: "Find an author"
+    case .Series: "Find a series"
+    case .SetIn: "Find a place"
+    case .When: "Find a period"
+    case .Tag: "Find a tag"
+    default: "Find a \(rootLower(label))"
     }
   }
   internal func valueLabel(value: String, libraryTitlesById: ModelStringMap<String>) -> String {
     self == .Library ? libraryTitlesById[value] ?? value : value
   }
-}
-internal func libraryFilterGroupHeadings(sections: [LibraryFilterPanel]) -> ModelOrderedMap<
-  Int, String
-> {
-  let groups = sections.map(\.group)
-  let runs = groups.indices.filter { $0 == 0 || groups[$0] != groups[$0 - 1] }
-  guard runs.count == ModelOrderedSet(groups).count else { return [:] }
-  var result = ModelOrderedMap<Int, String>()
-  for index in runs where groups.filter({ $0 == groups[index] }).count > 1 {
-    result[index] = groups[index].label
-  }
-  return result
 }
 extension LibraryFilterState {
   internal func selectedValues(panel: LibraryFilterPanel) -> ModelStringSet {
@@ -214,6 +179,13 @@ internal func libraryFacetPageGroups(
   panel: LibraryFilterPanel, state: LibraryFilterState, facets: LibraryFilterFacets,
   libraryTitlesById: ModelStringMap<String>, query: String = ""
 ) -> [LibraryFacetPageGroup] {
+  libraryFacetPageData(panel: panel, state: state, facets: facets, libraryTitlesById: libraryTitlesById, query: query).groups
+}
+
+internal func libraryFacetPageData(
+  panel: LibraryFilterPanel, state: LibraryFilterState, facets: LibraryFilterFacets,
+  libraryTitlesById: ModelStringMap<String>, query: String = ""
+) -> (groups: [LibraryFacetPageGroup], letters: [String]) {
   let selected = state.selectedValues(panel: panel)
   let counts = facets.counts.isEmpty ? nil : facets.counts
   let label = { (value: String) in
@@ -239,15 +211,20 @@ internal func libraryFacetPageGroups(
     groups.append(LibraryFacetPageGroup(title: SelectedGroupTitle, values: picked))
   }
   var byLetter = ModelStringMap<[LibraryFacetPageValue]>()
-  for value in values where !value.selected {
+  for value in values {
     let key = trimmed(letterKey(value.value))
     let first = key.utf16.first.flatMap(UnicodeScalar.init)
     let letter =
       first.map { CharacterSet.letters.contains($0) ? rootUpper(String($0)) : "#" } ?? "#"
-    byLetter[letter, default: []].append(value)
+    // Keep the rail slot even when the last value of a letter moves up to Selected.
+    if value.selected {
+      if byLetter[letter] == nil { byLetter[letter] = [] }
+    } else {
+      byLetter[letter, default: []].append(value)
+    }
   }
-  groups += byLetter.map { LibraryFacetPageGroup(title: $0.key, values: $0.value) }
-  return groups
+  groups += byLetter.compactMap { $0.value.isEmpty ? nil : LibraryFacetPageGroup(title: $0.key, values: $0.value) }
+  return (groups, byLetter.keys)
 }
 internal func libraryFacetValueCount(
   panel: LibraryFilterPanel, state: LibraryFilterState, facets: LibraryFilterFacets
@@ -279,7 +256,7 @@ internal func libraryFilterShowingLabel(shownCount: Int, totalCount: Int?) -> St
     "Showing \(appCount(Int32(clamping: shownCount))) of \(appCount(Int32(clamping: totalCount)))"
 }
 internal func libraryFilterShowButtonLabel(shownCount: Int) -> String {
-  shownCount == 1 ? "Show 1 book" : "Show \(shownCount) books"
+  "Show \(bookCountLabel(count: shownCount))"
 }
 internal let SelectedGroupTitle = "Selected"
 // Search at UTF-16 offsets with Kotlin's simple case-insensitive comparison.

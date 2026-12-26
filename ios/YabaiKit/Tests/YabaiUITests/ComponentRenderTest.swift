@@ -30,9 +30,6 @@ struct ComponentRenderTest {
     @Test func sharedLookTouchAndWidth() throws {
         try render(AppButton("Done") {}.minimumTouchTarget(), height: 44, source: "Done hit target")
         try render(AppButton("Details", kind: .text, horizontalPadding: .zero) {}.minimumTouchTarget(), height: 44, source: "Details hit target")
-        let letters = AppLetterGrid(alphabets: [AppLetterGridDefaults.latin], available: ["A"], onLetter: { _ in })
-        try render(letters.frame(width: 350), height: 188, source: "Four rows of seven 44 pt targets")
-        try render(letters.frame(width: 300), height: 236, source: "Five rows of six")
         for width in [370, 480, 481] {
             let action = LoopPrimaryAction("Connect", icon: .Cloud) {}
             let renderer = ImageRenderer(content: action)

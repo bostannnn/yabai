@@ -79,14 +79,6 @@ struct PartTwoFixRoundOneTest {
         #expect(state.current?.message.id == second.id)
     }
 
-    @Test func tileRowsKeepTheirIntrinsicHeightUnderTallProposals() throws {
-        let grid = AppTileGrid(tiles: [.init(key: "b", label: "Books", supporting: "1,474"),
-                                      .init(key: "c", label: "Comics", supporting: "128")],
-                               onTileClick: { _ in }, more: .init(key: "m", label: "4 more"))
-        for height: CGFloat? in [nil, 100, 300] {
-            #expect(try render(grid, width: 361, height: height).height == 56)
-        }
-    }
 
     @Test func disabledSettingsRowPreservesSurfaceAndCallerSlots() throws {
         func row(_ enabled: Bool) -> some View {

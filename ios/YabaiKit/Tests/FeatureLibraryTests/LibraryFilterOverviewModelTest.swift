@@ -5,46 +5,29 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryFilterOverviewModelTest {
-  @Test("each kind of choice has its own form") func test1() throws {
-    libraryAssertEqual(LibraryFilterSectionStyle.Tiles, LibraryFilterPanel.Library.sectionStyle)
-    libraryAssertEqual(
-      LibraryFilterSectionStyle.Tiles, LibraryFilterPanel.ReadingStatus.sectionStyle)
-    libraryAssertEqual(LibraryFilterSectionStyle.Tiles, LibraryFilterPanel.Mood.sectionStyle)
-    libraryAssertEqual(LibraryFilterSectionStyle.Checks, LibraryFilterPanel.Language.sectionStyle)
-    libraryAssertEqual(LibraryFilterSectionStyle.Checks, LibraryFilterPanel.Location.sectionStyle)
-    libraryAssertEqual(LibraryFilterSectionStyle.TopChips, LibraryFilterPanel.Genre.sectionStyle)
-    libraryAssertEqual(LibraryFilterSectionStyle.Letters, LibraryFilterPanel.Publisher.sectionStyle)
-    libraryAssertEqual(LibraryFilterSectionStyle.Stacks, LibraryFilterPanel.Series.sectionStyle)
-    libraryAssertEqual(LibraryFilterSectionStyle.Timeline, LibraryFilterPanel.When.sectionStyle)
-    libraryAssertEqual(LibraryFilterSectionStyle.Length, LibraryFilterPanel.Pages.sectionStyle)
+  @Test("the sections you answer in one tap stand open, the long ones are rows under them")
+  func openSections() {
+    let order = libraryFilterOverviewOrder(AllLibraryFilterPanels)
+    #expect(Array(order.prefix(while: \.opensInPlace)) == [.ReadingStatus, .Genre, .Library, .Format, .Location])
+    #expect(Set(order) == Set(AllLibraryFilterPanels))
+    let rows = order.drop(while: \.opensInPlace)
+    #expect(rows.allSatisfy { !$0.opensInPlace })
   }
 
-  @Test("past six libraries the tiles are the five with most books and a tile for the rest")
-  func test2() throws {
-    let ids = (1...9).map(String.init)
-    let facets = LibraryFilterFacets(
-      libraries: ids,
-      counts: LibraryFilterFacetCounts(libraries: ModelStringMap(ids.map { ($0, 100 - Int($0)!) })))
-
-    let tiles = try libraryFilterTiles(
-      panel: LibraryFilterPanel.Library, state: LibraryFilterState(libraries: ["9"]),
-      facets: facets, libraryTitlesById: ModelStringMap(ids.map { ($0, "Library \($0)") }),
-      maxTiles: 6)
-
-    libraryAssertEqual(["1", "2", "3", "4", "5", "9"], tiles.tiles.map { $0.key })
-    libraryAssertEqual(3, tiles.moreCount)
-    libraryAssertEqual(["Library 6", "Library 7"], tiles.moreNames)
+  @Test("an order of the reader's own stays as it is")
+  func customOrder() {
+    let own: [LibraryFilterPanel] = [.Author, .Genre, .ReadingStatus]
+    #expect(libraryFilterOverviewOrder(own) == own)
   }
 
-  @Test("four libraries all fit as tiles") func test3() throws {
-    let facets = LibraryFilterFacets(libraries: ["1", "2", "3", "4"])
-
-    let tiles = try libraryFilterTiles(
-      panel: LibraryFilterPanel.Library, state: LibraryFilterState(), facets: facets,
-      libraryTitlesById: [:], maxTiles: 6)
-
-    libraryAssertEqual(4, tiles.tiles.count)
-    libraryAssertEqual(0, tiles.moreCount)
+  @Test("a row says what is picked in it by name")
+  func rowPicks() {
+    let state = LibraryFilterState(pages: .init(min: 150, max: 299), authors: ["Oona Fitch"])
+    #expect(libraryFilterRowPicks(panel: .Author, state: state, libraryTitlesById: [:]) == "Oona Fitch")
+    #expect(libraryFilterRowPicks(panel: .Publisher, state: state, libraryTitlesById: [:]) == nil)
+    #expect(libraryFilterRowPicks(panel: .Pages, state: state, libraryTitlesById: [:]) != nil)
+    #expect(libraryFilterRowPicks(panel: .Pages, state: .init(), libraryTitlesById: [:]) == nil)
+    #expect(LibraryFilterPanel.Pages.sectionLabel == "Length")
   }
 
   @Test("the timeline puts named periods after the pile their first year falls in") func test4()
@@ -134,15 +117,14 @@ struct LibraryFilterOverviewModelTest {
           ]),
       ]
 
-      libraryAssertEqual(3, libraryFacetPageLetterIndex(groups, "A"))
-      libraryAssertEqual(6, libraryFacetPageLetterIndex(groups, "C"))
-      libraryAssertNil(libraryFacetPageLetterIndex(groups, "Z"))
+      #expect(libraryFacetLetterStarts(groups) == ["A": 3, "C": 6])
   }
 
   @Test("a series line says how far you are")
   func test11() throws {
-      libraryAssertEqual("41 · 12 read", libraryFilterSeriesLine(41, 12))
-      libraryAssertEqual("9 · all read", libraryFilterSeriesLine(9, 9))
-      libraryAssertEqual("6", libraryFilterSeriesLine(6, 0))
+      libraryAssertEqual("12 of 41 read", libraryFilterSeriesLine(41, 12))
+      libraryAssertEqual("All 9 read", libraryFilterSeriesLine(9, 9))
+      libraryAssertEqual("6 books", libraryFilterSeriesLine(6, 0))
+      libraryAssertEqual("1 book", libraryFilterSeriesLine(1, 0))
   }
 }

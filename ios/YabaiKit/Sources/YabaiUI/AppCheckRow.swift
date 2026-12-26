@@ -92,8 +92,8 @@ public struct AppCheckRow<Jackets: View>: View {
             .contentShape(Rectangle())
         }
         .disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
-        .accessibilityLabel(label + (supporting.map { ", " + $0 } ?? ""))
-        .accessibilityValue(checked ? "Checked" : "Unchecked")
+        .accessibilityLabel(label)
+        .accessibilityValue(supporting ?? "")
         .accessibilityAddTraits(checked ? .isSelected : [])
     }
 }

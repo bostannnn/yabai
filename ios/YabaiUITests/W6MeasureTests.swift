@@ -29,7 +29,7 @@ final class W6MeasureTests: XCTestCase {
     tapIf(button("Filters"), "Filters"); sleep(2); app.swipeUp(); sleep(1); tapIf(button("Close"), "Close Filters")
     mark("M filters end"); sleep(1)
     mark("M sort start")
-    tapIf(button("Last read"), "Sort"); sleep(2); tapIf(button("Close"), "Close Sort")
+    tapIf(button("Sort by Last read"), "Sort"); sleep(2); tapIf(button("Close"), "Close Sort")
     mark("M sort end"); sleep(1)
 
     mark("M search start")

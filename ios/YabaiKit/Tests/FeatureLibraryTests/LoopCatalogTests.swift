@@ -28,10 +28,10 @@ import Testing
     @Test func statusBandsTrackCountsTogglesAndReset() {
         let counts = LibraryFilterFacetCounts(readingStatuses: [.NOT_STARTED: 6, .IN_PROGRESS: 4, .FINISHED: 2])
         let sheet = LibraryFilterSheetState(panels: [.ReadingStatus], facets: .init(counts: counts), shownCount: 12)
-        #expect(sheet.tiles(.ReadingStatus).tiles.compactMap { $0.count } == [6, 4, 2])
-        for index in [1, 2] { sheet.apply(sheet.tiles(.ReadingStatus).tiles[index].toggled) }
+        #expect(sheet.options(.ReadingStatus).compactMap { $0.count } == [6, 4, 2])
+        for index in [1, 2] { sheet.apply(sheet.options(.ReadingStatus)[index].toggled) }
         #expect(sheet.filters.readingStatuses.count == 2)
-        sheet.apply(sheet.tiles(.ReadingStatus).tiles[1].toggled)
+        sheet.apply(sheet.options(.ReadingStatus)[1].toggled)
         #expect(sheet.filters.readingStatuses == [.FINISHED])
         sheet.clearAll()
         #expect(sheet.filters.isEmpty)

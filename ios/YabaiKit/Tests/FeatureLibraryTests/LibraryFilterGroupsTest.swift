@@ -5,21 +5,6 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryFilterGroupsTest {
-  @Test("the default order heads each group that shows two sections or more") func test1() throws {
-    let headings = libraryFilterGroupHeadings(
-      sections: defaultVisibleLibraryFilterPanels(SourceType.GRIMMORY))
-
-    libraryAssertEqual([0: "Which books", 5: "What kind", 8: "Who, where, when"], headings)
-  }
-
-  @Test("a custom order that splits a group shows no headings") func test2() throws {
-    let panels = [
-      LibraryFilterPanel.ReadingStatus, LibraryFilterPanel.Genre, LibraryFilterPanel.Format,
-    ]
-
-    libraryAssertEqual(ModelOrderedMap<Int, String>(), libraryFilterGroupHeadings(sections: panels))
-  }
-
   @Test("a section with one value to choose stays out unless something is picked in it")
   func test3() throws {
     let facets = LibraryFilterFacets(
@@ -49,7 +34,7 @@ struct LibraryFilterGroupsTest {
     var offered = LibraryFilterOffered()
     let chips = try libraryFilterTopChips(
       panel: LibraryFilterPanel.Library, state: LibraryFilterState(), facets: offered.steady(facets),
-      limit: LibraryFilterPanel.Library.topChipLimit,
+      limit: OpenValueLimit,
       libraryTitlesById: ["1": "Books", "2": "Comics"])
 
     libraryAssertEqual(["Comics", "Books"], chips.map { $0.label })

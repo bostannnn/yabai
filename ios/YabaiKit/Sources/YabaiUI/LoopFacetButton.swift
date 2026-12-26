@@ -25,7 +25,7 @@ public struct LoopFacetButton: View {
     public var body: some View {
         let ink = colors.filterInk(selected: selected)
         let shape = RoundedRectangle(cornerRadius: LoopFacetDefaults.corner)
-        AppCoverButton(LoopChoiceEnd.spoken(label, count), action: onToggle) {
+        AppCoverButton(label, action: onToggle) {
             HStack(spacing: LoopFacetDefaults.gap) {
                 Text(label).loopText(LoopFacetDefaults.label)
                     .foregroundStyle(ink.label)
@@ -38,6 +38,6 @@ public struct LoopFacetButton: View {
             .frame(minWidth: AppLayout.minimumTouch, minHeight: AppLayout.iconTouchSize)
         }
         .disabled(!enabled).accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityValue(selected ? "Checked" : "Unchecked")
+        .accessibilityValue(count.map { appCount(Int32(clamping: $0)) } ?? "")
     }
 }

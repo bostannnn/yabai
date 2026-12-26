@@ -2,31 +2,35 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
-/// Edit the same library-filter draft without committing when navigating between levels.
 struct LibrarySavedListSummary: View {
     let state: LibraryFilterSheetState
     @Binding var name: String
     let edit: () -> Void
-    let discard: () -> Void
     @Environment(\.loopColors) private var colors
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        let rules = appliedLibraryFilters(
-            state: state.filters, panels: state.panels, libraryTitlesById: state.libraryTitlesById)
-        VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            LoopNameField("List name", value: $name).padding(.horizontal, AppLayout.inset)
+        let rules = appliedLibraryFilters(state: state.filters, panels: state.panels,
+                                          libraryTitlesById: state.libraryTitlesById)
+        let groups = Dictionary(grouping: rules, by: \.panel)
+        VStack(alignment: .leading, spacing: .zero) {
+            LoopNameField("List name", value: $name, readingTitle: true)
+                .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)
             AppSettingsRow("Change filters", supporting: state.subtitle, onClick: edit)
-            VStack(alignment: .leading, spacing: AppLayout.gridGap) {
-                ForEach(Array(rules.enumerated()), id: \.offset) { _, rule in
-                    AppDivider()
-                    HStack(alignment: .firstTextBaseline, spacing: AppLayout.inset) {
-                        Text(rule.panel.label).loopText(LoopType.caption).foregroundStyle(colors.muted)
-                        Text(rule.label).loopText(LoopType.action)
-                    }
+            ForEach(Array(ModelOrderedSet(rules.map(\.panel))), id: \.self) { panel in
+                AppSheetDivider()
+                let layout = size.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.headingGap))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: AppLayout.gridGap))
+                layout {
+                    Text(panel.sectionLabel).loopText(LoopControlType.label).foregroundStyle(colors.muted)
+                    Text((groups[panel] ?? []).map(\.label).joined(separator: ", "))
+                        .loopText(LoopType.action).multilineTextAlignment(.trailing)
+                        .frame(maxWidth: .infinity, alignment: .trailing).fixedSize(horizontal: false, vertical: true)
                 }
-                AppDivider()
-                AppTextButton("Discard", contentColor: colors.action, action: discard)
-            }.padding(.horizontal, AppLayout.inset)
+                .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.gridGap)
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 }

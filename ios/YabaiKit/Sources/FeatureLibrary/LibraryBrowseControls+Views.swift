@@ -21,7 +21,7 @@ public struct LibraryBrowseOptionsMenu: View {
         let order = state.catalogOrder
         LoopCatalogCommand(state.label, icon: order?.icon ?? (state.lockedOption == nil ? .Tune : .Lock),
                            prefix: order == nil ? nil : "Sort", active: state.selected, action: state.open)
-            .accessibilityLabel(state.label)
+            .accessibilityLabel(order == nil ? state.label : "Sort by \(state.label)")
             .accessibilityValue(order?.description ?? state.lockedOption?.label ?? "")
             .accessibilityHint("Open sort and display")
     }
@@ -35,7 +35,7 @@ public struct LibraryBrowseOptionsMenu: View {
         }.modifier(AppSideSheet(isPresented: Binding(get: { state.saved.expanded }, set: { state.saved.expanded = $0 }),
                    title: "Sort and display", height: .content, loop: true) {
             LibraryBrowseOptionsContent(state: state)
-        } primaryAction: { LoopDoneButton(action: state.dismiss) })
+        } primaryAction: { LoopPrimaryAction("Done", icon: .Check, action: state.dismiss) })
     }
 }
 public struct LibraryBrowseOptionsContent: View {
@@ -45,10 +45,21 @@ public struct LibraryBrowseOptionsContent: View {
         self.state = state
         self.onSelection = onSelection
     }
+    @Environment(\.loopColors) private var colors
     @Environment(\.dynamicTypeSize) private var type
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: AppLayout.headingGap), count: type >= .xxLarge ? 1 : 2)
+    private var columns: Int { type >= .xxLarge ? 1 : 2 }
+
+    private func choice(_ option: LibraryBrowseOption, in section: LibraryBrowseOptionSection) -> some View {
+        let order = option.selected && section.id == "sort" ? state.catalogOrder?.description : nil
+        return LoopChoice(option.label, icon: icon(option.id), selected: option.selected,
+                          enabled: option.enabled, detail: order) {
+            state.select(sectionID: section.id, optionID: option.id)
+            onSelection()
+        }
+        .accessibilityValue(order ?? "")
+        .accessibilityHint(order == nil ? "" : "Reverses the order")
     }
+
     private func icon(_ id: String) -> AppIcons {
         switch id {
         case "LAST_READ": .Clock
@@ -71,16 +82,11 @@ public struct LibraryBrowseOptionsContent: View {
             } else {
                 ForEach(Array(state.optionSections.enumerated()), id: \.offset) { _, section in
                     if state.optionSections.count > 1 { AppSheetLabel(section.title) }
-                    LazyVGrid(columns: columns, spacing: AppLayout.smallGap) {
-                        ForEach(Array(section.options.enumerated()), id: \.offset) { _, option in
-                            let order = option.selected && section.id == "sort" ? state.catalogOrder?.description : nil
-                            LoopChoice(option.label, icon: icon(option.id), selected: option.selected,
-                                       enabled: option.enabled, detail: order) {
-                                state.select(sectionID: section.id, optionID: option.id)
-                                onSelection()
+                    ForEach(Array(stride(from: 0, to: section.options.count, by: columns)), id: \.self) { start in
+                        HStack(spacing: AppLayout.headingGap) {
+                            ForEach(section.options.dropFirst(start).prefix(columns), id: \.id) { option in
+                                choice(option, in: section)
                             }
-                            .accessibilityValue(order ?? "")
-                            .accessibilityHint(order == nil ? "" : "Reverses the order")
                         }
                     }.padding(.horizontal, AppLayout.inset)
                 }
@@ -101,13 +107,14 @@ public struct LibraryBrowseOptionsContent: View {
                 }).accessibilityValue(state.fadeReadItems ? "On" : "Off")
             }
             if state.showGridSizeOptions && state.onCoverAsPrintedChanged != nil {
-                AppSheetLabel("Cover shape")
+                AppSheetDivider()
+                Text("Cover shape").loopText(LoopControlType.label).foregroundStyle(colors.muted)
+                    .padding(.horizontal, AppLayout.inset)
                 AppSegmentedRow {
                     AppSegment("All the same", selected: !state.coverAsPrinted, loop: true) { state.setCoverAsPrinted(false) }
                     AppSegment("As printed", selected: state.coverAsPrinted, loop: true) { state.setCoverAsPrinted(true) }
                 }.padding(.horizontal, AppLayout.inset)
             }
-            AppSheetSectionEnd()
         }
     }
 }
