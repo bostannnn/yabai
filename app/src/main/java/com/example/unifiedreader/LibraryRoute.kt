@@ -184,7 +184,7 @@ internal fun LibraryRoute(
         activeShelfBrowserKind = activeShelfBrowserKind,
         shelfSearchQuery = shelfSearchQuery,
     )
-    // The scaffold draws the ground and the reading field behind both the toolbar and grid.
+    // The scaffold draws the ground behind both the toolbar and grid.
     Box(modifier.fillMaxSize()) {
         // A series, a shelf or a list slides in over the library and back out; another source
         // fades through. The screen that is leaving keeps drawing its own frame.
@@ -193,7 +193,7 @@ internal fun LibraryRoute(
             frame = currentFrame,
             transitionFor = ::libraryScreenTransition,
             modifier = Modifier.fillMaxSize(),
-        ) { shownScreen, frame ->
+        ) { shownScreen, frame -> LibraryPage { listSlidesUp ->
             // The shelves (and the "See all" browser) render from this context. Its download/read maps come
             // from the late in-memory recompute, so at cold start the shelves' badges lag ~1 s behind the grid.
             // Resolve the bounded shelf item set's badges from the same early window resolver as the grid and
@@ -259,6 +259,7 @@ internal fun LibraryRoute(
                         null
                     }
                 }
+                val pile = if (listSlidesUp) rememberLibraryPile(frame.uiState, readingOrderCard, readingTimeLeftMillis) else null
                 DisposableEffect(frame.browseContextKey) {
                     onDispose { onScrolledChanged(frame.browseContextKey, null) }
                 }
@@ -301,7 +302,8 @@ internal fun LibraryRoute(
                     coverPrefetchKeyProvider = coverPrefetchKeyProvider,
                     onCoverVisible = onCoverVisible,
                     onCoverViewportScrollingChanged = onCoverViewportScrollingChanged,
-                    topContent = if (frame.uiState.shouldShowLibraryShelves) {
+                    pile = pile,
+                    topContent = if (pile == null && frame.uiState.shouldShowLibraryShelves) {
                         @Composable { gridMetrics: LibraryGridMetrics ->
                             LibraryShelvesTopSlot(
                                 browseContextKey = frame.browseContextKey,
@@ -392,7 +394,7 @@ internal fun LibraryRoute(
                     windowBadgesNeeded = !frame.uiState.libraryHasAllBadges,
                 )
             }
-        }
+        } }
     }
     bookPageItemId?.let { itemId ->
         LibraryBookPageHost(
@@ -414,10 +416,6 @@ internal fun LibraryRoute(
         )
     }
 }
-
-/** Whether [source] has a server session saved; Local always has its books. */
-private fun AppUiState.hasStoredSessionFor(source: SourceType): Boolean =
-    source == SourceType.LOCAL || connection(source).hasStoredSession
 
 /** Which library screen is up. Each level of depth is one thing opened from the level above. */
 internal data class LibraryScreenKey(

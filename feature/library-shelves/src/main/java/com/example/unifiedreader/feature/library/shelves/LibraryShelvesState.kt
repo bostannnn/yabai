@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.library.shelves
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.LibraryPileEntry
 
 data class LibraryShelvesInput(
     val selectedSource: SourceType,
@@ -30,6 +31,8 @@ data class LibraryShelvesState(
     val continueReading: List<ContinueReadingShelfItem> = emptyList(),
     val nextInSeries: List<NextInSeriesShelfItem> = emptyList(),
     val recentlyFinished: List<RecentlyFinishedShelfItem> = emptyList(),
+    /** The phone's pile: the books of the first two, one for each series. */
+    val pile: List<LibraryPileEntry> = emptyList(),
     val isLoading: Boolean = false,
 ) {
     val hasContent: Boolean

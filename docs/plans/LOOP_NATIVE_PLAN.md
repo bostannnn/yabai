@@ -67,9 +67,9 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Order | Android | iPhone (Codex) |
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
-| Now | Slice 3, the new Library on a phone | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
-| Now, beside it | Loop's look for comics and PDF, from stage 5, written by Codex (session `comics-and-pdf`) | |
-| Then | Slice 4, the new Library on the tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
+| Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; in `main`, awaits the owner's look | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
+| Now, beside it | Loop's look for comics and PDF, from stage 5, is in `main` since 26 December | The same for comics and PDF, from the values in [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf) (session `comics-and-pdf`) |
+| Now | Slice 4, the new Library on the tablet (session `library-phone`, branch `claude/library-phone-157d08`); it starts with "What slice 4 should know" there | Slice 3, against Android's finished one; stage 4 waits for Android |
 | Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders | |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
@@ -97,7 +97,22 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - The six small Android faults, all found by the iPhone reviews: the four of the
   [Library menu](../design/loop-system/motion/LIBRARY_BUILD.md#slice-1-on-iphone), the translation card that can cover the selected
   word, and a note that will not open and stops later pages from being saved. **All six are fixed** (26 December 2026).
-- Slice 2 on Android shows nothing in the app yet. Its pictures beside the prototype: `output/captures/loop-library-pile/Compare.html`.
+- **The owner tried the new Library's movement on their iPhone** (27 December 2026, the test app "Fold trial", made-up covers). Header
+  in the page or behind the list: "I don't see any different", so it goes behind the list, which never paused on the simulator. The
+  sideways swipe: "don't feel satisfactory, feels like books are stuck". The numbers agree: the cover under the finger moves 1.33
+  times the finger in the first half of a turn and 0.18 in the second, a throw turns one book however hard, and a touch stops a moving
+  pile. Session `iphone-pile` builds two better swipes into the test app, the owner picks one, and both apps get it.
+- Left over from comics and PDF on Android, for whoever has the file open: the panel dims the page by 22% while the comic settings are
+  open and Loop keeps it bright (an option in `core/ui-components`); on a phone with a camera cutout the readers' top bar sits 47 dp below
+  the cutout, Loop's 47 includes it; a double page is paired with its neighbour in the strip until the reader has met it. The app tests to
+  run before 0.55.0 because of it: `LoopRecoveryTest.tapsMirrorForRightToLeftBooks`, `LoopSourceFlowTest.adjustReadingPositionWithAccessibility`,
+  `LoopReaderCompletionTest` (`pagePicker`, `comicPreferences`), the comic and PDF walks of `LoopInstalledReaderWalkthrough`,
+  `LoopReaderReviewTest`, `LoopTransferRecovery`, `LoopOfflineServerTest.seriesCompletion`, and in `feature:reader-comics` `ComicPagesStateTest`,
+  `ComicsReaderGestureModifierTest`, `ComicsReaderPageCountRetentionTest`, `ComicsReaderRestoreSmokeTest`, `PageCurlGestureTest`.
+- Slice 3 on Android beside the version before and the prototype, with three recordings: `output/captures/loop-library-phone/Compare.html`
+  (also in the orchestrator's worktree). The app tests to run before the version are named in its notes. Reviewed and merged on 27 December,
+  00:30; the merged code is the tested one (2,399 unit tests, detekt, lint).
+- Slice 2 on Android shows nothing by itself. Its pictures beside the prototype: `output/captures/loop-library-pile/Compare.html`.
 
 The table below keeps the older step numbers, because the rest of this file uses them.
 
@@ -122,7 +137,7 @@ The table below keeps the older step numbers, because the rest of this file uses
 - **Lists.** Rows, piles and the list page are close in layout. On the iPhone the title and its buttons sit almost on the search field; Loop leaves about 30 units. Check the title face (Crimson), counts, the menu and the smart-rule editor. Done by the UX review: the New list page, picking books from search or another source, and rows that grow with larger text.
 - **Settings and sources.** Fixed on 25 December 2026: the tablet's page titles, divider and spare space, raw connection errors, uneven text and hairline edges. Source rows keep a status dot that Loop doesn't have: it says at a glance which server is offline. Rebuilt on Android the same day (a server's page, its account, covers and reading defaults as pages, adding a source, progress sync), see the [results](../design/loop-system/implementation/STATUS.md#settings-and-sources). The iPhone still has the older pages and small centred titles; Loop puts a large title beside Back. For the shared bar: on a phone, Back stands 12 dp inside the page's edge on Settings and Lists pages.
 - **Search, filters and sort.** Rebuilt on Android and iPhone on 26 December 2026, see the [results](../design/loop-system/implementation/STATUS.md#search-filters-and-sort): what was built and which differences are deliberate. Back closes the docked Filters pane now. Left: three small faults of the shared logic, and how Filters opens on a real iPhone.
-- **Comics and PDF.** The comic reader's bars are dark in every theme since the UX review. Neither platform has any motion of its own here. Controls, page picker and recovery still use the older look.
+- **Comics and PDF.** The comic reader's bars are dark in every theme since the UX review. Rebuilt on Android on 26 December 2026 with the EPUB reader's controls, see the [results](../design/loop-system/implementation/STATUS.md#comics-and-pdf): what was built, which differences are deliberate and what is left. The iPhone still has the older look.
 - **Not drawn in Loop.** Journal's four extra panels and the per-book Reading log need a Loop mock before any code.
 
 **Depth and motion to prototype (step 4)**

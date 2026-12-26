@@ -30,7 +30,6 @@ fun LibraryShelvesTopSlot(
     when {
         state.isLoading -> {
             LibraryShelvesSlotPlaceholder(
-                gridMetrics = gridMetrics,
                 modifier = modifier,
             )
         }

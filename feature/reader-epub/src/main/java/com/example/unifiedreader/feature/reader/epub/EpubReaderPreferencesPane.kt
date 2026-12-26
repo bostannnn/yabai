@@ -4,40 +4,26 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.feature.reader.core.ReaderSettingsHeader
+import com.example.unifiedreader.feature.reader.core.ReaderSettingsTabs
 import com.example.unifiedreader.feature.reader.core.curl.PageTurnStyle
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppScreenTransition
-import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppWindowWidth
-import com.example.unifiedreader.ui.components.LoopIcons
-import com.example.unifiedreader.ui.components.LoopLayout
-import com.example.unifiedreader.ui.components.LoopViewTab
-import com.example.unifiedreader.ui.components.readerTabLight
 import com.example.unifiedreader.ui.components.appScreenTransform
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -122,32 +108,13 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                     )
                 }
             } else {
-                AppPanelHeader(title = if (density.fontScale > 1.4f) "Settings" else "Reading settings", prominent = true) {
-                    AppTextButton(
-                        onClick = onDismissRequest,
-                        modifier = Modifier.semantics { contentDescription = "Close" },
-                    ) {
-                        Text("Done", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Icon(LoopIcons.ActionCheck, null, Modifier.padding(start = AppLayout.headingGap).size(16.dp))
-                    }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = LoopLayout.bookWideInset)
-                        .readerTabLight()
-                        .horizontalScroll(rememberScrollState()).selectableGroup(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    EpubPreferencesTab.entries.forEach { tab ->
-                        LoopViewTab(
-                            label = tab.label,
-                            selected = tab == selectedTab,
-                            onClick = { onSelectedTabChanged(tab) },
-                            modifier = Modifier.padding(horizontal = LoopLayout.segmentInset),
-                        )
-                    }
-                }
+                ReaderSettingsHeader(onDismissRequest)
+                ReaderSettingsTabs(
+                    labels = EpubPreferencesTab.entries.map { it.label },
+                    selectedIndex = selectedTab.ordinal,
+                    onSelected = { onSelectedTabChanged(EpubPreferencesTab.entries[it]) },
+                    arrangement = Arrangement.SpaceBetween,
+                )
                 // Keep the header and tabs stationary while switching scrollable sections.
                 AnimatedContent(
                     targetState = selectedTab,

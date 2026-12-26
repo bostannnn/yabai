@@ -1,379 +1,72 @@
 package com.example.unifiedreader.feature.reader.comics
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.reader.core.ReaderPageStrip
+import com.example.unifiedreader.feature.reader.core.ReaderPageTile
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
-import com.example.unifiedreader.feature.reader.core.readerOverlayTokens
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopPageDefaults
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
-private val PreviewSelectedEdge = 2.dp
-private val SpreadPreviewGap = 4.dp
+internal const val ComicPagePreviewStripTag = "comic-page-preview-strip"
+private val SpreadPreviewGap = 1.dp
 
-// A page's width against the strip's height: 2:3 until its size is known, then its own shape
-// within these bounds (a double-page scan stays visibly landscape).
-private const val FallbackPageWidthRatio = 2f / 3f
-private const val MinPageWidthRatio = 0.4f
-private const val MaxPageWidthRatio = 1.4f
-private const val MaxWidePageWidthRatio = 2.4f
-internal val PreviewOptions = ComicPagePreviewOptions(
-    targetLongEdge = 520,
-    maxPixelCount = 320_000,
-)
-private const val PreviewPrefetchRadius = 6
-private const val PreviewUnavailableRetryDelayMillis = 300L
-
-/**
- * The page strip inside the reader's dock: the pages as [thumbnailHeight] thumbnails, spreads
- * paired, the current one in a 2 dp accent ring, each with its page numbers under it.
- */
+/** Use the surface's spread plan so Auto never pairs pages based on the dock's dimensions. */
 @Composable
 internal fun ComicPagePreviewStrip(
     item: ReadableItem,
     pages: List<ComicPageSpec>,
+    spreads: List<ComicPageSpread>,
     currentPage: Int,
-    readingDirection: ComicReadingDirection,
-    spreadMode: ComicSpreadMode,
-    spreadPlanState: ComicSpreadPlanState,
+    selectedIndex: Int,
+    rightToLeft: Boolean,
     pageSource: ComicPageSource,
-    thumbnailHeight: Dp,
-    modifier: Modifier = Modifier,
-    readerWorkCoordinator: ReaderWorkCoordinator? = null,
-    previewLoadingEnabled: Boolean = true,
+    readerWorkCoordinator: ReaderWorkCoordinator?,
+    previewLoadingEnabled: Boolean,
     onPageSelected: (Int) -> Unit,
 ) {
     if (pages.isEmpty()) return
-    val tokens = readerOverlayTokens()
-    val listState = rememberLazyListState()
-    val safeCurrentPage = currentPage.coerceIn(0, pages.lastIndex)
-
-    LaunchedEffect(item.id, pages, pageSource, safeCurrentPage, previewLoadingEnabled) {
-        if (!previewLoadingEnabled) return@LaunchedEffect
-        readerWorkCoordinator?.awaitReaderBestEffortWorkAllowed()
-        val prefetchPages = pages.previewPrefetchWindow(safeCurrentPage)
-        pageSource.prefetchPagePreviews(
-            item = item,
-            pages = prefetchPages,
-            options = PreviewOptions,
-            priorityPageIndex = safeCurrentPage,
-        )
-    }
-
-    BoxWithConstraints(
-        modifier = modifier,
-    ) {
-        val useDoublePageSpreads = shouldUseDoublePageSpreads(
-            spreadMode = spreadMode,
-            maxWidthDp = maxWidth.value,
-            maxHeightDp = maxHeight.value,
-            pageCount = pages.size,
-        )
-        val spreads = remember(
-            pages,
-            readingDirection,
-            useDoublePageSpreads,
-            spreadPlanState.metadataByPageId,
+    PrefetchComicPreviews(item, pages, pageSource, currentPage, readerWorkCoordinator, previewLoadingEnabled)
+    val phone = currentAppWindowWidth() == AppWindowWidth.Compact
+    val height = if (phone) LoopPageDefaults.phoneThumbHeight else LoopPageDefaults.thumbHeight
+    ReaderPageStrip(
+        count = spreads.size,
+        selectedIndex = selectedIndex,
+        key = { comicSpreadPreviewStateKey(spreads[it]) },
+        reverseLayout = rightToLeft,
+        testTag = ComicPagePreviewStripTag,
+    ) { index, selected ->
+        val spread = spreads[index]
+        val previews = rememberSpreadPreviews(item, spread, pageSource, readerWorkCoordinator, previewLoadingEnabled)
+        ReaderPageTile(
+            label = spread.previewLabel(),
+            selected = selected,
+            onClick = { onPageSelected(spread.resumePageIndex) },
         ) {
-            buildComicPageSpreads(
-                pages = pages,
-                readingDirection = readingDirection,
-                useDoublePageSpreads = useDoublePageSpreads,
-                pageMetadataById = spreadPlanState.metadataByPageId,
-            )
-        }
-        val targetListIndex = remember(spreads, safeCurrentPage) {
-            spreads.indexOfFirst { spread -> safeCurrentPage in spread.pageIndexes }
-                .takeIf { it >= 0 }
-                ?: safeCurrentPage
-        }
-
-        LaunchedEffect(item.id, targetListIndex, spreads.size) {
-            val centeredIndex = (targetListIndex - 2).coerceAtLeast(0)
-            listState.scrollToItem(centeredIndex)
-        }
-
-        LazyRow(
-            state = listState,
-            reverseLayout = readingDirection == ComicReadingDirection.RTL,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(ComicPagePreviewStripTag),
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            items(
-                items = spreads,
-                key = { spread -> comicSpreadPreviewStateKey(spread) },
-            ) { spread ->
-                ComicSpreadPreviewItem(
-                    item = item,
-                    spread = spread,
-                    pageSource = pageSource,
-                    selected = safeCurrentPage in spread.pageIndexes,
-                    previewHeight = thumbnailHeight,
-                    readerWorkCoordinator = readerWorkCoordinator,
-                    previewLoadingEnabled = previewLoadingEnabled,
-                    onClick = { onPageSelected(spread.resumePageIndex) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ComicSpreadPreviewItem(
-    item: ReadableItem,
-    spread: ComicPageSpread,
-    pageSource: ComicPageSource,
-    selected: Boolean,
-    previewHeight: Dp,
-    readerWorkCoordinator: ReaderWorkCoordinator?,
-    previewLoadingEnabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val tokens = readerOverlayTokens()
-    val spreadSignature = remember(spread.pages) {
-        comicSpreadPageSignature(spread)
-    }
-    val spreadPreviewVersion by remember(item.id, spread.id, spreadSignature, pageSource) {
-        pageSource.observePagePreviewVersion(
-            item = item,
-            pages = spread.pages.map(ComicSpreadPage::spec),
-            options = PreviewOptions,
-        )
-    }.collectAsStateWithLifecycle(initialValue = 0L)
-    val previewResults by produceState<Map<String, ComicPagePreviewResult>>(
-        initialValue = emptyMap(),
-        key1 = item.id,
-        key2 = spread.id,
-        key3 = PreviewLoadStateKey(
-            spreadSignature = spreadSignature,
-            pageSource = pageSource,
-            previewVersion = spreadPreviewVersion,
-            previewLoadingEnabled = previewLoadingEnabled,
-        ),
-    ) {
-        if (!previewLoadingEnabled) {
-            value = emptyMap()
-            return@produceState
-        }
-        readerWorkCoordinator?.awaitReaderBestEffortWorkAllowed()
-        val loadedState = withContext(Dispatchers.IO) {
-            loadSpreadPreviewPages(
-                item = item,
-                spread = spread,
-                pageSource = pageSource,
-                readerWorkCoordinator = readerWorkCoordinator,
-            )
-        }
-        value = loadedState.associate { it.pageId to it.result }
-        if (loadedState.any { page -> page.result == ComicPagePreviewResult.Unavailable }) {
-            delay(PreviewUnavailableRetryDelayMillis)
-            readerWorkCoordinator?.awaitReaderBestEffortWorkAllowed()
-            val retryState = withContext(Dispatchers.IO) {
-                loadSpreadPreviewPages(
-                    item = item,
-                    spread = spread,
-                    pageSource = pageSource,
-                    readerWorkCoordinator = readerWorkCoordinator,
-                )
-            }
-            value = retryState.associate { it.pageId to it.result }
-        }
-    }
-    val itemWidth = previewItemWidth(
-        spread = spread,
-        previewResults = previewResults,
-        previewHeight = previewHeight,
-    )
-    Column(
-        modifier = Modifier.width(itemWidth),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .width(itemWidth)
-                .height(previewHeight)
-                .clip(tokens.shapes.previewItem)
-                .border(
-                    width = if (selected) PreviewSelectedEdge else 0.dp,
-                    color = if (selected) tokens.colors.accent else Color.Transparent,
-                    shape = tokens.shapes.previewItem,
-                )
-                .clickable(onClick = onClick)
-                .padding(if (selected) PreviewSelectedEdge else 0.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(
-                modifier = Modifier.height(if (selected) previewHeight - PreviewSelectedEdge * 2 else previewHeight),
-
-                horizontalArrangement = Arrangement.spacedBy(SpreadPreviewGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                spread.pages.forEach { spreadPage ->
-                    val pageHeight = if (selected) previewHeight - PreviewSelectedEdge * 2 else previewHeight
-                    ComicPagePreviewImage(
-                        page = spreadPage.spec,
-                        result = previewResults[spreadPage.spec.id] ?: ComicPagePreviewResult.Unavailable,
-                        modifier = Modifier
-                            .width(
-                                previewPageWidth(
-                                    spreadPage = spreadPage,
-                                    result = previewResults[spreadPage.spec.id],
-                                    previewHeight = pageHeight,
-                                ),
-                            )
-                            .height(pageHeight),
-                    )
+            // The plan already orders the pair for RTL reading.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(horizontalArrangement = Arrangement.spacedBy(SpreadPreviewGap)) {
+                    spread.pages.forEach { page ->
+                        val result = previews[page.spec.id]
+                        ComicPreviewPicture(
+                            page = page.spec,
+                            result = result,
+                            modifier = Modifier.size(previewPageWidth(page, result, height), height),
+                        )
+                    }
                 }
             }
         }
-        Text(
-            text = spread.previewLabel(),
-            color = if (selected) tokens.colors.primaryText else tokens.colors.secondaryText,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFeatureSettings = "tnum"),
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-        )
     }
-}
-
-private suspend fun loadSpreadPreviewPages(
-    item: ReadableItem,
-    spread: ComicPageSpread,
-    pageSource: ComicPageSource,
-    readerWorkCoordinator: ReaderWorkCoordinator?,
-): List<LoadedPreviewPage> = coroutineScope {
-    spread.pages
-        .map(ComicSpreadPage::spec)
-        .distinctBy(ComicPageSpec::id)
-        .map { page ->
-            async {
-                readerWorkCoordinator?.awaitReaderBestEffortWorkAllowed()
-                val preview = pageSource.loadPagePreview(
-                    item = item,
-                    page = page,
-                    options = PreviewOptions,
-                )
-                LoadedPreviewPage(
-                    pageId = page.id,
-                    result = preview,
-                )
-            }
-        }
-        .awaitAll()
-}
-
-@Composable
-private fun ComicPagePreviewImage(
-    page: ComicPageSpec,
-    result: ComicPagePreviewResult,
-    modifier: Modifier,
-) {
-    val tokens = readerOverlayTokens()
-    when (result) {
-        is ComicPagePreviewResult.Success -> Image(
-            bitmap = result.image,
-            contentDescription = page.contentDescription,
-            modifier = modifier,
-            contentScale = ContentScale.Fit,
-        )
-
-        ComicPagePreviewResult.Unavailable -> Box(
-            modifier = modifier
-                .clip(tokens.shapes.previewItem)
-                .background(tokens.colors.fallbackPage),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = (page.pageIndex + 1).toString(),
-                color = tokens.colors.tertiaryText,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-    }
-}
-
-private fun previewItemWidth(
-    spread: ComicPageSpread,
-    previewResults: Map<String, ComicPagePreviewResult>,
-    previewHeight: Dp,
-): Dp = spread.pages.sumOfDp { spreadPage ->
-    previewPageWidth(
-        spreadPage = spreadPage,
-        result = previewResults[spreadPage.spec.id],
-        previewHeight = previewHeight,
-    )
-} + SpreadPreviewGap * (spread.pages.size - 1).coerceAtLeast(0)
-
-internal fun previewPageWidth(
-    spreadPage: ComicSpreadPage,
-    result: ComicPagePreviewResult?,
-    previewHeight: Dp,
-): Dp {
-    val metadata = spreadPage.metadata
-    val aspectRatio: Float? = when {
-        metadata != null && metadata.height > 0 -> metadata.width / metadata.height.toFloat()
-        result is ComicPagePreviewResult.Success && result.image.height > 0 -> result.image.width / result.image.height.toFloat()
-        else -> null
-    }
-    val width = previewHeight * (aspectRatio ?: FallbackPageWidthRatio)
-    val maxRatio = if (aspectRatio != null && aspectRatio >= ComicPageMetadata.DefaultWidePageAspectRatioThreshold) {
-        MaxWidePageWidthRatio
-    } else {
-        MaxPageWidthRatio
-    }
-    return width
-        .coerceAtLeast(previewHeight * MinPageWidthRatio)
-        .coerceAtMost(previewHeight * maxRatio)
-}
-
-private inline fun Iterable<ComicSpreadPage>.sumOfDp(
-    selector: (ComicSpreadPage) -> Dp,
-): Dp {
-    var sum = 0.dp
-    forEach { page -> sum += selector(page) }
-    return sum
 }
 
 private fun ComicPageSpread.previewLabel(): String {
@@ -384,37 +77,3 @@ private fun ComicPageSpread.previewLabel(): String {
         "${indexes.first() + 1}–${indexes.last() + 1}"
     }
 }
-
-private data class LoadedPreviewPage(
-    val pageId: String,
-    val result: ComicPagePreviewResult,
-)
-
-private data class PreviewLoadStateKey(
-    val spreadSignature: String,
-    val pageSource: ComicPageSource,
-    val previewVersion: Long,
-    val previewLoadingEnabled: Boolean,
-)
-
-internal fun comicSpreadPreviewStateKey(
-    spread: ComicPageSpread,
-): String = "${spread.id}:${comicSpreadPageSignature(spread)}"
-
-internal fun comicSpreadPageSignature(
-    spread: ComicPageSpread,
-): String = spread.pages.joinToString(separator = "|") { page ->
-    "${page.spec.id}:${page.spec.pageIndex}:${page.segment.idSuffix}"
-}
-
-private fun List<ComicPageSpec>.previewPrefetchWindow(
-    currentPage: Int,
-): List<ComicPageSpec> {
-    if (isEmpty()) return emptyList()
-    val safeCurrentPage = currentPage.coerceIn(0, lastIndex)
-    val start = (safeCurrentPage - PreviewPrefetchRadius).coerceAtLeast(0)
-    val end = (safeCurrentPage + PreviewPrefetchRadius).coerceAtMost(lastIndex)
-    return subList(start, end + 1)
-}
-
-internal const val ComicPagePreviewStripTag = "comic-page-preview-strip"

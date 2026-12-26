@@ -44,10 +44,9 @@ import com.example.unifiedreader.feature.downloads.DownloadEntry
 import com.example.unifiedreader.feature.downloads.DownloadEntryStatus
 import com.example.unifiedreader.feature.downloads.DownloadsSheet
 import com.example.unifiedreader.feature.downloads.QueuedDownloadItem
-import com.example.unifiedreader.feature.reader.core.ReaderDock
-import com.example.unifiedreader.feature.reader.core.ReaderTopBar
-import com.example.unifiedreader.feature.reader.core.ReaderDockProgress
-import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
+import com.example.unifiedreader.feature.reader.core.ReaderDockSeek
+import com.example.unifiedreader.feature.reader.core.ReaderHeader
+import com.example.unifiedreader.feature.reader.core.ReaderLoopDock
 import com.example.unifiedreader.feature.settings.SettingsPage
 import com.example.unifiedreader.feature.settings.SettingsScreen
 import com.example.unifiedreader.feature.settings.SyncSettingsItemRow
@@ -365,12 +364,10 @@ class LoopRecoveryTest {
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 Column(Modifier.background(LocalLoopColors.current.background).padding(16.dp)) {
-                    ReaderTopBar("A Summer Atlas", "Mira Kalden", onBack = {})
-                    listOf(ComicReadingDirection.LTR, ComicReadingDirection.RTL).forEach { direction ->
-                        ReaderDock(modifier = Modifier.padding(top = 16.dp)) {
-                            ReaderDockProgress(0.36f, "36%", "12 / 34", direction, listOf(0.15f, 0.44f, 0.7f)) {
-                                positions += it
-                            }
+                    ReaderHeader("A Summer Atlas", "Mira Kalden", onBack = {}) {}
+                    listOf(false, true).forEach { rightToLeft ->
+                        ReaderLoopDock(modifier = Modifier.padding(top = 16.dp)) {
+                            ReaderDockSeek("36%", "12 / 34", 0.36f, rightToLeft, onPreview = {}, onSeek = { positions += it })
                         }
                     }
                 }

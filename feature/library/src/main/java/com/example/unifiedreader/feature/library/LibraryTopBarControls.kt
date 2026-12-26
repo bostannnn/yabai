@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -160,8 +161,10 @@ fun LibrarySelectionTopBar(
     addingTo: String? = null,
     onDoneAdding: () -> Unit = {},
     onSearchToAdd: (() -> Unit)? = null,
+    // White over a cover's colour; null on the bar's own ground.
+    ink: Color? = null,
 ) {
-    val onSelected = UnifiedReaderThemeTokens.colors.onSurfaceSelected
+    val onSelected = ink ?: UnifiedReaderThemeTokens.colors.onSurfaceSelected
     if (addingTo != null) {
         Row(
             modifier = modifier,

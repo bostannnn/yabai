@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.reader.epub
 
+import com.example.unifiedreader.feature.reader.core.readerSliderFraction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -34,10 +35,10 @@ class EpubFolioTest {
 
     @Test
     fun rtlScrubbingAndDrawingAreInverseEvenAtTheEdges() {
-        assertEquals(1f, epubSliderFraction(-0.2f, true))
-        assertEquals(0f, epubSliderFraction(1.2f, true))
-        assertEquals(0.75f, epubSliderFraction(0.25f, true))
-        assertEquals(0.25f, epubSliderFraction(0.25f, false))
-        assertEquals(0.25f, epubSliderFraction(epubSliderFraction(0.25f, true), true))
+        assertEquals(1f, readerSliderFraction(-0.2f, true))
+        assertEquals(0f, readerSliderFraction(1.2f, true))
+        assertEquals(0.75f, readerSliderFraction(0.25f, true))
+        assertEquals(0.25f, readerSliderFraction(0.25f, false))
+        assertEquals(0.25f, readerSliderFraction(readerSliderFraction(0.25f, true), true))
     }
 }

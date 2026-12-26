@@ -63,7 +63,7 @@ internal fun ComicSpreadPager(
     userScrollEnabled: Boolean = true,
     pageSource: ComicPageSource,
     pagerState: androidx.compose.foundation.pager.PagerState,
-    onZoomStateChanged: (Boolean) -> Unit,
+    onZoomStateChanged: (Boolean, ComicPageViewportState) -> Unit,
     onInteraction: () -> Unit,
     onToggleOverlay: () -> Unit,
     onNavigatePrevious: (Int) -> Unit,
@@ -117,7 +117,7 @@ private fun ComicSpreadSurface(
     isActiveSpread: Boolean,
     readingDirection: ComicReadingDirection,
     pageFitMode: ComicPageFitMode,
-    onZoomStateChanged: (Boolean) -> Unit,
+    onZoomStateChanged: (Boolean, ComicPageViewportState) -> Unit,
     onInteraction: () -> Unit,
     onToggleOverlay: () -> Unit,
     onNavigatePrevious: () -> Unit,
@@ -128,6 +128,57 @@ private fun ComicSpreadSurface(
     val animationScope = rememberCoroutineScope()
     val nestedScrollDispatcher = remember { NestedScrollDispatcher() }
     var containerSize by remember(spread.id) { mutableStateOf(IntSize.Zero) }
+    val pageLoadResults = rememberSpreadImages(item, spread, pageSource)
+    val imageSize = remember(pageLoadResults, spread.pages) {
+        comicSpreadCompositeImageSize(spread, pageLoadResults.successImageSizesByPageId())
+    }
+    LaunchedEffect(pageFitMode, containerSize, imageSize) {
+        viewportState.reconcileLayout(containerSize, imageSize, pageFitMode)
+    }
+    LaunchedEffect(isActiveSpread, viewportState, viewportState.isZoomed, onZoomStateChanged) {
+        if (isActiveSpread) onZoomStateChanged(viewportState.isZoomed, viewportState)
+    }
+    LaunchedEffect(isActiveSpread, spread.id, pageLoadResults) {
+        if (!isActiveSpread) return@LaunchedEffect
+        if (spread.pages.all { page -> pageLoadResults[page.spec.id] != null }) {
+            onVisiblePagesLoaded(spread.pageIndexes)
+        }
+    }
+
+    Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+        AppBackground(
+            modifier = Modifier.fillMaxSize().clipToBounds().onSizeChanged { containerSize = it },
+            color = UnifiedReaderThemeTokens.colors.readerCanvas,
+        ) {
+            Box(
+                modifier = Modifier.comicGestureModifier(
+                    gestureKey = spread.id,
+                    containerSize = containerSize,
+                    imageSize = imageSize,
+                    viewportState = viewportState,
+                    readingDirection = readingDirection,
+                    pageFitMode = pageFitMode,
+                    animationScope = animationScope,
+                    nestedScrollDispatcher = nestedScrollDispatcher,
+                    onInteraction = onInteraction,
+                    onToggleOverlay = onToggleOverlay,
+                    onNavigatePrevious = onNavigatePrevious,
+                    onNavigateNext = onNavigateNext,
+                ).testTag(comicGestureSurfaceTag(spread.id)),
+            ) {
+                SpreadContent(spread, pageFitMode, pageLoadResults)
+            }
+        }
+    }
+}
+
+/** Page images belong to the spread, independent of the controls above it. */
+@Composable
+private fun rememberSpreadImages(
+    item: ReadableItem,
+    spread: ComicPageSpread,
+    pageSource: ComicPageSource,
+): Map<String, ComicPageLoadResult?> {
     val pageLoadResults by produceState<Map<String, ComicPageLoadResult?>>(
         initialValue = emptyMap(),
         key1 = item.id,
@@ -150,69 +201,7 @@ private fun ComicSpreadSurface(
                 .toMap()
         }
     }
-    val imageSize = remember(pageLoadResults, spread.pages) {
-        comicSpreadCompositeImageSize(
-            spread = spread,
-            imageSizesByPageId = pageLoadResults.successImageSizesByPageId(),
-        )
-    }
-
-    LaunchedEffect(pageFitMode, containerSize, imageSize) {
-        viewportState.reconcileLayout(
-            containerSize = containerSize,
-            imageSize = imageSize,
-            fitMode = pageFitMode,
-        )
-    }
-    LaunchedEffect(isActiveSpread, viewportState.isZoomed) {
-        if (isActiveSpread) {
-            onZoomStateChanged(viewportState.isZoomed)
-        }
-    }
-    LaunchedEffect(isActiveSpread, spread.id, pageLoadResults) {
-        if (!isActiveSpread) return@LaunchedEffect
-        if (spread.pages.all { page -> pageLoadResults[page.spec.id] != null }) {
-            onVisiblePagesLoaded(spread.pageIndexes)
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clipToBounds(),
-        contentAlignment = Alignment.Center,
-    ) {
-        AppBackground(
-            modifier = Modifier
-                .fillMaxSize()
-                .clipToBounds()
-                .onSizeChanged { containerSize = it },
-            color = UnifiedReaderThemeTokens.colors.readerCanvas,
-        ) {
-            Box(
-                modifier = Modifier.comicGestureModifier(
-                    gestureKey = spread.id,
-                    containerSize = containerSize,
-                    imageSize = imageSize,
-                    viewportState = viewportState,
-                    readingDirection = readingDirection,
-                    pageFitMode = pageFitMode,
-                    animationScope = animationScope,
-                    nestedScrollDispatcher = nestedScrollDispatcher,
-                    onInteraction = onInteraction,
-                    onToggleOverlay = onToggleOverlay,
-                    onNavigatePrevious = onNavigatePrevious,
-                    onNavigateNext = onNavigateNext,
-                ).testTag(comicGestureSurfaceTag(spread.id)),
-            ) {
-                SpreadContent(
-                    spread = spread,
-                    pageFitMode = pageFitMode,
-                    pageLoadResults = pageLoadResults,
-                )
-            }
-        }
-    }
+    return pageLoadResults
 }
 
 @Composable

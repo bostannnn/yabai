@@ -21,7 +21,6 @@ fun LibraryBrowseTopBarContainer(
     AppTopBar(
         modifier = modifier,
         surfaceVisible = surfaceVisible,
-        showStatusScrim = containerColor != null || !brightReadingHeader(),
         scrimVisible = scrimVisible,
         containerColor = containerColor,
         content = content,

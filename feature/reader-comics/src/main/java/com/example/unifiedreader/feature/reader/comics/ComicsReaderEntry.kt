@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
@@ -18,15 +19,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.feature.reader.core.ImmersiveReaderOverlay
 import com.example.unifiedreader.feature.reader.core.ReaderLeave
 import com.example.unifiedreader.feature.reader.core.rememberReaderActiveSessionTracker
 import com.example.unifiedreader.feature.reader.core.rememberReaderSessionLifecycle
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.reader.core.ReaderOpenStatus
 import com.example.unifiedreader.feature.reader.core.ReaderOpeningStep
-import com.example.unifiedreader.feature.reader.core.ReaderPageNumber
-import com.example.unifiedreader.feature.reader.core.ReaderPageNumberPills
+import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import com.example.unifiedreader.feature.reader.core.ReportReaderOpening
 import com.example.unifiedreader.feature.reader.core.rememberReaderOverlayState
@@ -35,7 +34,6 @@ import com.example.unifiedreader.feature.reader.preferences.InMemoryReaderPageNu
 import com.example.unifiedreader.feature.reader.preferences.ReaderPageNumberPreferencesStore
 import com.example.unifiedreader.journal.JournalReadingSessionRecorder
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 @Composable
@@ -150,6 +148,10 @@ fun ComicsReaderScreen(
         key = "comic-overlay-${item.id}",
         initiallyVisible = true,
     )
+    var panel by rememberSaveable(item.id) { mutableStateOf(ReaderPanelKind.None) }
+    LaunchedEffect(overlayState.isVisible) {
+        if (!overlayState.isVisible) panel = ReaderPanelKind.None
+    }
     val latestProgressHydrated by rememberUpdatedState(progressHydrated)
     val latestPreferencesHydrated by rememberUpdatedState(preferencesHydrated)
     val latestProgressRestoreCompleted by rememberUpdatedState(progressRestoreCompleted)
@@ -360,6 +362,10 @@ fun ComicsReaderScreen(
         onBack = onBack,
     )
 
+    val finishBook = {
+        persistCompletedProgress()
+        onNextItemRequested()
+    }
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -386,124 +392,67 @@ fun ComicsReaderScreen(
             metadataLoadingEnabled = readerState.currentPage in loadedVisiblePageIndexes,
             readerWorkCoordinator = readerWorkCoordinator,
         )
-        // Built here, not in the paged surface, so the page numbers and the top bar know the spread on screen.
-        val pagedSpreads = if (readerState.readerMode == ComicReaderMode.Paged) {
-            remember(pages, readerState.readingDirection, useDoublePageSpreadsForPlan, spreadPlanState.metadataByPageId) {
-                buildComicPageSpreads(
-                    pages = pages,
-                    readingDirection = readerState.readingDirection,
-                    useDoublePageSpreads = useDoublePageSpreadsForPlan,
-                    pageMetadataById = spreadPlanState.metadataByPageId,
-                )
+        val metadata = spreadPlanState.metadataByPageId
+        val spreads = if (readerState.readerMode == ComicReaderMode.Paged) {
+            remember(pages, readerState.readingDirection, useDoublePageSpreadsForPlan, metadata) {
+                buildComicPageSpreads(pages, readerState.readingDirection, useDoublePageSpreadsForPlan, metadata)
             }
         } else {
             emptyList()
         }
-        val currentSpread = pagedSpreads.getOrNull(pagedSpreads.resumeSpreadIndex(readerState))
-        val containerSize = IntSize(constraints.maxWidth, constraints.maxHeight)
-        ImmersiveReaderOverlay(
+        ComicsReaderOverlay(
+            item = item,
+            pages = pages,
+            pagedSpreads = spreads,
+            metadata = metadata,
+            containerSize = IntSize(constraints.maxWidth, constraints.maxHeight),
+            state = readerState,
             overlayState = overlayState,
-            autoHideDelayMillis = 0L,
-            modifier = Modifier.fillMaxSize(),
-            pageIndicator = if (pageNumbersVisible) {
-                {
-                    ReaderPageNumberPills(
-                        numbers = currentSpread?.pageNumbers(
-                            pageCount = pages.size,
-                            containerSize = containerSize,
-                            pageFitMode = readerState.pageFitMode,
-                        ) ?: listOf(ReaderPageNumber(comicPageNumberLabel(readerState.currentPage, pages.size))),
-                    )
-                }
-            } else {
-                null
-            },
-            content = {
-                val surfaceStateKey = remember(pages) {
-                    Triple(
-                        pages.size,
-                        pages.firstOrNull()?.id.orEmpty(),
-                        pages.lastOrNull()?.id.orEmpty(),
-                    )
-                }
-                key(item.id, readerState.readerMode, surfaceStateKey) {
-                    when (readerState.readerMode) {
-                        ComicReaderMode.Paged -> ComicsPagedReaderSurface(
-                            item = item,
-                            pages = pages,
-                            spreads = pagedSpreads,
-                            pageSource = pageSource,
-                            readerState = readerState,
-                            loadedVisiblePageIndexes = loadedVisiblePageIndexes,
-                            onVisiblePagesLoaded = onVisiblePagesLoaded,
-                            onToggleOverlay = overlayState::toggle,
-                            onNavigatePastEnd = {
-                                persistCompletedProgress()
-                                onNextItemRequested()
-                            },
-                        )
-
-                        ComicReaderMode.VerticalScroll -> ComicsContinuousReaderSurface(
-                            item = item,
-                            pages = pages,
-                            pageSource = pageSource,
-                            readerState = readerState,
-                            loadedVisiblePageIndexes = loadedVisiblePageIndexes,
-                            metadataLoadingEnabled = readerState.currentPage in loadedVisiblePageIndexes,
-                            onVisiblePagesLoaded = onVisiblePagesLoaded,
-                            onToggleOverlay = overlayState::toggle,
-                            onNavigatePastEnd = {
-                                persistCompletedProgress()
-                                onNextItemRequested()
-                            },
-                        )
-                    }
-                }
-            },
-            overlay = {
-                // Moves the reader the way its controls ask: a page in paged mode, the top of a
-                // page while scrolling.
-                val goToPage = { targetPage: Int ->
-                    when (readerState.readerMode) {
-                        ComicReaderMode.Paged -> readerState.onPageSettled(targetPage)
-                        ComicReaderMode.VerticalScroll -> readerState.onContinuousPositionSettled(
-                            pageIndex = targetPage,
-                            offsetRatio = 0f,
-                        )
-                    }
-                }
-                ComicsReaderChrome(
-                    item = item,
-                    pages = pages,
-                    currentPage = readerState.currentPage,
-                    currentPageIndexes = currentSpread?.pageIndexes?.toSet() ?: setOf(readerState.currentPage),
-                    progress = currentPageProgress,
-                    readerMode = readerState.readerMode,
-                    readingDirection = readerState.readingDirection,
-                    pageFitMode = readerState.pageFitMode,
-                    spreadMode = readerState.spreadMode,
-                    stripSpreadMode = spreadModeForPlan,
-                    spreadPlanState = spreadPlanState,
-                    pageTurnStyle = readerState.pageTurnStyle,
-                    pageNumbersVisible = pageNumbersVisible,
-                    pageSource = pageSource,
-                    readerWorkCoordinator = readerWorkCoordinator,
-                    stripLoadingEnabled = previewLoadingArmed && readerState.currentPage in loadedVisiblePageIndexes,
-                    overlayVisible = overlayState.isVisible,
-                    onBack = closeReader,
-                    onPageSelected = goToPage,
-                    onProgressSelected = { selectedProgress ->
-                        goToPage((selectedProgress * (pages.size - 1)).roundToInt().coerceIn(0, pages.lastIndex))
-                    },
-                    onReaderModeChanged = readerState::onReaderModeChanged,
-                    onReadingDirectionChanged = readerState::onReadingDirectionChanged,
-                    onPageFitModeChanged = readerState::onPageFitModeChanged,
-                    onSpreadModeChanged = readerState::onSpreadModeChanged,
-                    onPageTurnStyleChanged = readerState::onPageTurnStyleChanged,
-                    onPageNumbersVisibleChanged = pageNumberPreferences::setVisible,
+            panel = panel,
+            onPanelChanged = { panel = it },
+            pageNumbersVisible = pageNumbersVisible,
+            onPageNumbersVisibleChanged = pageNumberPreferences::setVisible,
+            pageSource = pageSource,
+            readerWorkCoordinator = readerWorkCoordinator,
+            stripLoadingEnabled = previewLoadingArmed && currentPageLoaded,
+            onBack = closeReader,
+            onFinish = finishBook,
+        ) {
+            val surfaceStateKey = remember(pages) {
+                Triple(
+                    pages.size,
+                    pages.firstOrNull()?.id.orEmpty(),
+                    pages.lastOrNull()?.id.orEmpty(),
                 )
-            },
-        )
+            }
+            key(item.id, readerState.readerMode, surfaceStateKey) {
+                when (readerState.readerMode) {
+                    ComicReaderMode.Paged -> ComicsPagedReaderSurface(
+                        item = item,
+                        pages = pages,
+                        spreads = spreads,
+                        pageSource = pageSource,
+                        readerState = readerState,
+                        loadedVisiblePageIndexes = loadedVisiblePageIndexes,
+                        onVisiblePagesLoaded = onVisiblePagesLoaded,
+                        onToggleOverlay = overlayState::toggle,
+                        onNavigatePastEnd = finishBook,
+                    )
+
+                    ComicReaderMode.VerticalScroll -> ComicsContinuousReaderSurface(
+                        item = item,
+                        pages = pages,
+                        pageSource = pageSource,
+                        readerState = readerState,
+                        loadedVisiblePageIndexes = loadedVisiblePageIndexes,
+                        metadataLoadingEnabled = readerState.currentPage in loadedVisiblePageIndexes,
+                        onVisiblePagesLoaded = onVisiblePagesLoaded,
+                        onToggleOverlay = overlayState::toggle,
+                        onNavigatePastEnd = finishBook,
+                    )
+                }
+            }
+        }
     }
 }
 
