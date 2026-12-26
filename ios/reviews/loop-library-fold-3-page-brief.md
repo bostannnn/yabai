@@ -62,7 +62,9 @@ From back to front: the page's ground, `LibraryPileLayer`, and over it a column 
   neither `toolbarColorScheme(.dark)` with the navigation bar hidden nor a clear navigation bar does. What works is a second, clear `UIWindow` above
   the app's, which lets every touch through and whose root controller has `preferredStatusBarStyle` `.lightContent`. One small iOS-only file in
   `YabaiApp`; the window exists only while the pile is on the screen, and it must not become the key window.
-- High Contrast: the raised surface, the theme's ink, edges as on the other tools.
+- High Contrast: the raised surface, the theme's ink, edges as on the other tools. Seen in part 2's pictures: the round tools over the colour (`LoopReadingControl` with `loopOverReadingArt`) are
+  white discs with a white icon there. They were made for the light header, which goes; over the deep colour they look like `LoopPileGlass`: the theme's ground with an edge in the ink.
+- With large text the source's name and the number touch in the gallery (`.accessibility2`, 393 wide). In the app the name shortens first and keeps its middle on the tools' middle.
 
 ## 6. Which page has the books
 

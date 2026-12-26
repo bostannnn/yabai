@@ -383,8 +383,8 @@ page stalls was not looked into.
 
 The owner on 27 December 2026: "swiping left/right don't feel satisfactory, feels like books are stuck". The numbers agree: with the covers three
 fifths apart the one under the finger ran ahead of it (1.33) and then stood still (0.18), a throw turned one book at any speed, and a touch
-stopped a travelling pile. The test app has three swipes, `AppCoverPileState.swipe`: **Old**, **Deck** and **Throw**. The owner picks one, the
-others go, and Android gets the same from these values. The maths is in `AppCoverPilePose.swift` and `AppCoverPileTurns.swift`, pure and tested.
+stopped a travelling pile. The test app has three swipes, `AppCoverPileState.swipe`: **Old**, **Deck** and **Throw**. **The owner chose Throw**
+the same day; the others go with slice 3, and Android gets the same from these values. The maths is in `AppCoverPilePose.swift` and `AppCoverPileTurns.swift`, pure and tested.
 
 | | Deck | Throw |
 | --- | --- | --- |

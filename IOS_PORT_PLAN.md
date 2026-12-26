@@ -29,7 +29,7 @@ change, and the reviewer applies it.
   ([numbers](docs/design/loop-system/motion/LIBRARY_BUILD.md#the-iphones-trial)). No gap in either way; with the header in the page the list
   stood still for 100 to 283 ms on every throw back to the top.
 - **The owner tried it on their iPhone** (27 December 2026): no difference between the two ways, so it stays behind the list. The sideways
-  swipe felt "stuck". The test app now has three, Old, Deck and Throw, and the owner picks one before slice 3
+  swipe felt "stuck". The test app now has three, Old, Deck and Throw, and the owner picked **Throw**: "throw is good, let's use it"
   ([values](docs/design/loop-system/motion/LIBRARY_BUILD.md#the-sideways-swipe-three-to-compare)).
 - **Next: slice 3, in four Codex briefs, written and not started.** [1, the numbers and the books](ios/reviews/loop-library-fold-1-logic-brief.md),
   [2, the header and the bar](ios/reviews/loop-library-fold-2-header-brief.md), [3, the page](ios/reviews/loop-library-fold-3-page-brief.md),

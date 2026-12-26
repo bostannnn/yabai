@@ -21,10 +21,14 @@ For a fresh Codex session, after [part 3](loop-library-fold-3-page-brief.md) has
   `LoopReadingLayout`). `LoopLight.Panel` and `loopAmbientActive` are the Journal's: they stay.
 - **Stays until slice 5:** `LibraryReadingCard` with `LibrarySeriesReadingCard`, the card on the page of a series, and its model and texts.
 
-## 3. The trial
+## 3. The trial, and the swipes that weren't chosen
 
-`LoopFoldTrial.swift`, `LoopFoldTrialBehind.swift`, their hook in `YabaiRoot.swift`, `YABAI_FOLD_TRIAL`, `YabaiUITests/LoopFoldTrialTests.swift`. Only once I have said in the prompt that the owner's trials
-of the movement are over; otherwise leave them and say so. `LoopPileGallery.swift` stays.
+The owner tried the movement on their iPhone and chose the swipe **Throw** (27 December 2026). Nobody needs another trial build.
+
+- `LoopFoldTrial.swift`, `LoopFoldTrialBehind.swift`, their hook in `YabaiRoot.swift`, `YABAI_FOLD_TRIAL`, `YabaiUITests/LoopFoldTrialTests.swift` go. `LoopPileGallery.swift` stays.
+- In `YabaiUI` one swipe is left. `AppCoverPileSwipe` and `.standard`, `AppCoverPileState.swipe`, `drag(_:)`, `release(speed:flick:)`, `held`, `dragging`, `pileGoal`, `pileDragged`, the old step in `PileSwipe`, and `AppMotion.coverTurn` if nobody else
+  uses it, go. `PileLanding.gentle` is no longer optional.
+- **No value of Throw changes**, not even by rounding: Android has the same ones. `AppCoverPileSwipeTest` keeps its cases for Throw, the ones that only asked about Deck go, and tests that moved the pile with `drag` move it with `take` and `pull`.
 
 ## 4. Tests
 
