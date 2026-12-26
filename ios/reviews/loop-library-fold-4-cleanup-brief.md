@@ -23,7 +23,7 @@ For a fresh Codex session, after [part 3](loop-library-fold-3-page-brief.md) has
 
 ## 3. The trial
 
-`LoopFoldTrial.swift`, `LoopFoldTrialBehind.swift`, `LoopFoldTrialPage.swift`, their hook in `YabaiRoot.swift`, `YABAI_FOLD_TRIAL`, `YabaiUITests/LoopFoldTrialTests.swift`. Only once I have said in the prompt that the owner's trials
+`LoopFoldTrial.swift`, `LoopFoldTrialBehind.swift`, their hook in `YabaiRoot.swift`, `YABAI_FOLD_TRIAL`, `YabaiUITests/LoopFoldTrialTests.swift`. Only once I have said in the prompt that the owner's trials
 of the movement are over; otherwise leave them and say so. `LoopPileGallery.swift` stays.
 
 ## 4. Tests

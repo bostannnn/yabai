@@ -56,13 +56,17 @@ From back to front: the page's ground, `LibraryPileLayer`, and over it a column 
   name shortens. The pill still tries again; while checking it says so.
 - Results: Close and the name as today. Picking and adding to a list: `LibrarySelectionTopBar`, in white, on the colour, in the same 59 where it fits, else as high as it needs.
 - "Hide shelves" and "Hide Continue reading" go, except for the pane of an iPad (section 7).
-- **The status bar is white** over the colour, in Paper too, and only while the Library's pile is on the screen: not in a series, another tab, a sheet or the reader. On a simulator iOS does not turn the clock white by itself on the deep colour. Which way does it with the navigation bar hidden is not settled yet: Claude tries it on a simulator and writes the answer here before this part starts. If this sentence is still here, leave the status bar as it is and say so in your report.
+- **The status bar is white** over the colour, in Paper too, and only while the Library's pile is on the screen: not in a series, another tab, a sheet or the reader. Tried on a simulator (iOS 27.2): iOS doesn't do it by itself, and
+  neither `toolbarColorScheme(.dark)` with the navigation bar hidden nor a clear navigation bar does. What works is a second, clear `UIWindow` above
+  the app's, which lets every touch through and whose root controller has `preferredStatusBarStyle` `.lightContent`. One small iOS-only file in
+  `YabaiApp`; the window exists only while the pile is on the screen, and it must not become the key window.
 - High Contrast: the raised surface, the theme's ink, edges as on the other tools.
 
 ## 6. Which page has the books
 
 `LibraryPileRoute.swift`, the Kotlin's rules: none in a series and where there is nothing to lie on (empty, not connected, out of reach without books). Those pages look as they do today, with today's bar.
-While it is searched, the library keeps the pile it had. While it is read from the device, it is loading. `LibraryFoldPage` belongs to the route, one for each source's home, and outlives a visit to another tab.
+While it is searched, the library keeps the pile it had. While it is read from the device, it is loading. `pileToShow` is the rule: books or no longer loading → as it is now; a library
+on its first sync has nothing in progress yet and gets the short header at once; else the pile it had. Only a pile that isn't loading is kept. Port `LibraryPileRouteTest`'s cases for it. `LibraryFoldPage` belongs to the route, one for each source's home, and outlives a visit to another tab.
 Reading time, page counts and the reading order's card come from where the old card took them. A tap reads, "Details" opens the book page out of the front cover.
 
 A reading progress that comes in changes words, not the list: `isReaderProgressUpdate` and the retained presentations stay as they are, and the grid's bodies don't run for it (`LibraryObservationTests`).
