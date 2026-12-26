@@ -103,14 +103,17 @@ package struct ReaderDockFinish: View {
     }
 
     package var body: some View {
-        // Keep a zero-width neighbour in the row, preserving its last gap.
-        LoopReaderAction("check", "Finish book", identifier) { action?() }
-            .opacity(action == nil ? 0 : 1)
-            .animation(reduced ? nil : AppMotion.effects, value: action != nil)
-            .frame(width: action == nil ? 0 : AppLayout.minimumTouch, alignment: .leading)
-            .clipped()
-            .animation(reduced ? nil : AppMotion.spatial, value: action != nil)
-            .accessibilityHidden(action == nil)
-            .allowsHitTesting(action != nil)
+        // Keep a zero-width neighbour in the row, preserving its last gap. The button itself
+        // goes, or VoiceOver would still find it past the bar's edge.
+        ZStack(alignment: .leading) {
+            if let action {
+                LoopReaderAction("check", "Finish book", identifier, action: action).fixedSize()
+                    .transition(.opacity)
+            }
+        }
+        .animation(reduced ? nil : AppMotion.effects, value: action != nil)
+        .frame(width: action == nil ? 0 : AppLayout.minimumTouch, height: AppLayout.minimumTouch, alignment: .leading)
+        .clipped()
+        .animation(reduced ? nil : AppMotion.spatial, value: action != nil)
     }
 }

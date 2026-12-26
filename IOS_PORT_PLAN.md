@@ -20,6 +20,28 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, comics and PDF in Loop's look (iPhone, for the next version)**
+
+- Branch `claude/loop-comics-pdf-ios`. It ports the two readers as Android has them (`86d70276`, `68735bee`). What was built, what differs and why:
+  [`STATUS.md`](docs/design/loop-system/implementation/STATUS.md#comics-and-pdf). Pictures: `output/captures/loop-comics-pdf-ios/Compare.html`.
+- For the reader: the strip marks the page you are on and glides to it; the slider shows where you would land before you let go; PDFs have
+  a grid of pages; the comic settings show the page live; zoomed in, a pill with a small map says "Whole page".
+- One set of controls for three readers, in `FeatureReaderCore`: `ReaderControlsFrame`, `ReaderLoopDock`, `ReaderPageStrip`,
+  `ReaderPagesPanel`, `ReaderSettingsPanel`, `ReaderZoomPill`. The older dock, frame and panel footer are gone; `ReaderTopBar` stays for a
+  reader without its own bars. `AppReaderProgressTrack` and `AppReaderThumbnail` in `YabaiUI` have no user any more and can go.
+- Codex wrote it from three briefs ([shared controls](ios/reviews/loop-comics-pdf-1-brief.md), [comics](ios/reviews/loop-comics-pdf-2-brief.md),
+  [PDF](ios/reviews/loop-comics-pdf-3-brief.md)). No second review: it comes before the version, over everything since the last one.
+- Checked: all Swift unit tests (4,203 in 28 targets, no failures, the 9 known theme issues), and `LoopReaderLookTests` on an iPhone 17 simulator (iOS 27.2):
+  a short comic, a long one, a PDF and a book, portrait and landscape, Graphite and Paper, held slider, zoom, taps between the bars' buttons.
+- Three small edits outside the readers: `overDarkPages` in `LoopColors.swift`, the group taken off `LoopReaderBar`, and `YabaiRoot`, which
+  now makes the clock light over a PDF too (in Paper it was black on the near-black canvas).
+- Not checked: a real iPhone, VoiceOver by ear, Reduce Motion, High Contrast, large text, an iPad. How the strip glides and how the comic
+  shrinks into its preview has to be judged on the owner's iPhone.
+- App tests to run before the version: `LoopFormatTests`, `W3ReaderTests`, `W12ReaderSheetsTests`, `W12ReaderFixesTests`, the PDF ones
+  of `LoopAcceptanceTests` and `LoopReaderLookTests`.
+- **Lesson:** do not put an accessibility group (`.accessibilityElement(children: .contain)`) around controls that reach past the safe area
+  over a `ScrollView`: iOS then finds the scroll view, not the controls. A real tap still works, so only `isHittable` and VoiceOver show it.
+
 **2026-12-26, version 0.54.0, build 31**
 
 - Tagged from `main` at `3114a8c5` and installed on the owner's iPhone, in place over build 30. It brings the Library menu, Finished,
@@ -2831,6 +2853,8 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-26 | A page behind a sheet is moved by animations only; its layer keeps no transform. | Safe areas, touches and VoiceOver frames are measured through a real transform. With one, the Library's bar went under the clock when the keyboard closed. |
 | 2026-12-26 | The page behind comes to rest under the clock, not at the top of the screen as on Android. | Its edge would cut through the clock. |
 | 2026-12-26 | A search suggestion from a section the reader has hidden applies, and its chip shows. | Since slice 1 a pick in a hidden section has its chip and its count. Android's tap does nothing; it should follow. |
+| 2026-12-27 | On the iPhone on its side, Pages opens at the right edge like the settings, with three columns; the title keeps its second line there. | One place for panels in landscape (decision of 2026-12-07); the bar is as high with one line as with two. |
+| 2026-12-27 | The bars of all three readers are not an accessibility group. | See the status entry of the same day: a group past the safe area hides its buttons from VoiceOver over a scroll view. |
 | 2026-12-26 | The rows of a sheet fade in with the system's offset and opacity, not a modifier of our own. | Ours was worked out on the main thread for every frame. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:

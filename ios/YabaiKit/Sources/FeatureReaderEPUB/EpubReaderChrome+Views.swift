@@ -25,7 +25,7 @@ struct EpubReaderChrome: View {
         } panels: { slot in
             panelContent(slot: slot)
         }
-        .accessibilityIdentifier(EpubReaderOverlayTag)
+        .accessibilityElement(children: .contain).accessibilityIdentifier(EpubReaderOverlayTag)
     }
 
     private var position: EpubChromePosition { screen.chromePosition(preview: preview) }

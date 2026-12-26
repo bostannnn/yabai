@@ -4,7 +4,7 @@
 
 ## Comics and PDF
 
-26 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, awaiting the owner's review. Open `output/captures/loop-comics-pdf/Compare.html` in the working tree (landscape tablet and phone, before, now and Loop). The rules are in the design system's [Comics and PDF in the reader](../../system/project/components/ReaderPages/README.md).
+26 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android and iPhone, awaiting the owner's review. Open `output/captures/loop-comics-pdf/Compare.html` (Android: landscape tablet and phone, before, now and Loop) and `output/captures/loop-comics-pdf-ios/Compare.html` (iPhone: before, now, Android and Loop) in the working tree. The rules are in the design system's [Comics and PDF in the reader](../../system/project/components/ReaderPages/README.md).
 
 - **One set of controls.** The EPUB reader's bars, dock, slider, panels and settings moved into `feature:reader-core`, unchanged, and comics and PDF now use them. The older bars are gone.
 - **The page strip** marks the page you are on with a ring around picture and number, glides to it, and fades out at the ends. Pages you see side by side are one tile. The whole tile takes a tap; before, a tap on the number did nothing.
@@ -23,7 +23,13 @@
   - Loop shows only the page number over a zoomed page. The pill is ours: without it nothing on the screen said how to get back.
   - Under the title stands the writer (or the issue's own title, or the volume), not "Star Courier · issue 2" under "Star Courier #2".
 - **Values for the iPhone.** Bars: 14 from the sides, 47 from the top on a phone (32 on a tablet), 22 from the bottom, 56 high, corner 26. Tile: padding 4, corner 9, picture corner 5, number 12/690, ring 2, gap 8, strip padding 6 at the sides and 9 on top, end fade 22. Pictures 66 high on phones, 97 on tablets; two pages of a spread 1 apart. Picker: gap 10, padding 18, 440 wide with three columns, 560 with four from 840; on a phone 73% of the height from the start, with the footer. Settings: 395 wide or 61% of a phone's height; the miniature is the page scaled into the space that is left (8 from the edges on phones; 16 beside a tablet's panel), moved as one layer, never laid out again. In Scroll only Direction stays beside Layout. Zoom pill: the bars' glass, map 30 high, number 13, 1 pt divider, "Whole page" in the accent. Slider position = page index / (pages − 1), percentage = (last page in sight + 1) / pages. Canvas: the theme's `readerCanvas`, near-black everywhere (dark themes: their lowest surface, #0B0D0F in Graphite; light themes: their scrim, #1B1C1F in Paper).
-- **Left.** Motion was not judged on a device. The shared panel dims the page by 22% also while the settings are open; Loop keeps it bright there. On a phone with a camera cutout the top bar stands 47 below the cutout, where Loop's 47 includes it, in EPUB too. A double page is paired with its neighbour in the strip ("12–13") until the reader has met it once.
+- **On the iPhone** everything above is built the same way, from the same values. The EPUB reader moved onto the shared controls and looks as before. What differs, on purpose:
+  - In landscape there is no strip, a PDF page fits the width and scrolls, and Pages and the settings come in at the right edge, 360 wide. The page grid keeps three columns there.
+  - A swipe turns a PDF page while it is not zoomed, and a swipe from the left edge leaves the book.
+  - The page stays clear of the camera; the status bar goes with the bars.
+  - Finish is not there at all for VoiceOver until the last page. A step of the slider with VoiceOver is one page or spread, and "Reset zoom" does what Whole page does.
+- **Found on the iPhone by running it, fixed.** With a comic in Scroll, a touch of VoiceOver on the new bars found the page below instead of the buttons. The bars were one accessibility group that reached above the safe area; without the group each button is found. Never in `main`.
+- **Left.** Motion was not judged on a device. In Scroll with Right to left the strip runs from the right and the slider from the left, on both platforms. The shared panel dims the page by 22% also while the settings are open; Loop keeps it bright there. On a phone with a camera cutout the top bar stands 47 below the cutout, where Loop's 47 includes it, in EPUB too. A double page is paired with its neighbour in the strip ("12–13") until the reader has met it once.
 
 ## Search, filters and sort
 

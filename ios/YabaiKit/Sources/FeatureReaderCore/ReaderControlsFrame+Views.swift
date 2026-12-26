@@ -53,10 +53,11 @@ package struct ReaderControlsFrame<Header: View, Dock: View, Panels: View>: View
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockHeight = $0 }
                     }
                     .readerBarTheme(darkBars)
-                    .accessibilityElement(children: .contain)
+                    // No accessibility group around the bars: they reach past the safe area, and there
+                    // a touch of VoiceOver finds a native scroll view below instead of a whole group.
                     .padding(.horizontal, LoopReaderLayout.gutter)
-                    .padding(.top, top).padding(.bottom, bottom)
-                    .ignoresSafeArea(.container, edges: .vertical)
+                    .padding(.top, top - proxy.safeAreaInsets.top)
+                    .padding(.bottom, bottom - proxy.safeAreaInsets.bottom)
                     .accessibilityHidden(panel == .pages)
                     .allowsHitTesting(panel == .none)
                     // Flush the old accessibility bounds on rotation, leaving the panel mounted.
@@ -92,11 +93,12 @@ package struct ReaderZoomPillPlace<Pill: View>: View {
         let bottom = readerDockBottom(safeArea)
         let dock = max(reach?.value ?? 0, bottom + LoopReaderLayout.barHeight)
         let inset = barsVisible ? dock + LoopReaderLayout.gutter : bottom
-        pill.readerBarTheme(darkBars)
-            .padding(.horizontal, LoopReaderLayout.gutter)
-            .padding(.bottom, inset)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .ignoresSafeArea(.container, edges: .bottom)
-            .animation(reduced ? nil : AppMotion.spatial, value: inset)
+        GeometryReader { proxy in
+            pill.readerBarTheme(darkBars)
+                .padding(.horizontal, LoopReaderLayout.gutter)
+                .padding(.bottom, inset - proxy.safeAreaInsets.bottom)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .animation(reduced ? nil : AppMotion.spatial, value: inset)
+        }
     }
 }

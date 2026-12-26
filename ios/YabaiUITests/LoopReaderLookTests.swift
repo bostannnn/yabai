@@ -7,7 +7,10 @@ import XCTest
 extension LoopAcceptanceTests {
   @MainActor func testReaderLookComic() {
     begin("Star Courier #2")
-
+    // A walk that stopped half way leaves the comic in Scroll.
+    tapReaderControl("reader-settings")
+    open("Paged")
+    closeSettings()
     readerElement("reader-page-preview-2").tap()
     settle(1.2)
     attachScreen("cbz" + suffix)
@@ -31,6 +34,8 @@ extension LoopAcceptanceTests {
     setReaderBars(visible: true)
     settle(1)
     attachScreen("cbr" + suffix)
+    // The strip is a native scroll view: the bars must still be what a touch finds.
+    for control in ["reader-back", "reader-settings", "reader-pages"] { XCTAssertTrue(readerElement(control).isHittable, control) }
     tapReaderControl("reader-settings")
     open("Paged")
     closeSettings()
@@ -81,9 +86,14 @@ extension LoopAcceptanceTests {
   private var suffix: String { "-phone-" + theme.lowercased() }
   private func settle(_ seconds: Double) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
 
+  /// After a cold start the system's tab buttons can lack their identifiers.
+  @MainActor private func tab(_ id: String, _ label: String) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "loop-dock-" + id, label)).firstMatch
+  }
+
   @MainActor private func begin(_ title: String) {
     launch()
-    let dock = app.buttons["loop-dock-settings"].firstMatch
+    let dock = tab("settings", "Settings")
     for _ in 0..<30 where !(dock.exists || button("Not now").exists) { settle(1) }
     if button("Not now").exists {
       open("Not now")
@@ -97,10 +107,12 @@ extension LoopAcceptanceTests {
     choice.tap()
     settle(0.5)
     backOrClose()
-    app.buttons["loop-dock-library"].firstMatch.tap()
-    let card = element("Continue, " + title)
+    tab("library", "Library").tap()
+    // The shelf shows the series; the file's name also has the issue.
+    let shelfTitle = title.components(separatedBy: " #")[0]
+    let card = element("Continue, " + shelfTitle)
     if card.waitForExistence(timeout: 3) { card.tap() }
-    else if gridBook(title).exists { gridBook(title).tap() }
+    else if gridBook(shelfTitle).exists { gridBook(shelfTitle).tap() }
     else { chooseFixture(title) }
     XCTAssertTrue(readerElement("reader-page-slider").waitForExistence(timeout: 60))
     XCTAssertTrue(readerElement("reader-opening").waitForNonExistence(timeout: 60))
