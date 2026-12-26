@@ -338,12 +338,12 @@ time the Library is entered from the reader.
 **iPhone**
 
 - **The header lies behind the list, as on Android**, and is fed by `onScrollGeometryChange`: the [trial](#the-iphones-trial) decided it on
-  a simulator. The owner's iPhone still has to confirm it, before anything else is written. `ReadingHeaderKey` goes.
+  a simulator, and the owner saw no difference on their iPhone (27 December 2026). `ReadingHeaderKey` goes.
 - The sideways swipe is a `UIGestureRecognizerRepresentable`, like `AppHorizontalScrub.swift`. A plain `DragGesture` takes
   the scroll away from the page.
 - `LibraryViewportTracker.swift` keeps its row numbers, so saved positions stay valid. Pull to refresh stays, in white.
-- An iPad and a large iPhone on its side get the pile in their pane, which hides without sliding. The slide comes when
-  somebody uses the app on an iPad.
+- An iPad on its side gets the pile in its pane, which hides without sliding. The slide comes when somebody uses the app on an iPad. An
+  iPhone is always upright outside the reader. The colour runs along the whole upper edge, as on Android's tablet.
 - The old card, the tabs, the strip and the pages behind See all go in this half, because the iPhone is released after it.
 
 ### The iPhone's trial

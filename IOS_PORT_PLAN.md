@@ -28,8 +28,13 @@ change, and the reviewer applies it.
 - **The trial says: the header lies behind the list**, fed by `onScrollGeometryChange`
   ([numbers](docs/design/loop-system/motion/LIBRARY_BUILD.md#the-iphones-trial)). No gap in either way; with the header in the page the list
   stood still for 100 to 283 ms on every throw back to the top.
-- **Next:** the owner tries the trial on their iPhone (the plan has the command; ask first, it adds a second app). Then slice 3, against
-  Android's finished one. It deletes the trial.
+- **The owner tried it on their iPhone** (27 December 2026): no difference between the two ways, so it stays behind the list. The sideways
+  swipe felt "stuck" and gets a better one first ([`LOOP_NATIVE_PLAN.md`](docs/plans/LOOP_NATIVE_PLAN.md)).
+- **Next: slice 3, in four Codex briefs, written and not started.** [1, the numbers and the books](ios/reviews/loop-library-fold-1-logic-brief.md),
+  [2, the header and the bar](ios/reviews/loop-library-fold-2-header-brief.md), [3, the page](ios/reviews/loop-library-fold-3-page-brief.md),
+  [4, what goes](ios/reviews/loop-library-fold-4-cleanup-brief.md). They run one after the other and need Android's slice 3 in `main`. Before
+  the first one Claude merges `main`, moves `pileN` from `android` to `companions` in `native-glyphs.cjs` and runs it, runs `gen-tokens.py`, and makes the
+  fixture `LibraryFold.json` from the Kotlin. A better swipe changes only the kit's pile, not these briefs.
 - Checked: the whole package with `main` merged in (4,153 tests in 28 targets, no failures, the 9 known theme issues); Kotlin's 421 covers without a difference; the gallery by eye beside Android and the prototype; the trial's two app
   tests with recordings read frame by frame. `testLoadingGridPlacement` now closes
   "Save Password?" while it waits; it passed in its one run, in which iOS did not ask.
