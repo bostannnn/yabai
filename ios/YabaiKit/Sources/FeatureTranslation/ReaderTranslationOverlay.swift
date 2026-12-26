@@ -157,11 +157,11 @@ struct TranslationSurface: View {
           clearance: panel.clearance
         ) {
           VStack(alignment: .leading, spacing: AppLayout.controlInset) {
-            TranslationLanguageRow(owner: owner, panel: panel)
+            TranslationLanguageRow(owner: owner, panel: panel).layoutPriority(1)
             TranslationBodyLayout {
               scrollingIfNeeded { TranslationPhaseBody(owner: owner, panel: panel) }
             }
-            if panel.showProvider { TranslationCardFooter(owner: owner, panel: panel) }
+            if panel.showProvider { TranslationCardFooter(owner: owner, panel: panel).layoutPriority(1) }
           }
         }.deepLKeyDialog($owner.dialog).languageMenu(owner, panel)
       }

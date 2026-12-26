@@ -260,8 +260,9 @@ import YabaiUI
   public func cancelConnect(_ source: SourceType) throws {
     try services.sources.cancelConnect(source: source, updateState: state.update)
   }
-  public func connectServer(_ source: SourceType) throws {
-    try services.sources.connectServer(source: source, stateProvider: state.provider, updateState: state.update, scope: scope)
+  public func connectServer(_ source: SourceType, completion: @escaping SignInCompletion = { _ in }) throws {
+    try services.sources.connectServer(source: source, stateProvider: state.provider, updateState: state.update,
+      scope: scope, completion: completion)
   }
   public func retrySelectedSourceConnection() { sync.retrySelected() }
   public func refreshSelectedRemoteLibrary() {

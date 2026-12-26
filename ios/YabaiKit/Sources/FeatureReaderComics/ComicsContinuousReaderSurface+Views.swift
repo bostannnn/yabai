@@ -12,7 +12,7 @@ import YabaiUI
   public private(set) var isRestoring = false
   public private(set) var geometry = ComicScrollGeometry()
   public private(set) var settledPageIndexForPrefetch: Int?
-  private var endPull = ContinuousComicEndPull()
+  @ObservationIgnored private var endPull = ContinuousComicEndPull()
   private let reporter = ContinuousPositionReporter()
   private var lastPrefetchedPageIndex: Int?
   private let reader: ComicsReaderState
@@ -36,15 +36,14 @@ import YabaiUI
   }
   public func updateFrames(_ frames: [Int: CGRect]) throws { self.frames = frames; try report() }
   public func updateGeometry(_ geometry: ComicScrollGeometry) throws { self.geometry = geometry; try report() }
-  /// `geometry` is the strip as the phase changes. A drag begins from the last one seen before it moved the strip.
-  public func phase(scrolling: Bool, userDragging: Bool, geometry: ComicScrollGeometry? = nil,
-    onNavigatePastEnd: () -> Void = {}) throws {
-    let lifted = isUserDragging && !userDragging
-    if userDragging && !isUserDragging { endPull.begin(atEnd: !canScrollForward && !isRestoring) }
+  public func phase(scrolling: Bool, userDragging: Bool, geometry: ComicScrollGeometry? = nil) throws {
     if let geometry { self.geometry = geometry }
     isScrolling = scrolling; isUserDragging = userDragging; try report()
-    if lifted && endPull.end(stretch: self.geometry.stretch) { onNavigatePastEnd() }
   }
+  func pull(_ samples: [ReaderPointerSample]) -> Bool {
+    endPull.receive(samples, atEnd: !canScrollForward && !isRestoring, stretch: geometry.stretch)
+  }
+  func cancelPull() { endPull = ContinuousComicEndPull() }
   private func report() throws {
     let position = currentVisiblePosition
     settledPageIndexForPrefetch = position?.pageIndex
@@ -135,8 +134,12 @@ struct ComicsContinuousReaderSurface: View {
         .onScrollGeometryChange(for: ComicScrollGeometry.self) { .init($0) } action: { _, value in try? state.updateGeometry(value) }
         .onScrollPhaseChange { _, phase, context in
           try? state.phase(scrolling: phase == .interacting || phase == .decelerating, userDragging: phase == .interacting,
-            geometry: .init(context.geometry), onNavigatePastEnd: screen.navigatePastEnd)
+            geometry: .init(context.geometry))
         }
+        .modifier(ReaderTouchSource(onSamples: { samples in
+          if state.pull(samples) { screen.navigatePastEnd() }
+          return false
+        }, onCancel: state.cancelPull))
         .task(id: RestoreKey(page: screen.reader?.resumeAnchorPage ?? 0, ratio: screen.reader?.resumeScrollOffsetRatio, width: width)) { try? await state.restore() }
         .onChange(of: PrefetchKey(page: state.settledPageIndexForPrefetch, loaded: screen.loadedVisiblePageIndexes)) { _, _ in state.prefetch(screen: screen) }
     }

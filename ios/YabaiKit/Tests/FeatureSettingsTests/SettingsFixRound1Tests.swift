@@ -69,7 +69,10 @@ import YabaiUI
       owner.select(.KAVITA, servers: [entry], importFile: {}, presentPicker: false)
       try await settle { owner.model != nil }
       #expect(owner.model?.title == "Connect Kavita")
-      owner.signIn(entry)
+      var reply: SignInCompletion?
+      entry.actions.onConnect = { reply = $0 }
+      owner.signIn(entry) { connected.append($0) }
+      reply?(true)
       entry.connection.hasStoredSession = true
       host.rootView = flow(entry)
       try await settle { owner.model?.retry != nil }

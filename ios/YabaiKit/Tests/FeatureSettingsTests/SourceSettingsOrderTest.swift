@@ -16,7 +16,7 @@ struct SourceSettingsOrderTest {
     RemoteSourceSettingsActions(
       onDisplayNameChanged: { _ in }, onBaseUrlChanged: { _ in },
       onBackupBaseUrlChanged: { _ in }, onUsernameChanged: { _ in }, onPasswordChanged: { _ in },
-      onConnect: {}, onSync: {}, onPreloadCovers: {}, onRetryFailedCovers: {},
+      onConnect: { _ in }, onSync: {}, onPreloadCovers: {}, onRetryFailedCovers: {},
       onCancelCoverPreload: {}, onClearCoverCache: {})
   }
   private func recordingActions(_ source: SourceType, _ log: ActionLog)
@@ -27,7 +27,7 @@ struct SourceSettingsOrderTest {
     var actions = RemoteSourceSettingsActions(
       onDisplayNameChanged: { _ in record("name") }, onBaseUrlChanged: { _ in record("url") },
       onBackupBaseUrlChanged: { _ in record("backup") }, onUsernameChanged: { _ in record("user") },
-      onPasswordChanged: { _ in record("password") }, onConnect: { record("connect") },
+      onPasswordChanged: { _ in record("password") }, onConnect: { _ in record("connect") },
       onSync: { record("sync") }, onPreloadCovers: { record("preload") },
       onRetryFailedCovers: { record("retry") }, onCancelCoverPreload: { record("cancel") },
       onClearCoverCache: { record("clear") })
@@ -35,7 +35,7 @@ struct SourceSettingsOrderTest {
     return actions
   }
   @Test("Settings entries follow a non-default rail order without replacing entry data")
-  func entriesFollowOrder() throws {
+  @MainActor func entriesFollowOrder() throws {
     let entries = entries
     let sorted = orderedSourceSettingsEntries(
       entries, sourceOrder: [.LOCAL, .GRIMMORY, .KAVITA])
@@ -62,7 +62,7 @@ struct SourceSettingsOrderTest {
       log.entries.withLock { $0.removeAll() }
       let a = entry.actions
       a.onDisplayNameChanged("x"); a.onBaseUrlChanged("x"); a.onBackupBaseUrlChanged("x")
-      a.onUsernameChanged("x"); a.onPasswordChanged("x"); a.onConnect(); a.onSync()
+      a.onUsernameChanged("x"); a.onPasswordChanged("x"); a.onConnect { _ in }; a.onSync()
       a.onFastSync?(); a.onPreloadCovers(); a.onRetryFailedCovers(); a.onCancelCoverPreload()
       a.onClearCoverCache()
       let name = entry.sourceType.rawValue

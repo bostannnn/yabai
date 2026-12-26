@@ -6,7 +6,7 @@ public enum AppAnchoredCardDefaults {
     /// Less room than this both under and over the anchor, and the card goes beside it.
     public static let minHeight: CGFloat = 240
     /// The narrowest the card gets beside its anchor.
-    public static let minWidth: CGFloat = 280
+    public static let minWidth: CGFloat = 220
 }
 
 public struct AppAnchoredCardClearance: Equatable, Sendable {
@@ -68,7 +68,13 @@ private struct AnchoredCardLayout: Layout {
                    height: $0.height + clearance.above + clearance.below)
         }
         let beside = cleared.flatMap { anchoredCardSide(anchor: $0, window: bounds.size, gutter: gutter, gap: gap) }
-        let room = ProposedViewSize(width: max(0, min(maxWidth, beside?.room ?? bounds.width - gutter * 2)), height: max(0, bounds.height - gutter * 2))
+        // Propose only the free rectangle. The card reserves its controls before sizing the scrolling body.
+        var height = bounds.height - gutter * 2
+        if let cleared, beside == nil {
+            height = min(height, floor(max(cleared.minY, bounds.height - cleared.maxY) - gap - gutter))
+        }
+        let room = ProposedViewSize(width: max(0, min(maxWidth, beside?.room ?? bounds.width - gutter * 2)),
+                                    height: max(0, height))
         let measured = view.sizeThatFits(room)
         let size = CGSize(width: min(measured.width, room.width ?? measured.width), height: min(measured.height, room.height ?? measured.height))
         let point = if let beside, let cleared { beside.place(anchor: cleared, card: size, window: bounds.size, gutter: gutter, gap: gap) }

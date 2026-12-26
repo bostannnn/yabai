@@ -13,28 +13,28 @@ import org.junit.Test
 class LibraryTileProgressTest {
 
     @Test
-    fun `a book opened on its first screen is just started, with no bar`() {
+    fun `a book opened on its first screen says nothing on its tile, and has no bar`() {
         val progress = ItemProgressSummary(label = "Resume from saved location", fraction = 0f, currentPage = 1, pageCount = 73)
 
         assertTrue(progress.isJustStarted)
-        assertEquals("Just started", progress.tileLabel)
+        assertNull(progress.tileLabel)
         assertNull(progress.tileBarFraction)
     }
 
     @Test
-    fun `under one percent is just started`() {
+    fun `under one percent a tile says nothing`() {
         val progress = ItemProgressSummary(label = "Resume at 1%", fraction = 0.006f)
 
-        assertEquals("Just started", progress.tileLabel)
+        assertNull(progress.tileLabel)
         assertNull(progress.tileBarFraction)
     }
 
     @Test
-    fun `a comic on its first page is just started although the page counts as read`() {
+    fun `a comic on its first page says nothing although the page counts as read`() {
         val progress = ItemProgressSummary(label = "Resume on page 1 of 8", fraction = 0.125f, currentPage = 1, pageCount = 8)
 
         assertTrue(progress.isJustStarted)
-        assertEquals("Just started", progress.tileLabel)
+        assertNull(progress.tileLabel)
         assertNull(progress.tileBarFraction)
     }
 

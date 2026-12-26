@@ -500,7 +500,12 @@ final class LoopOfflineServerTests: XCTestCase {
       screen("reopened")
       return
     }
-    button("Back to library").tap()
+    button("Reconnect").tap()
+    XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 10))
+    XCTAssertTrue(named("Sign in with the account you use on your server.").exists)
+    XCTAssertFalse(button("Open library").exists)
+    button("Back").tap()
+    XCTAssertTrue(app.secureTextFields.firstMatch.waitForNonExistence(timeout: 10))
     if button("Close book page").exists { button("Close book page").tap() }
     wait("Downloads")
   }

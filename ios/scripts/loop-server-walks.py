@@ -11,13 +11,16 @@ shared out over two simulators, each with a server of its own.
 The user's rule (CLAUDE.md, "Which tests to run"): after a change, the one to three walks that open the changed screen.
 Every walk, with --release, only before a new version goes on the user's iPhone.
 
-The .xctestrun comes from build-for-testing for YabaiUITests. The simulators are "Loop QA walks 1" and "2". They are made
+The .xctestrun comes from build-for-testing for YabaiUITests with -configuration Debug: the scheme tests in Release, which
+leaves out the switch that gives each walk a clean app. The simulators are "Loop QA walks 1" and "2". They are made
 the first time and only switched off at the end, because a new simulator is busy with itself for minutes. Pass --device
 (more than once for more than one) to use other booted, disposable ones named "Loop QA …" and leave them on.
-OUT gets xcode-N.log for each simulator, summary.json and a folder of screenshots per walk.
+OUT gets xcode-N.log for each simulator, summary.json and a folder of screenshots per walk. A port that another program
+holds is passed over.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import errno
 import fcntl
 import json
 import os
@@ -152,10 +155,22 @@ def shares(walks, count):
     return [walks for _, walks in parts]
 
 
-def run(number, device, walks, port, product, out):
+def open_server(port):
+    """The pretend server on this port, or on the next one that no program holds."""
+    for candidate in range(port, port + 100):
+        try:
+            return Catalog(candidate, "ready")
+        except OSError as error:
+            if error.errno != errno.EADDRINUSE:
+                raise
+            print(f"Port {candidate} is taken; trying the next one.", flush=True)
+    raise SystemExit(f"No free port from {port} to {port + 99}.")
+
+
+def run(number, device, walks, server, product, out):
     """One start of the test tool. Returns the results of its walks."""
     log, bundle = out / f"xcode-{number}.log", out / f"tests-{number}.xcresult"
-    with Catalog(port, "ready") as server, log.open("w") as stream:
+    with server, log.open("w") as stream:
         state = Walks(server, out)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         code = subprocess.run(
@@ -165,7 +180,7 @@ def run(number, device, walks, port, product, out):
              "-resultBundlePath", str(bundle),
              *(f"-only-testing:YabaiUITests/{WALKS[walk][0]}/{walk}" for walk in walks)],
             stdout=stream, stderr=subprocess.STDOUT,
-            env={**os.environ, "TEST_RUNNER_LOOP_FIXTURE_PORT": str(port)}).returncode
+            env={**os.environ, "TEST_RUNNER_LOOP_FIXTURE_PORT": str(server.server_address[1])}).returncode
         state.finish()
         server.shutdown()
     results = read_log(log.read_text(errors="replace"))
@@ -199,6 +214,8 @@ def main():
     if not set(given) <= disposable:
         parser.error('Choose booted disposable simulators named "Loop QA …"')
     product = args.product.resolve(strict=True)
+    if b"Release-iphonesimulator" in product.read_bytes():
+        parser.error("This product is a Release build, where walks share one app. Build it with -configuration Debug.")
     # Two runs would use the same simulators and ports, and slow each other down until walks fail on time.
     lock = open(Path(tempfile.gettempdir()) / "loop-server-walks.lock", "w")
     try:
@@ -206,18 +223,27 @@ def main():
     except BlockingIOError:
         parser.error("Another run is going. Wait for it to end.")
     selected = list(dict.fromkeys(args.only or WALKS))
+    parts = shares(selected, len(given) or args.simulators)
+    # Every server is up before a simulator starts, so a port problem shows at once.
+    servers, port = [], args.port
+    for _ in parts:
+        servers.append(open_server(port))
+        port = servers[-1].server_address[1] + 1
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    parts = shares(selected, len(given) or args.simulators)
-    results, start = {}, time.monotonic()
+    results, broken, start = {}, [], time.monotonic()
     with (out / "server.log").open("w") as requests, ThreadPoolExecutor(len(parts)) as pool:
         stdout, sys.stdout = sys.stdout, requests
         try:
             devices = given or list(pool.map(simulator, range(1, len(parts) + 1)))
-            jobs = [pool.submit(run, n, device, walks, args.port + n - 1, product, out)
-                    for n, (device, walks) in enumerate(zip(devices, parts), 1)]
-            for job in jobs:
-                results |= job.result()
+            jobs = [pool.submit(run, n, device, walks, server, product, out)
+                    for n, (device, walks, server) in enumerate(zip(devices, parts, servers), 1)]
+            # One simulator's failure must not lose what the others ran.
+            for number, job in enumerate(jobs, 1):
+                try:
+                    results |= job.result()
+                except Exception as error:
+                    broken.append(f"Simulator {number} broke off: {error}")
         finally:
             sys.stdout = stdout
             for number in range(1, 0 if given else len(parts) + 1):
@@ -225,14 +251,16 @@ def main():
     (out / "summary.json").write_text(json.dumps(results, indent=2) + "\n")
     bad = [walk for walk in selected if results.get(walk, {}).get("result") != "passed"]
     for walk in selected:
-        row = results.get(walk, {"result": "did not start", "seconds": 0, "stalls": [], "errors": []})
+        row = results.get(walk, {"result": "no result", "seconds": 0, "stalls": [], "errors": []})
         print(f"{row['result']:>14} {row['seconds']:6.0f} s  {walk}")
         for error in row["errors"]:
             print(f"{'':>26}{error}")
         for seconds, step in row["stalls"]:
             print(f"{'':>26}stood still for {seconds:.0f} s: {step}")
     print(f"{len(selected) - len(bad)} of {len(selected)} passed in {(time.monotonic() - start) / 60:.0f} min")
-    raise SystemExit(1 if bad else 0)
+    for problem in broken:
+        print(problem)
+    raise SystemExit(1 if bad or broken else 0)
 
 
 if __name__ == "__main__":

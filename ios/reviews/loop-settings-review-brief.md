@@ -1,7 +1,7 @@
 # Brief for the independent review: Settings and sources on iPhone
 
-For a fresh Codex session, from 27 December 2026 (its usage is back at 00:49). Claude wrote this Swift, so this review
-is the only independent one. The owner had the iPhone part merged and released in 0.53.0 without
+For a fresh Codex session (the owner says Codex is available again, 26 December 2026). Claude wrote this Swift, so
+this review is the only independent one. The owner had the iPhone part merged and released in 0.53.0 without
 waiting for it, so findings become fixes on `main`.
 
 ```bash
@@ -15,6 +15,10 @@ and Kotlin lines, and whether you ran it or read it. Change no source file. Temp
 **The change.** In `main`: the Kotlin is commits `93fa6aa9` and `c7efb6c5`; the
 Swift is `bd8b81a0`, then two fixes, `34ade99a` and `59d10507` (`git diff c7efb6c5 59d10507 -- ios`). The files are paired in the
 coder's report, section 1.
+
+Added since: `4051cf2f` (`git show 4051cf2f`), after 0.53.0. The "Add a source" form could go on redrawing itself for up
+to two minutes, because one `navigationDestination(isPresented:)` was declared inside another
+(`SourceStartFlow+Views.swift`). The flow now has one list of open pages. No Kotlin pair: review it on its own.
 
 **Look hardest at**
 
@@ -37,9 +41,16 @@ coder's report, section 1.
 9. `DataRepository/AsyncMutex.swift` (`34ade99a`), shared by sign-in, downloads, covers and progress: order, cancellation and the
    handed-over permit must be as before; only the moment of `resume` moved out of the lock.
 10. VoiceOver labels of the rows that became buttons (Edit account, Sync now, Fast sync, Cached covers), and larger text.
+11. `4051cf2f`: does the one list of pages open, close and go back as before (Add a source, Reconnect, Edit details,
+    Back, a swipe back, a finished sign-in)? And can the similar pair in
+    `ios/YabaiKit/Sources/FeatureSettings/SettingsScreen.swift` redraw itself the same way (a destination declared by a
+    page that is itself a destination)? Say what would set it off, or why it cannot.
 
 **Out of scope**: the readers, Translation, search, filters, sort; exotic input (the tolerance is in
 `IOS_PORT_PLAN.md`, Decisions); whether the look matches Loop, which was judged on pictures in
 `output/captures/loop-settings/Compare.html` and is the user's to accept.
 
-**Run**: `scripts/kit-test.sh --filter 'FeatureSettingsTests|FeatureNavigationTests|AppCoreTests|YabaiAppTests|YabaiUITests'`.
+**Run**, only these targets, and always through the lock, because other sessions build on this Mac:
+`lockf -k /tmp/yabai-heavy.lock scripts/kit-test.sh --filter 'FeatureSettingsTests|FeatureNavigationTests|AppCoreTests|YabaiAppTests|YabaiUITests'`.
+Every other build or test run of yours goes through `lockf -k /tmp/yabai-heavy.lock` too; waiting for it is normal. No
+`xcodebuild` and no simulator. Do not commit.

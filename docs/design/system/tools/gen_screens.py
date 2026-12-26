@@ -298,7 +298,7 @@ def comic_pile(i):
 
 grid_tiles = "".join(
     f'<div style="display:flex;flex-direction:column;gap:6px">{comic_pile(5) if comic else cover(i)}<div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="min-width:0"><div class="yb-book-title{" is-comic" if comic else ""}" style="font-size:14px">{t}</div><div class="yb-caption">{m}</div></div><span style="color:var(--on-surface-variant)">{ic("more_horiz", 20)}</span></div></div>'
-    for i, (t, m, comic) in enumerate([("Ferry Notes", "Just started", False), ("The Lantern Keepers", "4%", False), ("Quiet Engines", "Finished", False), ("Star Courier", "22 issues · 3 read", True)])
+    for i, (t, m, comic) in enumerate([("Ferry Notes", "", False), ("The Lantern Keepers", "4%", False), ("Quiet Engines", "Finished", False), ("Star Courier", "22 issues · 3 read", True)])
 )
 strip_tiles = "".join(
     f'<div style="width:176px;display:flex;flex-direction:column;gap:6px">{cover(i)}<div class="yb-book-title" style="font-size:14px">{t}</div><div class="yb-caption">{m}</div></div>'
@@ -334,7 +334,7 @@ small_strip = "".join(
 )
 wide_tiles = "".join(
     f'<div style="display:flex;flex-direction:column;gap:6px">{cover(i)}<div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="min-width:0"><div class="yb-book-title" style="font-size:14px">{t}</div><div class="yb-caption">{m}</div></div><span style="color:var(--on-surface-variant)">{ic("more_horiz", 20)}</span></div></div>'
-    for i, (t, m) in enumerate([("Ferry Notes", "Just started"), ("The Lantern Keepers", "4%"), ("Quiet Engines", "Finished"), ("Moths of Lisbon", "Finished"), ("Glass Meridian", "70%"), ("Star Courier #2", "58%")])
+    for i, (t, m) in enumerate([("Ferry Notes", ""), ("The Lantern Keepers", "4%"), ("Quiet Engines", "Finished"), ("Moths of Lisbon", "Finished"), ("Glass Meridian", "70%"), ("Star Courier #2", "58%")])
 )
 library_wide = f"""
 <div class="yb-device" style="width:{EW}px;height:{EH}px">
@@ -384,7 +384,7 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
 - **The heading is a menu** (decided 2026-12-26). It names what the grid shows, and a tap opens a [LoopMenu](../LoopMenu/README.md): All books (All comics, All titles), In progress, Not started, On this device (not in the device's own library), then, for Kavita with more than one, each of its libraries. Each row says how many it holds, whatever else is filtered.
   - It is a filter, not a second state: Filters shows the same pick, and Save as list keeps it. What the heading names has no chip and isn't counted on the Filter button. A pick only Filters can make (Finished, two statuses) is a filter over All books.
   - "In progress 8" alone; "In progress 2 of 8" while a filter narrows it; "Results 2" for a search, which has no menu. Filters opened for a list have none either.
-  - **In progress** means the same everywhere, on the shelf, in this menu, in Filters and in smart lists: read past the first page and past 1%. A book that was only opened is Not started.
+  - **In progress** means the same everywhere, on the shelf, in this menu, in Filters and in smart lists: read past the first page and past 1%. A book that was only opened is Not started, and its cover says nothing about progress.
   - An empty view says so in its own words ("Nothing in progress") with Show all titles under it.
 - **Titles.** Use Crimson Pro for every title in the grid, comics included, and wherever a title is written (rows, lists, search, the journal). Manrope is for metadata, and for a title in letters the serif doesn't have. Allow long titles to wrap. At large text sizes, reflow the grid to protect title width and keep actions available. Announce the full title even when display text is shortened.
 - **Comics look like comics.** A comic (CBZ, CBR) has square corners (2) and no spine shading; a book (EPUB, PDF) keeps the bound cover. Both have their title in the serif. A comic series (Kavita) lies as a pile: two darker copies of its cover show 4 and 8 down and toward the end, the cover 8 smaller to make room, so the tile keeps the grid's outline; badges, the progress strip and the selection ring follow the cover. A book series keeps its two edges raised above the cover. The line under a series says "22 issues".

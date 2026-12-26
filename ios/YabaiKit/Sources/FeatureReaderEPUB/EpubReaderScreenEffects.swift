@@ -90,9 +90,7 @@ extension EpubReaderScreenState {
     var canFinishBook: Bool { curl.isAtBookEnd }
 
     func finishBook() {
-        guard canFinishBook else { return }
-        // The explicit end tap finishes even during a note visit. The swipe past the end and the
-        // location callback keep their note guards (endSwipe, acceptLocation).
+        guard canFinishBook, notes.jump == nil else { return }
         do {
             try saveReadingPosition(locator: currentLocator, page: currentPage, progress: currentProgress, finished: true)
             resumeIsFinished = true
@@ -150,16 +148,16 @@ extension EpubReaderScreenState {
         guard navigationID == id, let answer = publication.model.locateProgression(value) else { return }
         _ = try await navigator.go(to: answer, animated: false)
     }
-    func navigate(_ link: EpubLink) async throws {
+    @discardableResult func navigate(_ link: EpubLink) async throws -> Bool {
         try Task.checkCancellation()
         readerTouched = true
-        guard let publication, let navigator else { return }
+        guard let publication, let navigator else { return false }
         let id = UUID(); navigationID = id; navigationPending = true
         defer { if navigationID == id { navigationPending = false } }
-        if let locator = try await publication.locate(link) {
-            try Task.checkCancellation(); guard navigationID == id else { return }
-            _ = try await navigator.go(to: locator, animated: false)
-        }
+        guard let locator = try await publication.locate(link) else { return false }
+        try Task.checkCancellation()
+        guard navigationID == id else { return false }
+        return try await navigator.go(to: locator, animated: false)
     }
     func selectContents(_ entry: EpubTocEntry) async throws { panels.close(); try await navigate(entry.link) }
     func openLink(_ link: EpubLink, noteContent: String? = nil, sourceHref: String? = nil) {
@@ -185,17 +183,20 @@ extension EpubReaderScreenState {
     func dismissFootnote() { footnote = nil }
     func goToNote(_ link: EpubLink) async throws {
         footnote = nil
-        if let currentLocator {
-            notes.begin(notes.jump.openingNote(epubRemoveFragment(link.href), from: currentLocator, page: currentPage,
+        let undo = currentLocator.map { locator in
+            notes.begin(notes.jump.openingNote(epubRemoveFragment(link.href), from: locator, page: currentPage,
                 progress: currentProgress))
         }
-        try await navigate(link)
+        var accepted = false
+        defer { if !accepted { undo?() } }
+        accepted = try await navigate(link)
+        guard accepted else { return }
         if let navigator { notes.mark(link, navigator: navigator, tint: preferences.theme.colors.number) }
     }
     func returnFromNote() async throws {
         try Task.checkCancellation()
         guard let jump = notes.jump else { return }
-        notes.clear()
+        // A successful request can precede its location. Only locationChanged ends the visit.
         _ = try await navigator?.go(to: jump.locator, animated: false)
     }
     func back() {

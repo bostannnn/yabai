@@ -131,7 +131,8 @@ actor EpubManualClock: ReaderFrameClock {
         return try await jump(to: epubScreenLocator(max(1, position)), animated: animated)
     }
     func submitPreferences(_ preferences: EpubReaderPreferences) { submitted.append(preferences) }
-    func evaluateScript(_ script: String) async throws -> String? { "1" }
+    var columnCount = "1"
+    func evaluateScript(_ script: String) async throws -> String? { script == EpubColumnCountScript ? columnCount : "1" }
     func currentSelection() async throws -> ReaderTextSelection? { selected }
     func clearSelection() { selected = nil; clears += 1 }
     func markNote(_ locator: EpubLocator, tint: AppRGBA) { marked = true }

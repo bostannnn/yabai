@@ -1,7 +1,7 @@
 import CoreModel
 
 public enum SourceStartMode: Hashable, Sendable {
-  case firstLaunch, addSource
+  case firstLaunch, addSource, reconnect
 }
 
 extension SourceType {

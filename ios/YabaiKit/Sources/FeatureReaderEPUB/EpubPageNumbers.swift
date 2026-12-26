@@ -43,6 +43,12 @@ let EpubPageNumbersTag = "epub-page-numbers"
 
 let EpubSecondColumnBlankScript = #"""
 (function() {
-  return document.getElementById('readium-virtual-page') !== null;
+  if (document.getElementById('readium-virtual-page') !== null) return true;
+  if (document.documentElement.scrollWidth > innerWidth + 1) return false;
+  const range = document.createRange();
+  range.selectNodeContents(document.body);
+  const box = range.getBoundingClientRect();
+  return getComputedStyle(document.documentElement).direction === 'rtl'
+    ? box.left >= innerWidth / 2 : box.right <= innerWidth / 2;
 })();
 """#

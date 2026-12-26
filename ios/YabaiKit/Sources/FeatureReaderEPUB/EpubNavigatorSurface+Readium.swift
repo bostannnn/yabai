@@ -224,17 +224,15 @@ private extension UIView {
             let generation = pagination.layoutGeneration
             if paginated {
                 guard let event = measuredLocation() else { return }
-                var blank: String?
-                // A resource's last spread can end on Readium's blank column, and a low window shows one column.
-                if preferences.layoutMode == .DoublePage,
-                   controller.viewport?.resources.first?.progression.upperBound == 1 || screen.curl.showsTwoColumns != true {
+                var page = event.page
+                if preferences.layoutMode == .DoublePage {
                     pagination.awaitingProbe(event)
-                    blank = try await probe(EpubSecondColumnBlankScript)
+                    do { page.isSecondColumnBlank = try await screen.curl.secondColumnBlank(page) }
+                    catch is CancellationError { throw CancellationError() }
+                    catch { try Task.checkCancellation(); screen.report(error) }
                 }
                 try Task.checkCancellation()
                 guard generation == pagination.layoutGeneration, paginated else { return }
-                var page = event.page
-                page.isSecondColumnBlank = blank == "true" || blank == "1"
                 try pagination.receive(.init(locator: event.locator, page: page, isAtBookEnd: event.isAtBookEnd))
                 if pagination.passage == nil, page.pageIndex > 0,
                    let value = try await probe(Self.firstLineScript), let offset = Int(value), offset > 0,
@@ -243,6 +241,10 @@ private extension UIView {
                 }
             } else {
                 let locator = try ReadiumEpubAdapter.epubLocator(native)
+                if let spread = publication.fixedSpread(locator, visibleHrefs: controller.viewport?.resources.map { $0.href.string } ?? []) {
+                    try pagination.receive(spread, paginated: false)
+                    return
+                }
                 let scroll = controller.settings.scroll
                 let last = publication.readingOrderIndexOf(locator) == publication.readingOrder.count - 1
                 let json = try await probe(Self.paginationScript)
@@ -254,7 +256,7 @@ private extension UIView {
                     isLastResource: last, isScrollMode: scroll, pageIndex: page.pageIndex,
                     totalPages: page.totalPages, scrolledToResourceEnd: metrics?.end)), paginated: false)
             }
-            if screen.curl.enabled { try await screen.curl.refreshColumns() }
+            if screen.curl.enabled && preferences.layoutMode != .DoublePage { try await screen.curl.refreshColumns() }
         }
     }
     func navigator(_ navigator: VisualNavigator, didTapAt point: CGPoint) {

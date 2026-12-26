@@ -49,15 +49,30 @@ import Testing
     let state = ComicsContinuousSurfaceState(reader: reader, pageCount: 3, clock: ComicManualClock())
     var completions = 0
     func strip(_ offset: CGFloat) -> ComicScrollGeometry { .init(offset: offset, contentHeight: 1000, viewportHeight: 400) }
-    func pull(from start: CGFloat, to stop: CGFloat) throws {
+    func pull(from start: CGFloat, to stop: CGFloat, dx: Float = 0, dy: Float = -80, pinch: Bool = false) throws {
       try state.updateGeometry(strip(start))
-      try state.phase(scrolling: true, userDragging: true, geometry: strip(start + 1), onNavigatePastEnd: { completions += 1 })
+      let down = ReaderPointerSample(id: 1, position: .init(x: 100, y: 200), pressed: true, timeMillis: 0)
+      #expect(!state.pull([down]))
+      if pinch {
+        var second = down
+        second.id = 2
+        #expect(!state.pull([down, second]))
+      }
+      try state.phase(scrolling: true, userDragging: true, geometry: strip(start + 1))
       try state.updateGeometry(strip(stop))
       #expect(state.isUserDragging)
-      try state.phase(scrolling: true, userDragging: false, geometry: strip(stop), onNavigatePastEnd: { completions += 1 })
-      try state.phase(scrolling: false, userDragging: false, geometry: strip(600), onNavigatePastEnd: { completions += 1 })
+      if state.pull([.init(id: 1, position: .init(x: 100 + dx, y: 200 + dy), pressed: false, timeMillis: 100)]) {
+        completions += 1
+      }
+      try state.phase(scrolling: true, userDragging: false, geometry: strip(stop))
+      try state.phase(scrolling: false, userDragging: false, geometry: strip(600))
     }
     try pull(from: 500, to: 660) // Brings the end up and stretches past it.
+    #expect(completions == 0)
+    try pull(from: 655, to: 630, dy: 50)
+    try pull(from: 640, to: 645, dy: -10)
+    try pull(from: 600, to: 630, dx: 70)
+    try pull(from: 600, to: 630, pinch: true)
     #expect(completions == 0)
     try pull(from: 600, to: 624)
     #expect(completions == 0)
