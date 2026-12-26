@@ -91,9 +91,38 @@ class LibraryGridHeadingTest {
         assertEquals(listOf("On this device"), choices.filterNot(LibraryViewChoice::enabled).map(LibraryViewChoice::title))
         assertEquals(LibraryFilterState(genres = setOf("Fantasy")), choices.first().filters)
         assertEquals(filters, choices[1].filters)
-        // Not counted yet: every row can be picked.
-        val loading = heading(LibraryCatalogKind.Books, shown = null, total = null, counts = emptyMap()).choices
-        assertTrue(loading.all { it.enabled && it.count == null })
+    }
+
+    @Test
+    fun `while the library loads the rows hold their counts back like the heading, and none is grey`() {
+        // What the first few books of the catalog give.
+        val firstBooks = mapOf(
+            LibraryView.All to 3, LibraryView.InProgress to 0, LibraryView.NotStarted to 3, LibraryView.OnThisDevice to 0,
+            LibraryView.Library("2") to 3, LibraryView.Library("7") to 0,
+        )
+        listOf(LibraryFilterState(), inProgress).forEach { filters ->
+            val loading = heading(LibraryCatalogKind.Books, filters, shown = null, total = null, counts = firstBooks)
+            assertNull(loading.count)
+            assertEquals(6, loading.choices.size)
+            assertTrue(loading.choices.all { it.enabled && it.count == null })
+        }
+    }
+
+    @Test
+    fun `a picked library that a sync emptied keeps its row and its check, and never shows its id`() {
+        val counts = mapOf(LibraryView.All to 1000, LibraryView.InProgress to 8, LibraryView.Library("2") to 1000)
+        val picked = LibraryFilterState(libraries = setOf("7"))
+        val emptied = heading(LibraryCatalogKind.Books, picked, shown = 0, total = 1000, counts = counts)
+        assertEquals("Comics" to "0", emptied.title to emptied.count)
+        assertEquals(listOf("Comics" to "0", "Manga" to "1,000"), emptied.choices.takeLast(2).map { it.title to it.count })
+        assertEquals("Comics", emptied.choices.single(LibraryViewChoice::selected).title)
+
+        // The server dropped it altogether, or it was the only one: the row stays, without a name to give.
+        val unknown = LibraryFilterState(libraries = setOf("9"))
+        val gone = heading(LibraryCatalogKind.Books, unknown, shown = 0, total = 1000, counts = counts - LibraryView.Library("2"))
+        assertEquals("Library" to "0", gone.title to gone.count)
+        assertEquals(gone.title, gone.choices.last().title)
+        assertTrue(gone.choices.last().selected)
     }
 
     @Test
