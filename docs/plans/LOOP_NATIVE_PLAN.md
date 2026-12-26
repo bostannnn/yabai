@@ -50,7 +50,10 @@ and a book that opens. The prototype is the drawing to build from. Each built sc
 - **Build first, test at the end.** The first day of this plan went mostly into timing animations on the emulator, reviews and
   repeated app tests. While a piece is built only unit tests run, and its screen is looked at once. The review, the app tests and
   the walks come once, before a version. The rule is "Which tests to run" in `CLAUDE.md`.
-- **Up to three pieces at a time,** when they write different files: Android, iPhone, and one written by Codex.
+- **Up to four pieces at a time,** when they write different files: two for Android, which build on the owner's Linux PC since
+  27 December 2026, and two for the iPhone, which share the Mac.
+- **Android is built, tested and looked at on the PC:** `tools/pc-gradle.sh` and `tools/pc-emulator.sh` (`CLAUDE.md`, "Android on the
+  Linux PC"). Put both into the brief of every Android session.
 - **Codex writes Android too.** From the worktree's root: `STEFANIA_MEMORY=off codex exec -C . -s workspace-write -c
   model_provider=openai -m gpt-6.3-astra -c model_reasoning_effort=high -o <report> "<brief>"`. It does not read `CLAUDE.md` and
   cannot run Gradle, so the brief names the rules and the files it may write, and the Claude session builds, tests and looks.
@@ -61,29 +64,27 @@ and a book that opens. The prototype is the drawing to build from. Each built sc
 
 **Without the owner's review, from 26 December 2026, 12:20.** The owner is away and said: "start next slices of the plan as soon
 as possible, don't wait for my review". So the orchestrating session reviews each branch itself, merges it into local `main` when
-its checks pass and starts the next piece, three building sessions at most. Waiting for the owner: pushing to GitHub, a release or
+its checks pass and starts the next piece, as many building sessions as "How a stage runs" allows. Waiting for the owner: pushing to GitHub, a release or
 version tag, anything on their phone or tablet, and accepting a screen. Each piece leaves a `Compare.html` for that.
 
 | Order | Android | iPhone (Codex) |
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
-| Now | Slice 3, the new Library on a phone | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
+| Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; in `main`, awaits the owner's look | Slice 2 is in `main` (nothing shows it yet); the owner tried slice 3's movement and picked Throw |
 | Now, beside it | Loop's look for comics and PDF, from stage 5, is in `main` since 26 December | The same for comics and PDF is built since 27 December, see [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf) |
-| Then | Slice 4, the new Library on the tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
-| Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders | |
+| Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | Slice 3 is being built, against Android's finished one, with Throw (session `iphone-pile`); stage 4 waits for Android |
+| Now | Slice 5, Kavita's stacks and the page of a series (session `library-phone`); it starts with "What slice 5 should know" there | |
+| Now, beside it | Lists as folders in a drawer (session `android-throw`): the drawer and opening first, the page's two layers after slice 5 | |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
-  Android's slice 2. Slice 3 may go into `main` now. From then until slice 4 is done no Android version can be released.
+  Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
 - Every walk with the pretend server ran on it. They found two faults: on Android, covers stayed blank after a server's first
   sync until you left the page (old, also in 0.53.0; `8803ba03`); on the iPhone, books came 4 points lower than their
   placeholders (new with the Library menu; `3114a8c5`). On Android they passed at a phone's size.
-- **At the tablet's size nine Android walks still stop at a step made for a phone,** so the owner's own device is covered less.
-  `recovery` and `seriesEnd` wait for "About", which lies further down there. `pending`, `defaults` and `outage` look for Kavita in
-  Settings and tap the rail's Kavita. `transfer` and `resume` wait for "3 / 4" where two pages show. `catalog` goes back from a
-  Settings page, which lies beside its list there, and so leaves the app. `reader` waited for a heading that is gone, and has not
-  run at that size since. This was read from the code and the pictures. Slice 4 makes them fit the tablet.
-- For the owner to decide, with slice 4: should Back on a tablet go from Settings, Lists or Journal to the Library first, instead of
-  leaving the app?
+- **The nine Android walks that stopped at the tablet's size pass there and at a phone's** (27 December, with slice 4): `recovery`,
+  `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`.
+- **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
+  Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
 - Small things seen on the way, for a later session: a Kavita series without an author says "1 issue" twice under its cover; both
   apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
   behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a
@@ -97,6 +98,23 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - The six small Android faults, all found by the iPhone reviews: the four of the
   [Library menu](../design/loop-system/motion/LIBRARY_BUILD.md#slice-1-on-iphone), the translation card that can cover the selected
   word, and a note that will not open and stops later pages from being saved. **All six are fixed** (26 December 2026).
+- **The owner tried the new Library's movement on their iPhone** (27 December 2026, the test app "Fold trial", made-up covers). Header
+  in the page or behind the list: "I don't see any different", so it goes behind the list, which never paused on the simulator. The
+  sideways swipe: "don't feel satisfactory, feels like books are stuck". The numbers agree: the cover under the finger moves 1.33
+  times the finger in the first half of a turn and 0.18 in the second, a throw turns one book however hard, and a touch stops a moving
+  pile. Session `iphone-pile` builds two better swipes into the test app, the owner picks one, and both apps get it.
+  Old, Deck and Throw were on their iPhone from 27 December, 01:47 (`3d3cbc58`). **They picked Throw** ("throw is good, let's use it").
+  The iPhone gets it with slice 3, where Old, Deck and the test app's files go; Android as a piece of its own (session `android-throw`).
+  **Android has it** (branch `claude/android-throw-15d190`, awaiting the owner's try on their own device): `AppCoverPileMotion.kt` and
+  `AppCoverPileSwipe.kt` are new, the pile's public functions are unchanged. The unit tests hold the numbers of the Swift tests and
+  tables printed by the Swift itself. Decided on the way: the direction is clear after Android's own 8 dp, not 10, so the list never takes
+  a thumb's arc first; a tick is the one the Journal's rating has, which every Android version knows; a finger that lay still for 40 ms
+  before it left has no speed (Android's rule; the iPhone waits 80); **a tap on a pile still on its way opens nothing**, or a throw stopped
+  with a finger would open a book nobody chose. The iPhone's slice 3 should do that last one too. Checked on
+  the PC's phone: `LoopCoverPileTest` (5) and `LoopLibraryPileTest` (22); stills in `output/captures/loop-android-throw/`. Not checked: how
+  it feels and how smooth it is on a real device, and Android's animation switch outside the unit tests.
+- **Android is built and tested on the owner's Linux PC** since the same night (`CLAUDE.md`, "Which tests to run"). Tried there on `main`:
+  all unit tests, detekt, lint, the app, `LoopLibraryPileTest` at a phone's size (22 of 22) and the `grid` walk.
 - Left over from comics and PDF on Android, for whoever has the file open: the panel dims the page by 22% while the comic settings are
   open and Loop keeps it bright (an option in `core/ui-components`); on a phone with a camera cutout the readers' top bar sits 47 dp below
   the cutout, Loop's 47 includes it; a double page is paired with its neighbour in the strip until the reader has met it. The app tests to
@@ -104,7 +122,13 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   `LoopReaderCompletionTest` (`pagePicker`, `comicPreferences`), the comic and PDF walks of `LoopInstalledReaderWalkthrough`,
   `LoopReaderReviewTest`, `LoopTransferRecovery`, `LoopOfflineServerTest.seriesCompletion`, and in `feature:reader-comics` `ComicPagesStateTest`,
   `ComicsReaderGestureModifierTest`, `ComicsReaderPageCountRetentionTest`, `ComicsReaderRestoreSmokeTest`, `PageCurlGestureTest`.
-- Slice 2 on Android shows nothing in the app yet. Its pictures beside the prototype: `output/captures/loop-library-pile/Compare.html`.
+- Slice 4 on Android beside the prototype and the version before, with a recording of the slide:
+  `output/captures/loop-library-tablet/Compare.html`. For the owner to judge there: in Paper the deep colour runs over the rail at the
+  height of the status bar.
+- Slice 3 on Android beside the version before and the prototype, with three recordings: `output/captures/loop-library-phone/Compare.html`
+  (also in the orchestrator's worktree). The app tests to run before the version are named in its notes. Reviewed and merged on 27 December,
+  00:30; the merged code is the tested one (2,399 unit tests, detekt, lint).
+- Slice 2 on Android shows nothing by itself. Its pictures beside the prototype: `output/captures/loop-library-pile/Compare.html`.
 
 The table below keeps the older step numbers, because the rest of this file uses them.
 

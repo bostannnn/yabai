@@ -53,18 +53,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.example.unifiedreader.feature.library.ReadingHeaderHost
 import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
-import com.example.unifiedreader.feature.library.LocalLibraryAmbientActive
 import com.example.unifiedreader.feature.library.LocalLibraryCoverAsPrinted
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.canSelectInLibrary
 import com.example.unifiedreader.feature.library.libraryDownloadSelectableItems
 import com.example.unifiedreader.feature.library.rememberLibrarySelectionTip
-import com.example.unifiedreader.feature.library.shelves.LibraryShelfBrowserKind
-import com.example.unifiedreader.feature.library.shelves.LibraryShelfBrowserOptionsButton
-import com.example.unifiedreader.feature.library.shelves.LibraryShelfBrowserTopBar
-import com.example.unifiedreader.feature.library.shelves.browserState
-import com.example.unifiedreader.feature.library.shelves.rememberLibraryShelfBrowserSearchQuery
-import com.example.unifiedreader.feature.library.shelves.rememberLibraryShelfBrowserViewState
 import com.example.unifiedreader.feature.lists.rememberListsRouteState
 import com.example.unifiedreader.feature.navigation.SourceNavigationDestination
 import com.example.unifiedreader.feature.navigation.SourceNavigationFrame
@@ -94,12 +87,9 @@ import com.example.unifiedreader.feature.settings.settingsUsesSidePane
 import com.example.unifiedreader.feature.updates.AppUpdateActions
 import com.example.unifiedreader.feature.updates.AppUpdateState
 import com.example.unifiedreader.ui.components.AppBackground
-import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppToastHost
 import com.example.unifiedreader.ui.components.AppTopBarDefaults
-import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LocalAppGlassState
-import com.example.unifiedreader.ui.components.appGlassSource
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.components.rememberAppGlassState
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
@@ -148,9 +138,6 @@ fun UnifiedReaderScaffold(
     }
     var hasScreenSelectableDownloadItems by remember(uiState.libraryBrowseContextKey) {
         mutableStateOf(false)
-    }
-    var activeLibraryShelfBrowserKind by rememberSaveable(uiState.libraryBrowseContextKey) {
-        mutableStateOf<LibraryShelfBrowserKind?>(null)
     }
     // Which library screens (by browse context) have scrolled their grid under the bar.
     val libraryScrolled = remember { mutableStateMapOf<String, Boolean>() }
@@ -206,18 +193,8 @@ fun UnifiedReaderScaffold(
     LaunchedEffect(uiState.topLevel) {
         if (uiState.topLevel != TopLevelDestination.Library) pendingBookPageItemId = null
     }
-    var activeLibraryShelfSearchQuery by rememberLibraryShelfBrowserSearchQuery(
-        browseContextKey = uiState.libraryBrowseContextKey,
-        browserKind = activeLibraryShelfBrowserKind,
-    )
-    val libraryShelfBrowserViewState = rememberLibraryShelfBrowserViewState(uiState.libraryBrowseContextKey)
     // The library's search panel, opened from the bar's field.
     val librarySearchPanel = rememberLibrarySearchPanelController()
-    val activeLibraryShelfBrowser = if (uiState.topLevel == TopLevelDestination.Library) {
-        activeLibraryShelfBrowserKind?.let(uiState.libraryShelvesState::browserState)
-    } else {
-        null
-    }
     // The whole view's selectable roots, once the recompute has landed: the fallback before the
     // screen reports, and the rest of a paged view beyond its loaded window.
     val visibleDownloadableItems = remember(
@@ -268,15 +245,6 @@ fun UnifiedReaderScaffold(
             selectingDownloads = false
             selectedDownloadItemIds = emptyList()
         }
-    }
-    // See all stays open when its shelf empties (it says so); it closes when the library does.
-    LaunchedEffect(uiState.topLevel) {
-        if (uiState.topLevel != TopLevelDestination.Library) {
-            activeLibraryShelfBrowserKind = null
-        }
-    }
-    BackHandler(enabled = activeLibraryShelfBrowser != null) {
-        activeLibraryShelfBrowserKind = null
     }
     // Selection starts with a long-press and has no button of its own, so the tip in the "•••"
     // menu explains it until the first time.
@@ -368,8 +336,6 @@ fun UnifiedReaderScaffold(
     val glassState = rememberAppGlassState()
     CompositionLocalProvider(
         LocalAppGlassState provides glassState,
-        LocalLibraryAmbientActive provides (uiState.topLevel == TopLevelDestination.Library &&
-            !choosingSource && !librarySearchPanel.isOpen && drawerState.isClosed && activeLibraryShelfBrowser == null),
         LocalLibraryTagSorting provides tagSorting,
         LocalLibraryListSelection provides adding?.selection,
         LocalLibraryCoverAsPrinted provides uiState.libraryCoverAsPrinted,
@@ -428,7 +394,7 @@ fun UnifiedReaderScaffold(
             }
         },
     ) {
-        val browsing = !isLibraryDownloadSelectionMode && !librarySearchPanel.isOpen && activeLibraryShelfBrowser == null
+        val browsing = !isLibraryDownloadSelectionMode && !librarySearchPanel.isOpen
         val editingLists = listsState.isEditing || listsState.selection != null || listsState.bookSelection != null
         val showDock = browsing && !editingLists && listMode == null && sourceNavigationUsesDock()
         ReadingHeaderHost {
@@ -492,193 +458,182 @@ fun UnifiedReaderScaffold(
             ) {
                 // Toasts float over the content (beside the rail), blurring it like the bars.
                 AppToastHost(modifier = Modifier.padding(bottom = dockHeight).zIndex(1f), aboveNavigationBar = false)
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .appGlassSource(),
-                ) {
-                    AppScreenHost(
-                        screen = uiState.topLevel,
-                        modifier = Modifier.fillMaxSize(),
-                    ) { topLevel ->
-                        when (topLevel) {
-                            TopLevelDestination.Library -> LibraryRoute(
-                                uiState = uiState,
-                                viewMode = libraryViewMode,
-                                pagedGridFlow = if (LibraryPagingFeature.isPageable(uiState)) {
-                                    remember(
-                                        uiState.selectedSource,
-                                        uiState.selectedLibrarySortMode,
-                                        uiState.selectedLibraryFilters,
-                                    ) {
-                                        viewModel.libraryGridPagingData(
-                                            source = uiState.selectedSource,
-                                            sortMode = uiState.selectedLibrarySortMode,
-                                            filters = uiState.selectedLibraryFilters,
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                                pagedWindowBadgeResolver = viewModel::resolvePagedWindowBadges,
-                                pagedAlphabetSectionsProvider = viewModel::pagedAlphabetSections,
-                                browseContextKey = uiState.libraryBrowseContextKey,
-                                initialScrollPosition = viewModel.libraryScrollPositionFor(uiState.libraryBrowseContextKey),
-                                scrollToTopRequest = uiState.libraryScrollToTopRequest,
-                                coverImageUrlProvider = viewModel::coverImageUrlFor,
-                                coverPrefetchKeyProvider = viewModel::coverPrefetchKeyFor,
-                                onPrepareCoverSource = viewModel::prepareCoverSource,
-                                onCoverVisible = viewModel::ensureCoverCached,
-                                onCoverViewportScrollingChanged = viewModel::onLibraryViewportScrollingChanged,
-                                onScrollPositionChanged = { position ->
-                                    viewModel.onLibraryScrollPositionChanged(
-                                        contextKey = uiState.libraryBrowseContextKey,
-                                        position = position,
+                TopLevelScreens(uiState.topLevel, viewport, viewModel::onTopLevelSelected) { topLevel ->
+                    when (topLevel) {
+                        TopLevelDestination.Library -> LibraryRoute(
+                            uiState = uiState,
+                            viewMode = libraryViewMode,
+                            pagedGridFlow = if (LibraryPagingFeature.isPageable(uiState)) {
+                                remember(
+                                    uiState.selectedSource,
+                                    uiState.selectedLibrarySortMode,
+                                    uiState.selectedLibraryFilters,
+                                ) {
+                                    viewModel.libraryGridPagingData(
+                                        source = uiState.selectedSource,
+                                        sortMode = uiState.selectedLibrarySortMode,
+                                        filters = uiState.selectedLibraryFilters,
                                     )
-                                },
-                                isDownloadSelectionMode = isLibraryDownloadSelectionMode,
-                                selectedDownloadItemIds = selectedDownloadItemIds,
-                                onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
-                                onSelectedDownloadItemIdsChanged = { selectedIds ->
-                                    selectedDownloadItemIds = selectedIds
-                                },
-                                onSelectableDownloadItemsChanged = { selectableItems ->
-                                    hasScreenSelectableDownloadItems = true
-                                    selectableDownloadItems = selectableItems
-                                },
-                                onItemSelected = viewModel::onItemSelected,
-                                seriesReadingDirectionFor = viewModel::seriesReadingDirectionFor,
-                                onSeriesDirectionSelected = viewModel::onSeriesDirectionSelected,
-                                seriesReaderModeFor = viewModel::seriesReaderModeFor,
-                                onSeriesReaderModeSelected = viewModel::onSeriesReaderModeSelected,
-                                onDeleteImportedItem = viewModel::onDeleteImportedItem,
-                                onDownloadRemoteItem = viewModel::onDownloadRemoteItem,
-                                onOpenDownloads = viewModel::showDownloadsSheet,
-                                onDeleteRemoteLocalFile = viewModel::onDeleteRemoteLocalFile,
-                                onSetReadStatus = viewModel::onSetReadStatus,
-                                onFilterStateChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },
-                                onClearFilters = viewModel::clearLibraryFilters,
-                                onScrolledChanged = { contextKey, scrolled ->
-                                    if (scrolled == null) libraryScrolled.remove(contextKey) else libraryScrolled[contextKey] = scrolled
-                                },
-                                onImportLocalFile = onImportLocalFileClick,
-                                onConnectSource = { server -> onStartSource(SourceStartRequest(SourceStartMode.AddSource, server)) },
-                                onRetrySourceConnection = viewModel::retrySelectedSourceConnection,
-                                onSyncLibrary = viewModel::refreshSelectedRemoteLibrary,
-                                onSortModeChanged = viewModel::onLibrarySortModeChanged,
-                                onViewModeChanged = onLibraryViewModeChanged,
-                                onGridCellSizeDpChanged = viewModel::onLibraryGridCellSizeChanged,
-                                onFadeReadItemsChanged = viewModel::onLibraryFadeReadItemsChanged,
-                                onCoverAsPrintedChanged = viewModel::onLibraryCoverAsPrintedChanged,
-                                showSortControl = !uiState.isSeriesBrowseActive,
-                                activeShelfBrowserKind = activeLibraryShelfBrowserKind,
-                                onActiveShelfBrowserKindChanged = { activeLibraryShelfBrowserKind = it },
-                                shelfSearchQuery = activeLibraryShelfSearchQuery,
-                                onShelfSearchQueryChanged = { query -> activeLibraryShelfSearchQuery = query },
-                                shelfBrowserViewState = libraryShelfBrowserViewState,
-                                onAddToList = listsViewModel?.let {
-                                    { item ->
-                                        addToListFromBookPage = true
-                                        addToListItems = listOf(item)
-                                    }
-                                },
-                                listsContaining = listsViewModel?.let { rememberBookListMemberships(it, uiState) } ?: { emptyList() },
-                                onOpenList = openListOnLists,
-                                readingOrderCard = listsViewModel?.let {
-                                    rememberHomeReadingOrderCard(it, viewModel, uiState, onOpenList = openListOnLists)
-                                },
-                                onSaveFiltersAsList = listsViewModel?.let { { filters -> filtersToSave = filters } },
-                                filterListMode = listsViewModel?.let {
-                                    listFilterMode(listMode, uiState, listsState, viewModel, it, onSaveAsList = { filters -> filtersToSave = filters }, onFailure = onListFailure)
-                                },
-                                filterPanelRequest = listFilterRequest,
-                                selectAnyItem = adding != null,
-                                onLibrarySearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
-                                bookPageRequest = pendingBookPageItemId,
-                                onBookPageRequestHandled = { pendingBookPageItemId = null },
-                                contentTopInset = AppTopBarDefaults.contentInset,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-
-                            TopLevelDestination.Lists -> if (listsViewModel != null) {
-                                ListsRoute(
-                                    state = listsState,
-                                    uiState = uiState,
-                                    viewModel = viewModel,
-                                    listsViewModel = listsViewModel,
-                                    contentTopInset = AppTopBarDefaults.contentInset,
-                                    modifier = Modifier.fillMaxSize(),
-                                    onOpenSeries = viewModel::openListSeries,
-                                    tagKindOf = remember(tagSorting.sortingBySource) {
-                                        val sortings = tagSorting.sortingBySource.orEmpty()
-                                        val kindOf: (String) -> LibraryTagKind = { tag -> sortings.tagKindOf(tag) }
-                                        kindOf
-                                    },
-                                    onOpenBookPage = { item ->
-                                        pendingBookPageItemId = item.id
-                                        viewModel.openLibrarySource(item.sourceType)
-                                    },
+                                }
+                            } else {
+                                null
+                            },
+                            pagedWindowBadgeResolver = viewModel::resolvePagedWindowBadges,
+                            pagedAlphabetSectionsProvider = viewModel::pagedAlphabetSections,
+                            browseContextKey = uiState.libraryBrowseContextKey,
+                            initialScrollPosition = viewModel.libraryScrollPositionFor(uiState.libraryBrowseContextKey),
+                            scrollToTopRequest = uiState.libraryScrollToTopRequest,
+                            coverImageUrlProvider = viewModel::coverImageUrlFor,
+                            coverPrefetchKeyProvider = viewModel::coverPrefetchKeyFor,
+                            onPrepareCoverSource = viewModel::prepareCoverSource,
+                            onCoverVisible = viewModel::ensureCoverCached,
+                            onCoverViewportScrollingChanged = viewModel::onLibraryViewportScrollingChanged,
+                            onScrollPositionChanged = { position ->
+                                viewModel.onLibraryScrollPositionChanged(
+                                    contextKey = uiState.libraryBrowseContextKey,
+                                    position = position,
                                 )
-                            }
-
-                            TopLevelDestination.Journal -> {
-                                // The heavy full journal snapshot (stats/timelines/catalog join) is
-                                // built in the background once the library has loaded (see
-                                // rememberWarmJournalSnapshot); until the first one, the lightweight
-                                // write-state stands in (the journal shows its books as loading).
-                                JournalScreen(
-                                    sourceOrder = uiState.sourceOrder,
-                                    snapshot = warmJournalSnapshot?.value ?: uiState.journalSnapshot,
-                                    coverImageUrlProvider = viewModel::coverImageUrlFor,
-                                    onCoverVisible = viewModel::ensureCoverCached,
-                                    onDeleteItemJournal = viewModel::deleteItemJournal,
-                                    onSaveJournalEntry = viewModel::saveJournalEntry,
-                                    onOpenInLibrary = { item ->
-                                        pendingBookPageItemId = item.id
-                                        viewModel.openLibrarySource(item.sourceType)
-                                    },
-                                    // The bar holds the menu button at most, so the journal's own header starts in its place.
-                                    contentTopInset = AppTopBarDefaults.topMargin,
-                                    besideMenuButton = openDrawer != null,
-                                    onScrolledChanged = { scrolled -> journalScrolled = scrolled },
-                                    modifier = Modifier.fillMaxSize(),
-                                    finishedLists = listsViewModel?.let { rememberJournalFinishedLists(it, uiState) }.orEmpty(),
-                                    listCover = rememberJournalListCover(viewModel),
-                                    onOpenLibrary = { viewModel.openLibrarySource(uiState.selectedSource) },
+                            },
+                            isDownloadSelectionMode = isLibraryDownloadSelectionMode,
+                            selectedDownloadItemIds = selectedDownloadItemIds,
+                            onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
+                            onSelectedDownloadItemIdsChanged = { selectedIds ->
+                                selectedDownloadItemIds = selectedIds
+                            },
+                            onSelectableDownloadItemsChanged = { selectableItems ->
+                                hasScreenSelectableDownloadItems = true
+                                selectableDownloadItems = selectableItems
+                            },
+                            onItemSelected = viewModel::onItemSelected,
+                            seriesReadingDirectionFor = viewModel::seriesReadingDirectionFor,
+                            onSeriesDirectionSelected = viewModel::onSeriesDirectionSelected,
+                            seriesReaderModeFor = viewModel::seriesReaderModeFor,
+                            onSeriesReaderModeSelected = viewModel::onSeriesReaderModeSelected,
+                            onDeleteImportedItem = viewModel::onDeleteImportedItem,
+                            onDownloadRemoteItem = viewModel::onDownloadRemoteItem,
+                            onOpenDownloads = viewModel::showDownloadsSheet,
+                            onDeleteRemoteLocalFile = viewModel::onDeleteRemoteLocalFile,
+                            onSetReadStatus = viewModel::onSetReadStatus,
+                            onFilterStateChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },
+                            onClearFilters = viewModel::clearLibraryFilters,
+                            onScrolledChanged = { contextKey, scrolled ->
+                                if (scrolled == null) libraryScrolled.remove(contextKey) else libraryScrolled[contextKey] = scrolled
+                            },
+                            onImportLocalFile = onImportLocalFileClick,
+                            onConnectSource = { server -> onStartSource(SourceStartRequest(SourceStartMode.AddSource, server)) },
+                            onRetrySourceConnection = viewModel::retrySelectedSourceConnection,
+                            onSyncLibrary = viewModel::refreshSelectedRemoteLibrary,
+                            onSortModeChanged = viewModel::onLibrarySortModeChanged,
+                            onViewModeChanged = onLibraryViewModeChanged,
+                            onGridCellSizeDpChanged = viewModel::onLibraryGridCellSizeChanged,
+                            onFadeReadItemsChanged = viewModel::onLibraryFadeReadItemsChanged,
+                            onCoverAsPrintedChanged = viewModel::onLibraryCoverAsPrintedChanged,
+                            showSortControl = !uiState.isSeriesBrowseActive,
+                            onAddToList = listsViewModel?.let {
+                                { item ->
+                                    addToListFromBookPage = true
+                                    addToListItems = listOf(item)
+                                }
+                            },
+                            listsContaining = listsViewModel?.let { rememberBookListMemberships(it, uiState) } ?: { emptyList() },
+                            onOpenList = openListOnLists,
+                            readingOrderCard = listsViewModel?.let {
+                                rememberHomeReadingOrderCard(it, viewModel, uiState, onOpenList = openListOnLists)
+                            },
+                            onSaveFiltersAsList = listsViewModel?.let { { filters -> filtersToSave = filters } },
+                            filterListMode = listsViewModel?.let {
+                                listFilterMode(
+                                    listMode, uiState, listsState, viewModel, it,
+                                    onSaveAsList = { filters -> filtersToSave = filters }, onFailure = onListFailure,
                                 )
-                            }
+                            },
+                            filterPanelRequest = listFilterRequest,
+                            selectAnyItem = adding != null,
+                            onLibrarySearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
+                            bookPageRequest = pendingBookPageItemId,
+                            onBookPageRequestHandled = { pendingBookPageItemId = null },
+                            contentTopInset = AppTopBarDefaults.contentInset,
+                            modifier = Modifier.fillMaxSize(),
+                        )
 
-                            TopLevelDestination.Settings -> SettingsRoute(
-                                cover = rememberListCover(viewModel),
+                        TopLevelDestination.Lists -> if (listsViewModel != null) {
+                            ListsRoute(
+                                state = listsState,
                                 uiState = uiState,
-                                sources = rememberSourceSettingsEntries(
-                                    uiState, viewModel, readingDirectionLibrariesBySource, readerModeLibrariesBySource,
-                                ),
-                                onThemeModeSelected = viewModel::onThemeModeSelected,
-                                onSourceOrderChanged = viewModel::reorderSources,
-                                onLibraryFilterPanelsChanged = viewModel::onLibraryFilterPanelsChanged,
-                                onRetrySync = viewModel::retryPendingRemoteSync,
-                                onKeepUploadsOnDevice = viewModel::keepGoneUploadsOnDevice,
-                                onLibraryDirectionSelected = viewModel::onLibraryDirectionSelected,
-                                onLibraryReaderModeSelected = viewModel::onLibraryReaderModeSelected,
-                                page = settingsPage,
-                                onPageChanged = { page ->
-                                    if (page == SettingsPage.Tags && settingsPage != page) tagsSettingsSource = uiState.selectedSource
-                                    settingsPage = page
-                                },
-                                tagsPage = tagsViewModel?.let {
-                                    rememberSettingsTagsPage(tagSorting, tagsSettingsSource, uiState.sourceOrder) { source ->
-                                        tagsSettingsSource = source
-                                    }
-                                },
-                                updateState = updateState,
-                                updateActions = updateActions,
-                                onScrolledChanged = { scrolled -> settingsScrolled = scrolled },
+                                viewModel = viewModel,
+                                listsViewModel = listsViewModel,
                                 contentTopInset = AppTopBarDefaults.contentInset,
-                                hubHasMenuButton = openDrawer != null,
                                 modifier = Modifier.fillMaxSize(),
+                                onOpenSeries = viewModel::openListSeries,
+                                tagKindOf = remember(tagSorting.sortingBySource) {
+                                    val sortings = tagSorting.sortingBySource.orEmpty()
+                                    val kindOf: (String) -> LibraryTagKind = { tag -> sortings.tagKindOf(tag) }
+                                    kindOf
+                                },
+                                onOpenBookPage = { item ->
+                                    pendingBookPageItemId = item.id
+                                    viewModel.openLibrarySource(item.sourceType)
+                                },
                             )
                         }
+
+                        TopLevelDestination.Journal -> {
+                            // The heavy full journal snapshot (stats/timelines/catalog join) is
+                            // built in the background once the library has loaded (see
+                            // rememberWarmJournalSnapshot); until the first one, the lightweight
+                            // write-state stands in (the journal shows its books as loading).
+                            JournalScreen(
+                                sourceOrder = uiState.sourceOrder,
+                                snapshot = warmJournalSnapshot?.value ?: uiState.journalSnapshot,
+                                coverImageUrlProvider = viewModel::coverImageUrlFor,
+                                onCoverVisible = viewModel::ensureCoverCached,
+                                onDeleteItemJournal = viewModel::deleteItemJournal,
+                                onSaveJournalEntry = viewModel::saveJournalEntry,
+                                onOpenInLibrary = { item ->
+                                    pendingBookPageItemId = item.id
+                                    viewModel.openLibrarySource(item.sourceType)
+                                },
+                                // The bar holds the menu button at most, so the journal's own header starts in its place.
+                                contentTopInset = AppTopBarDefaults.topMargin,
+                                besideMenuButton = openDrawer != null,
+                                onScrolledChanged = { scrolled -> journalScrolled = scrolled },
+                                modifier = Modifier.fillMaxSize(),
+                                finishedLists = listsViewModel?.let { rememberJournalFinishedLists(it, uiState) }.orEmpty(),
+                                listCover = rememberJournalListCover(viewModel),
+                                onOpenLibrary = { viewModel.openLibrarySource(uiState.selectedSource) },
+                            )
+                        }
+
+                        TopLevelDestination.Settings -> SettingsRoute(
+                            cover = rememberListCover(viewModel),
+                            uiState = uiState,
+                            sources = rememberSourceSettingsEntries(
+                                uiState, viewModel, readingDirectionLibrariesBySource, readerModeLibrariesBySource,
+                            ),
+                            onThemeModeSelected = viewModel::onThemeModeSelected,
+                            onSourceOrderChanged = viewModel::reorderSources,
+                            onLibraryFilterPanelsChanged = viewModel::onLibraryFilterPanelsChanged,
+                            onRetrySync = viewModel::retryPendingRemoteSync,
+                            onKeepUploadsOnDevice = viewModel::keepGoneUploadsOnDevice,
+                            onLibraryDirectionSelected = viewModel::onLibraryDirectionSelected,
+                            onLibraryReaderModeSelected = viewModel::onLibraryReaderModeSelected,
+                            page = settingsPage,
+                            onPageChanged = { page ->
+                                if (page == SettingsPage.Tags && settingsPage != page) tagsSettingsSource = uiState.selectedSource
+                                settingsPage = page
+                            },
+                            tagsPage = tagsViewModel?.let {
+                                rememberSettingsTagsPage(tagSorting, tagsSettingsSource, uiState.sourceOrder) { source ->
+                                    tagsSettingsSource = source
+                                }
+                            },
+                            updateState = updateState,
+                            updateActions = updateActions,
+                            onScrolledChanged = { scrolled -> settingsScrolled = scrolled },
+                            contentTopInset = AppTopBarDefaults.contentInset,
+                            hubHasMenuButton = openDrawer != null,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
                 }
                 Box(modifier = Modifier.align(Alignment.TopCenter)) {
@@ -691,70 +646,39 @@ fun UnifiedReaderScaffold(
                             label = "topLevelTopBar",
                         ) { topLevel ->
                             when (topLevel) {
-                                TopLevelDestination.Library -> AnimatedContent(
-                                    targetState = activeLibraryShelfBrowser,
-                                    contentKey = { browser -> browser?.kind },
-                                    transitionSpec = { topBarFadeThrough() },
-                                    contentAlignment = Alignment.TopCenter,
-                                    label = "libraryTopBar",
-                                ) { shelfBrowser ->
-                                    if (shelfBrowser != null) {
-                                        LibraryShelfBrowserTopBar(
-                                            searchQuery = activeLibraryShelfSearchQuery,
-                                            onSearchQueryChanged = { query -> activeLibraryShelfSearchQuery = query },
-                                            onBack = { activeLibraryShelfBrowserKind = null },
-                                            scrolled = libraryShelfBrowserViewState.scrolled,
-                                            actions = if (currentAppWindowWidth() == AppWindowWidth.Compact) {
-                                                {
-                                                    LibraryShelfBrowserOptionsButton(
-                                                        shelves = uiState.libraryShelvesState,
-                                                        kind = shelfBrowser.kind,
-                                                        viewState = libraryShelfBrowserViewState,
-                                                        gridCellSizeDp = uiState.libraryGridCellSizeDp,
-                                                        onGridCellSizeDpChanged = viewModel::onLibraryGridCellSizeChanged,
-                                                        iconOnly = true,
-                                                    )
-                                                }
-                                            } else {
-                                                null
-                                            },
-                                        )
-                                    } else {
-                                        LibraryTopBar(
-                                            selectedSource = uiState.selectedSource,
-                                            sourceConnectivity = uiState.selectedSourceConnectivity,
-                                            searchQuery = uiState.selectedLibrarySearchQuery,
-                                            contextTitle = uiState.selectedLibraryContextTitle,
-                                            downloadSelectionState = LibraryDownloadSelectionTopBarState(
-                                                isSelectionMode = isLibraryDownloadSelectionMode,
-                                                selectedCount = adding?.selection?.selectedCount ?: selectedDownloadItemIdSet.size,
-                                                selectableCount = effectiveSelectableDownloadItemIds.size,
-                                            ),
-                                            refreshState = uiState.libraryRefreshTopBarState(),
-                                            onSourceConnectivityClick = viewModel::retrySelectedSourceConnection,
-                                            onDrawerClick = openDrawer,
-                                            onSourceClick = if (usesRail) null else { { choosingSource = true } },
-                                            onSearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
-                                            onSearchFieldClick = { librarySearchPanel.open(uiState.selectedLibrarySearchQuery) },
-                                            onSearchFieldBounds = { bounds -> librarySearchPanel.anchor = bounds },
-                                            onRefreshClick = viewModel::refreshSelectedRemoteLibrary,
-                                            downloadsButtonState = viewModel.downloadsSnapshot.liveButtonState(),
-                                            onDownloadsClick = viewModel::showDownloadsSheet,
-                                            onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
-                                            onSelectAllDownloadItems = ::selectAllLibraryDownloadItems,
-                                            addingToList = adding?.listName,
-                                            onDoneAdding = ::doneAddingBooks,
-                                            onImportLocalFileClick = onImportLocalFileClick,
-                                            onLeaveSeries = viewModel::onBackPressed,
-                                            showSelectionTip = librarySelectionTip.shouldShow,
-                                            // Until the screen reports, the saved scroll position says.
-                                            scrolled = libraryScrolled[uiState.libraryBrowseContextKey]
-                                                ?: viewModel.libraryScrollPositionFor(uiState.libraryBrowseContextKey).let { position ->
-                                                    position.index > 0 || position.offset > 0
-                                                },
-                                        )
-                                    }
-                                }
+                                TopLevelDestination.Library -> LibraryTopBar(
+                                    selectedSource = uiState.selectedSource,
+                                    sourceConnectivity = uiState.selectedSourceConnectivity,
+                                    searchQuery = uiState.selectedLibrarySearchQuery,
+                                    contextTitle = uiState.selectedLibraryContextTitle,
+                                    downloadSelectionState = LibraryDownloadSelectionTopBarState(
+                                        isSelectionMode = isLibraryDownloadSelectionMode,
+                                        selectedCount = adding?.selection?.selectedCount ?: selectedDownloadItemIdSet.size,
+                                        selectableCount = effectiveSelectableDownloadItemIds.size,
+                                    ),
+                                    refreshState = uiState.libraryRefreshTopBarState(),
+                                    onSourceConnectivityClick = viewModel::retrySelectedSourceConnection,
+                                    onDrawerClick = openDrawer,
+                                    onSourceClick = if (usesRail) null else { { choosingSource = true } },
+                                    onSearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
+                                    onSearchFieldClick = { librarySearchPanel.open(uiState.selectedLibrarySearchQuery) },
+                                    onSearchFieldBounds = { bounds -> librarySearchPanel.anchor = bounds },
+                                    onRefreshClick = viewModel::refreshSelectedRemoteLibrary,
+                                    downloadsButtonState = viewModel.downloadsSnapshot.liveButtonState(),
+                                    onDownloadsClick = viewModel::showDownloadsSheet,
+                                    onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
+                                    onSelectAllDownloadItems = ::selectAllLibraryDownloadItems,
+                                    addingToList = adding?.listName,
+                                    onDoneAdding = ::doneAddingBooks,
+                                    onImportLocalFileClick = onImportLocalFileClick,
+                                    onLeaveSeries = viewModel::onBackPressed,
+                                    showSelectionTip = librarySelectionTip.shouldShow,
+                                    // Until the screen reports, the saved scroll position says.
+                                    scrolled = libraryScrolled[uiState.libraryBrowseContextKey]
+                                        ?: viewModel.libraryScrollPositionFor(uiState.libraryBrowseContextKey).let { position ->
+                                            position.index > 0 || position.offset > 0
+                                        },
+                                )
 
                                 TopLevelDestination.Lists -> if (listsViewModel != null) {
                                     ListsTopBar(
@@ -784,7 +708,7 @@ fun UnifiedReaderScaffold(
                         }
                     }
                 }
-                if (uiState.topLevel == TopLevelDestination.Library && activeLibraryShelfBrowser == null) {
+                if (uiState.topLevel == TopLevelDestination.Library) {
                     LibrarySearchPanelHost(
                         controller = librarySearchPanel,
                         uiState = uiState,

@@ -27,24 +27,6 @@ data class LibraryWindowBadges(
 )
 
 /**
- * Overlays these early window badges onto [base] (whose maps/sets come from the late in-memory
- * recompute), producing the [LibraryItemActionContext] a renderer should use: the recompute wins for
- * the progress map once it lands (its values match, so nothing flips), and the download sets union so
- * the badge shows as soon as either source has it. Empty window badges leave [base] unchanged. Used by
- * both the paged grid and the shelves so their read/download badges commit early and identically.
- */
-fun LibraryItemActionContext.withWindowBadges(
-    windowBadges: LibraryWindowBadges,
-): LibraryItemActionContext = copy(
-    progressByItemId = windowBadges.displayProgressByItemId.overlaidBy(progressByItemId),
-    locallyAvailableItemIds = locallyAvailableItemIds.unionWith(windowBadges.locallyAvailableItemIds),
-    downloadableItemIds = downloadableItemIds.unionWith(windowBadges.downloadActionAvailability.downloadableItemIds),
-    deletableDownloadedItemIds =
-        deletableDownloadedItemIds.unionWith(windowBadges.downloadActionAvailability.deletableDownloadedItemIds),
-    downloadingItemIds = downloadingItemIds.unionWith(windowBadges.downloadActionAvailability.activeDownloadingItemIds),
-)
-
-/**
  * [this] with [other]'s entries on top, as `this + other`, but without copying when either is empty: the
  * recompute's maps hold a whole server's items, and the overlay runs on every screen update.
  */

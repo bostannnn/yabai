@@ -82,27 +82,6 @@ class LibraryShelvesStateComputerTest {
     }
 
     @Test
-    fun `recently finished keeps latest completed items only`() {
-        val finishedRecent = issue(id = "finish-recent", issueNumber = "7")
-        val finishedOlder = issue(id = "finish-older", issueNumber = "3")
-        val unfinished = issue(id = "unfinished", issueNumber = "9")
-
-        val state = computer.compute(
-            LibraryShelvesInput(
-                selectedSource = SourceType.KAVITA,
-                items = listOf(finishedOlder, unfinished, finishedRecent),
-                progressByItemId = mapOf(
-                    finishedOlder.id to progress("Finished", fraction = 1f, lastReadAt = 100L, isFinished = true),
-                    unfinished.id to progress("Resume on page 6", fraction = 0.3f, lastReadAt = 300L),
-                    finishedRecent.id to progress("Finished", fraction = 1f, lastReadAt = 400L, isFinished = true),
-                ),
-            ),
-        )
-
-        assertEquals(listOf(finishedRecent.id, finishedOlder.id), state.recentlyFinished.map { item -> item.item.id })
-    }
-
-    @Test
     fun `next in series is not capped to four items`() {
         val items = (1..5).flatMap { index ->
             listOf(
@@ -126,59 +105,6 @@ class LibraryShelvesStateComputerTest {
         )
 
         assertEquals(5, state.nextInSeries.size)
-    }
-
-    @Test
-    fun `recently finished is not capped to four items`() {
-        val items = (1..5).map { index ->
-            issue(id = "finished-$index", issueNumber = index.toString())
-        }
-
-        val state = computer.compute(
-            LibraryShelvesInput(
-                selectedSource = SourceType.KAVITA,
-                items = items,
-                progressByItemId = items.mapIndexed { index, item ->
-                    item.id to progress(
-                        label = "Finished",
-                        fraction = 1f,
-                        lastReadAt = (index + 1).toLong(),
-                        isFinished = true,
-                    )
-                }.toMap(),
-            ),
-        )
-
-        assertEquals(5, state.recentlyFinished.size)
-    }
-
-    @Test
-    fun `recently finished ignores completed items without activity timestamp`() {
-        val finishedWithActivity = issue(id = "finish-active", issueNumber = "7")
-        val finishedWithoutActivity = issue(id = "finish-inactive", issueNumber = "3")
-
-        val state = computer.compute(
-            LibraryShelvesInput(
-                selectedSource = SourceType.KAVITA,
-                items = listOf(finishedWithoutActivity, finishedWithActivity),
-                progressByItemId = mapOf(
-                    finishedWithoutActivity.id to progress(
-                        "Finished",
-                        fraction = 1f,
-                        lastReadAt = 0L,
-                        isFinished = true,
-                    ),
-                    finishedWithActivity.id to progress(
-                        "Finished",
-                        fraction = 1f,
-                        lastReadAt = 400L,
-                        isFinished = true,
-                    ),
-                ),
-            ),
-        )
-
-        assertEquals(listOf(finishedWithActivity.id), state.recentlyFinished.map { item -> item.item.id })
     }
 
     @Test

@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.em
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.isComicReaderFormat
 import com.example.unifiedreader.core.model.primaryAuthor
+import com.example.unifiedreader.ui.theme.AppCoverSwatches
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -59,6 +61,11 @@ internal data class LibraryCoverPlaceholderSpec(
     val formatLabel: String,
     val palette: LibraryCoverPlaceholderPalette,
 )
+
+internal fun generatedJacketSwatches(item: ReadableItem): AppCoverSwatches {
+    val ink = libraryCoverPlaceholderSpec(item).palette.container.toArgb()
+    return AppCoverSwatches(ink, ink, null)
+}
 
 internal fun libraryCoverPlaceholderSpec(
     item: ReadableItem,

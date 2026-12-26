@@ -32,9 +32,13 @@ object AppMotion {
     fun <T> sheetOut(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
         spring(dampingRatio = 1f, stiffness = SheetOutStiffness, visibilityThreshold = visibilityThreshold)
 
-    /** A pile of covers goes on to the next book with the finger's speed, and settles with a light touch. */
-    fun <T> coverTurn(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
-        spring(dampingRatio = 0.86f, stiffness = 170f, visibilityThreshold = visibilityThreshold)
+    /** The library's list comes up over the books behind it, or goes back down, with the finger's speed and no bounce. */
+    fun <T> listFold(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        spring(dampingRatio = 1f, stiffness = 190f, visibilityThreshold = visibilityThreshold)
+
+    /** On a wide tablet the list slides over the books beside it. The way is longer, so it takes more time. */
+    fun <T> listSlide(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        spring(dampingRatio = 1f, stiffness = 110f, visibilityThreshold = visibilityThreshold)
 
     /** A screen change first fades the outgoing screen out over this, linearly. */
     const val screenFadeOutMillis: Int = 90

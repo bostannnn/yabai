@@ -66,7 +66,7 @@ internal fun ComposeTestRule.verifyLoadingGrid(
 }
 
 /** The app's own short waits follow the test's clock, which stands still in a plain sleep: no cover is asked for. */
-private fun ComposeTestRule.letAppRun(millis: Long) {
+internal fun ComposeTestRule.letAppRun(millis: Long) {
     val end = android.os.SystemClock.uptimeMillis() + millis
     waitUntil(millis + 5_000) { android.os.SystemClock.uptimeMillis() >= end }
 }

@@ -3,13 +3,14 @@ package com.example.unifiedreader
 import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,9 +34,7 @@ internal fun ComposeTestRule.openRestartedQueue(capture: (String) -> Unit) {
     assumeTrue(Build.HARDWARE.startsWith("ranchu"))
     val context = InstrumentationRegistry.getInstrumentation().targetContext
     check(File(context.cacheDir, "server-resume-running.png").isFile)
-    val queue = onAllNodes(hasContentDescription("Downloads", substring = true))
-    waitUntil(30_000) { queue.fetchSemanticsNodes().isNotEmpty() }
-    queue.onFirst().performClick()
+    openDownloadsQueue(30_000)
     val retry = onAllNodesWithText("Retry")
     val read = onAllNodesWithText("Read")
     waitUntil(60_000) { retry.fetchSemanticsNodes().isNotEmpty() || read.fetchSemanticsNodes().isNotEmpty() }
@@ -62,18 +61,28 @@ internal fun ComposeTestRule.verifyRecoveredChapter(
     // Fail every server request so page three must come from the downloaded archive.
     fixture("unreachable")
     onNodeWithText("Read").performClick()
-    val strip = hasAnyAncestor(hasTestTag("comic-page-preview-strip"))
-    val third = hasContentDescription(" page 3", substring = true) and strip and hasClickAction()
-    waitUntil(30_000) {
-        onAllNodes(third).fetchSemanticsNodes().isNotEmpty() &&
-            onAllNodes(hasTestTag("reader-opening"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
-    }
-    onNode(third).performClick()
-    waitUntil(30_000) { onAllNodesWithText("3 / 4").fetchSemanticsNodes().isNotEmpty() }
+    selectOfflinePageThree()
     automation.waitForIdle(1_000, 8_000)
     check(automation.rootInActiveWindow?.packageName?.toString() == instrumentation.targetContext.packageName) {
         "Dismiss the emulator's full-screen tutorial before recording the offline reader"
     }
     onNodeWithContentDescription("Pages").assertIsDisplayed()
     capture("$prefix-read")
+}
+
+private fun ComposeTestRule.selectOfflinePageThree() {
+    // The loaded image identifies page three even when it shares a tile with page two.
+    val strip = hasAnyAncestor(hasTestTag("comic-page-preview-strip"))
+    val third = hasContentDescription(" page 3", substring = true) and strip and hasClickAction()
+    waitUntil(30_000) {
+        onAllNodes(third).fetchSemanticsNodes().isNotEmpty() &&
+            onAllNodes(hasTestTag("reader-opening"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+    }
+    val label = if (onAllNodes(third and hasText("2–3")).fetchSemanticsNodes().isNotEmpty()) "2–3" else "3"
+    val tile = onNode(third and hasText(label))
+    tile.assertIsDisplayed().performClick()
+    val position = "$label / 4"
+    waitUntil(30_000) { onAllNodesWithText(position).fetchSemanticsNodes().isNotEmpty() }
+    tile.assertIsSelected()
+    onNodeWithText(position).assertIsDisplayed()
 }

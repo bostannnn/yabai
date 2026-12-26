@@ -55,7 +55,7 @@ internal fun libraryReadingCardSegments(progress: ItemProgressSummary?): List<Fl
 }
 
 /** "Chapter 4 of 6" while the reader has placed the book in a chapter, else the page. */
-private fun ItemProgressSummary.shortPlace(): String? = chapterLabel() ?: pageLabel()
+internal fun ItemProgressSummary.shortPlace(): String? = chapterLabel() ?: pageLabel()
 
 /** The chapter with its name ("Chapter 4 of 6 · The Lighthouse Ledger") unless the name only numbers it, else the page. */
 private fun ItemProgressSummary.namedPlace(): String? {

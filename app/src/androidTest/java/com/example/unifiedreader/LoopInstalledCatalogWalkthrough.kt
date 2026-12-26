@@ -1,6 +1,12 @@
 package com.example.unifiedreader
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -18,6 +24,7 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class LoopInstalledCatalogWalkthrough : LoopInstalledWalkthrough() {
@@ -70,7 +77,7 @@ class LoopInstalledCatalogWalkthrough : LoopInstalledWalkthrough() {
             open("Choose library source")
             find(hasText("Grimmory") and hasAnyAncestor(isDialog())).performClick()
         }
-        find(label("Hide shelves") or label("Show shelves"))
+        find(hasText("Filters") or hasContentDescription("Filters", substring = true))
         compose.waitForIdle()
         val filter = label("Remove Fantasy")
         if (compose.onAllNodes(filter).fetchSemanticsNodes().isNotEmpty()) {
@@ -79,11 +86,13 @@ class LoopInstalledCatalogWalkthrough : LoopInstalledWalkthrough() {
         }
     }
 
+    private fun hideReadingPane() {
+        if (compose.onAllNodes(label("Hide reading pane")).fetchSemanticsNodes().isNotEmpty()) open("Hide reading pane")
+    }
+
     private fun showBook(id: String) {
         grimmoryLibrary()
-        val shelves = label("Hide shelves")
-        find(shelves or label("Show shelves"))
-        if (compose.onAllNodes(shelves).fetchSemanticsNodes().isNotEmpty()) open("Hide shelves")
+        hideReadingPane()
         val card = hasTestTag("library-grid-card-grimmory:item:$id")
         if (id == "3") {
             find(hasScrollToIndexAction(), unmerged = true).performScrollToNode(card)
@@ -124,13 +133,25 @@ class LoopInstalledCatalogWalkthrough : LoopInstalledWalkthrough() {
     @Test
     fun readingShelves() {
         grimmoryLibrary()
-        val shelves = label("Show shelves")
-        find(shelves or label("Hide shelves"))
-        if (compose.onAllNodes(shelves).fetchSemanticsNodes().isNotEmpty()) open("Show shelves")
-        capture("single", hasText("See all"))
-        open("See all")
-        open("Up next")
-        capture("next", hasText("Star Courier #2", substring = true))
+        val show = label("Show reading pane")
+        val toggle = show or label("Hide reading pane")
+        assumeTrue("a tablet on its side", compose.onAllNodes(toggle).fetchSemanticsNodes().isNotEmpty())
+        if (compose.onAllNodes(show).fetchSemanticsNodes().isNotEmpty()) open("Show reading pane")
+        capture("single", hasTestTag("library-pane"))
+        val reading = hasContentDescription("In progress") and !isToggleable()
+        val pile = find(reading)
+        val last = pile.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)?.range?.endInclusive?.toInt() ?: 0
+        val next = reading and SemanticsMatcher("next Star Courier issue") {
+            val words = it.config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
+            "Star Courier" in words && "Up next" in words && ("Issue 2" in words || "#2" in words)
+        }
+        var index = 0
+        while (index < last && compose.onAllNodes(next).fetchSemanticsNodes().isEmpty()) {
+            index++
+            pile.performSemanticsAction(SemanticsActions.SetProgress) { it(index.toFloat()) }
+            compose.waitForIdle()
+        }
+        capture("next", next)
     }
 
     @Test
@@ -155,9 +176,7 @@ class LoopInstalledCatalogWalkthrough : LoopInstalledWalkthrough() {
 
     private fun openFilters() {
         grimmoryLibrary()
-        val shelves = label("Hide shelves")
-        find(shelves or label("Show shelves"))
-        if (compose.onAllNodes(shelves).fetchSemanticsNodes().isNotEmpty()) open("Hide shelves")
+        hideReadingPane()
         find(hasText("Filters") or hasContentDescription("Filters", substring = true)).performClick()
     }
 
@@ -230,8 +249,7 @@ class LoopInstalledCatalogWalkthrough : LoopInstalledWalkthrough() {
     @Test
     fun damagedDownload() {
         grimmoryLibrary()
-        val shelves = label("Hide shelves")
-        if (compose.onAllNodes(shelves).fetchSemanticsNodes().isNotEmpty()) open("Hide shelves")
+        hideReadingPane()
         find(hasTestTag("library-grid-card-grimmory:item:5"), unmerged = true)
             .performScrollTo().performTouchInput { click() }
         find(hasText("Download damaged"))

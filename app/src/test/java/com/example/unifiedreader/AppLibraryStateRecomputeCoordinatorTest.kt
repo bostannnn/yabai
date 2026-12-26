@@ -85,7 +85,6 @@ class AppLibraryStateRecomputeCoordinatorTest {
         assertEquals(listOf("book-1"), initializedState.visibleItems.map { item -> item.id })
         assertFalse(initializedState.libraryShelvesState.hasContent)
         assertTrue(initializedState.libraryShelvesState.isLoading)
-        assertTrue(initializedState.shouldShowLibraryShelves)
     }
 
     @Test
@@ -114,7 +113,6 @@ class AppLibraryStateRecomputeCoordinatorTest {
         assertEquals(listOf("book-1"), publishedStates.single().visibleItems.map { item -> item.id })
         assertFalse(publishedStates.single().libraryShelvesState.hasContent)
         assertFalse(publishedStates.single().libraryShelvesState.isLoading)
-        assertFalse(publishedStates.single().shouldShowLibraryShelves)
     }
 
     @Test

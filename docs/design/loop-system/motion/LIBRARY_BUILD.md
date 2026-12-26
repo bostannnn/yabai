@@ -2,8 +2,8 @@
 
 25 December 2026. The owner asked for this plan after trying the [prototype](index.html?idea=over). It covers the Library
 on Android and iPhone, for Grimmory, Kavita and Local books. It was written against the code on that day. **Built so far:**
-slice 1 on both (26 December 2026: [Android](#slice-1-on-android), [iPhone](#slice-1-on-iphone)) and slice 2 on Android (the
-same day: [what was built](#slice-2-on-android)).
+slice 1 on both (26 December 2026: [Android](#slice-1-on-android), [iPhone](#slice-1-on-iphone)) and slices 2 to 4 on Android
+([the pile](#slice-2-on-android), [the phone](#slice-3-on-android), [the tablet](#slice-4-on-android); 26 and 27 December).
 
 The prototype shows how it looks and moves. This page says in which order to build it, what the apps already have, what
 the prototype doesn't show, and how to prove that it is smooth. The other ideas (a cover that slips into its details,
@@ -317,7 +317,7 @@ time the Library is entered from the reader.
 
 **Values, on a screen 844 high:** header 480, bar 106 including the status bar, cover 160 × 240 becoming 34 wide. The
 words are gone after a third of the way, the small title comes in the last third. The cover gets small first and moves
-after that. Snap: no bounce, stiffness 190. Swipe: damping .86, stiffness 170, keeping the finger's speed. The next colour
+after that. Snap: no bounce, stiffness 190. Swipe: Throw, the owner's pick of 27 December (`AppCoverPile` in the design system has its values). The next colour
 comes in evenly over the whole swipe. On other phones the header is 57 % of the height, between 420 and
 540.
 
@@ -344,6 +344,98 @@ comes in evenly over the whole swipe. On other phones the header is 57 % of the 
 **Done when:** a hard throw shows no gap between list, bar and cover in a recording looked at frame by frame; every row
 above has a test or a picture; the frame numbers under "Proof" hold; the owner has seen it on a phone.
 
+### Slice 3 on Android
+
+Built on 26 and 27 December 2026: a phone and an upright tablet have the new Library, a tablet on its side keeps its pane until slice 4.
+Pictures and recordings beside the prototype and the version before: `output/captures/loop-library-phone/Compare.html` (local, not in
+git). The design page is [LibraryHome](../../system/project/components/LibraryHome/README.md), the values are `libraryFold` in the
+system's `tokens.json`.
+
+| Piece | Where (`feature:library` unless said) | What it does |
+| --- | --- | --- |
+| Sizes | `LibraryFoldMetrics.kt` | Header, cover, bar and the cover's way for a window and a text size. Plain numbers with a unit test |
+| Position | `LibraryFoldState.kt` | Asks the grid where its first item is. The throw that never ends between, the way up and down, the list's round edge |
+| Page | `LibraryFoldPage.kt`, `LibraryPileLayer.kt`, `LibraryPileWords.kt` | The layer behind the list: colour, covers, words. Reads the position only while drawing |
+| Window | `LibraryPileWindow.kt` | The grid's transparent first item: swipe, tap, long press, keys, TalkBack |
+| Bar | `LibraryFoldBar.kt`; `LibraryFoldTopBar.kt` in `app` | The small book and its title below; the library's name, the number, Search, Downloads and ⋯ above it |
+| List | `LibraryFoldList.kt` | The heading that stays, room below a short list, when the list comes up by itself |
+| Books | `LibraryPileModel.kt`; `LibraryPileEntries.kt` in `library-shelves`; `LibraryPileRoute.kt` in `app` | What lies on the pile and what is said about it |
+
+**What differs from the plan and the prototype, and why**
+
+- **The heading scrolls away with large text** (from 1.3) and in a low window, where it would take the covers' room. Otherwise it
+  stays at the top with Filter and Sort, as in the prototype; the version before took both away in a long list.
+- **The number button switches In progress on and off**, and is filled while it is on. It counts all books in progress, not the 12
+  on the pile, and goes away below two. A picked view or filter brings the list up; another order leaves the header as it is.
+- **The colour stays during a search and while books are picked.** The covers fade, the list comes up, and the search field or the
+  selection bar stands on the colour. Without it the whole page changed colour twice for each search.
+- **The next issue says what it is.** A book: "42 %", "Page 85 of 712", "3 h 20 min left". An issue: "Issue 4 of 11" and one part of
+  the line for each issue, up to 24; unread, it says "Up next" and "7 more after it". From slice 5, brought forward because the pile
+  joins the series anyway.
+- **A title gets smaller before it breaks** (27 to 20), then takes two lines. The header's height doesn't depend on the book, so a
+  swipe never moves the list.
+- **Large text.** At 1.3 the cover keeps its size, because the header may be 640 high there. It makes room from 1.6 on.
+- **A tablet on its side with text above 1.3** had no pane before either, and now gets the pile.
+- **Nothing in progress, and an empty or unconnected library**, are as in the table. The colour of the first is the slate of the
+  deep colours.
+- **The first sync of a server** has the short header from the start: nothing is in progress in a library that is only filling, and
+  the list keeps its place when its books arrive.
+- **The icon of the number button** (`LoopIcons.PileN`) is Android's own until the iPhone needs it: `native-glyphs.cjs` counts
+  the names both share.
+
+**What was removed.** The bright reading header, its drift, the strip of covers above the grid and their button on a phone, with
+`ReadingAnchor`, `ReadingBackdrop`, `brightReadingHeader()` and `LocalReadingScroll`. `LoopReadingCard`, the tabs, the pages behind
+See all and `LoopAmbientField` are now the side pane's only; slice 4 deletes them. `ReadingHeader.kt` stays: it holds what the bar and
+the page tell each other.
+
+**What slice 4 should know**
+
+- `LibraryPile`, `libraryPileWords`, `LibraryPileLayer`'s covers and `LoopCoverField` know nothing of the fold except
+  `gathered` and one layer block (`libraryFoldedCover`). The pane can use them with its own metrics.
+- `libraryListSlidesUp(width, height, fontScale)` decides which of the two a window gets. `LibraryRoute` builds the pile only where it
+  is true; there `pile == null` still means the shelves.
+- With a pile the grid has two leading items, the window and the heading, and without one it has today's. Every index goes through
+  `leadingContentItemCount`; `LibraryFoldStart` keeps the header as it was when the view, order or library changes.
+- A layer that clips to an outline also keeps touches out. The list's round edge is therefore cut with `clipPath` while drawing:
+  with a layer clip nobody could touch the pile through the window.
+- A scroll started inside `collectLatest` on `isScrollInProgress` ends itself. `rememberLibraryFold` starts it beside the collector.
+- `LoopLibraryPileTest` (22 tests) drives the page and the bar without a server and takes the pictures: `-e capture true`, with
+  `-e theme paper` or `contrast`. `LoopShelvesTest` is now the wide tablet's.
+
+**What the iPhone should know**
+
+- `LibraryFoldMetrics.kt` has no Compose behaviour in it, only `Dp`. Port it with `LibraryFoldMetricsTest`; likewise
+  `LibraryPileModel.kt` and `LibraryPileEntries.kt` with theirs.
+- The fold is one number, `progress` = scrolled / range. The cover gets small over the whole way and moves from 0.1 on; the words are gone
+  between 0.03 and 0.34; the name between 0.2 and 0.5; the small title comes between 0.62 and 0.96; Search between 0.5 and 0.8.
+- What brings the list up by itself also takes it back down, but only if nobody scrolled in between.
+- The list's shade on the books (0.22 at rest, 0.4 when it is up) is what makes the two layers read as two.
+
+**Checked**
+
+- All unit tests, detekt and lint, after merging `main` with 0.54.0 and the comics and PDF work.
+- App tests, once, before the merge: `LoopLibraryPileTest` (22), `LibraryFoldTest`, `LibraryShelvesTopSlotTest`,
+  `LibraryShelvesZoneActionsTest`, `LibraryScreenTopContentTest`, `LoopBookRenderTest`, `LoopCatalogTest`, `LoopLibraryReviewTest`
+  and `LoopIssuesTest` pass.
+- Three app tests of the Library fail, and fail with the same message in the build before this slice:
+  `LibraryTopBarSearchTest.existingSourceSearchStartsInSearchMode`, `LoopEmptyTest.catalogRecoveryActionsRemainDistinct` and, on the
+  wide tablet, `LoopShelvesTest.fullHome`. In one run with the others, the tests after `fullHome` fail too; each passes alone.
+- A hard throw up and back, a slow drag and a swipe of the pile were recorded and looked at frame by frame: list, bar and cover never
+  come apart.
+- The tablet on its side: the pictures with Filters open and with the shelves hidden equal the build before pixel by pixel, but for the clock. At rest
+  only the light on the reading card differs, which moves.
+- Ten throws through 5,000 books on the emulator, old and new build in turn, twice: 27 to 37 late frames before, 16 to 20 now (half of
+  the frames within 28 to 30 ms before, 22 ms now). A comparison only; the owner's phone decides.
+
+**Before the version with this slice:** run `LoopLibraryPileTest` at a phone's size and `LoopShelvesTest` on the wide tablet once more, and
+the `grid` walk, which compares the place of the first book before and after the first sync. `LoopInstalledCatalogWalkthrough` and
+`LoopInstalledLibraryTest` were adapted and compile, but need the owner's own library, so they have not run.
+
+**Not done:** the owner's look on a phone. The design page in the published design system is not updated, only the files here.
+
+**Seen on the way, not changed:** a phone on its side has no dock, and the library's name opens only the choice of library, so Lists,
+Journal and Settings are reached there only by pulling the drawer from the edge. It was so before.
+
 ## Slice 4 · Tablet: the two layers side by side
 
 Android only.
@@ -365,6 +457,84 @@ Android only.
 **Done when:** the slide can be turned round half way without a jump, also far down in a long list, where the first
 visible book stays the first; the pane, the strip and docked Filters work at 840, 1,280 and 1,500 wide; the frame numbers
 hold on the tablet.
+
+### Slice 4 on Android
+
+Built on 27 December 2026. Pictures at every place of the slide beside the prototype, and a recording:
+`output/captures/loop-library-tablet/Compare.html` (local, not in git). The design page is
+[LibraryHome](../../system/project/components/LibraryHome/README.md), the values are `librarySlide` in the system's `tokens.json`.
+
+| Piece | Where (`feature:library` unless said) | What it does |
+| --- | --- | --- |
+| Sizes | `LibraryPaneMetrics.kt` | Pane, strip, cover and words for a window. Plain numbers with a unit test |
+| Pane | `LibraryPane.kt`, `LibraryPaneContent.kt`, `LibraryGround.kt` | Colour, covers and words, and the strip. The covers and the words are the phone's, with other metrics |
+| Slide | `LibrarySlide.kt`, `LibrarySlideDrag.kt` | One number from the pane to the strip, the button's way, the finger on the edge, the one column change |
+| Places | `LibrarySlidePlaces.kt` | Where a cover of the first row is while it travels, how faded the others are. Plain numbers with a unit test |
+| List | `ParallelLibraryBody.kt`, `LibraryListCommands.kt`, `LibraryRows.kt` | The list as one layer; the row with the heading, the search and the buttons |
+| Colour over the rail | `AppNavigationRail.kt`, `LoopCoverField.kt` in `core:ui-components` | `LocalRailStatusGround`: the Library lends the rail its colour for the status bar |
+
+**How the slide works.** The list always has the width it needs beside the strip and is pushed aside by `translationX`, so nothing is laid
+out while it moves. Its columns turn at .55 of the way out and .45 of the way back, once for each way. At the top of the list the
+first row travels to its new places. Further down every row fades to 10% before the change, an anchor keeps the first visible book in
+the first row, and sliding back returns to exactly the line you left.
+
+**What differs from the plan and the prototype, and why**
+
+- **The colour runs over the rail too,** at the height of the status bar. Android gives clock and battery one colour, and in Paper it
+  would be dark on dark or white on white on one side. **The owner should look at this in Paper.** The list's round corner therefore
+  stands below the status bar, not at the window's edge.
+- **Five columns beside the strip at 1,280, not six.** The number is the reader's cover size, as decided above.
+- **Filter and Sort get a row of their own in a narrow window** (under 720 for the list beside the pane). They have it beside the strip
+  too, so the covers don't change their height on the way.
+- **A search has the list's first row,** in place of the heading, and the results with Filter and Sort stand below it. Before, the search field
+  took a bar over the whole window.
+- **A window 840 wide has the phone's page.** The rail takes 88 of it, and pane and list need 840 together. The pane starts at 928.
+- **Selecting books** leaves the pane where it is, at 38%, so that the book under the finger doesn't move.
+
+**What was removed.** The old reading card, the tabs, the strip of covers with its placeholders and preloading, the pages behind See all
+with their search and options, `recentlyFinished` and `LoopAmbientField`: 21 files, about 3,900 lines. The enum
+`LibraryShelfBrowserKind` stays, because an app that is updated while it was open can still get it back from Android; without it that
+start would fail. No other saved choice named the shelves. `LibrarySeriesReadingCard` stays until slice 5: it is a row of its own above
+a series' issues.
+
+**What slice 5 should know**
+
+- A series page is the same `LibraryScreen` with `seriesNext` and without a pile. Give it a `LibraryPile` instead, and it gets pane,
+  strip, slide and the phone's fold without further work; then `seriesNext`, `SetAside` and the card can go.
+- `LibraryListFrame` says how the list lies in its window. `slide == null` is the list alone; `stacked` gives Filter and Sort their row.
+- `LibrarySlide.moves` is true only while the column change is on its way. Read it in a composable and every card recomposes twice;
+  read `slide.progress` only while drawing.
+- Changing the library should push the pile up and down here. `LibraryPaneContent` is one layer and can be moved as it is.
+
+**Checked** (27 December 2026, on the owner's Linux PC)
+
+- All unit tests, detekt and lint.
+- App tests on the wide tablet: `LoopShelvesTest` (with `fullHome`, which had failed since before slice 3), `LoopLibraryMotionTest`,
+  `LoopLibraryReviewTest`, `LoopIssuesTest`, `LoopBookHostTest`, `LoopCoverPileTest`, `LibraryFoldTest`, `LibraryScreenTopContentTest`,
+  `LoopBookRenderTest`, `LibraryShelvesTopSlotTest` and `LibraryShelvesZoneActionsTest`. At a phone's size `LoopLibraryPileTest` (22)
+  and the first six again.
+- The nine walks that stopped at the tablet's size, now at both sizes: `recovery`, `seriesEnd`, `pending`, `defaults`, `outage`,
+  `transfer`, `resume`, `catalog` and `reader`; `grid` at a phone's size. `catalog` also goes Back from Journal to the Library.
+- On the emulator with a pretend server, beside the prototype, in Graphite and Paper: 1,280, 1,500 and 928 wide with pane, strip and
+  Filters, and 840 with the phone's page. A recording of a slide turned round half way, looked at frame by frame: list, covers and words
+  stay together and nothing jumps. Far down in the list the first visible book stays in the first row, and back lands on the same line.
+- The change of columns looks right as drawn, so the way out under "Proof" was not needed. The emulator takes 65 to 125 ms for it,
+  which says nothing about the tablet.
+
+**Before the version with this slice:** measure on the owner's tablet. `adb logcat -d -s LibraryPerf` has a line "columns for the strip"
+or "columns for the pane, two frames" for each change. Slide 20 times far down in the list. At most two late frames are good enough; if
+there are more, take the way out. `LoopInstalledCatalogWalkthrough` and `LoopInstalledLibraryTest` compile, but need the owner's own
+library and have not run.
+
+**On a fresh phone emulator** Android's own notice "Viewing full screen" stops `transfer`, `resume` and `reader`. Confirm it once:
+`adb shell settings put secure immersive_mode_confirmations confirmed`.
+
+**Not done:** the owner's look and the numbers from their tablet. The published design system is not updated, only the files here.
+
+**Back goes to the Library first** (the owner, 27 December 2026: "Yes, Library first"). From Lists, Journal and Settings, Back shows the
+Library, and only from there it leaves the app. What is open on those screens closes first. A phone left the app from them too, and
+nothing in the code spoke against one rule for both, so both have it. The swipe back shows the Library underneath, as everywhere else.
+A series left open is still there. `backTarget()` in `TopLevelScreens.kt`, with `TopLevelBackTest`.
 
 ## Slice 5 · Kavita: stacks, and the page of a series
 

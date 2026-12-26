@@ -1,0 +1,53 @@
+package com.example.unifiedreader
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import com.example.unifiedreader.feature.library.LocalLibraryEdges
+import com.example.unifiedreader.ui.components.AppScreenBack
+import com.example.unifiedreader.ui.components.AppScreenHost
+import com.example.unifiedreader.ui.components.appGlassSource
+
+/**
+ * The top-level screens and the change from one to the next. They fill the window up to its edges, so the library's
+ * colour can go on under the status bar while it fades in; every other screen starts below it, as does the library's
+ * own content ([LibraryScreens]). Back goes to the Library first ([backTarget]), after whatever is open on the screen.
+ */
+@Composable
+internal fun TopLevelScreens(
+    topLevel: TopLevelDestination,
+    edges: PaddingValues,
+    onSelected: (TopLevelDestination) -> Unit,
+    content: @Composable (TopLevelDestination) -> Unit,
+) {
+    CompositionLocalProvider(LocalLibraryEdges provides edges) {
+        Box(Modifier.fillMaxSize().reachingOut(edges).appGlassSource()) {
+            val back = topLevel.backTarget()?.let { target -> AppScreenBack(target) { onSelected(target) } }
+            AppScreenHost(screen = topLevel, modifier = Modifier.fillMaxSize(), back = back) { shown ->
+                Box(if (shown == TopLevelDestination.Library) Modifier else Modifier.padding(edges)) { content(shown) }
+            }
+        }
+    }
+}
+
+/** Where Back leads from a top-level screen with nothing open on it; from the Library it leaves the app. */
+internal fun TopLevelDestination.backTarget(): TopLevelDestination? =
+    TopLevelDestination.Library.takeIf { this != it }
+
+/** Measured as large as the window without the padding of [edges] around it, and placed over that padding. */
+private fun Modifier.reachingOut(edges: PaddingValues): Modifier = layout { measurable, constraints ->
+    val left = edges.calculateLeftPadding(layoutDirection).roundToPx()
+    val right = edges.calculateRightPadding(layoutDirection).roundToPx()
+    val top = edges.calculateTopPadding().roundToPx()
+    val bottom = edges.calculateBottomPadding().roundToPx()
+    val placeable = measurable.measure(
+        Constraints.fixed(constraints.maxWidth + left + right, constraints.maxHeight + top + bottom),
+    )
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
+}

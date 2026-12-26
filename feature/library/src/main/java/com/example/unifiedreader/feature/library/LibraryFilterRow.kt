@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,7 +44,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 @Composable
 internal fun LibraryFilterRow(
     heading: LibraryGridHeading? = null,
-    tools: TabletLibraryTools? = null,
+    frame: LibraryListFrame? = null,
     showConnectionStatus: Boolean = true,
     scaleJacket: (@Composable (Modifier) -> Unit)? = null,
     filterPanels: List<LibraryFilterPanel>,
@@ -75,52 +76,55 @@ internal fun LibraryFilterRow(
     val filtersEnabled = remember(filterPanels, filterState, filterFacets, libraryTitlesById) {
         !filterState.isEmpty || filterPanels.any { it.isEnabled(filterState, filterFacets, libraryTitlesById) }
     }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (heading != null) {
-                LibraryViewHeading(heading, onFilterStateChanged, Modifier.padding(end = AppLayout.headingGap))
-            }
-            CompositionLocalProvider(LocalScaleJacket provides scaleJacket) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                    verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    tools?.search?.invoke(showConnectionStatus)
-                    LoopCatalogCommands(
-                        filter = {
-                            LibraryFiltersChip(
-                                appliedCount = appliedFilters.size, enabled = filtersEnabled, selected = filtersOpen,
-                                onClick = { onOpenFilterPanel(null) },
-                            )
-                        },
-                        order = {
-                            LibraryBrowseOptionsSelector(
-                                sortMode = sortMode,
-                                sortReversed = sortReversed,
-                                gridCellSizeDp = gridCellSizeDp,
-                                fadeReadItems = fadeReadItems,
-                                showSortOptions = showSortControl,
-                                availableSortModes = availableSortModes,
-                                lockedSortLabel = lockedSortLabel,
-                                onSortModeChanged = onSortModeChanged,
-                                onGridCellSizeDpChanged = onGridCellSizeDpChanged,
-                                onFadeReadItemsChanged = onFadeReadItemsChanged,
-                                onCoverAsPrintedChanged = onCoverAsPrintedChanged,
-                            )
-                        },
+    val commands = @Composable {
+        CompositionLocalProvider(LocalScaleJacket provides scaleJacket) {
+            LoopCatalogCommands(
+                filter = {
+                    LibraryFiltersChip(
+                        appliedCount = appliedFilters.size, enabled = filtersEnabled, selected = filtersOpen,
+                        onClick = { onOpenFilterPanel(null) },
                     )
-                    tools?.actions?.invoke()
-                }
+                },
+                order = {
+                    LibraryBrowseOptionsSelector(
+                        sortMode = sortMode,
+                        sortReversed = sortReversed,
+                        gridCellSizeDp = gridCellSizeDp,
+                        fadeReadItems = fadeReadItems,
+                        showSortOptions = showSortControl,
+                        availableSortModes = availableSortModes,
+                        lockedSortLabel = lockedSortLabel,
+                        onSortModeChanged = onSortModeChanged,
+                        onGridCellSizeDpChanged = onGridCellSizeDpChanged,
+                        onFadeReadItemsChanged = onFadeReadItemsChanged,
+                        onCoverAsPrintedChanged = onCoverAsPrintedChanged,
+                    )
+                },
+            )
+        }
+    }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        val tools = frame?.tools
+        if (tools != null) {
+            LibraryListCommands(
+                frame, tools, showConnectionStatus, commands = commands,
+                heading = { heading?.let { LibraryViewHeading(it, onFilterStateChanged) } },
+            )
+        } else {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                heading?.let { LibraryViewHeading(it, onFilterStateChanged, Modifier.padding(end = AppLayout.headingGap)) }
+                commands()
             }
         }
         if (appliedFilters.isNotEmpty() && !filtersOpen) {
-            AppliedFilterChips(appliedFilters, onOpenFilterPanel, onFilterStateChanged)
+            // What hangs out of the window beside the pane holds no chips.
+            val room = if (frame?.slide == null) Modifier else Modifier.width(frame.commandRoom)
+            AppliedFilterChips(appliedFilters, onOpenFilterPanel, onFilterStateChanged, room)
         }
     }
 }

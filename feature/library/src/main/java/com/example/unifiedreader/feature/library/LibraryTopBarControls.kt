@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -124,9 +125,8 @@ private fun LibraryOptionRows(
     choose: (() -> Unit) -> Unit,
 ) {
     val header = LocalHeader.current
-    header?.shelfToggle?.let { shelves ->
-        val title = if (shelves.hidden) "Show Continue reading" else "Hide Continue reading"
-        LoopOptionRow(title, LoopIcons.Book, { choose(shelves.open) })
+    header?.paneToggle?.let { pane ->
+        LoopOptionRow(pane.label, LoopIcons.Book, { choose(pane.toggle) })
         AppDivider()
     }
     header?.sort?.let { sort ->
@@ -160,8 +160,10 @@ fun LibrarySelectionTopBar(
     addingTo: String? = null,
     onDoneAdding: () -> Unit = {},
     onSearchToAdd: (() -> Unit)? = null,
+    // White over a cover's colour; null on the bar's own ground.
+    ink: Color? = null,
 ) {
-    val onSelected = UnifiedReaderThemeTokens.colors.onSurfaceSelected
+    val onSelected = ink ?: UnifiedReaderThemeTokens.colors.onSurfaceSelected
     if (addingTo != null) {
         Row(
             modifier = modifier,
