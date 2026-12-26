@@ -32,6 +32,7 @@ public struct LibraryBookPage: View {
         } primaryAction: {
           LibraryBookPagePrimaryAction(state: state)
         })
+      .environment(\.appBookSheet, true)
       .environment(\.loopSheetOrigin, origin?.wrappedValue)
       .task { await state.observeOpenRequests() }
   }

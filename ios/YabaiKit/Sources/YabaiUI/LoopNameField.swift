@@ -95,3 +95,70 @@ public struct LoopDescriptionField: View {
     }
   }
 }
+
+private enum NumberFieldDefaults {
+    static let number = LoopControlType.style(31, 740, -1.6).adjusted(lineHeight: 39)
+    static let height: CGFloat = 52
+}
+
+/// One editable bound. The caller decides which digits and ranges are valid.
+public struct LoopNumberField: View {
+    private let readOnly: Bool
+    @Environment(\.loopColors) private var colors
+    @FocusState private var focused: Bool
+    @Binding private var value: String
+    private let label, placeholder: String
+    private let onDone: () -> Void
+    private let onFocusChanged: (Bool) -> Void
+
+    public init(_ label: String, value: Binding<String>, placeholder: String = "Any", readOnly: Bool = false,
+                onFocusChanged: @escaping (Bool) -> Void = { _ in }, onDone: @escaping () -> Void = {}) {
+        self.label = label
+        self._value = value
+        self.placeholder = placeholder
+        self.readOnly = readOnly
+        self.onDone = onDone
+        self.onFocusChanged = onFocusChanged
+    }
+
+    private func finish() {
+        focused = false
+        onDone()
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: .zero) {
+            Text(label).loopText(LoopControlType.label).foregroundStyle(colors.muted).accessibilityHidden(true)
+            Group {
+                if !readOnly {
+                    TextField("", text: $value, prompt: Text(placeholder).foregroundColor(colors.muted))
+                        .textFieldStyle(.plain)
+                        .focused($focused)
+                        .onChange(of: focused) { _, value in onFocusChanged(value) }
+                        .submitLabel(.done).onSubmit(finish)
+                        #if os(iOS)
+                        .keyboardType(.numberPad)
+                        .toolbar {
+                            if focused {
+                                ToolbarItemGroup(placement: .keyboard) {
+                                    Spacer()
+                                    Button("Done", action: finish)
+                                }
+                            }
+                        }
+                        #endif
+                } else {
+                    Text(value.isEmpty ? placeholder : value)
+                        .foregroundStyle(value.isEmpty ? colors.muted : colors.onBackground)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+                .loopText(NumberFieldDefaults.number, relativeTo: .title)
+                .monospacedDigit().foregroundStyle(colors.onBackground).tint(colors.action)
+                .frame(minHeight: NumberFieldDefaults.height)
+                .contentShape(Rectangle()).onTapGesture { if !readOnly { focused = true } }
+                .accessibilityLabel(label)
+            Rectangle().fill(focused ? colors.action : colors.hair).frame(height: AppLayout.hairline)
+        }
+    }
+}

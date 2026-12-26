@@ -149,6 +149,12 @@ public struct LoopCountOption {
     }
 }
 
+private enum CountBandDefaults {
+    static let count = LoopControlType.style(28, AppWeight.heading, -1.4).adjusted(lineHeight: 36)
+    static let track: CGFloat = 5
+    static let check: CGFloat = 16
+}
+
 public struct LoopCountBands: View {
     @Environment(\.loopColors) private var colors
     @Environment(\.dynamicTypeSize) private var type
@@ -159,28 +165,37 @@ public struct LoopCountBands: View {
         self.toggle = toggle
     }
     public var body: some View {
-        let total = max(1, options.compactMap(\.count).reduce(0, +))
-        let layout = type >= .xxLarge ? AnyLayout(VStackLayout(spacing: AppLayout.headingGap)) : AnyLayout(HStackLayout(alignment: .top, spacing: AppLayout.headingGap))
+        let total = max(1, options.reduce(CGFloat.zero) { $0 + CGFloat($1.count ?? 0) })
+        let layout = type >= .xxLarge
+            ? AnyLayout(VStackLayout(spacing: AppLayout.headingGap))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: .zero))
         layout {
             ForEach(options.indices, id: \.self) { i in
                 let option = options[i]
-                let ink = colors.filterInk(selected: option.selected)
-                let accent = i == 0 ? colors.action : i == 1 ? colors.positive : colors.highlight
+                let accent = i == 0 ? colors.action : i == 1 ? colors.positive : colors.spot
                 let count = option.count.map { appCount(Int32(clamping: $0)) } ?? "–"
                 AppCoverButton("\(option.label), \(count)", action: { toggle(i) }) {
-                    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+                    VStack(alignment: .leading, spacing: .zero) {
                         GeometryReader { bounds in
-                            Capsule().fill(colors.edge).overlay(alignment: .leading) {
-                                Capsule().fill(accent).frame(width: bounds.size.width * CGFloat(option.count ?? 0) / CGFloat(total))
+                            let share = min(1, max(0, CGFloat(option.count ?? 0) / total))
+                            colors.hair.overlay(alignment: .leading) {
+                                accent.frame(width: bounds.size.width * share)
+                            }.clipShape(Capsule())
+                        }.frame(height: CountBandDefaults.track)
+                        HStack(spacing: .zero) {
+                            Text(count).loopText(CountBandDefaults.count).foregroundStyle(option.selected ? accent : colors.onBackground)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if option.selected {
+                                LoopGlyph("check", size: CountBandDefaults.check).foregroundStyle(accent)
                             }
-                        }.frame(height: 5)
-                        HStack {
-                            Text(count).loopText(LoopReadingLayout.title).foregroundStyle(ink.label)
-                            if option.selected { LoopGlyph("check", size: 16, stroke: 2.7).foregroundStyle(ink.label) }
                         }
-                        Text(option.label).loopText(LoopType.caption).foregroundStyle(ink.count)
-                    }.padding(AppLayout.headingGap).background(ink.background, in: RoundedRectangle(cornerRadius: 10))
-                }.accessibilityAddTraits(option.selected ? .isSelected : [])
+                        Text(option.label).loopText(LoopControlType.caption)
+                            .foregroundStyle(option.selected ? accent : colors.muted)
+                    }
+                    .multilineTextAlignment(.leading).padding(AppLayout.headingGap)
+                }
+                .accessibilityAddTraits(option.selected ? .isSelected : [])
+                .accessibilityValue(option.selected ? "Checked" : "Unchecked")
             }
         }
     }

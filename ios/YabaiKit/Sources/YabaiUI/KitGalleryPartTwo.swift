@@ -4,6 +4,9 @@ import CoreModel
 /// Kept separate so the foundation gallery does not grow into a screen-sized implementation.
 public struct KitGalleryPartTwo: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var size
+    @State private var minimum = "50"
+    @State private var maximum = ""
     @State private var checked = true
     @State private var tab = 0
     @State private var value = 0.5
@@ -36,7 +39,7 @@ public struct KitGalleryPartTwo: View {
             AppChoiceRow("Layout", options: [0, 1, 2], selected: tab, onSelected: { tab = $0 }, optionLabel: { ["Auto", "Single", "Spread"][$0] })
             AppSliderRow("Brightness", value: $value, valueLabel: "\(Int(value * 100))%")
             AppStepperRow("Text size", valueLabel: "\(Int(value * 20))", onDecrement: { value -= 0.05 }, onIncrement: { value += 0.05 })
-            AppCheckRow("English", checked: checked, count: 1474, share: 0.65) { checked.toggle() }
+            catalog
             AppCheckRow("London", checked: !checked, count: 28, share: 0.2, indent: true) { checked.toggle() }
             HStack { AppCheckBox(checked: false); AppCheckBox(checked: true) }
             AppPanel {
@@ -50,13 +53,10 @@ public struct KitGalleryPartTwo: View {
             }
             HStack(alignment: .top, spacing: AppLayout.gridGap) {
                 ForEach([0, 1, 3, 4], id: \.self) { count in AppListCover(count: count, cell: art).frame(width: AppBookRowDefaults.coverWidth) }
-                AppCoverStack("Lantern", line: "41 · 12 read", coverCount: 3, selected: checked, onClick: { checked.toggle() }, cover: art)
             }
             AppCoverAccentTheme(colors: coverColors) {
                 AppPanel { AppSettingsRow("Cover accent", selected: true); AppButton("Continue") {}.padding(AppLayout.inset) }
             }
-            AppTileGrid(tiles: [AppTile(key: "books", label: "Books", supporting: "1,474", selected: checked), AppTile(key: "comics", label: "Comics", supporting: "128")], onTileClick: { _ in checked.toggle() }, more: AppTile(key: "more", label: "4 more"), onMoreClick: { showAnchor.toggle() })
-            AppLetterGrid(alphabets: [AppLetterGridDefaults.cyrillic, AppLetterGridDefaults.latin], available: ["А", "Б", "A", "B", "C"], onLetter: { letter = $0 })
             HStack(spacing: AppLayout.gridGap) {
                 AppLetterStrip(letters: ["#", "A", "B", "C"], present: ["A", "C"], current: letter) { letter = $0 }
                 AppLetterBubble(letter: letter ?? "A")
@@ -77,7 +77,10 @@ public struct KitGalleryPartTwo: View {
                 AppTabPill("In progress", selected: tab == 0, count: 3) { tab = 0 }
                 AppTabPill("Finished", selected: tab == 1, count: 1474) { tab = 1 }
             }
-            AppEmptyState("No matches", body: "Try a different name.") { AppEmptyStateBooks() } actions: { AppButton("Clear search") { query = "" }; AppTonalButton("Reset") {} }
+            LoopEmptyMessage("No matches", body: "Try a different name.") {
+                LoopPrimaryAction("Clear search", icon: .ArrowForward) { query = "" }
+            }
+            AppEmptyState("No books yet", body: "Add a book to get started.") { AppEmptyStateBooks() } actions: { AppButton("Add a book") {} }
             AppToast(message: AppToastMessage(text: "Added to your list", icon: .added, supportingText: "Night reading", actionLabel: "Undo"))
             AppSnackbar(message: AppSnackbarMessage(text: "Library updated", actionLabel: "Open"), actionContentColor: theme.colors[.inverseOnSurface].color)
             AppSearchPanelFieldRow(query: $query, placeholder: "Search library", onClose: { query = "" })
@@ -104,6 +107,42 @@ public struct KitGalleryPartTwo: View {
             }
         }
     }
+    @ViewBuilder private var catalog: some View {
+        AppPanelHeader("Filters", subtitle: "Showing 38 books", onClose: {},
+                       beside: AnyView(LoopJackets(count: 3, width: LoopJacketDefaults.header, cover: art)))
+            .environment(\.loopSheet, true)
+        LoopCountBands(options: [
+            .init(label: "In progress", count: 8, selected: checked),
+            .init(label: "Finished", count: 24, selected: false),
+            .init(label: "Not started", count: 6, selected: !checked)
+        ]) { _ in checked.toggle() }
+        AppSheetLabel("Genre", more: "All 19", onMore: { showPanel = true })
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: LoopJacketDefaults.columns(size))) {
+            ForEach(["Mystery", "Historical fiction"], id: \.self) { name in
+                let selected = (name == "Mystery") == checked
+                LoopJacketChoice(name, selected: selected, count: 17, onToggle: { checked.toggle() }) {
+                    LoopJackets(count: 2, width: LoopJacketDefaults.grid, picked: selected, cover: art)
+                }
+            }
+        }
+        AppFlowRow(horizontal: LoopFacetDefaults.gap, vertical: .zero) {
+            LoopFacetButton("EPUB", selected: checked, count: 38) { checked.toggle() }
+            LoopFacetButton("PDF", selected: !checked, count: 9) { checked.toggle() }
+            LoopFacetButton("Comics", selected: false, count: 0, enabled: false) {}
+        }
+        AppCheckRow("English", checked: checked, supporting: "1,474", share: 0.65, found: 0..<3, jackets: {
+            LoopJackets(count: 2, width: LoopJacketDefaults.row, slots: 3, picked: checked, cover: art)
+        }) { checked.toggle() }
+        LoopJacketRow("Mystery", supporting: "Genre · 38 books", onClick: { showPanel = true }) {
+            LoopJackets(count: 3, width: LoopJacketDefaults.result, cover: art)
+        }
+        let fields = size.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+        fields {
+            LoopNumberField("Minimum", value: $minimum, placeholder: "0", readOnly: snapshot)
+            LoopNumberField("Maximum", value: $maximum, readOnly: snapshot)
+        }
+    }
+
     @ViewBuilder private func art(_ index: Int) -> some View {
         let colors: [AppColorToken] = [.primary, .tertiary, .secondaryContainer, .primaryContainer]
         RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover).fill(DesignTokens.paper.colors[colors[index % colors.count]].color)

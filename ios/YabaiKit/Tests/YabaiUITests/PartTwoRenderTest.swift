@@ -14,7 +14,7 @@ struct PartTwoRenderTest {
         }
         func columns(y: Int) -> [Int] { (0..<width).filter { pixel($0, y)[3] > 200 } }
     }
-    private func render<V: View>(_ view: V, theme: AppTheme = DesignTokens.paper, width: CGFloat? = nil, height: CGFloat? = nil) throws -> Raster {
+    func render<V: View>(_ view: V, theme: AppTheme = DesignTokens.paper, width: CGFloat? = nil, height: CGFloat? = nil) throws -> Raster {
         // Static rasters use the SDK's writable Reduce Motion backing key; entrance motion is tested in a live host.
         let renderer = ImageRenderer(content: view.appTheme(theme).environment(\._accessibilityReduceMotion, true))
         renderer.scale = 1; renderer.proposedSize = ProposedViewSize(width: width, height: height)
@@ -161,7 +161,7 @@ struct PartTwoRenderTest {
             #expect(try render(AppSettingsRow("Font", value: "Manrope"), theme: theme, width: 393).height == 64)
             #expect(try render(AppSettingsRow("Font", value: "Manrope", sheetValue: true), theme: theme, width: 393).height == 52)
             #expect(try render(AppSettingsRow("Font", value: "Manrope", onClick: {}, sheetValue: true), theme: theme, width: 393).height == 52)
-            #expect(try render(AppCheckRow("English", checked: true, count: 42) {}, theme: theme, width: 393).height == 52)
+            #expect(try render(AppCheckRow("English", checked: true, count: 42) {}, theme: theme, width: 393).height == 60)
             #expect(try render(AppCheckRow("London", checked: false, indent: true) {}, theme: theme, width: 393).height == 52)
             #expect(try render(AppSettingsRow("Sync", supporting: "Ready", icon: .Download), theme: theme, width: 393).height >= 64)
         }
@@ -186,14 +186,21 @@ struct PartTwoRenderTest {
     @Test func rangeSliderHandlesAndFillMirrorInRTL() throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let image = try render(AppRangeSlider(values: .constant(0.2...0.55), label: "Pages").environment(\.layoutDirection, direction), width: 300)
-            #expect(image.height == 40)
-            let primary = try render(DesignTokens.paper.colors.primary.color.frame(width: 1, height: 1)).pixel(0, 0)
-            let track = try render(DesignTokens.paper.colors.surfaceContainerHighest.color.frame(width: 1, height: 1)).pixel(0, 0)
+            #expect(image.height == 44)
+            let colors = try #require(LoopColors.palettes[.paper])
+            let primary = try render(colors.action.frame(width: 1, height: 1)).pixel(0, 0)
+            let track = try render(colors.hair.frame(width: 1, height: 1)).pixel(0, 0)
             let inside = direction == .leftToRight ? 110 : 190, outside = direction == .leftToRight ? 220 : 80
-            #expect(image.pixel(inside, 20) == primary); #expect(image.pixel(outside, 20) == track)
-            let centers = [0.2, 0.55].map { 296 * (direction == .rightToLeft ? 1 - $0 : $0) + 2 }
-            for center in centers { #expect(image.pixel(Int(center), 8)[3] == 255) }
-            #expect(image.columns(y: 8).count >= 6 && image.columns(y: 8).count <= 10)
+            #expect(image.pixel(inside, 22) == primary)
+            #expect(image.pixel(outside, 22) == track)
+            #expect(image.pixel(inside, 19)[3] == 0 && image.pixel(inside, 24)[3] == 0)
+            let centers = [0.2, 0.55].map { 276 * (direction == .rightToLeft ? 1 - $0 : $0) + 12 }
+            for center in centers {
+                #expect(image.pixel(Int(center), 22) == primary)
+                #expect(image.pixel(Int(center), 11)[3] == 255)
+                #expect(image.pixel(Int(center), 11) != primary)
+                #expect(image.pixel(Int(center) + 10, 11)[3] < 100)
+            }
         }
     }
     @Test func sliderScaleLabelsMirrorInRTL() throws {
@@ -208,8 +215,8 @@ struct PartTwoRenderTest {
     @Test func histogramReversesSlotsAndUsesSquareRootHeights() throws {
         let ltr = try render(AppHistogram(counts: [0, 1, 4], highlighted: 1...2), width: 304)
         let rtl = try render(AppHistogram(counts: [0, 1, 4], highlighted: 1...2).environment(\.layoutDirection, .rightToLeft), width: 304)
-        #expect(ltr.height == 56); #expect(ltr.pixel(50, 40)[3] == 0)
-        #expect(ltr.pixel(150, 27)[3] == 0); #expect(ltr.pixel(150, 28)[3] == 255); #expect(ltr.pixel(250, 1)[3] == 255)
+        #expect(ltr.height == 92); #expect(ltr.pixel(50, 40)[3] == 0)
+        #expect(ltr.pixel(150, 45)[3] == 0); #expect(ltr.pixel(150, 46)[3] == 255); #expect(ltr.pixel(250, 1)[3] == 255)
         #expect(rtl.pixel(50, 1)[3] == 255); #expect(rtl.pixel(250, 40)[3] == 0)
     }
     @Test func letterStripCompactHeightAndReorderHandlesInBothDirections() throws {

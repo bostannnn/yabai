@@ -31,15 +31,18 @@ public struct AppSheet<Body: View, PrimaryAction: View>: ViewModifier {
 /// isolation. Only the shared surface animates, including nested presentations.
 package struct AppSheetPresentation<Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
-    @Environment(\.loopSheetOrigin) private var origin
+    @Environment(\.appBookSheet) private var book
     @Environment(\.appSheetBackdrop) private var backdrop
-    @Environment(\.dimParentSheet) private var parent
     #if os(iOS)
     @Environment(\.appStatusBarHidden) private var statusBarHidden
     #endif
     @State private var backdropID = UUID()
     @State private var mounted = false
     @State private var showing = false
+    @State private var place = AppSheetPlace()
+    #if os(iOS)
+    private var stage: AppSheetStage { place.stage }
+    #endif
     @Environment(\.accessibilityReduceMotion) private var reduced
     let height: AppSheetHeight
     let width: CGFloat
@@ -56,6 +59,10 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
     }
 
     private func mount(_ value: Bool) {
+        if value {
+            place.offset = 0
+            place.velocity = 0
+        }
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { mounted = value }
@@ -63,7 +70,7 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
 
     private var windowBackdrop: AppSheetBackdrop? {
         #if os(iOS)
-        parent == nil ? backdrop : nil
+        backdrop
         #else
         nil
         #endif
@@ -78,32 +85,68 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
 
     private var presented: some View {
         AppSheetSurface(visible: showing, height: height, width: width,
-                        windowBackdrop: windowBackdrop, backdropID: backdropID, dismiss: { isPresented = false }) {
+                        backdrop: windowBackdrop, backdropID: backdropID, place: movingPlace, dismiss: { isPresented = false }) {
             panel().environment(\.appSheetPresentation, $isPresented)
         }
         .overlay { AppToastHost() }
         .presentationBackground(.clear)
         .background {
             #if os(iOS)
-            if origin != nil {
-                // SwiftUI's onAppear runs before the transparent fullScreenCover
-                // finishes moving. Keep it empty until the cover anchor and the
-                // panel share window coordinates, including under Reduce Motion.
-                SheetWindowReady { showing = isPresented }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            } else {
-                Color.clear.onAppear { showing = isPresented }
-            }
+            AppSheetStageProbe(stage: stage, ready: arrive, gone: depart)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             #else
             Color.clear.onAppear { showing = isPresented }
             #endif
         }
-        .onDisappear { windowBackdrop?.hide(backdropID) }
         #if os(iOS)
         .statusBarHidden(statusBarHidden)
+        // A covering presentation can also trigger onDisappear. Only release the
+        // backdrop here if this presenter actually stopped owning its sheet.
+        .onDisappear {
+            if !mounted || !isPresented { windowBackdrop?.hide(backdropID) }
+        }
         #endif
     }
+
+    private var movingPlace: AppSheetPlace? {
+        #if os(iOS)
+        place
+        #else
+        nil
+        #endif
+    }
+
+    #if os(iOS)
+    /// A cover on screen opens into its own page. Everything else comes from its edge.
+    private var zooms: Bool { place.zooms && !reduced }
+
+    private func arrive() {
+        guard isPresented else { return mount(false) }
+        showing = true
+        windowBackdrop?.show(backdropID, side: place.side, moves: !book && !zooms, fades: reduced)
+        if zooms { stage.rest() } else { stage.arrive(place: place, fades: reduced) }
+    }
+
+    private func leave() {
+        if zooms {
+            windowBackdrop?.hide(backdropID)
+            withAnimation(AppSheetMetrics.resize, completionCriteria: .removed) {
+                showing = false
+            } completion: { if !isPresented { mount(false) } }
+            return
+        }
+        mount(false)
+    }
+
+    /// The presentation is going away, closed here or dropped by the view that owned it.
+    private func depart() {
+        guard !zooms || showing else { return }
+        let way = place.way
+        windowBackdrop?.hide(backdropID, velocity: max(0, place.velocity / (way + AppSheetStage.shadowReach)))
+        stage.leave(place: place, fades: reduced)
+    }
+    #endif
 
     package func body(content: Content) -> some View {
         #if os(iOS)
@@ -114,16 +157,9 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
             }
             .onChange(of: isPresented, initial: true) { _, open in
                 if open {
-                    windowBackdrop?.show(backdropID)
-                    if mounted { showing = true } else { mount(true) }
+                    if mounted { arrive() } else { mount(true) }
                 } else if mounted {
-                    windowBackdrop?.hide(backdropID)
-                    if reduced { mount(false) }
-                    else {
-                        withAnimation(AppSheetMetrics.animation, completionCriteria: .removed) {
-                            showing = false
-                        } completion: { if !isPresented { mount(false) } }
-                    }
+                    leave()
                 }
             }
         #else
@@ -131,23 +167,6 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
         #endif
     }
 }
-
-#if os(iOS)
-private struct SheetWindowReady: UIViewControllerRepresentable {
-    let ready: () -> Void
-
-    func makeUIViewController(context: Context) -> Observer { Observer() }
-    func updateUIViewController(_ observer: Observer, context: Context) { observer.ready = ready }
-
-    final class Observer: UIViewController {
-        var ready: (() -> Void)?
-        override func viewDidAppear(_ animated: Bool) {
-            super.viewDidAppear(animated)
-            ready?()
-        }
-    }
-}
-#endif
 
 extension EnvironmentValues {
     @Entry package var appSheetPresentation: Binding<Bool>? = nil
@@ -175,24 +194,27 @@ public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
                                onClose: { if let presentation { presentation.wrappedValue = false } else { dismiss() } }) { headerActions }
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if height == .content || scrollsContent {
-                let fit = height == .content || height == .contentToFull
-                ScrollView {
-                    content.frame(maxWidth: .infinity, alignment: .leading)
-                        .onGeometryChange(for: CGFloat.self) { fit ? $0.size.height : 0 }
-                        action: { if fit { contentHeight = $0 } }
+            VStack(spacing: 0) {
+                if height == .content || scrollsContent {
+                    let fit = height == .content || height == .contentToFull
+                    ScrollView {
+                        content.frame(maxWidth: .infinity, alignment: .leading)
+                            .onGeometryChange(for: CGFloat.self) { fit ? $0.size.height : 0 }
+                            action: { if fit { contentHeight = $0 } }
+                    }
+                    .appSheetScrollContent()
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(idealHeight: fit ? contentHeight : nil, maxHeight: fit ? contentHeight : .infinity)
+                } else {
+                    content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
-                .appSheetScrollContent()
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(idealHeight: fit ? contentHeight : nil, maxHeight: fit ? contentHeight : .infinity)
-            } else {
-                content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                if PrimaryAction.self != EmptyView.self {
+                    primaryAction.environment(\.appButtonFullWidth, true).frame(maxWidth: .infinity)
+                        .padding(.horizontal, LoopControlType.inset).padding(.vertical, 13)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            if PrimaryAction.self != EmptyView.self {
-                primaryAction.environment(\.appButtonFullWidth, true).frame(maxWidth: .infinity)
-                    .padding(.horizontal, LoopControlType.inset).padding(.vertical, 13)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .modifier(SheetFollowingBlock())
         }
     }
 }

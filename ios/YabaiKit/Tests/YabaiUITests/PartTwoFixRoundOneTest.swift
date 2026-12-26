@@ -156,12 +156,12 @@ struct PartTwoFixRoundOneTest {
         let portrait = AppSheetMetrics(size: .init(width: 393, height: 852), safe: .init(), height: .reader,
                                        expanded: false, topInset: 0, width: 360, windowHeight: nil, maxHeight: nil)
         #expect(portrait.height(fitting: 280) == 280)
-        #expect(portrait.offset(for: .end) == CGSize(width: 0, height: 12))
+        #expect(portrait.edge(for: .end) == .bottom)
         let landscape = AppSheetMetrics(size: .init(width: 852, height: 393), safe: .init(), height: .reader,
                                         expanded: false, topInset: 64, width: 360, windowHeight: nil, maxHeight: nil)
         #expect(landscape.height(fitting: 280) == 329)
-        #expect(landscape.offset(for: .end) == CGSize(width: 12, height: 0))
-        #expect(landscape.offset(for: .start) == CGSize(width: -12, height: 0))
+        #expect(landscape.edge(for: .end) == .trailing)
+        #expect(landscape.edge(for: .start) == .leading)
     }
     private func componentSource(_ name: String) throws -> String {
         try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
