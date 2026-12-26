@@ -20,9 +20,23 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-26, version 0.54.0, build 31**
+
+- Tagged from `main` at `3114a8c5` and installed on the owner's iPhone, in place over build 30. It brings the Library menu, Finished,
+  search, filters, sort and the sheets (the two entries below). The owner has not judged them on the phone yet.
+- Every walk with the pretend server ran once: 21 of 23 passed. The other two:
+  - `testLoadingGridPlacement` found a real fault, new since the Library menu: the books came 4 points lower than their placeholders,
+    because the plain heading was less tall than the menu. Fixed in `3114a8c5`, with `plainHeadingIsAsTallAsTheMenu`. Then the walk
+    passed once out of four: twice this Mac was too busy for the app's 5-second limit, once iOS laid "Save Password?" over the grid.
+    The walk has to close that question while it waits (given to the session `iphone-pile`).
+  - `testDamagedDownload` stood still for 18 to 31 seconds among the first tests, and passed alone in 70. Not seen again.
+- All Swift unit tests passed on the final code. The signing check ends on 26 December at 22:45: Xcode gives a new profile only after that.
+- After a change of `docs/design/system/project/tokens.json` run `ios/scripts/gen-tokens.py` and `ios/scripts/test-gen-tokens.py`.
+  The cover pile added `coverTones` without that, and GitHub's iPhone check failed until `ae4c50d9`.
+
 **2026-12-26, search, filters, sort and the sheets in Loop's look (iPhone, for 0.54.0)**
 
-- Branch `claude/loop-search-ios-f2a1e6`. Not merged when this was written; no version yet. It ports Android's `93b07d8a..3cb10d36`. What
+- In `main` since 26 December and in 0.54.0. It ports Android's `93b07d8a..3cb10d36`. What
   was built, what differs and why, the numbers and the checks:
   [`STATUS.md`](docs/design/loop-system/implementation/STATUS.md#search-filters-and-sort). Pictures: `output/captures/loop-search-ios/Compare.html`.
 - For the reader: Filters shows genres and series with their covers; Length has large numbers and bars; Search shows the last six books with

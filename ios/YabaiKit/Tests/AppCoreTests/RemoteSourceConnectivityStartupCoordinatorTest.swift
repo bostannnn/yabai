@@ -75,8 +75,10 @@ struct RemoteSourceConnectivityStartupCoordinatorTest {
     let c = coordinator(FakeRemoteSourceHealthCheck { throw timeout })
     let start = ContinuousClock.now
     async let result = c.retrySource(sourceType: .KAVITA, askedByUser: true)
-    try await Task.sleep(for: .milliseconds(500))
-    #expect(policy.reachabilityFor(.KAVITA) == .Checking)
+    try await Task.sleep(for: .milliseconds(100))
+    let seen = policy.reachabilityFor(.KAVITA)
+    // A busy machine can wake up after the 600 ms are over; only an earlier look says anything.
+    if start.duration(to: .now) < .milliseconds(600) { #expect(seen == .Checking) }
     guard case .offline = try await result else { Issue.record("Expected offline"); return }
     #expect(start.duration(to: .now) >= .milliseconds(600))
     #expect(policy.reachabilityFor(.KAVITA) == .Offline)

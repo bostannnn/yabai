@@ -60,9 +60,9 @@ Journal still counts each issue.
 
 ## Rules for all slices
 
-- Loop's plan decides who builds: at most two building sessions, and shared files (`core/ui-theme`, `core/ui-components`,
+- Loop's plan decides who builds: at most three building sessions, and shared files (`core/ui-theme`, `core/ui-components`,
   `YabaiUI`) only through the session that owns the shared look. The iPhone half follows `IOS_PORT_PLAN.md`: a brief,
-  Codex writes the Swift, a second Codex session reviews it. State the expected usage before each slice.
+  Codex writes the Swift; a second Codex session reviews it once, before a version. State the expected usage before each slice.
 - `docs/design/system/` changes first, in the same commit series: `LibraryHome`, `ListsScreen`, `AppCoverPile`,
   `tokens.json`.
 - Nothing goes into the big files. `LibraryScreen.kt` has 1,056 lines, `LibraryRoute.kt` 506, `LibraryScreen.swift` 494.

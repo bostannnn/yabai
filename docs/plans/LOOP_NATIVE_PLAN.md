@@ -1,6 +1,6 @@
 # Yabai · Loop on iOS and Android
 
-**26 December 2026 · The shared look, Journal, EPUB 3.5 and 3.6, Settings and sources are built on both apps and released in 0.53.0 · The owner looked at 0.53.0 on the iPhone and takes it as the baseline; the tablet still waits for their look · Next: [the six stages](#the-plan-from-here)**
+**26 December 2026 · The shared look, Journal, EPUB 3.5 and 3.6, Settings and sources are built on both apps and released in 0.53.0; the Library menu, Finished, search, filters, sort and the sheets in 0.54.0 · The owner looked at 0.53.0 on the iPhone and takes it as the baseline; the tablet and 0.54.0 still wait for their look · Next: [the six stages](#the-plan-from-here)**
 
 **Start with the [Finishing plan](#finishing-plan).** It sets the order of what is left.
 
@@ -18,7 +18,7 @@ Agreed with the owner in December 2026 after comparing both apps with all of Loo
 
 26 December 2026. Steps 1 and 2, the Journal, the rest of EPUB and Settings and sources are built, in `main` and released in 0.53.0.
 
-- **Waits for the owner's look.** The shared look first, because every later screen inherits it. Then the Journal. From before: Library 1.1–1.7, Book details, EPUB 3.2–3.4 and Phase 0.5. New: EPUB 3.5 and 3.6.
+- **Waits for the owner's look.** The shared look first, because every later screen inherits it. Then the Journal. From before: Library 1.1–1.7, Book details, EPUB 3.2–3.4 and Phase 0.5. New: EPUB 3.5 and 3.6, and all of 0.54.0.
 - **What the Journal's review holds up.** Only step 4, where its charts and numbers get their motion. Lists shares none of the Journal's panels, so it can start before that review.
 - **Settings and sources** is built on Android and iPhone, in `main` since 26 December, and waits for the owner's look. Claude wrote its iPhone part, by the owner's choice, and the owner had it merged before its Codex review. That review is still open (from 27 December): [brief](../../ios/reviews/loop-settings-review-brief.md).
 - **Next to build.** See [the plan from here](#the-plan-from-here), agreed on 26 December 2026.
@@ -45,28 +45,49 @@ and a book that opens. The prototype is the drawing to build from. Each built sc
 | [ ] | 5 · Comics and PDF, opening a book | Loop's look for both readers; a cover slips into its details (with slice 6); the book opens, after a trial on the owner's tablet | 0.57.0 |
 | [ ] | 6 · Final check | The owner's devices, speed, TalkBack and VoiceOver, what is left over; the Journal as a pile of cards if the owner still wants it | |
 
-**How a stage runs**
+**How a stage runs** (the faster way, agreed with the owner on 26 December 2026, 21:55)
 
-- One session builds Android. The owner looks at it. Then Codex writes the iPhone version and a second Codex session reviews
-  it, while the next Android piece starts.
+- **Build first, test at the end.** The first day of this plan went mostly into timing animations on the emulator, reviews and
+  repeated app tests. While a piece is built only unit tests run, and its screen is looked at once. The review, the app tests and
+  the walks come once, before a version. The rule is "Which tests to run" in `CLAUDE.md`.
+- **Up to three pieces at a time,** when they write different files: Android, iPhone, and one written by Codex.
+- **Codex writes Android too.** From the worktree's root: `STEFANIA_MEMORY=off codex exec -C . -s workspace-write -c
+  model_provider=openai -m gpt-6.3-astra -c model_reasoning_effort=high -o <report> "<brief>"`. It does not read `CLAUDE.md` and
+  cannot run Gradle, so the brief names the rules and the files it may write, and the Claude session builds, tests and looks.
+- Android comes first where both apps get the same thing; Codex then writes the iPhone version from the values Android wrote down.
 - Session `local_98e2f20b` orchestrates: it writes the briefs, starts the sessions, checks their results and merges after the
   owner's OK. Every session starts fresh and builds one piece.
 - Tests follow "Which tests to run" in `CLAUDE.md`, and heavy jobs take the lock described there.
 
 **Without the owner's review, from 26 December 2026, 12:20.** The owner is away and said: "start next slices of the plan as soon
 as possible, don't wait for my review". So the orchestrating session reviews each branch itself, merges it into local `main` when
-its checks pass and starts the next piece, two building sessions at most. Waiting for the owner: pushing to GitHub, a release or
+its checks pass and starts the next piece, three building sessions at most. Waiting for the owner: pushing to GitHub, a release or
 version tag, anything on their phone or tablet, and accepting a screen. Each piece leaves a `Compare.html` for that.
 
-| Order | Android | iPhone (Codex, then a second Codex review) |
+| Order | Android | iPhone (Codex) |
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
-| Now | Slice 3, the new Library on a phone | Slice 2, from the values Android wrote down, then slice 3 with its trial first |
-| Then | Slice 4, the new Library on the tablet | Stage 4 waits for Android |
+| Now | Slice 3, the new Library on a phone | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
+| Now, beside it | Loop's look for comics and PDF, from stage 5, written by Codex (session `comics-and-pdf`) | |
+| Then | Slice 4, the new Library on the tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
 | Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders | |
 
-- **Before slice 3 goes into `main`** the owner decides about an Android version with everything up to slice 2: between slice 3
-  and slice 4 no Android version can be released.
+- **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
+  Android's slice 2. Slice 3 may go into `main` now. From then until slice 4 is done no Android version can be released.
+- Every walk with the pretend server ran on it. They found two faults: on Android, covers stayed blank after a server's first
+  sync until you left the page (old, also in 0.53.0; `8803ba03`); on the iPhone, books came 4 points lower than their
+  placeholders (new with the Library menu; `3114a8c5`). On Android they passed at a phone's size.
+- **At the tablet's size nine Android walks still stop at a step made for a phone,** so the owner's own device is covered less.
+  `recovery` and `seriesEnd` wait for "About", which lies further down there. `pending`, `defaults` and `outage` look for Kavita in
+  Settings and tap the rail's Kavita. `transfer` and `resume` wait for "3 / 4" where two pages show. `catalog` goes back from a
+  Settings page, which lies beside its list there, and so leaves the app. `reader` waited for a heading that is gone, and has not
+  run at that size since. This was read from the code and the pictures. Slice 4 makes them fit the tablet.
+- For the owner to decide, with slice 4: should Back on a tablet go from Settings, Lists or Journal to the Library first, instead of
+  leaving the app?
+- Small things seen on the way, for a later session: a Kavita series without an author says "1 issue" twice under its cover; both
+  apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
+  behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a
+  Grimmory server shows progress for only one book until the app starts again.
 - The owner looked at the pictures of search and filters (Android) and of the Library menu (iPhone) on 26 December: "they look
   alright". Trying them on the devices is still open.
 - Slice 2 was planned as one session for both platforms. It is split, because the iPhone's search needs `YabaiUI` at the same time:
