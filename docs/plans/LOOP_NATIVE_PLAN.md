@@ -34,7 +34,7 @@ then motion).
 | Done | Stage | What it brings | Version |
 |---|---|---|---|
 | [ ] | 1 · Close what is open | The iPhone fix for "Add a source"; Codex reviews the iPhone code of Settings and EPUB, and one fix round; the owner's comments on 0.53.0 | 0.53.1 |
-| [ ] | 2 · Search and filters | [Slice 1 of the Library plan](../design/loop-system/motion/LIBRARY_BUILD.md) first (the list Finished, the heading becomes a menu), then Loop's look for search, filters and sort, Back closes the docked Filters pane, and sheets that come from their edge | 0.54.0 |
+| [ ] | 2 · Search and filters | [Slice 1 of the Library plan](../design/loop-system/motion/LIBRARY_BUILD.md) first (the list Finished, the heading becomes a menu; **built on Android on 26 December, awaiting the owner's look**, iPhone next), then Loop's look for search, filters and sort, Back closes the docked Filters pane, and sheets that come from their edge | 0.54.0 |
 | [ ] | 3 · The new Library | Slices 2 to 4: the deep colour and the pile, the phone, the tablet. Before slice 3, today's scrolling is measured on the owner's devices. iPhone may be released after slice 3, Android only after slice 4 | 0.55.0 |
 | [ ] | 4 · Kavita and Lists | Slice 5, then Lists as folders in a drawer | 0.56.0 |
 | [ ] | 5 · Comics and PDF, opening a book | Loop's look for both readers; a cover slips into its details (with slice 6); the book opens, after a trial on the owner's tablet | 0.57.0 |
