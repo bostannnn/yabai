@@ -51,10 +51,20 @@ internal fun rememberLibraryPile(
         state.isSeriesBrowseActive -> null
         searching -> kept ?: LibraryPile(isLoading = true)
         nothingThere -> null
-        else -> rememberPileOf(state, order, loading, readingTimeLeftMillis)
+        else -> pileToShow(rememberPileOf(state, order, loading, readingTimeLeftMillis), state.isEmptyCatalogSyncing(), kept)
     }
-    if (pile != null && !searching && kept != pile) kept = pile
+    if (pile != null && !searching && !pile.isLoading) kept = pile
     return pile
+}
+
+/**
+ * While the books you are reading aren't known, the header stays as it was ([kept]), so that the list below keeps its
+ * place. A library on its first sync has nothing in progress yet, and gets the short header at once.
+ */
+internal fun pileToShow(now: LibraryPile, firstSync: Boolean, kept: LibraryPile?): LibraryPile = when {
+    now.books.isNotEmpty() || !now.isLoading -> now
+    firstSync -> LibraryPile()
+    else -> kept ?: now
 }
 
 @Composable

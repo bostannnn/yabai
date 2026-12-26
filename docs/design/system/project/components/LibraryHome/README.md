@@ -24,7 +24,7 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
   - **A few books** in the list leave room below them, so the list can still come all the way up.
   - **Searching and selecting** bring the list up by itself and keep it there; it opens again after them if that is where it was. The colour stays. A picked filter brings the list up too. Another sort leaves everything where it is.
   - **Offline** stands beside the library's name in white; a tap tries again.
-  - **Large text:** from 1.3 the header may be 640 high and the cover makes room for the words, from 1.6 the percentage, the place and the time stand below each other.
+  - **Large text:** from 1.3 the header may be 640 high, and the cover gets smaller only when the words need its room; from 1.6 the percentage, the place and the time stand below each other.
   - **A window under 480 high** (a phone on its side, a split screen) opens with the list up. The books are a pull away.
   - **Keyboard:** Left and Right turn the pile, Enter reads. The front cover has a ring of 3.
   - **TalkBack** finds one adjustable element, "In progress. Glass Meridian, J. R. Okafor, 33%, page 66 of 200, 1 of 8", with Continue and Details as its actions. With the list up there is a button "Continue: Glass Meridian…".
