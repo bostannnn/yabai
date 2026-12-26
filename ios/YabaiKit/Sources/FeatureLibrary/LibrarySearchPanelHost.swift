@@ -31,8 +31,7 @@ public func librarySearchPanelHostResult(
   case .FilterByTag(let chip):
     LibrarySearchPanelHostResult(
       query: "",
-      filters: (chip.filterPanel.map(panels.contains) == true)
-        ? filters.filteringBy(chip) : filters, itemToOpen: nil)
+      filters: filters.filteringBy(chip), itemToOpen: nil)
   }
 }
 

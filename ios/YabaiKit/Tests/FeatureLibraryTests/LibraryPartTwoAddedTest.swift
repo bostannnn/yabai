@@ -274,7 +274,7 @@ struct LibraryPartTwoAddedTest {
     #expect(result(.ShowAll).filters.isEmpty)
     #expect(result(.ShowAll).itemToOpen == nil)
     #expect(result(.FilterByTag(chip)).query == "")
-    #expect(result(.FilterByTag(chip)).filters == filters)
+    #expect(result(.FilterByTag(chip)).filters == filters.filteringBy(chip))
     #expect(result(.FilterByTag(chip), panels: [.Genre]).filters == filters.filteringBy(chip))
     #expect(result(.FilterByTag(chip), panels: [.Genre]).itemToOpen == nil)
   }

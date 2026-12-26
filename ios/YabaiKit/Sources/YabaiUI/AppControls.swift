@@ -17,6 +17,12 @@ public struct AppCheckbox: View {
             .accessibilityLabel(label).accessibilityValue(checked ? "Checked" : "Unchecked")
     }
 }
+package extension View {
+    func appAccessibleSwitch(_ label: String, isOn: Binding<Bool>, enabled: Bool) -> some View {
+        accessibilityRepresentation { Toggle(label, isOn: isOn).disabled(!enabled) }
+    }
+}
+
 public struct AppSwitch: View {
     @Environment(\.loopColors) private var loop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -44,9 +50,7 @@ public struct AppSwitch: View {
         if let change = onCheckedChange {
             Button(action: { change(!checked) }) { mark.frame(height: 44).contentShape(Rectangle()) }
                 .buttonStyle(.plain)
-                .accessibilityRepresentation {
-                    Toggle(label, isOn: Binding(get: { checked }, set: { change($0) }))
-                }
+                .appAccessibleSwitch(label, isOn: Binding(get: { checked }, set: { change($0) }), enabled: enabled)
                 .disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
         } else {
             mark.allowsHitTesting(false).accessibilityHidden(true)

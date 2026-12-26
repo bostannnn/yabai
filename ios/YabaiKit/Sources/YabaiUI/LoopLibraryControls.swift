@@ -10,17 +10,17 @@ package enum LoopSelectionLayout {
 
 /// Loop’s empty Library and connection retry controls.
 package enum LoopRecoveryLayout {
-    package static let title = LoopControlType.style(29, AppWeight.heavy, -1.9).adjusted(lineHeight: 33)
-    package static let message = LoopControlType.style(15, 570, -0.2).adjusted(lineHeight: 23)
+    /// Fourteen percent of the catalog width, capped at 160 points, in the first layout pass.
+    @MainActor package static var catalogInset: some View {
+        let fraction: CGFloat = 0.14
+        return Color.clear.aspectRatio(1 / fraction, contentMode: .fit)
+            .frame(maxWidth: 160 / fraction).accessibilityHidden(true)
+    }
     package static let status = LoopControlType.style(15, 780, -0.3)
     package static let statusRadius: CGFloat = 14
     package static let statusInset: CGFloat = 14
     package static let statusHeight: CGFloat = 38
-    package static let primaryWidth: CGFloat = 370
-    package static let secondaryWidth: CGFloat = 404
     package static let actionHeight: CGFloat = 52
-    package static let actionGap: CGFloat = 24
-    package static let headingGap: CGFloat = 9
 }
 
 /// The action disc is shared by the toolbar buttons and the menu.

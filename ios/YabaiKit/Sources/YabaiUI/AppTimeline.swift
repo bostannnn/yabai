@@ -8,7 +8,7 @@ public struct AppTimelineEntry: Equatable, Hashable, Sendable {
     public func hash(into hasher: inout Hasher) { hasher.combine(textKey(key)); hasher.combine(textKey(label)); hasher.combine(count); hasher.combine(selected); hasher.combine(period) }
 }
 public enum AppTimelineDefaults {
-    public static let rowHeight: CGFloat = 40
+    public static let rowHeight: CGFloat = 48
     public static let railWidth: CGFloat = 20
     public static let line: CGFloat = 2
     public static let dot: CGFloat = 10
@@ -18,7 +18,7 @@ public enum AppTimelineDefaults {
     public static let gap: CGFloat = 14
 }
 public struct AppTimeline: View {
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var colors
     let isLongClickEnabled: (AppTimelineEntry) -> Bool
     let entries: [AppTimelineEntry]; let onLongClick: ((AppTimelineEntry) -> Void)?; let onToggle: (AppTimelineEntry) -> Void
     public init(entries: [AppTimelineEntry], onLongClick: ((AppTimelineEntry) -> Void)? = nil, isLongClickEnabled: @escaping (AppTimelineEntry) -> Bool = { _ in true }, onToggle: @escaping (AppTimelineEntry) -> Void) { self.isLongClickEnabled = isLongClickEnabled; self.entries = entries; self.onLongClick = onLongClick; self.onToggle = onToggle }
@@ -27,23 +27,51 @@ public struct AppTimeline: View {
             ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
                 AppValueAction(onClick: { onToggle(entry) }, onLongClick: isLongClickEnabled(entry) ? onLongClick.map { action in { action(entry) } } : nil) {
                     HStack(spacing: AppTimelineDefaults.gap) {
+                        let style = entry.period
+                            ? LoopControlType.style(14, AppWeight.supporting, -0.3)
+                            : LoopJacketDefaults.name
+                        Text(entry.label).loopText(style).italic(entry.period)
+                            .foregroundStyle(entry.selected ? colors.action : entry.period ? colors.muted : colors.onBackground)
+                            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                        if let count = entry.count {
+                            Text(appCount(count)).loopText(LoopControlType.caption)
+                                .monospacedDigit().foregroundStyle(colors.muted)
+                        }
+                    }
+                    .padding(.leading, AppTimelineDefaults.railWidth + AppTimelineDefaults.gap)
+                    .frame(minHeight: AppTimelineDefaults.rowHeight)
+                    .overlay(alignment: .leading) {
                         rail(entry, first: index == 0, last: index == entries.count - 1)
-                        Text(entry.label).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(size: entry.period ? 13 : 14, weight: entry.selected ? AppWeight.strong : AppWeight.caption))
-                            .italic(entry.period).foregroundStyle(theme.colors[entry.period && !entry.selected ? .onSurfaceVariant : .onSurface].color)
-                            .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        if let count = entry.count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.labelMedium.adjusted(size: 13, weight: AppWeight.supporting)).monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color) }
-                    }.frame(height: AppTimelineDefaults.rowHeight).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityAddTraits(entry.selected ? .isSelected : []).accessibilityValue(entry.selected ? "Checked" : "Unchecked")
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityAddTraits(entry.selected ? .isSelected : [])
+                .disabled(!entry.selected && entry.count == 0)
+                .opacity(entry.selected || entry.count != 0 ? 1 : AppLayout.disabledAlpha)
+                .accessibilityLabel(entry.label)
+                .accessibilityValue(entry.count.map(appCount) ?? "")
             }
         }
     }
+
     private func rail(_ entry: AppTimelineEntry, first: Bool, last: Bool) -> some View {
         let dot = entry.selected ? AppTimelineDefaults.selectedDot : entry.period ? AppTimelineDefaults.periodDot : AppTimelineDefaults.dot
-        return ZStack {
-            Rectangle().fill(theme.colors[.outlineVariant].color).frame(width: AppTimelineDefaults.line)
-                .padding(.top, first ? AppTimelineDefaults.rowHeight / 2 : 0).padding(.bottom, last ? AppTimelineDefaults.rowHeight / 2 : 0)
-            Circle().fill(theme.colors[entry.selected ? .primary : entry.period ? .outline : .outlineVariant].color)
-                .frame(width: dot, height: dot).padding(AppTimelineDefaults.ring).background(theme.colors[.surface].color, in: Circle())
-        }.frame(width: AppTimelineDefaults.railWidth).accessibilityHidden(true)
+        let clear = dot / 2 + AppTimelineDefaults.ring
+        return Canvas { context, size in
+            let x = size.width / 2, y = size.height / 2
+            var line = Path()
+            if !first {
+                line.move(to: CGPoint(x: x, y: 0))
+                line.addLine(to: CGPoint(x: x, y: y - clear))
+            }
+            if !last {
+                line.move(to: CGPoint(x: x, y: y + clear))
+                line.addLine(to: CGPoint(x: x, y: size.height))
+            }
+            context.stroke(line, with: .color(colors.edge), lineWidth: AppTimelineDefaults.line)
+            let circle = CGRect(x: x - dot / 2, y: y - dot / 2, width: dot, height: dot)
+            context.fill(Path(ellipseIn: circle), with: .color(entry.selected ? colors.action : colors.muted))
+        }
+        .frame(width: AppTimelineDefaults.railWidth).allowsHitTesting(false).accessibilityHidden(true)
     }
 }

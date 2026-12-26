@@ -34,8 +34,8 @@ private struct ControlGallery: View {
             .overlay(alignment: .bottom) {
             if mode == "notice" {
                 AppToast(message: .init(text: "Library up to date")).padding(.bottom, 110)
-            } else if mode == "actions" && presented {
-                LoopFlowPanel("Actions", dismiss: close) {
+            } else if mode == "actions" {
+                LoopFlowPanel("Actions", visible: presented, dismiss: close) {
                     actions.frame(minHeight: 426.5, alignment: .top)
                 } footer: {
                     VStack(spacing: 0) {
@@ -43,12 +43,12 @@ private struct ControlGallery: View {
                         AppButton("Book details", kind: .text, height: 52, action: close)
                     }
                 }
-            } else if mode.hasPrefix("choices") && presented {
-                LoopFlowPanel("Selections", dismiss: close) {
+            } else if mode.hasPrefix("choices") {
+                LoopFlowPanel("Selections", visible: presented, dismiss: close) {
                     choices.frame(minHeight: 486, alignment: .top)
                 } footer: { LoopDoneButton(action: close) }
-            } else if mode.hasPrefix("inputs") && presented {
-                LoopFlowPanel("List details", dismiss: close) {
+            } else if mode.hasPrefix("inputs") {
+                LoopFlowPanel("List details", visible: presented, dismiss: close) {
                     inputs.frame(minHeight: 578, alignment: .top)
                 } footer: { LoopFooterButton("Save changes", action: close) }
             }

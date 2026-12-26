@@ -2,7 +2,7 @@
 import XCTest
 
 /// Slice 75 (walkthrough 2, findings 3 and 4) on a clean simulator with the synthetic seed: every reader sheet shows
-/// one Close (portrait and landscape), and the All books heading row keeps the sort chip's whole label.
+/// one Close or Done (portrait and landscape), and the compact Sort control exposes its full order.
 final class W12ReaderSheetsTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
   override func tearDown() { XCUIDevice.shared.orientation = .portrait }
@@ -19,7 +19,8 @@ final class W12ReaderSheetsTests: XCTestCase {
       $0.exists && abs($0.frame.midY - filters.frame.midY) < 4 && $0.frame.minX >= filters.frame.maxX
     }
     for button in row { mark("heading row button '\(button.label)' frame \(button.frame)") }
-    XCTAssertEqual(row.count, 1, "one sort chip after Filters")
+    XCTAssertEqual(row.count, 1, "one Sort control after Filters")
+    XCTAssertTrue(row.first?.label.hasPrefix("Sort by ") == true)
     attachScreen("w12-library-heading")
   }
 
@@ -54,10 +55,11 @@ final class W12ReaderSheetsTests: XCTestCase {
     let closeButton = readerElement(close)
     XCTAssertTrue(closeButton.wait(for: \.isHittable, toEqual: true, timeout: 45), "\(shot): no \(close)")
     sleep(1)
-    let closes = app.buttons.matching(NSPredicate(format: "label == 'Close'")).allElementsBoundByIndex.filter(\.exists)
+    // Reading settings end with Done, contents and pages with Close.
+    let closes = app.buttons.matching(NSPredicate(format: "label IN {'Close', 'Done'}")).allElementsBoundByIndex.filter(\.exists)
     mark("\(shot): \(closes.count) Close button(s), \(close) at \(closeButton.frame)")
     attachScreen(shot)
-    XCTAssertEqual(closes.count, 1, "\(shot): one Close")
+    XCTAssertEqual(closes.count, 1, "\(shot): one way out")
     closeButton.tap()
     XCTAssertTrue(closeButton.waitForNonExistence(timeout: 45))
   }

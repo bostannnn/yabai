@@ -54,8 +54,9 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
   }
   @Test func added_search_none_and_suggestions_without_books() async throws {
     let state = LibrarySearchPanelState(query: " Japan ", source: .GRIMMORY, sourceItems: [slice55Book()], results: [])
+    #expect(!state.sections.contains(.noMatches))
     try await state.resolveSuggestions()
-    #expect(state.sections == [.tags, .noMatches] && state.note == "No books match “Japan”")
+    #expect(state.sections == [.tags])
     let none = LibrarySearchPanelState(query: "unknown", source: .GRIMMORY, sourceItems: [], results: [])
     try await none.resolveSuggestions(); #expect(none.sections == [.noMatches])
     none.submit(); #expect(!none.isClosing)
@@ -95,12 +96,12 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
       }
     }
   }
-  @Test func added_search_filter_not_available_still_clears_query_and_submit_opens_first() {
+  @Test func hiddenFilterAppliesAndSubmitOpensFirst() {
     var queries: [String] = []; var filters = 0
     let state = LibrarySearchPanelState(query: "Japan", source: .LOCAL, sourceItems: [], results: [],
       onQueryChanged: { queries.append($0) }, onFiltersChanged: { _ in filters += 1 })
     state.leave(.FilterByTag(.init(row: .SET_IN, value: "Japan"))); state.finishClosing()
-    #expect(queries == [""] && filters == 0)
+    #expect(queries == [""] && filters == 1 && state.filters.places == ["Japan"])
     var opened: ReadableItem?
     let book = slice55Book()
     let submit = LibrarySearchPanelState(query: "Book", source: .GRIMMORY, sourceItems: [book], results: [book], onOpenItem: { opened = $0 })
@@ -122,7 +123,12 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
     let slots = LibraryScreenSlots()
     #expect(slots.headingActions != nil && slots.appliedFilters != nil && slots.filterSheet != nil && slots.searchTagStrip != nil && slots.dockedPanel == nil)
     let chip = try #require(screen.tagSuggestions.first?.chip)
-    screen.callbacks.onFilterByTag?(chip); #expect(picked == chip)
+    let version = screen.tagRevision
+    try await screen.updateSuggestions(sorting: .init(tags: ["other": .init(kind: .ERA)]))
+    screen.chooseSuggestion(chip, version: version)
+    #expect(picked == nil)
+    screen.chooseSuggestion(chip, version: screen.tagRevision)
+    #expect(picked == chip)
   }
   @Test func added_tag_sort_guess_remains_about_until_saved_and_region_selection_is_live() async throws {
     var changes: [LibraryTagSortChange] = []; var source: SourceType?; var filtered: LibraryBrowseChip?; var closed = 0
@@ -148,13 +154,13 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
     state.selectKind(.ERA); #expect(changes.isEmpty)
     state.selectRegion(.AMERICAS); #expect(changes.last?.choice == .init(kind: .PLACE, region: .AMERICAS))
   }
-  @Test func added_filters_long_press_opens_tag_sort_without_toggling_and_forwards_choices() throws {
+  @Test func added_filters_long_press_opens_tag_sort_without_toggling_and_forwards_choices() async throws {
     let changes = Mutex<[(SourceType, [LibraryTagSortChange])]>([])
     let context = LibraryTagSortingContext(sortingBySource: [:], items: [slice55Book(tags: ["Drama", "Japan", "1990s"])],
       onSort: { source, value in changes.withLock { $0.append((source, value)) } },
       coverImageUrlProvider: { _, _ in nil }, onOpenTagSettings: nil)
     let state = LibraryFilterSheetState(panels: [.Tag, .SetIn, .When, .Genre], shownCount: 1, source: .GRIMMORY)
-    state.updateTagContext(context)
+    await state.updateTagContext(context)
     for (panel, value): (LibraryFilterPanel, String) in [(.Tag, "Drama"), (.SetIn, "Japan"), (.When, "1990s")] {
       let action = try #require(state.tagSortAction(panel, value: value))
       action()
@@ -173,7 +179,7 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
   @Test func added_filters_long_press_location_uses_location_field_and_filter_by_it() async throws {
     let book = slice55Book(source: .KAVITA).copy { $0.comicMetadata = ComicMetadata(locations: ["Tokyo"]) }
     let state = LibraryFilterSheetState(panels: [.SetIn, .When, .Tag], shownCount: 1, source: .KAVITA)
-    state.updateTagContext(.init(sortingBySource: [:], items: [book], onSort: { _, _ in }, coverImageUrlProvider: { _, _ in nil }, onOpenTagSettings: nil))
+    await state.updateTagContext(.init(sortingBySource: [:], items: [book], onSort: { _, _ in }, coverImageUrlProvider: { _, _ in nil }, onOpenTagSettings: nil))
     state.openTagSort(.SetIn, value: "Tokyo")
     let sheet = try #require(state.tagSheet)
     #expect(sheet.target.field == .LOCATION && sheet.shown.kind == .PLACE)

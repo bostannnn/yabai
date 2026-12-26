@@ -112,8 +112,8 @@ struct LibraryFilterChips: View {
     var body: some View {
         LoopCatalogGroup {
             if !state.input.preferIssueLabels || state.filtersEnabled || state.appliedFilterCount > 0 {
-                LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled,
-                                   selected: state.saved.isFilterSheetOpen) { state.openFilters(nil) }
+                LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled || state.saved.isFilterSheetOpen,
+                                   selected: state.saved.isFilterSheetOpen) { state.toggleFilters() }
             }
             LibraryBrowseOptionsSelector(state: browse, catalogCommand: true)
                 .environment(\.loopScaleJacket, state.renderedItems.first.map { item in

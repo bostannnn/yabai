@@ -36,17 +36,17 @@ final class W1LibraryTests: XCTestCase {
     look("w1-filters")
     app.swipeUp()
     attachScreen("w1-filters-scrolled")
-    backOrClose()
+    closeSheet()
     sleep(1)
     attachScreen("w1-after-filters")
   }
 
   @MainActor func test4Sort() {
     ready()
-    tapIf(button("Last read"), "Sort (Last read)")
+    tapIf(button("Sort by Last read"), "Sort (Last read)")
     sleep(2)
     look("w1-sort")
-    backOrClose()
+    closeSheet()
     sleep(1)
   }
 

@@ -21,7 +21,7 @@ public struct UserListEditor: View {
     ScrollView {
       VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
         LoopNameField(
-          "Name", value: Binding(get: { state.draft.name }, set: state.rename))
+          "Name", value: Binding(get: { state.draft.name }, set: state.rename), readingTitle: true)
         if state.serverName == nil {
           LoopDescriptionField(
             "Description", value: Binding(get: { state.draft.description }, set: state.describe))

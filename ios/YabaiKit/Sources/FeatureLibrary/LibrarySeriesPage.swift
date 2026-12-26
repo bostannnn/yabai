@@ -58,7 +58,7 @@ import YabaiUI
           results: screen.renderedItems, contextTitle: series.title, isSeriesBrowseActive: true,
           filters: screen.input.filters, panels: screen.input.filterPanels,
           progress: screen.effectiveContext.progressByItemId, localIDs: screen.effectiveContext.locallyAvailableItemIds,
-          coverURL: screen.coverURL, onQueryChanged: onQueryChanged,
+          coverURL: screen.coverURL, onCoverVisible: screen.onCoverVisible, onQueryChanged: onQueryChanged,
           onFiltersChanged: screen.callbacks.onFilterStateChanged, onOpenItem: screen.callbacks.onItemSelected, onClosed: onClosed)
   }
 }

@@ -44,7 +44,7 @@ public struct LibraryTopBarMoreMenu: View {
       if let sorting {
         AppSheetLayout(title: "Sort and display", height: .content, onBack: { self.sorting = nil }) {
           LibraryBrowseOptionsContent(state: sorting)
-        } primaryAction: { LoopDoneButton { expanded = false } }
+        } primaryAction: { LoopPrimaryAction("Done", icon: .Check) { expanded = false } }
       } else {
         AppSheetLayout(title: "Library options", height: .content) {
           LibraryOptionRows(refresh: refresh, onImportFile: onImportFile, onSelect: onSelect,

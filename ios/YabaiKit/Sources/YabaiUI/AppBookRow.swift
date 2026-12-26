@@ -2,6 +2,7 @@ import SwiftUI
 
 public enum AppBookRowDefaults {
     public static let coverWidth: CGFloat = 40
+    public static let largeCoverWidth: CGFloat = 50
     public static let numberWidth: CGFloat = 24
     public static let coverGap: CGFloat = 14
     public static let cornerRadius = DesignTokens.Radius.radiusControl

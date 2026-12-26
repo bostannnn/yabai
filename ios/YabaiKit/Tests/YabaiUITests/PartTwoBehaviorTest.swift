@@ -16,16 +16,12 @@ struct PartTwoBehaviorTest {
         #expect(AppLetterStripDefaults.letterAt(y: 200, letters: letters, present: ["B"]) == "B")
         #expect(AppLetterStripDefaults.letterAt(y: 0, letters: [], present: []) == nil)
     }
-    @Test func tileColumnsAndHighlightWindows() {
-        #expect(AppTileGridDefaults.columnsFor(count: 2) == 2); #expect(AppTileGridDefaults.columnsFor(count: 4) == 2)
-        #expect(AppTileGridDefaults.columnsFor(count: 3, longestLabel: 11) == 3)
-        #expect(AppTileGridDefaults.columnsFor(count: 3, longestLabel: 12) == 2)
+    @Test func highlightWindows() {
         #expect(appListHighlightRanges("Night and NIGHT", query: " night ") == [NSRange(location: 0, length: 5), NSRange(location: 10, length: 5)])
         #expect(appListHighlightRanges("aaaaa", query: "aa") == [NSRange(location: 0, length: 2), NSRange(location: 2, length: 2)])
         #expect(appListHighlightRanges("Night", query: "   ").isEmpty)
     }
     @Test func valueTypesRetainKotlinStringIdentity() {
-        #expect(AppTile(key: "é", label: "Books") != AppTile(key: "e\u{301}", label: "Books"))
         #expect(AppTimelineEntry(key: "a", label: "é", count: nil, selected: false) != AppTimelineEntry(key: "a", label: "e\u{301}", count: nil, selected: false))
     }
     @Test func toastAndSnackbarTimingMatchesKotlin() {

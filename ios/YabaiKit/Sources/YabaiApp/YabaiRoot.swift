@@ -98,7 +98,7 @@ public struct YabaiRoot: View {
         AppBackground { Rectangle().opacity(.zero) }
       }
     }
-    .modifier(AppSheetBackdropHost())
+    .modifier(AppSheetBackdropHost(bookOpen: bootstrap.graph?.owner.routeState.isReading == true))
     .unifiedReaderTheme(bootstrap.theme, comicOpen: comicOpen, deviceIsDark: screenIsDark)
     .task { await bootstrap.load() }
   }

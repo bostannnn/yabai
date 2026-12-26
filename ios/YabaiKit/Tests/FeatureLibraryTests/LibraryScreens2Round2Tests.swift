@@ -54,7 +54,7 @@ import YabaiUI
         let facets = buildLibraryTagFilterFacets(items: books, filters: .init(), tagKindOf: sorting.kindOf)
         #expect(facets.times == ["1800s"] && facets.places.contains("Japan"))
         let state = LibraryFilterSheetState(panels: [.SetIn, .When, .Tag], facets: facets, shownCount: 1, source: .GRIMMORY)
-        state.updateTagContext(.init(sortingBySource: [.GRIMMORY: sorting], items: books,
+        await state.updateTagContext(.init(sortingBySource: [.GRIMMORY: sorting], items: books,
             onSort: { _, value in changes.withLock { $0 += value } }, coverImageUrlProvider: { _, _ in nil }, onOpenTagSettings: nil))
         for (panel, value, real): (LibraryFilterPanel, String, String) in [(.When, "1800s", "19th century"), (.SetIn, "Japan", "Tokyo")] {
             state.setFindQuery(value)
@@ -78,13 +78,13 @@ import YabaiUI
         #expect(state.filters.isEmpty)
     }
 
-    @Test func groupedValuesWithSeveralTagsHaveNoActionButRealValuesKeepIt() {
+    @Test func groupedValuesWithSeveralTagsHaveNoActionButRealValuesKeepIt() async {
         let tags = ["19th century", "1850s", "Tokyo", "Kyoto", "Drama"]
         let sorting = LibraryTagSorting().with(tags.prefix(4).enumerated().map { index, name in
             .init(field: .TAG, name: name, choice: .init(kind: index < 2 ? .ERA : .PLACE, region: index < 2 ? nil : .ASIA))
         })
         let state = LibraryFilterSheetState(panels: [.SetIn, .When, .Tag], shownCount: 1, source: .GRIMMORY)
-        state.updateTagContext(.init(sortingBySource: [.GRIMMORY: sorting], items: [slice55Book(tags: tags)],
+        await state.updateTagContext(.init(sortingBySource: [.GRIMMORY: sorting], items: [slice55Book(tags: tags)],
             onSort: { _, _ in }, coverImageUrlProvider: { _, _ in nil }, onOpenTagSettings: nil))
         for (panel, value): (LibraryFilterPanel, String) in [(.When, "1800s"), (.SetIn, "Japan"), (.Tag, "Missing")] {
             #expect(state.tagSortAction(panel, value: value) == nil)
@@ -93,7 +93,7 @@ import YabaiUI
         }
         #expect(state.tagSortAction(.Tag, value: "Drama") != nil)
         #expect(state.tagSortAction(.SetIn, value: "Tokyo") != nil)
-        state.updateTagContext(.init(sortingBySource: [.GRIMMORY: sorting], items: [slice55Book(tags: tags + ["Japan"])],
+        await state.updateTagContext(.init(sortingBySource: [.GRIMMORY: sorting], items: [slice55Book(tags: tags + ["Japan"])],
             onSort: { _, _ in }, coverImageUrlProvider: { _, _ in nil }, onOpenTagSettings: nil))
         state.tagSortAction(.SetIn, value: "Japan")?()
         #expect(state.tagSheet?.target == .init(source: .GRIMMORY, field: .TAG, name: "Japan"))
@@ -106,7 +106,7 @@ import YabaiUI
         let books = [location, location.copy { $0.id = "another" }, slice55Book(tags: ["Kyoto"])]
         let changes = Mutex<[LibraryTagSortChange]>([])
         let state = LibraryFilterSheetState(panels: [.SetIn], shownCount: 2, source: .KAVITA)
-        state.updateTagContext(.init(sortingBySource: [:], items: books,
+        await state.updateTagContext(.init(sortingBySource: [:], items: books,
             onSort: { _, value in changes.withLock { $0 += value } }, coverImageUrlProvider: { _, _ in nil }, onOpenTagSettings: nil))
         state.tagSortAction(.SetIn, value: "Japan")?()
         let sheet = try #require(state.tagSheet)

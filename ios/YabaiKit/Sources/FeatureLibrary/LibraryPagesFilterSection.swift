@@ -35,10 +35,18 @@ import Observation
         let previous = shownRange
         dragPositions = try snapLibraryPagePositions(current: positions, moved: moved); syncText(previous: previous)
     }
+    public func cancelDrag() {
+        guard dragPositions != nil else { return }
+        let previous = shownRange
+        dragPositions = nil
+        syncText(previous: previous)
+    }
+    var typing: Bool { fromFocused || toFocused }
+    var unknownLabel: String { "Include unknown length, " + libraryUnknownLengthText(count: histogram.unknown) }
     public func finishDrag() throws {
         guard let dragPositions else { return }
         let picked = try libraryPageRangeAt(positions: dragPositions, current: range)
-        if picked != range { onRangeChanged(picked) }
+        if picked != range { onRangeChanged(picked) } else { cancelDrag() }
     }
     public func setText(_ text: String, upper: Bool) { if upper { toText = libraryPageBoundInput(text: text) } else { fromText = libraryPageBoundInput(text: text) } }
     public func focus(_ value: Bool, upper: Bool) {

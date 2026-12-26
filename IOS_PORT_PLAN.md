@@ -20,6 +20,24 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-26, search, filters, sort and the sheets in Loop's look (iPhone, for 0.54.0)**
+
+- Branch `claude/loop-search-ios-f2a1e6`. Not merged when this was written; no version yet. It ports Android's `93b07d8a..3cb10d36`. What
+  was built, what differs and why, the numbers and the checks:
+  [`STATUS.md`](docs/design/loop-system/implementation/STATUS.md#search-filters-and-sort). Pictures: `output/captures/loop-search-ios/Compare.html`.
+- For the reader: Filters shows genres and series with their covers; Length has large numbers and bars; Search shows the last six books with
+  how far you are; covers are fetched, not left as letters; a sheet rises from its edge while the page steps back and follows the finger.
+- Codex wrote it from three briefs ([sheets and kit](ios/reviews/loop-search-1-kit-brief.md), [Filters](ios/reviews/loop-search-2-filters-brief.md),
+  [Search](ios/reviews/loop-search-3-search-brief.md)). A second session [reviewed it](ios/reviews/loop-search-4-review.md) (19 findings), and
+  one [fix round](ios/reviews/loop-search-5-fix-brief.md) followed. 15 are fixed. Put off for both apps: 6 (a series says "All 1 read" for an
+  unread book), 7 (a genre spelled two ways counts 2 and finds 1), 8 (Short and Very long show no pick but hide books). 16 is as designed.
+- Checked: the whole package outside Codex's sandbox (4,128 tests in 28 targets, no failures, the 9 known theme issues), Kotlin's fixtures (`IosFilterFixtureTest`), four app
+  tests on an iPhone 17 simulator, and every page by eye in the running app.
+- Not checked: a real iPhone, VoiceOver by ear, High Contrast in the running app, the largest text sizes, the docked panel on an iPad.
+- Look at first on the owner's iPhone: how smoothly Filters opens. On the simulator its last third is slower than before (25–35 ms a frame).
+- Seen and left, the same in `main`: right after the first sync of a Grimmory server only one book has its progress (Filters says 35 not
+  started, 0 in progress, 1 finished); after a relaunch the numbers are right (16, 8, 12).
+
 **2026-12-26, the Library's heading is a menu, and Lists has Finished (slice 1 of the Library plan, for 0.54.0)**
 
 - Branch `claude/loop-library-menu-ios-9520f0`. Not merged when this was written; no version yet. It ports Android's
@@ -2795,6 +2813,11 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-26 | The Library heading's menu is the kit's own (`LoopMenu`), in a system popover, not the system's `Menu`. | The system's menu sets its own type and has no place for a count beside a name. A trial on a simulator showed the popover right under the heading, close to Loop and Android; only its small arrow stays the system's glass, and nothing SwiftUI offers colours it. |
 | 2026-12-26 | One meaning of In progress everywhere, the shelf's: never opened or only just opened is Not started. This replaces the row of 2026-12-13 that let Filters count every started book. | The menu's number and the shelf's stand on one page. Same on Android, the owner's OK there. |
 | 2026-12-26 | A series opened from a list shows all its issues; the Library's filters are set aside, unsaved, and come back when the reader leaves the series. | With the Library on In progress, a finished series opened empty. Android does the same and should follow. |
+| 2026-12-26 | Sheets stay the kit's own, in a transparent full-screen presentation; the system's `.sheet` is not used. | The system's sheet cannot move the page behind a full-size sheet as Loop does, nor open a book from its cover. A trial showed that the presentation and the page can be moved by Core Animation as pictures, on one clock. |
+| 2026-12-26 | A page behind a sheet is moved by animations only; its layer keeps no transform. | Safe areas, touches and VoiceOver frames are measured through a real transform. With one, the Library's bar went under the clock when the keyboard closed. |
+| 2026-12-26 | The page behind comes to rest under the clock, not at the top of the screen as on Android. | Its edge would cut through the clock. |
+| 2026-12-26 | A search suggestion from a section the reader has hidden applies, and its chip shows. | Since slice 1 a pick in a hidden section has its chip and its count. Android's tap does nothing; it should follow. |
+| 2026-12-26 | The rows of a sheet fade in with the system's offset and opacity, not a modifier of our own. | Ours was worked out on the main thread for every frame. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -4931,3 +4954,20 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - With an accessibility text size the tab bar's buttons have no identifier in a UI test, only their labels.
 - A fresh worktree's `YabaiKit/.build` can take its packages from a sibling: clone `artifacts`, `checkouts`, `repositories` and
   `workspace-state.json` and correct the paths in the last one. No download, and the first build works offline.
+
+**2026-12-26, search, filters and sort (iPhone, for 0.54.0)**
+
+- Three coding runs of 22, 32 and 21 minutes (256,000, 372,000 and 295,000 tokens), the review 15 (442,000), the fix round 23 (232,000). All
+  `gpt-6.3-astra`, high. The orchestrating session asked for it without waiting for the owner; the small choices are in Decisions.
+- A trial of the moving page came before the first brief, on the simulator. It settled the one open question (can the page step back behind
+  a sheet of our own?), and the brief could then say how.
+- The worst faults came from using the app, not from tests or the review: the bar under the clock, and a drag that pressed the button under
+  the finger. The second is in the released app too.
+- Check a fix brief against the review by its numbers. This one stopped at 17 of 19; the last two were found when the records were
+  written, and Claude fixed them: a scan that did not stop when the reader typed on, and a late report from the system that could
+  close a sheet just opened again. The second could not be provoked in the running app, so that fix is a precaution.
+- Slow frames are easy to blame on what is new. Runs with one part switched off at a time showed that the moving page, the fade and the
+  shadow cost nothing in Filters. Switch parts off before changing them.
+- `W1LibraryTests` only takes pictures; its tests cannot fail. For search, filters and sort use `testCatalogFacets`, `testCatalogAlphabet`
+  and `testZZWalkSaveFilters`. The last needs `TEST_RUNNER_LOOP_FILE_FAULTS=1` and a simulator named "Loop QA Catalog …", or it is skipped
+  and the run still says success. `W12ReaderSheetsTests` needs an app that no other test has used.

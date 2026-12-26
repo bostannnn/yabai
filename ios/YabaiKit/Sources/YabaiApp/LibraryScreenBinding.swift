@@ -171,11 +171,8 @@ extension LibraryRoute {
     if input.showSortControl {
       callbacks.onFilterByTag = { [weak self] chip in
         let ui = owner.uiState
-        if let filters = libraryBookPageTagFilter(
-          chip: chip, filters: ui.selectedLibraryFilters,
-          panels: ui.selectedLibraryFilterPanels)
-        {
-          self?.applyFilters(filters)
+        if chip.filterPanel != nil {
+          self?.applyFilters(ui.selectedLibraryFilters.filteringBy(chip))
           owner.onLibrarySearchQueryChanged("")
         }
       }

@@ -19,7 +19,12 @@ extension EnvironmentValues {
   public init() {
     headingActions = { AnyView(LibraryFilterRow(state: $0)) }
     appliedFilters = { AnyView(LibraryAppliedFiltersRow(state: $0)) }
-    searchTagStrip = { state in AnyView(LibrarySearchTagStrip(suggestions: state.tagSuggestions, onFilterByTag: { state.callbacks.onFilterByTag?($0) })) }
+    searchTagStrip = { state in
+      let version = state.tagRevision
+      return AnyView(LibrarySearchTagStrip(suggestions: state.tagSuggestions) { chip in
+        state.chooseSuggestion(chip, version: version)
+      })
+    }
     filterSheet = { AnyView(LibraryFilterSheetHost(screen: $0)) }
   }
 }

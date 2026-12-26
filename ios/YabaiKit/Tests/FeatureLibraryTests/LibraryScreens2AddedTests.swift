@@ -59,7 +59,7 @@ import YabaiUI
     #expect(state.subtitle == "Showing 72 of 1,474")
     state.open(at: .Genre, request: 2)
     #expect(state.page == .Genre)
-    state.push(.Author, letter: "A")
+    state.push(.Author)
     #expect(state.saved.pages == ["Genre", "Author"])
     state.back(); #expect(state.page == .Genre)
     state.back(); #expect(state.page == nil)
@@ -73,20 +73,92 @@ import YabaiUI
     state.setFindQuery("am")
     #expect(state.findGroups.map(\.panel) == [.Genre, .Author])
     #expect(state.findGroups.flatMap(\.matches).map(\.label) == ["Amusement", "Ruth Amari"])
-    state.push(.Author, letter: "E")
-    #expect(state.letterScrollIndex == libraryFacetPageLetterIndex(state.facetGroups, "E"))
-    #expect(state.letterScrollIndex != nil)
+    state.push(.Author)
+    #expect(libraryFacetLetterStarts(state.facetGroups)["E"] != nil)
     state.setFacetQuery("ast")
     #expect(state.facetGroups.flatMap(\.values).map(\.label) == ["Lena Aster"])
     state.back(); #expect(state.saved.findQuery == "am" && state.saved.facetQuery.isEmpty)
   }
+  @Test func preparedRowsRetainOrderAndCountsAcrossQueriesPicksAndCatalogChanges() async throws {
+    let panels: [LibraryFilterPanel] = [.Author, .Library, .Genre]
+    var facets = LibraryFilterFacets(libraries: ["1", "2"], authors: ["Ruth Amari", "Lena Aster", "Tomas Ellery"],
+                                     genres: ["Amusement", "ARCHIVE", "Archive"],
+                                     counts: .init(authors: ["ruth amari": 1, "lena aster": 3]))
+    let state = LibraryFilterSheetState(panels: panels, facets: facets, libraryTitlesById: ["1": "Archive", "2": "Archive"],
+                                        shownCount: 6)
+    for pass in 0...2 {
+      if pass == 1 { state.toggle(.Author, value: "Ruth Amari") }
+      if pass == 2 {
+        facets.authors = ["Arthur Good", "Lena Aster"]
+        facets.counts.authors = ["lena aster": 1, "arthur good": 2]
+        state.update(panels: panels, filters: state.filters, facets: facets, libraryTitlesById: ["1": "Archive", "2": "Arts"],
+                     shownCount: 1, totalCount: 6)
+      }
+      for query in ["a", "Am", "zz", ""] {
+        state.setFindQuery(query)
+        await state.prepareFacets()
+        #expect(state.prepared?.found == state.findGroups)
+      }
+      for panel in panels {
+        state.push(panel)
+        for query in ["", "a", "zz", ""] {
+          state.setFacetQuery(query)
+          await state.prepareFacets()
+          let data = try #require(state.prepared?.rows)
+          #expect(data.rows.compactMap(\.value) == state.facetGroups.flatMap(\.values))
+          for row in data.rows.dropFirst() { #expect(data.groupByID[row.id] == row.group) }
+        }
+        state.back()
+      }
+    }
+  }
+
+  @Test func picksKeepTheRailAndReturnToTheSameOverviewSection() {
+    let names = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map { String($0) + " story" }
+    let facets = LibraryFilterFacets(genres: names)
+    let state = LibraryFilterSheetState(panels: [.Genre, .Pages], facets: facets, shownCount: names.count)
+    state.saved.overviewSection = "Genre"
+    state.push(.Genre)
+    #expect(state.facetSearchPlaceholder == "Find a genre")
+    func data() -> (groups: [LibraryFacetPageGroup], letters: [String]) {
+      libraryFacetPageData(panel: .Genre, state: state.filters, facets: facets, libraryTitlesById: [:])
+    }
+    let before = data()
+    state.toggle(.Genre, value: "A story")
+    let picked = data()
+    #expect(picked.letters == before.letters)
+    #expect(picked.groups.first?.title == "Selected")
+    #expect(picked.groups.first?.values.first?.value == "A story")
+    #expect(libraryFacetLetterStarts(picked.groups)["B"] == 3)
+    state.toggle(.Genre, value: "A story")
+    #expect(data().groups == before.groups)
+    state.back()
+    #expect(state.page == nil && state.saved.overviewSection == "Genre")
+  }
+
+  @Test func lengthDoneCommitsTheFocusedNumberOnceAndClearKeepsOtherPicks() {
+    var changes: [LibraryFilterState] = []
+    let state = LibraryFilterSheetState(panels: [.Genre, .Pages], filters: .init(genres: ["History"]),
+      shownCount: 2, initialPanel: .Pages, onFilterStateChanged: { changes.append($0) })
+    #expect(state.title == "Length")
+    state.pagesState.focus(true, upper: false)
+    state.pagesState.setText("999", upper: false)
+    #expect(changes.isEmpty)
+    state.back()
+    state.pagesState.focus(false, upper: false)
+    #expect(state.page == nil && changes.count == 1 && changes.first?.pages?.min == 999)
+    state.push(.Pages)
+    state.clearPage()
+    #expect(state.filters.pages == nil && state.filters.genres == ["History"])
+  }
+
   @Test func added_clear_show_save_and_exact_pages() {
     var cleared = 0; var closed = 0; var saved = 0
     let state = LibraryFilterSheetState(panels: [.Genre, .Pages], filters: .init(genres: ["Mystery"]), shownCount: 1,
       onClearFilters: { cleared += 1 }, onDismiss: { closed += 1 }, onSaveAsList: { saved += 1 })
     #expect(state.anyApplied && state.showLabel == "Show 1 book")
     state.clearAll(); #expect(cleared == 1 && state.filters.isEmpty && !state.anyApplied)
-    state.showExactPages(); #expect(state.page == .Pages && state.showsExactPages)
+    state.push(.Pages); #expect(state.page == .Pages)
     state.back(); #expect(state.page == nil)
     state.saveAsList(); #expect(saved == 1 && closed == 1 && !state.isPresented)
     state.showBooks(); #expect(closed == 1)
@@ -103,6 +175,46 @@ import YabaiUI
     state.listMode?.onPrimary(); state.listMode?.onCancel()
     #expect(primary == 1 && cancelled == 1)
   }
+  @Test func lengthAdjustsBothHandlesByStopsAndAnnouncesPages() {
+    let owner = LibraryFilterSheetState(panels: [.Pages], facets: .init(pages: .init(unknown: 4)), shownCount: 32)
+    let pages = owner.pagesState
+    let slider = LibraryPagesFilterSection(state: pages).slider
+    #expect(slider.description(upper: false) == "Any" && slider.description(upper: true) == "Any")
+    slider.adjust(increasing: true, upper: false)
+    #expect(owner.filters.pages?.min == 10 && slider.description(upper: false) == "10 pages")
+    slider.adjust(increasing: false, upper: true)
+    #expect(owner.filters.pages?.max == 750 && slider.description(upper: true) == "750 pages")
+    slider.adjust(increasing: false, upper: false)
+    slider.adjust(increasing: true, upper: true)
+    #expect(owner.filters.pages == nil && pages.dragPositions == nil)
+    owner.apply(.init(pages: .init(min: 95, max: 310)))
+    slider.adjust(increasing: true, upper: false)
+    slider.adjust(increasing: false, upper: true)
+    #expect(owner.filters.pages == .init(min: 100, max: 300))
+    #expect(pages.unknownLabel == "Include unknown length, 4 books have no page count")
+    pages.setIncludeUnknown(true)
+    #expect(owner.filters.pages?.includeUnknown == true)
+    pages.setIncludeUnknown(false)
+    #expect(owner.filters.pages?.includeUnknown == false)
+  }
+
+  @Test func interruptingLengthDragRestoresBothFieldsAndTheAppliedHandles() throws {
+    let owner = LibraryFilterSheetState(panels: [.Pages], shownCount: 32, initialPanel: .Pages)
+    let pages = owner.pagesState
+    let slider = LibraryPagesFilterSection(state: pages).slider
+    try pages.drag(7...15)
+    #expect(pages.fromText == "100")
+    slider.cancelDrag()
+    #expect(pages.positions == 0...15 && pages.fromText.isEmpty && pages.dragPositions == nil)
+    owner.apply(.init(pages: .init(min: 75, max: 500)))
+    try pages.drag(6...9)
+    slider.cancelDrag()
+    owner.back()
+    owner.push(.Pages)
+    #expect(pages.positions == 6...13 && pages.toText == "500" && pages.fromText == "75")
+    #expect(owner.filters.pages == .init(min: 75, max: 500))
+  }
+
   @Test func added_pages_text_focus_slider_and_unknown_commit_only_on_release() throws {
     var changes: [LibraryPageRange?] = []
     let state = LibraryPagesFilterState(range: .init(min: 20, max: 100), histogram: .init(unknown: 4), onRangeChanged: { changes.append($0) })
@@ -138,19 +250,19 @@ import YabaiUI
     #expect(state.fromText == "75" && state.toText == "300")
   }
   @Test func added_exact_pages_back_and_reopen_stay_inside_sheet_stack() {
-    let state = LibraryFilterSheetState(panels: [.Pages], filters: .init(pages: .init(min: 35, max: 275)), shownCount: 3)
-    #expect(state.page == .Pages && state.showsExactPages)
+    let state = LibraryFilterSheetState(panels: [.Pages], filters: .init(pages: .init(min: 35, max: 275)), shownCount: 3, initialPanel: .Pages)
+    #expect(state.page == .Pages)
     state.back()
-    #expect(state.page == nil && !state.showsExactPages && !state.saved.exactPages)
+    #expect(state.page == nil)
     // A count refresh with the same custom range must not reopen it after Back.
     state.update(panels: [.Pages], filters: state.filters, facets: .init(), libraryTitlesById: [:], shownCount: 2, totalCount: 10)
-    #expect(state.page == nil && !state.showsExactPages)
-    state.showExactPages()
+    #expect(state.page == nil)
+    state.push(.Pages)
     #expect(state.saved.pages == ["Pages"] && state.pagesState.fromText == "35" && state.pagesState.toText == "275")
     state.back(); state.open(at: .Pages)
-    #expect(state.page == .Pages && state.showsExactPages)
+    #expect(state.page == .Pages)
     state.open(at: nil)
-    #expect(!state.showsExactPages && !state.saved.exactPages)
+    #expect(state.page == nil)
   }
   @Test func added_sort_and_view_controls_keep_open_five_stops_and_callback_values() {
     var sort: LibrarySortMode?; var sizes: [Int] = []; var fades: [Bool] = []; var shapes: [Bool] = []; var modes: [LibraryViewMode] = []
@@ -174,21 +286,35 @@ import YabaiUI
     input.items = []; input.sortMode = .ISSUE_COUNT; state = LibraryScreenState(input: input)
     #expect(state.availableSortModes.contains(.ISSUE_COUNT))
   }
-  @Test func added_dock_loading_user_action_race_and_repeated_requests() {
-    var state = LibraryFilterDockState()
-    #expect(state.apply(.loaded(true)) == nil && state.open && state.loaded)
-    #expect(state.apply(.show) == nil && state.openRequest == 1)
-    #expect(state.apply(.hide) == false && !state.open)
-    #expect(state.apply(.hide) == nil)
-    var early = LibraryFilterDockState()
-    #expect(early.apply(.hide) == nil)
-    early.apply(.loaded(true)); #expect(!early.open && early.loaded)
-    #expect(early.apply(.show) == true); #expect(early.apply(.show) == nil && early.openRequest == 2)
-    early.apply(.loaded(false)); #expect(early.open)
+  @Test func dockReopensTheSameChipAndSharesDraftWithSheet() {
+    var input = LibraryScreenInput(source: .GRIMMORY, browseContextKey: "dock", items: [])
+    input.filterPanels = [.Author]
+    input.filters = .init(authors: ["Lena Aster"])
+    input.filterListMode = .init(title: "Reading", primaryLabel: "Save", countBefore: 2,
+                                 onSaveNamed: { _ in }, onPrimary: {}, onCancel: {})
+    let screen = LibraryScreenState(input: input)
+    screen.tapAppliedFilter(at: 0)
+    let dock = LibraryFilterSheetHost(screen: screen, docked: true).owner
+    #expect(dock.page == .Author)
+    dock.back()
+    screen.tapAppliedFilter(at: 0)
+    #expect(dock.page == .Author)
+    dock.setFacetQuery("Len")
+    dock.setFindQuery("Lena")
+    dock.editedName = "Weekend"
+    dock.editingRules = true
+    let sheet = LibraryFilterSheetHost(screen: screen).owner
+    #expect(sheet === dock && sheet.page == .Author && sheet.saved.facetQuery == "Len")
+    sheet.listMode = input.filterListMode
+    #expect(sheet.editedName == "Weekend" && sheet.editingRules && sheet.saved.findQuery == "Lena")
+    screen.toggleFilters()
+    #expect(!screen.saved.isFilterSheetOpen && !sheet.isPresented)
+    screen.toggleFilters()
+    #expect(screen.filterSession !== dock && screen.filterSession.editedName == nil)
   }
   @Test func added_saveable_sheet_sort_and_tags_roundtrip() throws {
     let sheet = LibraryFilterSheetState(panels: [.Genre, .Author], shownCount: 1)
-    sheet.setFindQuery("Mystery"); sheet.push(.Author, letter: "A"); sheet.setFacetQuery("Amari")
+    sheet.setFindQuery("Mystery"); sheet.push(.Author); sheet.setFacetQuery("Amari")
     let restored = try JSONDecoder().decode(LibraryFilterSheetSavedState.self, from: JSONEncoder().encode(sheet.saved))
     let owner = LibraryFilterSheetState(panels: [.Genre, .Author], shownCount: 1, saved: restored)
     #expect(owner.saved == sheet.saved && owner.page == .Author)

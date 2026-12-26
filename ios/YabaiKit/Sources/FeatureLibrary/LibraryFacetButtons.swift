@@ -5,29 +5,28 @@ import YabaiUI
 struct LibraryFacetButtons: View {
     let options: [LibraryFilterChipOption]
     let state: LibraryFilterSheetState
-    @Environment(\.loopColors) private var colors
+    var balanced = false
+
+    @ViewBuilder private func buttons(fill: Bool) -> some View {
+        ForEach(options, id: \.literalID) { option in
+            LoopFacetButton(option.label, selected: option.selected, count: option.count,
+                            enabled: option.available, fill: fill) {
+                state.apply(option.toggled)
+            }
+        }
+    }
 
     var body: some View {
-        AppFlowRow {
-            ForEach(options, id: \.key) { option in
-                let ink = colors.filterInk(selected: option.selected)
-                AppCoverButton(option.spokenLabel, action: { state.apply(option.toggled) }) {
-                    HStack(spacing: AppLayout.countGap) {
-                        if option.selected { AppIcon(.Check, size: AppLayout.smallIcon) }
-                        Text(option.label).loopText(LoopType.caption)
-                        if let count = option.count {
-                            Text(appCount(Int32(clamping: count))).loopText(LoopType.caption)
-                                .monospacedDigit().foregroundStyle(ink.count)
-                        }
-                    }
-                    .foregroundStyle(ink.label)
-                    .padding(.horizontal, AppLayout.controlInset)
-                    .frame(minHeight: AppLayout.chipHeight)
-                    .background(option.selected ? ink.background : colors.onBackground.opacity(0.07),
-                                in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusInner))
-                    .frame(minHeight: AppLayout.iconTouchSize)
-                }.accessibilityAddTraits(option.selected ? .isSelected : [])
-                .disabled(!option.available).opacity(option.available ? 1 : 0.38)
+        Group {
+            if balanced {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: LoopFacetDefaults.gap) { buttons(fill: false) }
+                        .fixedSize(horizontal: true, vertical: false)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LoopFacetDefaults.gap), count: 2),
+                              spacing: .zero) { buttons(fill: true) }
+                }
+            } else {
+                AppFlowRow(horizontal: LoopFacetDefaults.gap, vertical: .zero) { buttons(fill: false) }
             }
         }.padding(.horizontal, AppLayout.inset)
     }
@@ -35,50 +34,26 @@ struct LibraryFacetButtons: View {
 
 struct LibraryGenreGrid: View {
     let state: LibraryFilterSheetState
-    let covers: LibraryFilterSeriesCovers?
-    @Environment(\.loopColors) private var colors
+    let covers: LibraryFilterCovers?
+    let options: [LibraryFilterChipOption]
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let options = state.options(.Genre, limit: LibraryFilterPanel.Genre.topChipLimit)
-        let count = state.valueCount(.Genre)
-        HStack {
-            Text(LibraryFilterPanel.Genre.label).loopText(LoopType.action).accessibilityAddTraits(.isHeader)
-            Spacer()
-            if count > options.count {
-                AppTextButton("All " + appCount(Int32(clamping: count))) { state.push(.Genre) }
-            }
-        }.padding(.horizontal, AppLayout.inset).frame(minHeight: AppLayout.iconTouchSize)
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap),
-                                 count: textSize > .large ? 1 : 2), spacing: AppLayout.smallGap) {
-            ForEach(options, id: \.key) { option in
-                let ink = colors.filterInk(selected: option.selected)
-                AppCoverButton(option.spokenLabel, action: { state.apply(option.toggled) }) {
-                    HStack(spacing: AppLayout.headingGap) {
-                        if let covers, let book = covers.genreCover(option.label) {
-                            ResolvedLibraryCover(item: book, coverImageUrlProvider: covers.coverImageUrlProvider,
-                                                 imageVariant: .ShelfRow, showReadBadge: false)
-                                .frame(width: AppLayout.icon, height: AppLayout.chipHeight).accessibilityHidden(true)
-                        }
-                        Text(option.label).loopText(LoopType.caption)
-                            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-                        if option.selected { AppIcon(.Check, size: AppLayout.smallIcon) }
-                        if let count = option.count {
-                            Text(appCount(Int32(clamping: count))).loopText(LoopType.caption)
-                                .foregroundStyle(ink.count).monospacedDigit()
-                        }
+                                 count: LoopJacketDefaults.columns(textSize)), spacing: .zero) {
+            ForEach(options, id: \.literalID) { option in
+                LoopJacketChoice(option.label, selected: option.selected, count: option.count,
+                                 enabled: option.available, onToggle: { state.apply(option.toggled) }) {
+                    if let covers {
+                        LibraryValueJackets(covers: covers, panel: .Genre, value: option.label,
+                                            grid: true, picked: option.selected)
                     }
-                    .padding(.horizontal, AppLayout.smallGap)
-                    .frame(minHeight: AppLayout.iconTouchSize)
-                    .foregroundStyle(ink.label)
-                    .background(ink.background,
-                                in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusInner))
-                }.accessibilityAddTraits(option.selected ? .isSelected : [])
+                }
             }
         }.padding(.horizontal, AppLayout.inset)
     }
 }
 
 private extension LibraryFilterChipOption {
-    var spokenLabel: String { label + (count.map { ", " + appCount(Int32(clamping: $0)) } ?? "") }
+    var literalID: [UInt16] { textKey(key) }
 }

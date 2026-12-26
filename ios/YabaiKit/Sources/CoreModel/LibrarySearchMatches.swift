@@ -78,7 +78,7 @@ public func librarySearchSnippet(_ item: ReadableItem, _ query: String) -> Libra
     text: shown, matches: matchRanges(shown, tokens), source: .DESCRIPTION)
 }
 public func librarySearchTagSuggestions(
-  _ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting, limit: Int = 6
+  _ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting, limit: Int = 6, filtersOnly: Bool = false
 ) throws -> [LibrarySearchTagSuggestion] {
   let phrase = searchMatchTokens(query).joined(separator: " ")
   if phrase.utf16.count < 2 { return [] }
@@ -91,7 +91,9 @@ public func librarySearchTagSuggestions(
   var order: [Key] = []
   var counts: [Key: (String, Int)] = [:]
   for item in items {
-    for row in rows {
+    // The reader typed on: another scan is on its way.
+    try Task.checkCancellation()
+    for row in rows where !filtersOnly || row != .SHELF {
       let values = item.libraryBrowseValues(row, sorting).filter { value in
         let key = searchKey(value)
         return literalPrefix(key, phrase) || literalContains(key, " " + phrase)
