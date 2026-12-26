@@ -86,8 +86,8 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   Settings and tap the rail's Kavita. `transfer` and `resume` wait for "3 / 4" where two pages show. `catalog` goes back from a
   Settings page, which lies beside its list there, and so leaves the app. `reader` waited for a heading that is gone, and has not
   run at that size since. This was read from the code and the pictures. Slice 4 makes them fit the tablet.
-- For the owner to decide, with slice 4: should Back on a tablet go from Settings, Lists or Journal to the Library first, instead of
-  leaving the app?
+- **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
+  Library first; only from the Library does it leave the app. Built with slice 4.
 - Small things seen on the way, for a later session: a Kavita series without an author says "1 issue" twice under its cover; both
   apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
   behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a
