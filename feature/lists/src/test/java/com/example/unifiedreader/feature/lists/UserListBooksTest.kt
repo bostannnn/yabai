@@ -34,14 +34,17 @@ class UserListBooksTest {
     }
 
     @Test
-    fun `stalled holds started books left for three weeks, newest first, and nothing finished`() {
-        val items = listOf(item("old"), item("recent"), item("older"), item("done"), item("unstarted"))
+    fun `stalled holds books in progress left for three weeks, newest first, and nothing finished or only opened`() {
+        val items = listOf("old", "recent", "older", "done", "unstarted", "opened", "last screen").map { id -> item(id) }
         val progress = mapOf(
             "old" to started(lastRead = now - 30 * day),
             "older" to started(lastRead = now - 60 * day),
             "recent" to started(lastRead = now - 2 * day),
             "done" to finished().copy(lastReadAtEpochMillis = now - 40 * day),
             "unstarted" to ItemProgressSummary(label = "", fraction = 0f, lastReadAtEpochMillis = now - 40 * day),
+            "opened" to ItemProgressSummary(label = "", fraction = 0.004f, lastReadAtEpochMillis = now - 40 * day),
+            // Read to its end, never marked as read.
+            "last screen" to ItemProgressSummary(label = "", fraction = 0.9995f, lastReadAtEpochMillis = now - 40 * day),
         )
 
         val stalled = stalledList(items, progress, nowEpochMillis = now)

@@ -1,10 +1,12 @@
 package com.example.unifiedreader.feature.lists
 
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryItemListMembership
+import com.example.unifiedreader.feature.library.readingStatus
 import com.example.unifiedreader.ui.components.appCount
 
 /** A list's book with what the library knows about it now: [item] is null once it has left the library. */
@@ -58,8 +60,8 @@ private val ReadToTheEnd = ItemProgressSummary(label = "Finished", fraction = 1f
 fun List<UserListBook>.nextToRead(): UserListBook? = firstOrNull { book -> !book.isMissing && !book.isFinished }
 
 /**
- * Stalled, worked out: books started (some progress, not finished) and not opened for
- * [stalledAfterMillis], every source, the most recently opened first.
+ * Stalled, worked out: books in progress ([readingStatus], as the library counts them) and not opened
+ * for [stalledAfterMillis], every source, the most recently opened first.
  */
 fun stalledList(
     items: Collection<ReadableItem>,
@@ -73,9 +75,7 @@ fun stalledList(
         .filterNot { item -> item.isSeriesContainer() }
         .mapNotNull { item -> progressByItemId[item.id]?.let { progress -> item to progress } }
         .filter { (_, progress) ->
-            !progress.isFinished &&
-                progress.fraction > 0f &&
-                progress.lastReadAtEpochMillis in 1..cutoff
+            progress.readingStatus() == LibraryReadingStatus.IN_PROGRESS && progress.lastReadAtEpochMillis in 1..cutoff
         }
         .distinctBy { (item, _) -> item.id }
         .sortedByDescending { (_, progress) -> progress.lastReadAtEpochMillis }
