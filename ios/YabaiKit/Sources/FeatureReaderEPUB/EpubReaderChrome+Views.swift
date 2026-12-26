@@ -5,51 +5,26 @@ import YabaiUI
 
 struct EpubReaderChrome: View {
     let screen: EpubReaderScreenState
-    @Environment(\.readerDockReach) private var dockReach
     @State private var preview: Float?
 
     var body: some View {
         let open = screen.panels.isContentsOpen
         let preferences = screen.panels.isPreferencesOpen
-        GeometryReader { proxy in
-            let safe = screen.safeArea
-            let fullHeight = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
-            let slot = readerChromeGeometry(window: .init(width: proxy.size.width, height: fullHeight),
-                safeArea: safe, dockHeight: LoopReaderLayout.barHeight, panelOpen: preferences || open).slot
-            let top = screen.landscape ? LoopReaderLayout.gutter : max(LoopReaderLayout.headerOffset, safe.top - LoopReaderLayout.safeOverlap)
-            let bottom = screen.dockBottom
-            ZStack {
-                if !preferences {
-                    VStack(spacing: ReaderChromeDefaults.noGap) {
-                        LoopReaderBar {
-                            LoopReaderAction("left", "Leave reader", "reader-back", action: screen.back)
-                            LoopReaderHeading(title: screen.item.title, subtitle: position.subtitle)
-                                .accessibilityIdentifier(screen.pageIdentifier)
-                            LoopReaderAction("Aa", "Reading settings", "reader-settings", action: screen.togglePreferences)
-                        }
-                        Spacer(minLength: ReaderChromeDefaults.noGap)
-                        LoopReaderBar {
-                            LoopReaderAction("list", "Table of contents", "reader-contents", action: screen.toggleContents)
-                            slider
-                            if screen.canFinishBook {
-                                LoopReaderAction("check", "Finish book", "epub-finish", action: screen.finishBook)
-                            }
-                        }
-                    }
-                    .accessibilityElement(children: .contain)
-                    .padding(.horizontal, LoopReaderLayout.gutter)
-                    .padding(.top, top).padding(.bottom, bottom)
-                    .ignoresSafeArea(.container, edges: .vertical)
-                    .accessibilityHidden(open)
-                    .allowsHitTesting(!open)
-                }
-                panelContent(slot: slot)
+        ReaderControlsFrame(panel: preferences ? .settings : open ? .pages : .none,
+                            landscape: screen.landscape, safeArea: screen.safeArea) {
+            LoopReaderAction("left", "Leave reader", "reader-back", action: screen.back)
+            LoopReaderHeading(title: screen.item.title, subtitle: position.subtitle)
+                .accessibilityIdentifier(screen.pageIdentifier)
+            LoopReaderAction("Aa", "Reading settings", "reader-settings", action: screen.togglePreferences)
+        } dock: {
+            LoopReaderAction("list", "Table of contents", "reader-contents", action: screen.toggleContents)
+            slider
+            if screen.canFinishBook {
+                LoopReaderAction("check", "Finish book", "epub-finish", action: screen.finishBook)
             }
-            .onChange(of: preferences || open, initial: true) { _, opened in
-                dockReach?.value = opened ? 0 : LoopReaderLayout.barHeight + bottom
-            }
+        } panels: { slot in
+            panelContent(slot: slot)
         }
-        .onDisappear { dockReach?.value = 0 }
         .accessibilityIdentifier(EpubReaderOverlayTag)
     }
 
@@ -78,16 +53,11 @@ struct EpubReadingSlider: View {
 
     var body: some View {
         let percent = (try? buildEpubPercentLabel(position.progress)) ?? ""
-        LoopReaderProgress(value: Float(position.progress), reversed: screen.navigator?.effectiveReadingProgression == .RTL,
-                           percent: percent, position: position.counter, onPreview: onPreview) { value in
+        ReaderDockSeek(position: Float(position.progress), percent: percent, label: position.counter,
+                       reversed: screen.navigator?.effectiveReadingProgression == .RTL, accessibilityValue: pageValue,
+                       onPreview: onPreview, onSeek: { value in
             screen.perform { try await screen.seek(value) }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Reading position")
-        .accessibilityIdentifier("reader-page-slider")
-        .accessibilityValue(pageValue)
-        .accessibilityCustomContent("Progress", Text(percent), importance: .high)
-        .accessibilityAdjustableAction(adjust)
+        }, onStep: adjust)
     }
 
     func adjust(_ direction: AccessibilityAdjustmentDirection) {

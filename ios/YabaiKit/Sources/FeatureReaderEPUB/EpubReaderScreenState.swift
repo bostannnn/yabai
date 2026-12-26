@@ -99,7 +99,7 @@ import YabaiUI
         guard notes.arrived, let jump = notes.jump, panels.current == nil, footnote == nil, !translationShown else { return nil }
         return epubNoteReturnLabel(jump.page)
     }
-    var dockBottom: CGFloat { max(LoopReaderLayout.dockOffset, safeArea.bottom - LoopReaderLayout.safeOverlap) }
+    var dockBottom: CGFloat { readerDockBottom(safeArea) }
     var currentHref: String? { currentLocator.map { epubRemoveFragment($0.href) } }
     var currentChapter: ReaderChapterPosition? { bookProgress.tocEntries.epubReaderChapterPosition(currentProgress: currentProgress, currentHref: currentHref) }
     var selectionTranslation: EpubSelectionTranslation? {

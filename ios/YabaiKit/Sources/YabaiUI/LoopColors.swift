@@ -38,7 +38,7 @@ public struct LoopColors: Equatable, Sendable {
 public extension EnvironmentValues {
     // AppTheme already resolves System and legacy aliases at the scene boundary.
     var loopColors: LoopColors {
-        LoopColors.palettes[appTheme.id] ?? LoopColors(
+        appTheme.loopPalette ?? LoopColors(
             background: appTheme.colors.background.color, onBackground: appTheme.colors.onSurface.color,
             raised: appTheme.colors.surfaceContainerHigh.color, muted: appTheme.colors.onSurfaceVariant.color,
             primary: appTheme.colors.primary.color, onPrimary: appTheme.colors.onPrimary.color,
@@ -57,7 +57,7 @@ public extension AppTheme {
     var onControlAccent: AppRGBA { resolvedControlColor(LoopColors.palettes[id]?.onAction, fallback: colors.onPrimary) }
 
     private func resolvedControlColor(_ color: Color?, fallback: AppRGBA) -> AppRGBA {
-        guard let value = color?.resolve(in: EnvironmentValues()) else { return fallback }
+        guard !usesInversePalette, let value = color?.resolve(in: EnvironmentValues()) else { return fallback }
         return AppRGBA(red: Double(value.red), green: Double(value.green), blue: Double(value.blue), alpha: Double(value.opacity))
     }
 }
