@@ -133,7 +133,8 @@ them again after every small fix cost whole evenings.
 - **Gradle runs on the owner's Linux PC** (since 27 December 2026): `tools/pc-gradle.sh testDebugUnitTest detekt lintDebug --continue`
   instead of `./gradlew`, without `lockf` (the PC has its own queue). It sends this checkout there, uncommitted changes too, and brings
   back test results, reports and APKs. All unit tests take about 2.5 minutes there. If it ends with 75 the PC is off: use `./gradlew`
-  behind the lock. Emulators and signed releases stay on the Mac. The PC keeps everything in `~/yabai-build`; its files are in `tools/pc/`.
+  behind the lock. Signed releases don't go there. **The Android emulator runs there too:** `tools/pc-emulator.sh start phone|tablet`
+  gives this Mac an `emulator-5560` for adb, pictures, app tests and the walks; `stop` when done, one session at a time. The PC keeps everything in `~/yabai-build`; its files are in `tools/pc/`.
   Never poll its login: after a few refused logins it shuts this Mac out for a while.
 - Put this rule in the brief of every session that builds a screen.
 

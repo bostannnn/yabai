@@ -102,6 +102,9 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   sideways swipe: "don't feel satisfactory, feels like books are stuck". The numbers agree: the cover under the finger moves 1.33
   times the finger in the first half of a turn and 0.18 in the second, a throw turns one book however hard, and a touch stops a moving
   pile. Session `iphone-pile` builds two better swipes into the test app, the owner picks one, and both apps get it.
+  **On their iPhone since 27 December, 01:47** (`3d3cbc58`): Old, Deck and Throw, chosen at the bottom of the page. Waiting for the pick.
+- **Android is built and tested on the owner's Linux PC** since the same night (`CLAUDE.md`, "Which tests to run"). Tried there on `main`:
+  all unit tests, detekt, lint, the app, `LoopLibraryPileTest` at a phone's size (22 of 22) and the `grid` walk.
 - Left over from comics and PDF on Android, for whoever has the file open: the panel dims the page by 22% while the comic settings are
   open and Loop keeps it bright (an option in `core/ui-components`); on a phone with a camera cutout the readers' top bar sits 47 dp below
   the cutout, Loop's 47 includes it; a double page is paired with its neighbour in the strip until the reader has met it. The app tests to
