@@ -6,49 +6,10 @@ import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.authorFacetKey
-import com.example.unifiedreader.core.model.group
 import com.example.unifiedreader.ui.components.appCount
 
-// What the filter sheet shows, apart from how it draws it: the open chip groups, the facet rows'
+// What the filter sheet shows, apart from how it draws it: the open sections' values, the rows'
 // summaries and the facet pages' grouped values.
-
-/** How a panel shows in the sheet's overview: one form per kind of choice (see the design system's Filters). */
-internal enum class LibraryFilterSectionStyle {
-    /** Every value as a tile with its count: Library (past six, five and "N more"), Reading status, Mood. */
-    Tiles,
-    /** The values as check rows with their counts: Language, Format, Location. */
-    Checks,
-    /** The values with most books as chips, then "All N" for the rest: Genre, About. */
-    TopChips,
-    /** The alphabet, a letter opening the page there: Author, Publisher. */
-    Letters,
-    /** The series with most books as cover stacks: Series (a row naming its top values without covers). */
-    Stacks,
-    /** The places as check rows with share bars, a picked country's cities under it: Set in. */
-    Places,
-    /** The piles and named periods on one line in time order: When. */
-    Timeline,
-    /** Four lengths as tiles, then the page slider behind "Exact pages": Pages. */
-    Length,
-}
-
-internal val LibraryFilterPanel.sectionStyle: LibraryFilterSectionStyle
-    get() = when (this) {
-        LibraryFilterPanel.Library,
-        LibraryFilterPanel.ReadingStatus,
-        LibraryFilterPanel.Mood -> LibraryFilterSectionStyle.Tiles
-        LibraryFilterPanel.Language,
-        LibraryFilterPanel.Format,
-        LibraryFilterPanel.Location -> LibraryFilterSectionStyle.Checks
-        LibraryFilterPanel.Genre,
-        LibraryFilterPanel.Tag -> LibraryFilterSectionStyle.TopChips
-        LibraryFilterPanel.Author,
-        LibraryFilterPanel.Publisher -> LibraryFilterSectionStyle.Letters
-        LibraryFilterPanel.Series -> LibraryFilterSectionStyle.Stacks
-        LibraryFilterPanel.SetIn -> LibraryFilterSectionStyle.Places
-        LibraryFilterPanel.When -> LibraryFilterSectionStyle.Timeline
-        LibraryFilterPanel.Pages -> LibraryFilterSectionStyle.Length
-    }
 
 /** Whether the panel's values have a full list of their own (its search and letters) to open. */
 internal val LibraryFilterPanel.opensAsPage: Boolean
@@ -60,38 +21,15 @@ internal val LibraryFilterPanel.opensAsPage: Boolean
         else -> true
     }
 
-/**
- * The group heading over each of the overview's [sections], by index: where a group starts that shows two
- * sections or more (one section names itself). None at all when the order splits a group in two (a
- * custom order from Settings › Filter chips), since a heading would then come back further down.
- */
-internal fun libraryFilterGroupHeadings(sections: List<LibraryFilterPanel>): Map<Int, String> {
-    val groups = sections.map { it.group }
-    val runs = groups.indices.filter { index -> index == 0 || groups[index] != groups[index - 1] }
-    if (runs.size != groups.distinct().size) return emptyMap()
-    val sizes = groups.groupingBy { it }.eachCount()
-    return runs
-        .filter { index -> (sizes[groups[index]] ?: 0) > 1 }
-        .associateWith { index -> groups[index].label }
-}
-
-/** The facet's name in a sentence: "Search 13 authors". */
-internal val LibraryFilterPanel.pluralLabel: String
+/** What a facet page's search field asks for. */
+internal val LibraryFilterPanel.findPrompt: String
     get() = when (this) {
-        LibraryFilterPanel.Format -> "formats"
-        LibraryFilterPanel.Library -> "libraries"
-        LibraryFilterPanel.Location -> "locations"
-        LibraryFilterPanel.ReadingStatus -> "statuses"
-        LibraryFilterPanel.Pages -> "page ranges"
-        LibraryFilterPanel.Author -> "authors"
-        LibraryFilterPanel.Series -> "series"
-        LibraryFilterPanel.Publisher -> "publishers"
-        LibraryFilterPanel.Genre -> "genres"
-        LibraryFilterPanel.Tag -> "tags"
-        LibraryFilterPanel.Language -> "languages"
-        LibraryFilterPanel.SetIn -> "places"
-        LibraryFilterPanel.When -> "times"
-        LibraryFilterPanel.Mood -> "moods"
+        LibraryFilterPanel.Author -> "Find an author"
+        LibraryFilterPanel.Series -> "Find a series"
+        LibraryFilterPanel.SetIn -> "Find a place"
+        LibraryFilterPanel.When -> "Find a period"
+        LibraryFilterPanel.Tag -> "Find a tag"
+        else -> "Find a ${label.lowercase()}"
     }
 
 /** One chip of an open group. [count] is null when the facets were not counted. */
@@ -287,7 +225,7 @@ internal fun libraryFacetPageGroups(
     return groups
 }
 
-/** How many values a facet page has, for its search field ("Search 13 authors"). */
+/** How many values a facet page has, for the overview's "All 13". */
 internal fun libraryFacetValueCount(
     panel: LibraryFilterPanel,
     state: LibraryFilterState,
@@ -337,7 +275,7 @@ internal fun libraryFilterShowingLabel(shownCount: Int, totalCount: Int?): Strin
 
 /** The sheet's closing button: "Show 14 books". */
 internal fun libraryFilterShowButtonLabel(shownCount: Int): String =
-    if (shownCount == 1) "Show 1 book" else "Show $shownCount books"
+    if (shownCount == 1) "Show 1 book" else "Show ${appCount(shownCount)} books"
 
 private fun facetLetter(key: String): String {
     val first = key.trim().firstOrNull() ?: return OtherLetterTitle

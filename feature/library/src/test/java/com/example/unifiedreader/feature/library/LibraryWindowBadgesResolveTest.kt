@@ -52,6 +52,8 @@ class LibraryWindowBadgesResolveTest {
 
         assertEquals(emptySet<String>(), (windowBadges.displayProgressByItemId + recomputedProgress).keys)
         controller.pause().stop().destroy()
+        // Compose posts its last work here; left in a looper that is reset, it would stop the next test's frames.
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun book(id: String) = ReadableItem(

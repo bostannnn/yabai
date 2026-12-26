@@ -7,6 +7,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterFacetCounts
 import com.example.unifiedreader.core.model.LibraryFilterFacets
@@ -17,7 +18,7 @@ import com.example.unifiedreader.core.model.LibraryPageRange
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCover
-import com.example.unifiedreader.feature.library.LibraryFilterSeriesCovers
+import com.example.unifiedreader.feature.library.LibraryFilterCovers
 import com.example.unifiedreader.feature.library.LibraryFilterSheet
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
@@ -37,13 +38,13 @@ class LoopFacetTest {
         val panel = mutableStateOf(LibraryFilterPanel.SetIn)
         val filters = mutableStateOf(LibraryFilterState(pages = LibraryPageRange(min = 150, max = 500)))
         val values = listOf("Japan", "England", "Portugal", "1920s", "1960s", "Present day", "Art", "Fantasy", "Fiction")
-        val jackets = values.associateWith {
-            ReadableItem(id = it, sourceType = SourceType.LOCAL, libraryId = "test", title = it, format = FormatType.PDF)
+        val jackets = values.map {
+            ReadableItem(
+                id = it, sourceType = SourceType.LOCAL, libraryId = "test", title = it, format = FormatType.PDF,
+                bookMetadata = BookMetadata(tags = listOf(it), genres = listOf(it)),
+            )
         }
-        val covers = LibraryFilterSeriesCovers(
-            booksOf = { emptyList() }, readCountOf = { 0 }, genreCover = jackets::get, tagCover = jackets::get,
-            cover = { item, modifier -> LibraryCover(item, modifier = modifier) },
-        )
+        val covers = LibraryFilterCovers(jackets) { item, modifier -> LibraryCover(item, modifier = modifier) }
         val counts = values.associate { it.lowercase() to 4 }
         val facets = LibraryFilterFacets(
             places = values.take(3), times = values.drop(3).take(3), genres = values.takeLast(3),
@@ -54,7 +55,7 @@ class LoopFacetTest {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 key(panel.value) {
                     LibraryFilterSheet(
-                        filterPanels = scenes.keys.toList(), filterState = filters.value, seriesCovers = covers,
+                        filterPanels = scenes.keys.toList(), filterState = filters.value, covers = covers,
                         filterFacets = facets, libraryTitlesById = emptyMap(), shownCount = 12, totalCount = 26,
                         initialPanel = panel.value, onFilterStateChanged = { filters.value = it },
                         onClearFilters = { filters.value = LibraryFilterState() }, onDismiss = {},
@@ -64,11 +65,10 @@ class LoopFacetTest {
         }
         scenes.forEach { (kind, name) ->
             rule.runOnIdle { panel.value = kind }
-            val action = if (kind == LibraryFilterPanel.Pages) "Apply range" else "Done"
-            rule.onNodeWithText(action).assertIsDisplayed()
+            rule.onNodeWithText("Done").assertIsDisplayed()
             rule.onNode(isDialog()).captureLoop("filter-$name")
             if (kind == LibraryFilterPanel.SetIn) rule.onNodeWithText("Japan").performClick()
-            rule.onNodeWithText(action).performClick()
+            rule.onNodeWithText("Done").performClick()
             rule.onNodeWithText("Filters").assertIsDisplayed()
         }
         rule.runOnIdle {

@@ -1,6 +1,5 @@
 package com.example.unifiedreader.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,11 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** One stop on an [AppTimeline]: a pile (a century, a decade) or, with [period], a named period. */
 data class AppTimelineEntry(
@@ -61,17 +59,16 @@ fun AppTimeline(
 
 @Composable
 private fun AppTimelineRow(entry: AppTimelineEntry, first: Boolean, last: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val lineColor = colors.outlineVariant
+    val colors = LocalLoopColors.current
+    val lineColor = colors.edge
     val dotSize = when {
         entry.selected -> AppTimelineDefaults.selectedDot
         entry.period -> AppTimelineDefaults.periodDot
         else -> AppTimelineDefaults.dot
     }
     val dotColor = when {
-        entry.selected -> colors.primary
-        entry.period -> colors.outline
-        else -> colors.outlineVariant
+        entry.selected -> colors.action
+        else -> colors.muted
     }
     Row(
         modifier = Modifier
@@ -86,32 +83,26 @@ private fun AppTimelineRow(entry: AppTimelineEntry, first: Boolean, last: Boolea
                 .width(AppTimelineDefaults.railWidth)
                 .fillMaxHeight()
                 .drawBehind {
-                    val x = size.width / 2
                     val stroke = AppTimelineDefaults.line.toPx()
-                    // The line runs from the first dot to the last, not past them.
-                    val top = if (first) size.height / 2 else 0f
-                    val bottom = if (last) size.height / 2 else size.height
-                    drawLine(lineColor, Offset(x, top), Offset(x, bottom), strokeWidth = stroke)
+                    val clear = dotSize.toPx() / 2 + AppTimelineDefaults.ring.toPx()
+                    // The line runs from the first dot to the last, not past them, and stops short of each.
+                    if (!first) drawLine(lineColor, Offset(center.x, 0f), Offset(center.x, center.y - clear), stroke)
+                    if (!last) drawLine(lineColor, Offset(center.x, center.y + clear), Offset(center.x, size.height), stroke)
+                    drawCircle(dotColor, dotSize.toPx() / 2)
                 },
-            contentAlignment = Alignment.Center,
-        ) {
-            // The dot, ringed in the ground so the line stops short of it.
-            Box(
-                modifier = Modifier
-                    .size(dotSize + AppTimelineDefaults.ring * 2)
-                    .background(colors.surface, CircleShape)
-                    .padding(AppTimelineDefaults.ring)
-                    .background(dotColor, CircleShape),
-            )
-        }
+        )
         Text(
             text = entry.label,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = if (entry.period) 13.sp else 14.sp,
-                fontWeight = if (entry.selected) FontWeight.SemiBold else FontWeight.Medium,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = if (entry.period) 14.sp else 16.sp, letterSpacing = (-0.3).sp,
                 fontStyle = if (entry.period) FontStyle.Italic else FontStyle.Normal,
             ),
-            color = if (entry.period && !entry.selected) colors.onSurfaceVariant else colors.onSurface,
+            fontWeight = if (entry.period) FontWeight.Medium else FontWeight.Bold,
+            color = when {
+                entry.selected -> colors.action
+                entry.period -> colors.muted
+                else -> colors.onBackground
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -120,14 +111,14 @@ private fun AppTimelineRow(entry: AppTimelineEntry, first: Boolean, last: Boolea
             Text(
                 text = appCount(it),
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"),
-                color = colors.onSurfaceVariant,
+                color = colors.muted,
             )
         }
     }
 }
 
 object AppTimelineDefaults {
-    val rowHeight: Dp = 40.dp
+    val rowHeight: Dp = 48.dp
     val railWidth: Dp = 20.dp
     val line: Dp = 2.dp
     val dot: Dp = 10.dp

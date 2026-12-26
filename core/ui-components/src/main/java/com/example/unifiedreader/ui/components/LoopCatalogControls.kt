@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +28,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -73,7 +79,7 @@ fun LoopChoice(
     ) {
         Icon(icon, null, tint = if (selected) ink else colors.muted, modifier = Modifier.size(18.dp))
         Column(Modifier.weight(1f, fill = false)) {
-            Text(label, color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+            Text(label, color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp))
             if (order != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(order, color = colors.muted, style = MaterialTheme.typography.bodySmall)
@@ -85,10 +91,10 @@ fun LoopChoice(
     }
 }
 
-/** Real discrete stops. Keep SetProgress available to adjustable accessibility services. */
 /** The caller supplies one jacket from its loaded window. The kit owns the scale and fallback. */
 val LocalScaleJacket = androidx.compose.runtime.staticCompositionLocalOf<(@Composable (Modifier) -> Unit)?> { null }
 
+/** Real discrete stops. Keep SetProgress available to adjustable accessibility services. */
 @Composable
 fun LoopCoverScale(
     labels: List<String>,
@@ -98,10 +104,7 @@ fun LoopCoverScale(
 ) {
     val colors = LocalLoopColors.current
     Column(modifier.adjustableCoverSize(labels, index, onSelect), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Cover size", Modifier.weight(1f), fontWeight = FontWeight.Bold, color = colors.onBackground)
-            Text(labels[index], Modifier.clearAndSetSemantics {}, color = colors.muted, style = MaterialTheme.typography.labelLarge)
-        }
+        AppSheetLabel("Cover size", Modifier.clearAndSetSemantics {}, value = labels[index], horizontalInset = 0.dp)
         val scale = Modifier.selectableGroup()
         if (LocalDensity.current.fontScale > 1.3f) {
             Column(scale) {
@@ -144,7 +147,7 @@ private fun CoverStop(index: Int, label: String, selected: Boolean, onClick: () 
                 }
             }
         }
-        Text(label, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (selected) colors.action else colors.muted)
+        Text(label, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (selected) colors.action else colors.muted)
     }
 }
 
@@ -172,7 +175,7 @@ fun LoopCountBands(options: List<LoopCountOption>, onToggle: (Int) -> Unit, modi
             }
         }
     } else {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        Row(modifier) {
             options.forEachIndexed { index, option ->
                 CountBand(index, option, total, Modifier.weight(1f)) { onToggle(index) }
             }
@@ -193,37 +196,55 @@ private fun CountBand(index: Int, option: LoopCountOption, total: Int, modifier:
             .toggleable(value = option.selected, role = Role.Checkbox, onValueChange = { toggle() })
             .padding(AppLayout.headingGap),
     ) {
-        Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(colors.edge)) {
+        Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(colors.hair)) {
             Box(Modifier.fillMaxWidth((option.count ?: 0).toFloat() / total).fillMaxHeight().background(accent))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 option.count?.let(::appCount) ?: "–", modifier = Modifier.weight(1f),
                 color = if (option.selected) accent else colors.onBackground,
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 36.sp, letterSpacing = (-1.4).sp),
+                fontWeight = FontWeight(780),
             )
             if (option.selected) Icon(LoopIcons.Check, null, Modifier.size(16.dp), tint = accent)
         }
-        Text(option.label, style = MaterialTheme.typography.labelMedium, color = if (option.selected) accent else colors.muted)
+        Text(
+            option.label, color = if (option.selected) accent else colors.muted,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+        )
     }
 }
 
+/** A value picked in Filters: a tap opens where it was picked, the cross takes it away. */
 @Composable
 fun LoopAppliedFilter(label: String, onEdit: () -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalLoopColors.current
-    Row(modifier.clip(CircleShape).background(colors.wash), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.height(IntrinsicSize.Min).drawBehind {
+            // The pill is lower than what a finger may hit.
+            val slack = 4.dp.toPx()
+            val pill = Size(size.width, size.height - slack * 2)
+            val corner = CornerRadius(pill.height / 2)
+            drawRoundRect(colors.wash, Offset(0f, slack), pill, corner)
+            val line = 1.dp.toPx()
+            drawRoundRect(
+                colors.edge, Offset(line / 2, slack + line / 2), Size(pill.width - line, pill.height - line), corner, Stroke(line),
+            )
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
-            Modifier.clickable(role = Role.Button, onClick = onEdit).heightIn(min = 48.dp)
+            Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onEdit).heightIn(min = 48.dp)
                 .padding(start = AppLayout.gridGap).widthIn(max = 200.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
-                label, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.action,
-                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                label, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onWash,
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
             )
         }
-        AppIconButton(onClick = onRemove) {
-            Icon(LoopIcons.Close, "Remove $label", Modifier.size(AppChipDefaults.iconSize), tint = colors.action)
+        AppIconButton(onClick = onRemove, modifier = Modifier.width(40.dp)) {
+            Icon(LoopIcons.Close, "Remove $label", Modifier.size(15.dp), tint = colors.onWash)
         }
     }
 }

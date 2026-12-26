@@ -150,7 +150,8 @@ fun AppDialogHost(
         onDismissRequest = onDismissRequest,
         properties = properties,
     ) {
-        CompositionLocalProvider(LocalRowsOnGround provides false, content = content)
+        // A window of its own: a sheet it was opened from can't place its rows.
+        CompositionLocalProvider(LocalRowsOnGround provides false, LocalSheetMotion provides null, content = content)
     }
 }
 

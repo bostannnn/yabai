@@ -1,7 +1,7 @@
 # Screen mocks for the yabai design system (dp = px). Run after gen_components.py.
 import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, tiles, check_row, letter_grid, timeline_row  # noqa: E402
+from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice  # noqa: E402
 
 TOGGLE_SCRIPT = """<script>
 (function(){
@@ -535,6 +535,20 @@ pane_set_in = (pane_row("Russia", 72, f'<span style="width:24px">{cover(3, 24, 3
 era_counts = [("1700s", 3), ("1800s", 72), ("1910s", 2), ("Future", 1)]
 pane_when = "".join(era_row(label, count, 72, picked=label == "1800s") for label, count in era_counts)
 filters_find = """<div class="yb-search">""" + ic("search") + """<span>Find a place, tag, mood or author</span></div>"""
+filter_choices = ('<div style="display:flex;align-items:center;gap:7px"><div style="display:flex;gap:7px;flex:1;min-width:0;overflow:hidden">' + "".join(
+    f'<span class="yb-facet is-selected">{v}{ic("close", 15)}</span>' for v in ("Русский", "Russia", "1800s"))
+    + '</div><span class="yb-supporting" style="flex:none;font-weight:700;color:var(--primary)">Clear all</span></div>')
+
+
+def filter_row(name, value):
+    return (f'<div style="display:flex;align-items:center;height:52px"><b style="flex:1;font:700 16px/21px var(--font-sans)">{name}</b>'
+            f'<span class="yb-supporting">{value}</span>{chev()}</div>')
+
+
+LINE = '<div class="yb-divider is-full"></div>'
+status_chart = ('<div style="display:flex;align-items:flex-end;gap:10px">' + "".join(
+    f'<div style="flex:1"><b style="display:block;font:800 22px/26px var(--font-sans)">{n}</b><i style="display:block;height:{h}px;border-radius:4px;margin:6px 0;background:{c}"></i><span class="yb-caption">{name}</span></div>'
+    for n, name, h, c in ((58, "Not started", 44, "var(--surface-container-highest)"), (3, "In progress", 8, "var(--primary)"), (11, "Finished", 16, "var(--on-surface-variant)"))) + "</div>")
 filter_tiles = "".join(
     f'<div style="display:flex;flex-direction:column;gap:6px;min-width:0">{cover(i)}<div class="yb-book-title" style="font-size:14px">{t}</div></div>'
     for i, t in enumerate(["The Lantern Keepers", "Дом у реки", "Quiet Engines", "Moths of Lisbon", "Glass Meridian", "Star Courier #2", "The Salt Orchard", "Paper Cranes"])
@@ -546,25 +560,23 @@ docked = f"""
     {rail("Grimmory")}
     <div class="yb-pane" style="--yb-gutter:24px">
       <div class="yb-bar is-centred"><span class="yb-bar-lead"></span><div class="yb-search">{ic("search")}<span>Search Grimmory</span></div><span class="yb-bar-trail"><button class="yb-icon-btn">{ic("download")}</button><button class="yb-icon-btn">{ic("more_horiz")}</button></span></div>
-      <div style="position:absolute;left:24px;right:448px;top:84px;bottom:0;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+      <div style="position:absolute;left:24px;right:408px;top:84px;bottom:0;display:flex;flex-direction:column;gap:16px;overflow:hidden">
         <div style="display:flex;gap:8px;align-items:center"><h2 class="yb-section-heading" style="flex:1">All books <span class="yb-count">72</span></h2><span class="yb-chip is-selected">Русский{ic("close", 18)}</span><span class="yb-chip is-selected">Russia{ic("close", 18)}</span><span class="yb-chip is-selected">1800s{ic("close", 18)}</span><span class="yb-chip">{ic("tune")}Date added</span></div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">{filter_tiles}</div>
       </div>
-      <div class="yb-panel" style="position:absolute;right:24px;top:84px;bottom:24px;width:400px;padding:0;display:flex;flex-direction:column;overflow:hidden">
-        <div class="yb-panel-header"><div class="yb-panel-header-text"><h2 class="yb-panel-title">Filters</h2><span class="yb-panel-sub">Showing 72 of 1,474</span></div><button class="yb-btn is-text">Clear all</button><button class="yb-icon-btn">{ic("navigate_next")}</button></div>
+      <div class="yb-panel" style="position:absolute;right:24px;top:84px;bottom:14px;width:360px;padding:0;display:flex;flex-direction:column;overflow:hidden">
+        <div class="yb-panel-header"><div class="yb-panel-header-text"><h2 class="yb-panel-title">Filters</h2></div><button class="yb-btn is-text">Save as list</button><button class="yb-icon-btn">{ic("close")}</button></div>
         <div style="padding:0 20px;display:flex;flex-direction:column;gap:16px;overflow:hidden">
           {filters_find}
-          <h3 class="yb-group-label">Which books</h3>
-          <div style="display:flex;flex-direction:column;gap:8px"><h3 class="yb-sheet-label">Library</h3>{tiles([("Books", 61), ("Comics", 11)], 2)}</div>
-          <div style="display:flex;flex-direction:column;gap:8px"><h3 class="yb-sheet-label">Reading status</h3>{tiles([("Not started", 58), ("Reading", 3), ("Finished", 11)], 3)}</div>
-          <div style="display:flex;flex-direction:column"><h3 class="yb-sheet-label">Language</h3>{check_row("Русский", 49, checked=True)}{check_row("English", 23)}</div>
-          <h3 class="yb-group-label">Who, where, when</h3>
-          <div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex"><h3 class="yb-sheet-label" style="flex:1">Author</h3><span class="yb-supporting" style="font-size:13px">Any</span></div>{letter_grid("АБВГДЕЖЗИКЛМНОПРСТУФХЧШЭЯ", "ЖЗХЧШЭ")}</div>
-          <div style="display:flex;flex-direction:column"><h3 class="yb-sheet-label">Set in</h3>{check_row("Russia", 72, checked=True, share=1)}{check_row("Saint Petersburg", 14, share=0.2, indented=True)}{check_row("France", 3, share=0.05)}</div>
-          <div style="display:flex;flex-direction:column"><h3 class="yb-sheet-label">When</h3><div class="yb-timeline">{timeline_row("1700s", 3)}{timeline_row("1800s", 72, "selected")}{timeline_row("1910s", 2)}{timeline_row("Russian Revolution", 1, "period")}</div></div>
+          {filter_choices}
+          {status_chart}
+          <div style="display:flex;flex-direction:column;gap:4px"><div style="display:flex"><h3 class="yb-sheet-label" style="flex:1">Genre</h3><span class="yb-supporting" style="font-weight:700;color:var(--primary)">All 19 ›</span></div><div class="yb-jacket-grid">{jacket_choice("Fantasy", 21, [5, 0])}{jacket_choice("Historical fiction", 17, [1, 6])}{jacket_choice("Mystery", 9, [4, 3])}{jacket_choice("Essays", 6, [2, 7])}</div></div>
+          <div style="display:flex;flex-direction:column;gap:8px"><h3 class="yb-sheet-label">Library</h3>{facets([("Books", 61), ("Comics", 11)])}</div>
+          <div style="display:flex;flex-direction:column;gap:8px"><h3 class="yb-sheet-label">Format</h3>{facets([("EPUB", 58), ("CBZ", 11), ("PDF", 3)])}</div>
+          <div>{LINE}{filter_row("Set in", "Russia")}{LINE}{filter_row("When", "1800s")}{LINE}{filter_row("Author", "38")}</div>
         </div>
       </div>
-      <div class="yb-spec">{g(24)}{g(BW - 88 - 448, "grid")}{g(BW - 88 - 24, "24")}{h(84)}<span class="t" style="left:560px;top:90px">84 content top</span></div>
+      <div class="yb-spec">{g(24)}{g(BW - 88 - 408, "grid")}{g(BW - 88 - 24, "24")}{h(84)}<span class="t" style="left:560px;top:90px">84 content top</span></div>
     </div>
   </div>
 </div>"""
@@ -572,35 +584,36 @@ docked = f"""
 comp("LibraryFilters", "Screens", 880, """
 # Filters
 
-One way to narrow a source's library: by anything its books carry, the places, times, themes and moods included. There is no Browse page; Filters holds what it showed, in compact forms, and narrows All books itself.
+One way to narrow a source's library: by anything its books carry, the places, times, themes and moods included. There is no Browse page; Filters holds what it showed and narrows All books itself. Loop's scenes are [Filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite), [a long section](../../../../loop-system/screens/Yabai.html?view=filter&mode=graphite), [Page range](../../../../loop-system/screens/Yabai.html?view=pages&mode=graphite) and [a saved list](../../../../loop-system/screens/Yabai.html?view=saved&mode=graphite).
 
-- **Opening it.** The Filters chip in All books' row (with the number of applied values); an applied value's chip (opens Filters at its section); a tag on the book page or in the search suggestions, which applies that value to All books and shows its chip, as a tag did before Browse.
-- **Sheet or docked.** Under Expanded it is an `AppSideSheet` (a bottom sheet on phones) over the library, with Save as list and "Show 72 books" in its footer. On Expanded it docks: a 400 wide panel on the right gutter, from content top to content bottom, on `surface` with `radius-container` 20; the library takes the width left of it. Every tap changes the books at once, so the docked panel has no Show button, only Save as list. The Filters chip shows and hides it; the app remembers which.
-- **The books stay in view.** While the panel is docked open, the library leaves out the reading card and the shelves (as a search does): All books' row starts at content top, with the books under it. They come back when the panel closes, even with picks still applied, so a filter left on never hides what you are reading. Every change of picks (in Filters, a chip's ×, a tag on the book page) scrolls the library to All books' row, unless that combination was scrolled further down before; it opens where it was left.
-- **Header:** `AppPanelHeader` "Filters" with "Showing 72 of 1,474" (or "Showing all 1,474"), Clear all once something is picked, and close (docked: hide). Docked, the Filters chip shows as selected while the panel is open.
-- **Find:** an `AppSearchField` ("Find a place, tag, mood or author") at the top. While it holds text, the sections give way to the matches from every text section (a word starting with what you typed: "war" finds Cold War and Ruth Ware, not Edward), grouped under their section's `AppSheetLabel`, picked ones first, each a value row with a checkbox, the matched part bold and the count; a tap picks it. 
-- **Sections**, in the order Settings › Filter chips gives, by default in four groups, the short choices picked most first and the tall sections last, so the first screen holds nearly every section:
-  - **Which books:** Library, Reading status, Language, Format, Location.
-  - **What kind:** Genre, About, Mood.
-  - **Who, where, when:** Author, Series, Set in, When, Publisher.
-  - **Length:** Pages, as Length.
+- **Opening it.** The Filters chip in All books' row (with the number of applied values); an applied value's chip (opens Filters at its section); a tag on the book page or in the search suggestions, which applies that value to All books and shows its chip.
+- **Sheet or docked.** On phones it is the shared bottom sheet, with Save as list and "Show 72 books" in the foot. On [landscape tablets](../../../../loop-system/screens/Yabai.html?view=filters&size=2&os=Android&mode=graphite) it takes the reading pane's place: at 1280 × 800 the panel is 360 wide, inset 14 from the top and bottom. Keep the catalogue aligned when the panes swap. Every tap changes the books at once, so the docked panel has no Show button. The Filters chip shows and hides it.
+- **Back** goes one step at a time: from a section's page to the overview, from the overview out of Filters (docked: hides the panel), then out of the Library.
+- **The books stay in view.** While the panel is docked open, the library leaves out the reading card and the shelves (as a search does): All books' row starts at content top, with the books under it. They come back when the panel closes, even with picks still applied. Every change of picks scrolls the library to All books' row, unless that combination was scrolled further down before; it opens where it was left.
+- **Header:** "Filters", on a phone with three covers of the books it leaves beside the title (`LoopJackets`), and Close. Docked, Save as list stands between the title and Close and works once something is picked; at large text it moves to the foot.
+- **What is picked** stands in one row under the find field: a chip per value with a × on it, and Clear all at the end. The row scrolls sideways.
+- **Find:** a search field ("Find a place, tag, mood or author") at the top. While it holds text, the sections give way to the matches from every text section (a word starting with what you typed: "war" finds Cold War and Ruth Ware, not Edward), grouped under their section's label, picked ones first, each an `AppCheckRow` with the matched letters marked and the count.
+- **Sections.** The ones you answer in one tap stand open; the long ones are rows that open their own page. In this order, unless Settings › Filter chips says another:
+  - **Reading status** as Loop's three columns: how many books, a bar as tall as their share, the name. The whole column is the button.
+  - **Genre:** the six with most books as `LoopJacketChoice`s, two to a row, each with two of its books; "All 19" at the label's end opens the page.
+  - **Library, Format, Location:** `LoopFacetButton`s, up to six; a longer list becomes a row.
+  - **The rest are rows** with a hairline between them: Series, Author, About, Set in, When, Mood, Language, Publisher, Length. At the end is what is picked, by name, or how many values there are.
 
-  Each group that shows two sections or more starts with its `AppGroupLabel` (15 SemiBold, `on-surface`), `grid-gap` 16 under the divider, over the first section's `AppSheetLabel` (the sheet's two levels, as in Downloads). A custom order that splits a group shows no group labels. A section no book has stays out (a source without moods has no Mood), and so does one with a single value to choose (one library, every book an EPUB, one language) unless something is picked in it. **What was there when Filters opened stays there**: a pick never adds, drops or moves a section or a value. A value the other picks leave without books dims to 38% and can't be picked; a section left with none says "None with these filters".
-  - **Library, Reading status, Mood:** `AppTileGrid`, every value as a tile with its count (a library by its title), 2 columns for 2 or 4 tiles, 3 otherwise. More than six libraries show the five with most books and a "4 more" tile that opens Library's page.
-  - **Language, Format, Location:** `AppCheckRow`s, every value with its count. A language goes by its name in the reader's language ("English", "Russian"), and the codes a library mixes for it (en, eng, en-GB) are one value.
-  - **Genre, About:** chips (`AppChip`) with counts, most books first: Genre 10, About 8 (the tags not sorted as places or times); then "All 49 genres", which opens the section's full list with its search and letters.
-  - **Author, Publisher:** the section's label with what is picked at its end ("Any"), then an `AppLetterGrid`: Cyrillic keys first when any name starts with one, then Latin; a letter no name starts with is faint. A letter opens the section's page scrolled to that letter.
-  - **Series:** a row of `AppCoverStack`s, the series with most books first (eight at most), each its first three covers, its name and "41 · 12 read"; it scrolls sideways. "All 86" at the label's end opens the page. Where no covers can be drawn (a list's own Filters) it is the value row Author had before.
-  - **Set in:** `AppCheckRow`s with share bars, the six places with most books (a city counts under its country); a picked country shows its cities under it, indented. "All 64 places" opens the page with every place in the same form.
-  - **When:** an `AppTimeline` in the panel: every pile (a century or decade) in time order, and the named periods (Russian Revolution, World War II, Cold War) placed where their years fall; a period with no known years comes after the piles. A pick takes every tag in the pile.
-  - **Length:** four `AppTileGrid` tiles, Short (under 150 pages), Medium (150 to 299), Long (300 to 499) and Very long (500 and more), on the Pages slider's stops, each with its pages and count. A tap picks that span; a second tile stretches it to cover both. "Exact pages" under them opens the range slider (the histogram, the slider and its scale `heading-gap` 8 apart, then From and To `grid-gap` 16 apart, then Include unknown length when some books have none); it opens by itself when the picked span isn't one of the four.
+  A section no book has stays out, and so does one with a single value to choose unless something is picked in it. **What was there when Filters opened stays there**: a pick never adds, drops or moves a section or a value. A value the other picks leave without books dims to 38% and can't be picked; a section left with none says "None with these filters".
+- **A section's page:** Back, the section's name, Clear while something is picked in it, and Close; then "Find an author" when the list is long, and an `AppCheckRow` per value with three of its books, most books first or by letter, with the library's letter rail on lists over 20. Done in the foot goes back to the overview.
+  - **Series** say how many you read: "12 of 41 read", "All 9 read".
+  - **Set in** is ordered by size with share bars, a picked country with its cities under it, indented.
+  - **When** is an `AppTimeline`: every pile in time order, named periods where their years fall.
+  - **Length** holds the four plain lengths and the exact pages together: see `AppRangeSlider`.
+- **Spacing:** `section-gap` 24 between open sections, `heading-gap` 8 under a label, one hairline above each row, and nothing at a section's end but that gap.
 - **Counts narrow.** Each section counts the books every other section leaves. Two picks in one section mean either one (Japan or France); picks in different sections narrow (Japan and Dark).
-- Save as list keeps the picks as a smart list's rules.
-- **On the iPhone** (decided 2026-12-07) Filters is a full-height sheet, its sections in one column as written. "Show 72 books" is pinned to the sheet's bottom edge with Save as list beside it. A section's full list ("All 49 genres", a letter's authors) opens inside the same sheet with Back.
+- **A saved list** (Save as list, or a smart list's Filters) shows its name in the reading serif on a thin line, how many books it finds, what it asks for as label and value lines, Change filters, then Discard and Save changes in the foot.
+- **Large text:** the Genre grid and the foot stack, names wrap to two lines, and nothing is cut.
+- **On the iPhone** (decided 2026-12-07) Filters is a full-height sheet with the same sections in the same order. A section's page opens inside the same sheet with Back.
 """, f"""
 <div class="yb" style="padding:16px">
   {TOGGLE}
-  <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Expanded, 1280 × 800: Russia and 1800s picked, Filters docked</div>{docked}</div>
+  <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Expanded, 1280 × 800: Russian, Russia and 1800s picked, Filters docked</div>{docked}</div>
 </div>""", width=1312, page=True, script=TOGGLE_SCRIPT)
 
 

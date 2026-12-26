@@ -1,14 +1,14 @@
 package com.example.unifiedreader.ui.components
 
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
@@ -16,24 +16,25 @@ import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * A range on one track: [AppSlider]'s 18 dp pill, filled with the accent between two slim
- * 4 x 28 dp handles. Material still handles the drag, the keys and the semantics.
+ * A range on one thin track, the picked part in the accent between two round handles. The handles keep the sheet's
+ * colour around them, so they stand on the track. Material still handles the drag, the keys and the semantics.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,16 +47,19 @@ fun AppRangeSlider(
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
+    val colors = LocalLoopColors.current
     val alpha = if (enabled) 1f else AppSliderDefaults.disabledAlpha
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha)
-    val fillColor = LocalLoopColors.current.action.copy(alpha = alpha)
-    val handleColor = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
+    val fillColor = colors.action.copy(alpha = alpha)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val handle: @Composable (RangeSliderState) -> Unit = {
         Box(
             modifier = Modifier
-                .size(width = AppSliderDefaults.handleWidth, height = AppSliderDefaults.handleHeight)
-                .background(handleColor, RoundedCornerShape(AppSliderDefaults.handleCornerRadius)),
+                .size(AppRangeSliderDefaults.handle)
+                .shadow(2.dp, CircleShape)
+                .background(colors.raised, CircleShape)
+                .border(1.dp, colors.edge, CircleShape)
+                .padding(AppRangeSliderDefaults.handleRim)
+                .background(colors.action, CircleShape),
         )
     }
     RangeSlider(
@@ -73,24 +77,12 @@ fun AppRangeSlider(
                 if (span > 0f) ((value - state.valueRange.start) / span).coerceIn(0f, 1f) else 0f
             val startFraction = fractionOf(state.activeRangeStart)
             val endFraction = fractionOf(state.activeRangeEnd)
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(AppSliderDefaults.trackHeight),
-            ) {
-                val pill = Path().apply {
-                    addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(size.height / 2f)))
-                }
-                drawPath(pill, trackColor)
-                clipPath(pill) {
-                    val left = size.width * if (rtl) 1f - endFraction else startFraction
-                    val right = size.width * if (rtl) 1f - startFraction else endFraction
-                    drawRect(
-                        color = fillColor,
-                        topLeft = Offset(left, 0f),
-                        size = Size(right - left, size.height),
-                    )
-                }
+            Canvas(Modifier.fillMaxWidth().height(AppRangeSliderDefaults.track)) {
+                val round = CornerRadius(size.height / 2f)
+                drawRoundRect(colors.hair, cornerRadius = round, alpha = alpha)
+                val left = size.width * if (rtl) 1f - endFraction else startFraction
+                val right = size.width * if (rtl) 1f - startFraction else endFraction
+                drawRoundRect(fillColor, Offset(left, 0f), Size(right - left, size.height), round)
             }
         },
         steps = steps,
@@ -110,13 +102,13 @@ fun AppHistogram(
     modifier: Modifier = Modifier,
 ) {
     val highlightColor = LocalLoopColors.current.action
-    val barColor = MaterialTheme.colorScheme.outlineVariant
+    val barColor = LocalLoopColors.current.hair
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(AppHistogramDefaults.height)
-            .padding(horizontal = AppSliderDefaults.handleWidth / 2),
+            .padding(horizontal = AppRangeSliderDefaults.handle / 2),
     ) {
         if (counts.isEmpty()) return@Canvas
         val tallest = sqrt(counts.max().toFloat())
@@ -162,7 +154,7 @@ fun AppSliderScale(
         content = { marks.forEach { (_, label) -> Text(text = label, style = style, color = color, maxLines = 1) } },
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSliderDefaults.handleWidth / 2),
+            .padding(horizontal = AppRangeSliderDefaults.handle / 2),
     ) { measurables, constraints ->
         val placeables = measurables.map { measurable -> measurable.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
         val width = constraints.maxWidth
@@ -177,9 +169,15 @@ fun AppSliderScale(
     }
 }
 
+object AppRangeSliderDefaults {
+    val handle: Dp = 24.dp
+    val handleRim: Dp = 3.dp
+    val track: Dp = 4.dp
+}
+
 object AppHistogramDefaults {
-    val height: Dp = 56.dp
-    val gap: Dp = 2.dp
-    val cornerRadius: Dp = 3.dp
+    val height: Dp = 92.dp
+    val gap: Dp = 4.dp
+    val cornerRadius: Dp = 4.dp
     val minBarHeight: Dp = 2.dp
 }

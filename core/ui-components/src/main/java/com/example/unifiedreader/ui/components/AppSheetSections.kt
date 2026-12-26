@@ -1,15 +1,26 @@
 package com.example.unifiedreader.ui.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -20,38 +31,62 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 /**
  * A section label inside a sheet or dialog ("Format", "Reading status", "About", "What's new"):
  * 17 sp in the ink, on the sheet's inset, 14 above and 8 below. A page outside a
- * sheet labels its groups with [AppGroupLabel] instead.
+ * sheet labels its groups with [AppGroupLabel] instead. [more] ends it with a link to the
+ * section's full list ("All 19"); the link brings its own height, so the label keeps its place.
  */
 @Composable
 fun AppSheetLabel(
     text: String,
     modifier: Modifier = Modifier,
-    // What the section is set to, at the label's end in the accent ("150–300").
+    // How many the section holds, at the label's end, quietly: it is no button.
     value: String? = null,
     // The label's side inset; a label inside a dialog card, which is padded already, passes 0.
     horizontalInset: Dp = AppLayout.inset,
+    more: String? = null,
+    onMore: () -> Unit = {},
 ) {
-    val labelPadding = Modifier.padding(start = horizontalInset, end = horizontalInset, top = 14.dp, bottom = 8.dp)
-    if (value == null) {
-        AppSheetLabelText(text = text, modifier = modifier.then(labelPadding))
-        return
-    }
-    Row(modifier = modifier.then(labelPadding)) {
-        AppSheetLabelText(
-            text = text,
-            modifier = Modifier
-                .weight(1f)
-                .alignByBaseline(),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge,
-            color = LocalLoopColors.current.action,
-            maxLines = 1,
-            modifier = Modifier.alignByBaseline(),
-        )
+    if (more != null) {
+        Row(
+            modifier.padding(start = horizontalInset, end = (horizontalInset - MoreReach).coerceAtLeast(0.dp), top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppSheetLabelText(text = text, modifier = Modifier.weight(1f))
+            LoopMoreLink(more, "$more, $text", onMore)
+        }
+    } else {
+        Row(modifier.padding(start = horizontalInset, end = horizontalInset, top = 14.dp, bottom = 8.dp)) {
+            AppSheetLabelText(text = text, modifier = Modifier.weight(1f, fill = value != null).alignByBaseline())
+            if (value != null) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = LocalLoopColors.current.muted,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+        }
     }
 }
+
+/** "All 19" with an arrow: the rest of a section, on its own page. */
+@Composable
+private fun LoopMoreLink(label: String, description: String, onClick: () -> Unit) {
+    val ink = LocalLoopColors.current.action
+    Row(
+        Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .heightIn(min = 44.dp).padding(horizontal = MoreReach),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = ink, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+        Icon(LoopIcons.Right, null, Modifier.size(15.dp), tint = ink)
+    }
+}
+
+/** The link's own padding: its text ends on the inset, its touch area a little past it. */
+private val MoreReach = 8.dp
 
 @Composable
 private fun AppSheetLabelText(

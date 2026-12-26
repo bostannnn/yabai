@@ -43,25 +43,12 @@ gap (`ListsScreen.kt:237-256`). Search results (`ListsCell.Books`) use the same 
 
 Write the choice into `docs/design/system/components/ListsScreen/README.md` and `AppListRow/README.md` first.
 
-## 2. Filters: breathing room between sections `[~]`
+## 2. Filters: breathing room between sections `[x]`
 
-**What is wrong.** Some sections of the Filters panel sit almost on the divider or on each other.
-
-**Where.** `feature/library/.../LibraryFilterSheet.kt` and `LibraryFilterSections.kt`:
-
-- **TopChips** (Tag, Mood, Genre; `LibraryFilterSections.kt:175-206`) have no bottom padding: without the "All N"
-  button the chips sit straight on the divider.
-- **Places** (Set in) and **Piles** (When) (`LibraryFilterSections.kt:100-172`): no bottom padding either.
-- **Pages slider** (`LibraryPagesFilterSection.kt:44-115`): histogram, slider and scale are `spacedBy(4.dp)`, then
-  an 8 dp spacer before the From/To fields; it reads cramped.
-- **Chips** (Reading status, Format, Location) do get a 14 dp bottom (`SectionBottomPadding`, :520), so sections
-  end unevenly.
-- Literal dp throughout: `ChipGap` 8, 14, 12, 6, 4.
-
-**Fix.** One rule for every section, written into `components/LibraryFilters/README.md`: the label (`AppSheetLabel`),
-the body, then the same space before the divider for every style. Likely a kit `AppSheetSection` (label + body +
-bottom space) so no section can forget it. Give the slider stack `headingGap` between its parts. Lower the design
-baselines afterwards.
+Done on Android on 26 December 2026 with [Search, filters and sort](../design/loop-system/implementation/STATUS.md#search-filters-and-sort).
+Every section is now a row, or an open section that ends in the same `headingGap` before its hairline. The rule is in
+`components/LibraryFilters/README.md`, and the two files' literal paddings are gone from the design baseline (7 to 0).
+The iPhone gets it with the same slice.
 
 ## 3. Mark as unread, back on every book `[~]`
 

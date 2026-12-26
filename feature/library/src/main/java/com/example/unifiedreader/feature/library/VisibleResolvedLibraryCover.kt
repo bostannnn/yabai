@@ -19,6 +19,7 @@ fun VisibleResolvedLibraryCover(
     downloadBadgeBottomInset: Dp = 0.dp,
     imageVariant: LibraryCoverImageVariant = LibraryCoverImageVariant.Grid,
     modifier: Modifier = Modifier,
+    showReadBadge: Boolean = true,
     emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     LaunchedEffect(
@@ -36,6 +37,7 @@ fun VisibleResolvedLibraryCover(
         downloadBadgeBottomInset = downloadBadgeBottomInset,
         imageVariant = imageVariant,
         modifier = modifier,
+        showReadBadge = showReadBadge,
         emptyCoverContent = emptyCoverContent,
     )
 }

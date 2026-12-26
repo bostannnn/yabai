@@ -248,9 +248,6 @@ fun LibraryScreen(
         pageCountByItemId = pageCountByItemId,
         locallyAvailableItemIds = locallyAvailableItemIds,
     )
-    val filterSeriesCovers = remember(filterPool, progressByItemId, coverImageUrlProvider) {
-        libraryFilterSeriesCovers(filterPool, progressByItemId, coverImageUrlProvider)
-    }
     var handledScrollToTopRequest by remember { mutableStateOf(scrollToTopRequest) }
     val coroutineScope = rememberCoroutineScope()
     val visibleItems = items
@@ -259,6 +256,8 @@ fun LibraryScreen(
     // menu, date-added scroll anchor, selection, cover prefetch — so the in-memory sorted list can be
     // skipped for the paged view (M2).
     val renderedItems = if (isPaged) pagedItems!!.itemSnapshotList.items else visibleItems
+    val filterCovers =
+        rememberLibraryFilterCovers(filterPool, progressByItemId, coverImageUrlProvider, onCoverVisible) { renderedItems.take(3) }
     // Paged-window badge overlay: resolve the on-screen roots' read/progress, rating, and download
     // status from bounded sources so they paint with the grid instead of ~1s later. The recompute maps
     // stay the base (recompute wins once it lands — its values match, so nothing flips); the window
@@ -649,7 +648,7 @@ fun LibraryScreen(
                 onHide = filterDock::hide,
                 onSaveAsList = onSaveFiltersAsList?.let { save -> { save(filterState) } },
                 listMode = filterListMode,
-                seriesCovers = filterSeriesCovers,
+                covers = filterCovers,
                 headingView = libraryHeadingView(selectedSource, filterState, searchQuery.isNotBlank(), filterListMode == null),
                 modifier = filterFrame,
             )
@@ -1024,7 +1023,7 @@ fun LibraryScreen(
             onDismiss = { isFilterSheetOpen = false },
             onSaveAsList = onSaveFiltersAsList?.takeIf { !filterState.isEmpty }?.let { save -> { save(filterState) } },
             listMode = filterListMode,
-            seriesCovers = filterSeriesCovers,
+            covers = filterCovers,
         )
     }
 }

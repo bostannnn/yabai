@@ -95,6 +95,7 @@ internal fun LibrarySearchPanelHost(
     onOpenItem: (ReadableItem) -> Unit,
     // Filters set aside for a search and put back after it are not a new choice to remember.
     onFiltersSetAside: (LibraryFilterState) -> Unit = onFiltersChanged,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
 ) {
     val source = uiState.selectedSource
     val setFiltersAside by rememberUpdatedState(onFiltersSetAside)
@@ -122,6 +123,7 @@ internal fun LibrarySearchPanelHost(
         progressByItemId = uiState.displayProgressByItemId,
         locallyAvailableItemIds = uiState.locallyAvailableRemoteItemIds,
         coverImageUrlProvider = coverImageUrlProvider,
+        onCoverVisible = onCoverVisible,
         anchor = controller.openedFrom,
         onClosed = { outcome ->
             controller.close()

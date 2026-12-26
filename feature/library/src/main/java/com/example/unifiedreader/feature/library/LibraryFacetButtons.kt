@@ -7,30 +7,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppSheetLabel
-import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.LoopFacetButton
-import com.example.unifiedreader.ui.components.appCount
+import com.example.unifiedreader.ui.components.LoopJacketChoice
+import com.example.unifiedreader.ui.components.LoopJacketDefaults
+import com.example.unifiedreader.ui.components.followsSheet
 
+/** A short section's values side by side: Library, Format, Location, and the four lengths. */
 @Composable
 internal fun LibraryFacetButtons(
-    panel: LibraryFilterPanel,
     options: List<LibraryFilterChipOption>,
     onChange: (LibraryFilterState) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    AppSheetLabel(text = panel.label)
     FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset),
+        modifier.fillMaxWidth().padding(horizontal = AppLayout.inset).followsSheet(),
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
         options.forEach { option ->
@@ -41,34 +37,25 @@ internal fun LibraryFacetButtons(
     }
 }
 
+/** Genres two by two, each told by two of its books; one by one once the text is too large for a pair. */
 @Composable
 internal fun LibraryGenreGrid(
     options: List<LibraryFilterChipOption>,
-    count: Int,
-    covers: LibraryFilterSeriesCovers?,
+    covers: LibraryFilterCovers?,
     onChange: (LibraryFilterState) -> Unit,
-    onShowAll: () -> Unit,
 ) {
-    val columns = if (LocalDensity.current.fontScale > 1f) 1 else 2
+    val columns = if (LocalDensity.current.fontScale > LargeText) 1 else 2
     Column(Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                LibraryFilterPanel.Genre.label, Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-            )
-            if (count > options.size) {
-                AppTextButton(onClick = onShowAll) { Text("All ${appCount(count)}") }
-            }
-        }
         options.chunked(columns).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
+            Row(Modifier.fillMaxWidth().followsSheet(), horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
                 pair.forEach { option ->
-                    val book = covers?.genreCover?.invoke(option.label)
-                    LoopFacetButton(
+                    LoopJacketChoice(
                         option.label, option.selected, option.count, { onChange(option.toggled) },
-                        modifier = Modifier.weight(1f), expanded = true,
-                        jacket = if (book == null) null else {
-                            { modifier -> covers.cover(book, modifier) }
+                        modifier = Modifier.weight(1f), enabled = option.available,
+                        jackets = covers?.let {
+                            {
+                                LibraryValueJackets(it, LibraryFilterPanel.Genre, option.label, LoopJacketDefaults.grid, option.selected)
+                            }
                         },
                     )
                 }
@@ -77,3 +64,5 @@ internal fun LibraryGenreGrid(
         }
     }
 }
+
+private const val LargeText = 1.15f

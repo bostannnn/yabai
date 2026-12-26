@@ -13,50 +13,82 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** At most six books. Keep partial rows aligned and each jacket and its caption a single action. */
+/**
+ * At most six books: two rows of three on a phone, one row where there is room, so the keyboard covers none of them.
+ * Partial rows stay aligned, and each jacket and its caption are one action.
+ */
 @Composable
 internal fun RecentSearchCovers(
     books: List<ReadableItem>,
     progress: Map<String, ItemProgressSummary>,
     localIds: Set<String>,
     coverUrl: (ReadableItem, LibraryCoverImageVariant) -> String?,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpen: (ReadableItem) -> Unit,
 ) {
+    val columns = if (currentAppWindowWidth() == AppWindowWidth.Compact) PhoneColumns else WideColumns
     Column(
-        Modifier.padding(horizontal = AppLayout.inset, vertical = AppLayout.headingGap),
+        Modifier.padding(horizontal = AppLayout.inset).padding(bottom = AppLayout.gridGap),
         verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
     ) {
-        books.chunked(RecentColumns).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        books.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CoverGap)) {
                 row.forEach { book ->
-                    Column(Modifier.weight(1f).clickable(role = Role.Button) { onOpen(book) }) {
-                        val value = progress[book.id]
-                        ResolvedLibraryCover(
-                            book, coverUrl, isDownloaded = book.id in localIds, isRead = value?.isComplete == true,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(LibraryCoverAspectRatio),
-                        )
-                        Text(
-                            itemPrimaryText(book), Modifier.padding(top = AppLayout.headingGap),
-                            style = AppBookType.title(itemPrimaryText(book)).copy(fontSize = 16.sp, lineHeight = 18.sp),
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            listOfNotNull(itemSecondaryText(book), value?.label).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    RecentSearchCover(
+                        book, progress[book.id], book.id in localIds, coverUrl, onCoverVisible,
+                        onOpen = { onOpen(book) }, modifier = Modifier.weight(1f),
+                    )
                 }
-                repeat(RecentColumns - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
-private const val RecentColumns = 3
+@Composable
+private fun RecentSearchCover(
+    book: ReadableItem,
+    progress: ItemProgressSummary?,
+    isDownloaded: Boolean,
+    coverUrl: (ReadableItem, LibraryCoverImageVariant) -> String?,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLoopColors.current
+    Column(modifier.clickable(role = Role.Button, onClick = onOpen)) {
+        VisibleResolvedLibraryCover(
+            book, coverUrl, onCoverVisible, isDownloaded = isDownloaded, isRead = progress?.isComplete == true,
+            modifier = Modifier.fillMaxWidth().aspectRatio(LibraryCoverAspectRatio),
+        )
+        Text(
+            itemPrimaryText(book), Modifier.padding(top = AppLayout.headingGap), color = colors.onBackground,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 17.sp, letterSpacing = (-0.3).sp),
+            fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        itemSecondaryText(book)?.let { RecentLine(it) }
+        librarySearchReadState(progress)?.let { RecentLine(it) }
+    }
+}
+
+@Composable
+private fun RecentLine(text: String) {
+    Text(
+        text, color = LocalLoopColors.current.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+    )
+}
+
+private const val PhoneColumns = 3
+private const val WideColumns = 6
+private val CoverGap = 12.dp

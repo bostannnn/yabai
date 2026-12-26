@@ -37,8 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.LibrarySortMode
-import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppChipDefaults
 import com.example.unifiedreader.ui.components.AppDivider
@@ -48,6 +46,7 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSegment
 import com.example.unifiedreader.ui.components.AppSegmentedRow
+import com.example.unifiedreader.ui.components.AppSheetLabel
 import com.example.unifiedreader.ui.components.AppSwitch
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LoopCatalogCommand
@@ -55,7 +54,9 @@ import com.example.unifiedreader.ui.components.LoopChoice
 import com.example.unifiedreader.ui.components.LoopCoverScale
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.components.followsSheet
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 data class LibraryBrowseOption(
@@ -114,7 +115,6 @@ fun LibraryBrowseOptionsMenu(
         if (expanded) {
             KeepComposed()
             LoopDetailSheet(onDismissRequest = { expanded = false }) {
-                val colors = LocalLoopColors.current
                 AppPanelHeader("Sort and display", prominent = true, onClose = { dismiss() })
                 Column(
                     Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
@@ -123,14 +123,14 @@ fun LibraryBrowseOptionsMenu(
                 ) {
                     OrderingOptions(optionSections, lockedOption, onOptionSelected)
                     if (showGridSizeOptions || showFadeReadItems) {
-                        if (lockedOption != null || optionSections.isNotEmpty()) AppDivider()
-                        if (viewSectionTitle != "View") Text(viewSectionTitle, fontWeight = FontWeight.Bold)
+                        if (lockedOption != null || optionSections.isNotEmpty()) AppDivider(Modifier.followsSheet())
+                        if (viewSectionTitle != "View") AppSheetLabel(viewSectionTitle, Modifier.followsSheet(), horizontalInset = 0.dp)
                     }
                     if (showGridSizeOptions) {
                         LoopCoverScale(LibraryCoverSize.entries.map { it.label }, coverSize.ordinal, { i ->
                             val picked = LibraryCoverSize.entries[i]
                             if (picked != coverSize) onGridCellSizeDpChanged(picked.cellSizeDp)
-                        }, Modifier.testTag(LibraryGridSizeSliderTag))
+                        }, Modifier.testTag(LibraryGridSizeSliderTag).followsSheet())
                     }
                     if (showFadeReadItems) {
                         FadeSetting(fadeReadItemsLabel, fadeReadItems, onFadeReadItemsChanged)
@@ -139,14 +139,7 @@ fun LibraryBrowseOptionsMenu(
                         CoverShapeSetting(coverAsPrinted, onCoverAsPrintedChanged)
                     }
                 }
-                AppButton(
-                    onClick = { dismiss() },
-                    colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
-                    modifier = Modifier.fillMaxWidth().padding(AppLayout.inset).heightIn(min = 52.dp),
-                ) {
-                    Text("Done", fontWeight = FontWeight.Bold)
-                    Icon(AppIcons.Check, null, modifier = Modifier.padding(start = AppLayout.headingGap))
-                }
+                LoopPrimaryAction("Done", LoopIcons.Check, { dismiss() }, Modifier.padding(AppLayout.inset).followsSheet())
             }
         }
     }
@@ -255,15 +248,15 @@ private fun OrderingOptions(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         if (locked != null) {
-            Text(locked.sectionTitle, fontWeight = FontWeight.Bold)
-            LoopChoice(locked.label, AppIcons.Keep, true, false, {}, Modifier.fillMaxWidth())
+            AppSheetLabel(locked.sectionTitle, Modifier.followsSheet(), horizontalInset = 0.dp)
+            LoopChoice(locked.label, AppIcons.Keep, true, false, {}, Modifier.fillMaxWidth().followsSheet())
             return@Column
         }
         val columns = if (LocalDensity.current.fontScale > 1.15f) 1 else 2
         sections.forEach { section ->
-            if (sections.size > 1) Text(section.title, fontWeight = FontWeight.Bold)
+            if (sections.size > 1) AppSheetLabel(section.title, Modifier.followsSheet(), horizontalInset = 0.dp)
             section.options.chunked(columns).forEach { options ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+                Row(Modifier.fillMaxWidth().followsSheet(), horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
                     options.forEach { option ->
                         LoopChoice(
                             option.label, orderIcon(option.id), option.selected, option.enabled,
@@ -292,7 +285,7 @@ private fun orderIcon(id: String) = when (id) {
 @Composable
 private fun FadeSetting(label: String, checked: Boolean, change: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = change).heightIn(min = 52.dp),
+        Modifier.fillMaxWidth().followsSheet().toggleable(checked, role = Role.Switch, onValueChange = change).heightIn(min = 52.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.weight(1f), color = LocalLoopColors.current.onBackground, fontWeight = FontWeight.Bold)
@@ -302,7 +295,7 @@ private fun FadeSetting(label: String, checked: Boolean, change: (Boolean) -> Un
 
 @Composable
 private fun CoverShapeSetting(asPrinted: Boolean, change: (Boolean) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+    Column(Modifier.followsSheet(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         AppDivider()
         Text("Cover shape", color = LocalLoopColors.current.muted, style = MaterialTheme.typography.labelLarge)
         AppSegmentedRow(Modifier.fillMaxWidth()) {

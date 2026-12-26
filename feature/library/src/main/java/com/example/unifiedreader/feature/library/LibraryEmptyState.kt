@@ -1,37 +1,27 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppEmptyState
 import com.example.unifiedreader.ui.components.AppButtonDefaults
-import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LoopEmptyMessage
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** Why the grid is empty, which decides what the empty state says and offers. */
 internal enum class LibraryEmptyReason {
@@ -82,35 +72,11 @@ internal fun LibraryEmptyState(
     val source = selectedSource.displayName()
     val local = selectedSource == SourceType.LOCAL
     val (title, body) = view.takeIf { reason == LibraryEmptyReason.NoFilterMatches }?.let(::emptyViewCopy) ?: reason.copyFor(source, local)
-    if (reason == LibraryEmptyReason.NoSearchMatches) {
-        AppEmptyState(
-            title = title, body = body,
-            actions = clearSearchAction(onClearSearch),
-            modifier = modifier,
-        )
-        return
-    }
-    val colors = LocalLoopColors.current
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         // Loop's empty state starts 14% of the catalogue width below the heading.
         // Bound its offset on extra-wide windows and leave room for enlarged text to wrap.
         val inset = (maxWidth * 0.14f).coerceAtMost(160.dp)
-        Column(
-            modifier = Modifier.widthIn(max = 370.dp).fillMaxWidth()
-                .padding(top = inset + AppLayout.sectionGap, bottom = AppLayout.sectionGap),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-        ) {
-            Text(
-                title, Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },
-                color = colors.onBackground, textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold,
-                fontSize = 29.sp, lineHeight = 34.sp, letterSpacing = (-1.9).sp,
-            )
-            Text(
-                body, color = colors.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge,
-                fontSize = 15.sp, lineHeight = 23.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight(570),
-            )
+        LoopEmptyMessage(title, body, Modifier.padding(top = inset + AppLayout.sectionGap, bottom = AppLayout.sectionGap)) {
             when (reason) {
                 LibraryEmptyReason.NoFilterMatches -> RecoveryAction("Show all titles", onClearFilters)
                 LibraryEmptyReason.SourceUnreachable -> onRetry?.let { RecoveryAction("Try again", it) }
@@ -121,7 +87,7 @@ internal fun LibraryEmptyState(
                 } else {
                     onSyncLibrary?.let { RecoveryAction("Sync now", it) }
                 }
-                LibraryEmptyReason.NoSearchMatches -> Unit
+                LibraryEmptyReason.NoSearchMatches -> onClearSearch?.let { RecoveryAction("Clear search", it) }
             }
         }
     }
@@ -155,14 +121,3 @@ private fun RecoveryAction(label: String, onClick: () -> Unit, secondary: Boolea
         if (!secondary) Icon(LoopIcons.ActionNext, null, Modifier.padding(start = AppLayout.headingGap).size(20.dp))
     }
 }
-
-private fun clearSearchAction(onClear: (() -> Unit)?): (@Composable RowScope.() -> Unit)? =
-    onClear?.let {
-        {
-            val colors = LocalLoopColors.current
-            AppButton(
-                onClick = it,
-                colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
-            ) { Text("Clear search") }
-        }
-    }

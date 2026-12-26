@@ -25,6 +25,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -34,7 +35,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -51,7 +51,7 @@ import com.example.unifiedreader.core.model.applyLibraryFilters
 import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
-import com.example.unifiedreader.feature.library.LibraryFilterSeriesCovers
+import com.example.unifiedreader.feature.library.LibraryFilterCovers
 import com.example.unifiedreader.feature.library.LibraryFilterSheet
 import com.example.unifiedreader.feature.library.LibraryScreen
 import com.example.unifiedreader.feature.library.LibrarySearchPanel
@@ -122,7 +122,8 @@ class LoopCatalogTest {
     @Test
     fun resizeWithoutClosing() {
         catalog()
-        rule.onNodeWithText("Last read").performClick()
+        // A phone shows only the word Sort; the description is the same at every size.
+        rule.onNodeWithContentDescription("Sort by Last read").performClick()
         rule.onNodeWithText("Huge").performClick()
         rule.onNodeWithText("Small").performClick()
         rule.onNodeWithText("Large").performClick()
@@ -176,13 +177,10 @@ class LoopCatalogTest {
     fun multiSelectCountsAndReset() {
         val filters = mutableStateOf(LibraryFilterState())
         val genres = listOf("Fantasy", "Science fiction", "Adventure", "Historical", "Literary fiction", "Nonfiction")
-        val jackets = genres.zip(books).toMap()
-        val covers = LibraryFilterSeriesCovers(
-            booksOf = { emptyList() }, readCountOf = { 0 }, genreCover = jackets::get,
-            cover = { item, modifier ->
-                ResolvedLibraryCover(item, coverImageUrlProvider = { _, _ -> null }, modifier = modifier, showReadBadge = false)
-            },
-        )
+        val jackets = genres.zip(books) { genre, book -> book.copy(bookMetadata = BookMetadata(genres = listOf(genre))) }
+        val covers = LibraryFilterCovers(jackets) { item, modifier ->
+            ResolvedLibraryCover(item, coverImageUrlProvider = { _, _ -> null }, modifier = modifier, showReadBadge = false)
+        }
         val counts = mapOf(
             LibraryReadingStatus.NOT_STARTED to 6, LibraryReadingStatus.IN_PROGRESS to 4, LibraryReadingStatus.FINISHED to 2,
         )
@@ -191,7 +189,7 @@ class LoopCatalogTest {
                 val picked = filters.value.readingStatuses
                 LibraryFilterSheet(
                     filterPanels = listOf(LibraryFilterPanel.ReadingStatus, LibraryFilterPanel.Genre, LibraryFilterPanel.Format),
-                    filterState = filters.value, seriesCovers = covers,
+                    filterState = filters.value, covers = covers,
                     filterFacets = LibraryFilterFacets(
                         genres = genres,
                         formats = listOf(FormatType.PDF, FormatType.EPUB),
@@ -210,8 +208,10 @@ class LoopCatalogTest {
                 )
             }
         }
-        rule.onNodeWithText("In progress").performClick()
-        rule.onNodeWithText("Finished").performClick()
+        // What is picked also stands on top as a chip, so the status is asked for as the one that toggles.
+        fun status(name: String) = rule.onNode(hasText(name) and isToggleable())
+        status("In progress").performClick()
+        status("Finished").performClick()
         rule.runOnIdle { assertEquals(2, filters.value.readingStatuses.size) }
         rule.onNode(isDialog()).captureLoop("filters")
         rule.onNodeWithText("Fantasy").performClick()
@@ -222,7 +222,7 @@ class LoopCatalogTest {
             assertEquals(2, filters.value.readingStatuses.size)
         }
         rule.onNode(isDialog()).captureLoop("filters-selected")
-        rule.onNodeWithText("In progress").performClick()
+        status("In progress").performClick()
         rule.runOnIdle { assertEquals(setOf(LibraryReadingStatus.FINISHED), filters.value.readingStatuses.toSet()) }
         rule.onNodeWithText("Clear all").performClick()
         rule.runOnIdle { assertEquals(LibraryFilterState(), filters.value) }
@@ -257,7 +257,8 @@ class LoopCatalogTest {
         heading.assertTextContains("In progress").assertTextContains("3")
         // The heading says it, so there is no chip to take away and nothing counted on Filter.
         rule.onNodeWithText("Clear all").assertDoesNotExist()
-        rule.onAllNodesWithText("In progress").assertCountEquals(1)
+        // On a tablet the docked Filters has the status itself, which toggles.
+        rule.onAllNodes(hasText("In progress") and !isToggleable()).assertCountEquals(1)
         rule.onNodeWithText(books[3].title).assertDoesNotExist()
         rule.onRoot().captureLoop("view")
         heading.performClick()
@@ -285,8 +286,15 @@ class LoopCatalogTest {
 
     @Test
     fun showAllFromRecentUsesFullCountAndCloses() {
-        search(mutableStateOf(""))
-        rule.onNodeWithText("Show all 12 in All books").performScrollTo().performClick()
+        val query = mutableStateOf("")
+        search(query)
+        // The books read last need no way to all of them: that is the page behind the panel.
+        rule.onNodeWithText("Recently read").assertIsDisplayed()
+        rule.onAllNodesWithText("Show all", substring = true).assertCountEquals(0)
+        rule.runOnIdle { query.value = "or" }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Show all 2 in All books").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Show all 2 in All books").performClick()
+        rule.waitUntil(5_000) { outcome != null }
         rule.runOnIdle { assertEquals(LibrarySearchPanelOutcome.ShowAll, outcome) }
     }
 

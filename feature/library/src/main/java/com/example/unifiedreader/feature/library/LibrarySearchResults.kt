@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,15 +36,22 @@ import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.filterPanel
 import com.example.unifiedreader.core.model.librarySearchSnippet
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
+import com.example.unifiedreader.feature.library.tags.bookCountLabel
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppRoundCheck
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.LoopJacketDefaults
+import com.example.unifiedreader.ui.components.LoopJacketRow
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * The tags a search names, above its results: "Set in Japan 96". Picking one filters the library by
@@ -88,11 +97,32 @@ internal fun LibrarySearchTagStrip(
     }
 }
 
+/** The same tags in the search panel, where each has room for the books behind it. */
+@Composable
+internal fun LibrarySearchTagRow(
+    suggestion: LibrarySearchTagSuggestion,
+    covers: LibraryFilterCovers?,
+    onFilterByTag: (LibraryBrowseChip) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val panel = suggestion.chip.filterPanel
+    LoopJacketRow(
+        title = suggestion.chip.value,
+        supporting = "${suggestion.chip.row.label} · ${bookCountLabel(suggestion.count)}",
+        onClick = { onFilterByTag(suggestion.chip) },
+        modifier = modifier,
+    ) {
+        if (covers != null && panel != null) {
+            LibraryValueJackets(covers, panel, suggestion.chip.value, LoopJacketDefaults.result, slots = LibraryCoverIndex.PER_VALUE)
+        }
+    }
+}
+
 /**
  * A search result in the search panel: the cover, the title, who wrote it, and why it matched
  * when that isn't the title or a name: the sentence of its description (or the tag) with the
- * searched words marked, two lines at most, and where that came from. Its read state sits at the
- * end, or while books are picked for a list, whether it is [picked].
+ * searched words marked, two lines at most, and where that came from. How far it is read stands after
+ * its author; at the end is the way in, or while books are picked for a list, whether it is [picked].
  */
 @Composable
 internal fun LibrarySearchResultRow(
@@ -103,87 +133,88 @@ internal fun LibrarySearchResultRow(
     isDownloaded: Boolean,
     picked: Boolean?,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = AppBookRowDefaults.contentPadding,
 ) {
     val snippet = remember(item.id, item.description, query) { librarySearchSnippet(item, query) }
-    val sorting = LocalLibraryTagSorting.current.sortingFor(item.sourceType) ?: LibraryTagSorting()
-    val marked = MaterialTheme.colorScheme
-    val snippetText = remember(snippet, marked) {
-        snippet?.marked(SpanStyle(background = marked.primaryContainer, color = marked.onPrimaryContainer, fontWeight = FontWeight.SemiBold))
-    }
     AppBookRow(
         title = title,
-        titleStyle = AppBookType.title(title).copy(fontSize = 20.sp, lineHeight = 24.sp),
+        titleStyle = AppBookType.title(title).copy(fontSize = 22.sp, lineHeight = 26.sp),
         modifier = if (picked == null) modifier else modifier.semantics { selected = picked },
         onClick = onClick,
         contentPadding = contentPadding,
         cover = {
-            ResolvedLibraryCover(
+            VisibleResolvedLibraryCover(
                 item = item,
                 coverImageUrlProvider = coverImageUrlProvider,
+                onCoverVisible = onCoverVisible,
                 isDownloaded = isDownloaded,
                 isRead = progress?.isComplete == true,
                 showReadBadge = false,
                 modifier = Modifier
-                    .width(AppBookRowDefaults.coverWidth)
+                    .width(AppBookRowDefaults.largeCoverWidth)
                     .aspectRatio(2f / 3f),
             )
         },
         supporting = {
-            item.librarySecondaryText()?.let { line -> AppBookRowLine(text = line) }
-            if (snippet != null && snippetText != null) {
-                if (snippet.source == LibrarySearchMatchSource.DESCRIPTION) {
-                    Column(verticalArrangement = Arrangement.spacedBy(SnippetGap)) {
-                        Text(
-                            text = snippetText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        AppBookRowLine(text = snippet.source.label)
-                    }
-                } else {
-                    // A tag or genre, named the way Filters names it: "Set in Japan".
-                    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = quiet)) { append(snippet.browseRowLabel(sorting)) }
-                            append(" ")
-                            append(snippetText)
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            listOfNotNull(item.librarySecondaryText(), librarySearchReadState(progress)).takeIf { it.isNotEmpty() }
+                ?.let { line -> AppBookRowLine(text = line.joinToString(" · ")) }
+            snippet?.let { LibrarySearchReason(it, item.sourceType) }
         },
     ) {
         if (picked != null) {
             AppRoundCheck(checked = picked)
             return@AppBookRow
         }
-        librarySearchReadState(progress)?.let { state ->
-            Text(
-                text = state,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
+        Icon(LoopIcons.Right, null, Modifier.size(ResultArrow), tint = LocalLoopColors.current.muted)
     }
 }
 
-/** A result's read state at its row's end: "Finished", "12%", or nothing before it is begun. */
+/** Why a result matched: the sentence of its description, or the tag or genre, with the searched words marked. */
+@Composable
+private fun LibrarySearchReason(snippet: LibrarySearchSnippet, source: SourceType) {
+    val colors = MaterialTheme.colorScheme
+    val text = remember(snippet, colors) {
+        snippet.marked(SpanStyle(background = colors.primaryContainer, color = colors.onPrimaryContainer, fontWeight = FontWeight.SemiBold))
+    }
+    if (snippet.source == LibrarySearchMatchSource.DESCRIPTION) {
+        Column(verticalArrangement = Arrangement.spacedBy(SnippetGap)) {
+            LibrarySearchReasonText(text, maxLines = 2)
+            AppBookRowLine(text = snippet.source.label)
+        }
+        return
+    }
+    // A tag or genre, named the way Filters names it: "Set in Japan".
+    val section = snippet.browseRowLabel(LocalLibraryTagSorting.current.sortingFor(source) ?: LibraryTagSorting())
+    LibrarySearchReasonText(
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append(section) }
+            append(" ")
+            append(text)
+        },
+        maxLines = 1,
+    )
+}
+
+@Composable
+private fun LibrarySearchReasonText(text: AnnotatedString, maxLines: Int) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** How far a result is read: "Finished", "12% read", or nothing before it is begun. */
 internal fun librarySearchReadState(progress: ItemProgressSummary?): String? = when {
     progress == null -> null
     progress.isComplete -> "Finished"
     progress.isJustStarted -> null
-    else -> progress.percentLabel
+    else -> "${progress.percentLabel} read"
 }
 
 /** The section a tag or genre snippet belongs to, as you sorted the tag. */
@@ -205,3 +236,4 @@ private fun LibrarySearchSnippet.marked(style: SpanStyle): AnnotatedString = bui
 
 private val SearchChipGap = 8.dp
 private val SnippetGap = 2.dp
+private val ResultArrow = 15.dp

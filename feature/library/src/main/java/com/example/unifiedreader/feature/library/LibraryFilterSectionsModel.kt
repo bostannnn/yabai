@@ -3,13 +3,10 @@ package com.example.unifiedreader.feature.library
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
-import com.example.unifiedreader.core.model.LibraryReadingStatus
-import com.example.unifiedreader.core.model.libraryEraPile
 import com.example.unifiedreader.core.model.libraryPlaceCountry
-import com.example.unifiedreader.ui.components.appCount
 
 // What the filter sheet's richer sections show, apart from how they draw it: Set in's places and When's
-// piles (on their pages), the chips of the values with most books, a row's top values, and Find's matches.
+// piles (on their pages), the values with most books, and Find's matches.
 
 /** One row of Set in: a place, how many books it has, and whether it is a city under its picked country. */
 internal data class LibraryFilterPlaceRow(
@@ -51,17 +48,8 @@ internal fun libraryFilterPlaceRows(
     }
 }
 
-/** One row of When: a pile (a century or decade) and how many of its books stand as spines. */
-internal data class LibraryFilterPileRow(
-    val value: String,
-    val count: Int?,
-    val selected: Boolean,
-    val spines: Int,
-    val order: Int,
-)
-
 /**
- * The chips of a top-chips section (Library, Language, Genre, About, Mood): the values with most books,
+ * A section's values with most books,
  * [limit] of them, then any picked one past them, each with its count and its name (a library's title).
  */
 internal fun libraryFilterTopChips(
@@ -92,36 +80,6 @@ internal fun libraryFilterTopChips(
 
 /** Short sections whose values keep the place [LibraryFilterOffered] gave them when they were first shown. */
 private val RankedOncePanels = setOf(LibraryFilterPanel.Library, LibraryFilterPanel.Language, LibraryFilterPanel.Mood)
-
-/** How many chips a top-chips section shows before "All N". */
-internal val LibraryFilterPanel.topChipLimit: Int
-    get() = when (this) {
-        LibraryFilterPanel.Library -> LibraryChipLimit
-        LibraryFilterPanel.Language -> LanguageChipLimit
-        LibraryFilterPanel.Tag -> AboutChipLimit
-        LibraryFilterPanel.Genre -> GenreChipLimit
-        else -> OtherChipLimit
-    }
-
-/**
- * The line under a row's name: its values with most books and their counts, three at most
- * ("Ryu Murakami 5 · Yukio Mishima 4 · Edogawa Rampo 4"); null when nothing counted them.
- */
-internal fun libraryFilterTopValuesLine(
-    panel: LibraryFilterPanel,
-    facets: LibraryFilterFacets,
-    libraryTitlesById: Map<String, String>,
-    limit: Int = TopValuesLimit,
-): String? {
-    val counts = facets.counts.takeUnless { it.isEmpty } ?: return null
-    return facets.values(panel)
-        .map { value -> value to counts.countOf(panel, value) }
-        .filter { (_, count) -> count > 0 }
-        .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first.lowercase() })
-        .take(limit)
-        .takeIf { it.isNotEmpty() }
-        ?.joinToString(" · ") { (value, count) -> "${panel.valueLabel(value, libraryTitlesById)} ${appCount(count)}" }
-}
 
 /** One match of Find: a value of [panel], where the words matched in its label, and whether it is picked. */
 internal data class LibraryFilterFindMatch(
@@ -191,10 +149,7 @@ private fun wordStartMatch(label: String, needle: String): Int? {
 }
 
 internal const val PlaceRowLimit = 6
-private const val LibraryChipLimit = 6
-private const val LanguageChipLimit = 5
-private const val AboutChipLimit = 8
-private const val GenreChipLimit = 10
-private const val OtherChipLimit = 20
-private const val TopValuesLimit = 3
+
+/** How many values an open section shows before "All N". */
+internal const val OpenValueLimit = 6
 private const val FindPerSection = 8

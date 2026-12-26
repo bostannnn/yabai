@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library
 
+import com.example.unifiedreader.core.model.AllLibraryFilterPanels
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
@@ -8,11 +9,43 @@ import com.example.unifiedreader.core.model.LibraryPageRange
 import com.example.unifiedreader.core.model.LibraryPageStops
 import com.example.unifiedreader.core.model.libraryEraPile
 
-// What the overview's sections show, apart from how they draw it: the values of a tiles or checks section,
-// the letters Author and Publisher open at, When's timeline, and the four lengths.
+// What the overview shows, apart from how it draws it: which sections stand open and in what order, their values,
+// When's timeline, and the four lengths.
+
+/** The sections whose values the overview shows itself, in Loop's order; every other one is a row that opens its page. */
+private val OpenPanels = listOf(
+    LibraryFilterPanel.ReadingStatus, LibraryFilterPanel.Genre, LibraryFilterPanel.Library,
+    LibraryFilterPanel.Format, LibraryFilterPanel.Location,
+)
+
+internal val LibraryFilterPanel.opensInPlace: Boolean get() = this in OpenPanels
 
 /**
- * The values a tiles or checks section shows: Reading status, Format and Location all of theirs; the others
+ * The overview's [sections] in the order they are shown: the open ones first, then the rows. An order of the reader's
+ * own (Settings › Filter chips) is kept as it is.
+ */
+internal fun libraryFilterOverviewOrder(sections: List<LibraryFilterPanel>): List<LibraryFilterPanel> {
+    if (sections != AllLibraryFilterPanels.filter { it in sections }) return sections
+    return OpenPanels.filter { it in sections } + sections.filterNot { it.opensInPlace }
+}
+
+/** A row's name: Pages holds lengths ("Short", "300 to 500"), so it is named after them. */
+internal val LibraryFilterPanel.sectionLabel: String
+    get() = if (this == LibraryFilterPanel.Pages) "Length" else label
+
+/** What a row has picked, by name; null for nothing. */
+internal fun libraryFilterRowPicks(
+    panel: LibraryFilterPanel,
+    state: LibraryFilterState,
+    libraryTitlesById: Map<String, String>,
+): String? = if (panel == LibraryFilterPanel.Pages) {
+    state.pages?.let(::libraryPageRangeChipLabel)
+} else {
+    libraryFacetSelectionSummary(panel, state, libraryTitlesById)
+}
+
+/**
+ * The values an open section shows: Reading status, Format and Location all of theirs; the others
  * their values with most books, [limit] of them plus any picked one.
  */
 internal fun libraryFilterSectionOptions(
@@ -27,41 +60,6 @@ internal fun libraryFilterSectionOptions(
     LibraryFilterPanel.Location -> libraryFilterChipOptions(panel, state, facets)
     else -> libraryFilterTopChips(panel, state, facets, limit, libraryTitlesById)
 }
-
-/**
- * A tiles section's tiles and its "N more" tile: up to [maxTiles] values fit; past that, the ones with most
- * books less one, then a tile naming how many more there are and the first of them.
- */
-internal data class LibraryFilterTiles(
-    val tiles: List<LibraryFilterChipOption>,
-    val moreCount: Int,
-    val moreNames: List<String>,
-)
-
-internal fun libraryFilterTiles(
-    panel: LibraryFilterPanel,
-    state: LibraryFilterState,
-    facets: LibraryFilterFacets,
-    libraryTitlesById: Map<String, String>,
-    maxTiles: Int,
-): LibraryFilterTiles {
-    val all = libraryFilterSectionOptions(panel, state, facets, libraryTitlesById, limit = Int.MAX_VALUE)
-    // Mood keeps every value: its words are short and there is no page to open for the rest.
-    if (panel == LibraryFilterPanel.Mood || all.size <= maxTiles) return LibraryFilterTiles(all, moreCount = 0, moreNames = emptyList())
-    val shown = (all.take(maxTiles - 1) + all.filter(LibraryFilterChipOption::selected)).distinctBy(LibraryFilterChipOption::key)
-    val rest = all.filter { option -> shown.none { it.key == option.key } }
-    return LibraryFilterTiles(shown, moreCount = rest.size, moreNames = rest.take(MoreTileNames).map(LibraryFilterChipOption::label))
-}
-
-/** The letters a section's page has a group for (an author under the surname's), the ones its letter grid opens. */
-internal fun libraryFilterLetters(
-    panel: LibraryFilterPanel,
-    state: LibraryFilterState,
-    facets: LibraryFilterFacets,
-    libraryTitlesById: Map<String, String>,
-): Set<String> = libraryFacetPageGroups(panel, state.clearing(panel), facets, libraryTitlesById)
-    .map(LibraryFacetPageGroup::title)
-    .toSet()
 
 /** One stop of When's timeline: a pile, or a named period placed by its years. */
 internal data class LibraryFilterTimelineRow(
@@ -124,7 +122,7 @@ internal fun libraryWholeCenturyOrder(label: String): Double? {
 
 private val WholeCenturyPattern = Regex("""(\d{1,2})(?:st|nd|rd|th) century""")
 
-/** The four lengths of the Length section, on the Pages slider's stops so their counts come from its bars. */
+/** The four lengths, on the Pages slider's stops so their counts come from its bars. */
 internal enum class LibraryLengthBucket(val label: String, val min: Int, val max: Int?, val pagesLabel: String) {
     Short("Short", 0, 149, "under 150"),
     Medium("Medium", 150, 299, "150–299"),
@@ -166,8 +164,6 @@ internal fun libraryLengthRangeToggling(range: LibraryPageRange?, bucket: Librar
         includeUnknown = range?.includeUnknown ?: false,
     )
 }
-
-private const val MoreTileNames = 2
 
 private val NamedPeriodStartYears: Map<String, Int> = mapOf(
     "heian period" to 794, "crusades" to 1096, "hundred years' war" to 1337, "tudor era" to 1485,
