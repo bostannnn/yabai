@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.reader.comics
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import com.example.unifiedreader.feature.reader.core.ReaderZoomWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,6 +11,20 @@ import org.junit.Test
 class ComicPageViewportStateTest {
     private val containerSize = IntSize(width = 1000, height = 1000)
     private val squareImageSize = IntSize(width = 1000, height = 1000)
+
+    @Test
+    fun `the zoom map follows a fitted landscape spread through a pan and reset`() {
+        val state = viewportState()
+        val spread = IntSize(2000, 1000)
+        state.zoomTo(2f, containerSize.center, false, containerSize, spread, ComicPageFitMode.FitPage)
+        assertEquals(ReaderZoomWindow(2f, 0.25f, 0f, 0.75f, 1f), state.zoomWindow())
+
+        state.onPan(Offset(-500f, 0f), containerSize, spread, ComicPageFitMode.FitPage)
+        assertEquals(ReaderZoomWindow(2f, 0.5f, 0f, 1f, 1f), state.zoomWindow())
+
+        state.reset()
+        assertEquals(ReaderZoomWindow(2f, 0f, 0f, 1f, 1f), state.zoomWindow())
+    }
 
     @Test
     fun `zoom keeps focal content point stationary`() {

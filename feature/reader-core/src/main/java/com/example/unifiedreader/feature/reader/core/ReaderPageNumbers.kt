@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppChoiceRow
 import kotlin.math.roundToInt
 
 /** One number of the page indicator, centred at [centerFraction] of its width; a spread has one per page. */
@@ -121,29 +120,6 @@ fun BoxScope.ReaderPageNumberPills(
             .padding(bottom = 12.dp),
     )
 }
-
-/**
- * The reader settings row for the page number, shared by the readers that have a settings panel;
- * [label] names what it shows and hides when that is more than the number.
- */
-@Composable
-fun ReaderPageNumberChoiceRow(
-    visible: Boolean,
-    onVisibleChanged: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    label: String = "Page number",
-) {
-    AppChoiceRow(
-        label = label,
-        options = ReaderPageNumberChoices,
-        selected = visible,
-        onSelected = onVisibleChanged,
-        optionLabel = { shown -> if (shown) "Show" else "Hide" },
-        modifier = modifier,
-    )
-}
-
-private val ReaderPageNumberChoices = listOf(true, false)
 
 private val ReaderPageNumberPillContainer = Color.Black.copy(alpha = 0.6f)
 private val ReaderPageNumberPillText = Color.White.copy(alpha = 0.92f)

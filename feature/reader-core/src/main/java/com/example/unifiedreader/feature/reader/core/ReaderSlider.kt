@@ -1,0 +1,102 @@
+package com.example.unifiedreader.feature.reader.core
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import kotlin.math.roundToInt
+
+/** Preview while dragging and commit once on release. Accessibility seeks in reading order. */
+@Composable
+fun ReaderSlider(
+    position: Float,
+    label: String,
+    isRightToLeft: Boolean,
+    onPreview: (Float?) -> Unit,
+    onSeek: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    pageCount: Int? = null,
+) {
+    val progress = position.coerceIn(0f, 1f)
+    val colors = LocalLoopColors.current
+    val seek by rememberUpdatedState(onSeek)
+    val preview by rememberUpdatedState(onPreview)
+    val seekable = pageCount == null || pageCount > 1
+    Canvas(
+        modifier.height(44.dp).semantics {
+            contentDescription = "Reading position"
+            stateDescription = label
+            progressBarRangeInfo = readerSliderRange(progress, pageCount)
+            if (seekable) setProgress {
+                seek(it.coerceIn(0f, 1f))
+                true
+            }
+        }.pointerInput(isRightToLeft, seekable) {
+            if (!seekable) return@pointerInput
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                down.consume()
+                val width = size.width.coerceAtLeast(1)
+                preview(readerSliderFraction(down.position.x / width, isRightToLeft))
+                try {
+                    do {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id && !it.isConsumed } ?: break
+                        change.consume()
+                        val fraction = readerSliderFraction(change.position.x / width, isRightToLeft)
+                        if (change.pressed) preview(fraction) else seek(fraction)
+                    } while (change.pressed)
+                } finally {
+                    preview(null)
+                }
+            }
+        },
+    ) {
+        val track = Size(size.width, 4.dp.toPx())
+        val start = Offset(0f, center.y - track.height / 2)
+        drawRect(colors.onBackground.copy(alpha = 0.15f), start, track)
+        val offset = if (isRightToLeft) track.width * (1f - progress) else 0f
+        drawRect(colors.action, start.copy(x = offset), track.copy(width = track.width * progress))
+        val thumb = Size(9.dp.toPx(), 23.dp.toPx())
+        val pad = Offset(2.dp.toPx(), 2.dp.toPx())
+        val origin = Offset((size.width - thumb.width) * readerSliderFraction(progress, isRightToLeft), center.y - thumb.height / 2)
+        val radius = CornerRadius(6.dp.toPx())
+        drawRoundRect(colors.edge, origin - Offset(1.dp.toPx(), 1.dp.toPx()), Size(thumb.width + pad.x, thumb.height + pad.y), radius)
+        drawRoundRect(colors.raised, origin, thumb, radius)
+        drawRoundRect(colors.action, origin + pad, Size(thumb.width - 2 * pad.x, thumb.height - 2 * pad.y), radius)
+    }
+}
+
+/** Mirror only the physical track. Accessibility and saved progress always increase in reading order. */
+fun readerSliderFraction(value: Float, isRightToLeft: Boolean): Float =
+    (if (isRightToLeft) 1f - value else value).coerceIn(0f, 1f)
+
+internal fun readerSliderRange(position: Float, pageCount: Int?): ProgressBarRangeInfo =
+    ProgressBarRangeInfo(position.coerceIn(0f, 1f), 0f..1f, steps = (pageCount ?: 0).coerceAtLeast(2) - 2)
+
+/** The first and last pages sit at the two ends of the track. */
+fun readerPagePosition(index: Int, count: Int): Float =
+    if (count > 1) index.coerceIn(0, count - 1).toFloat() / (count - 1) else 0f
+
+/** Seek to the nearest page, including a tap exactly on either end. */
+fun readerSeekPage(fraction: Float, count: Int): Int =
+    if (count > 1) (fraction.coerceIn(0f, 1f) * (count - 1)).roundToInt().coerceAtMost(count - 1) else 0
+
+/** Reading the first page of a one-page book covers the whole book. */
+fun readerPagePercent(index: Int, count: Int): Float =
+    if (count > 0) (index.coerceIn(0, count - 1) + 1).toFloat() / count else 0f

@@ -1,167 +1,156 @@
 package com.example.unifiedreader.feature.reader.comics
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.feature.reader.core.ReaderBarButton
 import com.example.unifiedreader.feature.reader.core.ReaderBarsOverDark
-import com.example.unifiedreader.feature.reader.core.ReaderChromeDefaults
-import com.example.unifiedreader.feature.reader.core.ReaderChromeFrame
-import com.example.unifiedreader.feature.reader.core.ReaderDock
-import com.example.unifiedreader.feature.reader.core.ReaderDockProgress
-import com.example.unifiedreader.feature.reader.core.ReaderTopBar
+import com.example.unifiedreader.feature.reader.core.ReaderControlIcon
+import com.example.unifiedreader.feature.reader.core.ReaderControlsFrame
+import com.example.unifiedreader.feature.reader.core.ReaderDockFinish
+import com.example.unifiedreader.feature.reader.core.ReaderDockSeek
+import com.example.unifiedreader.feature.reader.core.ReaderHeader
+import com.example.unifiedreader.feature.reader.core.ReaderLoopDock
+import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
-import com.example.unifiedreader.feature.reader.core.curl.PageTurnStyle
+import com.example.unifiedreader.feature.reader.core.keepTapsOnBar
+import com.example.unifiedreader.feature.reader.core.readerSeekPage
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
-import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppWindowHeight
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.currentAppWindowHeight
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** The comics reader's panels; one is open at a time. */
-internal enum class ComicsReaderPanel { None, Pages, Settings }
-
-/**
- * The comics reader's bars and panels: the issue over where it sits and the settings button at
- * the top; in the dock the page strip over the Pages button, the percentage, the slider and the
- * page. Pages (every page as a grid) opens at the start edge, the settings as a card under their
- * button, both between the bars. The page is near-black in every theme, so the bars are dark in every theme.
- */
+/** Keep the dark glass over the comic and the open panels in the app's own theme. */
 @Composable
 internal fun ComicsReaderChrome(
     item: ReadableItem,
     pages: List<ComicPageSpec>,
-    currentPage: Int,
-    currentPageIndexes: Set<Int>,
-    progress: Float,
-    readerMode: ComicReaderMode,
-    readingDirection: ComicReadingDirection,
-    pageFitMode: ComicPageFitMode,
-    spreadMode: ComicSpreadMode,
-    stripSpreadMode: ComicSpreadMode,
-    spreadPlanState: ComicSpreadPlanState,
-    pageTurnStyle: PageTurnStyle,
-    pageNumbersVisible: Boolean,
+    spreads: List<ComicPageSpread>,
+    position: ComicDockPosition,
+    state: ComicsReaderState,
     pageSource: ComicPageSource,
     readerWorkCoordinator: ReaderWorkCoordinator?,
     stripLoadingEnabled: Boolean,
-    overlayVisible: Boolean,
-    onBack: () -> Unit,
-    onPageSelected: (Int) -> Unit,
-    onProgressSelected: (Float) -> Unit,
-    onReaderModeChanged: (ComicReaderMode) -> Unit,
-    onReadingDirectionChanged: (ComicReadingDirection) -> Unit,
-    onPageFitModeChanged: (ComicPageFitMode) -> Unit,
-    onSpreadModeChanged: (ComicSpreadMode) -> Unit,
-    onPageTurnStyleChanged: (PageTurnStyle) -> Unit,
+    pageNumbersVisible: Boolean,
+    panel: ReaderPanelKind,
+    onPanelChanged: (ReaderPanelKind) -> Unit,
     onPageNumbersVisibleChanged: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    onFinish: () -> Unit,
+    onDockHeightChanged: (Dp) -> Unit,
 ) {
     val titles = remember(item) { comicReaderTitles(item) }
-    var openPanel by rememberSaveable(item.id) { mutableStateOf(ComicsReaderPanel.None) }
-    LaunchedEffect(overlayVisible) {
-        if (!overlayVisible) openPanel = ComicsReaderPanel.None
-    }
-    fun toggle(panel: ComicsReaderPanel) {
-        openPanel = if (openPanel == panel) ComicsReaderPanel.None else panel
-    }
-    val configuration = LocalConfiguration.current
-    val thumbnailHeight = ReaderChromeDefaults.stripThumbnailHeight(
-        screenWidthDp = configuration.screenWidthDp,
-        screenHeightDp = configuration.screenHeightDp,
-    )
-    ReaderChromeFrame(
-        panelOpen = openPanel != ComicsReaderPanel.None,
-        onDismissPanel = { openPanel = ComicsReaderPanel.None },
-        topBar = {
-            ReaderBarsOverDark {
-                ReaderTopBar(
-                    title = titles.title,
-                    subtitle = titles.subtitle,
-                    onBack = onBack,
-                ) {
-                    ReaderBarButton(
-                        icon = AppIcons.Tune,
-                        contentDescription = "Reading settings",
-                        active = openPanel == ComicsReaderPanel.Settings,
-                        onClick = { toggle(ComicsReaderPanel.Settings) },
-                    )
-                }
-            }
-        },
+    val rtl = state.readingDirection == ComicReadingDirection.RTL
+    val dismiss = { onPanelChanged(ReaderPanelKind.None) }
+    val goToPage = { page: Int -> state.goToComicPage(page) }
+    ReaderControlsFrame(
+        panel = panel,
+        onDismissPanel = dismiss,
+        header = { ComicHeader(titles, onBack) { onPanelChanged(ReaderPanelKind.Settings) } },
         dock = {
             ReaderBarsOverDark {
-                ReaderDock(
-                    strip = {
-                        ComicPagePreviewStrip(
-                            item = item,
-                            pages = pages,
-                            currentPage = currentPage,
-                            readingDirection = readingDirection,
-                            spreadMode = stripSpreadMode,
-                            spreadPlanState = spreadPlanState,
-                            pageSource = pageSource,
-                            thumbnailHeight = thumbnailHeight,
-                            readerWorkCoordinator = readerWorkCoordinator,
-                            previewLoadingEnabled = stripLoadingEnabled,
-                            onPageSelected = onPageSelected,
-                        )
-                    },
-                ) {
-                    ReaderBarButton(
-                        icon = AppIcons.GridView,
-                        contentDescription = "Pages",
-                        active = openPanel == ComicsReaderPanel.Pages,
-                        onClick = { toggle(ComicsReaderPanel.Pages) },
-                    )
-                    ReaderDockProgress(
-                        pageCount = pages.size,
-                        progress = progress,
-                        percentLabel = comicPercentLabel(progress),
-                        positionLabel = comicDockPositionLabel(currentPageIndexes, pages.size),
-                        readingDirection = comicProgressBarDirection(readerMode = readerMode, readingDirection = readingDirection),
-                        onProgressSelected = onProgressSelected,
+                ComicDock(
+                    position = position,
+                    spreads = spreads,
+                    pagesOpen = panel == ReaderPanelKind.Pages,
+                    sliderRtl = comicProgressBarDirection(state.readerMode, state.readingDirection) == ComicReadingDirection.RTL,
+                    onPages = { onPanelChanged(ReaderPanelKind.Pages) },
+                    onPageSelected = goToPage,
+                    onFinish = onFinish.takeIf { position.atEnd },
+                    onDockHeightChanged = onDockHeightChanged,
+                ) { selected ->
+                    ComicPagePreviewStrip(
+                        item, pages, spreads,
+                        currentPage = state.currentPage,
+                        selectedIndex = selected,
+                        rightToLeft = rtl,
+                        pageSource = pageSource,
+                        readerWorkCoordinator = readerWorkCoordinator,
+                        previewLoadingEnabled = stripLoadingEnabled,
+                        onPageSelected = goToPage,
                     )
                 }
             }
         },
     ) { slot ->
         ComicPagesPanel(
-            item = item,
-            issueLabel = titles.title,
-            pages = pages,
-            currentPageIndexes = currentPageIndexes,
-            progress = progress,
+            item, pages, position,
+            rightToLeft = rtl,
             pageSource = pageSource,
             readerWorkCoordinator = readerWorkCoordinator,
-            // Opened on purpose, so its thumbnails load straight away.
-            previewLoadingEnabled = true,
-            isOpen = openPanel == ComicsReaderPanel.Pages,
+            isOpen = panel == ReaderPanelKind.Pages,
             slot = slot,
-            onDismissRequest = { openPanel = ComicsReaderPanel.None },
-            onPageSelected = { page ->
-                openPanel = ComicsReaderPanel.None
-                onPageSelected(page)
-            },
+            onDismissRequest = dismiss,
+            onPageSelected = goToPage,
         )
         ComicsReaderPreferencesSheet(
-            isOpen = openPanel == ComicsReaderPanel.Settings,
+            isOpen = panel == ReaderPanelKind.Settings,
             slot = slot,
-            readerMode = readerMode,
-            readingDirection = readingDirection,
-            pageFitMode = pageFitMode,
-            spreadMode = spreadMode,
-            pageTurnStyle = pageTurnStyle,
+            state = state,
             pageNumbersVisible = pageNumbersVisible,
-            onDismissRequest = { openPanel = ComicsReaderPanel.None },
-            onReaderModeChanged = onReaderModeChanged,
-            onReadingDirectionChanged = onReadingDirectionChanged,
-            onPageFitModeChanged = onPageFitModeChanged,
-            onSpreadModeChanged = onSpreadModeChanged,
-            onPageTurnStyleChanged = onPageTurnStyleChanged,
             onPageNumbersVisibleChanged = onPageNumbersVisibleChanged,
         )
+    }
+}
+
+@Composable
+private fun ComicHeader(titles: ComicReaderTitles, onBack: () -> Unit, onSettings: () -> Unit) {
+    ReaderBarsOverDark {
+        ReaderHeader(titles.title, titles.subtitle, onBack, Modifier.keepTapsOnBar()) {
+            ReaderControlIcon(LoopIcons.RefineY, "Reading settings", onSettings, tint = LocalLoopColors.current.action)
+        }
+    }
+}
+
+/** Scrubbing moves the labels and strip. Only a release can move the page or reveal Finish. */
+@Composable
+private fun ComicDock(
+    position: ComicDockPosition,
+    spreads: List<ComicPageSpread>,
+    pagesOpen: Boolean,
+    sliderRtl: Boolean,
+    onPages: () -> Unit,
+    onPageSelected: (Int) -> Unit,
+    onFinish: (() -> Unit)?,
+    onDockHeightChanged: (Dp) -> Unit,
+    strip: @Composable (Int) -> Unit,
+) {
+    var preview by remember { mutableStateOf<Float?>(null) }
+    val count = position.pageCount
+    val target = preview?.let { readerSeekPage(it, count) }
+    val shown = remember(target, position, spreads) {
+        if (target == null) position else spreads.comicDockPosition(spreads.indexOfPage(target), count)
+    }
+    val density = LocalDensity.current
+    ReaderLoopDock(
+        modifier = Modifier.keepTapsOnBar().onSizeChanged { onDockHeightChanged(with(density) { it.height.toDp() }) },
+        strip = { strip(shown.spreadIndex) },
+        stripVisible = !pagesOpen && currentAppWindowHeight() != AppWindowHeight.Compact,
+    ) {
+        ReaderControlIcon(LoopIcons.Grid, "Pages", onPages)
+        ReaderDockSeek(
+            percentLabel = shown.percentLabel,
+            positionLabel = shown.positionLabel,
+            position = preview ?: position.position,
+            isRightToLeft = sliderRtl,
+            onPreview = { preview = it },
+            onSeek = { onPageSelected(readerSeekPage(it, count)) },
+            pageCount = count,
+        )
+        ReaderDockFinish(onFinish)
+    }
+}
+
+private fun ComicsReaderState.goToComicPage(page: Int) {
+    when (readerMode) {
+        ComicReaderMode.Paged -> onPageSettled(page)
+        ComicReaderMode.VerticalScroll -> onContinuousPositionSettled(pageIndex = page, offsetRatio = 0f)
     }
 }

@@ -1,0 +1,112 @@
+package com.example.unifiedreader.feature.reader.pdf
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.reader.core.ReaderActiveSessionTracker
+import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
+import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
+import com.example.unifiedreader.feature.reader.core.rememberReaderSessionLifecycle
+
+/** Only a committed page turn belongs in the journal and saved position. */
+internal class PdfReaderSession(
+    val pageIndex: Int,
+    val pageCount: Int,
+    val close: () -> Unit,
+    val previous: () -> Unit,
+    val next: () -> Unit,
+    val select: (Int) -> Unit,
+)
+
+@Composable
+internal fun rememberPdfReaderSession(
+    item: ReadableItem,
+    documentKey: String,
+    pageCount: Int,
+    openMode: ReaderOpenMode,
+    store: ReaderSessionStore?,
+    tracker: ReaderActiveSessionTracker?,
+    onBack: () -> Unit,
+    onCompletionRequested: () -> Unit,
+): PdfReaderSession {
+    val reading = remember(item.id, documentKey, openMode) { PdfReadingPosition() }
+    RestorePdfPosition(reading, item, store, pageCount, openMode)
+    val page = reading.position.pageIndex
+    LaunchedEffect(reading, pageCount, reading.restored) {
+        reading.start(tracker, pageCount)
+    }
+    LaunchedEffect(reading, page, pageCount, reading.restored, reading.position.userNavigated) {
+        reading.persist(item, store, pageCount)
+    }
+    val close = rememberReaderSessionLifecycle(
+        key = item.id to tracker,
+        onStart = { reading.start(tracker, pageCount) },
+        onLeave = {
+            reading.flush(tracker, pageCount)
+            reading.persist(item, store, pageCount)
+            store?.requestFlushPendingWrites()
+        },
+        onBack = onBack,
+    )
+    return PdfReaderSession(
+        pageIndex = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0)),
+        pageCount = pageCount,
+        close = close,
+        previous = { reading.position = reading.position.moveTo(reading.position.pageIndex - 1, pageCount) },
+        next = {
+            reading.position = reading.position.next(pageCount)
+            if (pageCount > 0 && reading.position.isFinished) {
+                store?.savePdfProgress(item, reading.position, pageCount)
+                store?.requestFlushPendingWrites()
+                reading.flush(tracker, pageCount)
+                onCompletionRequested()
+            }
+        },
+        select = { reading.position = reading.position.moveTo(it, pageCount) },
+    )
+}
+
+/** A turn made before hydration wins over the saved position. */
+@Composable
+private fun RestorePdfPosition(
+    reading: PdfReadingPosition,
+    item: ReadableItem,
+    store: ReaderSessionStore?,
+    pageCount: Int,
+    openMode: ReaderOpenMode,
+) {
+    val hydrated = store?.isHydratedFlow?.collectAsStateWithLifecycle()?.value ?: true
+    val saved = store?.progressByItemIdFlow?.collectAsStateWithLifecycle()?.value?.get(item.id)
+    LaunchedEffect(reading, pageCount, hydrated, saved) {
+        if (reading.restored || !hydrated || pageCount <= 0) return@LaunchedEffect
+        if (!reading.position.userNavigated) {
+            val page = initialPdfPageIndex(saved ?: store?.getProgress(item), pageCount, openMode)
+            reading.position = PdfReaderPosition(page)
+        }
+        reading.restored = true
+    }
+}
+
+private class PdfReadingPosition {
+    var position by mutableStateOf(PdfReaderPosition())
+    var restored by mutableStateOf(false)
+
+    fun persist(item: ReadableItem, store: ReaderSessionStore?, count: Int) {
+        position.forSave(count, restored)?.let { store?.savePdfProgress(item, it, count) }
+    }
+
+    fun start(tracker: ReaderActiveSessionTracker?, count: Int) {
+        val page = position.pageIndex + 1
+        if (count > 0 && restored) tracker?.start(page, page.toDouble() / count)
+    }
+
+    fun flush(tracker: ReaderActiveSessionTracker?, count: Int) {
+        val page = position.pageIndex + 1
+        if (count > 0) tracker?.flushAndReset(page, page.toDouble() / count, count)
+    }
+}

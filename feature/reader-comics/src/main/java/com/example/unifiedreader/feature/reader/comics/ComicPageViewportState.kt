@@ -1,17 +1,26 @@
 package com.example.unifiedreader.feature.reader.comics
 
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateTo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import com.example.unifiedreader.feature.reader.core.ReaderZoomLayout
 import com.example.unifiedreader.feature.reader.core.ReaderZoomViewportState
+import com.example.unifiedreader.feature.reader.core.readerZoomWindow
+import com.example.unifiedreader.ui.theme.AppMotion
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 private const val MinimumZoomScale = 1f
 private const val MaximumZoomScale = 4f
@@ -161,7 +170,42 @@ class ComicPageViewportState internal constructor(
         )
     }
 
-    fun stopAnimation() = viewport.stopAnimation()
+    private var layout by mutableStateOf(ReaderZoomLayout.Empty)
+    private var wholePageJob: Job? = null
+
+    internal fun zoomWindow() = readerZoomWindow(layout.viewportSize, layout.contentSize, scale, offset)
+
+    /** The part of the screen the page fills, for its preview beside the settings. Zoomed in, that's all of it. */
+    internal fun pageShare(): Size {
+        val screen = layout.viewportSize
+        if (isZoomed || screen.width <= 0 || screen.height <= 0) return Size(1f, 1f)
+        return Size(
+            (layout.contentSize.width / screen.width).coerceAtMost(1f),
+            (layout.contentSize.height / screen.height).coerceAtMost(1f),
+        )
+    }
+
+    /** Return both scale and pan to rest together. A new touch interrupts the spring. */
+    internal fun showWholePage(scope: CoroutineScope) {
+        stopAnimation()
+        val extraScale = scale - MinimumZoomScale
+        val pan = offset
+        wholePageJob = scope.launch {
+            AnimationState(initialValue = 1f).animateTo(0f, AppMotion.spatial()) {
+                val remaining = value.coerceIn(0f, 1f)
+                viewport.zoomTo(MinimumZoomScale + extraScale * remaining, Offset.Zero, resetOffsetAtMinimum = true)
+                viewport.onPan(pan * remaining - viewport.offset)
+                if (remaining == 0f) cancelAnimation()
+            }
+            viewport.reset()
+        }
+    }
+
+    fun stopAnimation() {
+        wholePageJob?.cancel()
+        wholePageJob = null
+        viewport.stopAnimation()
+    }
 
     fun reconcileLayout(
         containerSize: IntSize,
@@ -171,26 +215,29 @@ class ComicPageViewportState internal constructor(
         updateLayout(containerSize, imageSize, fitMode)
     }
 
-    fun reset() = viewport.reset()
+    fun reset() {
+        stopAnimation()
+        viewport.reset()
+    }
 
     private fun updateLayout(
         containerSize: IntSize,
         imageSize: IntSize,
         fitMode: ComicPageFitMode,
     ) {
-        if (
+        val next = if (
             containerSize.width <= 0 || containerSize.height <= 0 ||
             imageSize.width <= 0 || imageSize.height <= 0
         ) {
-            viewport.updateLayout(ReaderZoomLayout.Empty)
-            return
+            ReaderZoomLayout.Empty
+        } else {
+            ReaderZoomLayout(containerSize, renderedImageSize(containerSize, imageSize, fitMode))
         }
-        viewport.updateLayout(
-            ReaderZoomLayout(
-                viewportSize = containerSize,
-                contentSize = renderedImageSize(containerSize, imageSize, fitMode),
-            ),
-        )
+        if (next != layout) {
+            wholePageJob?.cancel()
+            layout = next
+            viewport.updateLayout(next)
+        }
     }
 
     private fun renderedImageSize(

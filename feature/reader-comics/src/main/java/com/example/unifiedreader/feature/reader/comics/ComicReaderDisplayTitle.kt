@@ -7,17 +7,13 @@ import com.example.unifiedreader.core.model.isGeneratedComicVolumeTitle
 import com.example.unifiedreader.core.model.ownIssueTitle
 import com.example.unifiedreader.core.model.volumeNumber
 
-/** The comics reader's top bar: the issue ("Neon Ronin #2") over where it sits ("Neon Ronin · issue 2"). */
+/** The second line adds detail when the issue name leaves something out. */
 internal data class ComicReaderTitles(
     val title: String,
     val subtitle: String?,
 )
 
-/**
- * The issue's name for the top bar and, under it, the first thing that says more without
- * repeating it: the issue's own title, its volume, its number in the series, or the file's name.
- * Kavita's generated names ("Chapter v1") and impossible numbers ("-100000") are left out.
- */
+/** Omit generated Kavita titles and impossible issue numbers. */
 internal fun comicReaderTitles(item: ReadableItem): ComicReaderTitles {
     val metadata = item.comicMetadata
     val series = metadata?.series?.trim()?.takeIf(String::isNotEmpty)
@@ -26,6 +22,8 @@ internal fun comicReaderTitles(item: ReadableItem): ComicReaderTitles {
     val volume = metadata?.volume?.trim()?.takeIf(String::isNotEmpty)?.let(::formatComicVolumeLabel)
         ?: metadata?.volumeNumber()?.let(::comicVolumeLabel)
     val ownTitle = metadata?.ownIssueTitle()
+    val writers = metadata?.writers.orEmpty().map(String::trim).filter(String::isNotEmpty)
+        .take(2).joinToString(", ").ifEmpty { null }
     val fileTitle = item.title.trim()
         .takeIf(String::isNotEmpty)
         ?.takeUnless(::isGeneratedComicVolumeTitle)
@@ -38,7 +36,7 @@ internal fun comicReaderTitles(item: ReadableItem): ComicReaderTitles {
     val subtitle = listOfNotNull(
         ownTitle,
         volume,
-        if (series != null && issueNumber != null) "$series · issue $issueNumber" else null,
+        writers,
         fileTitle,
     ).firstOrNull { line -> !line.equals(title, ignoreCase = true) }
     return ComicReaderTitles(title = title, subtitle = subtitle)
