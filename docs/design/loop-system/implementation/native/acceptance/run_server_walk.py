@@ -113,10 +113,10 @@ def check_captures(out, platform, scenario="recovery"):
             digest = hashlib.sha256(stream.read()).digest()
             # A restored page can be pixel-identical to the page before exit.
             restored_page = scenario == "transfer" and scene == "transfer-relaunch" and seen.get(digest) == "transfer-read"
-            # The two-second frame may match either endpoint. For Android we
-            # still require distinct initial and final frames to review the art.
-            stable_grid = (scenario == "grid" and scene == "grid-settled"
-                           and seen.get(digest) in {"grid-ready", "grid-art"})
+            # The covers may be there from the first frame on. The Android walk
+            # itself checks that every one of them has arrived by the last.
+            still = {"grid-ready", "grid-settled", "grid-art"}
+            stable_grid = scenario == "grid" and scene in still and seen.get(digest) in still
             if digest in seen and not (restored_page or stable_grid):
                 raise RuntimeError(f"{platform} captured the same screen for {seen[digest]} and {scene}")
             seen[digest] = scene

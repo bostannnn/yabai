@@ -68,7 +68,7 @@ class LoopOfflineServerTest {
         val test = InstrumentationRegistry.getInstrumentation()
         if (scene == "chapters") {
             test.uiAutomation.waitForIdle(500, 5_000)
-            rule.onNodeWithText("Book progress").assertIsDisplayed()
+            rule.onNodeWithText("Late crossing").assertIsDisplayed()
             check(test.uiAutomation.rootInActiveWindow?.packageName?.toString() == test.targetContext.packageName) {
                 "The system is obscuring Contents"
             }
@@ -363,8 +363,8 @@ class LoopOfflineServerTest {
 
     private fun remoteBookFailure(title: String, mode: String, heading: String, scene: String) {
         fixture(mode)
-        val card = rule.onNodeWithText(title)
-        card.performScrollTo().performClick()
+        // On a phone the second row's titles lie under the bottom bar, and a tap would land on the bar.
+        rule.onNodeWithText(title).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         waitFor(heading)
         capture(scene)
         fixture("ready")
@@ -383,7 +383,7 @@ class LoopOfflineServerTest {
             rule.onNodeWithContentDescription("Table of contents").performClick()
             waitFor("Contents")
             waitFor("Chapter 1 of 2")
-            waitFor("Book progress")
+            waitFor("Late crossing")
             capture("chapters")
         } else {
             open("Reconnect")

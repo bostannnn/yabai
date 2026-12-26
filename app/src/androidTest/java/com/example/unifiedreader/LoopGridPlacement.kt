@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -42,11 +43,16 @@ internal fun ComposeTestRule.verifyLoadingGrid(
     val first = onNode(card, useUnmergedTree = true)
     val initial = first.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
     capture("grid-ready")
-    android.os.SystemClock.sleep(2_000)
+    letAppRun(2_000)
     val settled = first.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
     capture("grid-settled")
-    android.os.SystemClock.sleep(4_000)
+    letAppRun(4_000)
     val hydrated = first.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+    // A cover's picture carries its title; the drawn jacket that stands in for a missing one doesn't.
+    listOf("Island Notes", "Northern Passage", "Offshore", "Small Craft").forEach { title ->
+        val picture = hasContentDescription(title) and hasAnyAncestor(hasScrollToIndexAction())
+        check(onAllNodes(picture, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) { "$title has no cover" }
+    }
     capture("grid-art")
     android.util.Log.i("LoopGrid", "placeholder=$placeholder initial=$initial settled=$settled hydrated=$hydrated")
     check(initial.topLeft == placeholder.topLeft) { "Placeholder starts at $placeholder, first card at $initial" }
@@ -57,6 +63,12 @@ internal fun ComposeTestRule.verifyLoadingGrid(
     onNodeWithText("Download").assertIsDisplayed()
     android.os.SystemClock.sleep(800)
     capture("grid-actions")
+}
+
+/** The app's own short waits follow the test's clock, which stands still in a plain sleep: no cover is asked for. */
+private fun ComposeTestRule.letAppRun(millis: Long) {
+    val end = android.os.SystemClock.uptimeMillis() + millis
+    waitUntil(millis + 5_000) { android.os.SystemClock.uptimeMillis() >= end }
 }
 
 internal fun ComposeTestRule.verifyBrowseFromSeries(card: SemanticsMatcher) {
