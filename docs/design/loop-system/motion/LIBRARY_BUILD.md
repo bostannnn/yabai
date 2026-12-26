@@ -317,7 +317,7 @@ time the Library is entered from the reader.
 
 **Values, on a screen 844 high:** header 480, bar 106 including the status bar, cover 160 × 240 becoming 34 wide. The
 words are gone after a third of the way, the small title comes in the last third. The cover gets small first and moves
-after that. Snap: no bounce, stiffness 190. Swipe: damping .86, stiffness 170, keeping the finger's speed. The next colour
+after that. Snap: no bounce, stiffness 190. Swipe: Throw, the owner's pick of 27 December (`AppCoverPile` in the design system has its values). The next colour
 comes in evenly over the whole swipe. On other phones the header is 57 % of the height, between 420 and
 540.
 
