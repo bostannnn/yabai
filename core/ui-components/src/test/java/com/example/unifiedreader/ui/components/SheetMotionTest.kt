@@ -2,6 +2,7 @@ package com.example.unifiedreader.ui.components
 
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,12 +83,9 @@ class SheetMotionTest {
     }
 
     @Test
-    fun `the page sits out the frame after a late one, not the first after a rest`() {
-        val frame = 16_666_667f
-        assertFalse(cameLate(16_700_000, frame))
-        assertTrue(cameLate(33_400_000, frame))
-        assertTrue(cameLate(66_700_000, frame))
-        assertFalse(cameLate(1_000_000_000, frame))
+    fun `the page is at rest before the sheet, and lands softly`() {
+        val depths = listOf(0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f).map { SheetPush(it, fromSide = false).aheadOfSheet().depth }
+        assertEquals(listOf(0f, 0.4375f, 0.75f, 0.9375f, 1f, 1f), depths.map { (it * 10_000).roundToInt() / 10_000f })
     }
 
     @Test

@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -54,29 +53,33 @@ fun Modifier.stepsBackForSheets(): Modifier {
 internal fun SheetPush.inWholePixels(): SheetPush = copy(depth = (depth * PageSteps).roundToInt() / PageSteps)
 
 /**
- * How far the page has stepped back, one frame at a time. When a frame came late the queues of both windows are full,
- * and from then on each waits for the other on every step. So the page sits the next frame out, which empties its
- * queue: under a sheet that is moving nobody sees it stand still for a sixtieth of a second.
+ * The page is at rest before the sheet is, and lands softly. A spring ends in many small steps: in the page behind
+ * nobody sees them, and every one of them would hold up the sheet.
+ */
+internal fun SheetPush.aheadOfSheet(): SheetPush {
+    val way = (depth / PageAtRest).coerceAtMost(1f)
+    return copy(depth = way * (2f - way))
+}
+
+/**
+ * How far the page has stepped back, moved in every second frame. The page and the sheet are two windows drawn one
+ * after the other. When both draw in every frame, one late frame fills their queues, and from then on each waits for
+ * the other on every step. The frame in between belongs to the sheet alone and empties the page's queue.
  */
 @Composable
 private fun pagePushInStep(stack: AppSheetStack): State<SheetPush> {
     val shown = remember(stack) { mutableStateOf(SheetPush.None) }
-    val frame = SecondNanos / (LocalView.current.display?.refreshRate ?: DefaultRefresh)
-    LaunchedEffect(stack, frame) {
-        var last = 0L
+    LaunchedEffect(stack) {
         while (true) {
-            snapshotFlow { stack.pagePush().inWholePixels() }.first { it != shown.value }
-            withFrameNanos { now ->
-                if (!cameLate(now - last, frame)) shown.value = stack.pagePush().inWholePixels()
-                last = now
-            }
+            snapshotFlow { stack.pageStep() }.first { it != shown.value }
+            withFrameNanos { shown.value = stack.pageStep() }
+            withFrameNanos { }
         }
     }
     return shown
 }
 
-/** A gap of a frame or a few. After a longer one the page was at rest and its queue is empty. */
-internal fun cameLate(gapNanos: Long, frameNanos: Float): Boolean = gapNanos / frameNanos in LateFrames
+private fun AppSheetStack.pageStep(): SheetPush = pagePush().aheadOfSheet().inWholePixels()
 
 private fun LoopColors.behindPage(): Color =
     if (background.luminance() < Half) Color.Black else onBackground.copy(alpha = PaperBehind).compositeOver(background)
@@ -121,12 +124,10 @@ internal object SheetMotionDefaults {
 private const val PaperBehind = 0.16f
 private val PageDrop = 4.dp
 private const val PageSteps = 90f
-private const val DefaultRefresh = 60f
-private val LateFrames = 1.5f..12f
+private const val PageAtRest = 0.8f
 private const val CornerLead = 4f
 private const val SheetShrinkBottom = 0.06f
 private const val SheetShrinkSide = 0.03f
 private val SheetShiftBottom = 16.dp
 private val SheetShiftSide = 46.dp
-private const val SecondNanos = 1_000_000_000f
 private const val Half = 0.5f
