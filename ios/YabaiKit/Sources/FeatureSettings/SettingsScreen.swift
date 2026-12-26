@@ -120,7 +120,10 @@ public struct SettingsScreen: View {
   @ViewBuilder private func detail(_ entry: SourceSettingsEntry, _ topic: SourceTopic) -> some View {
     switch topic {
     case .account:
-      SourceAccountPage(entry: entry) { route.open(.source(entry.sourceType)) }
+      SourceAccountPage(entry: entry) {
+        guard route.current() == .sourceDetail(entry.sourceType, .account) else { return }
+        route.open(.source(entry.sourceType))
+      }
     case .covers:
       CoverCachePage(entry: entry, catalog: catalog, cover: cover)
     case .readingDefaults:

@@ -1,5 +1,6 @@
 import CoreCommon
 import CoreModel
+import FeatureSettings
 
 public enum RemoteSourceLookupError: Error { case missingController(SourceType) }
 
@@ -63,9 +64,10 @@ public enum RemoteSourceLookupError: Error { case missingController(SourceType) 
 
   public func connectServer(
     source: SourceType, stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
-    scope: TaskScope
+    scope: TaskScope, completion: @escaping SignInCompletion = { _ in }
   ) throws {
-    try controller(source).connect(stateProvider: stateProvider, updateState: updateState, scope: scope)
+    try controller(source).connect(stateProvider: stateProvider, updateState: updateState, scope: scope,
+      completion: completion)
   }
 
   public func refreshSelectedRemoteLibrary(

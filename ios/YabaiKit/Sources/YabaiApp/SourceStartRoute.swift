@@ -1,5 +1,6 @@
 import AppCore
 import CoreModel
+import DataRepository
 import FeatureNavigation
 import FeatureSettings
 import SwiftUI
@@ -9,7 +10,28 @@ struct SourceStartRequest: Hashable, Sendable {
   let mode: SourceStartMode
   var server: SourceType? = nil
   var saved: String {
-    (mode == .firstLaunch ? "FirstLaunch:" : "AddSource:") + (server?.rawValue ?? "")
+    let name = switch mode {
+    case .firstLaunch: "FirstLaunch"
+    case .addSource: "AddSource"
+    case .reconnect: "Reconnect"
+    }
+    return name + ":" + (server?.rawValue ?? "")
+  }
+}
+
+extension SourceSettingsEntry {
+  func forRequest(_ request: SourceStartRequest) -> Self {
+    guard request.mode == .reconnect, request.server == sourceType,
+      !connection.isConnecting, !connection.isError else { return self }
+    var entry = self
+    entry.connection.message = nil
+    for address in [connection.baseUrl, connection.backupBaseUrl] {
+      if case .valid(_, let warning?) = validateServerBaseUrl(baseUrl: address) {
+        entry.connection.message = warning
+        break
+      }
+    }
+    return entry
   }
 }
 
@@ -28,6 +50,8 @@ func restoreSourceStartRequest(_ saved: String) throws -> SourceStartRequest? {
     mode = .firstLaunch
   } else if textEquals(String(name), "AddSource") {
     mode = .addSource
+  } else if textEquals(String(name), "Reconnect") {
+    mode = .reconnect
   } else {
     throw InvalidStartRequest.unknownMode
   }
@@ -48,7 +72,7 @@ func restoreSourceStartRequest(_ saved: String) throws -> SourceStartRequest? {
     self.preferences = preferences
     resolved = preferences?.bool(forKey: "done") == true
     // First launch always goes through the current session gate.
-    if let saved, let restored = try? restoreSourceStartRequest(saved), restored.mode == .addSource
+    if let saved, let restored = try? restoreSourceStartRequest(saved), restored.mode != .firstLaunch
     {
       request = restored
       resolved = true
@@ -121,7 +145,7 @@ struct SourceStartHost: View {
   private var choices: some View {
     let owner = frame.graph.owner
     return SourceStartFlow(
-      mode: request.mode, servers: frame.servers(settings: false),
+      mode: request.mode, servers: frame.servers(settings: false).map { $0.forRequest(request) },
       onImportFile: frame.files.present,
       onServerConnected: { source in
         frame.start.markDone()

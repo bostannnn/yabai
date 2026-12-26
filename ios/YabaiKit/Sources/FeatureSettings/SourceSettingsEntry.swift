@@ -135,6 +135,8 @@ public func orderedSourceSettingsEntries(
   }
 }
 
+public typealias SignInCompletion = @MainActor @Sendable (Bool) -> Void
+
 public struct RemoteSourceSettingsActions: Sendable {
   public var onDisplayNameChanged: @Sendable (String) -> Void
   public var onBaseUrlChanged: @Sendable (String) -> Void
@@ -142,7 +144,7 @@ public struct RemoteSourceSettingsActions: Sendable {
   public var onUsernameChanged: @Sendable (String) -> Void
   public var onPasswordChanged: @Sendable (String) -> Void
   public var onCancelConnect: @Sendable () -> Void = {}
-  public var onConnect: @Sendable () -> Void
+  public var onConnect: @MainActor @Sendable (@escaping SignInCompletion) -> Void
   public var onSync: @Sendable () -> Void
   public var onFastSync: (@Sendable () -> Void)?
   public var onPreloadCovers: @Sendable () -> Void
@@ -155,7 +157,7 @@ public struct RemoteSourceSettingsActions: Sendable {
     onBackupBaseUrlChanged: @escaping @Sendable (String) -> Void,
     onUsernameChanged: @escaping @Sendable (String) -> Void,
     onPasswordChanged: @escaping @Sendable (String) -> Void,
-    onConnect: @escaping @Sendable () -> Void,
+    onConnect: @escaping @MainActor @Sendable (@escaping SignInCompletion) -> Void,
     onSync: @escaping @Sendable () -> Void,
     onFastSync: (@Sendable () -> Void)? = nil,
     onPreloadCovers: @escaping @Sendable () -> Void,

@@ -166,6 +166,24 @@ import Testing
     #expect(next.request == nil && next.resolved)
   }
 
+  @Test func reconnectRestoresRequestAndReplacesOnlyStaleSuccess() async throws {
+    let request = SourceStartRequest(mode: .reconnect, server: .KAVITA)
+    #expect(SourceStartRoute(preferences: nil, saved: request.saved).request == request)
+    try await withFrame { frame, _ in
+      var entry = try #require(frame.servers(settings: false).first { $0.sourceType == .KAVITA })
+      entry.connection.hasStoredSession = true
+      entry.connection.message = "Library synced."
+      entry.connection.baseUrl = "https://books.example"
+      entry.connection.backupBaseUrl = ""
+      #expect(entry.forRequest(request).connection.message == nil)
+      entry.connection.backupBaseUrl = "http://backup.example"
+      #expect(entry.forRequest(request).connection.message == "HTTP is not encrypted. Use HTTPS when possible.")
+      #expect(entry.forRequest(.init(mode: .addSource)).connection == entry.connection)
+      entry.connection.isError = true
+      #expect(entry.forRequest(request).connection == entry.connection)
+    }
+  }
+
   @Test func launchAndSettingsUseLiveServerValuesAndFastSyncOnlyOnKavita() async throws {
     try await withFrame { frame, _ in
       try await eventually {
