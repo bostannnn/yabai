@@ -51,7 +51,9 @@ struct LibraryViewHeading: View {
 ) -> some View {
     if let heading, let actions {
         LoopCommandPair(spread: true) {
+            // A plain name, as while the books load, takes the menu's height: the grid stays put when they arrive.
             LibraryViewHeading(heading: heading, onFilterStateChanged: onFilterStateChanged)
+                .frame(minHeight: AppLayout.iconTouchSize, alignment: .leading)
             actions
         }
     } else if let heading {

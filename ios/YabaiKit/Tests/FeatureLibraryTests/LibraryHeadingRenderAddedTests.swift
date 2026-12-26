@@ -212,6 +212,19 @@ extension LibraryHeadingRenderAddedTests {
     }
   }
 
+  /// While the books load there is nothing to choose from, and the name is plain. The grid under it must not move.
+  @Test func plainHeadingIsAsTallAsTheMenu() throws {
+    func height(_ heading: LibraryGridHeading) throws -> Int {
+      let row = libraryHeadingContent(heading, actions: AnyView(Color.clear.frame(width: 60, height: 44)))
+      let renderer = ImageRenderer(content: row.appTheme(DesignTokens.paper))
+      renderer.proposedSize = .init(width: 370, height: nil)
+      return try #require(renderer.cgImage).height
+    }
+    let choice = LibraryViewChoice(view: .All, title: "All comics", count: "5", selected: true, enabled: true, filters: .init())
+    let loading = try height(LibraryGridHeading(title: "All titles", count: nil))
+    #expect(try loading == height(LibraryGridHeading(title: "All comics", count: "5", choices: [choice])))
+  }
+
   @Test func longLibraryNameAndCommandsStayInside375PointPage() throws {
     let name = String(repeating: "Northern Passage Library and Archives ", count: 6)
     let heading = libraryGridHeading(kind: .Mixed, source: .KAVITA, filters: .init(libraries: ["1"]),
