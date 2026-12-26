@@ -8,6 +8,7 @@ import YabaiUI
 public struct ComicsReaderScreen: View {
   private let item: ReadableItem
   @State private var state: ComicsReaderScreenState
+  @Environment(\.accessibilityReduceMotion) private var reduced
   @Environment(\.appTheme) private var theme
   public init(item: ReadableItem, pageSource: any ComicPageSource,
     progressStore: any ComicReaderProgressStore, preferencesStore: any ComicReaderPreferencesStore,
@@ -51,23 +52,37 @@ public struct ComicsReaderScreen: View {
       let size = ReaderIntSize(width: Int(proxy.size.width), height: Int(proxy.size.height))
       let layout = ComicReaderSpreadLayout(screen: state, reader: reader, window: proxy.size)
       let spreads = layout.spreads
-      let spreadIndex = spreads.indexOfPage(pageIndex: reader.pagedResumePage, segment: reader.resumeSegment)
-      let current = reader.readerMode == .paged && spreads.indices.contains(spreadIndex) ? spreads[spreadIndex] : nil
+      let current = layout.current
+      let insets = proxy.safeAreaInsets
+      let safe = ReaderFrameInsets(top: insets.top, bottom: insets.bottom, leading: insets.leading, trailing: insets.trailing)
+      let settings = state.panel == .settings
+      let zoom = state.zoomPill(for: current)
+      let page = settings ? state.previewSize(in: ReaderSize(proxy.size), spread: current).cgSize : proxy.size
       ImmersiveReaderOverlay(overlayState: state.overlay, autoHideDelayMillis: 0, pageIndicator: {
-        if state.pageNumbersVisible {
+        if state.pageNumbersVisible && zoom == nil && !settings {
           ReaderPageNumberPills(numbers: (try? current?.pageNumbers(pageCount: state.pages.count, containerSize: size, pageFitMode: reader.pageFitMode))
             ?? [.init(label: comicPageNumberLabel(pageIndex: reader.currentPage, pageCount: state.pages.count))])
         }
+      }, sheet: {
+        ReaderZoomPillPlace(barsVisible: state.overlay.isVisible, safeArea: safe, darkBars: true) {
+          if let zoom {
+            ReaderZoomPill(position: layout.position.positionLabel, window: { zoom.window }, onWholePage: state.showWholePage)
+              .transition(.opacity)
+          }
+        }.animation(reduced ? nil : AppMotion.effects, value: zoom != nil)
       }, content: {
-        Group {
+        ZStack {
           if reader.readerMode == .paged { ComicsPagedReaderSurface(screen: state, spreads: spreads) }
           else { ComicsContinuousReaderSurface(screen: state, reader: reader) }
         }.id(SurfaceKey(mode: reader.readerMode, count: state.pages.count,
           first: state.pages.first.map { textKey($0.id) }, last: state.pages.last.map { textKey($0.id) }))
+        .readerSettingsPreview(settings, transform: layout.previewTransform(safeArea: safe, page: page))
       }, overlay: {
-        ComicsReaderChrome(screen: state,
-          currentPageIndexes: Set(current?.pageIndexes ?? [reader.currentPage]), layout: layout)
+        ComicsReaderChrome(screen: state, reader: reader, layout: layout, safeArea: safe)
       })
+      .onChange(of: state.overlay.isVisible) { _, visible in
+        if !visible { state.panel = .none }
+      }
       .accessibilityElement(children: .contain).accessibilityIdentifier("comic-reader-viewport")
       .task(id: PlanKey(pages: state.pages, page: reader.currentPage, direction: reader.readingDirection,
         mode: reader.spreadMode, double: layout.double, enabled: state.currentPageLoaded)) {
@@ -103,6 +118,18 @@ struct ComicReaderSpreadLayout {
   let window: CGSize
   let double: Bool
   let spreads: [ComicPageSpread]
+  let position: ComicDockPosition
+  let current: ComicPageSpread?
+  var landscape: Bool { window.width > window.height }
+
+  func previewTransform(safeArea: ReaderFrameInsets, page: CGSize) -> (scale: CGFloat, center: CGPoint) {
+    // The transform uses window coordinates. The existing surface starts at the safe area's origin.
+    let full = CGSize(width: window.width + safeArea.leading + safeArea.trailing,
+      height: window.height + safeArea.top + safeArea.bottom)
+    let transform = readerPreviewTransform(window: full, safeArea: safeArea, landscape: landscape,
+      sheet: full.height * LoopPageLayout.settingsFraction, page: page)
+    return (transform.scale, CGPoint(x: transform.center.x - safeArea.leading, y: transform.center.y - safeArea.top))
+  }
 
   @MainActor init(screen: ComicsReaderScreenState, reader: ComicsReaderState, window: CGSize) {
     self.window = window
@@ -110,5 +137,13 @@ struct ComicReaderSpreadLayout {
       maxWidthDp: Float(window.width), maxHeightDp: Float(window.height), pageCount: screen.pages.count)
     spreads = buildComicPageSpreads(pages: screen.pages, readingDirection: reader.readingDirection,
       useDoublePageSpreads: double, pageMetadataById: screen.plan.state.metadataByPageId)
+    if reader.readerMode == .paged {
+      let index = spreads.indexOfPage(pageIndex: reader.pagedResumePage, segment: reader.resumeSegment)
+      current = spreads.indices.contains(index) ? spreads[index] : nil
+      position = spreads.comicDockPosition(spreadIndex: index, pageCount: screen.pages.count)
+    } else {
+      current = nil
+      position = .init(spreadIndex: reader.currentPage, indexes: [reader.currentPage], pageCount: screen.pages.count)
+    }
   }
 }

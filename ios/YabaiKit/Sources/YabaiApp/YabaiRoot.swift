@@ -76,9 +76,10 @@ public struct YabaiRoot: View {
   @State private var screenIsDark: Bool?
   public init() {}
 
+  /// Comics and PDFs lie on a near-black canvas in every theme, so the clock above them is light.
   private var comicOpen: Bool {
-    guard let route = bootstrap.graph?.owner.routeState else { return false }
-    return route.isReading && route.activeReader?.isComicReaderFormat() == true
+    guard let route = bootstrap.graph?.owner.routeState, route.isReading else { return false }
+    return route.activeReader == .PDF || route.activeReader?.isComicReaderFormat() == true
   }
 
   public var body: some View {

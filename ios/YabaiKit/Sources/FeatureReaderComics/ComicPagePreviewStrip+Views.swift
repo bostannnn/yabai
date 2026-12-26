@@ -4,14 +4,6 @@ import Observation
 import SwiftUI
 import YabaiUI
 
-enum ComicPreviewLayout {
-  static let selectedEdge: CGFloat = 2 // PreviewSelectedEdge in Kotlin.
-  static let spreadGap = AppLayout.smallGap
-  static let thumbnailHeight: CGFloat = 70
-  static let labelHeight: CGFloat = 16
-  static let labelStyle = DesignTokens.Typography.labelSmall.adjusted(size: 12, lineHeight: 16)
-  static let totalHeight = thumbnailHeight + AppLayout.countGap + labelHeight
-}
 @MainActor @Observable public final class ComicPreviewState {
   public private(set) var version: Int64 = 0
   public private(set) var results: ModelStringMap<ComicPagePreviewResult> = [:]
@@ -42,82 +34,83 @@ struct PreviewLoadStateKey: Hashable { let version: Int64; let enabled: Bool; le
 struct ComicPagePreviewStrip: View {
   let screen: ComicsReaderScreenState
   let spreads: [ComicPageSpread]
+  let ids: [[UInt16]]
+  let selectedIndex: Int
   let enabled: Bool
+
   var body: some View {
-    let displaySpreads = screen.reader?.readingDirection == .rtl ? spreads.reversed() : spreads
-    let current = clamped(screen.reader?.currentPage ?? 0, 0, max(0, screen.pages.count - 1))
-    return ScrollViewReader { proxy in
-      ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: AppLayout.controlInset) {
-          ForEach(Array(displaySpreads.enumerated()), id: \.element.id) { _, spread in
-            ComicSpreadPreviewItem(screen: screen, spread: spread, enabled: enabled,
-              selected: spread.pageIndexes.contains(current))
-              .id(textKey(spread.id))
-          }
-        }.padding(.horizontal, AppLayout.controlInset)
-      }.scrollIndicators(.hidden)
-        .onChange(of: targetID(spreads: spreads, current: current), initial: true) { _, id in if let id { proxy.scrollTo(id, anchor: screen.reader?.readingDirection == .rtl ? .trailing : .leading) } }
-        .task(id: StripPrefetchKey(page: screen.reader?.currentPage ?? 0, pages: screen.pages, enabled: enabled)) {
-          guard enabled else { return }
-          do { try await screen.coordinator?.awaitReaderBestEffortWorkAllowed(); try Task.checkCancellation() } catch { return }
-          let current = screen.reader?.currentPage ?? 0
-          screen.source.prefetchPagePreviews(item: screen.item, pages: screen.pages.previewPrefetchWindow(currentPage: current), options: PreviewOptions, priorityPageIndex: current)
+    let current = screen.reader?.currentPage ?? 0
+    ReaderPageStrip(ids: ids,
+      selectedIndex: selectedIndex, reversed: screen.reader?.readingDirection == .rtl,
+      identifier: ComicPagePreviewStripTag) { index, selected in
+        if spreads.indices.contains(index) {
+          ComicSpreadTile(screen: screen, spread: spreads[index], enabled: enabled, selected: selected)
         }
-    }.frame(height: ComicPreviewLayout.totalHeight).accessibilityElement(children: .contain)
-      .accessibilityIdentifier(ComicPagePreviewStripTag)
-  }
-  private func targetID(spreads: [ComicPageSpread], current: Int) -> [UInt16]? {
-    let target = spreads.firstIndex { $0.pageIndexes.contains(current) } ?? current
-    return spreads.isEmpty ? nil : textKey(spreads[max(0, target - 2)].id)
+      }
+      .task(id: StripPrefetchKey(page: current, pages: screen.pages, enabled: enabled)) {
+        guard enabled else { return }
+        do { try await screen.coordinator?.awaitReaderBestEffortWorkAllowed(); try Task.checkCancellation() } catch { return }
+        screen.source.prefetchPagePreviews(item: screen.item, pages: screen.pages.previewPrefetchWindow(currentPage: current),
+          options: PreviewOptions, priorityPageIndex: current)
+      }
   }
   private struct StripPrefetchKey: Hashable { let page: Int; let pages: [ComicPageSpec]; let enabled: Bool }
 }
-private struct ComicSpreadPreviewItem: View {
+
+struct ComicSpreadTile: View {
   let screen: ComicsReaderScreenState
   let spread: ComicPageSpread
   let enabled: Bool
   let selected: Bool
   @State private var state: ComicPreviewState
-  @Environment(\.readerBarTokens) private var tokens
+
   init(screen: ComicsReaderScreenState, spread: ComicPageSpread, enabled: Bool, selected: Bool) {
     self.screen = screen; self.spread = spread; self.enabled = enabled; self.selected = selected
     _state = State(initialValue: ComicPreviewState(sleep: screen.sleep))
   }
+
+  func select() { try? screen.selectPage(spread.resumePageIndex) }
+
   var body: some View {
-    let height = ComicPreviewLayout.thumbnailHeight
-    let innerHeight = selected ? height - ComicPreviewLayout.selectedEdge * 2 : height
-    VStack(spacing: AppLayout.countGap) {
-      AppReaderThumbnail(selected: selected, ring: ComicPreviewLayout.selectedEdge, accent: tokens.colors.accent.color,
-        action: { try? screen.selectPage(spread.resumePageIndex) }) {
-        HStack(spacing: ComicPreviewLayout.spreadGap) {
-          ForEach(Array(spread.pages.enumerated()), id: \.offset) { _, page in
-            ComicPagePreviewImage(page: page.spec, result: state.results[page.spec.id] ?? .unavailable)
-              .frame(width: CGFloat(previewPageWidth(spreadPage: page, result: state.results[page.spec.id], previewHeight: Float(innerHeight))), height: innerHeight)
-          }
+    let height = LoopPageLayout.thumbHeight
+    LoopPageTile((try? spread.previewLabel()) ?? "", selected: selected, action: select) {
+      // The spread plan has already ordered the two pictures for RTL.
+      HStack(spacing: LoopPageLayout.spreadGap) {
+        ForEach(spread.pages, id: \.pageIndex) { page in
+          let result = state.results[page.spec.id]
+          let width = previewPageWidth(spreadPage: page, result: result, previewHeight: Float(height))
+          ComicPreviewPicture(page: page.spec, result: result)
+            .frame(width: CGFloat(width), height: height)
         }
-      }.frame(height: height)
-      .accessibilityLabel(spread.pages.map { $0.spec.contentDescription }.joined(separator: ", "))
-      .accessibilityIdentifier("reader-page-preview-\(spread.resumePageIndex + 1)")
-      Text((try? spread.previewLabel()) ?? "").appTextStyle(ComicPreviewLayout.labelStyle.adjusted(weight: selected ? AppWeight.strong : AppWeight.caption))
-        .foregroundStyle((selected ? tokens.colors.primaryText : tokens.colors.secondaryText).color).monospacedDigit()
-    }.frame(width: CGFloat(previewItemWidth(spread: spread, previewResults: state.results, previewHeight: Float(height))))
-      .task(id: spread) { try? await state.observe(item: screen.item, spread: spread, source: screen.source) }
-      .task(id: PreviewLoadStateKey(version: state.version, enabled: enabled, spread: spread)) {
-        try? await state.load(item: screen.item, spread: spread, source: screen.source, enabled: enabled, retryUnavailable: true, coordinator: screen.coordinator)
       }
+    }
+    .accessibilityLabel(spread.pages.map { $0.spec.contentDescription }.joined(separator: ", "))
+    .accessibilityIdentifier("reader-page-preview-\(spread.resumePageIndex + 1)")
+    .task(id: spread) { try? await state.observe(item: screen.item, spread: spread, source: screen.source) }
+    .task(id: PreviewLoadStateKey(version: state.version, enabled: enabled, spread: spread)) {
+      try? await state.load(item: screen.item, spread: spread, source: screen.source,
+        enabled: enabled, retryUnavailable: true, coordinator: screen.coordinator)
+    }
   }
 }
-struct ComicPagePreviewImage: View {
+
+/// Keep the plate mounted. Only the first successful load fades, even across a version change.
+struct ComicPreviewPicture: View {
   let page: ComicPageSpec
-  let result: ComicPagePreviewResult
-  @Environment(\.readerBarTokens) private var tokens
+  let result: ComicPagePreviewResult?
+  @Environment(\.loopColors) private var colors
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  @State private var revealed = false
+
   var body: some View {
-    if let image = result.image {
-      Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFit().accessibilityLabel(page.contentDescription)
-    } else {
-      Text("\(page.pageIndex + 1)").appTextStyle(DesignTokens.Typography.labelMedium)
-        .foregroundStyle(tokens.colors.tertiaryText.color).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(tokens.colors.fallbackPage.color, in: RoundedRectangle(cornerRadius: tokens.shapes.previewItem))
+    colors.wash.overlay {
+      if let image = result?.image {
+        Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFit()
+          .accessibilityLabel(page.contentDescription)
+          .opacity(revealed ? 1 : 0)
+          .animation(reduced ? nil : AppMotion.effects, value: revealed)
+          .onAppear { revealed = true }
+      }
     }
   }
 }

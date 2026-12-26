@@ -6,12 +6,6 @@ import Foundation
 
 public let ComicPagesPanelTag = "comic-pages-panel"
 public let ComicPagesCurrentTag = "comic-pages-current"
-public let PagesGridColumns = 3
-public func comicPagesSubtitle(issueLabel: String, pageCount: Int) -> String {
-  [nonblank(trimmed(issueLabel)), pageCount == 1 ? "1 page" : "\(pageCount) pages"].compactMap {
-    $0
-  }.joined(separator: " · ")
-}
 public func comicPagesPositionLabel(pageIndexes: Set<Int>, pageCount: Int) -> String {
   let sorted = pageIndexes.filter { $0 >= 0 && $0 < pageCount }.sorted()
   guard let first = sorted.first, let last = sorted.last else { return "\(pageCount) pages" }

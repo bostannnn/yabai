@@ -27,7 +27,6 @@ import com.example.unifiedreader.feature.reader.core.ReaderPagesPanel
 import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
 import com.example.unifiedreader.feature.reader.core.readerPagePercent
 import com.example.unifiedreader.feature.reader.core.readerPagePosition
-import com.example.unifiedreader.feature.reader.core.keepTapsOnBar
 import com.example.unifiedreader.feature.reader.core.readerSeekPage
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppWindowHeight
@@ -60,7 +59,7 @@ internal fun PdfReaderChrome(
         panel = panel,
         onDismissPanel = dismiss,
         header = {
-            ReaderHeader(title, author, if (open) dismiss else session.close, Modifier.keepTapsOnBar(), actionCount = 2) {
+            ReaderHeader(title, author, if (open) dismiss else session.close, actionCount = 2) {
                 ReaderControlIcon(LoopIcons.Prev, "Previous page", session.previous, enabled = index > 0)
                 ReaderControlIcon(LoopIcons.Next, "Next page", session.next, enabled = count > 0)
             }
@@ -100,7 +99,7 @@ private fun PdfDock(
     val density = LocalDensity.current
     val showStrip = count > 0 && currentAppWindowHeight() != AppWindowHeight.Compact
     ReaderLoopDock(
-        modifier = Modifier.keepTapsOnBar().onSizeChanged { onDockHeight(with(density) { it.height.toDp() }) },
+        modifier = Modifier.onSizeChanged { onDockHeight(with(density) { it.height.toDp() }) },
         strip = { PdfPagePreviewStrip(position, thumbnails, session.select) },
         stripVisible = showStrip && !pickerOpen,
     ) {

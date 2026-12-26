@@ -76,6 +76,7 @@ import YabaiUI
       imageSize = try comicSpreadCompositeImageSize(spread: spread)
     }
     guard let viewport else { return }
+    screen.bindViewport(viewport, spread: key)
     viewport.reconcileLayout(containerSize: size, imageSize: imageSize, fitMode: r.pageFitMode)
     let nextTapKey = TapKey(spreadID: key, container: size, image: imageSize,
       direction: r.readingDirection, fit: r.pageFitMode)
@@ -139,6 +140,7 @@ import YabaiUI
   }
   func dispose() {
     spreads = []
+    screen.unbindViewport(viewport)
     touch?.cancel(); touch = nil; viewport?.stopAnimation(); curl?.dispose(); curl = nil
     let jobs = turnJobs.values; turnJobs = [:]
     jobs.forEach { $0.cancel() }
@@ -168,7 +170,6 @@ struct ComicsPagedReaderSurface: View {
         .onChange(of: key, initial: true) { _, value in
           do { try state.configure(spreads: value.spreads, size: value.size, canvas: value.canvas) } catch { return }
         }
-        .onChange(of: state.viewport?.isZoomed) { _, _ in state.zoomChanged() }
         .task(id: PrefetchKey(page: state.pager.settledPage, loaded: screen.loadedVisiblePageIndexes)) { try? await state.prefetch() }
         .task(id: CurlKey(configuration: key, loaded: screen.loadedVisiblePageIndexes, zoomed: screen.reader?.isCurrentPageZoomed ?? false,
           target: state.curl?.interaction?.targetSpreadIndex)) { try? await state.curl?.prewarm(loaded: screen.loadedVisiblePageIndexes) }
@@ -180,7 +181,7 @@ struct ComicsPagedReaderSurface: View {
         if spreads.indices.contains(index) {
           ComicSpreadSurface(screen: screen, spread: spreads[index], fit: screen.reader?.pageFitMode ?? .FitPage,
             viewport: index == state.pager.settledPage ? state.viewport : nil,
-            active: index == state.pager.settledPage, onImageSize: state.imageLoaded)
+            active: index == state.pager.settledPage, onImageSize: state.imageLoaded, onZoomChanged: state.zoomChanged)
             .id(spreads[index].contentKey)
             .offset(x: CGFloat(state.pager.translation(for: index)))
         }

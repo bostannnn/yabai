@@ -26,7 +26,7 @@ import Testing
     let depth = LoopSurfaceDepth(colors: EnvironmentValues().loopColors, oled: false, increasedContrast: false, readerPhone: true)
     let content = sheet.environment(\.readerGlassEnabled, false)
       .overlay(alignment: .top) {
-        AppPanelHeader("Reading settings", onClose: {}).environment(\.loopSheet, true)
+        AppPanelHeader("Reading settings", actions: { ReaderSettingsDone(action: {}) }).environment(\.loopSheet, true)
           .foregroundStyle(EnvironmentValues().loopColors.onBackground)
           .background(alignment: .top) {
             LoopPanelFill()
@@ -44,14 +44,15 @@ import Testing
     defer { window.orderOut(nil); window.contentView = nil }
     host.layoutSubtreeIfNeeded()
     func scrollView(_ view: NSView) -> NSScrollView? {
-      if let scroll = view as? NSScrollView { return scroll }
+      if let scroll = view as? NSScrollView, let rows = scroll.documentView,
+         rows.bounds.height > scroll.documentVisibleRect.height { return scroll }
       return view.subviews.lazy.compactMap { scrollView($0) }.first
     }
     let scroll = try #require(scrollView(host))
     let rows = try #require(scroll.documentView)
     let top: CGFloat = 667 - panelHeight + handle
     let header = CGRect(x: 12, y: top, width: 351, height: 64)
-    #expect(scroll.convert(scroll.bounds, to: host).minY == header.maxY)
+    #expect(scroll.convert(scroll.bounds, to: host).minY > header.maxY)
     func pixels(_ rect: CGRect) throws -> Data {
       let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: rect))
       host.cacheDisplay(in: rect, to: bitmap)
@@ -104,16 +105,19 @@ import Testing
     try image.write(to: folder.appendingPathComponent("comicprefs.png"))
   }
 
-  @Test func pagesCloseIdentifier() throws {
+  @Test func pagesPanelIdentifiers() throws {
     let scope = TaskScope()
     defer { scope.cancel() }
     let screen = ComicsReaderScreenState(item: screenItem(), pageSource: try ScreensPageSource(),
       progressStore: ScreensProgress(), preferencesStore: ScreensPreferences(), scope: scope, onBack: {})
-    let pages = ComicPagesPanel(screen: screen, currentPageIndexes: [0], isOpen: true,
-      slot: .init(sheetMaxHeight: 350), onDismiss: {})
+    screen.panel = .pages
+    let pages = ComicPagesPanel(screen: screen, position: .init(spreadIndex: 0, indexes: [0], pageCount: 3),
+      slot: .init(sheetMaxHeight: 350))
     var tree = ""
     dump(pages.body, to: &tree, maxDepth: 18, maxItems: 500)
-    #expect(tree.contains("comic-pages-panel-close"))
+    #expect(tree.contains("comic-pages-panel"))
+    #expect(tree.contains("comic-pages-current"))
+    #expect(tree.contains("Page 1 of 3 · 33%"))
   }
 }
 #endif

@@ -1,71 +1,106 @@
 import CoreModel
 import FeatureReaderCore
-import Observation
 import SwiftUI
+import YabaiUI
 
-public enum ComicsReaderPhoneLayout {
-  public static func showsPageStrip(width: Float, height: Float) -> Bool { width <= height }
-  public static func titleLineCount(width: Float, height: Float) -> Int { width <= height ? 2 : 1 }
-}
-@MainActor @Observable final class ComicsReaderChromeState {
-  var openPanel = ComicsReaderPanel.None
-  func toggle(_ panel: ComicsReaderPanel) { openPanel = openPanel == panel ? .None : panel }
-  func overlayChanged(visible: Bool) { if !visible { openPanel = .None } }
-}
 struct ComicsReaderChrome: View {
   let screen: ComicsReaderScreenState
-  let currentPageIndexes: Set<Int>
+  let reader: ComicsReaderState
   let layout: ComicReaderSpreadLayout
-  private var window: CGSize { layout.window }
-  var previewStrip: ComicPagePreviewStrip {
-    ComicPagePreviewStrip(screen: screen, spreads: layout.spreads,
-      enabled: screen.previewLoadingArmed && screen.currentPageLoaded)
-  }
-  @State private var state = ComicsReaderChromeState()
+  let safeArea: ReaderFrameInsets
+
   var body: some View {
     let titles = comicReaderTitles(item: screen.item)
-    ReaderChromeFrame(panelOpen: state.openPanel != .None, onDismissPanel: { state.openPanel = .None }) {
-      ReaderTopBar(title: titles.title, subtitle: ComicsReaderPhoneLayout.titleLineCount(width: Float(window.width), height: Float(window.height)) == 2 ? titles.subtitle : nil,
-        onBack: screen.lifecycle.close) {
-        ReaderBarButton(.settings, onClick: { state.toggle(.Settings) }, active: state.openPanel == .Settings)
-      }.environment(\.readerBarsOverDark, true)
+    ReaderControlsFrame(panel: screen.panel, landscape: layout.landscape, safeArea: safeArea, darkBars: true) {
+      LoopReaderAction("left", "Back to library", "reader-back", action: screen.lifecycle.close)
+      LoopReaderHeading(title: titles.title, subtitle: titles.subtitle)
+        .accessibilityIdentifier("reader-title")
+      ComicSettingsAction { screen.panel = .settings }
     } dock: {
-      if ComicsReaderPhoneLayout.showsPageStrip(width: Float(window.width), height: Float(window.height)) {
-        ReaderDock(strip: {
-          previewStrip
-        }, row: { dockRow }).environment(\.readerBarsOverDark, true)
-      } else {
-        ReaderDock { dockRow }.environment(\.readerBarsOverDark, true)
-      }
+      ComicDock(screen: screen, layout: layout)
     } panels: { slot in
-      if state.openPanel == .Pages {
-        ComicPagesPanel(screen: screen, currentPageIndexes: currentPageIndexes, isOpen: true, slot: slot, onDismiss: { state.openPanel = .None })
-      }
-      if state.openPanel == .Settings, let reader = screen.reader {
-        ComicsReaderPreferencesSheet(reader: reader, pageNumbersVisible: screen.pageNumbersVisible, isOpen: true, slot: slot,
-          onDismiss: { state.openPanel = .None }, onPageNumbersVisibleChanged: { screen.pageNumbers.setVisible(visible: $0) })
-      }
-    }.onChange(of: screen.overlay.isVisible, initial: true) { _, visible in state.overlayChanged(visible: visible) }
+      ComicPagesPanel(screen: screen, position: layout.position, slot: slot)
+      ComicsReaderPreferencesSheet(reader: reader, pageNumbersVisible: screen.pageNumbersVisible,
+        isOpen: screen.panel == .settings, slot: slot, onDismiss: { screen.panel = .none },
+        onPageNumbersVisibleChanged: { screen.pageNumbers.setVisible(visible: $0) })
+    }
   }
-  @ViewBuilder private var dockRow: some View {
-    ReaderBarButton(.pages, onClick: { state.toggle(.Pages) }, active: state.openPanel == .Pages)
-    slider
+}
+
+/// Resolve the accent inside the frame's dark theme, including in Paper.
+private struct ComicSettingsAction: View {
+  @Environment(\.loopColors) private var colors
+  let action: () -> Void
+  var body: some View {
+    AppCoverButton("Reading settings", action: action) {
+      LoopGlyph("refineY", size: AppLayout.settingsIcon)
+        .foregroundStyle(colors.action)
+        .frame(width: AppLayout.minimumTouch, height: AppLayout.minimumTouch)
+    }.accessibilityIdentifier("reader-settings")
   }
-  var slider: ReaderDockProgress {
-    ReaderDockProgress(progress: screen.progressFraction, percentLabel: (try? comicPercentLabel(progress: screen.progressFraction)) ?? "",
-      positionLabel: comicDockPositionLabel(pageIndexes: currentPageIndexes, pageCount: screen.pages.count),
-      page: (screen.reader?.currentPage ?? 0) + 1, pageCount: screen.pages.count,
-      pageValue: comicPagesPositionLabel(pageIndexes: currentPageIndexes, pageCount: screen.pages.count),
-      onPageTurn: adjustPage,
-      readingDirection: comicProgressBarDirection(readerMode: screen.reader?.readerMode ?? .paged, readingDirection: screen.reader?.readingDirection ?? .ltr),
-      onProgressSelected: { value in
-        guard let index = try? comicRoundToInt(value * Float(max(0, screen.pages.count - 1))) else { return }
-        try? screen.selectPage(index)
-      })
+}
+
+/// Scrubbing updates only this dock. The reader and Finish always use the settled position.
+struct ComicDock: View {
+  let screen: ComicsReaderScreenState
+  let layout: ComicReaderSpreadLayout
+  @State private var preview: Float?
+  private let stripIDs: [[UInt16]]
+
+  init(screen: ComicsReaderScreenState, layout: ComicReaderSpreadLayout) {
+    self.screen = screen
+    self.layout = layout
+    // Keep identity construction out of drag updates.
+    stripIDs = layout.landscape ? [] : layout.spreads.map { textKey(comicSpreadPreviewStateKey(spread: $0)) }
   }
-  private func adjustPage(_ target: PageCurlTarget) {
+
+  var stripVisible: Bool { !layout.landscape && screen.panel != .pages }
+  var reversed: Bool {
+    comicProgressBarDirection(readerMode: screen.reader?.readerMode ?? .paged,
+      readingDirection: screen.reader?.readingDirection ?? .ltr) == .rtl
+  }
+  var finish: (() -> Void)? {
+    guard layout.position.atEnd else { return nil }
+    return { screen.navigatePastEnd() }
+  }
+
+  func shown(at fraction: Float?) -> ComicDockPosition {
+    guard let fraction else { return layout.position }
+    let count = layout.position.pageCount
+    let index = layout.spreads.indexOfPage(pageIndex: readerSeekPage(fraction, count))
+    return layout.spreads.comicDockPosition(spreadIndex: index, pageCount: count)
+  }
+
+  func previewStrip(_ shown: ComicDockPosition) -> ComicPagePreviewStrip {
+    ComicPagePreviewStrip(screen: screen, spreads: layout.spreads, ids: stripIDs, selectedIndex: shown.spreadIndex,
+      enabled: screen.previewLoadingArmed && screen.currentPageLoaded)
+  }
+
+  var body: some View {
+    let shown = shown(at: preview)
+    ReaderLoopDock(stripVisible: stripVisible) {
+      previewStrip(shown)
+    } row: {
+      LoopReaderAction("grid", "Pages", "reader-pages") { screen.panel = .pages }
+      ReaderDockSeek(position: preview ?? layout.position.position, percent: shown.percentLabel,
+        label: shown.positionLabel, reversed: reversed, accessibilityValue: shown.pageValue,
+        onPreview: { preview = $0 }, onSeek: seek, onStep: adjust)
+      ReaderDockFinish(identifier: "comic-finish", action: finish)
+    }
+  }
+
+  func seek(_ fraction: Float) {
+    try? screen.selectPage(readerSeekPage(fraction, layout.position.pageCount))
+  }
+
+  func adjust(_ direction: AccessibilityAdjustmentDirection) {
     guard let reader = screen.reader else { return }
-    let step = target == .Next ? 1 : -1
+    let step: Int
+    switch direction {
+    case .increment: step = 1
+    case .decrement: step = -1
+    @unknown default: return
+    }
     if reader.readerMode == .verticalScroll {
       let next = reader.currentPage + step
       guard screen.pages.indices.contains(next) else { return }

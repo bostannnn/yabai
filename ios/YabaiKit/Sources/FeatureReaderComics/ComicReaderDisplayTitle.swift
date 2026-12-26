@@ -37,10 +37,11 @@ public func comicReaderTitles(item: ReadableItem) -> ComicReaderTitles {
   }
   let title =
     series.map { series in issue.map { "\(series) #\($0)" } ?? series } ?? own ?? file ?? item.title
-  let place = series.flatMap { series in issue.map { "\(series) · issue \($0)" } }
+  let writers = (metadata?.writers ?? []).compactMap { nonblank(trimmed($0)) }.prefix(2)
+  let byline = nonblank(writers.joined(separator: ", "))
   return .init(
     title: title,
-    subtitle: [own, volume, place, file].compactMap { $0 }.first {
+    subtitle: [own, volume, byline, file].compactMap { $0 }.first {
       caseInsensitiveCompare($0, title) != 0
     })
 }

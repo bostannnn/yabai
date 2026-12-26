@@ -36,7 +36,6 @@ package struct LoopReaderBar<Content: View>: View {
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: LoopReaderLayout.barHeight)
             .modifier(LoopReaderMaterial(ground: colors.background, ink: colors.onBackground))
-            .accessibilityElement(children: .contain)
     }
 }
 

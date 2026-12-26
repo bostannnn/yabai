@@ -16,14 +16,10 @@ struct EpubPreferencesPaneContent: View {
                 ScrollView { EpubFontPicker(screen: screen).padding(.horizontal, LoopControlType.inset).padding(.bottom, AppLayout.inset) }
                     .appSheetScrollContent()
             } else {
-                AppPanelHeader("Reading settings", actions: {
-                    EpubSettingsDone(action: screen.panels.close).accessibilityIdentifier(EpubPreferencesSheetTag + "-close")
-                }).environment(\.loopSheet, true)
-                ViewThatFits(in: .horizontal) {
-                    tabs
-                    ScrollView(.horizontal, showsIndicators: false) { tabs.fixedSize(horizontal: true, vertical: false) }
-                }.loopReaderTabs().padding(.horizontal, LoopControlType.inset)
-                AppDivider().padding(.horizontal, LoopControlType.inset)
+                ReaderSettingsHeader(identifier: EpubPreferencesSheetTag + "-close", onDone: screen.panels.close)
+                ReaderSettingsTabs(EpubPreferencesTab.allCases.map { ($0, $0.label) }, selected: screen.panels.selectedTab) {
+                    screen.panels.selectedTab = $0
+                }
                 ScrollView {
                     VStack(spacing: ReaderChromeDefaults.noGap) {
                         switch screen.panels.selectedTab {
@@ -38,16 +34,6 @@ struct EpubPreferencesPaneContent: View {
                     .id(screen.panels.selectedTab)
             }
         }.animation(reduced ? nil : AppMotion.spatial, value: screen.panels.fontPickerOpen)
-    }
-    private var tabs: some View {
-        HStack(spacing: AppLayout.headingGap) {
-            ForEach(EpubPreferencesTab.allCases, id: \.self) { tab in
-                if tab != .Text { Spacer(minLength: AppLayout.headingGap) }
-                LoopViewTab(tab.label, selected: screen.panels.selectedTab == tab) {
-                    screen.panels.selectedTab = tab
-                }.fixedSize()
-            }
-        }
     }
 
     private var textSection: some View {
@@ -101,7 +87,7 @@ struct EpubPreferencesPaneContent: View {
                 range: EpubLineHeightMin...EpubLineHeightMax, steps: EpubLineHeightSliderSteps) {
                     changeHeight(p.lineHeight + Double($0) / 20)
                 }
-            heading("Alignment").padding(.top, AppLayout.headingGap)
+            ReaderChoiceLabel("Alignment").padding(.top, AppLayout.headingGap)
             let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout(spacing: AppLayout.headingGap))
             layout {
                 ForEach(EpubReaderTextAlign.allCases, id: \.self) { align in
@@ -154,12 +140,12 @@ struct EpubPreferencesPaneContent: View {
                     Text("Use Custom").loopText(LoopControlType.row).foregroundStyle(colors.action).frame(minHeight: AppLayout.menuItemHeight)
                 }
             } else {
-                heading("Margins")
+                ReaderChoiceLabel("Margins")
                 EpubMarginRow(value: p.pageMargins) { value in screen.editPreferences { $0.pageMargins = value } }
-                heading("Paragraph spacing").padding(.top, AppLayout.countGap)
+                ReaderChoiceLabel("Paragraph spacing").padding(.top, AppLayout.countGap)
                 spacingRow([EpubParagraphSpacingSteps[1], EpubParagraphSpacingSteps[0]] + EpubParagraphSpacingSteps.dropFirst(2),
                            p.paragraphSpacing, label: { $0.label }) { value in screen.editPreferences { $0.paragraphSpacing = value } }
-                heading("First line indent · em").padding(.top, AppLayout.countGap)
+                ReaderChoiceLabel("First line indent · em").padding(.top, AppLayout.countGap)
                 spacingRow(EpubParagraphIndentSteps, p.paragraphIndent, label: { String(Int($0.value)) }) { value in
                     screen.editPreferences { $0.paragraphIndent = value }
                 }
@@ -167,10 +153,6 @@ struct EpubPreferencesPaneContent: View {
         }
         .padding(.horizontal, LoopControlType.inset)
         .padding(.top, AppLayout.inset)
-    }
-
-    private func heading(_ title: String) -> some View {
-        Text(title).loopText(LoopControlType.label).foregroundStyle(colors.muted).accessibilityAddTraits(.isHeader)
     }
 
     private func spacingRow(_ steps: [EpubStep], _ value: Double, label: @escaping (EpubStep) -> String,
@@ -194,21 +176,10 @@ private struct EpubMarginRow: View {
             ForEach([EpubMarginSteps[1], EpubMarginSteps[0], EpubMarginSteps[2]], id: \.self) { step in
                 let inset = step.value == 1 ? 10 : step.value < 1 ? 5 : 15
                 let drawing = "M2 3H44V33H2Z" + [9, 15, 21, 27].map { "M\(inset) \($0)H\(46 - inset)" }.joined()
-                EpubDiagramOption(label: step.label, drawing: drawing, selected: value == step.value) { onSelected(step.value) }
+                ReaderDiagramOption(label: step.label, drawing: drawing, selected: value == step.value) { onSelected(step.value) }
             }
         }
     }
 }
 
-struct EpubSettingsDone: View {
-    @Environment(\.loopColors) private var colors
-    let action: () -> Void
-    var body: some View {
-        AppCoverButton("Done", action: action) {
-            HStack(spacing: AppLayout.countGap) {
-                Text("Done").loopText(LoopControlType.headerLink)
-                LoopGlyph("check", size: AppLayout.smallIcon)
-            }.frame(minHeight: AppLayout.menuItemHeight).foregroundStyle(colors.action)
-        }
-    }
-}
+typealias EpubSettingsDone = ReaderSettingsDone
