@@ -2,8 +2,8 @@
 
 25 December 2026. The owner asked for this plan after trying the [prototype](index.html?idea=over). It covers the Library
 on Android and iPhone, for Grimmory, Kavita and Local books. It was written against the code on that day. **Built so far:**
-slice 1 on both (26 December 2026: [Android](#slice-1-on-android), [iPhone](#slice-1-on-iphone)) and slice 2 on Android (the
-same day: [what was built](#slice-2-on-android)).
+slices 1 and 2 on both (26 December 2026: slice 1 on [Android](#slice-1-on-android) and [iPhone](#slice-1-on-iphone), slice 2 on
+[Android](#slice-2-on-android) and [iPhone](#slice-2-on-iphone)), and the iPhone's [trial](#the-iphones-trial) for slice 3.
 
 The prototype shows how it looks and moves. This page says in which order to build it, what the apps already have, what
 the prototype doesn't show, and how to prove that it is smooth. The other ideas (a cover that slips into its details,
@@ -212,7 +212,7 @@ Shared files only, so the owner of the shared look builds it. Nothing visible ch
 and High Contrast, and the contrast test passes for every hue.
 
 - [x] Android
-- [ ] iPhone
+- [x] iPhone
 
 ### Slice 2 on Android
 
@@ -278,6 +278,38 @@ Built on 26 December 2026. Nothing in the app shows it yet. Pictures beside the 
 - `AppCoverPilePose.kt` and `AppCoverPileTurns.kt` have no Compose in them; port them line by line with `AppCoverPilePoseTest`.
 - The tints are the same in every theme, with white words. Reduce Motion can have its fade there.
 
+### Slice 2 on iPhone
+
+Built on 26 December 2026 by Codex from the Android version ([brief](../../../../ios/reviews/loop-pile-1-brief.md),
+[report](../../../../ios/reviews/loop-pile-1-swift.md)). Nothing in the app shows it yet. Pictures beside Android and the prototype:
+`output/captures/loop-library-pile-ios/Compare.html` (local, not in git). The files have Android's names in `YabaiUI`, and so have the
+functions; `appCoverPileSemantics` is `appCoverPileAccessibility`.
+
+**What differs from Android, and why**
+
+- **The pile has its own frame clock** (`CADisplayLink`), not `withAnimation`: a finger has to catch it halfway, and the field, the
+  covers and later the bar need the same position in the same frame. The spring is SwiftUI's own formula with Android's numbers.
+- **Reduce Motion fades**, as the table in slice 3 asks: 90 ms out, 210 in. A touch during the fade doesn't catch it.
+- **The two shadows under a cover are one picture**, drawn once for a size and reused, so a swipe has no blurs to draw again.
+- **From right to left the next issues of a comic series stood on the wrong side**, already before this slice: SwiftUI mirrors an
+  offset by itself, and the code mirrored it again. Fixed here, with a test that looks at the pixels.
+- Two of the 24 sample covers (Тихий сад, The Slow Machine) get another hue than on Android. The tones are equal for equal colours;
+  the two platforms shrink the picture differently before they read its colours.
+
+**What slice 3 on the iPhone should know**
+
+- `position`, `lean` and `distance()` change with every frame: read them in a small modifier or in the `gathered` closure, never in
+  the body of a page. `front`, `settled` and `isMoving` change once and are for the words. A test counts the bodies.
+- Keep the `AppCoverPileState` in a `@State`, and pass `count` to it and to the pile. `tones` needs one entry per book.
+- An iPhone with a 120 Hz screen gives a display link 60 frames unless `Info.plist` has `CADisableMinimumFrameDurationOnPhone`, and
+  ours has not. The owner's iPhone 16 has a 60 Hz screen, so nothing changes there. The key counts for the whole app.
+- `-YabaiPileGallery <folder>` opens the gallery in a Debug build; `LoopCoverPileTests` is its app test. It takes the folder from
+  `LOOP_PILE_COVERS`.
+
+**Checked:** all 421 covers of the fixture (no channel differs), Android's 12 tests for the pile and the tones, catching a moving pile,
+the fade, and the drawing from right to left; the gallery by eye in Graphite, Paper and High Contrast. **Not checked:** the app test, VoiceOver by
+ear, a real iPhone. The code review comes with the next version ([what to look at](../../../../ios/reviews/loop-pile-3-review-brief.md)).
+
 ## Slice 3 · Phone: the pile, and the list that slides over it
 
 The heart of it. Two sessions: Android first, then the iPhone against the finished Android version.
@@ -305,15 +337,48 @@ time the Library is entered from the reader.
 
 **iPhone**
 
-- First a small trial on the owner's iPhone, before anything else is written: the window as a plain row above the
-  `LazyVStack` with `visualEffect` holding the header in place, against a layer outside the scroll view fed by
-  `onScrollGeometryChange`. Take the one that shows no gap in a hard throw. `ReadingHeaderKey` goes in both cases.
+- **The header lies behind the list, as on Android**, and is fed by `onScrollGeometryChange`: the [trial](#the-iphones-trial) decided it on
+  a simulator. The owner's iPhone still has to confirm it, before anything else is written. `ReadingHeaderKey` goes.
 - The sideways swipe is a `UIGestureRecognizerRepresentable`, like `AppHorizontalScrub.swift`. A plain `DragGesture` takes
   the scroll away from the page.
 - `LibraryViewportTracker.swift` keeps its row numbers, so saved positions stay valid. Pull to refresh stays, in white.
 - An iPad and a large iPhone on its side get the pile in their pane, which hides without sliding. The slide comes when
   somebody uses the app on an iPad.
 - The old card, the tabs, the strip and the pages behind See all go in this half, because the iPhone is released after it.
+
+### The iPhone's trial
+
+26 December 2026, on an iPhone 17 simulator. A throwaway screen in Debug builds (`LoopFoldTrial*.swift`) slides 500 covers over a header
+with the pile, in two ways. Frames and numbers: `output/captures/loop-library-pile-ios/Trial.html` (local, not in git).
+
+| | In the page (`visualEffect`) | Behind it (`onScrollGeometryChange`) |
+| --- | --- | --- |
+| Frames with a gap between list, bar and cover | none in 1,458 and 1,420 | none in 1,318 and 1,404 |
+| Longest pause while the header opens again, 6 returns | 158–212 ms | 20–65 ms |
+| The same in an optimised build | 100–283 ms | 22–25 ms |
+| Headers | two: a copy above the list for the bar | one |
+
+**Take the one behind.** Neither shows a gap, not even in the three frames in which a throw of 6,000 points a second closes the header.
+But in the page every throw back to the top stood still once or twice and then jumped, 12 of 12 times; behind it, never. It also needs
+no second header that has to appear in the right frame, it is built like Android's, and an iPad's pane can use the same header. Why the
+page stalls was not looked into.
+
+- **Uncertain:** the header is in step only while `onScrollGeometryChange` arrives in the frame that moves the list. It did in every
+  frame here; whether Apple promises it is not known. If a phone shows a gap, the way out is the one in the page, without its stall.
+- For slice 3: read the offset in small modifiers only, as the trial does; give the list a clip at the bar's lower edge.
+- **On the owner's iPhone:** one build has both ways, with a switch, the marks and a count of late frames at the bottom. It opens into the
+  trial by itself, draws its own covers, and has a name and an identifier of its own, so it lies beside yabai and can't touch its library.
+  Look at a hard throw up and a hard throw back down, in both. It compiles for a phone; signing and installing were not tried (the resource bundles
+  inside get the same identifier, which a simulator accepts), and a free Apple ID has to add one more identifier for it. From `ios/`:
+
+  ```bash
+  xcodebuild build -configuration Debug -project Yabai.xcodeproj -scheme YabaiUITests -destination 'generic/platform=iOS' \
+    -derivedDataPath /tmp/yabai-fold-trial -allowProvisioningUpdates DEVELOPMENT_TEAM=<Team-ID> \
+    OTHER_SWIFT_FLAGS='$(inherited) -D YABAI_FOLD_TRIAL' SWIFT_OPTIMIZATION_LEVEL=-O \
+    PRODUCT_BUNDLE_IDENTIFIER=com.example.unifiedreader.foldtrial INFOPLIST_KEY_CFBundleDisplayName='Fold trial'
+  ```
+
+- Slice 3 deletes `LoopFoldTrial*.swift`, their hook in `YabaiRoot.swift` and `LoopFoldTrialTests.swift`.
 
 **Values, on a screen 844 high:** header 480, bar 106 including the status bar, cover 160 × 240 becoming 34 wide. The
 words are gone after a third of the way, the small title comes in the last third. The cover gets small first and moves
@@ -438,5 +503,5 @@ Lists can go first and take the list Finished from slice 1 with it.
 - **Taking the shelves away touches a lot:** saved tabs, See all, cover preloading, placeholders, the first start after an
   update. That is why it happens once on each platform, in one go: iPhone in slice 3, Android in slice 4.
 - **A deep colour from every cover** can look heavy with a dark library. Look at the owner's real covers after slice 2.
-- **The iPhone's trial can go against `visualEffect`.** Then the header needs a small UIKit layer that follows the scroll
-  view.
+- **The iPhone's header follows the list by `onScrollGeometryChange`.** No frame was late on the simulator. If the owner's phone shows
+  one, take the header into the page, or let a small UIKit layer follow the scroll view.

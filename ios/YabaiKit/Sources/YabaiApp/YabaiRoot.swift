@@ -83,7 +83,9 @@ public struct YabaiRoot: View {
 
   public var body: some View {
     #if DEBUG
-      if let gallery = LoopPileGallery(arguments: ProcessInfo.processInfo.arguments) {
+      if let trial = LoopFoldTrial(arguments: ProcessInfo.processInfo.arguments) {
+        trial
+      } else if let gallery = LoopPileGallery(arguments: ProcessInfo.processInfo.arguments) {
         gallery
       } else {
         application
