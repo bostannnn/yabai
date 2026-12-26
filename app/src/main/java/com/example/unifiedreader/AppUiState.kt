@@ -182,10 +182,6 @@ data class AppUiState(
     val selectedLibraryContextTitle: String?
         get() = selectedSeriesTitle
 
-    val shouldShowLibraryShelves: Boolean
-        get() = shouldReserveLibraryShelvesSlot &&
-            (libraryShelvesState.hasContent || libraryShelvesState.isLoading)
-
     val shouldReserveLibraryShelvesSlot: Boolean
         get() = selectedLibrarySearchQuery.isBlank() &&
             !isSeriesBrowseActive

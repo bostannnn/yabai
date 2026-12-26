@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,16 +37,11 @@ internal fun CatalogCaption(
     byline: String?,
     progress: String?,
     fraction: Float?,
-    style: LibraryCaptionStyle,
     variant: LibraryCoverImageVariant,
     menuContent: (@Composable () -> Unit)?,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
 ) {
-    if (style == LibraryCaptionStyle.ReadingShelf) {
-        CompactShelfProgress(progress, fraction)
-        return
-    }
     val small = variant == LibraryCoverImageVariant.Grid
     val largeText = LocalDensity.current.fontScale >= LibraryLargeFontScale
     // The ⋯ stands beside the title; a narrow tile gives the title its whole width and keeps it on the line below.
@@ -94,31 +88,6 @@ private fun CaptionTitle(
 @Composable
 private fun TileMenu(menuContent: @Composable () -> Unit) {
     Box(Modifier.appOverhang(end = MenuReach)) { menuContent() }
-}
-
-@Composable
-private fun CompactShelfProgress(label: String?, fraction: Float?) {
-    if (label == null && fraction == null) return
-    val style = MaterialTheme.typography.labelMedium.copy(
-        fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum",
-    )
-    val inline = label == null || LocalDensity.current.fontScale <= 1.15f && label.length <= PercentMaxLength
-    Column(Modifier.fillMaxWidth()) {
-        if (!inline && fraction != null) {
-            LoopReadingProgressBar(fraction, Modifier.fillMaxWidth().padding(top = CaptionGap))
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(top = AppLayout.headingGap),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap, Alignment.CenterHorizontally),
-        ) {
-            if (inline && fraction != null) LoopReadingProgressBar(fraction, Modifier.weight(1f))
-            if (label != null) {
-                Text(label, style = style, color = LocalLoopColors.current.action, maxLines = 2,
-                    textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
 }
 
 // Short percentages can share an author line. Page, issue and next-in-series labels need the width.

@@ -51,8 +51,6 @@ import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.ReadingHeaderHost
 import com.example.unifiedreader.feature.library.shelves.ContinueReadingShelfItem
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
-import com.example.unifiedreader.feature.library.shelves.LibraryShelvesTopSlot
-import com.example.unifiedreader.feature.library.shelves.rememberLibraryShelfBrowserViewState
 import com.example.unifiedreader.feature.navigation.SourceNavigationDestination
 import com.example.unifiedreader.feature.navigation.SourceNavigationRail
 import com.example.unifiedreader.feature.settings.ThemeMode
@@ -78,6 +76,7 @@ class LoopLibraryMotionTest {
         ContinueReadingShelfItem(item, ItemProgressSummary("Resume", pages / 200f, pages, 200))
     })
     private val progress = shelves.continueReading.associate { it.item.id to it.progress }
+    private val pile = loopLibraryPile(shelves.continueReading)
     private var details by mutableStateOf<ReadableItem?>(null)
     private var connection by mutableStateOf(SourceConnectivityState.Online)
     private var cached by mutableStateOf(true)
@@ -90,7 +89,7 @@ class LoopLibraryMotionTest {
     @Test
     fun scrollOpenAndReturn() {
         launchTablet()
-        val card = rule.onNodeWithTag("library-reading-card")
+        val card = rule.onNodeWithTag("library-pane")
         val pane = card.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val tile = hasTestTag("library-grid-card-book-4")
         val grid = rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(tile))
@@ -146,10 +145,10 @@ class LoopLibraryMotionTest {
         }
         val first = rule.onNodeWithTag("library-grid-card-book-0")
         val bounds = first.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        rule.onNodeWithTag("library-reading-card").assertIsDisplayed()
+        rule.onNodeWithTag("library-pane").assertIsDisplayed()
         mark("recovered")
         rule.runOnIdle { connection = SourceConnectivityState.Offline }
-        rule.onNodeWithTag("library-reading-card").assertIsDisplayed()
+        rule.onNodeWithTag("library-pane").assertIsDisplayed()
         assertEquals(bounds, first.fetchSemanticsNode().boundsInRoot)
         mark("offline")
         rule.onNodeWithText("Offline · Retry").assertIsDisplayed().performClick()
@@ -242,7 +241,6 @@ class LoopLibraryMotionTest {
         val status = if (local) SourceConnectivityState.Online else connection
         val items = if (!local && cached) books else emptyList()
         val retry = { connection = SourceConnectivityState.Checking }
-        val selection = rememberLibraryShelfBrowserViewState("motion")
         var scrolled by remember { mutableStateOf(false) }
         LibraryViewport(floating = false, bottomBar = {}) { viewport, _ ->
             Box(Modifier.fillMaxSize().padding(viewport).appGlassSource()) {
@@ -255,14 +253,7 @@ class LoopLibraryMotionTest {
                     isLoadingSource = status == SourceConnectivityState.Checking && items.isEmpty(),
                     sourceUnreachable = status == SourceConnectivityState.Offline,
                     onRetrySource = retry, onImportLocalFile = { imported = true }, onConnectServer = {},
-                    topContent = if (items.isEmpty()) null else { metrics ->
-                        LibraryShelvesTopSlot(
-                            "motion", true, shelves, metrics, itemActionContext = actions,
-                            coverImageUrlProvider = { item, _ -> item.coverUrl }, onCoverVisible = { _, _ -> },
-                            onItemSelected = {}, onBrowseShelf = {}, selection = selection,
-                            readingTimeLeftMillis = { _, _ -> 3_600_000L },
-                        )
-                    },
+                    pile = pile.takeIf { items.isNotEmpty() }, pileBeside = true,
                 )
             }
         }
@@ -278,7 +269,7 @@ class LoopLibraryMotionTest {
                 uiState = AppUiState(selectedSource = source, items = items, sourceItems = items),
                 itemId = book.id, actionContext = actions, coverImageUrlProvider = { item, _ -> item.coverUrl },
                 onItemSelected = {}, onShowItem = { details = it }, onBack = null,
-                onDeleteImportedItem = {}, onFilterStateChanged = {}, onFilterByTag = {}, onDismiss = { details = null },
+                onDeleteImportedItem = {}, onFilterStateChanged = {}, onDismiss = { details = null },
             )
         }
     }

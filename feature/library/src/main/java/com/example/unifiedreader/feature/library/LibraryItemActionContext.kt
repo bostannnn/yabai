@@ -28,8 +28,6 @@ data class LibraryItemActionContext(
     // The lists the item is in, for the book page's In your lists, and opening one of them.
     val listsContaining: (ReadableItem) -> List<LibraryItemListMembership> = { emptyList() },
     val onOpenList: (listId: String) -> Unit = {},
-    // The home's reading card when it follows a reading order; null: it shows the book read last.
-    val readingOrderCard: LibraryReadingOrderCard? = null,
     // The book page can link only to filters currently enabled on its source.
     val bookFilterPanels: List<LibraryFilterPanel>? = null,
     val onOpenDownloads: (() -> Unit)? = null,

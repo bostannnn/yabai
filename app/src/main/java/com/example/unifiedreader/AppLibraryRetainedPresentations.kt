@@ -172,7 +172,6 @@ private fun LibraryShelvesState.allItemIds(): List<String> = buildList {
         add(item.item.id)
         add(item.currentItem.id)
     }
-    recentlyFinished.forEach { item -> add(item.item.id) }
 }
 
 private const val RETAINED_VIEWS_LIMIT = 4

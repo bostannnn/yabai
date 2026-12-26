@@ -170,7 +170,7 @@ comp("AppTopBar", "Navigation", 300, """
 The floating top bar every screen shares: 56 tall, 12 below the status bar, its glass edge on the gutter line.
 
 - Kit: `AppTopBar(surfaceVisible, onDrawerClick, ...)` in `AppTopBar.kt`; `AppTopBarDefaults.contentInset` (76) is the inset content starts under, plus `content-top` 8.
-- **At rest it has no glass.** `surfaceVisible` turns true only once content has scrolled under the bar, on every screen: settings and journal report it with `onScrolledChanged`, the shelf browser through `LibraryShelfBrowserViewState.scrolled`.
+- **At rest it has no glass.** `surfaceVisible` turns true only once content has scrolled under the bar, on every screen: the library, settings and journal report it with `onScrolledChanged`.
 - **Its sides follow the gutter** (`appGutter()`): 16 on Compact, 24 from Medium.
 - **On the iPhone** a top-level screen has no bar of this kind: its controls are the system's separate glass buttons (the source button at the start, the screen's actions grouped at the end), matching the tab bar (`AppTabBar`). A page you opened has Back, its name and its actions the same way. Decided 2026-12-07.
 - Contents by screen: a source's library has the menu, the search field ("Search Kavita"), Downloads and •••. **The library's search field is centred on the bar**, which is centred on the page, so the field shares one centre with the grid under it; it is 640 at most, and where the bar is too narrow for that it fills the space between the buttons (never closer than 4 to them). A top-level screen without search (journal, settings hub) has only the menu, and only while the drawer is the navigation. A page you opened has Back and its name. See Names and titles.
@@ -321,7 +321,7 @@ The heading on the page ground above a grid or a list: `section-heading`, 20 at 
 - Kit: `AppSectionHeading(text, count)`; the caller puts actions (Filters, sort, Hide finished) after it in the same row.
 - **A heading that is a menu** (`onClick`, `onClickLabel`; `onChoose` on iPhone): the library's heading names what the grid shows, and a tap opens a [LoopMenu](../LoopMenu/README.md) that changes it. A 16-unit arrow in `on-surface-variant` follows the count, the target is 48 high, and TalkBack and VoiceOver read it as a heading and a button with the count as its value and what a tap does ("Choose what shows"). A heading without a choice has no arrow (decided 2026-12-26).
 - It sits **on the gutter line**, flush with the grid under it, `heading-gap` 8 above it.
-- Use it for the library's All books, a search's Results, the shelf browser, and the Lists screen's sections (Your lists, Kavita reading lists) and a list page's books.
+- Use it for the library's All books, a search's Results, and the Lists screen's sections (Your lists, Kavita reading lists) and a list page's books.
 - Not inside panels (a panel's title is its own) and not in sheets (`AppPanelHeader`, then `sheet-label`s).
 - **Count under the text** when the row is too narrow for the heading, its count and the actions at their whole labels: the count (and a menu's arrow) moves onto a line of its own under the text, still one heading, and the actions keep their labels (the iPhone's All books row; see LibraryHome; decided 2026-12-13).
 """, f"""
@@ -648,7 +648,7 @@ comp("AppTabPill", "Actions", 160, """
 A tab as a pill: 36 tall, 16 inside, text only until selected, then on `surface-container-high` with `on-surface` text. An optional count follows in Regular at 80%, in tabular figures. Quieter than an `AppChip`, so a row of tabs reads as "which list" and chips under it as "which value".
 
 - Kit: `AppTabPill(label, selected, onClick, count)`; 4 apart in a row that scrolls when it doesn't fit.
-- The library home's shelf tabs (In progress, Up next, Finished) and See all's.
+- The iPhone's shelf tabs (In progress, Up next, Finished) and See all's, until it has the new Library. Android no longer has them.
 - **Segmented**, two or three tabs fill one track (`AppTabTrack`): each takes an equal share while every label fits its share, then a share by the length of its label, and at very large text a line of its own. A label never breaks, and the selected pill always reaches its track's edge inset.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:16px;width:520px">
@@ -767,7 +767,7 @@ comp("AppProgressBar", "Feedback", 160, """
 [Loop Downloads](../../../../loop-system/screens/Yabai.html?view=downloads&mode=graphite) uses a four-unit meter. Use the action colour over the line colour. Clamp determinate values to the available range. Keep unknown progress indeterminate. Announce progress and respect reduced motion.
 
 - In the Library grid the three-unit track beneath a jacket shows reading progress. Use the primary colour over surfaceContainerHigh. Do not mix transfer progress into this track.
-- The Continue reading card has its own six-unit track and position marker.
+- The iPhone's Continue reading card has its own six-unit track and position marker, until it has the new Library.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:14px;width:420px">
   <div class="yb-progress"><i style="width:4%"></i></div>
@@ -866,7 +866,7 @@ The books you are reading as covers lying on each other, the one in front on a g
 comp("LoopJackets", "Selection", 420, """
 # LoopJackets
 
-Books as a small group of covers that overlap, so a choice can be told by what is in it. The Library's reading card and Loop's [Filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite) share the idea: the covers are the interface.
+Books as a small group of covers that overlap, so a choice can be told by what is in it. The Library's [pile](../AppCoverPile/README.md) and Loop's [Filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite) share the idea: the covers are the interface.
 
 - Kit: `LoopJackets(count, width, slots, picked, cover)`; `LoopJacketChoice` for a grid of values, `LoopJacketRow` for a way on. Widths in `LoopJacketDefaults`: 22 in a header and a grid, 26 in a list, 31 in search results.
 - The first cover is whole and in front; each next one shows a strip of 44% of the width at its side. Covers are 2:3 with corners of 3. `slots` keeps the room of a full group, so names line up and nothing moves when covers arrive. No book: one soft empty cover.

@@ -130,13 +130,12 @@ fun LibraryScreen(
     coverPrefetchKeyProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = coverImageUrlProvider,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     onCoverViewportScrollingChanged: (Boolean) -> Unit = {},
-    // Drawn above the filter summary as a full-width grid row; receives the grid's column setup so it
-    // can size its covers to match the grid's.
     // The large title over everything else: a series' name, or a Kavita list's.
     header: LibraryHeader? = null,
     // Whether the grid has scrolled under the top bar, which shows its glass only then.
     onScrolledChanged: (Boolean) -> Unit = {},
-    topContent: (@Composable (LibraryGridMetrics) -> Unit)? = null,
+    seriesNext: LibrarySeriesNext? = null,
+    seriesTimeLeftMillis: Long? = null,
     // The books you are reading: the list slides up over them, or, with [pileBeside], they lie beside it on a wide tablet.
     pile: LibraryPile? = null,
     pileBeside: Boolean = false,
@@ -188,7 +187,7 @@ fun LibraryScreen(
     onDeleteDownloadedItem: (ReadableItem) -> Unit = {},
     onSetReadStatus: (ReadableItem, Boolean) -> Unit = { _, _ -> },
     // When non-null, the grid body renders from this Room-backed paging flow instead of [items]; the
-    // rest of the screen (shelves, filter summary, sort, dialogs) is unchanged. Existing callers pass
+    // rest of the screen (filter summary, sort, dialogs) is unchanged. Existing callers pass
     // null and behave exactly as before.
     pagedGridItems: Flow<PagingData<ReadableItem>>? = null,
     // Resolves the paged window's per-card badges (read/progress, rating, download status) from bounded
@@ -229,10 +228,7 @@ fun LibraryScreen(
     val filterDockTransition = remember(filterDock.loaded) { MutableTransitionState(dockFilters && filterDock.open) }
     filterDockTransition.targetState = dockFilters && filterDock.open
     val filtersDocked = filterDockTransition.targetState || !filterDockTransition.isIdle
-    // Selecting keeps the reading card where it is, set aside: hiding it would move the book under the finger.
-    // Adding to a list opens as its own page, so there it goes and the covers have the whole width.
-    val addingToList = isDownloadSelectionMode && selectAnyItem
-    val shownTopContent = topContent.takeUnless { reading != null || addingToList || (filtersDocked && catalogKind == null) }
+    val shownSeriesNext = seriesNext.takeUnless { reading != null || (isDownloadSelectionMode && selectAnyItem) || filtersDocked }
     val shownFilterFacets = rememberLibraryFilterFacetsWithTags(
         facets = filterFacets,
         pool = filterPool,
@@ -370,7 +366,7 @@ fun LibraryScreen(
     ).toSet()
     val leadingContentItemCount = 1 +
         (if (header != null) 1 else 0) +
-        (if (shownTopContent != null || behind != null) 1 else 0)
+        (if (shownSeriesNext != null || behind != null) 1 else 0)
     // A change of picks opens the library at All books' row, the books they found, instead of at the
     // reading card above it; a combination left further down still opens there.
     val contextPicks = remember { LibraryContextPicks() }
@@ -437,12 +433,7 @@ fun LibraryScreen(
             withContext(Dispatchers.Default) { librarySearchTagSuggestions(searchPool, searchQuery, tagSorting) }
         }
     }
-    // A row that arrives above a grid still at its very top (the shelves, when the library was
-    // drawn under a back gesture before they were computed) is scrolled into view: the lazy grid
-    // would otherwise keep its old first row in place and leave the new one above the screen.
-    // Asked for before the grid measures the new row, so a grid already at 0 keeps its item animations
-    // (closing the docked filters brings the shelves back while the covers move to their wider places);
-    // a scroll jump after the fact would cut them.
+    // Reveal a new leading row before measurement when the grid is still at the top.
     val shownLeadingContentItemCount = remember(browseContextKey) { intArrayOf(leadingContentItemCount) }
     SideEffect {
         val added = leadingContentItemCount - shownLeadingContentItemCount[0]
@@ -823,15 +814,14 @@ fun LibraryScreen(
                         LibraryPileWindow(page, sheet.touch, AppLayout.gridGap)
                     }
                 }
-                shownTopContent?.let { top ->
-                    item(
-                        key = "top-content",
-                        contentType = LibraryScreenContentTypes.TopContent,
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) {
-                        // The default size whatever the cover size: the slider sizes All books only, so its row, which the
-                        // sort menu hangs from, stays put (Huge stacked the reading card and pushed the row off screen).
-                        SetAside(isDownloadSelectionMode) { top(LibraryGridMetrics()) }
+                shownSeriesNext?.let { next ->
+                    item(key = "series-next", contentType = LibraryScreenContentTypes.TopContent, span = { GridItemSpan(maxLineSpan) }) {
+                        SetAside(isDownloadSelectionMode) {
+                            LibrarySeriesReadingCard(
+                                next, progressByItemId[next.item.id], LibraryGridMetrics(), coverImageUrlProvider,
+                                onCoverVisible, onItemSelected, actionContext = itemActionContext, timeLeftMillis = seriesTimeLeftMillis,
+                            )
+                        }
                     }
                 }
 
