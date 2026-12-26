@@ -2,6 +2,29 @@
 
 [Native comparison gallery](native/index.html) · [Roadmap](ROADMAP.md) · [Coverage](coverage.csv) · [Theme contract](../foundations/THEMES.md) · [Design evidence](../checks/README.md)
 
+## Comics and PDF
+
+26 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, awaiting the owner's review. Open `output/captures/loop-comics-pdf/Compare.html` in the working tree (landscape tablet and phone, before, now and Loop). The rules are in the design system's [Comics and PDF in the reader](../../system/project/components/ReaderPages/README.md).
+
+- **One set of controls.** The EPUB reader's bars, dock, slider, panels and settings moved into `feature:reader-core`, unchanged, and comics and PDF now use them. The older bars are gone.
+- **The page strip** marks the page you are on with a ring around picture and number, glides to it, and fades out at the ends. Pages you see side by side are one tile. The whole tile takes a tap; before, a tap on the number did nothing.
+- **The slider** moves the strip and the numbers while you drag; the page turns when you let go. On the last page a ✓ slides in and finishes the book.
+- **Pages** has four columns on a tablet and opens at your page. The strip folds away meanwhile, so the grid gets the height. PDFs have it too now.
+- **Comic settings** use Loop's panel. While it is open the comic is a small live copy beside it, so spreads, direction and fit are seen at once. The copy is sized by the page, not by the screen with its black bars.
+- **A tap between a bar's buttons** stays on the bar. It used to reach the page underneath and turn it. EPUB's bars still have that gap by their code; it was left alone, because EPUB was not to change here.
+- **Zoomed in,** a pill shows a small map of the page, the page number and Whole page, the way back. Comics have it too.
+- **Behind a PDF page** is the near-black surround comics have. In Paper a white page had no edge before.
+- **Kept or changed on purpose.**
+  - Loop's strip shows every page by itself; ours pairs a spread ("2–3"), because that is what a tap opens, and keeps the pages' own shapes.
+  - Loop's percentage counts the first page of a spread (20% on 2–3 of 10); ours the last one you see, so the end of an issue reads 100%.
+  - A comic's bars stay dark in the light themes, as before, because the page around them is.
+  - Loop repeats the ring in ink inside the picker and in the accent in the strip; ours is the accent in both.
+  - Loop keeps the ✓ on every page. Ours shows on the last page only, as in EPUB: a tick within reach on every page finished books by accident.
+  - Loop shows only the page number over a zoomed page. The pill is ours: without it nothing on the screen said how to get back.
+  - Under the title stands the writer (or the issue's own title, or the volume), not "Star Courier · issue 2" under "Star Courier #2".
+- **Values for the iPhone.** Bars: 14 from the sides, 47 from the top on a phone (32 on a tablet), 22 from the bottom, 56 high, corner 26. Tile: padding 4, corner 9, picture corner 5, number 12/690, ring 2, gap 8, strip padding 6 at the sides and 9 on top, end fade 22. Pictures 66 high on phones, 97 on tablets; two pages of a spread 1 apart. Picker: gap 10, padding 18, 440 wide with three columns, 560 with four from 840; on a phone 73% of the height from the start, with the footer. Settings: 395 wide or 61% of a phone's height; the miniature is the page scaled into the space that is left (8 from the edges on phones; 16 beside a tablet's panel), moved as one layer, never laid out again. In Scroll only Direction stays beside Layout. Zoom pill: the bars' glass, map 30 high, number 13, 1 pt divider, "Whole page" in the accent. Slider position = page index / (pages − 1), percentage = (last page in sight + 1) / pages. Canvas `readerCanvas` (#0A0D11).
+- **Left.** Motion was not judged on a device. The shared panel dims the page by 22% also while the settings are open; Loop keeps it bright there. On a phone with a camera cutout the top bar stands 47 below the cutout, where Loop's 47 includes it, in EPUB too. A double page is paired with its neighbour in the strip ("12–13") until the reader has met it once.
+
 ## Search, filters and sort
 
 26 December 2026 · [The plan from here, stage 2](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android and iPhone, awaiting the owner's review. Open `output/captures/loop-search/Compare.html` (Android, phone and landscape tablet) and `output/captures/loop-search-ios/Compare.html` (iPhone beside Android and Loop) in the working tree. The rules are in the design system's [Filters](../../system/project/components/LibraryFilters/README.md), [Search](../../system/project/components/AppSearchPanel/README.md) and [Sheets](../../system/project/components/AppSideSheet/README.md) pages.
