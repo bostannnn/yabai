@@ -29,10 +29,17 @@ internal class BookJacket(val id: String) {
 internal fun rememberBookDetails(
     jacket: BookJacket?,
     open: () -> Unit,
+): () -> Unit = rememberBookDetails({ jacket }, open)
+
+/** For a cover that is only known when its book is opened: the one in front of the pile. */
+@Composable
+internal fun rememberBookDetails(
+    jacket: () -> BookJacket?,
+    open: () -> Unit,
 ): () -> Unit {
     val host = LocalHeader.current
     return {
-        host?.bookOrigin = jacket
+        host?.bookOrigin = jacket()
         open()
     }
 }

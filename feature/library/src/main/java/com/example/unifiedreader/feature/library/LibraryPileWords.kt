@@ -1,0 +1,224 @@
+package com.example.unifiedreader.feature.library
+
+import android.animation.ValueAnimator
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.components.AppCoverPileState
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.coverInk
+import com.example.unifiedreader.ui.components.coverSecondInk
+import com.example.unifiedreader.ui.components.pileRamp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import kotlin.math.abs
+
+/** The words leave early and rise a little while the list comes up. */
+@Composable
+internal fun PileWordsLayer(page: LibraryFoldPage, content: @Composable BoxScope.() -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().padding(top = page.metrics.wordsTop).graphicsLayer {
+            alpha = 1f - pileRamp(page.fold.pose, WordsLeave, WordsGone)
+            translationY = if (ValueAnimator.areAnimatorsEnabled()) -page.fold.scrolled * WordsRise else 0f
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        },
+        contentAlignment = Alignment.TopCenter,
+        content = content,
+    )
+}
+
+/** Words that go with their cover, faster than it, and are gone before the next ones are there. */
+@Composable
+internal fun Modifier.sweptWith(pile: AppCoverPileState, index: Int, far: Dp): Modifier {
+    val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
+    return graphicsLayer {
+        val distance = pile.distance(index)
+        alpha = 1f - pileRamp(abs(distance), SweepStart, SweepEnd)
+        translationX = toEnd * distance * far.toPx()
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
+}
+
+@Composable
+internal fun BookWords(words: LibraryPileWords, metrics: LibraryFoldMetrics, modifier: Modifier = Modifier) {
+    val colors = LocalLoopColors.current
+    Column(modifier.widthIn(max = WidestWords).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth()) {
+            PileTitle(words.title, metrics, Modifier.align(Alignment.Center))
+            Icon(
+                AppIcons.MoreHoriz, null,
+                Modifier.align(Alignment.TopEnd).padding(end = MoreInset).height(metrics.titleLine).width(MoreIcon),
+                tint = colors.coverSecondInk,
+            )
+        }
+        words.line?.let { PileLine(it, Modifier.padding(horizontal = WordsInset)) }
+        val width = Modifier.width(FactsWidth * LocalDensity.current.fontScale.coerceIn(1f, MostFactsScale))
+        PileProgress(words, Modifier.padding(top = ProgressGap).then(width).height(ProgressHeight))
+        PileFacts(words.facts, metrics.stacked)
+    }
+}
+
+/** One line that gets smaller for a long title; two lines when that isn't enough. */
+@Composable
+private fun PileTitle(title: String, metrics: LibraryFoldMetrics, modifier: Modifier = Modifier) {
+    val style = pileTitleStyle()
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val room = with(LocalDensity.current) { (min(metrics.width, WidestWords) - TitleInset * 2).toPx() }
+    val share = remember(title, room, measurer, style) {
+        room / measurer.measure(title, style, softWrap = false, maxLines = 1).size.width.coerceAtLeast(1)
+    }
+    val size = TitleSize * share.coerceIn(LeastTitle / TitleSize, 1f)
+    Text(
+        title, modifier.padding(horizontal = TitleInset),
+        style = style.copy(fontSize = size.sp, lineHeight = TitleLeading.em),
+        maxLines = if (share < LeastTitle / TitleSize) 2 else 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun pileTitleStyle() = MaterialTheme.typography.headlineSmall.copy(
+    color = LocalLoopColors.current.coverInk, fontWeight = FontWeight.ExtraBold, fontSize = TitleSize.sp,
+    lineHeight = TitleLeading.em, letterSpacing = (-0.052).em, textAlign = TextAlign.Center,
+)
+
+@Composable
+private fun PileLine(text: String, modifier: Modifier = Modifier, lines: Int = 1) {
+    Text(
+        text, modifier.padding(top = LineGap),
+        style = MaterialTheme.typography.bodyMedium.copy(
+            color = LocalLoopColors.current.coverSecondInk, fontWeight = FontWeight(650), fontSize = 15.sp, lineHeight = 19.5.sp,
+            letterSpacing = (-0.2).sp, textAlign = TextAlign.Center,
+        ),
+        maxLines = lines, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** How far you are; for an issue the whole series, one part each. */
+@Composable
+internal fun PileProgress(words: LibraryPileWords, modifier: Modifier = Modifier) {
+    val ink = LocalLoopColors.current.coverInk
+    val track = ink.copy(alpha = TrackAlpha)
+    Spacer(
+        modifier.drawBehind {
+            val parts = words.series?.read ?: listOf(words.share)
+            val gap = PartGap.toPx()
+            val part = (size.width - gap * (parts.size - 1)) / parts.size
+            val corner = CornerRadius(size.height / 2)
+            parts.forEachIndexed { index, read ->
+                val share = if (index == words.series?.index) words.share else read
+                val place = index * (part + gap)
+                fun start(width: Float) = if (layoutDirection == LayoutDirection.Ltr) place else size.width - place - width
+                drawRoundRect(track, Offset(start(part), 0f), Size(part, size.height), corner)
+                val filled = part * share
+                if (filled > 0f) drawRoundRect(ink, Offset(start(filled), 0f), Size(filled, size.height), corner)
+            }
+        },
+    )
+}
+
+@Composable
+private fun PileFacts(facts: List<String>, stacked: Boolean, modifier: Modifier = Modifier) {
+    val text = @Composable { index: Int, modifier: Modifier ->
+        Text(
+            facts[index], modifier,
+            style = MaterialTheme.typography.labelLarge.copy(
+                color = LocalLoopColors.current.coverInk, fontSize = 12.5.sp, lineHeight = 17.sp, letterSpacing = (-0.1).sp,
+                fontWeight = if (index == 0 && facts.size > 1) FontWeight.ExtraBold else FontWeight(620),
+                fontFeatureSettings = "tnum", textAlign = TextAlign.Center,
+            ),
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+    val place = Modifier.padding(top = FactsGap)
+    when {
+        stacked -> Column(place.padding(horizontal = WordsInset), horizontalAlignment = Alignment.CenterHorizontally) {
+            facts.indices.forEach { text(it, Modifier) }
+        }
+        facts.size == 1 -> text(0, place.padding(horizontal = WordsInset))
+        // As wide as the line above, or a little wider for a long "Under a minute left".
+        else -> Row(place.widthIn(min = FactsWidth).width(IntrinsicSize.Max), horizontalArrangement = Arrangement.SpaceBetween) {
+            facts.indices.forEach { text(it, if (it == 0) Modifier else Modifier.padding(start = FactsGap)) }
+        }
+    }
+}
+
+/** Nothing in progress: the header is short, and says what to do. */
+@Composable
+internal fun BareWords(metrics: LibraryFoldMetrics) {
+    Column(Modifier.widthIn(max = WidestWords).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        PileTitle(NothingInProgress, metrics)
+        PileLine(OpenAnything, Modifier.padding(horizontal = WordsInset), lines = 2)
+    }
+}
+
+@Composable
+internal fun QuietWords(metrics: LibraryFoldMetrics) {
+    val quiet = Modifier.background(LocalLoopColors.current.coverInk.copy(alpha = QuietAlpha), CircleShape)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        Spacer(Modifier.width(metrics.cover.width).height(QuietTitle).then(quiet))
+        Spacer(Modifier.width(metrics.cover.width * NeighbourSize).height(QuietLine).then(quiet))
+        Spacer(Modifier.width(FactsWidth).height(ProgressHeight).then(quiet))
+    }
+}
+
+internal const val NothingInProgress = "Nothing in progress"
+internal const val OpenAnything = "Open anything below to start"
+internal val WidestWords = 560.dp
+private const val WordsLeave = 0.03f
+private const val WordsGone = 0.34f
+private const val WordsRise = 0.42f
+private const val SweepStart = 0.08f
+private const val SweepEnd = 0.55f
+private const val TitleSize = 27f
+private const val LeastTitle = 20f
+private const val TitleLeading = 1.12f
+private val TitleInset = 48.dp
+internal val MoreInset = 24.dp
+internal val MoreIcon = 20.dp
+private val LineGap = 3.dp
+private val ProgressGap = 12.dp
+private val ProgressHeight = 5.dp
+private val FactsGap = 7.dp
+private const val MostFactsScale = 1.3f
+private val PartGap = 2.dp
+private const val TrackAlpha = 0.24f
+private val QuietTitle = 22.dp
+private val QuietLine = 14.dp

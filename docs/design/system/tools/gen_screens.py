@@ -1,7 +1,7 @@
 # Screen mocks for the yabai design system (dp = px). Run after gen_components.py.
 import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice  # noqa: E402
+from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES  # noqa: E402
 
 TOGGLE_SCRIPT = """<script>
 (function(){
@@ -360,6 +360,76 @@ library_wide = f"""
   </div>
 </div>"""
 
+# The phone's Library: books lying behind the list. The numbers are LibraryFoldMetrics', for 390 x 844 with a status bar of 47.
+FW, FH, FSTATUS = 390, 844, 47
+PILE_ICON = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+             '<path d="M8 4.5h8v15H8ZM4.5 7.5v9M1.8 9.5v5M19.5 7.5v9M22.2 9.5v5"/></svg>')
+FOLD_COVERS = [(4, 0), (1, 1), (6, -1), (3, 2), (0, -2)]
+
+
+def fold_ramp(value, start, end):
+    share = max(0, min(1, (value - start) / (end - start)))
+    return share * share * (3 - 2 * share)
+
+
+def library_fold(progress, tones, title, author, facts, paper=False):
+    """The Library with its list [progress] of the way up: 0 open, 1 the bar."""
+    height = 481 - FSTATUS
+    top = FSTATUS + 59 + (height - 59) * (1 - progress)
+    rise, near = fold_ramp(progress, .1, 1), 1 - fold_ramp(progress, 0, .5)
+    width = 160 + (34 - 160) * fold_ramp(progress, 0, 1)
+    left = 115 + (20 - 115) * rise
+    y = FSTATUS + 65 + (2 - 65) * rise
+    covers = ""
+    for book, place in reversed(FOLD_COVERS):
+        side = (place > 0) - (place < 0)
+        aside, size, shade = {0: (0, 1, 0), 1: (.6, .8, .3), 2: (.82, .67, .52)}[abs(place)]
+        if place and near <= 0:
+            continue
+        covers += (f'<span style="position:absolute;left:{left + side * aside * near * width:.1f}px;top:{y:.1f}px;width:{width:.1f}px;'
+                   f'opacity:{1 if not place else near:.2f};transform:scale({size});border-radius:{max(2, width / 32):.0f}px;overflow:hidden;'
+                   f'box-shadow:0 2px 5px rgb(0 0 0/.3),0 16px 20px -6px rgb(0 0 0/.5)">{cover(book, round(width), max(3, round(width / 11)))}'
+                   f'<i style="position:absolute;inset:0;background:rgb(10 8 16/{shade})"></i></span>')
+    words = 1 - fold_ramp(progress, .03, .34)
+    small = fold_ramp(progress, .62, .96)
+    name = 1 - fold_ramp(progress, .2, .5)
+    glass = "display:inline-flex;align-items:center;justify-content:center;height:40px;border-radius:20px;background:rgb(255 255 255/.13);gap:6px"
+    number = (f'<span style="{glass};padding:0 13px;font:780 15px/1 var(--font-sans);opacity:{name:.2f}">{PILE_ICON}8</span>' if progress < .5
+              else f'<span style="{glass};width:40px">{ic("search", 20)}</span>')
+    ground, ink = ("#fff", "#17191e") if paper else ("#101318", "#f1f2f5")
+    tiles = "".join(f'<div>{cover(i, 171, 15)}<div style="font:500 14px/20px var(--font-book);margin-top:6px">{name_}</div></div>'
+                    for i, name_ in [(i, COVERS[i][0]) for i in (0, 2, 5, 7, 3, 6)])
+    share = 33
+    return f"""<div style="position:relative;width:{FW}px;height:{FH}px;overflow:hidden;border-radius:36px;flex:none;color:#fff;{tone_field(tones)}">
+  <div style="position:absolute;left:28px;top:15px;font:700 14px/18px var(--font-sans)">10:48</div>
+  <div style="position:absolute;left:20px;right:12px;top:{FSTATUS}px;height:59px;display:flex;align-items:center;gap:4px">
+    <b style="flex:1;font:800 23px/30px var(--font-sans);letter-spacing:-.8px;opacity:{name:.2f}">Kavita &#8964;</b>{number}
+    <span style="{glass};width:40px">{ic("download", 20)}</span><span style="{glass};width:40px">{ic("more_horiz", 20)}</span></div>
+  <div style="position:absolute;left:66px;top:{FSTATUS + 10}px;opacity:{small:.2f}"><b style="font:780 15.5px/18px var(--font-sans);letter-spacing:-.6px">{title}</b>
+    <i style="display:block;margin-top:7px;width:150px;height:3px;border-radius:2px;background:linear-gradient(90deg,#fff {share}%,rgb(255 255 255/.24) 0)"></i></div>
+  {covers}
+  <div style="position:absolute;left:0;right:0;top:{FSTATUS + 65 + 240 + 15 - 158 * progress:.0f}px;text-align:center;opacity:{words:.2f}">
+    <b style="font:800 27px/30px var(--font-sans);letter-spacing:-1.4px">{title}</b><span style="position:absolute;right:24px;top:4px;opacity:.86">{ic("more_horiz", 20)}</span>
+    <div style="font:650 15px/20px var(--font-sans);opacity:.86;margin-top:3px">{author}</div>
+    <i style="display:block;margin:12px auto 7px;width:250px;height:5px;border-radius:3px;background:linear-gradient(90deg,#fff {share}%,rgb(255 255 255/.24) 0)"></i>
+    <div style="width:250px;margin:auto;display:flex;justify-content:space-between;font:620 12.5px/17px var(--font-sans)">{"".join(f"<span>{f}</span>" for f in facts)}</div></div>
+  <div style="position:absolute;left:0;right:0;top:{top:.0f}px;height:{FH}px;border-radius:28px 28px 0 0;background:{ground};color:{ink};box-shadow:0 -10px 44px rgb(0 0 0/{.22 + .18 * progress:.2f})">
+    <i style="position:absolute;left:177px;top:7px;width:36px;height:4px;border-radius:2px;background:currentColor;opacity:.2"></i>
+    <div style="display:flex;align-items:center;padding:16px 16px 12px"><b style="flex:1;font:800 22px/30px var(--font-sans);letter-spacing:-.9px">All books <span style="opacity:.6">1,474</span></b>{ic("filter_list", 20)}&nbsp;&nbsp;{ic("tune", 20)}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 16px">{tiles}</div></div>
+</div>"""
+
+
+LIBRARY_FOLD = "".join(
+    f'<div style="display:flex;flex-direction:column;gap:8px"><span class="yb-caption">{label}</span>{library_fold(at, TONES[tone], *book, paper=paper)}</div>'
+    for label, at, tone, paper, book in [
+        ("At rest", 0, "Violet", False, ("Glass Meridian", "J. R. Okafor", ("33%", "Page 66 of 200", "1 h left"))),
+        ("A third up", 1 / 3, "Violet", False, ("Glass Meridian", "J. R. Okafor", ("33%", "Page 66 of 200", "1 h left"))),
+        ("Up: the bar", 1, "Violet", False, ("Glass Meridian", "J. R. Okafor", ("33%", "Page 66 of 200", "1 h left"))),
+        ("At rest, Paper", 0, "Green", True, ("Glass Meridian", "J. R. Okafor", ("33%", "Page 66 of 200", "1 h left"))),
+    ]
+)
+
 comp("LibraryHome", "Screens", 2000, """
 # Library home
 
@@ -374,7 +444,25 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
 - **Shelves.** Use one button for Hide shelves and Show shelves. On Android with a rail, place it before Search. On phones, place it before Downloads. Keep it reachable while scrolling. Omit it when the source has no shelves.
 - **More options.** Use the [Library options sheet or panel](../AppMenu/README.md). Offer shelf visibility, sort and display, selection, import and server refresh where available. Keep Sort and display available even when the catalogue heading has scrolled off screen. Show the current sort and cover size. Closing the menu without changing either should preserve the grid position.
 - **Parallel layout.** Keep the rail and reading pane in place during catalogue scrolling. In the landscape tablet reference, Filters temporarily replaces the reading pane and leaves the catalogue visible. Restore the saved shelf preference and scroll positions on dismissal.
-- **The pile takes the place of Continue reading** (decided 2026-12-26; the pieces are in the kit, the header follows, see [the plan](../../../../loop-system/motion/LIBRARY_BUILD.md)). The books under way lie on [AppCoverPile](../AppCoverPile/README.md) on the deep colour of the one in front, 480 high on a phone with the cover 160 × 240; the list slides over it. On a landscape tablet the colour fills the whole window and the list lies on it, 408 from the rail, with the cover 236 × 354. Until then the reading card stays as described next.
+- **On a phone the books you are reading lie behind the list** (decided 2026-12-26; Android has it, the iPhone follows). They are an [AppCoverPile](../AppCoverPile/README.md) on the deep colour of the one in front, which goes on under the status bar; the list is a sheet that slides up over them. A tablet standing up gets the same page. All sizes are `libraryFold` in tokens.json, all heights count from the status bar.
+  - **One position.** The list's scroll position moves everything: the sheet, the covers, the words and the bar can't come apart. A scroll never stops half way: a flick decides by its direction, a slow drag by whether it is 42% of the way (`AppMotion.listFold`: damping 1, stiffness 190). The list goes on with the speed it was thrown with.
+  - **Open**, the header takes 57% of the window's height, 420 to 540 high, status bar included, and never more than its cover and words need. The cover is 41% of the width, 180 at most (200 × 300 from 600 wide), 65 below the status bar. Under it stand the title (one line of 27 that gets smaller to 20 for a long name, then two lines), the author or "Issue 7 of 22", a line of 250 × 5, and the percentage, the place and the time left. A series has one part of the line for each issue, up to 24.
+  - **On its way** the neighbours tuck in behind the front cover in the first half, the words are gone at 34%, and the front cover gets small first and moves after that.
+  - **Up**, the header is a bar of 59 on the same colour: the cover, 34 × 51, the title and a line of 150 × 3. The bar is one button that goes on reading. The library's name makes room for it.
+  - **The list** has a round upper edge of 28, a grabber of 36 × 4 and throws a shade on the books. Its heading with Filter and Sort stays at the top; the covers slip under a soft edge of 10. With large text or in a low window the heading scrolls away, because there it would take the covers' room.
+  - **Touches.** A tap on the front cover or its words reads. A tap on a cover beside it brings that one to the front. A swipe turns the pile. A long press, or the ⋯ beside the title, opens the book's page.
+  - **The button with the number** counts the books in progress and shows them in the list; a second tap shows all books again. It isn't there for one book. When the list is up, Search takes its place, because the dock and its Search hide on the way down.
+  - **What lies there:** the reading order's book first, then every book in progress and one issue for each series, the last one read in front, 12 at most. A next issue says "Up next", not a percentage. The order doesn't change under a finger.
+  - **Nothing in progress:** a short header, "Nothing in progress", "Open anything below to start". **One book:** no neighbours, no number. **Loading:** the header keeps its height and shows quiet shapes. **An empty library, not connected, out of reach:** no colour and no books, the page's own words.
+  - **A few books** in the list leave room below them, so the list can still come all the way up.
+  - **Searching and selecting** bring the list up by itself and keep it there; it opens again after them if that is where it was. The colour stays. A picked filter brings the list up too. Another sort leaves everything where it is.
+  - **Offline** stands beside the library's name in white; a tap tries again.
+  - **Large text:** from 1.3 the header may be 640 high and the cover makes room for the words, from 1.6 the percentage, the place and the time stand below each other.
+  - **A window under 480 high** (a phone on its side, a split screen) opens with the list up. The books are a pull away.
+  - **Keyboard:** Left and Right turn the pile, Enter reads. The front cover has a ring of 3.
+  - **TalkBack** finds one adjustable element, "In progress. Glass Meridian, J. R. Okafor, 33%, page 66 of 200, 1 of 8", with Continue and Details as its actions. With the list up there is a button "Continue: Glass Meridian…".
+  - **Animations off:** nothing travels. The header changes into the bar when the list is half way.
+- **On a landscape tablet** the colour will fill the whole window and the list lie on it, 408 from the rail, with the cover 236 × 354. Until then the reading card stays as described next.
 - **Continue reading.** Tint only the reading header using the displayed jacket. When artwork is missing, use the generated jacket’s colour. For a neutral cover use silver or ivory light. Keep a solid surface in High Contrast and stop ambient motion for reduced motion or when hidden. Preserve contrast for text, controls and progress. Only show a time estimate when the reading history supports one.
   - At standard text size the phone reference uses a 124 × 186 jacket on the right, a 42-unit title and a 34-unit bottom radius. Allow for the system safe area. On a landscape tablet, align the reading card with the first grid cover and target a 264-unit card with a 133-unit jacket. Treat these as reference sizes and let the card grow with its text.
   - Show progress with a six-unit track and a circular marker. Keep the percentage and remaining time clear of one another.
@@ -415,6 +503,8 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
 """, f"""
 <div class="yb" style="padding:16px">
   {TOGGLE}
+  <div class="yb-caption" style="margin-bottom:8px">On a phone, 390 &#215; 844: the list slides up over the books you are reading.</div>
+  <div style="display:flex;gap:24px;overflow-x:auto;margin-bottom:32px">{LIBRARY_FOLD}</div>
   <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Legacy Shelf spacing study · 800 wide. See Loop for current Library layouts.</div>{library}
   <div class="yb-caption" style="margin:24px 0 8px">Legacy Shelf spacing study · 1280 &#215; 800. See Loop for Parallel.</div>{library_wide}</div>
 </div>""", width=1312, page=True, script=TOGGLE_SCRIPT)

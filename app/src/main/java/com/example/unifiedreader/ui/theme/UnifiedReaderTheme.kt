@@ -463,8 +463,8 @@ fun UnifiedReaderTheme(
         systemDarkTheme = systemDarkTheme,
     )
     val activity = context.findActivity()
-    val brightHeader = remember { mutableStateOf(false) }
-    val darkStatusIcons = !resolvedTheme.isDark || brightHeader.value
+    val lightStatusIcons = remember { mutableStateOf(false) }
+    val darkStatusIcons = !resolvedTheme.isDark && !lightStatusIcons.value
     val windowBackground = resolvedTheme.colorScheme.background.toArgb()
 
     if (!view.isInEditMode && activity != null) {
@@ -487,9 +487,10 @@ fun UnifiedReaderTheme(
     // Themes are palettes: typography, shapes, and presentation sizes are the same for every
     // theme. A character theme adds a ground pattern and a few accents (unifiedReaderThemeCharacter).
     CompositionLocalProvider(
-        LocalBrightHeader provides brightHeader,
-        LocalRailStatusColor provides if (brightHeader.value && resolvedTheme.isDark) {
-            resolvedTheme.colorScheme.primary
+        LocalLightStatusIcons provides lightStatusIcons,
+        // The rail keeps its own ground beside a deep colour, but the clock on it is as light as the rest of the bar.
+        LocalRailStatusColor provides if (lightStatusIcons.value && !resolvedTheme.isDark) {
+            resolvedTheme.colorScheme.onBackground
         } else Color.Unspecified,
         LocalLoopColors provides loopColors(themeMode.resolved(systemDarkTheme).storageValue, resolvedTheme.colorScheme),
         LocalUnifiedReaderSemanticColors provides resolvedTheme.semanticColors,
@@ -621,6 +622,5 @@ private fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-
-// The reading field can be light even when the rest of the window uses a dark palette.
-internal val LocalBrightHeader = staticCompositionLocalOf<MutableState<Boolean>?> { null }
+/** Set while a book's deep colour lies under the status bar: its icons are light then, in a light theme too. */
+internal val LocalLightStatusIcons = staticCompositionLocalOf<MutableState<Boolean>?> { null }

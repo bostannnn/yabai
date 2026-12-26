@@ -10,19 +10,9 @@ import org.junit.Test
 class ParallelLibraryBodyTest {
     @Test
     fun readingJacketReservesRoomForTheSummaryAndCapsItsWidth() {
-        assertEquals(124.dp, readingJacketWidth(350.dp, pane = false))
-        assertEquals(133.dp, readingJacketWidth(324.dp, pane = true))
-        assertEquals(108f, readingJacketWidth(300.dp, pane = false).value, 0.001f)
-        assertEquals(124.dp, readingJacketWidth(760.dp, pane = false))
-        assertEquals(124.dp, readingJacketWidth(300.dp, pane = true))
-    }
-
-    @Test
-    fun jacketMovesOnlyWithinTheReservedGap() {
-        assertEquals(0f, jacketDrift(-1, 14f), 0f)
-        assertEquals(0f, jacketDrift(0, 14f), 0f)
-        assertEquals(7.5f, jacketDrift(100, 14f), 0.001f)
-        assertEquals(14f, jacketDrift(500, 14f), 0f)
+        assertEquals(133.dp, readingJacketWidth(324.dp))
+        assertEquals(124.dp, readingJacketWidth(300.dp))
+        assertEquals(102.dp, readingJacketWidth(200.dp))
     }
 
     @Test

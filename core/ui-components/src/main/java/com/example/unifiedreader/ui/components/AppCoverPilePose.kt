@@ -45,7 +45,7 @@ internal fun pileAlpha(distance: Float, count: Int): Float {
 }
 
 /** The eased part of a longer movement: 0 before [from], 1 after [to]. */
-internal fun pileRamp(value: Float, from: Float, to: Float): Float {
+fun pileRamp(value: Float, from: Float, to: Float): Float {
     val part = ((value - from) / (to - from)).coerceIn(0f, 1f)
     return part * part * (EaseTop - 2 * part)
 }

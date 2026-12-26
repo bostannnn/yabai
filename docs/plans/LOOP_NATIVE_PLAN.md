@@ -67,9 +67,9 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Order | Android | iPhone (Codex) |
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
-| Now | Slice 3, the new Library on a phone | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
+| Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; awaits the owner's look | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
 | Now, beside it | Loop's look for comics and PDF, from stage 5, is in `main` since 26 December | The same for comics and PDF, from the values in [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf) (session `comics-and-pdf`) |
-| Then | Slice 4, the new Library on the tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
+| Next | Slice 4, the new Library on the tablet; it starts with "What slice 4 should know" there | Slice 3, against Android's finished one; stage 4 waits for Android |
 | Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders | |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
@@ -109,7 +109,9 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   `LoopReaderCompletionTest` (`pagePicker`, `comicPreferences`), the comic and PDF walks of `LoopInstalledReaderWalkthrough`,
   `LoopReaderReviewTest`, `LoopTransferRecovery`, `LoopOfflineServerTest.seriesCompletion`, and in `feature:reader-comics` `ComicPagesStateTest`,
   `ComicsReaderGestureModifierTest`, `ComicsReaderPageCountRetentionTest`, `ComicsReaderRestoreSmokeTest`, `PageCurlGestureTest`.
-- Slice 2 on Android shows nothing in the app yet. Its pictures beside the prototype: `output/captures/loop-library-pile/Compare.html`.
+- Slice 3 on Android beside the version before and the prototype, with three recordings: `output/captures/loop-library-phone/Compare.html`
+  (in its worktree). The app tests to run before the version are named in its notes.
+- Slice 2 on Android shows nothing by itself. Its pictures beside the prototype: `output/captures/loop-library-pile/Compare.html`.
 
 The table below keeps the older step numbers, because the rest of this file uses them.
 

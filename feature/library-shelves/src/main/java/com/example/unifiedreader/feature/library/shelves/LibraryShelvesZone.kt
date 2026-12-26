@@ -17,11 +17,10 @@ import com.example.unifiedreader.feature.library.LibraryGridMetrics
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 import com.example.unifiedreader.feature.library.LocalLibraryCoverGeneration
 import com.example.unifiedreader.feature.library.LoopReadingCard
-import com.example.unifiedreader.feature.library.LocalLibraryReadingPane
 
 /**
- * The library home's top: the reading card for the book read last, and the shelves as tabs over
- * a strip of covers. The separate landscape pane wraps the same strip into rows.
+ * The pane beside a wide window's list: the reading card for the book read last, and the shelves as tabs over
+ * rows of covers. A phone has the pile instead.
  */
 @Composable
 fun LibraryShelvesZone(
@@ -54,10 +53,7 @@ fun LibraryShelvesZone(
     val selectedTab = selection.homeTab(tabs)
     ShelfPrefetch(browseContextKey, state, gridMetrics, coverPrefetchKeyProvider, onCoverVisible)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val pane = LocalLibraryReadingPane.current
-        val spacing = gridMetrics.shelfSpacing(pane)
-        val width = shelfCoverWidth(maxWidth, spacing, pane)
-        val covers = ShelfCoverLayout(width, gridMetrics.coverImageVariant, compact = pane)
+        val covers = ShelfCoverLayout(shelfCoverWidth(maxWidth), gridMetrics.coverImageVariant)
         Column(verticalArrangement = Arrangement.spacedBy(StackedSpacing)) {
             if (item != null) {
                 LoopReadingCard(
@@ -85,8 +81,6 @@ fun LibraryShelvesZone(
                     itemActionContext = itemActionContext,
                     coverImageUrlProvider = coverImageUrlProvider,
                     covers = covers,
-                    spacing = spacing,
-                    selection = selection,
                     onItemSelected = onItemSelected,
                     onSeeAll = onBrowseShelf,
                     modifier = Modifier.fillMaxWidth(),
@@ -98,27 +92,15 @@ fun LibraryShelvesZone(
 
 internal val StackedSpacing = 14.dp
 internal val ShelfRowGap = 18.dp
-internal fun LibraryGridMetrics.shelfSpacing(pane: Boolean): Dp = if (pane) 12.dp else spacing + 3.dp
-internal fun shelfCoverGap(pane: Boolean): Dp = if (pane) ShelfRowGap else 10.dp
+internal val ShelfCoverSpacing = 12.dp
 
+/** Rounded down in pixels, so that the last cover never wraps on fractional densities. */
 @Composable
-internal fun shelfCoverWidth(available: Dp, spacing: Dp, pane: Boolean): Dp {
-    // Use the Loop strip width on phones. A partially visible jacket cues horizontal scrolling.
-    // Round down in pixels so the last cover never wraps on fractional densities.
-    val columns = if (pane) PaneColumns else StripColumns
-    return with(LocalDensity.current) {
-        val usable = available.roundToPx() - spacing.roundToPx() * (columns - 1)
-        val width = (usable / columns).toDp()
-        when {
-            pane -> width
-            fontScale > 1.15f -> width.coerceIn(135.dp, 180.dp)
-            else -> minOf(135.dp, (available - spacing) / 2)
-        }
-    }
+internal fun shelfCoverWidth(available: Dp): Dp = with(LocalDensity.current) {
+    ((available.roundToPx() - ShelfCoverSpacing.roundToPx() * (PaneColumns - 1)) / PaneColumns).toDp()
 }
 
 internal const val PaneColumns = 4
-private const val StripColumns = 3
 
 @Composable
 private fun ShelfPrefetch(
