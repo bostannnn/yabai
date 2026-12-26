@@ -66,9 +66,9 @@ import YabaiUI
         h.screen.toggleContents()
         #expect(h.screen.panels.isContentsOpen)
         let slot = readerChromeGeometry(window: h.screen.window, safeArea: h.screen.safeArea,
-            dockHeight: ReaderDockDefaults.rowHeight, panelOpen: true).slot
+            dockHeight: LoopReaderLayout.barHeight, panelOpen: true).slot
         let content = EpubReaderChrome(screen: h.screen).panelContent(slot: slot)
-        // This is the actual content factory passed to ReaderChromeFrame's panel slot.
+        // This is the actual content factory passed to ReaderControlsFrame's panel slot.
         let contents: EpubTableOfContentsSheet = content.value.0
         #expect(contents.screen === h.screen)
         #expect(contents.slot == slot)

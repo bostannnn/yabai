@@ -12,12 +12,9 @@ public enum ReaderChromeDefaults {
   public static let panelGap = AppLayout.actionGap
   public static let sheetHeightFraction: CGFloat = 0.7
   public static let contentsWidth: CGFloat = 360
-  public static let pagesWidth: CGFloat = 380
   public static let settingsWidth = AppLayout.sheetWidth
   public static let barHorizontalInset: CGFloat = 7
   public static let titleGap: CGFloat = 1
-  public static let dockStart: CGFloat = 9
-  public static let dockEnd: CGFloat = 18
   public static let noGap: CGFloat = 0
   public static let titleStyle = DesignTokens.Typography.labelMedium.adjusted(
     size: 15, lineHeight: 24, weight: AppWeight.heavy)
@@ -82,36 +79,12 @@ public struct ReaderTopBar<Actions: View>: View {
     .readerChromeSurface()
   }
 }
-public struct ReaderDock<Strip: View, Row: View>: View {
-  let strip: Strip
-  let row: Row
-  public init(@ViewBuilder strip: () -> Strip = { EmptyView() }, @ViewBuilder row: () -> Row) {
-    self.strip = strip()
-    self.row = row()
-  }
-  public var body: some View {
-    VStack(spacing: ReaderChromeDefaults.noGap) {
-      if Strip.self != EmptyView.self { strip.padding(.top, ReaderChromeDefaults.panelGap) }
-      HStack(spacing: AppLayout.controlInset) { row }
-        .padding(.leading, ReaderChromeDefaults.dockStart).padding(
-          .trailing, ReaderChromeDefaults.dockEnd
-        )
-        .frame(height: ReaderDockDefaults.rowHeight)
-    }.readerChromeSurface()
-  }
-}
 public struct ReaderBarControl: Sendable {
   let icon: AppIcons
   let label: String
   let identifier: String
 
   public static let back = Self(icon: .ArrowBack, label: "Back to library", identifier: "reader-back")
-  public static let preferences = Self(icon: .FormatSize, label: "Reader preferences", identifier: "reader-settings")
-  public static let settings = Self(icon: .Tune, label: "Reading settings", identifier: "reader-settings")
-  public static let contents = Self(icon: .Toc, label: "Table of contents", identifier: "reader-contents")
-  public static let pages = Self(icon: .GridView, label: "Pages", identifier: "reader-pages")
-  public static let previous = Self(icon: .NavigateBefore, label: "Previous page", identifier: "reader-previous-page")
-  public static let next = Self(icon: .NavigateNext, label: "Next page", identifier: "reader-next-page")
 }
 public struct ReaderBarButton: View {
   let control: ReaderBarControl
@@ -129,23 +102,12 @@ public struct ReaderBarButton: View {
     self.enabled = enabled
   }
   public var body: some View {
-    Group {
-      if control.icon == .FormatSize {
-        AppCoverButton(control.label, action: onClick) {
-          Text("Aa").loopText(LoopType.openingTitle).lineLimit(1).minimumScaleFactor(0.7)
-            .foregroundStyle(active ? tokens.colors.onAccent.color : tokens.colors.accent.color)
-            .frame(width: ReaderChromeDefaults.buttonSize, height: ReaderChromeDefaults.buttonSize)
-            .background { if active { Circle().fill(tokens.colors.accent.color) } }
-        }.disabled(!enabled)
-      } else {
-        AppIconButton(
-          control.icon, label: control.label, enabled: enabled, size: ReaderChromeDefaults.buttonSize,
-          containerColor: active ? tokens.colors.accent.color : nil,
-          contentColor: active
-            ? tokens.colors.onAccent.color : tokens.colors.primaryText.color, action: onClick
-        )
-      }
-    }
+    AppIconButton(
+      control.icon, label: control.label, enabled: enabled, size: ReaderChromeDefaults.buttonSize,
+      containerColor: active ? tokens.colors.accent.color : nil,
+      contentColor: active
+        ? tokens.colors.onAccent.color : tokens.colors.primaryText.color, action: onClick
+    )
     .accessibilityIdentifier(control.identifier)
     .accessibilityAddTraits(active ? .isSelected : [])
   }
@@ -201,74 +163,6 @@ public func readerChromeGeometry(
       sheetMaxHeight: window.height * ReaderChromeDefaults.sheetHeightFraction,
       topBarInset: top.maxY - safe.minY + ReaderChromeDefaults.panelGap, windowHeight: window.height
     ))
-}
-public struct ReaderChromeFrame<TopBar: View, Dock: View, Panels: View>: View {
-  let panelOpen: Bool
-  let onDismissPanel: () -> Void
-  let topBar: TopBar
-  let dock: Dock
-  let panels: (ReaderPanelSlot) -> Panels
-  @State private var dockHeight = ReaderDockDefaults.rowHeight
-  @Environment(\.readerDockReach) private var dockReach
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  public init(
-    panelOpen: Bool, onDismissPanel: @escaping () -> Void,
-    @ViewBuilder topBar: () -> TopBar, @ViewBuilder dock: () -> Dock,
-    @ViewBuilder panels: @escaping (ReaderPanelSlot) -> Panels
-  ) {
-    self.panelOpen = panelOpen
-    self.onDismissPanel = onDismissPanel
-    self.topBar = topBar()
-    self.dock = dock()
-    self.panels = panels
-  }
-  public var body: some View {
-    GeometryReader { safeProxy in
-      let insets = safeProxy.safeAreaInsets
-      let window = CGSize(
-        width: safeProxy.size.width + insets.leading + insets.trailing,
-        height: safeProxy.size.height + insets.top + insets.bottom)
-      let geometry = readerChromeGeometry(
-        window: window,
-        safeArea: .init(
-          top: insets.top, bottom: insets.bottom, leading: insets.leading, trailing: insets.trailing
-        ), dockHeight: dockHeight, panelOpen: panelOpen)
-      ZStack(alignment: .top) {
-        // A group spanning both bars can retain its portrait accessibility bounds
-        // after rotation, leaving the trailing action outside its parent. Refresh
-        // just that group when its width changes. Panels and the page keep their state.
-        ZStack(alignment: .top) {
-          // A modal panel owns dismissal. Keep Back and preferences out of
-          // the focus order and the hit-test tree until it closes.
-          if !panelOpen {
-            topBar.padding(.horizontal, ReaderChromeDefaults.compactInset).padding(
-              .top, ReaderChromeDefaults.compactInset)
-          }
-          VStack(spacing: ReaderChromeDefaults.noGap) {
-            Spacer()
-            if geometry.dockVisible {
-              dock.onGeometryChange(for: CGFloat.self) {
-                $0.size.height
-              } action: {
-                dockHeight = $0
-              }
-              .padding(.horizontal, ReaderChromeDefaults.compactInset).padding(
-                .bottom, ReaderChromeDefaults.compactInset
-              )
-              .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-          }
-        }
-        .frame(width: safeProxy.size.width, height: safeProxy.size.height)
-        .accessibilityElement(children: .contain)
-        .accessibilityHidden(panelOpen)
-        .allowsHitTesting(!panelOpen)
-        .id(geometry.topBar.width)
-        panels(geometry.slot)
-      }.onChange(of: geometry.dockReach, initial: true) { _, value in dockReach?.value = value }
-        .animation(reduceMotion ? nil : AppMotion.spatial, value: panelOpen)
-    }.onDisappear { dockReach?.value = 0 }
-  }
 }
 public struct ReaderPanel<Content: View>: View {
   let visible: Bool

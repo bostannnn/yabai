@@ -2,7 +2,7 @@
 import XCTest
 
 /// Photographs the comics and PDF readers beside Loop and Android; the names of the pictures are theirs.
-/// Needs Star Courier #2.cbz (ten pages), Port Meridian #1.cbz (46 pages) and Paper Cranes.pdf in On My iPhone.
+/// Needs Star Courier #2.cbz (ten pages), Port Meridian #1.cbz (46 pages), Paper Cranes.pdf and Quiet Tides.epub in On My iPhone.
 /// `TEST_RUNNER_LOOP_THEME=Paper` walks in that theme. During a held slider it logs "hold", for a picture from outside.
 extension LoopAcceptanceTests {
   @MainActor func testReaderLookComic() {
@@ -63,14 +63,34 @@ extension LoopAcceptanceTests {
     leave()
   }
 
+  /// A book uses the same controls; its look must not change with them.
+  @MainActor func testReaderLookBook() {
+    begin("Quiet Tides")
+    attachScreen("epub" + suffix)
+    tapReaderControl("reader-contents")
+    settle(1.2)
+    attachScreen("epubcontents" + suffix)
+    app.buttons.matching(NSPredicate(format: "identifier == 'epub-toc-sheet-close'")).firstMatch.tap()
+    settle(1)
+    tapReaderControl("reader-settings")
+    settle(1.2)
+    attachScreen("epubprefs" + suffix)
+  }
+
   private var theme: String { ProcessInfo.processInfo.environment["LOOP_THEME"] ?? "Graphite" }
   private var suffix: String { "-phone-" + theme.lowercased() }
   private func settle(_ seconds: Double) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
 
   @MainActor private func begin(_ title: String) {
     launch()
-    if button("Not now").exists { open("Not now") }
-    app.buttons["loop-dock-settings"].firstMatch.tap()
+    let dock = app.buttons["loop-dock-settings"].firstMatch
+    for _ in 0..<30 where !(dock.exists || button("Not now").exists) { settle(1) }
+    if button("Not now").exists {
+      open("Not now")
+      settle(2)
+    }
+    XCTAssertTrue(dock.waitForExistence(timeout: 30))
+    dock.tap()
     open("Theme")
     let choice = element(theme)
     for _ in 0..<6 where !(choice.exists && choice.isHittable) { app.swipeUp(velocity: .slow) }

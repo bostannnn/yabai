@@ -3,6 +3,7 @@ import FeatureReaderCore
 import Foundation
 import Synchronization
 import Testing
+import YabaiUI
 @testable import FeatureReaderPDF
 
 @MainActor struct AddedPdfPhoneTest {
@@ -32,10 +33,19 @@ import Testing
     #expect(state.zoomLayout.contentSize.width == 796)
   }
 
-  @Test("Added: iPhone 16 portrait strip is 70, landscape has none; scale-three render bucket")
+  @Test("Added: iPhone 16 portrait strip is 66, landscape has none; scale-three render bucket")
   func addedPhoneLayout() {
-    #expect(PdfReaderPhoneLayout.stripHeight(width: 393, height: 852) == 70)
-    #expect(PdfReaderPhoneLayout.stripHeight(width: 852, height: 393) == nil)
+    let scope = ReaderTaskScope()
+    defer { scope.cancel() }
+    let screen = PdfReaderScreenState(item: pdfItem(), scope: scope)
+    screen.installInfo(.Ready(pageCount: 2))
+    let portrait = PdfDock(screen: screen, ids: [0, 1], portrait: true)
+    #expect(portrait.stripVisible && LoopPageLayout.thumbHeight == 66)
+    #expect(!PdfDock(screen: screen, ids: [0, 1], portrait: false).stripVisible)
+    screen.togglePages()
+    #expect(!portrait.stripVisible)
+    screen.dismissPages()
+    #expect(portrait.stripVisible)
     let layout = pdfPhonePageZoomLayout(viewportSize: .init(width: 393, height: 852), imageSize: .init(width: 595, height: 842), landscape: false)
     #expect(layout.contentSize.width == 369)
     #expect(abs(layout.contentSize.height - 522.1815) < 0.001)

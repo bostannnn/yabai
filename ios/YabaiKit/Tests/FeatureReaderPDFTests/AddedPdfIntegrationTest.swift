@@ -88,9 +88,10 @@ import Testing
         window: .init(width: width, height: height), displayScale: 3).frame(width: CGFloat(width), height: CGFloat(height))).cgImage)
       #expect(image.width == width && image.height == height)
       #expect(try pdfPixel(image, x: width / 2, y: height / 2)[0] > 245)
-      #expect(try pdfPixel(image, x: 1, y: height / 2)[3] == 0)
+      let surround = try pdfPixel(image, x: 1, y: height / 2)
+      #expect(surround[3] == 255 && surround.prefix(3).allSatisfy { $0 < 90 })
       if landscape {
-        #expect(try pdfPixel(image, x: width / 2, y: height - 5)[3] == 0)
+        #expect(try pdfPixel(image, x: width / 2, y: height - 5) == surround)
         #expect(try pdfPixel(image, x: width / 2, y: height - 20)[0] > 245)
       }
     }

@@ -20,23 +20,29 @@ import Observation
   public var scale: Float { viewport.scale }
   public var offset: ReaderOffset { viewport.offset }
   public var isZoomed: Bool { viewport.isZoomed }
+  var window: ReaderZoomWindow { viewport.window }
+  private(set) var fittedSize = ReaderSize.zero
+
+  func animateReset(coroutineScope: TaskScope) {
+    viewport.animateReset(coroutineScope: coroutineScope)
+  }
+
   private func updateLayout(
     containerSize: ReaderIntSize, imageSize: ReaderIntSize, fitMode: ComicPageFitMode
   ) {
     if containerSize.width <= 0 || containerSize.height <= 0 || imageSize.width <= 0
       || imageSize.height <= 0
     {
+      fittedSize = .zero
       viewport.updateLayout(newLayout: .Empty)
       return
     }
     let w = Float(containerSize.width) / Float(imageSize.width)
     let h = Float(containerSize.height) / Float(imageSize.height)
     let scale = fitMode == .FitPage ? min(w, h) : fitMode == .FitWidth ? w : h
-    viewport.updateLayout(
-      newLayout: .init(
-        viewportSize: containerSize,
-        contentSize: .init(
-          width: Float(imageSize.width) * scale, height: Float(imageSize.height) * scale)))
+    let content = ReaderSize(width: Float(imageSize.width) * scale, height: Float(imageSize.height) * scale)
+    if fittedSize != content { fittedSize = content }
+    viewport.updateLayout(newLayout: .init(viewportSize: containerSize, contentSize: content))
   }
   public func onGesture(
     centroid: ReaderOffset, zoomChange: Float, panChange: ReaderOffset,

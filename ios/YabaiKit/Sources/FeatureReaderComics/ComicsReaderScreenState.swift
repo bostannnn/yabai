@@ -16,6 +16,41 @@ import Observation
   public private(set) var progressRestoreCompleted = false
   public private(set) var preferencesRestoreCompleted = false
   public let overlay = ReaderOverlayState(initialVisibility: true)
+  var panel = ReaderPanelKind.none
+  private var activeViewport: ComicPageViewportState?
+  private var activeSpread: ComicSpreadContentKey?
+
+  func bindViewport(_ viewport: ComicPageViewportState, spread: ComicSpreadContentKey) {
+    if activeViewport !== viewport {
+      activeViewport = viewport
+      activeSpread = spread
+    }
+  }
+
+  func unbindViewport(_ viewport: ComicPageViewportState?) {
+    guard let viewport, activeViewport === viewport else { return }
+    activeViewport = nil
+    activeSpread = nil
+    reader?.onCurrentPageZoomChanged(isZoomed: false)
+  }
+
+  func zoomPill(for spread: ComicPageSpread?) -> ComicPageViewportState? {
+    guard panel == .none, reader?.readerMode == .paged, reader?.isCurrentPageZoomed == true,
+      activeSpread == spread?.contentKey else { return nil }
+    return activeViewport
+  }
+
+  func showWholePage() {
+    activeViewport?.animateReset(coroutineScope: scope)
+  }
+
+  func previewSize(in surface: ReaderSize, spread: ComicPageSpread?) -> ReaderSize {
+    guard reader?.readerMode == .paged, reader?.isCurrentPageZoomed == false,
+      activeSpread == spread?.contentKey, let fitted = activeViewport?.fittedSize,
+      fitted.width > 0, fitted.height > 0 else { return surface }
+    return .init(width: min(surface.width, fitted.width), height: min(surface.height, fitted.height))
+  }
+
   public let plan: ComicSpreadPlanController
   public let scope: TaskScope
   public let clock: any ReaderFrameClock

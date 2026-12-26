@@ -1,70 +1,59 @@
-import CoreModel
 import FeatureReaderCore
-import Foundation
-import Observation
-import Synchronization
+import SwiftUI
 
-public enum PdfPreviewDefaults {
-  public static let widthRatio: Float = 0.73
-  public static let stripTag = "pdf-page-preview-strip"
-  public static let maximumEntries = 64
-  public static let renderLongEdge = 420
-  public static let thumbnailHeight: Float = 70
-}
-public enum PdfReaderPhoneLayout {
-  public static func stripHeight(width: Float, height: Float) -> Float? {
-    width <= height ? PdfPreviewDefaults.thumbnailHeight : nil
+struct PdfDockPosition: Equatable, Sendable {
+  let index: Int
+  let count: Int
+  let canFinish: Bool
+
+  init(_ current: Int, _ count: Int, preview: Float? = nil) {
+    self.count = count
+    index = preview.map { readerSeekPage($0, count) } ?? current
+    canFinish = count > 0 && current == count - 1
   }
-}
-public final class PdfPreviewBitmapCache: Sendable {
-  private struct State { var entries: [Int: PdfReadyPage] = [:]; var order: [Int] = []; var closed = false }
-  private let state = Mutex(State())
-  private let maximum: Int
-  public init(maxEntries: Int = PdfPreviewDefaults.maximumEntries) { maximum = max(0, maxEntries) }
-  public func get(pageIndex: Int) -> PdfReadyPage? {
-    state.withLock { state in
-      guard !state.closed, let result = state.entries[pageIndex] else { return nil }
-      state.order.removeAll { $0 == pageIndex }; state.order.append(pageIndex)
-      return result
-    }
-  }
-  public func put(pageIndex: Int, state page: PdfReadyPage) {
-    state.withLock { state in
-      guard !state.closed else { return }
-      state.order.removeAll { $0 == pageIndex }; state.order.append(pageIndex); state.entries[pageIndex] = page
-      while state.order.count > maximum, let oldest = state.order.first {
-        state.order.removeFirst(); state.entries[oldest] = nil
-      }
-    }
-  }
-  public func clear() { state.withLock { $0.closed = true; $0.entries.removeAll(); $0.order.removeAll() } }
-  public var count: Int { state.withLock { $0.entries.count } }
-}
-@MainActor @Observable public final class PdfPreviewState {
-  public let cache = PdfPreviewBitmapCache()
-  public private(set) var isClosed = false
-  public init() {}
-  public func load(document: URL, page: Int, renderer: PdfPageRenderer) async throws -> PdfPageRenderState {
-    guard !isClosed else { return .Empty }
-    if let ready = cache.get(pageIndex: page) { return .Ready(ready) }
-    let result = try await renderer(document, page, PdfPreviewDefaults.renderLongEdge)
-    try Task.checkCancellation()
-    guard !isClosed else { return .Empty }
-    if let ready = result.ready { cache.put(pageIndex: page, state: ready) }
-    return result
-  }
-  public func close() { isClosed = true; cache.clear() }
+
+  var fraction: Float { readerPagePosition(index, count) }
+  var percentLabel: String { "\(Int((readerPagePercent(index, count) * 100).rounded()))%" }
+  var label: String { count > 0 ? "\(index + 1) / \(count)" : "" }
+  var accessibilityValue: String { pdfProgressLabel(currentPageIndex: index, pageCount: count) }
+  var footer: String { "\(accessibilityValue) · \(percentLabel)" }
 }
 
-/// The produceState owner shared by a mounted strip cell and the pager's neighbour cell.
-@MainActor @Observable final class PdfPreviewItemState {
-  private(set) var result: PdfPageRenderState = .Loading
-  // Lazy strip cells may retain their State after disappearing. Leave the
-  // off-screen image with the bounded LRU alone.
-  func clear() { result = .Loading }
-  func load(screen: PdfReaderScreenState, index: Int) async throws {
-    let value = try await screen.loadPreview(index)
-    try Task.checkCancellation()
-    result = value
+extension PdfReaderScreenState {
+  var position: PdfDockPosition { PdfDockPosition(safePageIndex, pageCount) }
+  var selectedPages: Set<Int> { pageCount > 0 ? [safePageIndex] : [] }
+
+  func togglePages() {
+    guard pageCount > 0 else { return }
+    pagesOpen.toggle()
   }
+
+  func dismissPages() { pagesOpen = false }
+
+  func adjust(_ direction: AccessibilityAdjustmentDirection) {
+    switch direction {
+    case .increment: navigateToPage(safePageIndex + 1)
+    case .decrement: navigateToPage(safePageIndex - 1)
+    @unknown default: break
+    }
+  }
+
+  func seek(_ fraction: Float) { navigateToPage(readerSeekPage(fraction, pageCount)) }
+
+  var finishAction: (() -> Void)? {
+    guard position.canFinish else { return nil }
+    return { self.navigateNext() }
+  }
+
+  var showsZoomPill: Bool { viewport?.isZoomed == true && !pagesOpen }
+  var showsPageNumber: Bool { pageNumbersVisible && pageCount > 0 && viewport?.isZoomed != true }
+
+  var zoomWindow: ReaderZoomWindow {
+    guard let viewport else { return .whole }
+    // Landscape pan bounds include the end padding. The map describes just the paper.
+    return readerZoomWindow(viewportSize: zoomLayout.viewportSize, contentSize: zoomLayout.contentSize,
+                            scale: viewport.scale, offset: viewport.offset)
+  }
+
+  func wholePage() { viewport?.animateReset(coroutineScope: scope) }
 }

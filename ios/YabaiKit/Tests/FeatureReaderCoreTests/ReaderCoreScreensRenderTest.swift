@@ -6,24 +6,13 @@ import YabaiUI
 @testable import FeatureReaderCore
 
 @Suite(.serialized) @MainActor struct ReaderCoreScreensRenderTest {
-  @Test("Added: reader bars and dock render at Kotlin dimensions") func bars() throws {
+  @Test("Added: the plain reader bar renders at Kotlin dimensions") func bars() throws {
     let bar = ImageRenderer(
       content: ReaderTopBar(
         title: "The Lantern Keepers", subtitle: "Chapter 4 · Mira Kalden", onBack: {}
       ).frame(width: 377))
     let barImage = try #require(bar.cgImage)
     #expect(barImage.width == 377 && barImage.height == 56)
-    let dock = ImageRenderer(
-      content: ReaderDock {
-        ReaderBarButton(.pages, onClick: {})
-        ReaderDockProgress(progress: 0.5, percentLabel: "50%", positionLabel: "2–3 / 8",
-          page: 2, pageCount: 8, onPageTurn: { _ in })
-      }.frame(width: 377))
-    #expect(try #require(dock.cgImage).height == 60)
-    let withStrip = ImageRenderer(
-      content: ReaderDock(strip: { Rectangle().frame(height: 70) }) { Text("row") }.frame(
-        width: 377))
-    #expect(try #require(withStrip.cgImage).height == 140)
   }
   @Test("A live overlay places its trailing control at the safe edge after both rotations")
   func rotatedBars() throws {
@@ -35,13 +24,12 @@ import YabaiUI
       ) {
         Color.black
       } overlay: {
-        ReaderChromeFrame(panelOpen: false, onDismissPanel: {}) {
-          ReaderTopBar(title: "Harbour Lights", onBack: {}) {
+        GeometryReader { proxy in
+          ReaderControlsFrame(panel: .none, landscape: proxy.size.width > proxy.size.height, safeArea: .init()) {
+            Spacer()
             Color(.sRGB, red: 1, green: 0, blue: 0).frame(width: 42, height: 42)
-          }
-        } dock: {
-          ReaderDock { Spacer() }
-        } panels: { _ in }
+          } dock: { Spacer() } panels: { _ in }
+        }
       })
     let portrait = CGSize(width: 440, height: 860)
     let landscape = CGSize(width: 832, height: 419)
@@ -49,8 +37,9 @@ import YabaiUI
       renderer.proposedSize = ProposedViewSize(size)
       let image = try #require(renderer.cgImage)
       #expect(CGSize(width: image.width, height: image.height) == size)
-      // Safe edge minus inset, horizontal bar padding and half of a 42 pt button.
-      let center = CGPoint(x: size.width - 36, y: 36)
+      // Safe edge minus Loop's gutter, the bar's own padding and half of a 42 pt button.
+      let top = size.width > size.height ? LoopReaderLayout.gutter : LoopReaderLayout.headerOffset
+      let center = CGPoint(x: size.width - LoopReaderLayout.gutter - 30, y: top + LoopReaderLayout.barHeight / 2)
       let sample = try #require(image.cropping(to: CGRect(origin: center, size: .init(width: 1, height: 1))))
       let context = try #require(CGContext(
         data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,

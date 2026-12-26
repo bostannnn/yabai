@@ -14,7 +14,7 @@ package struct ReaderZoomWindow: Hashable, Sendable {
     package static let whole = Self(pageAspect: 1, left: 0, top: 0, right: 1, bottom: 1)
 }
 
-func readerZoomWindow(viewportSize: ReaderIntSize, contentSize: ReaderSize, scale: Float, offset: ReaderOffset) -> ReaderZoomWindow {
+package func readerZoomWindow(viewportSize: ReaderIntSize, contentSize: ReaderSize, scale: Float, offset: ReaderOffset) -> ReaderZoomWindow {
     guard ReaderZoomLayout(viewportSize: viewportSize, contentSize: contentSize).isReady, scale > 0 else { return .whole }
     let width = contentSize.width * scale, height = contentSize.height * scale
     let x = (width - Float(viewportSize.width)) / 2 - offset.x

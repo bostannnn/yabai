@@ -84,11 +84,9 @@ import YabaiUI
     try await task.value
     #expect(p.settledPage == 0)
   }
-  @Test("Added: iPhone 16 portrait and landscape strip, title, width and Auto spreads")
+  @Test("Added: iPhone 16 portrait and landscape width and Auto spreads")
   func addedPhoneLayout() {
     for (width, height, portrait) in [(Float(393), Float(852), true), (852, 393, false)] {
-      #expect(ComicsReaderPhoneLayout.showsPageStrip(width: width, height: height) == portrait)
-      #expect(ComicsReaderPhoneLayout.titleLineCount(width: width, height: height) == (portrait ? 2 : 1))
       #expect(continuousReaderPhoneContentWidth(maxWidth: width, maxHeight: height) == (portrait ? 393 : 420))
       #expect(shouldUseDoublePageSpreads(spreadMode: .Auto, maxWidthDp: width, maxHeightDp: height, pageCount: 6) == !portrait)
       #expect(!shouldUseDoublePageSpreads(spreadMode: .Single, maxWidthDp: width, maxHeightDp: height, pageCount: 6))

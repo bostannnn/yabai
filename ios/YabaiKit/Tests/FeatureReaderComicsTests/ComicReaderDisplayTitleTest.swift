@@ -9,7 +9,7 @@ import Testing
 @testable import FeatureReaderComics
 
 @MainActor struct ComicReaderDisplayTitleTest {
-  @Test("an issue reads as its series and number, over its place in the series") func test0() throws
+  @Test("the file title follows a repeated issue title") func test0() throws
   {
 
     let item = displayTitleItem(
@@ -18,10 +18,28 @@ import Testing
         series: "Neon Ronin", issueTitle: "Neon Ronin #2", issueNumber: "2"))
 
     assertEquals(
-      ComicReaderTitles(title: "Neon Ronin #2", subtitle: "Neon Ronin · issue 2"),
+      ComicReaderTitles(title: "Neon Ronin #2", subtitle: "Neon-Ronin-002"),
       comicReaderTitles(item: item))
 
   }
+  @Test("the first two writers come before the file name and after the volume")
+  func writers() {
+    var metadata = ComicMetadata(series: "Star Courier", issueNumber: "2",
+      writers: [" Alex Kim ", "", "Robin Lee", "Sam Lin"])
+    func titles() -> ComicReaderTitles {
+      comicReaderTitles(item: displayTitleItem(title: "Star Courier 002", comicMetadata: metadata))
+    }
+    #expect(titles() == ComicReaderTitles(title: "Star Courier #2", subtitle: "Alex Kim, Robin Lee"))
+    metadata.volume = "3"
+    #expect(titles().subtitle == "Volume 3")
+  }
+
+  @Test("a repeated file title leaves the subtitle empty")
+  func repeatedFileTitle() {
+    let item = displayTitleItem(title: "STAR COURIER #2", comicMetadata: .init(series: "Star Courier", issueNumber: "2"))
+    #expect(comicReaderTitles(item: item) == ComicReaderTitles(title: "Star Courier #2", subtitle: nil))
+  }
+
   @Test("an issue with a title of its own shows it under the number") func test1() throws {
 
     let item = displayTitleItem(

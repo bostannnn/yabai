@@ -128,6 +128,7 @@ struct ComicSpreadSurface: View {
   let viewport: ComicPageViewportState?
   let active: Bool
   let onImageSize: (ReaderIntSize) -> Void
+  let onZoomChanged: () -> Void
   @State private var state = ComicSpreadSurfaceState()
   var body: some View {
     ComicSpreadContent(spread: spread, pageFitMode: fit, results: state.results,
@@ -137,6 +138,10 @@ struct ComicSpreadSurface: View {
       .clipped().accessibilityIdentifier(comicGestureSurfaceTag(spreadId: spread.id))
       .task {
         try? await state.load(item: screen.item, spread: spread, source: screen.source)
+      }
+      // Read the zoom threshold here with the transform. Only a crossing updates the pager and bars.
+      .onChange(of: viewport?.isZoomed) { _, _ in
+        if active { onZoomChanged() }
       }
       .onChange(of: state.visibleSize(spread: spread, active: active), initial: true) { _, size in
         guard let size else { return }

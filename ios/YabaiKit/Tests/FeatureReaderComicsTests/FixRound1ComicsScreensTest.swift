@@ -144,12 +144,16 @@ private final class FixRound1Recorder: JournalReadingSessionRecorder, Sendable {
     try screen.installPages()
     let reader = try #require(screen.reader)
     let window = landscape ? CGSize(width: 852, height: 393) : CGSize(width: 393, height: 852)
-    func chrome() -> ComicsReaderChrome {
-      ComicsReaderChrome(screen: screen, currentPageIndexes: [reader.currentPage],
+    func dock() -> ComicDock {
+      ComicDock(screen: screen,
         layout: ComicReaderSpreadLayout(screen: screen, reader: reader, window: window))
     }
-    let view = chrome()
-    let spreads = view.previewStrip.spreads
+    let view = dock()
+    #expect(view.stripVisible == !landscape)
+    screen.panel = .pages
+    #expect(!view.stripVisible)
+    screen.panel = .none
+    let spreads = view.previewStrip(view.layout.position).spreads
     #expect(spreads == view.layout.spreads)
     #expect(spreads.map(\.pageIndexes) == (landscape ? [[0], [1, 2], [3, 4], [5]] : [[0], [1], [2], [3], [4], [5]]))
     #expect(try spreads.map { try $0.previewLabel() } == (landscape ? ["1", "2–3", "4–5", "6"] : ["1", "2", "3", "4", "5", "6"]))
@@ -159,6 +163,6 @@ private final class FixRound1Recorder: JournalReadingSessionRecorder, Sendable {
     try screen.selectPage(selected.resumePageIndex)
     #expect(reader.currentPage == (landscape ? 1 : 2))
     try reader.onReaderModeChanged(mode: .verticalScroll)
-    #expect(chrome().previewStrip.spreads.map(\.pageIndexes) == [[0], [1], [2], [3], [4], [5]])
+    #expect(dock().previewStrip(dock().layout.position).spreads.map(\.pageIndexes) == [[0], [1], [2], [3], [4], [5]])
   }
 }

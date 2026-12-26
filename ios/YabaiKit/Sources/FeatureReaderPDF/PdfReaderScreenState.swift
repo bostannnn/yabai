@@ -25,6 +25,7 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
   public private(set) var openAttempt = 0
   public private(set) var pageNumbersVisible: Bool
   public private(set) var previews = PdfPreviewState()
+  var pagesOpen = false
   public let viewport: ReaderZoomViewportState?
   public let pager: ReaderPagerState
   public private(set) var zoomLayout = ReaderZoomLayout.Empty
@@ -96,6 +97,7 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
   public func setDocument(_ value: ReaderDocumentState) {
     guard document != value else { return }
     touch.cancel()
+    dismissPages()
     documentRevision &+= 1
     document = value; info = .Loading; page = .Loading
     firstPageShown = false; completed = false
@@ -121,6 +123,7 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
     let previousCount = pageCount
     let restoreWasCompleted = initialRestoreCompleted
     info = value
+    if pageCount == 0 { dismissPages() }
     if pageCount != previousCount { touch.cancel() }
     pager.syncPageCount(pageCount)
     restoreIfReady(persistAfterRestore: false)
