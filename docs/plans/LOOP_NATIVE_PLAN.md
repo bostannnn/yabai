@@ -68,7 +68,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
 | Now | Slice 3, the new Library on a phone | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
-| Now, beside it | Loop's look for comics and PDF, from stage 5, written by Codex (session `comics-and-pdf`) | |
+| Now, beside it | Loop's look for comics and PDF, from stage 5, is in `main` since 26 December | The same for comics and PDF, from the values in [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf) (session `comics-and-pdf`) |
 | Then | Slice 4, the new Library on the tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
 | Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders | |
 
@@ -97,6 +97,13 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - The six small Android faults, all found by the iPhone reviews: the four of the
   [Library menu](../design/loop-system/motion/LIBRARY_BUILD.md#slice-1-on-iphone), the translation card that can cover the selected
   word, and a note that will not open and stops later pages from being saved. **All six are fixed** (26 December 2026).
+- Left over from comics and PDF on Android, for whoever has the file open: the panel dims the page by 22% while the comic settings are
+  open and Loop keeps it bright (an option in `core/ui-components`); on a phone with a camera cutout the readers' top bar sits 47 dp below
+  the cutout, Loop's 47 includes it; a double page is paired with its neighbour in the strip until the reader has met it. The app tests to
+  run before 0.55.0 because of it: `LoopRecoveryTest.tapsMirrorForRightToLeftBooks`, `LoopSourceFlowTest.adjustReadingPositionWithAccessibility`,
+  `LoopReaderCompletionTest` (`pagePicker`, `comicPreferences`), the comic and PDF walks of `LoopInstalledReaderWalkthrough`,
+  `LoopReaderReviewTest`, `LoopTransferRecovery`, `LoopOfflineServerTest.seriesCompletion`, and in `feature:reader-comics` `ComicPagesStateTest`,
+  `ComicsReaderGestureModifierTest`, `ComicsReaderPageCountRetentionTest`, `ComicsReaderRestoreSmokeTest`, `PageCurlGestureTest`.
 - Slice 2 on Android shows nothing in the app yet. Its pictures beside the prototype: `output/captures/loop-library-pile/Compare.html`.
 
 The table below keeps the older step numbers, because the rest of this file uses them.
