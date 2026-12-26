@@ -110,6 +110,8 @@ object LoopIcons {
     val PauseY by loopVector(PauseYPath, 1.75f)
     private const val PencilPath = "M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4"
     val Pencil by loopVector(PencilPath, 1.75f)
+    private const val PileNPath = "M8 4.5h8v15H8ZM4.5 7.5v9M1.8 9.5v5M19.5 7.5v9M22.2 9.5v5"
+    val PileN by loopVector(PileNPath, 1.9f)
     private const val PinNPath = "M9 3h6l-1 7 4 4H6l4-4ZM12 14v7"
     val PinN by loopVector(PinNPath, 1.75f)
     private const val PlayPath = "M6 4l13 8-13 8Z"
