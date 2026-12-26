@@ -119,10 +119,13 @@ struct TranslationLanguageRow: View {
       contentColor: emphasised ? colors.onWash : nil,
       action: { owner.menu.show(purpose) }
     ) {
-      HStack(spacing: AppLayout.smallGap) {
-        Text(name).lineLimit(1)
-        AppIcon(.KeyboardArrowDown, size: AppLayout.smallIcon)
-      }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: AppLayout.smallGap) {
+          Text(name).lineLimit(1)
+          AppIcon(.KeyboardArrowDown, size: AppLayout.smallIcon)
+        }.fixedSize(horizontal: true, vertical: false)
+        Text((purpose == .from ? panel.from : panel.to ?? name).uppercased()).lineLimit(1)
+      }.accessibilityLabel(name)
     }.environment(\.appButtonFullWidth, true)
   }
 }
@@ -296,10 +299,16 @@ private struct ProviderChip: View {
         HStack(spacing: AppLayout.tinyGap) {
           AppIcon(shown == .DeepL ? .Public : .TabletAndroid, size: AppLayout.gridGap)
             .padding(.trailing, AppLayout.smallGap)
-          Text(shown == .DeepL ? TranslationCopy.DeepL : TranslationCopy.ThisTablet).lineLimit(1)
-          AppIcon(.KeyboardArrowDown, size: AppLayout.gridGap)
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppLayout.tinyGap) {
+              Text(shown == .DeepL ? TranslationCopy.DeepL : TranslationCopy.ThisTablet).lineLimit(1)
+              AppIcon(.KeyboardArrowDown, size: AppLayout.gridGap)
+            }.fixedSize(horizontal: true, vertical: false)
+            AppIcon(.KeyboardArrowDown, size: AppLayout.gridGap)
+          }
         }
-      }.accessibilityHint(
+      }.accessibilityLabel(shown == .DeepL ? TranslationCopy.DeepL : TranslationCopy.ThisTablet)
+      .accessibilityHint(
         shown == .Device ? TranslationCopy.OnThisDevice : TranslationCopy.TranslateWith)
       }
     } content: {
