@@ -14,15 +14,16 @@ internal data class LibraryAppliedFilter(
 )
 
 /**
- * Every value [state] applies within [panels], panel by panel in the order given, each panel's
- * values in a stable order (the enum order for formats, statuses and locations, by label for the
- * rest).
+ * Every value [state] applies, panel by panel in the order of [panels], each panel's values in a stable
+ * order (the enum order for formats, statuses and locations, by label for the rest). A panel hidden in
+ * Settings comes last and only with a pick, which the heading's menu can make: it narrows the books all the
+ * same, so it has to be seen, counted and removable.
  */
 internal fun appliedLibraryFilters(
     state: LibraryFilterState,
     panels: List<LibraryFilterPanel>,
     libraryTitlesById: Map<String, String>,
-): List<LibraryAppliedFilter> = panels.flatMap { panel ->
+): List<LibraryAppliedFilter> = panels.withHiddenPicks(state).flatMap { panel ->
     when (panel) {
         LibraryFilterPanel.Format -> state.formats.sortedBy { it.ordinal }.map { format ->
             LibraryAppliedFilter(panel, format.name, state.copy(formats = state.formats - format))
@@ -75,8 +76,11 @@ internal fun appliedLibraryFilters(
 internal fun List<LibraryAppliedFilter>.besides(view: LibraryView): List<LibraryAppliedFilter> =
     filterNot { applied -> applied.panel == view.filterPanel }
 
+private fun List<LibraryFilterPanel>.withHiddenPicks(state: LibraryFilterState): List<LibraryFilterPanel> =
+    this + LibraryFilterPanel.entries.filter { panel -> panel !in this && panel.selectedCount(state) > 0 }
+
 private fun Set<String>.byLabel(): List<String> = sortedBy(String::lowercase)
 
-/** How many values [state] applies within [panels]: the Filters chip's badge. */
+/** How many values [state] applies: the Filters chip's badge. */
 fun libraryAppliedFilterCount(state: LibraryFilterState, panels: List<LibraryFilterPanel>): Int =
     appliedLibraryFilters(state, panels, libraryTitlesById = emptyMap()).size
