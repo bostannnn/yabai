@@ -49,7 +49,7 @@ extension ItemProgressSummary {
       currentPage ?? max(1, kotlinInt(Double(clamped(fraction, 0, 1) * Float(count)))), 1, count)
     return "Page \(page) of \(count)"
   }
-  fileprivate func shortPlace() -> String? { chapterLabel() ?? pageLabel() }
+  func shortPlace() -> String? { chapterLabel() ?? pageLabel() }
   fileprivate func namedPlace() -> String? {
     guard let chapter = chapterLabel() else { return pageLabel() }
     let title = chapterTitle.map(trimmed).flatMap { text -> String? in

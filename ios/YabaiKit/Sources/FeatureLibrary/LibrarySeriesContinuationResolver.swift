@@ -34,6 +34,21 @@ public final class LibrarySeriesContinuationResolver: Sendable {
         progress: progressByItemId, includeInProgress: false
       ).filter { seedItemIds.contains($0.key) }.map { ($0.key, $0.value) })
   }
+  /// Complete, ordered series for the requested issues only. Standalone comics have no entry.
+  public func seriesOf(
+    seedItemIds: ModelStringSet, items: [ReadableItem]
+  ) -> ModelStringMap<[ReadableItem]> {
+    guard !seedItemIds.isEmpty else { return [:] }
+    let keys = Set(items.filter { seedItemIds.contains($0.id) }.compactMap(seriesIssueGroupKey))
+    guard !keys.isEmpty else { return [:] }
+    var result = ModelStringMap<[ReadableItem]>()
+    for group in seriesIssueGroups(items, matching: keys) where group.count > 1 {
+      let issues = group.sortedInCanonicalSeriesIssueOrder()
+      for issue in issues where seedItemIds.contains(issue.id) { result[issue.id] = issues }
+    }
+    return result
+  }
+
   private func nextAfter(
     currentItem: ReadableItem, items: [ReadableItem], progress: ModelStringMap<ItemProgressSummary>,
     includeInProgress: Bool
@@ -43,15 +58,22 @@ public final class LibrarySeriesContinuationResolver: Sendable {
       items: items.filter { seriesIssueGroupKey($0) == key }.sortedInCanonicalSeriesIssueOrder(),
       progress: progress, includeInProgress: includeInProgress)[currentItem.id]
   }
+  private func seriesIssueGroups(
+    _ items: [ReadableItem], matching keys: Set<SeriesIssueGroupKey>? = nil
+  ) -> [[ReadableItem]] {
+    var groups = ModelOrderedMap<SeriesIssueGroupKey, [ReadableItem]>()
+    for item in items {
+      guard let key = seriesIssueGroupKey(item), keys?.contains(key) != false else { continue }
+      groups[key, default: []].append(item)
+    }
+    return groups.values
+  }
+
   private func nextAfterByCurrentItem(
     items: [ReadableItem], progress: ModelStringMap<ItemProgressSummary>, includeInProgress: Bool
   ) -> ModelStringMap<ReadableItem> {
-    var groups = ModelOrderedMap<SeriesIssueGroupKey, [ReadableItem]>()
-    for item in items {
-      if let key = seriesIssueGroupKey(item) { groups[key, default: []].append(item) }
-    }
     var result = ModelStringMap<ReadableItem>()
-    for group in groups.values {
+    for group in seriesIssueGroups(items) {
       var next: ReadableItem?
       for item in group.sortedInCanonicalSeriesIssueOrder().reversed() {
         if let next { result[item.id] = next }

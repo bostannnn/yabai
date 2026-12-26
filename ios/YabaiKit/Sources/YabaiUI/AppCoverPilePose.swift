@@ -45,7 +45,7 @@ func pileAlpha(_ distance: Float, _ count: Int) -> Float {
     return 1 - pileRamp(abs(distance), end - 0.5, end)
 }
 
-func pileRamp(_ value: Float, _ from: Float, _ to: Float) -> Float {
+public func pileRamp(_ value: Float, _ from: Float, _ to: Float) -> Float {
     let fraction = min(1, max(0, (value - from) / (to - from)))
     return fraction * fraction * (3 - 2 * fraction)
 }

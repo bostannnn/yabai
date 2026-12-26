@@ -144,6 +144,12 @@ public enum AppCoverPileSwipe: Sendable {
         settle(pileGoesRound(count) ? to : around(to), speed: 0)
     }
 
+    public func restock(books: Int, front: Int) {
+        let next = max(0, books)
+        if count != next { count = next }
+        show(front)
+    }
+
     func counts(_ books: Int) {
         let newCount = max(0, books)
         guard newCount != count else { return }

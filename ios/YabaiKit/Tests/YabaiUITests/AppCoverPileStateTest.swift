@@ -9,6 +9,19 @@ import Testing
 }
 
 @MainActor struct AppCoverPileStateTest {
+    @Test func restockReplacesTheFrontEvenWhenTheCountStaysTheSame() {
+        let clock = ManualPileClock()
+        let pile = AppCoverPileState(count: 4, clock: clock)
+        pile.turnBy(1)
+        pile.restock(books: 4, front: 3)
+        #expect(clock.frame == nil && !pile.isMoving)
+        #expect(pile.settled == 3 && pile.front == 3 && pile.position == 3)
+        pile.restock(books: 2, front: 3)
+        #expect(pile.count == 2 && pile.front == 1)
+        pile.restock(books: 0, front: 1)
+        #expect(pile.count == 0 && pile.front == 0)
+    }
+
     @Test func aFingerCatchesTheSpringAndFlicksAgainFromItsGoal() {
         let clock = ManualPileClock()
         let pile = AppCoverPileState(count: 8, clock: clock)

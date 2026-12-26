@@ -36,14 +36,18 @@ public final class LibraryShelvesStateComputer: Sendable {
         return value
       }
       let items = input.items.filter { $0.sourceType == input.selectedSource }
+      let reading = buildContinueReadingShelf(items: items, progressByItemId: input.progressByItemId)
+      let next = buildNextInSeriesShelf(
+        selectedSource: input.selectedSource, items: items, progressByItemId: input.progressByItemId)
+      var shown = ModelStringSet(reading.lazy.map(\.item.id))
+      for entry in next { shown.insert(entry.item.id) }
       let result = LibraryShelvesState(
-        continueReading: buildContinueReadingShelf(
-          items: items, progressByItemId: input.progressByItemId),
-        nextInSeries: buildNextInSeriesShelf(
-          selectedSource: input.selectedSource, items: items,
-          progressByItemId: input.progressByItemId),
+        continueReading: reading, nextInSeries: next,
         recentlyFinished: buildRecentlyFinishedShelf(
-          items: items, progressByItemId: input.progressByItemId))
+          items: items, progressByItemId: input.progressByItemId),
+        pile: libraryPileEntries(
+          continueReading: reading, nextInSeries: next, progressByItemId: input.progressByItemId,
+          seriesByItemId: seriesContinuationResolver.seriesOf(seedItemIds: shown, items: items)))
       cache.put(key, result)
       LibraryShelvesPerfLog.logSince(
         "shelves.compute MISS [\(input.selectedSource) items=\(items.count)]", start)

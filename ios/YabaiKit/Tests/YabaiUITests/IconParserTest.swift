@@ -4,7 +4,7 @@ import Testing
 
 struct IconParserTest {
     @Test func everyBundledIconParsesAndFitsItsViewport() throws {
-        #expect(AppIcons.allCases.count == 65)
+        #expect(AppIcons.allCases.count == 66)
         for icon in AppIcons.allCases {
             let definition = icon.definition
             #expect(definition.stroke > 0)

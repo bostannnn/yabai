@@ -66,6 +66,7 @@ public enum AppIcons: String, CaseIterable, Sendable {
     case VerticalAlignTop
     case ViewList
     case VisibilityOff
+    case PileN
 
     public var definition: AppIconDefinition {
         switch self {
@@ -134,6 +135,7 @@ public enum AppIcons: String, CaseIterable, Sendable {
         case .VerticalAlignTop: .init(data: "M4 4h16M12 20V9M6 14l6-6 6 6", stroke: 1.75, fill: nil)
         case .ViewList: .init(data: "M9 6h12M9 12h12M9 18h12M3.3 6a.6.6 0 1 1 1.2 0 .6.6 0 1 1-1.2 0m0 6a.6.6 0 1 1 1.2 0 .6.6 0 1 1-1.2 0m0 6a.6.6 0 1 1 1.2 0 .6.6 0 1 1-1.2 0", stroke: 1.75, fill: nil)
         case .VisibilityOff: .init(data: "M3 3l18 18M5 8l-3 4q6 9 14 6M9 5Q17 2 22 12l-3 4", stroke: 1.75, fill: nil)
+        case .PileN: .init(data: "M8 4.5h8v15H8ZM4.5 7.5v9M1.8 9.5v5M19.5 7.5v9M22.2 9.5v5", stroke: 1.9, fill: nil)
         }
     }
 }

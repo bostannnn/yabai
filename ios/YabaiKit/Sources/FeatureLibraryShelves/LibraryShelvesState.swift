@@ -44,14 +44,17 @@ public struct LibraryShelvesState: Hashable, Sendable, ModelCopying {
   public var continueReading: [ContinueReadingShelfItem]
   public var nextInSeries: [NextInSeriesShelfItem]
   public var recentlyFinished: [RecentlyFinishedShelfItem]
+  public var pile: [LibraryPileEntry]
   public var isLoading: Bool
   public init(
     continueReading: [ContinueReadingShelfItem] = [], nextInSeries: [NextInSeriesShelfItem] = [],
-    recentlyFinished: [RecentlyFinishedShelfItem] = [], isLoading: Bool = false
+    recentlyFinished: [RecentlyFinishedShelfItem] = [], pile: [LibraryPileEntry] = [],
+    isLoading: Bool = false
   ) {
     self.continueReading = continueReading
     self.nextInSeries = nextInSeries
     self.recentlyFinished = recentlyFinished
+    self.pile = pile
     self.isLoading = isLoading
   }
   public var hasContent: Bool {

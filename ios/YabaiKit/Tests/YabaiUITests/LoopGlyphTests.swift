@@ -3,6 +3,14 @@ import Testing
 @testable import YabaiUI
 
 struct LoopGlyphTests {
+    @Test func pileNumberUsesTheLoopGlyph() throws {
+        let glyph = try #require(LoopPaths.data["pileN"])
+        let icon = AppIcons.PileN.definition
+        #expect(icon.data == glyph)
+        #expect(icon.stroke == 1.9)
+        #expect(icon.fill == nil)
+    }
+
     @Test func loopInventoryUsesValidPaths() throws {
         for (key, source) in LoopPaths.data {
             let path = try SVGPathParser.parse(source)
