@@ -9,7 +9,6 @@
 1 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryHeader.kt
 4 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryNavigationControls.kt
 2 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryReadingCardText.kt
-2 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryScreen.kt
 10 feature/navigation/src/main/java/com/example/unifiedreader/feature/navigation/SourceNavigationDrawer.kt
 2 feature/reader-comics/src/main/java/com/example/unifiedreader/feature/reader/comics/ComicPagePreviewStrip.kt
 5 feature/reader-comics/src/main/java/com/example/unifiedreader/feature/reader/comics/ComicPagesPanel.kt

@@ -151,6 +151,12 @@ class AppCoverPileState internal constructor(private val scope: CoroutineScope, 
     }
 }
 
+/** Other books, or the same ones in another order: [books] of them, with book [front] in front at once. */
+fun AppCoverPileState.restock(books: Int, front: Int) {
+    count = books
+    show(front)
+}
+
 /** A pile of [count] books with book [front] in front. Turning the device keeps the book that lay there. */
 @Composable
 fun rememberAppCoverPileState(count: Int, front: Int = 0): AppCoverPileState {

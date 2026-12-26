@@ -60,6 +60,7 @@ internal class HeaderState {
     var shelfToggle by mutableStateOf<ReadingShelfAction?>(null)
     var sort by mutableStateOf<HeaderAction?>(null)
     var book by mutableStateOf<ReadingAnchor?>(null)
+    var home by mutableStateOf<LibraryHome?>(null)
 }
 
 internal val LocalHeader = staticCompositionLocalOf<HeaderState?> { null }

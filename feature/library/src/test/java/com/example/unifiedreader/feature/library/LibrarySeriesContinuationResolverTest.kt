@@ -12,6 +12,18 @@ class LibrarySeriesContinuationResolverTest {
     private val resolver = LibrarySeriesContinuationResolver()
 
     @Test
+    fun `the series of an issue is whole and in reading order`() {
+        val issues = listOf("1", "2", "10").map { issue(id = it, issueNumber = it) }
+        val book = ReadableItem(
+            id = "book", sourceType = SourceType.LOCAL, libraryId = "library", title = "A book", format = FormatType.EPUB,
+        )
+
+        val series = resolver.seriesOf(setOf(issues[1].id, book.id), listOf(issues[2], book, issues[1], issues[0]))
+
+        assertEquals(mapOf(issues[1].id to issues), series)
+    }
+
+    @Test
     fun `next unread after current issue uses canonical issue order`() {
         val issueOne = issue(id = "1", issueNumber = "1")
         val issueTwo = issue(id = "2", issueNumber = "2")

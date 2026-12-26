@@ -67,6 +67,16 @@ class LibrarySeriesContinuationResolver @Inject constructor() {
         ).filterKeys { itemId -> itemId in seedItemIds }
     }
 
+    /** The whole series of each of [seedItemIds], in reading order; no entry for a book and for a comic on its own. */
+    fun seriesOf(seedItemIds: Set<String>, items: List<ReadableItem>): Map<String, List<ReadableItem>> {
+        val keys = items.filter { it.id in seedItemIds }.mapNotNullTo(HashSet()) { it.seriesIssueGroupKey() }
+        if (keys.isEmpty()) return emptyMap()
+        val series = items.filter { it.seriesIssueGroupKey() in keys }.seriesIssueGroups()
+        return buildMap {
+            series.filter { it.size > 1 }.forEach { issues -> issues.forEach { if (it.id in seedItemIds) put(it.id, issues) } }
+        }
+    }
+
     private fun nextAfter(
         currentItem: ReadableItem,
         items: List<ReadableItem>,

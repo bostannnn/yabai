@@ -32,9 +32,9 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -42,7 +42,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
@@ -213,33 +212,28 @@ private class LibraryFoldFling(
 
 /**
  * The list as a sheet: its ground with a round upper edge that travels with the first row, cut off there and at the
- * bar. The edge moves in a layer block, so a scroll never lays the grid out again for it.
+ * bar. The edge moves while drawing, so a scroll never lays the grid out again for it. A layer's own clip would keep
+ * the touches out too, and the first row is where the books behind the list are touched.
  */
 @Composable
 internal fun Modifier.libraryFoldSheet(fold: LibraryFoldState, ground: Color, edge: Color, radius: Dp): Modifier {
     val edges = remember(fold) { LibraryFoldEdges(fold) }
-    return nestedScroll(edges)
-        .graphicsLayer {
-            clip = true
-            shape = SheetShape(fold.listTop.toFloat(), radius.toPx())
+    val outline = remember { Path() }
+    return nestedScroll(edges).drawWithContent {
+        val top = fold.listTop.toFloat()
+        val corner = CornerRadius(radius.toPx())
+        val line = 1.dp.toPx()
+        // It goes on below its place, so all four corners are alike: that is an outline Android can cut along without a mask.
+        outline.rewind()
+        outline.addRoundRect(RoundRect(0f, top, size.width, size.height + 2 * corner.y, corner))
+        clipPath(outline) {
+            drawRect(ground, Offset(0f, top), Size(size.width, size.height - top))
+            this@drawWithContent.drawContent()
         }
-        .drawWithContent {
-            val top = fold.listTop.toFloat()
-            val tall = Size(size.width, size.height - top)
-            drawRect(ground, Offset(0f, top), tall)
-            drawContent()
-            val line = 1.dp.toPx()
-            drawRoundRect(
-                edge, Offset(-line, top + line / 2), Size(size.width + 2 * line, tall.height + radius.toPx()),
-                CornerRadius(radius.toPx()), Stroke(line),
-            )
-        }
-}
-
-/** Goes on below its place, so all four corners are alike: that is the outline Android can cut along without a mask. */
-private data class SheetShape(val top: Float, val radius: Float) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
-        Outline.Rounded(RoundRect(0f, top, size.width, size.height + 2 * radius, CornerRadius(radius)))
+        drawRoundRect(
+            edge, Offset(-line, top + line / 2), Size(size.width + 2 * line, size.height - top + corner.y), corner, Stroke(line),
+        )
+    }
 }
 
 /** Keeps a list up that has to stay up, and the stretch at the end of a scroll away from the open header. */

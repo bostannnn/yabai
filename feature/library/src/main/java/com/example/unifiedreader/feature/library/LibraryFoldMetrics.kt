@@ -124,7 +124,7 @@ internal fun libraryStartsUp(height: Dp): Boolean = height < LowWindow
 /** From the cover's foot to the list: the title, a line, the bar, and where you are in the book. */
 private fun wordsHeight(fontScale: Float, stacked: Boolean): Dp {
     val text = fontScale.coerceAtLeast(1f)
-    val titles = if (fontScale >= LargeFoldText) 2 else 1
+    val titles = if (fontScale >= LargeFoldText) TwoTitleLines else 1f
     val facts = if (stacked) StackedFacts else 1
     return LibraryFoldMetrics.WordsGap + (TitleLine * titles + ByLine + FactLine * facts) * text + WordsSpaces
 }
@@ -168,6 +168,9 @@ private val LeastCover = 96.dp
 internal const val LargeFoldText = 1.3f
 private const val StackedText = 1.6f
 private const val StackedFacts = 3
+
+/** A long title gets smaller before it breaks: its two lines are no higher than this many of a short one's. */
+private const val TwoTitleLines = 1.5f
 private val TitleLine = 31.dp
 private val ByLine = 20.dp
 private val FactLine = 17.dp
