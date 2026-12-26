@@ -41,6 +41,8 @@ let_mac_in() {
       adb -s $at root; sleep 2; adb connect $at
       adb -s $at push ~/yabai-build/mac-adbkey.pub /data/local/tmp/mac.pub
       adb -s $at shell 'cat /data/local/tmp/mac.pub >> /data/misc/adb/adb_keys; chown system:shell /data/misc/adb/adb_keys; chmod 640 /data/misc/adb/adb_keys; tail -c 60 /data/misc/adb/adb_keys'
+      # Android's "Viewing full screen" notice would lie over the first book a test opens.
+      adb -s $at shell settings put secure immersive_mode_confirmations confirmed
       adb -s $at unroot; sleep 1; adb kill-server; echo "MAC LET IN"; return
     fi
     sleep 1
