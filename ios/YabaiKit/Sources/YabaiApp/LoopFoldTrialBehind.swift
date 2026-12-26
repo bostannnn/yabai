@@ -16,12 +16,6 @@ struct LoopFoldTrialBehind: View {
                 parts.tools(compact: true).modifier(Behind(.title, layout, offset))
                 parts.covers { min(1, Float(layout.progress(offset.y)) * 2) }
                     .modifier(Behind(.pile, layout, offset))
-                if parts.marks {
-                    FoldCentre(pile: parts.pile) { centre in
-                        FoldMark.centre.frame(height: layout.header)
-                            .modifier(Behind(centre, layout, offset))
-                    }
-                }
             }
             .allowsHitTesting(false).accessibilityHidden(true)
 
@@ -36,10 +30,6 @@ struct LoopFoldTrialBehind: View {
                 min(layout.range + 4, $0.contentOffset.y + $0.contentInsets.top)
             } action: { _, value in offset.y = value }
             .accessibilityIdentifier("fold-list")
-            .overlay(alignment: .topLeading) {
-                // Above the opaque list even if the header is a frame behind it.
-                if parts.marks { FoldMark.edge.modifier(Behind(.edge, layout, offset)) }
-            }
             .mask { Rectangle().padding(.top, layout.bar) }
         }
     }

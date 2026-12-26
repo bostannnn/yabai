@@ -366,10 +366,9 @@ page stalls was not looked into.
 - **Uncertain:** the header is in step only while `onScrollGeometryChange` arrives in the frame that moves the list. It did in every
   frame here; whether Apple promises it is not known. If a phone shows a gap, the way out is the one in the page, without its stall.
 - For slice 3: read the offset in small modifiers only, as the trial does; give the list a clip at the bar's lower edge.
-- **On the owner's iPhone:** one build has both ways, with a switch, the marks and a count of late frames at the bottom. It opens into the
-  trial by itself, draws its own covers, and has a name and an identifier of its own, so it lies beside yabai and can't touch its library.
-  Look at a hard throw up and a hard throw back down, in both. It compiles for a phone; signing and installing were not tried (the resource bundles
-  inside get the same identifier, which a simulator accepts), and a free Apple ID has to add one more identifier for it. From `ios/`:
+- **On the owner's iPhone:** the test app opens into the trial by itself, draws its own covers, and has a name and an identifier of its own, so it
+  lies beside yabai and can't touch its library. At the bottom are the three swipes below and a count of late frames, for scrolling and for swipes.
+  The way in the page and the marks are gone from it since the choice. From `ios/`:
 
   ```bash
   xcodebuild build -configuration Debug -project Yabai.xcodeproj -scheme YabaiUITests -destination 'generic/platform=iOS' \
@@ -379,6 +378,31 @@ page stalls was not looked into.
   ```
 
 - Slice 3 deletes `LoopFoldTrial*.swift`, their hook in `YabaiRoot.swift` and `LoopFoldTrialTests.swift`.
+
+### The sideways swipe, three to compare
+
+The owner on 27 December 2026: "swiping left/right don't feel satisfactory, feels like books are stuck". The numbers agree: with the covers three
+fifths apart the one under the finger ran ahead of it (1.33) and then stood still (0.18), a throw turned one book at any speed, and a touch
+stopped a travelling pile. The test app has three swipes, `AppCoverPileState.swipe`: **Old**, **Deck** and **Throw**. The owner picks one, the
+others go, and Android gets the same from these values. The maths is in `AppCoverPilePose.swift` and `AppCoverPileTurns.swift`, pure and tested.
+
+| | Deck | Throw |
+| --- | --- | --- |
+| Under the finger | The cover moves 1:1 from the first point to the last | the same |
+| Let go slower than 250 pt/s | The nearest book | the same |
+| A flick | One book; two only if the finger itself went 1.25 books or more | One up to 800 pt/s, then one more for every 490 pt/s: 2 from 1,050, 3 from 1,540, 6 from 3,000. Never more than six, and no book twice |
+
+- **The pile opens.** `spread` goes from 0 (lying as at rest) to 1 (1.02 covers from book to book) within the first half cover of the finger's way, and
+  back if the finger goes back. The cover's place is given by the finger; the position is read from it (`pileAway`, the inverse of `pileOffset`).
+- **The pile closes** when the last book of the way is the front one (half a book before the end), critically damped, rate 16 a second; it opens for a
+  travel nobody holds at 20.
+- **One spring to the landing point,** critically damped, with the finger's speed. Its rate is twice the speed over the way, so that nothing jerks or
+  brakes at the moment of letting go, but at least 15 a second for one book, 8 from two books on, and at most 22.
+- **Taking over:** a finger that comes down changes nothing. Once its direction is clear (10 pt; sideways if dx > 0.6 dy) it takes the pile where it is and as
+  open as it is. Those 10 pt are made up for over the next 40. A second swipe counts from where the first was going; a finger that went back
+  and flicks forward again only returns to its book.
+- A finger that lay still for 80 ms before it lifts has no speed. A selection tick comes with each book that reaches the front in a swipe, not with VoiceOver's.
+- Reduce Motion counts the finger the same way and fades. Two books still give way by three tenths at the ends.
 
 **Values, on a screen 844 high:** header 480, bar 106 including the status bar, cover 160 × 240 becoming 34 wide. The
 words are gone after a third of the way, the small title comes in the last third. The cover gets small first and moves

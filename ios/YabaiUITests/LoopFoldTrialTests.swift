@@ -10,8 +10,8 @@ final class LoopFoldTrialTests: XCTestCase {
     try XCTSkipUnless(name.hasPrefix("Loop QA "), "Requires a disposable Loop QA simulator")
   }
 
-  @MainActor func testInPage() throws { try exercise("page") }
-  @MainActor func testBehind() throws { try exercise("behind") }
+  @MainActor func testDeck() throws { try exercise("deck") }
+  @MainActor func testThrow() throws { try exercise("throw") }
 
   @MainActor private func element(_ id: String) -> XCUIElement {
     app.descendants(matching: .any).matching(identifier: id).firstMatch
@@ -24,14 +24,14 @@ final class LoopFoldTrialTests: XCTestCase {
   @MainActor private func exercise(_ way: String) throws {
     try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
     XCUIDevice.shared.orientation = .portrait
-    app.launchArguments = ["-YabaiFoldTrial", way, "-YabaiFoldMarks"]
+    app.launchArguments = ["-YabaiFoldTrial", way]
     if let folder = ProcessInfo.processInfo.environment["LOOP_PILE_COVERS"] {
       app.launchArguments += ["-YabaiPileGallery", folder]
     }
     app.launch()
     let list = element("fold-list")
     XCTAssertTrue(list.waitForExistence(timeout: 20))
-    XCTAssertTrue(element("fold-way-\(way)").isSelected)
+    XCTAssertTrue(element("fold-swipe-\(way)").isSelected)
     for i in 0..<3 {
       let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'ready'"),
                                              object: element("fold-book-\(i)"))
@@ -46,7 +46,7 @@ final class LoopFoldTrialTests: XCTestCase {
 
     let window = element("fold-window")
     for (left, value) in [(true, "The Salt Orchard, 2 of 12"), (false, "Glass Meridian, 1 of 12")] {
-      // 128 points turn one book, so a swipe over the whole width would turn two.
+      // 163 points turn one book, so a swipe over the whole width would turn two.
       let middle = window.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
       middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(.init(dx: left ? -100 : 100, dy: 0)),
                    withVelocity: .init(rawValue: 600), thenHoldForDuration: 0.1)

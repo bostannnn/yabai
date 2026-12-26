@@ -7,27 +7,37 @@ import YabaiUI
 import QuartzCore
 #endif
 
+/// Three ways to swipe the pile, side by side on a phone. The header lies behind the list.
 struct LoopFoldTrial: View {
-    private enum Way: String { case page, behind }
-    @State private var way: Way
-    @State private var marks: Bool
+    private enum Swipe: String, CaseIterable {
+        case old, deck, throwing = "throw"
+        var kit: AppCoverPileSwipe {
+            switch self {
+            case .old: .old
+            case .deck: .deck
+            case .throwing: .throwing
+            }
+        }
+    }
+    @State private var swipe: Swipe
     @State private var books: [FoldBook] = []
     @Environment(\.displayScale) private var scale
     private let folder: URL?
     private let theme: AppTheme
+    private let pull: Float?
 
     init?(arguments: [String]) {
         func argument(_ key: String) -> String? {
             guard let i = arguments.firstIndex(of: key) else { return nil }
             return arguments.dropFirst(i + 1).first
         }
-        let requested = argument("-YabaiFoldTrial").flatMap(Way.init(rawValue:))
+        let requested = argument("-YabaiFoldTrial").flatMap(Swipe.init(rawValue:))
         #if !YABAI_FOLD_TRIAL
         guard requested != nil else { return nil }
         #endif
-        _way = State(initialValue: requested ?? .page)
-        _marks = State(initialValue: arguments.contains("-YabaiFoldMarks"))
+        _swipe = State(initialValue: requested ?? .deck)
         folder = argument("-YabaiPileGallery").map { URL(fileURLWithPath: $0, isDirectory: true) }
+        pull = argument("-YabaiFoldPull").flatMap(Float.init)
         switch argument("-YabaiPileTheme") {
         case "paper": theme = DesignTokens.paper
         case "highContrast": theme = DesignTokens.highContrast
@@ -41,8 +51,7 @@ struct LoopFoldTrial: View {
                                     height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom,
                                     status: proxy.safeAreaInsets.top)
             if !books.isEmpty {
-                Run(way: $way, marks: $marks, layout: layout, books: books, bottom: proxy.safeAreaInsets.bottom)
-                    .id(way)
+                Run(swipe: $swipe, layout: layout, books: books, bottom: proxy.safeAreaInsets.bottom, pull: pull)
                     .ignoresSafeArea()
             }
         }
@@ -57,47 +66,61 @@ struct LoopFoldTrial: View {
     }
 
     private struct Run: View {
-        @Binding var way: Way
-        @Binding var marks: Bool
+        @Binding var swipe: Swipe
         let layout: FoldLayout
         let books: [FoldBook]
         let bottom: CGFloat
+        let pull: Float?
         @State private var pile = AppCoverPileState(count: FoldBook.pileCount)
         @State private var frames = FoldFrames()
         @Environment(\.loopColors) private var colors
 
         var body: some View {
-            let parts = FoldParts(layout: layout, books: books, pile: pile, marks: marks, colors: colors)
-            Group {
-                switch way {
-                case .page: LoopFoldTrialPage(parts: parts)
-                case .behind: LoopFoldTrialBehind(parts: parts)
+            LoopFoldTrialBehind(parts: FoldParts(layout: layout, books: books, pile: pile, colors: colors))
+                .onScrollPhaseChange { _, phase in
+                    if phase == .idle { frames.stop() }
+                    else if phase != .tracking { frames.start() }
                 }
-            }
-            .onScrollPhaseChange { _, phase in
-                if phase == .idle { frames.stop() }
-                else if phase != .tracking { frames.start() }
-            }
-            .onDisappear { frames.stop() }
-            .overlay(alignment: .bottom) {
-                VStack(spacing: .zero) {
-                    HStack(spacing: AppLayout.headingGap) {
+                .background { FoldMoving(pile: pile, frames: frames) }
+                .onChange(of: swipe, initial: true) { _, value in
+                    pile.swipe = value.kit
+                    if let pull { pile.pull(pull) }
+                }
+                .onDisappear { frames.stop() }
+                .overlay(alignment: .bottom) {
+                    VStack(spacing: .zero) {
                         AppSegmentedRow {
-                            AppSegment("In the page", selected: way == .page) { way = .page }
-                                .accessibilityIdentifier("fold-way-page")
-                            AppSegment("Behind it", selected: way == .behind) { way = .behind }
-                                .accessibilityIdentifier("fold-way-behind")
+                            ForEach(Swipe.allCases, id: \.self) { way in
+                                AppSegment(way.rawValue.capitalized, selected: swipe == way) { swipe = way }
+                                    .accessibilityIdentifier("fold-swipe-\(way.rawValue)")
+                            }
                         }
-                        Text("Marks").loopText(LoopType.caption)
-                        AppSwitch(checked: marks, label: "Marks") { marks = $0 }
+                        FoldLate(frames: frames)
                     }
-                    Text(frames.result).loopText(LoopControlType.caption)
-                        .foregroundStyle(colors.muted).accessibilityIdentifier("fold-late")
+                    .padding(.horizontal, AppLayout.controlInset).padding(.vertical, AppLayout.smallGap)
+                    .padding(.bottom, bottom).background(colors.raised)
                 }
-                .padding(.horizontal, AppLayout.controlInset).padding(.vertical, AppLayout.smallGap)
-                .padding(.bottom, bottom).background(colors.raised)
-            }
         }
+    }
+}
+
+// Both read what changes with a swipe. Apart, they don't build the page again.
+private struct FoldMoving: View {
+    let pile: AppCoverPileState
+    let frames: FoldFrames
+    var body: some View {
+        Rectangle().opacity(.zero).onChange(of: pile.isMoving) { _, moving in
+            if moving { frames.start() } else { frames.stop() }
+        }
+    }
+}
+
+private struct FoldLate: View {
+    let frames: FoldFrames
+    @Environment(\.loopColors) private var colors
+    var body: some View {
+        Text(frames.result).loopText(LoopControlType.caption)
+            .foregroundStyle(colors.muted).accessibilityIdentifier("fold-late")
     }
 }
 
@@ -165,29 +188,17 @@ struct FoldLayout: Sendable {
     }
 }
 
-// Both drivers place the same layers in viewport coordinates. Only the page adds a pin.
 enum FoldLayer: Sendable {
-    case field, tools, words, title, pile, centre(Float), edge, bar
+    case tools, words, title, pile
 
     func pose(_ layout: FoldLayout, _ scroll: CGFloat) -> (x: CGFloat, y: CGFloat, scale: CGFloat, alpha: Double) {
         let p = layout.progress(scroll)
         switch self {
-        case .field: return (0, 0, 1, 1)
         case .tools, .words: return (0, 0, 1, max(0, 1 - 3 * Double(p)))
         case .title: return (0, 0, 1, max(0, 3 * Double(p) - 2))
         case .pile:
             let at = layout.coverAt(p)
             return (at.x, at.y, at.scale, 1)
-        case .centre(let lean):
-            let at = layout.coverAt(p)
-            // The nearest book is at most half a step away (the first branch of pileOffset).
-            let t = min(1, p * 2)
-            let aside = -CGFloat(lean) * 1.06 * (1 - 2 * abs(CGFloat(lean)) * t * t * (3 - 2 * t))
-            return (at.x + aside * layout.cover.width * at.scale, at.y, 1, 1)
-        case .edge:
-            let edge = layout.bar + (1 - p) * layout.range
-            return (0, scroll < 0 || scroll > layout.range ? layout.header - scroll : edge, 1, 1)
-        case .bar: return (0, 0, 1, scroll >= layout.range ? 1 : 0)
         }
     }
 }
@@ -203,32 +214,19 @@ struct FoldSnap: ScrollTargetBehavior {
     }
 }
 
-// Observe horizontal turns here, without rebuilding the scrolling content for every turn frame.
-struct FoldCentre<Content: View>: View {
+// A throw brings several books to the front. Only their words are built again, not the page.
+struct FoldFront<Content: View>: View {
     let pile: AppCoverPileState
-    let content: (FoldLayer) -> Content
-    var body: some View { content(.centre(pile.lean)) }
-}
-
-enum FoldMark {
-    static var list: some View { strip(1, 0, 1, 16, 4) }
-    static var edge: some View { strip(0, 1, 1, 16, 4).offset(x: 16) }
-    static var centre: some View { strip(1, 1, 0, 12, 12) }
-
-    private static func strip(_ r: Double, _ g: Double, _ b: Double, _ w: CGFloat, _ h: CGFloat) -> some View {
-        Rectangle().fill(AppRGBA(red: r, green: g, blue: b, alpha: 1).color, style: FillStyle(antialiased: false))
-            .frame(width: w, height: h).allowsHitTesting(false).accessibilityHidden(true)
-    }
+    let content: (Int) -> Content
+    var body: some View { content(pile.front) }
 }
 
 @MainActor struct FoldParts {
     let layout: FoldLayout
     let books: [FoldBook]
     let pile: AppCoverPileState
-    let marks: Bool
     let colors: LoopColors
-    private var front: FoldBook { books[pile.front] }
-    private var percent: String { "\(42 + pile.front * 4)%" }
+    private func percent(_ front: Int) -> String { "\(42 + front * 4)%" }
 
     var field: some View {
         LoopCoverField(state: pile, tones: books.prefix(FoldBook.pileCount).map(\.tones))
@@ -260,11 +258,13 @@ enum FoldMark {
         .frame(height: layout.header)
     }
 
-    var words: some View {
+    var words: some View { FoldFront(pile: pile) { words($0) } }
+
+    private func words(_ front: Int) -> some View {
         VStack(spacing: .zero) {
-            Text(front.title).loopText(LoopType.compactTitle).foregroundStyle(colors.coverInk)
-            Text(front.author).loopText(LoopType.sourceDescription)
-            Text("\(percent)  ·  Page 128  ·  2 h left").loopText(LoopControlType.caption)
+            Text(books[front].title).loopText(LoopType.compactTitle).foregroundStyle(colors.coverInk)
+            Text(books[front].author).loopText(LoopType.sourceDescription)
+            Text("\(percent(front))  ·  Page 128  ·  2 h left").loopText(LoopControlType.caption)
                 .padding(.top, AppLayout.smallGap)
         }
         .lineLimit(1).foregroundStyle(colors.coverSecondInk)
@@ -276,9 +276,11 @@ enum FoldMark {
     func tools(compact: Bool) -> some View {
         HStack(spacing: AppLayout.gutter) {
             if compact {
-                VStack(alignment: .leading, spacing: .zero) {
-                    Text(front.title).loopText(LoopType.readerTitle)
-                    Text(percent).loopText(LoopControlType.caption).foregroundStyle(colors.coverSecondInk)
+                FoldFront(pile: pile) { front in
+                    VStack(alignment: .leading, spacing: .zero) {
+                        Text(books[front].title).loopText(LoopType.readerTitle)
+                        Text(percent(front)).loopText(LoopControlType.caption).foregroundStyle(colors.coverSecondInk)
+                    }
                 }.padding(.leading, AppLayout.iconTouchSize)
             } else {
                 Text("Harbour Press").loopText(LoopType.action)
@@ -292,14 +294,13 @@ enum FoldMark {
     }
 
     var list: some View {
-        FoldList(layout: layout, books: books, marks: marks)
+        FoldList(layout: layout, books: books)
     }
 }
 
 private struct FoldList: View {
     let layout: FoldLayout
     let books: [FoldBook]
-    let marks: Bool
     @Environment(\.loopColors) private var colors
     @State private var cache = FoldCache()
 
@@ -317,7 +318,6 @@ private struct FoldList: View {
             .padding(.horizontal, AppLayout.gutter).frame(height: AppLayout.rowHeight)
             .background(colors.background, in: shape)
             .overlay { shape.strokeBorder(colors.hair, lineWidth: AppLayout.hairline) }
-            .overlay(alignment: .topLeading) { if marks { FoldMark.list } }
             .accessibilityElement(children: .ignore).accessibilityLabel("All books")
             .accessibilityIdentifier("fold-heading")
             .accessibilityValue(String(Int(layout.range.rounded())))

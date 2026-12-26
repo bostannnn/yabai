@@ -9,7 +9,7 @@ struct AppCoverPilePoseTest {
                 #expect(abs(of(Float(index)) - value) <= 0.001)
             }
         }
-        looks(pileOffset, [0, 0.6, 0.82])
+        looks({ pileOffset($0) }, [0, 0.6, 0.82])
         looks(pileScale, [1, 0.8, 0.67])
         looks(pileShade, [0, 0.3, 0.52])
         looks(pileCast, [1, 0.6, 0.6])

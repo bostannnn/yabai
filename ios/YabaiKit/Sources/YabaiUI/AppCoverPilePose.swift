@@ -1,11 +1,31 @@
 import Foundation
 
 // Distances count books. Offsets count cover widths.
-func pileOffset(_ distance: Float) -> Float {
+func pileOffset(_ distance: Float, _ spread: Float = 0) -> Float {
     let away = abs(distance)
     let near: Float = away < 0.5 ? away * 2 * 0.53 : mix(0.53, 0.60, (min(away, 1) - 0.5) * 2)
-    return (distance < 0 ? -1 : 1) * (near + 0.22 * part(away, 1) + 0.10 * part(away, 2))
+    let lying = near + 0.22 * part(away, 1) + 0.10 * part(away, 2)
+    return (distance < 0 ? -1 : 1) * mix(lying, away * pileStep, spread)
 }
+
+/// From one book to the next in an open pile, in cover widths. The covers are clear of each other when they change places.
+let pileStep: Float = 1.02
+
+/// The distance at which a cover lies `offset` aside: `pileOffset` read backwards. It is straight between these books.
+func pileAway(_ offset: Float, _ spread: Float) -> Float {
+    let aside = abs(offset)
+    var from: Float = 0, low: Float = 0
+    for to in pileBends {
+        let high = pileOffset(to, spread)
+        if aside <= high { return (offset < 0 ? -1 : 1) * (from + (aside - low) / (high - low) * (to - from)) }
+        (from, low) = (to, high)
+    }
+    // Beyond the third book a closed pile has no more room.
+    let more = spread > 0 ? (aside - low) / (spread * pileStep) : 0
+    return (offset < 0 ? -1 : 1) * (from + more)
+}
+
+private let pileBends: [Float] = [0.5, 1, 2, 3]
 
 func pileScale(_ distance: Float) -> Float {
     let away = abs(distance)
