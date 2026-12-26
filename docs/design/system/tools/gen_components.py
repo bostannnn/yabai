@@ -46,6 +46,44 @@ def cover(i, width=None, font=None):
     return f'<div class="yb-cover" style="{w}{f}background:{bg};color:{fg}"><b>{t}</b><small>{a}</small></div>'
 
 
+def facets(values, selected=()):
+    """Short choices as chips (LoopFacetButton): the count, or a check once it is picked."""
+    return '<div class="yb-facets">' + "".join(
+        f'<span class="yb-facet{" is-selected" if name in selected else ""}">{name}'
+        + (ic("check", 15) if name in selected else f'<small>{count}</small>') + "</span>"
+        for name, count in values) + "</div>"
+
+
+def jackets(indices, width=26, slots=None, picked=False):
+    """LoopJackets: the first cover whole and in front, each next one a strip at its side."""
+    step = width * .44
+    room = width + step * ((slots or len(indices)) - 1)
+    art = "".join(f'<span style="left:{step * k:.1f}px;z-index:{9 - k}">{cover(i, width, 3)}</span>' for k, i in enumerate(indices))
+    return f'<span class="yb-jackets{" is-picked" if picked else ""}" style="width:{room:.1f}px;height:{width * 1.5:.0f}px">{art}</span>'
+
+
+def jacket_choice(name, count, indices, picked=False):
+    end = ic("check", 17) if picked else f"<small>{count}</small>"
+    return f'<div class="yb-jacket-choice{" is-selected" if picked else ""}">{jackets(indices, 22, 2, picked)}<b>{name}</b>{end}</div>'
+
+
+def jacket_row(name, line, indices):
+    return f'<div class="yb-jacket-row">{jackets(indices, 31, 3)}<span><b>{name}</b><small>{line}</small></span>{ic("open_in_new", 17)}</div>'
+
+
+def check_row(name, count, checked=False, share=None, indented=False, art=None):
+    cls = "yb-check-row" + (" is-checked" if checked else "") + (" is-indented" if indented else "") + (" has-share" if share is not None else "")
+    bar = f'<i class="yb-share" style="width:calc((100% - 104px) * {share})"></i>' if share is not None else ""
+    tick = ic("check") if checked else ""
+    lead = jackets(art, 26, 3, checked) if art else ""
+    return f'<div class="{cls}">{bar}{lead}<b>{name}</b><span class="yb-count">{count}</span><span class="yb-box">{tick}</span></div>'
+
+
+def search_hit(i, title, line):
+    return (f'<div style="display:flex;align-items:center;gap:14px;padding:10px 0"><span style="flex:none;width:50px">{cover(i, 50, 3)}</span><span style="flex:1;min-width:0">'
+            f'<b style="display:block;font:700 22px/26px var(--font-sans);letter-spacing:-.8px">{title}</b><span class="yb-supporting">{line}</span></span>{ic("navigate_next", 20)}</div>')
+
+
 def menu_choice(title, count, picked=False, off=False):
     check = f'<span style="color:var(--primary)">{ic("check", 18)}</span>' if picked else ""
     fade = ";opacity:.4" if off else ""
@@ -105,16 +143,19 @@ def page_range(start, end, unknown=114):
     steps = len(PAGE_STOPS) - 1
     top = max(PAGE_BARS) ** 0.5
     bars = "".join(
-        f'<i class="{"is-in" if start <= i < end else ""}" style="height:{max(2, round(56 * c ** 0.5 / top))}px"></i>'
+        f'<i class="{"is-in" if start <= i < end else ""}" style="height:{max(2, round(92 * c ** 0.5 / top))}px"></i>'
         for i, c in enumerate(PAGE_BARS)
     )
     left, right = start / steps * 100, end / steps * 100
     low = "" if start == 0 else f"{PAGE_STOPS[start]:,}"
     high = "" if end == steps else f"{PAGE_STOPS[end]:,}"
-    return f"""<div class="yb-hist">{bars}</div>
+    fields = "".join(f'<span class="yb-number"><small>{label}</small><b{"" if value else " class=is-any"}>{value or "Any"}</b></span>'
+                     for label, value in (("Minimum", low), ("Maximum", high)))
+    return f"""<div style="display:flex;gap:20px">{fields}</div>
+<div class="yb-hist">{bars}</div>
 <div class="yb-range"><span class="yb-range-track"><b style="left:{left:.2f}%;right:{100 - right:.2f}%"></b></span><i style="left:{left:.2f}%"></i><i style="left:{right:.2f}%"></i></div>
 <div class="yb-range-axis"><span style="left:0">0</span><span style="left:{7 / steps * 100:.2f}%;transform:translateX(-50%)">100</span><span style="left:{11 / steps * 100:.2f}%;transform:translateX(-50%)">300</span><span style="right:0">1,000+</span></div>
-<div style="display:flex;gap:12px;margin-top:4px"><span class="yb-field"><span class="yb-field-label">From</span>{low}</span><span class="yb-field"><span class="yb-field-label">To</span>{high}</span></div>
+<div class="yb-supporting" style="text-align:center">140 books</div>
 <div style="display:flex;align-items:center;gap:16px;min-height:52px"><span class="yb-row-text"><span class="yb-row-title" style="font-size:15px">Include unknown length</span><span class="yb-caption">{unknown} books have no page count</span></span><span class="yb-switch"></span></div>"""
 
 
@@ -433,7 +474,12 @@ comp("AppSideSheet", "Surfaces", 1080, """
 Use the adaptive sheet for modal content, including Library options, Downloads, Contents and reading settings. Supply the header, actions and body. The kit owns placement, motion, dismissal, the surface and safe areas.
 
 - **Presentation.** Android uses `AppAdaptiveSheet` with `AppSheetOptions`. iOS uses `AppSheetSurface` through the sheet and reader presenters. Keep alerts, system pickers and permanent panes separate.
-- **Backdrop.** Use one 22% dim layer without blur. Fade it with dismissal. Keep the existing layer when opening a nested chooser such as Fonts. Use opaque raised paper with a visible edge, including over OLED black.
+- **Backdrop.** Use one 22% dim layer without blur. Fade it with dismissal. Keep the existing layer when opening a nested chooser such as Fonts.
+- **Surface.** Follow the [Loop sheet](../../../../loop-system/components/controls.css). Mix 70% raised with 30% canvas in sRGB and fade to canvas at 46% along the 168° CSS gradient. Use the full measured panel bounds so the header, rows and safe area share one opaque surface. Keep light fixed to the panel while the body scrolls. Reader tabs have their [own gradient](../../../../loop-system/components/secondary.css) at 167° from 45% raised to canvas over the entire strip.
+- **Edges.** Use an 11% foreground outline and fine inner top highlight. A soft black shadow follows the silhouette. On phone reading panels it falls toward the page above the sheet. Retain the solid OLED and High Contrast surfaces with visible outlines. Docked filters remain part of the tablet layout.
+- **From its edge.** The sheet comes from the bottom on a phone and from the side on a tablet, on Loop's springs (`AppMotion.SheetInStiffness` 112 with damping .94 in, 125 without overshoot out), and leaves the same way. While it comes, the page behind steps back: on a phone to 92.5% of its size around its middle, on a tablet to 95.5% towards the rail, with rounded corners. In a dark theme black shows behind it, in a light one a deeper shade of the paper. The header leads and the rows follow it, the lower ones a little later (`Modifier.followsSheet()` on each row, or the whole body as one block). A sheet over a sheet pushes the lower one back the same way. Over an open book nothing steps back: the passage keeps its place. Try it on the [motion page](../../../../loop-system/motion/index.html).
+- **In your hand.** Drag it back to its edge from the handle or from the top of its list: the page behind follows the finger. A flick, or a third of the way, closes it; anything less springs back.
+- **Animations switched off** in the system: the sheet only fades, and the page behind stays still. High Contrast keeps the page still too.
 - **Compact.** Extend the surface to the bottom of the window with 34-unit top corners and a centred 38 × 4 handle. Apply the bottom safe inset inside the surface. Keep controls above the home indicator and system navigation. Fit short menus and scroll longer content.
 - **Wide.** Use a side panel, with Contents at the leading edge and reading settings at the trailing edge. The Android presets include 395 dp for reading settings, 440 dp for Library options and Contents, 474 dp for Downloads and 540 dp for book details. Allow space for system bars.
 - **From a bar button.** A short panel (Library options, New, a list's menu) opens directly under the bar it came from, at the gutter on its button's side (Sources at the start, under the source's name; the others at the end), and is as tall as what it holds. It never stands at the foot of a tablet, a screen away from the button.
@@ -444,17 +490,13 @@ Use the adaptive sheet for modal content, including Library options, Downloads, 
   <div class="yb-sheet">
     <div class="yb-panel-header"><div class="yb-panel-header-text"><h2 class="yb-panel-title">Filters</h2><span class="yb-panel-sub">Showing all 35</span></div><button class="yb-icon-btn">{ic("close")}</button></div>
     <div class="yb-sheet-body">
-      <div class="yb-sheet-section"><h3 class="yb-sheet-label">Format</h3><div class="yb-chip-row"><span class="yb-chip is-selected">CBZ <span class="yb-count">20</span></span><span class="yb-chip">PDF <span class="yb-count">1</span></span><span class="yb-chip">EPUB <span class="yb-count">14</span></span></div></div>
-      <div class="yb-divider is-full" style="margin:12px 0 0"></div>
-      <div class="yb-sheet-section"><h3 class="yb-sheet-label">Reading status</h3><div class="yb-chip-row"><span class="yb-chip">Not started <span class="yb-count">7</span></span><span class="yb-chip">In progress <span class="yb-count">16</span></span><span class="yb-chip">Finished <span class="yb-count">12</span></span></div></div>
-      <div class="yb-divider is-full" style="margin:12px 0 0"></div>
-      <div class="yb-sheet-section">{page_label("150–300")}{page_range(8, 11)}</div>
-      <div class="yb-divider is-full" style="margin:12px 0 0"></div>
+      <div class="yb-sheet-section"><h3 class="yb-sheet-label">Library</h3><div class="yb-facets"><span class="yb-facet is-selected">Comics{ic("check", 15)}</span><span class="yb-facet">Books<small>14</small></span></div></div>
+      <div class="yb-sheet-section"><h3 class="yb-sheet-label">Format</h3><div class="yb-facets"><span class="yb-facet">CBZ<small>20</small></span><span class="yb-facet">EPUB<small>14</small></span><span class="yb-facet">PDF<small>1</small></span></div></div>
     </div>
-    <div style="margin-top:-8px">
-      <div class="yb-row is-dense"><span class="yb-row-text"><span class="yb-row-title">Library</span></span><span class="yb-supporting">Any</span>{chev()}</div>
-      <div class="yb-row is-dense"><span class="yb-row-text"><span class="yb-row-title">Author</span></span><span class="yb-supporting">Any</span>{chev()}</div>
-      <div class="yb-row is-dense"><span class="yb-row-text"><span class="yb-row-title">Series</span></span><span class="yb-supporting">Any</span>{chev()}</div>
+    <div style="margin-top:8px">
+      <div class="yb-row is-dense"><span class="yb-row-text"><span class="yb-row-title">Set in</span></span><span class="yb-supporting">102</span>{chev()}</div>
+      <div class="yb-row is-dense"><span class="yb-row-text"><span class="yb-row-title">Author</span></span><span class="yb-supporting">38</span>{chev()}</div>
+      <div class="yb-row is-dense"><span class="yb-row-text"><span class="yb-row-title">Series</span></span><span class="yb-supporting">86</span>{chev()}</div>
     </div>
     <div style="height:40px"></div>
     <div style="padding:20px"><button class="yb-btn is-filled" style="width:100%">Show 20 books</button></div>
@@ -624,22 +666,23 @@ Follow [Loop selections](../../../../loop-system/screens/Yabai.html?view=choices
   <div class="yb-seg"><span>Small</span><span class="is-selected">Medium</span><span>Large</span></div>
 </div>""", width=468)
 
-comp("AppRangeSlider", "Actions", 640, """
+comp("AppRangeSlider", "Actions", 560, """
 # AppRangeSlider
 
-A range on one track: AppSlider's 18 tall pill on `surface-container-highest`, `primary` between two slim 4 x 28 handles in `on-surface`. Above it, `AppHistogram` can show how the values spread: one bar per step, 56 tall at most, 2 apart, top corners 3, each as tall as the square root of its count so a few long books still show beside many short ones. Bars inside the range are `primary`, the rest `outline-variant`.
+A range on one track, as on Loop's [Page range](../../../../loop-system/screens/Yabai.html?view=pages&mode=graphite): a 4 tall line, soft where it is out of the range and in the action colour inside it, between two round 24 handles in the action colour with a rim of the ground.
 
-- Kit: `AppRangeSlider(values, onValuesChange, valueRange, onValueChangeFinished)` and `AppHistogram(counts, highlighted)`. The histogram's bars are the slider's steps, so the two span the same width.
+- Kit: `AppRangeSlider(values, onValuesChange, valueRange, onValueChangeFinished)`, `AppHistogram(counts, highlighted)`, `AppSliderScale`, and `LoopNumberField` for a bound you type.
+- `AppHistogram` stands on the same width: one bar per step, 92 tall at most, 4 apart, corners 4, each as tall as the square root of its count so a few long books still show beside many short ones. Bars inside the range take the action colour, the rest the soft ground.
+- `LoopNumberField` is a label over a 31 number on a thin line, two side by side: Minimum and Maximum. An empty field is no bound ("Any").
 - The caller snaps the handles to its stops and applies the range on release (`onValueChangeFinished`), not on every step.
-- The library filter sheet's Pages section: the label with the range at its end in `primary` ("150–300", "150+", "Up to 300", "Any"), the histogram, the slider, From and To fields (`AppTextField`, numbers; an empty field is no bound) and, while some books have no page count, an "Include unknown length" switch row saying how many (dimmed while the range is Any, when nothing is left out). Under the slider, 0, 100, 300 and 1,000+ mark the uneven scale. Stops: 0, 10, 20, 30, 40, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1,000+ (the last has no upper bound).
+- The Length page of Filters: the four lengths as `LoopFacetButton`s (Short, Medium, Long, Very long, each with its pages), then Minimum and Maximum, the histogram, the slider and its scale, how many books that leaves, and, while some books have no page count, an "Include unknown length" switch saying how many. Stops: 0, 10, 20, 30, 40, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1,000+ (the last has no upper bound).
 - What counts as pages is what the book page shows: a comic's or a PDF's page count, an EPUB's printed pages (only Grimmory knows them). A series tile's length is all its issues together, as the Pages sort counts it.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:400px">
-  <div class="yb-sheet" style="width:360px;padding:0 20px 12px">
-    <div class="yb-sheet-section" style="padding-top:14px">{page_label("150–300")}{page_range(8, 11)}</div>
-  </div>
-  <div class="yb-sheet" style="width:360px;padding:0 20px 12px;margin-top:16px">
-    <div class="yb-sheet-section" style="padding-top:14px">{page_label("Any")}{page_range(0, 15).replace('class=""', 'class="is-in"').replace('min-height:52px"', 'min-height:52px;opacity:.38"')}</div>
+  <div class="yb-sheet" style="width:360px;padding:16px 20px;display:flex;flex-direction:column;gap:16px">
+    <h2 class="yb-panel-title">Length</h2>
+    {facets([("Short", "under 150"), ("Medium", "150–299"), ("Long", "300–499")], ("Medium",))}
+    {page_range(8, 11)}
   </div>
 </div>""", width=448)
 
@@ -666,25 +709,24 @@ Search in the middle of the screen, like Spotlight: the library bar's field grow
 - **Shape**: `surface-container`, `radius-sheet` 28, the sheet shadow. The field row is 64 (the field without its own box or Clear; Close sits at its end), then an `AppSheetDivider`, the results, and an optional footer under another divider. While the keyboard is up the footer steps aside so the results get the room.
 - **Leaving**: a tap outside, Back, or Close in the field row puts the search back as it was when the panel opened. Opening a result or Show all closes it.
 - **The library's results** (`LibrarySearchPanel`):
-  - **The tags a search names** first: "Filter by" in `on-surface-variant`, then an `AppChip` per tag, genre or mood the words name, its section quieter and its count after it ("Set in Japan 96"), whole names first, on one line that scrolls sideways. Picking one applies it to All books as a filter and closes the panel.
-  - **Books** (`AppSheetLabel` with the count), then up to 50 `AppBookRow`s. A row says why it matched when it isn't the title or a name: the sentence of the description that holds the words, marked with `primary-container`, two lines at most, with "In the description"; or, for a tag or genre, one line named as Filters names it ("Set in **Japan**"). Read state at the row's end (Finished, 12%).
+  - **Nothing typed: the books you read last**, as covers under "Recently read", as in Loop's [Search](../../../../loop-system/screens/Yabai.html?view=search&mode=graphite): three to a row on a phone, six in one row from 600, each with its title and how far you are ("71% read"). Above the keyboard they stay in sight.
+  - **The tags a search names** first: "Filter by", then a `LoopJacketRow` for each of the three best tags, genres or moods: three of its covers, the name, "Genre · 38 books" and a diagonal arrow. Whole names first. Picking one applies it to All books as a filter and closes the panel.
+  - **Books** (`AppSheetLabel` with the count), then up to 50 `AppBookRow`s with a 50 cover, the title in 22 and the author and how far you are on one line ("Oona Fitch · 71% read"), with an arrow at the end and a hairline between rows. A row says why it matched when it isn't the title or a name: the sentence of the description that holds the words, marked with `primary-container`, two lines at most, with "In the description"; or, for a tag or genre, one line named as Filters names it ("Set in **Japan**").
   - **It searches the whole source** (or the series on screen), whatever the library's filters hide: a book you own is always found.
   - **No row is highlighted.** The keyboard's search key opens the first one, once the results belong to the words typed.
-  - **Footer**: "Show all 446 in All books" with a chevron, in `primary`: closes the panel and leaves the search on All books, as covers, with the filters set aside until the search is cleared, so the page shows the number the button promised. The bar's field then shows the words; tapping it opens the panel again.
-  - Nothing typed: one quiet line saying what search looks in. No match: "No books match “…”".
+  - **Footer**, only while something is typed: "Show all 446 in All books" with an arrow, in `primary`: closes the panel and leaves the search on All books, as covers, with the filters set aside until the search is cleared, so the page shows the number the button promised. The bar's field then shows the words; tapping it opens the panel again.
+  - No match: `LoopEmptyMessage` "No matches" with Clear search. Nothing opened yet: one quiet line saying what search looks in.
 - **On the iPhone** (decided 2026-12-07) there is no floating panel: the tab bar's round button (`AppTabBar`) opens search on the whole screen, the field at the bottom above the keyboard. The content is the same and in the same order: Filter by, Books, then "Show all 446 in All books" as the last row. Close in the field, or the tab's icon beside it, puts the search back as it was. It searches the current source on Library, the series on a series page, the lists on Lists, and the current source's library on Journal and Settings.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:560px;background:color-mix(in srgb, var(--background) 60%, black)">
   <div class="yb-search-panel">
     <div class="yb-search-panel-field">{ic("search")}<span style="flex:1;color:var(--on-surface)">war</span><button class="yb-icon-btn">{ic("close")}</button></div>
     <div class="yb-divider" style="margin:0 20px"></div>
-    <div style="display:flex;gap:8px;align-items:center;padding:12px 20px 4px;overflow:hidden;white-space:nowrap"><span class="yb-sheet-label">Filter by</span><span class="yb-chip"><span style="opacity:.72">About</span> War <span class="yb-count">183</span></span><span class="yb-chip"><span style="opacity:.72">When</span> World War II <span class="yb-count">65</span></span></div>
-    <div style="padding:14px 20px 8px"><span class="yb-sheet-label">Books 446</span></div>
-    <div class="yb-book-row is-selected" style="margin:0 8px;padding:8px 12px">{cover(0)}<div style="flex:1;min-width:0"><div class="yb-book-title">A Drink Before the War</div><div class="yb-book-line">Dennis Lehane</div></div></div>
-    <div class="yb-book-row" style="margin:0 8px;padding:8px 12px">{cover(3)}<div style="flex:1;min-width:0"><div class="yb-book-title">A Rumor of War</div><div class="yb-book-line">Philip Caputo</div></div><span class="yb-supporting">Finished</span></div>
-    <div class="yb-book-row" style="margin:0 8px;padding:8px 12px">{cover(4)}<div style="flex:1;min-width:0"><div class="yb-book-title">Civil War</div><div class="yb-book-line">Peter Ackroyd</div></div><span class="yb-supporting">12%</span></div>
+    <div style="padding:14px 20px 0"><h3 class="yb-sheet-label">Filter by</h3>{jacket_row("War", "About · 183 books", [4, 1, 6])}<div class="yb-divider" style="margin:0"></div>{jacket_row("World War II", "When · 65 books", [3, 2, 0])}</div>
+    <div style="padding:14px 20px 4px"><span class="yb-sheet-label">Books</span> <span class="yb-supporting">446</span></div>
+    <div style="padding:0 20px">{search_hit(0, "A Drink Before the War", "Dennis Lehane · 71% read")}<div class="yb-divider" style="margin:0"></div>{search_hit(3, "A Rumor of War", "Philip Caputo · Finished")}<div class="yb-divider" style="margin:0"></div>{search_hit(4, "Civil War", "Peter Ackroyd")}</div>
     <div class="yb-divider" style="margin:8px 20px 0"></div>
-    <div style="display:flex;align-items:center;height:52px;padding:0 20px;font:600 14px/20px var(--font-sans);color:var(--primary)"><span style="flex:1">Show all 446 in All books</span>{ic("navigate_next")}</div>
+    <div style="display:flex;align-items:center;height:52px;padding:0 20px;font:700 15px/20px var(--font-sans);color:var(--primary)"><span style="flex:1">Show all 446 in All books</span>{ic("arrow_forward", 20)}</div>
   </div>
 </div>""", width=608)
 
@@ -731,120 +773,96 @@ comp("AppProgressBar", "Feedback", 160, """
 </div>""", width=468)
 
 # ---------------------------------------------------------------- Foundations
-def tiles(values, cols, selected=(), more=None):
-    cells = "".join(
-        f'<div class="yb-tile{" is-selected" if name in selected else ""}"><b>{name}</b><small>{count}</small></div>'
-        for name, count in values
-    )
-    if more:
-        cells += f'<div class="yb-tile is-more"><b>{more[0]}</b><small>{more[1]}</small></div>'
-    return f'<div class="yb-tiles" style="--yb-cols:{cols}">{cells}</div>'
-
-
-def check_row(name, count, checked=False, share=None, indented=False):
-    cls = "yb-check-row" + (" is-checked" if checked else "") + (" is-indented" if indented else "")
-    bar = f'<i class="yb-share" style="width:calc((100% - 40px) * {share})"></i>' if share is not None else ""
-    tick = ic("check") if checked else ""
-    return (f'<div class="{cls}">{bar}<span class="yb-box" style="margin-left:{8 if share is not None else 0}px">{tick}</span>'
-            f'<span>{name}</span><span class="yb-count">{count}</span></div>')
-
-
-def letter_grid(letters, empty):
-    return '<div class="yb-letters">' + "".join(
-        f'<span class="{"is-empty" if c in empty else ""}">{c}</span>' for c in letters) + "</div>"
-
-
-def stack(name, line, indices):
-    art = "".join(cover(i) for i in indices[::-1])
-    return f'<div class="yb-stack"><div class="yb-stack-art">{art}</div><b>{name}</b><small>{line}</small></div>'
-
-
 def timeline_row(label, count, kind=""):
     cls = "yb-timeline-row" + (f" is-{kind}" if kind else "")
     return f'<div class="{cls}"><span class="yb-rail"><span class="yb-dot"></span></span><span>{label}</span><span class="yb-count">{count}</span></div>'
 
 
-comp("AppTileGrid", "Selection", 260, """
-# AppTileGrid
-
-A few short choices with their counts, as tiles you tap: a library, a reading status, a mood, a length. Quieter than chips and easier to hit; the counts sit under the names, so the tiles line up.
-
-- Kit: `AppTileGrid(tiles, onToggle)` with `AppTile(label, supporting, selected)`; `more` adds a last tile ("4 more") that opens the section's page.
-- A tile: at least 56 tall, `radius-control` 12, `surface-container` (a step above the sheet's `surface`), the name in 14 Medium `on-surface`, the line under it 12 `on-surface-variant` in tabular figures. Selected: `primary-container` with a 1 `primary` edge, both lines `on-primary-container`.
-- Columns: 2 for 2 or 4 tiles or when a name is longer than 11 characters (Medium-paced), 3 otherwise; `grid-gap` 8 both ways. A tile whose value would leave nothing stays in its place at 38% and takes no tap. More than six choices show five and a "N more" tile with a hairline edge and its name in `primary`.
-- Filters: Library, Reading status, Mood and Length. Not for long lists of names; those are `AppCheckRow`s or chips.
-""", f"""
-<div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;gap:16px;max-width:420px">
-  <h3 class="yb-sheet-label">Reading status</h3>
-  {tiles([("Not started", "2,097"), ("In progress", "8"), ("Finished", "4")], 3, selected=("In progress",))}
-  <h3 class="yb-sheet-label">Library, nine of them</h3>
-  {tiles([("Books", "1,102"), ("Russian", "200"), ("Comics", "214"), ("Manga", "118"), ("Nonfiction", "300")], 3, more=("4 more", "Magazines, Kids…"))}
-</div>""")
-
-
-comp("AppCheckRow", "Selection", 300, """
+comp("AppCheckRow", "Selection", 480, """
 # AppCheckRow
 
-Use the [Loop selections example](../../../../loop-system/screens/Yabai.html?view=choicesKit&mode=graphite) for multi-select rows. Make the whole row a single accessible toggle and announce the checked state.
+One value of a list you can pick several of: its covers, its name, how many books it has, and a round check at the end. Follow Loop's [long section](../../../../loop-system/screens/Yabai.html?view=filter&mode=graphite) and its [selections](../../../../loop-system/screens/Yabai.html?view=choicesKit&mode=graphite). The whole row is one toggle, and TalkBack hears whether it is on.
 
-- Start with a minimum row height of 52. Allow a second line or cover art to increase it. Keep the 24-unit circle at the trailing edge, with a 1.5-unit outline when empty (`emptyRing`: 3:1 on every ground, so stronger on light themes) and an action fill and 2.7-stroke check when selected.
-- A choice that would leave nothing (no book has it under the other filters) keeps its place, dimmed to 38% (`AppChoiceDefaults.unavailableAlpha`), and can't be ticked. A ticked one always can be unticked.
-- Keep value counts, proportional bars and nested locations in their owning filter rows. Preserve the hierarchy in the accessible description.
-- A switch uses a distinct 47 × 28 track, 22-unit thumb and 3-unit inset. The enabled state shows a check on the leading side.
+- Kit: `AppCheckRow(label, checked, onClick, supporting, share, indent, enabled, found, jackets)`; sizes in `AppCheckRowDefaults`.
+- At least 60 tall; the name 16 Bold, two lines at most, in the action colour once picked. The count is 13 `on-surface-variant` before the check. The check is a 24 circle with a 1.5 outline when empty (`emptyRing`: 3:1 on every ground) and an action fill with a 2.7 stroke when picked.
+- `jackets` shows the value's own books with `LoopJackets`, 26 wide, three places wide in every row so the names line up. A picked row gets a ring around its covers.
+- `share` (0 to 1) lays a soft bar behind the row: how big the value is next to the biggest one in its list. `indent` sets a city 26 in under its country, 52 tall.
+- `found` marks the letters a search was after in the action colour.
+- A choice that would leave nothing keeps its place at 38% (`AppChoiceDefaults.unavailableAlpha`) and can't be ticked. A ticked one always can be unticked.
 """, f"""
 <div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;max-width:420px">
-  <h3 class="yb-sheet-label" style="margin-bottom:6px">Language</h3>
-  {check_row("English", "1,503")}{check_row("Russian", "605", checked=True)}{check_row("Portuguese", "1")}
+  <h3 class="yb-sheet-label" style="margin-bottom:6px">Author</h3>
+  {check_row("Oona Fitch", "12", art=[0, 4, 6])}{check_row("Илья Горский", "9", checked=True, art=[1, 3, 2])}{check_row("Hana Moriya", "3", art=[7])}
   <h3 class="yb-sheet-label" style="margin:14px 0 6px">Set in</h3>
-  {check_row("Russia", "402", checked=True, share=1)}{check_row("Moscow", "120", share=0.3, indented=True)}{check_row("England", "288", share=0.72)}{check_row("France", "140", share=0.35)}
+  {check_row("Russia", "402", checked=True, share=1)}{check_row("Moscow", "120", share=0.3, indented=True)}{check_row("England", "288", share=0.72)}
 </div>""")
 
 
-comp("AppLetterGrid", "Selection", 240, """
-# AppLetterGrid
+comp("LoopJackets", "Selection", 420, """
+# LoopJackets
 
-The alphabet as keys, to open a long list of names at a letter: Author and Publisher in Filters. Cyrillic first when the library holds Russian names, then Latin.
+Books as a small group of covers that overlap, so a choice can be told by what is in it. The Library's reading card and Loop's [Filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite) share the idea: the covers are the interface.
 
-- Kit: `AppLetterGrid(letters, available, onLetter)`.
-- Nine keys to a row, 34 tall, `radius-inner` 8, `surface-container-low`, the letter in 13 Medium. A letter no name starts with is drawn at 35% and does nothing.
-- A tap opens the section's page scrolled to that letter's group; what is picked shows at the end of the section's label ("Ivan Bunin", or "Any").
+- Kit: `LoopJackets(count, width, slots, picked, cover)`; `LoopJacketChoice` for a grid of values, `LoopJacketRow` for a way on. Widths in `LoopJacketDefaults`: 22 in a header and a grid, 26 in a list, 31 in search results.
+- The first cover is whole and in front; each next one shows a strip of 44% of the width at its side. Covers are 2:3 with corners of 3. `slots` keeps the room of a full group, so names line up and nothing moves when covers arrive. No book: one soft empty cover.
+- Picked, the group gets a 2 ring in the action colour, 2 away from it.
+- **`LoopJacketChoice`**: two covers, the name in 14 Bold and the count in 13 at the end, at least 50 tall, two to a row (one at large text). Picked, the count becomes a check and the name takes the action colour.
+- **`LoopJacketRow`**: three covers, the name in 16 Bold, a line under it ("Genre · 38 books") and a diagonal arrow: it leaves the list you are in. At least 62 tall.
+- They only illustrate: the name beside them is what TalkBack reads. Which books a value shows is worked out once per library, away from the main thread, and never blocks a sheet from opening.
 """, f"""
-<div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;gap:8px;max-width:420px">
-  <div style="display:flex"><h3 class="yb-sheet-label" style="flex:1">Author</h3><span class="yb-supporting" style="font-size:13px">Any</span></div>
-  {letter_grid("АБВГДЕЖЗИКЛМНОПРСТУФХЧШЭЯ", "ЖЗХЧШЭ")}
-  {letter_grid("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "QXYZUIOV")}
+<div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;gap:14px;max-width:420px">
+  <div style="display:flex;align-items:center;gap:12px"><h2 class="yb-panel-title">Filters</h2>{jackets([0, 3, 4], 22)}</div>
+  <h3 class="yb-sheet-label">Genre</h3>
+  <div class="yb-jacket-grid">{jacket_choice("Fantasy", 38, [5, 0])}{jacket_choice("Historical fiction", 24, [1, 6], picked=True)}{jacket_choice("Mystery", 17, [4, 3])}{jacket_choice("Essays", 6, [2, 7])}</div>
+  <h3 class="yb-sheet-label">Filter by</h3>
+  <div>{jacket_row("Fantasy", "Genre · 38 books", [5, 0, 4])}{jacket_row("Lisbon", "Set in · 4 books", [3, 6, 2])}</div>
 </div>""")
 
 
-comp("AppCoverStack", "Lists", 230, """
-# AppCoverStack
+comp("LoopFacetButton", "Selection", 220, """
+# LoopFacetButton
 
-A series as a thing you can see: its first three covers fanned, the name under them and how far you are ("41 · 12 read"). A row of them scrolls sideways.
+A value of a short list you can pick several of: a library, a format, a mood. Loop's chips under Library and Format in [Filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite).
 
-- Kit: `AppCoverStack(name, line, selected, onClick, cover = { index, modifier -> ... })`; the caller draws the covers (the library's cover composable) in the modifiers it gets.
-- 96 wide; the covers 64 wide, the back two turned 6° and 2° and set 20 and 10 to the end, the front one with the small cover shadow. Name 13 Medium, line 12 `on-surface-variant`. Selected: the front cover gets a 2 `primary` ring.
-- Filters › Series: the series with most books, then "All 86" at the label's end opens the page.
+- Kit: `LoopFacetButton(label, selected, count, onToggle, enabled)`. In a wrapping row, 7 apart.
+- The chip is at least 40 tall with corners of 10 and 12 at the sides, on the soft ground without an edge; the row that answers a tap is 48. The name is 14 Bold, the count 13 `on-surface-variant` after it.
+- Picked: the wash with an edge in the action colour, and a 15 check in the count's place, so a row changes no more than it has to.
+- A value that would leave nothing keeps its place at 38%. Up to six values stand open; a longer list opens its own page.
 """, f"""
-<div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;gap:12px">
-  <div style="display:flex"><h3 class="yb-sheet-label" style="flex:1">Series</h3><span class="yb-supporting" style="font-size:13px;color:var(--primary);font-weight:600">All 86</span></div>
-  <div class="yb-stacks">{stack("The Lantern Keepers", "6 · 2 read", [0, 4, 6])}{stack("Дом у реки", "3 · all read", [1, 2, 3])}{stack("Star Courier", "12 · 1 read", [5, 7, 0])}{stack("Paper Cranes", "4", [7, 1, 4])}</div>
+<div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;gap:12px;max-width:420px">
+  <h3 class="yb-sheet-label">Library</h3>{facets([("Books", "1,102"), ("Comics", "214"), ("Manga", "118")], ("Comics",))}
+  <h3 class="yb-sheet-label">Format</h3>{facets([("EPUB", "1,310"), ("CBZ", "332"), ("PDF", "61")])}
 </div>""")
 
 
-comp("AppTimeline", "Selection", 420, """
+comp("LoopEmptyMessage", "Feedback", 260, """
+# LoopEmptyMessage
+
+Nothing to list, on a page or in a sheet: what is missing, one plain sentence of what to try, and the one step that brings the books back. Loop's scene is [no matches](../../../../loop-system/screens/Yabai.html?view=none&mode=graphite).
+
+- Kit: `LoopEmptyMessage(title, body, action)`. The title 29 on 34 ExtraBold, the sentence 15 on 23 `on-surface-variant`, 370 wide at most, centred, `heading-gap` 8 apart.
+- The title says it in a few words ("No matches", "No books match"), the sentence what to try, and the button names the step ("Clear search", "Clear filters"). The words you typed stay in the field above it.
+- TalkBack announces the title when it appears. For a place that has nothing yet, with an illustration or two actions, use `AppEmptyState`.
+""", f"""
+<div class="yb yb-ground" style="padding:40px 24px;width:420px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+  <h2 style="margin:0;font:800 29px/34px var(--font-sans);letter-spacing:-1.9px">No matches</h2>
+  <p style="margin:0;font:570 15px/23px var(--font-sans);color:var(--on-surface-variant)">Check the spelling, or try a title, an author or a series.</p>
+  <button class="yb-btn is-text">Clear search</button>
+</div>""", width=468)
+
+comp("AppTimeline", "Selection", 480, """
 # AppTimeline
 
 Time as one line down the start: a dot per pile (a century or a decade) in time order, and the named periods (Russian Revolution, World War II, Cold War) placed where they fall, smaller and in italics.
 
 - Kit: `AppTimeline(entries, onToggle)` with `AppTimelineEntry(label, count, selected, period)`.
-- Rows 40 tall; the line 2 `outline-variant` in a 20 wide rail; a pile's dot 10 `outline-variant`, a period's 8 `outline`, both ringed in the ground. Selected: the dot 14 `primary`, the label SemiBold. Label 14 Medium (a period 13 italic `on-surface-variant`), the count at the end.
-- Filters › When, in the panel itself. A whole century with no pile of its own (20th century) is a stop just before its first decade; a period with no known years goes after the piles.
+- Rows 48 tall; a 2 line in `outline-variant` in a 20 wide rail. It stops short of each dot, so it needs no colour of the ground it stands on. A pile's dot is 10, a period's 8, a picked one 14 in the action colour. The label is 16 Bold (a period 14 italic `on-surface-variant`), the count 13 at the end.
+- Filters › When opens it on its own page. A whole century with no pile of its own (20th century) is a stop just before its first decade; a period with no known years goes after the piles.
 """, f"""
 <div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;max-width:420px">
   <h3 class="yb-sheet-label" style="margin-bottom:8px">When</h3>
-  <div class="yb-timeline">{timeline_row("1800s", 198)}{timeline_row("1910s", 88)}{timeline_row("Russian Revolution", 31, "period")}{timeline_row("1940s", 140, "selected")}{timeline_row("World War II", 40, "period")}{timeline_row("1960s", 40)}{timeline_row("Cold War", 22, "period")}{timeline_row("Future", 88)}</div>
+  <div class="yb-timeline">{timeline_row("1800s", 198)}{timeline_row("1910s", 88)}{timeline_row("Russian Revolution", 31, "period")}{timeline_row("1940s", 140, "selected")}{timeline_row("World War II", 40, "period")}{timeline_row("1960s", 40)}{timeline_row("Future", 88)}</div>
 </div>""")
-
 
 comp("Icons", "Foundations", 520, """
 # Icons
