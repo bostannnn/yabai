@@ -1,6 +1,6 @@
 # Yabai · Loop on iOS and Android
 
-**25 December 2026 · Shared look and Journal built on both apps and merged into `main` · The rest of EPUB (3.5, 3.6) and Settings and sources built on both and merged on 26 December · All of it is released in 0.53.0 and awaits the owner's review, as do iPhone build 26 and Phase 0.5 · Next: Search and filters**
+**26 December 2026 · The shared look, Journal, EPUB 3.5 and 3.6, Settings and sources are built on both apps and released in 0.53.0 · The owner looked at 0.53.0 on the iPhone and takes it as the baseline; the tablet still waits for their look · Next: [the six stages](#the-plan-from-here)**
 
 **Start with the [Finishing plan](#finishing-plan).** It sets the order of what is left.
 
@@ -21,9 +21,34 @@ Agreed with the owner in December 2026 after comparing both apps with all of Loo
 - **Waits for the owner's look.** The shared look first, because every later screen inherits it. Then the Journal. From before: Library 1.1–1.7, Book details, EPUB 3.2–3.4 and Phase 0.5. New: EPUB 3.5 and 3.6.
 - **What the Journal's review holds up.** Only step 4, where its charts and numbers get their motion. Lists shares none of the Journal's panels, so it can start before that review.
 - **Settings and sources** is built on Android and iPhone, in `main` since 26 December, and waits for the owner's look. Claude wrote its iPhone part, by the owner's choice, and the owner had it merged before its Codex review. That review is still open (from 27 December): [brief](../../ios/reviews/loop-settings-review-brief.md).
-- **Next to build.** The owner's order since 25 December: the rest of EPUB (built), Settings and sources (built), Search and filters, then Lists, then Comics and PDF. The shared look and the UX review already did part of Search and filters. Comics and PDF already have the EPUB reader's opening and recovery screens, which all readers share.
+- **Next to build.** See [the plan from here](#the-plan-from-here), agreed on 26 December 2026.
 - **For the owner to decide.** On a two-page spread the EPUB page line now counts what is left from the right page, "1–2 / 2 · 0 left"; it said "1 left". Say so if you want the old count. Decided on 25 December 2026: every reader opens Finished on the turn after the last page, as in Loop. EPUB and comics are changed; PDF always worked that way.
 - **Not checked for any of it.** The owner's tablet and iPhone, TalkBack and VoiceOver. On the iPhone, offline covers and picking books across two servers are covered by tests only.
+
+### The plan from here
+
+Agreed with the owner on 26 December 2026. It puts the ideas of the [motion prototype](../design/loop-system/motion/README.md)
+into the screens they belong to, so that no screen is built twice. It replaces the older order (Search, Lists, Comics and PDF,
+then motion).
+
+| Done | Stage | What it brings | Version |
+|---|---|---|---|
+| [ ] | 1 · Close what is open | The iPhone fix for "Add a source"; Codex reviews the iPhone code of Settings and EPUB, and one fix round; the owner's comments on 0.53.0 | 0.53.1 |
+| [ ] | 2 · Search and filters | [Slice 1 of the Library plan](../design/loop-system/motion/LIBRARY_BUILD.md) first (the list Finished, the heading becomes a menu), then Loop's look for search, filters and sort, Back closes the docked Filters pane, and sheets that come from their edge | 0.54.0 |
+| [ ] | 3 · The new Library | Slices 2 to 4: the deep colour and the pile, the phone, the tablet. Before slice 3, today's scrolling is measured on the owner's devices. iPhone may be released after slice 3, Android only after slice 4 | 0.55.0 |
+| [ ] | 4 · Kavita and Lists | Slice 5, then Lists as folders in a drawer | 0.56.0 |
+| [ ] | 5 · Comics and PDF, opening a book | Loop's look for both readers; a cover slips into its details (with slice 6); the book opens, after a trial on the owner's tablet | 0.57.0 |
+| [ ] | 6 · Final check | The owner's devices, speed, TalkBack and VoiceOver, what is left over; the Journal as a pile of cards if the owner still wants it | |
+
+**How a stage runs**
+
+- One session builds Android. The owner looks at it. Then Codex writes the iPhone version and a second Codex session reviews
+  it, while the next Android piece starts.
+- Session `local_98e2f20b` orchestrates: it writes the briefs, starts the sessions, checks their results and merges after the
+  owner's OK. Every session starts fresh and builds one piece.
+- Tests follow "Which tests to run" in `CLAUDE.md`, and heavy jobs take the lock described there.
+
+The table below keeps the older step numbers, because the rest of this file uses them.
 
 | Done | Step | What it covers |
 |---|---|---|

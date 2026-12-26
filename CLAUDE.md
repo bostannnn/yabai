@@ -109,6 +109,22 @@ export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 ./gradlew :feature:library:testDebugUnitTest     # one module
 ```
 
+**Which tests to run** (the user's rule for both apps, 26 December 2026). "App tests" drive the real app on an emulator or a
+simulator: `src/androidTest` and `ios/YabaiUITests`. Each takes one to three minutes, and running them again after every small
+fix cost whole evenings.
+
+- Everyday work and merges: unit tests, detekt and lint.
+- A changed screen: also the one to three app tests that open that screen, once, when it is done. A failed one is run again
+  alone.
+- A new version for the user's phone or tablet: every walk with the pretend server, once, on the final code, for the app that
+  gets the version (iPhone: `ios/scripts/loop-server-walks.py --release`; Android: `LoopOfflineServerTest` through
+  `run_server_walk.py`).
+- Never a whole `connectedDebugAndroidTest` or the whole `YabaiUITests`: always name the class or the test.
+- One heavy job on this Mac at a time, over all sessions: a second build or test run makes both slow and fails tests on time.
+  Start every Gradle, `xcodebuild`, `kit-test.sh` and app-test command as `lockf -k /tmp/yabai-heavy.lock <command>`: it waits
+  for the job another session has running. Switch emulators and simulators off when they are not in use.
+- Put this rule in the brief of every session that builds a screen.
+
 - `testDebugUnitTest` skips `core:model`, `core:network`, `data:grimmory` and `data:kavita`, which are
   plain Kotlin modules with a `test` task; run both lines for the full suite (CI runs both).
 - CI also runs `./gradlew detekt lintDebug`. Each module's `detekt-baseline.xml` and `lint-baseline.xml` hold the
