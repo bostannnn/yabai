@@ -128,8 +128,9 @@ them again after every small fix cost whole evenings.
   through `run_server_walk.py`). A failed one is run again alone.
 - Never a whole `connectedDebugAndroidTest` or the whole `YabaiUITests`: always name the class or the test.
 - One heavy job on this Mac at a time, over all sessions: a second build or test run makes both slow and fails tests on time.
-  Start every Gradle, `xcodebuild`, `kit-test.sh` and app-test command as `lockf -k /tmp/yabai-heavy.lock <command>`: it waits
-  for the job another session has running. Switch emulators and simulators off when they are not in use.
+  Start every `xcodebuild`, `kit-test.sh` and iPhone app-test command as `lockf -k /tmp/yabai-heavy.lock <command>`, and Gradle only
+  when the PC is off: it waits for the job another session has running. Switch simulators off when they are not in use.
+- **Android builds, tests and the emulator run on the owner's Linux PC,** without the lock: see "Android on the Linux PC" below.
 - Put this rule in the brief of every session that builds a screen.
 
 - `testDebugUnitTest` skips `core:model`, `core:network`, `data:grimmory` and `data:kavita`, which are
@@ -160,6 +161,30 @@ them again after every small fix cost whole evenings.
   `MigrationTestHelper` case for the new migration there. Run the tests twice after a bump: the first build
   writes the file after the test assets are merged.
 
+## Android on the Linux PC
+
+Since 27 December 2026. The Mac keeps the iPhone app; everything Android goes to the owner's PC (8 cores, 61 GB, RTX 5080, NixOS).
+Sessions still run on the Mac and edit files here; only the work is sent there.
+
+```bash
+tools/pc-gradle.sh testDebugUnitTest :core:model:test :core:network:test :data:grimmory:test :data:kavita:test detekt lintDebug --continue
+tools/pc-emulator.sh start tablet     # or phone; about a minute, then this Mac has it as emulator-5560
+tools/pc-emulator.sh stop             # when you are done
+```
+
+- **Gradle:** `tools/pc-gradle.sh <tasks>` instead of `./gradlew <tasks>`, without `lockf` (the PC has its own queue). It sends this
+  checkout as it is, uncommitted changes too, and brings back test results, reports, APKs, baselines and Room schemas. All unit tests
+  take about 2.5 minutes, detekt, lint and the app about 2.
+- **Emulator:** Android 13, `tablet` is 2560x1600 at 320 dpi, `phone` 1080x2340 at 420, with empty data at every start. adb,
+  screenshots, app tests (`am instrument`) and `run_server_walk.py --android emulator-5560` work as with one on the Mac. Other sizes:
+  `adb shell wm size` and `wm density`. One session at a time has it; `start` ends with 73 and names the owner while it is taken.
+  Its speed says nothing about the user's tablet.
+- **Exit code 75: the PC is off or out of reach.** Then build on the Mac: `lockf -k /tmp/yabai-heavy.lock ./gradlew <tasks>`. Never
+  retry in a loop: after a few refused logins the PC shuts this Mac out for a while.
+- Not there: signed releases, the user's devices, anything for iPhone.
+- Where the PC is stands in `git config yabai.pc` (never in the repo, which is public); the login is this Mac's key. The PC keeps
+  everything in `~/yabai-build`. How it was set up: `tools/pc/README.md`.
+
 ## Release build (signed)
 
 `app/build.gradle.kts` signs release builds from `ANDROID_SIGNING_*` env vars (CI uses the
@@ -170,6 +195,9 @@ repo supplies them without printing them:
 ~/.config/yabai/release-signing.sh run ./gradlew :app:assembleRelease
 ~/.config/yabai/release-signing.sh check         # re-verify the saved passwords
 ```
+
+**On 27 December 2026 neither the keystore nor the helper was at its place on this Mac;** ask the user before a local signed build.
+GitHub's release build has its own copy in its secrets.
 
 Keystore `~/yabai.jks`, alias `key0`. The release cert SHA-256 must be
 `b26aaf3bed6351e72b8bc6e6d7d4655848902e22eedc7d512bbb6680597a5baa`; check with
@@ -200,14 +228,8 @@ Keystore `~/yabai.jks`, alias `key0`. The release cert SHA-256 must be
 
 ## Device
 
-- SDK `/opt/homebrew/share/android-commandlinetools`; adb is its `platform-tools/adb`. The emulator lines below
-  were written for the old SDK at `~/Library/Android/sdk_new`, which is gone; they have not been re-checked
-  against the new SDK root. Emulator AVD `yabai_settings_35` (Android 15, 1200x1920 tablet; RuntimeShader works):
-  `ANDROID_SDK_ROOT=~/Library/Android/sdk_new ~/Library/Android/sdk_new/emulator/emulator -avd yabai_settings_35 -port 5556 -no-snapshot -no-boot-anim -no-audio -gpu host`.
-  Debug builds are fine there; judging feel and performance still needs the user's tablet.
-  It is the only AVD and sessions share it: check `adb -s emulator-5556 shell dumpsys package com.example.unifiedreader | grep lastUpdateTime`
-  before installing over someone else's build. A second one is a copy of its `config.ini` and `.ini` under a new name
-  (booted with `-wipe-data`), and needs about 7.3 GB free disk for its 6 GB data partition.
+- SDK `/opt/homebrew/share/android-commandlinetools`; adb is its `platform-tools/adb`. The emulator is on the PC
+  ("Android on the Linux PC"). Debug builds are fine there; judging feel and performance still needs the user's tablet.
 - The installed app is a release build. Update it with `adb install -r` of a **signed release**
   APK, which keeps its data. A debug build has a different signature and would need an
   uninstall, which wipes the library and journal: never uninstall.
