@@ -1,15 +1,16 @@
 package com.example.unifiedreader.feature.reader.core
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ReaderPreviewTransformTest {
     @Test
-    fun expandedWidthReservesThePanelAndBothGaps() {
+    fun expandedWidthReservesThePanelAndEveryGap() {
         val preview = readerPreviewTransform(840f, 600f)
-        assertEquals(413f / 840f, preview.scale, 0.0001f)
-        assertEquals(Offset(206.5f, 300f), preview.center)
+        assertEquals(397f / 840f, preview.scale, 0.0001f)
+        assertEquals(Offset(214.5f, 300f), preview.center)
     }
 
     @Test
@@ -21,10 +22,20 @@ class ReaderPreviewTransformTest {
     }
 
     @Test
+    fun blackBarsAroundThePageDoNotShrinkItsPreview() {
+        val phone = readerPreviewTransform(400f, 800f, page = Size(400f, 600f))
+        assertEquals(296f / 600f, phone.scale, 0.0001f)
+        val pair = readerPreviewTransform(400f, 800f, page = Size(400f, 300f))
+        assertEquals(384f / 400f, pair.scale, 0.0001f)
+        val tablet = readerPreviewTransform(1280f, 800f, page = Size(533f, 800f))
+        assertEquals(784f / 800f, tablet.scale, 0.0001f)
+    }
+
+    @Test
     fun densityChangesPixelsButKeepsTheSameFit() {
         val preview = readerPreviewTransform(1680f, 960f, density = 2f)
-        assertEquals(413f / 840f, preview.scale, 0.0001f)
-        assertEquals(Offset(413f, 480f), preview.center)
+        assertEquals(397f / 840f, preview.scale, 0.0001f)
+        assertEquals(Offset(429f, 480f), preview.center)
         val phone = readerPreviewTransform(800f, 1600f, density = 2f)
         assertEquals(296f / 800f, phone.scale, 0.0001f)
         assertEquals(312f, phone.center.y, 0.001f)

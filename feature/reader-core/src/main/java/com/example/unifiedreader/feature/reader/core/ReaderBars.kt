@@ -1,10 +1,13 @@
 package com.example.unifiedreader.feature.reader.core
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,6 +45,9 @@ private val ControlSize = 44.dp
 @Composable
 fun Modifier.readerGlassBar(): Modifier =
     fillMaxWidth().heightIn(min = Reader.barHeight).loopReaderBar().padding(Reader.barPadding)
+
+/** A tap between a bar's buttons stays on the bar. Without this it lands on the page below and turns it. */
+fun Modifier.keepTapsOnBar(): Modifier = pointerInput(Unit) { detectTapGestures { } }
 
 @Composable
 fun ReaderControlIcon(
@@ -124,8 +131,8 @@ fun RowScope.ReaderDockSeek(
     isRightToLeft: Boolean,
     onPreview: (Float?) -> Unit,
     onSeek: (Float) -> Unit,
-    pageCount: Int? = null,
     modifier: Modifier = Modifier,
+    pageCount: Int? = null,
 ) {
     val colors = LocalLoopColors.current
     val style = MaterialTheme.typography.labelMedium.copy(
@@ -139,5 +146,29 @@ fun RowScope.ReaderDockSeek(
         Text(percentLabel, color = colors.onBackground, style = style, fontWeight = FontWeight.Bold, maxLines = 1)
         ReaderSlider(position, percentLabel, isRightToLeft, onPreview, onSeek, Modifier.weight(1f), pageCount)
         Text(positionLabel, color = colors.onBackground, style = style, fontWeight = FontWeight(520), maxLines = 1)
+    }
+}
+
+/**
+ * Finish shows on the last page only. It slides in, so the slider beside it doesn't jump. While it's away
+ * the empty box still counts as a neighbour, whose gap keeps the page count clear of the bar's round corner.
+ */
+@Composable
+fun ReaderDockFinish(onFinish: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Box(modifier) {
+        FinishButton(onFinish)
+    }
+}
+
+@Composable
+private fun FinishButton(onFinish: (() -> Unit)?) {
+    AnimatedVisibility(
+        visible = onFinish != null,
+        enter = expandHorizontally(AppMotion.spatial()) + fadeIn(AppMotion.effects()),
+        exit = shrinkHorizontally(AppMotion.spatial()) + fadeOut(AppMotion.effects()),
+    ) {
+        ReaderControlIcon(
+            LoopIcons.ActionCheck, "Finish book", { onFinish?.invoke() }, tint = LocalLoopColors.current.action,
+        )
     }
 }

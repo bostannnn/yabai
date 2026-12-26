@@ -1,283 +1,165 @@
 package com.example.unifiedreader.feature.reader.pdf
 
-import com.example.unifiedreader.ui.theme.LocalLoopColors
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
-import android.content.Context
-import android.net.Uri
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.feature.reader.core.ReaderDocumentState
-import com.example.unifiedreader.feature.reader.core.ReaderBarButton
-import com.example.unifiedreader.feature.reader.core.ReaderChromeDefaults
-import com.example.unifiedreader.feature.reader.core.ReaderChromeFrame
-import com.example.unifiedreader.feature.reader.core.ReaderDock
-import com.example.unifiedreader.feature.reader.core.ReaderDockProgress
-import com.example.unifiedreader.feature.reader.core.ReaderTopBar
-import com.example.unifiedreader.feature.reader.core.readerOverlayTokens
-import com.example.unifiedreader.ui.components.AppCircularProgress
-import com.example.unifiedreader.ui.components.AppIcons
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.example.unifiedreader.feature.reader.core.ReaderControlIcon
+import com.example.unifiedreader.feature.reader.core.ReaderControlsFrame
+import com.example.unifiedreader.feature.reader.core.ReaderDockFinish
+import com.example.unifiedreader.feature.reader.core.ReaderDockSeek
+import com.example.unifiedreader.feature.reader.core.ReaderHeader
+import com.example.unifiedreader.feature.reader.core.ReaderLoopDock
+import com.example.unifiedreader.feature.reader.core.ReaderPageStrip
+import com.example.unifiedreader.feature.reader.core.ReaderPageTile
+import com.example.unifiedreader.feature.reader.core.ReaderPagesPanel
+import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
+import com.example.unifiedreader.feature.reader.core.readerPagePercent
+import com.example.unifiedreader.feature.reader.core.readerPagePosition
+import com.example.unifiedreader.feature.reader.core.keepTapsOnBar
+import com.example.unifiedreader.feature.reader.core.readerSeekPage
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppWindowHeight
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.LoopPageDefaults
+import com.example.unifiedreader.ui.components.currentAppWindowHeight
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.roundToInt
 
-/**
- * The PDF reader on the shared frame: the title over the author with previous and next at the
- * top; the page strip over the percentage, the slider and the page in the dock. It has no panels.
- */
+/** The picker and the header act on the open page, even during a seek. */
 @Composable
 internal fun PdfReaderChrome(
     title: String,
     author: String?,
-    context: Context,
-    documentState: ReaderDocumentState,
-    pageCount: Int,
-    currentPageIndex: Int,
-    progress: Float,
-    canNavigatePrevious: Boolean,
-    canNavigateNext: Boolean,
-    onBack: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onPageSelected: (Int) -> Unit,
+    session: PdfReaderSession,
+    thumbnails: PdfPageThumbnails,
+    panel: ReaderPanelKind,
+    onPanelChange: (ReaderPanelKind) -> Unit,
+    onDockHeight: (Dp) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val configuration = LocalConfiguration.current
-    val thumbnailHeight = ReaderChromeDefaults.stripThumbnailHeight(
-        screenWidthDp = configuration.screenWidthDp,
-        screenHeightDp = configuration.screenHeightDp,
-    )
-    ReaderChromeFrame(
-        panelOpen = false,
-        onDismissPanel = {},
-        topBar = {
-            ReaderTopBar(title = title, subtitle = author, onBack = onBack) {
-                ReaderBarButton(
-                    icon = AppIcons.NavigateBefore,
-                    contentDescription = "Previous page",
-                    onClick = onPrevious,
-                    enabled = canNavigatePrevious,
-                )
-                ReaderBarButton(
-                    icon = AppIcons.NavigateNext,
-                    contentDescription = "Next page",
-                    onClick = onNext,
-                    enabled = canNavigateNext,
-                )
+    val open = panel == ReaderPanelKind.Pages
+    val dismiss = { onPanelChange(ReaderPanelKind.None) }
+    val count = session.pageCount
+    val index = session.pageIndex
+    ReaderControlsFrame(
+        modifier = modifier,
+        panel = panel,
+        onDismissPanel = dismiss,
+        header = {
+            ReaderHeader(title, author, if (open) dismiss else session.close, Modifier.keepTapsOnBar(), actionCount = 2) {
+                ReaderControlIcon(LoopIcons.Prev, "Previous page", session.previous, enabled = index > 0)
+                ReaderControlIcon(LoopIcons.Next, "Next page", session.next, enabled = count > 0)
             }
         },
         dock = {
-            ReaderDock(
-                strip = if (pageCount > 0) {
-                    {
-                        PdfPagePreviewStrip(
-                            context = context,
-                            documentState = documentState,
-                            pageCount = pageCount,
-                            currentPageIndex = currentPageIndex,
-                            thumbnailHeight = thumbnailHeight,
-                            onPageSelected = onPageSelected,
-                        )
-                    }
-                } else {
-                    null
-                },
-            ) {
-                ReaderDockProgress(
-                    pageCount = pageCount,
-                    progress = progress,
-                    percentLabel = "${(progress.coerceIn(0f, 1f) * 100f).roundToInt()}%",
-                    positionLabel = if (pageCount > 0) "${currentPageIndex + 1} / $pageCount" else "",
-                    onProgressSelected = { selected ->
-                        if (pageCount > 0) {
-                            onPageSelected((selected * (pageCount - 1)).roundToInt().coerceIn(0, pageCount - 1))
-                        }
-                    },
-                )
+            PdfDock(session, thumbnails, open, onDockHeight) {
+                onPanelChange(if (open) ReaderPanelKind.None else ReaderPanelKind.Pages)
             }
         },
-    ) { }
+    ) { slot ->
+        if (count > 0) {
+            ReaderPagesPanel(
+                isOpen = open,
+                pageCount = count,
+                selectedPages = setOf(index),
+                slot = slot,
+                onDismissRequest = dismiss,
+                onPageSelected = session.select,
+                testTag = "pdf-pages-panel",
+                footer = { PdfPagesFooter(PdfDockPosition(index, count)) },
+            ) { page -> PdfPageThumbnail(thumbnails, page) }
+        }
+    }
+}
+
+@Composable
+private fun PdfDock(
+    session: PdfReaderSession,
+    thumbnails: PdfPageThumbnails,
+    pickerOpen: Boolean,
+    onDockHeight: (Dp) -> Unit,
+    onPages: () -> Unit,
+) {
+    val count = session.pageCount
+    var preview by remember(thumbnails) { mutableStateOf<Float?>(null) }
+    val position = PdfDockPosition(session.pageIndex, count, preview)
+    val density = LocalDensity.current
+    val showStrip = count > 0 && currentAppWindowHeight() != AppWindowHeight.Compact
+    ReaderLoopDock(
+        modifier = Modifier.keepTapsOnBar().onSizeChanged { onDockHeight(with(density) { it.height.toDp() }) },
+        strip = { PdfPagePreviewStrip(position, thumbnails, session.select) },
+        stripVisible = showStrip && !pickerOpen,
+    ) {
+        ReaderControlIcon(
+            LoopIcons.Grid, "Pages", onPages,
+            enabled = count > 0,
+            modifier = Modifier.semantics { selected = pickerOpen },
+        )
+        ReaderDockSeek(
+            percentLabel = position.percentLabel,
+            positionLabel = position.label,
+            position = preview ?: position.fraction,
+            isRightToLeft = false,
+            onPreview = { preview = it },
+            onSeek = { session.select(readerSeekPage(it, count)) },
+            pageCount = count,
+        )
+        ReaderDockFinish(session.next.takeIf { position.canFinish })
+    }
 }
 
 @Composable
 private fun PdfPagePreviewStrip(
-    context: Context,
-    documentState: ReaderDocumentState,
-    pageCount: Int,
-    currentPageIndex: Int,
-    thumbnailHeight: Dp,
-    onPageSelected: (Int) -> Unit,
+    position: PdfDockPosition,
+    thumbnails: PdfPageThumbnails,
+    onSelect: (Int) -> Unit,
 ) {
-    if (pageCount <= 0) return
-    val documentUri = (documentState as? ReaderDocumentState.Ready)?.uri ?: return
-    val listState = rememberLazyListState()
-    val safeCurrentPage = currentPageIndex.coerceIn(0, pageCount - 1)
-    val pages = remember(pageCount) { List(pageCount) { it } }
-    val previewCache = remember(documentState.cacheKey) {
-        PdfPreviewBitmapCache(maxEntries = PDF_PREVIEW_CACHE_MAX_ENTRIES)
-    }
-
-    DisposableEffect(previewCache) {
-        onDispose {
-            previewCache.clear()
-        }
-    }
-
-    LaunchedEffect(documentState.cacheKey, safeCurrentPage, pageCount) {
-        listState.scrollToItem((safeCurrentPage - 2).coerceAtLeast(0))
-    }
-
-    LazyRow(
-        state = listState,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(PdfPagePreviewStripTag),
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        items(
-            items = pages,
-            key = { pageIndex -> "pdf-page-$pageIndex" },
-        ) { pageIndex ->
-            PdfPagePreviewItem(
-                context = context,
-                documentUri = documentUri,
-                previewCache = previewCache,
-                pageIndex = pageIndex,
-                selected = pageIndex == safeCurrentPage,
-                thumbnailHeight = thumbnailHeight,
-                onClick = { onPageSelected(pageIndex) },
-            )
+    val phone = currentAppWindowWidth() == AppWindowWidth.Compact
+    val height = if (phone) LoopPageDefaults.phoneThumbHeight else LoopPageDefaults.thumbHeight
+    ReaderPageStrip(
+        count = position.count,
+        selectedIndex = position.index,
+        key = { "pdf-page-$it" },
+        testTag = "pdf-page-preview-strip",
+    ) { page, selected ->
+        ReaderPageTile(label = (page + 1).toString(), selected = selected, onClick = { onSelect(page) }) {
+            PdfPageThumbnail(thumbnails, page, Modifier.height(height))
         }
     }
 }
 
 @Composable
-private fun PdfPagePreviewItem(
-    context: Context,
-    documentUri: Uri,
-    previewCache: PdfPreviewBitmapCache,
-    pageIndex: Int,
-    selected: Boolean,
-    thumbnailHeight: Dp,
-    onClick: () -> Unit,
-) {
-    val tokens = readerOverlayTokens()
-    val previewState by produceState<PdfPageRenderState>(
-        initialValue = PdfPageRenderState.Loading,
-        key1 = documentUri.toString(),
-        key2 = pageIndex,
-    ) {
-        value = withContext(Dispatchers.IO) {
-            previewCache.get(pageIndex)
-                ?: renderPdfPage(
-                    context = context,
-                    documentUri = documentUri,
-                    pageIndex = pageIndex,
-                    targetLongEdgePx = PDF_PREVIEW_RENDER_LONG_EDGE_PX,
-                ).also { renderedState ->
-                    if (renderedState is PdfPageRenderState.Ready) {
-                        previewCache.put(pageIndex, renderedState)
-                    }
-                }
-        }
-    }
-    val itemWidth = thumbnailHeight * PdfPreviewWidthRatio
-    Column(
-        modifier = Modifier.width(itemWidth),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .width(itemWidth)
-                .height(thumbnailHeight)
-                .clip(tokens.shapes.previewItem)
-                .border(
-                    // A pale page needs an edge on a pale bar.
-                    width = if (selected) 2.dp else 1.dp,
-                    color = with(LocalLoopColors.current) { if (selected) action else hair },
-                    shape = tokens.shapes.previewItem,
-                )
-                .padding(if (selected) 2.dp else 0.dp)
-                .background(tokens.colors.fallbackPage, tokens.shapes.previewItem)
-                .semantics { this.selected = selected }
-                .clickable(onClickLabel = "Go to page ${pageIndex + 1}", onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            when (val state = previewState) {
-                PdfPageRenderState.Empty -> PdfPreviewFallback(pageIndex = pageIndex)
-                PdfPageRenderState.Loading -> AppCircularProgress(
-                    color = tokens.colors.accent,
-                )
-                is PdfPageRenderState.Error -> PdfPreviewFallback(pageIndex = pageIndex)
-                is PdfPageRenderState.Ready -> {
-                    Image(
-                        bitmap = state.bitmap.asImageBitmap(),
-                        contentDescription = state.contentDescription,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-        }
-        Text(
-            text = "${pageIndex + 1}",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFeatureSettings = "tnum"),
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) LocalLoopColors.current.action else tokens.colors.secondaryText,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun PdfPreviewFallback(pageIndex: Int) {
-    val tokens = readerOverlayTokens()
+private fun PdfPagesFooter(position: PdfDockPosition) {
     Text(
-        text = "${pageIndex + 1}",
+        text = position.footer,
+        modifier = Modifier.padding(horizontal = AppLayout.inset, vertical = AppLayout.gridGap),
         style = MaterialTheme.typography.labelLarge,
-        color = tokens.colors.tertiaryText,
-        textAlign = TextAlign.Center,
+        color = LocalLoopColors.current.muted,
     )
 }
 
-// A thumbnail's width against its height: about a page's shape.
-private const val PdfPreviewWidthRatio = 0.73f
-private const val PdfPagePreviewStripTag = "pdf-page-preview-strip"
-private const val PDF_PREVIEW_CACHE_MAX_ENTRIES = 64
-private const val PDF_PREVIEW_RENDER_LONG_EDGE_PX = 420
+private const val FullPercent = 100
+
+/** Previewing the last page must never reveal Finish or change the width of the track. */
+internal class PdfDockPosition(current: Int, val count: Int, preview: Float? = null) {
+    val index = preview?.let { readerSeekPage(it, count) } ?: current
+    val fraction = readerPagePosition(index, count)
+    val percentLabel = "${(readerPagePercent(index, count) * FullPercent).roundToInt()}%"
+    val label = if (count > 0) "${index + 1} / $count" else ""
+    val footer = "Page ${index + 1} of $count · $percentLabel"
+    val canFinish = count > 0 && current == count - 1
+}

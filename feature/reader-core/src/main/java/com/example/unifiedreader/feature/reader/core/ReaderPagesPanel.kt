@@ -58,7 +58,6 @@ fun ReaderPagesPanel(
         modifier = modifier,
         onDismissRequest = onDismissRequest,
         testTag = testTag,
-        expandable = true,
     ) {
         AppPanelHeader(
             "Pages",
@@ -130,7 +129,7 @@ private fun ReaderPagesGrid(
     }
 }
 
-/** Open one row above the current page. On a half-open sheet trim the context row first. */
+/** Open one row above the current page. Where the panel is too low for both, trim the context row first. */
 @Composable
 private fun rememberPickerPosition(current: Int, columns: Int, width: Dp, height: Dp): LazyGridState {
     val padding = Page.pickerPadding

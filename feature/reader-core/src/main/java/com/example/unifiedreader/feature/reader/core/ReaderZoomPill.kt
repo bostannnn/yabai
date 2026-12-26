@@ -48,14 +48,14 @@ fun ReaderZoomPill(
 ) {
     val colors = LocalLoopColors.current
     Row(
-        modifier.loopReaderBar().clip(LoopReaderDefaults.barShape)
+        modifier.loopReaderBar().clip(LoopReaderDefaults.barShape).keepTapsOnBar()
             .heightIn(min = LoopReaderDefaults.pillHeight).height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             Modifier.weight(1f, fill = false).clearAndSetSemantics {
                 contentDescription = "Page ${positionLabel.replace(" / ", " of ")}, zoomed in"
-            }.padding(end = AppLayout.gridGap),
+            }.padding(horizontal = AppLayout.gridGap),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(LoopReaderDefaults.barGap),
         ) {
