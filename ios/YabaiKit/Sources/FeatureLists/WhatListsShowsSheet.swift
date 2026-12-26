@@ -140,7 +140,7 @@ public struct WhatListsShowsContent: View {
         }
         AppSheetDivider()
       }
-      AppSettingsRow("Finished lists", supporting: "Every book read")
+      AppSettingsRow("Lists you have read through", supporting: "Every book read")
       AppSegmentedRow {
         ForEach(ListsFinished.allCases, id: \.self) { mode in
           AppSegment(mode.label, selected: state.showing.finished == mode, loop: true) {

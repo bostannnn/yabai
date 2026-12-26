@@ -35,7 +35,7 @@ struct LibraryAppliedFiltersTest {
       state.copy { $0.readingStatuses = [LibraryReadingStatus.FINISHED] }, inProgress.without)
   }
 
-  @Test("libraries show their titles and panels that are not shown add no chips") func test3()
+  @Test("libraries show their titles followed by picks from hidden panels") func test3()
     throws
   {
     let state = LibraryFilterState(libraries: ["2", "1"], tags: ["hidden"])
@@ -44,6 +44,7 @@ struct LibraryAppliedFiltersTest {
       state: state, panels: [LibraryFilterPanel.Library],
       libraryTitlesById: ["1": "Manga", "2": "Comics"])
 
-    libraryAssertEqual(["Comics", "Manga"], filters.map(\.label))
+    libraryAssertEqual(["Comics", "Manga", "hidden"], filters.map(\.label))
+    #expect(filters.last?.without == LibraryFilterState(libraries: ["2", "1"]))
   }
 }

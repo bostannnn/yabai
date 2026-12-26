@@ -123,21 +123,22 @@ Path shorthands, all relative to the repo root:
   - Show as rows or covers, remembered per place;
   - Recent (up to 6);
   - by Name: letter headings, plus a letter strip past 20 lists (non-Latin first letters get their own letters after Z);
-  - Finished and Hidden folds at the end.
+  - Read through (every book read) and Hidden folds at the end. The list Finished never folds away.
   - Files: `L/ListsBrowse.kt`, `L/ListsParts.kt`, `L/ListPreferences.kt`.
-- [ ] Long-press menu on a list: Pin to the top / Unpin; Hide from Lists / Show again; Select several; Edit (greyed with a reason for Stalled or someone else's list). Selection bar: Select all, Pin, Hide; Hide's toast has Undo. All of this is device-local. Files: `L/ListsParts.kt`, `A/ListsRoute.kt`.
+- [ ] Long-press menu on a list: Pin to the top / Unpin; Hide from Lists / Show again; Select several; Edit (greyed with a reason for Stalled, Finished or someone else's list). Selection bar: Select all, Pin, Hide; Hide's toast has Undo. All of this is device-local. Files: `L/ListsParts.kt`, `A/ListsRoute.kt`.
 - [ ] Pinning a hidden list shows it again; hiding a list unpins it. File: `L/ListPreferences.kt`.
 - [ ] What Lists shows (side sheet), per server:
   - "Lists other people share" / "Public shelves of other people";
   - Collections;
   - empty lists/shelves;
-  - Finished lists: At the end / Hide / With the rest;
+  - Lists you have read through: At the end / Hide / With the rest;
   - hidden lists, each with Show.
   - File: `L/WhatListsShowsSheet.kt`.
 - [ ] Search: list names (match highlighted), plus "Books in your lists" with where each book is ("In X, 2 of 18 · Y"). Files: `L/ListsBrowse.kt` (`search`), `K/AppListRow.kt`.
 - [ ] Own lists:
   - Want to read is built in, always first, and cannot be deleted (Delete only empties it);
-  - Stalled is computed: started, not finished, not opened for 21 days, every source, shown only while it holds a book;
+  - Stalled is computed: in progress by the library's one reading status, not opened for 21 days, every source, shown only while it holds a book;
+  - Finished is computed too (2026-12-26): every finished book, the last one first, with your stars; a Kavita series is one entry once all its issues are read, with the average of its rated issues, and a tap opens the series. Last of your own lists in every order, not shown while empty, no greyed covers, checks or Hide finished;
   - user lists (name, description) mix all sources.
   - Files: `L/UserListStore.kt`, `L/UserListBooks.kt`, `L/UserListModels.kt`.
 - [ ] Each entry keeps a copy of title and cover, so a book removed from the library still shows, greyed. Files: `L/UserListModels.kt`, `L/UserListPage.kt`.
@@ -212,7 +213,7 @@ Path shorthands, all relative to the repo root:
   - unmatched issues stay as placeholders "Not in your library";
   - toast "Imported 22 of 24 issues; 2 aren't…".
   - Files: `L/CblImport.kt`, `A/AppCblImport.kt`.
-- [ ] Book page "In your lists": every list holding the book except Stalled; "Number 6 of 14 · Read next follows this list". File: `L/UserListBooks.kt`, `A/AppBookPageLists.kt`.
+- [ ] Book page "In your lists": every list holding the book except Stalled and Finished; "Number 6 of 14 · Read next follows this list". File: `L/UserListBooks.kt`, `A/AppBookPageLists.kt`.
 
 - 2026-12-11 (slice 21): the logic of this section is ported into `FeatureLists`: list models and stores, smart lists
   and their rules, reading orders and keep-downloaded, server shelves with the refresh cooldown, the Kavita Want to
@@ -471,7 +472,7 @@ Path shorthands, all relative to the repo root:
   - a Grimmory magic shelf always counts as yours;
   - a magic shelf can't use Source or Downloaded rules;
   - picking a series in Add books adds its issues in issue order;
-  - Recently opened keeps Want to read and Stalled first;
+  - Recently opened keeps Want to read and Stalled first, and Finished last;
   - a previously saved "rows" choice for Your lists reads as covers.
 - Settings: a source with no sync time (installs before 0.17.0) says what Sync does rather than "never synced"; a sync that saved the library but couldn't upload shows a warning, not a failure; System Dynamic gets its own group.
   iOS (2026-12-08, slice 28): the warning text (`progressPushWarningMessage`), the sync time store and the connect and refresh preparation (saved-session reuse, the HTTP warning) are in `AppCore`; the page and the coordinators come later (lines 40 to 42, 46, 60).

@@ -505,3 +505,28 @@ private func issue(
     format: FormatType.CBZ,
     comicMetadata: ComicMetadata(series: seriesKey.capitalized, issueTitle: title))
 }
+
+extension LibraryDerivedStateComputerTest {
+  @Test func seriesCountsOnceInMenuGridAndFilters() throws {
+    let id = SourceType.KAVITA.remoteLibraryId("k-comics")
+    let items = ["read", "read", "begun", "begun", "opened", "new"].enumerated().map { index, key in
+      issue(id: String(index + 1), sourceType: .KAVITA, libraryId: id, seriesKey: key, title: "\(key) \(index + 1)")
+    }
+    let read = ItemProgressSummary(label: "", fraction: 1, isFinished: true)
+    let progress: ModelStringMap<ItemProgressSummary> = [
+      items[0].id: read, items[1].id: read, items[2].id: read, items[4].id: .init(label: "", fraction: 0.004)
+    ]
+    func compute(_ filters: LibraryFilterState) throws -> LibraryDerivedState {
+      try computer.compute(.init(selectedSource: .KAVITA,
+        libraries: [.init(id: id, sourceType: .KAVITA, title: "Kavita Comics", contentType: .COMICS)],
+        items: items, selectedLibraryFilters: filters, progressByItemId: progress))
+    }
+    let views = try compute(.init()).selectedLibraryFilterFacets.counts.views
+    #expect(views[.All] == 4 && views[.InProgress] == 1 && views[.NotStarted] == 2)
+    for view in [LibraryView.InProgress, .NotStarted, .Library(id)] {
+      let shown = try compute(LibraryFilterState().withView(view, source: .KAVITA))
+      #expect(views[view] == shown.visibleItems.count)
+      #expect(Set(shown.readingStatusByItemId.values) == Set(LibraryReadingStatus.allCases))
+    }
+  }
+}

@@ -397,7 +397,9 @@ public func buildContextualLibraryFilterFacets(
       libraries: libraries.counts, authors: authors.counts, series: series.counts,
       publishers: publishers.counts, genres: genres.counts,
       tags: tags.counts, languages: languages.counts, places: places.counts, times: times.counts,
-      moods: moods.counts),
+      moods: moods.counts,
+      views: countLibraryViews(items: items, downloadedRemoteItemIds: downloadedRemoteItemIds,
+                               readingStatusProvider: readingStatusProvider)),
     pages: buildLibraryPageHistogram(without { $0.pages = nil }, pageCountOf: pageCountProvider))
 }
 public func buildLibraryTagFilterFacets(

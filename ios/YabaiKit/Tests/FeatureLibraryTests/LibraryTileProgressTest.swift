@@ -7,30 +7,30 @@ import YabaiUI
 
 struct LibraryTileProgressTest {
 
-  @Test("a book opened on its first screen is just started, with no bar") func test0() throws {
+  @Test("a book opened on its first screen says nothing on its tile, and has no bar") func test0() throws {
     let progress = ItemProgressSummary(
       label: "Resume from saved location", fraction: 0, currentPage: 1, pageCount: 73)
 
     #expect(progress.isJustStarted)
-    libraryAssertEqual("Just started", try progress.tileLabel)
+    libraryAssertNil(try progress.tileLabel)
     libraryAssertNil(try progress.tileBarFraction)
   }
 
-  @Test("under one percent is just started") func test1() throws {
+  @Test("under one percent a tile says nothing") func test1() throws {
     let progress = ItemProgressSummary(label: "Resume at 1%", fraction: 0.006)
 
-    libraryAssertEqual("Just started", try progress.tileLabel)
+    libraryAssertNil(try progress.tileLabel)
     libraryAssertNil(try progress.tileBarFraction)
   }
 
-  @Test("a comic on its first page is just started although the page counts as read") func test2()
+  @Test("a comic on its first page says nothing although the page counts as read") func test2()
     throws
   {
     let progress = ItemProgressSummary(
       label: "Resume on page 1 of 8", fraction: 0.125, currentPage: 1, pageCount: 8)
 
     #expect(progress.isJustStarted)
-    libraryAssertEqual("Just started", try progress.tileLabel)
+    libraryAssertNil(try progress.tileLabel)
     libraryAssertNil(try progress.tileBarFraction)
   }
 

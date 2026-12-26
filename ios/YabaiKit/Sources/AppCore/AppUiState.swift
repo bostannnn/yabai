@@ -85,6 +85,7 @@ public struct AppUiState: Hashable, Sendable {
   public var displayProgressByItemId: ModelStringMap<ItemProgressSummary>
   public var displayRatingByItemId: ModelStringMap<LibraryRatingBadgeState>
   public var displayPageCountByItemId: ModelStringMap<Int>
+  public var displayReadingStatusByItemId: ModelStringMap<LibraryReadingStatus>
   public var remoteDownloadActionAvailability: RemoteDownloadActionAvailability
   public var libraryHasAllBadges: Bool
   public var visibleItems: [ReadableItem]
@@ -141,6 +142,7 @@ public struct AppUiState: Hashable, Sendable {
     displayProgressByItemId: ModelStringMap<ItemProgressSummary> = [:],
     displayRatingByItemId: ModelStringMap<LibraryRatingBadgeState> = [:],
     displayPageCountByItemId: ModelStringMap<Int> = [:],
+    displayReadingStatusByItemId: ModelStringMap<LibraryReadingStatus> = [:],
     remoteDownloadActionAvailability: RemoteDownloadActionAvailability = RemoteDownloadActionAvailability(),
     libraryHasAllBadges: Bool = false,
     visibleItems: [ReadableItem] = [],
@@ -194,6 +196,7 @@ public struct AppUiState: Hashable, Sendable {
     self.displayProgressByItemId = displayProgressByItemId
     self.displayRatingByItemId = displayRatingByItemId
     self.displayPageCountByItemId = displayPageCountByItemId
+    self.displayReadingStatusByItemId = displayReadingStatusByItemId
     self.remoteDownloadActionAvailability = remoteDownloadActionAvailability
     self.libraryHasAllBadges = libraryHasAllBadges
     self.visibleItems = visibleItems
@@ -273,6 +276,7 @@ public struct AppUiState: Hashable, Sendable {
       && lhs.displayProgressByItemId == rhs.displayProgressByItemId
       && lhs.displayRatingByItemId == rhs.displayRatingByItemId
       && lhs.displayPageCountByItemId == rhs.displayPageCountByItemId
+      && lhs.displayReadingStatusByItemId == rhs.displayReadingStatusByItemId
       && lhs.remoteDownloadActionAvailability == rhs.remoteDownloadActionAvailability
       && lhs.visibleItems == rhs.visibleItems
       && textEquals(lhs.libraryBrowseContextKey, rhs.libraryBrowseContextKey)
@@ -330,6 +334,7 @@ public struct AppUiState: Hashable, Sendable {
     hasher.combine(displayProgressByItemId)
     hasher.combine(displayRatingByItemId)
     hasher.combine(displayPageCountByItemId)
+    hasher.combine(displayReadingStatusByItemId)
     hasher.combine(remoteDownloadActionAvailability)
     hasher.combine(libraryHasAllBadges)
     hasher.combine(visibleItems)

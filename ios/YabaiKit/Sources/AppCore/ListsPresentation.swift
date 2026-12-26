@@ -7,6 +7,7 @@ import FeatureLists
   public enum Content {
     case smart(SmartListDraft), manual(UserListDraft, UserList), page(UserList), lists
   }
+  package let ratings: ModelStringMap<LibraryRatingBadgeState>
   public let content: Content
   public let catalog: ListsCatalog
   public let data: ListsCatalogData
@@ -21,8 +22,10 @@ import FeatureLists
 
   init(
     catalog: ListsCatalog, data: ListsCatalogData, openList: UserList?, state: ListsRouteState,
-    ui: AppUiState, model: AppListsViewModel, connected: ModelOrderedSet<SourceType>
+    ui: AppUiState, model: AppListsViewModel, connected: ModelOrderedSet<SourceType>,
+    ratings: ModelStringMap<LibraryRatingBadgeState> = [:]
   ) {
+    self.ratings = ratings
     self.state = state
     self.ui = ui
     self.catalog = catalog
@@ -59,6 +62,21 @@ import FeatureLists
       showsBooks: list.kind != .Smart, onDraftChange: { [state] in state.editDraft = $0 })
   }
 
+  // Within an immutable catalog, a list id fixes both membership and order.
+  package struct PageBooksKey: Equatable {
+    let listId: [UInt16]
+    let data: ListsCatalogData
+    let progress: CatalogListIdentity
+
+    package static func == (lhs: Self, rhs: Self) -> Bool {
+      lhs.data === rhs.data && lhs.progress === rhs.progress && lhs.listId == rhs.listId
+    }
+  }
+
+  package func pageBooksKey(_ list: UserList) -> PageBooksKey {
+    PageBooksKey(listId: textKey(list.id), data: data, progress: ui.progressIdentity)
+  }
+
   public func downloadLine(_ list: UserList) throws -> String? {
     try list.downloadLine(itemsById: data.itemsById, progress: ui.progressByItemId,
                           onDevice: ui.locallyAvailableRemoteItemIds)
@@ -69,7 +87,8 @@ import FeatureLists
   ) throws -> UserListPageState {
     let page = try UserListPageState(
       list: list, books: list.books(data.itemsById, ui.progressByItemId),
-      onDeviceItemIds: ui.locallyAvailableRemoteItemIds, canSelect: true, allowsBookChanges: { $0.takesBooksByHand },
+      onDeviceItemIds: ui.locallyAvailableRemoteItemIds, ratingByItemId: ratings,
+      canSelect: true, allowsBookChanges: { $0.takesBooksByHand },
       onOpenBook: { [state] in route.openBook(state.openListSnapshot ?? list, $0) },
       onEdit: { [state] in route.modes.editList(state.openListSnapshot ?? list) },
       onAddBooks: { [state] in

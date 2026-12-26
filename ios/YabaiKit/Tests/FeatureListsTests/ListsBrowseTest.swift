@@ -217,3 +217,30 @@ struct ListsBrowseTest {
     ItemProgressSummary(label: "", fraction: 1, isFinished: true)
   }
 }
+
+extension ListsBrowseTest {
+  @Test func finishedStaysLastWhateverHappensToReadThroughLists() throws {
+    let done = list(UserListIds.Finished, "Finished", .Finished, 2)
+    let read = ItemProgressSummary(label: "", fraction: 1, isFinished: true)
+    let progress = ModelStringMap((done.entries + mine.entries).map { ($0.itemId, read) })
+    for setting in ListsFinished.allCases {
+      let result = catalog(own: [wantToRead, mine, smart, done], showing: .init(finished: setting), progress: progress)
+      let overview = try result.overview()
+      #expect(overview.yours.last == done)
+      #expect(overview.yours.contains(mine) == (setting == .WithTheRest))
+      for sort in ListsSort.allCases {
+        let page = result.placePage(.Yours, .init(kind: .All, sort: sort, view: .Rows))
+        #expect(page.groups.flatMap(\.lists).last == done)
+        #expect(!page.finished.contains(done))
+      }
+    }
+    #expect(catalog(own: [mine, done.copy { $0.entries = [] }]).own == [mine])
+  }
+
+  @Test func finishedStandsAfterLettersUnderNoneOfItsOwn() {
+    let done = list(UserListIds.Finished, "Finished", .Finished, 1)
+    let page = catalog(own: [wantToRead, mine, done]).placePage(.Yours, .init(kind: .All, sort: .Name, view: .Rows))
+    #expect(page.groups.map(\.letter) == ["N", "W", nil])
+    #expect(page.count == 3)
+  }
+}

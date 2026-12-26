@@ -136,7 +136,7 @@ func buildListsCells(
     cells.append(.Heading(id: "main", title: page.heading, count: page.count))
     if asRows && page.groups.contains(where: { $0.letter != nil }) {
       for group in page.groups {
-        cells.append(.Letter(group.letter ?? "#"))
+        if let letter = group.letter { cells.append(.Letter(letter)) }
         try rows("letter:\(group.letter ?? "null")", group.lists, withKind)
       }
     } else {

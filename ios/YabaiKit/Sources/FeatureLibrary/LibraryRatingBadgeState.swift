@@ -2,6 +2,9 @@ import CoreModel
 import Foundation
 
 public struct LibraryRatingBadgeState: Hashable, Sendable, ModelCopying {
+  public var mark: String {
+    (label.hasSuffix(".0") ? String(label.dropLast(2)) : label) + " ★"
+  }
   public var label: String
   public var contentDescription: String
   public init(label: String, contentDescription: String) {
@@ -16,7 +19,7 @@ public func ratingBadgeState(_ rating: Int) -> LibraryRatingBadgeState {
   let label = libraryOneDecimal(Double(Float(clamped(rating, 1, 10)) / 2))
   return LibraryRatingBadgeState(label: label, contentDescription: "Rated \(label)")
 }
-internal func seriesAverageRatingBadgeState(_ ratings: [Int]) -> LibraryRatingBadgeState? {
+public func seriesAverageRatingBadgeState(_ ratings: [Int]) -> LibraryRatingBadgeState? {
   if ratings.isEmpty { return nil }
   let average = ratings.map { Double(clamped($0, 1, 10)) / 2 }.reduce(0, +) / Double(ratings.count)
   let label = libraryOneDecimal(average)

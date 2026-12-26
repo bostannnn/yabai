@@ -10,13 +10,15 @@ public struct LibraryFilterSheet: View {
     let covers: LibraryFilterSeriesCovers?
     public init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers? = nil) { self.state = state; covers = seriesCovers }
     private var dialog: AnyView?
-    init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers?, dialog: AnyView?, docked: Bool = false) {
+    init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers?, dialog: AnyView?, docked: Bool = false, headingView: LibraryView = .All) {
+        self.headingView = headingView
         self.docked = docked
         self.state = state
         covers = seriesCovers
         self.dialog = dialog
     }
     var docked = false
+    private var headingView: LibraryView = .All
     @State private var editedName: String?
     @State private var editingRules = false
     private var savedList: LibraryFilterListMode? {
@@ -78,6 +80,8 @@ public struct LibraryFilterSheet: View {
                     edit: { editingRules = true }, discard: mode.onCancel)
             } else if fitsContent {
                 LibraryFilterFacetPage(state: state, covers: covers, fitsContent: true)
+            } else if docked && state.page == nil {
+                LibraryFilterOverview(state: state, covers: covers, dockedView: headingView)
             } else {
                 LibraryFilterContent(state: state, seriesCovers: covers)
             }
@@ -155,10 +159,30 @@ public struct LibraryFilterContent: View {
 struct LibraryFilterOverview: View {
     let state: LibraryFilterSheetState
     let covers: LibraryFilterSeriesCovers?
+    var dockedView: LibraryView?
+    @ViewBuilder private var dockedChoices: some View {
+        if let dockedView {
+            let choices = appliedLibraryFilters(state: state.filters, panels: state.panels,
+                                                libraryTitlesById: state.libraryTitlesById)
+                .filter { $0.panel != dockedView.filterPanel }
+            if !choices.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: AppLayout.headingGap) {
+                        ForEach(Array(choices.enumerated()), id: \.offset) { _, choice in
+                            AppRemovableChip(choice.label, onClick: { state.open(at: choice.panel) },
+                                             onRemove: { state.apply(choice.without) })
+                        }
+                    }.padding(.horizontal, AppLayout.inset)
+                }.scrollIndicators(.hidden)
+            }
+        }
+    }
+
     var body: some View {
         VStack(spacing: AppLayout.headingGap) {
             AppSearchField(query: Binding(get: { state.saved.findQuery }, set: state.setFindQuery), placeholder: "Genre, author, place or tag")
                 .padding(.horizontal, AppLayout.inset)
+            dockedChoices
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: .zero) { sections }.scrollTargetLayout()

@@ -28,7 +28,7 @@ import Testing
       catalog = try route.update {}.catalog
     } else {
       catalog = ListsCatalog(
-        own: orderedForScreen(data.stored, data.stalled), server: data.shelves,
+        own: orderedForScreen(data.stored, data.stalled, data.finished.list), server: data.shelves,
         preferences: h.model.preferences, showing: h.model.choices.showing,
         progressByItemId: h.uiState.progressByItemId, sourceOrder: h.uiState.sourceOrder)
     }

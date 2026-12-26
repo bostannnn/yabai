@@ -5,36 +5,39 @@ public struct LoopCommandPair: Layout {
     let spread: Bool
     public init(spread: Bool = false) { self.spread = spread }
 
-    private func frames(width: CGFloat?, subviews: Subviews) -> [CGRect] {
+    private func frames(width: CGFloat?, subviews: Subviews) -> (rects: [CGRect], proposal: ProposedViewSize) {
         let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
-        guard ideal.count == 2 else { return [] }
+        guard ideal.count == 2 else { return ([], .unspecified) }
         let gap = AppLayout.controlInset
         let needed = ideal[0].width + gap + ideal[1].width
         let available = width.flatMap { $0.isFinite ? $0 : nil } ?? needed
         if needed <= available {
             let height = max(ideal[0].height, ideal[1].height)
             let x = spread ? available - ideal[1].width : ideal[0].width + gap
-            return ideal.enumerated().map { index, size in
+            return (ideal.enumerated().map { index, size in
                 CGRect(x: index == 0 ? 0 : x, y: (height - size.height) / 2, width: size.width, height: size.height)
-            }
+            }, .unspecified)
         }
         let proposal = ProposedViewSize(width: available, height: nil)
         let sizes = subviews.map { $0.sizeThatFits(proposal) }
-        return [CGRect(origin: .zero, size: sizes[0]),
-                CGRect(x: 0, y: sizes[0].height + gap, width: sizes[1].width, height: sizes[1].height)]
+        return ([CGRect(origin: .zero, size: sizes[0]),
+                CGRect(x: 0, y: sizes[0].height + gap, width: sizes[1].width, height: sizes[1].height)], proposal)
     }
 
     public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rects = frames(width: proposal.width, subviews: subviews)
+        let rects = frames(width: proposal.width, subviews: subviews).rects
         let measured = rects.reduce(CGRect.null) { $0.union($1) }
         return CGSize(width: spread && proposal.width?.isFinite == true ? proposal.width ?? measured.width : measured.width,
                       height: measured.height)
     }
 
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (child, frame) in zip(subviews, frames(width: bounds.width, subviews: subviews)) {
+        // Repeat the measurement proposal. A rounded ideal width can make ViewThatFits
+        // choose a different, narrower heading when the child is placed.
+        let layout = frames(width: bounds.width, subviews: subviews)
+        for (child, frame) in zip(subviews, layout.rects) {
             child.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
-                        anchor: .topLeading, proposal: ProposedViewSize(frame.size))
+                        anchor: .topLeading, proposal: layout.proposal)
         }
     }
 }

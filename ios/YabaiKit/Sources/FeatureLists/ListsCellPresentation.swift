@@ -58,6 +58,10 @@ func listsCoverGroupCells(_ cells: [PlacedListsCell], page: ListsPlacePage) -> [
       placed.top = .zero
       firstGroup = false
     }
+    if !firstGroup, case .Tile("main", let list, let caption) = placed.cell, list.kind == .Finished {
+      // The unlettered tail has no heading to break the last row of covers.
+      placed.cell = .Tile(section: "finished", list: list, caption: caption)
+    }
     result.append(placed)
   }
   return result

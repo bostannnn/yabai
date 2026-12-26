@@ -35,6 +35,7 @@ extension AppUiState {
         selectedSourceLibraryTitlesById: selectedSourceLibraryTitlesById,
         displayProgressByItemId: displayProgressByItemId,
         displayRatingByItemId: displayRatingByItemId, pageCountByItemId: displayPageCountByItemId,
+        readingStatusByItemId: displayReadingStatusByItemId,
         remoteDownloadActionAvailability: remoteDownloadActionAvailability,
         visibleItems: visibleItems,
         libraryBrowseContextKey: libraryBrowseContextKey, hasAllBadges: libraryHasAllBadges),

@@ -132,7 +132,7 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
         return libraryFilterShowingLabel(shownCount: shownCount, totalCount: totalCount)
     }
     public var showLabel: String { libraryFilterShowButtonLabel(shownCount: shownCount) }
-    public var anyApplied: Bool { panels.contains { $0.selectedCount(filterState: filters) > 0 } }
+    public var anyApplied: Bool { !filters.isEmpty }
     var withChoice: [LibraryFilterPanel] {
         panels.filter { panel in
             let available = [.ReadingStatus, .Format, .Location].contains(panel)

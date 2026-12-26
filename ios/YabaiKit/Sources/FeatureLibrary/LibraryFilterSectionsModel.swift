@@ -227,8 +227,3 @@ private func wordStartMatch(_ label: String, _ needle: String) -> Int? {
   }
   return nil
 }
-internal func libraryFilterReadingStatus(progress: ItemProgressSummary?) -> LibraryReadingStatus {
-  guard let progress else { return .NOT_STARTED }
-  if progress.isComplete { return .FINISHED }
-  return progress.hasStarted ? .IN_PROGRESS : .NOT_STARTED
-}

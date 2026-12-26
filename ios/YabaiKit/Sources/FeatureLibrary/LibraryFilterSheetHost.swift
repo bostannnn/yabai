@@ -22,7 +22,8 @@ package struct LibraryFilterSheetHost: View {
             onDismiss: screen.dismissFilters, onSaveAsList: screen.callbacks.onSaveFiltersAsList.map { callback in { callback(screen.input.filters) } }))
     }
     package var body: some View {
-        LibraryFilterSheet(state: owner, seriesCovers: covers, dialog: dialog, docked: docked)
+        LibraryFilterSheet(state: owner, seriesCovers: covers, dialog: dialog, docked: docked,
+                           headingView: screen.gridHeading()?.view ?? .All)
             .onChange(of: screen.revision) { _, _ in synchronize() }
             .onChange(of: screen.saved.openFilterPanel) { _, name in owner.open(at: name.flatMap(LibraryFilterPanel.init(rawValue:))) }
             .onChange(of: screen.input.filterPanelRequest) { _, request in
@@ -33,7 +34,7 @@ package struct LibraryFilterSheetHost: View {
                 covers = screen.input.filterPool.isEmpty ? nil : .init(pool: screen.input.filterPool, progressByItemId: context.progressByItemId, coverImageUrlProvider: screen.coverURL)
                 do {
                     try await tagged.resolve(pool: screen.input.filterPool, filters: screen.input.filters,
-                                             sorting: tagSorting.sortingFor(source: screen.input.source), progress: context.progressByItemId,
+                                             sorting: tagSorting.sortingFor(source: screen.input.source), statuses: screen.input.readingStatusByItemId,
                                              pages: screen.input.pageCounts, localIDs: context.locallyAvailableItemIds)
                     synchronize()
                 } catch { /* The cancelled view's stale computation must not publish. */ }

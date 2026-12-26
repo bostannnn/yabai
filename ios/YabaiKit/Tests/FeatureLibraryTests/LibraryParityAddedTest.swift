@@ -72,12 +72,12 @@ struct LibraryParityAddedTest {
   func groupingLocale() {
     #expect(
       libraryGridHeading(
-        kind: .Books, searchActive: false, filtersActive: true, shownCount: 1234, totalCount: 56789,
+        kind: .Books, source: .LOCAL, filters: .init(tags: ["A"]), searchActive: false, choosesView: false, viewCounts: [:], libraryTitlesById: [:], shownCount: 1234, totalCount: 56789,
         locale: Locale(identifier: "de_DE"))
-        == LibraryGridHeading(title: "Books", count: "1.234 of 56.789"))
+        == LibraryGridHeading(title: "All books", count: "1.234 of 56.789"))
     #expect(
       libraryGridHeading(
-        kind: .Mixed, searchActive: true, filtersActive: true, shownCount: 1234, totalCount: 56789,
+        kind: .Mixed, source: .LOCAL, filters: .init(tags: ["A"]), searchActive: true, choosesView: true, viewCounts: [:], libraryTitlesById: [:], shownCount: 1234, totalCount: 56789,
         locale: Locale(identifier: "de_DE")
       ).count == "1.234")
   }
@@ -239,7 +239,7 @@ struct LibraryParityAddedTest {
   func progressEdges() throws {
     let just = ItemProgressSummary(label: "", fraction: 0.125, currentPage: 1, pageCount: 8)
     #expect(just.isJustStarted && just.hasStarted && !just.isComplete)
-    #expect(try just.tileLabel == "Just started")
+    #expect(try just.tileLabel == nil)
     #expect(try just.tileBarFraction == nil)
     #expect(try just.pageProgressLabel == "1/8")
     #expect(try just.detailLabel == "13% · 1/8")
@@ -249,11 +249,10 @@ struct LibraryParityAddedTest {
     #expect(throws: (any Error).self) {
       try ItemProgressSummary(label: "", fraction: .nan).percentLabel
     }
-    #expect(libraryFilterReadingStatus(progress: nil) == .NOT_STARTED)
-    #expect(libraryFilterReadingStatus(progress: just) == .IN_PROGRESS)
+    #expect(Optional<ItemProgressSummary>.none.readingStatus() == .NOT_STARTED)
+    #expect(Optional(just).readingStatus() == .NOT_STARTED)
     #expect(
-      libraryFilterReadingStatus(
-        progress: ItemProgressSummary(label: "", fraction: 0, isFinished: true)) == .FINISHED)
+      Optional(ItemProgressSummary(label: "", fraction: 0, isFinished: true)).readingStatus() == .FINISHED)
     #expect(libraryPageBoundInput(text: "١٢٣٤٥٦") == "١٢٣٤٥")
     #expect(parseLibraryPageBound(text: "١٢٣") == 123)
   }

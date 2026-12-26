@@ -173,7 +173,9 @@ public struct LibraryScreen: View {
         if !slots.homeShelves || !state.showsSelectionGridOnly {
           VStack(alignment: .leading, spacing: AppLayout.headingGap) {
             HStack {
-              libraryHeadingContent(state.gridHeading(), actions: slots.headingActions?(state))
+              libraryHeadingContent(state.gridHeading(), actions: slots.headingActions?(state)) {
+                state.callbacks.onFilterStateChanged($0)
+              }.appDynamicType()
             }
             if state.appliedFilterCount > 0 { slots.appliedFilters?(state).id(LibraryRowID.filters) }
             if !state.tagSuggestions.isEmpty { slots.searchTagStrip?(state).id(LibraryRowID.tags) }

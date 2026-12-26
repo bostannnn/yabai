@@ -50,6 +50,22 @@ func listsScreenActions() -> ListsScreenActions {
     try state.setChoice(.init(kind: .Smart, sort: .Name, view: .Covers))
     #expect(state.page?.groups.flatMap(\.lists).map(\.id) == [fixture.smart.id])
   }
+  @Test func finishedStartsItsOwnCoverRowAfterW() throws {
+    let winter = fixture.list("winter", "Winter fiction", .User, 1)
+    let done = fixture.list(UserListIds.Finished, "Finished", .Finished, 1)
+    let catalog = fixture.catalog(own: [fixture.wantToRead, winter, done])
+    let state = try ListsScreenState(catalog: catalog, actions: listsScreenActions())
+    try state.setFilter(.Yours)
+    try state.setChoice(.init(kind: .All, sort: .Name, view: .Covers))
+    let rows = state.rows.map { row in
+      row.cells.compactMap { cell -> String? in
+        if case .Tile(_, let list, _) = cell.cell { return list.name }
+        return nil
+      }
+    }.filter { !$0.isEmpty }
+    #expect(rows == [["Want to read", "Winter fiction"], ["Finished"]])
+  }
+
   @Test func addedLettersAndFolds() throws {
     let many = (1...24).map { fixture.server("s:\($0)", "Shelf \($0)", .ServerShelf, .GRIMMORY, 1) }
     let catalog = fixture.catalog(servers: many, preferences: [many[0].id: .init(hidden: true)])
@@ -78,8 +94,8 @@ func listsScreenActions() -> ListsScreenActions {
       list: list, preference: .init(), onPin: { _ in }, onHide: { _ in }, onSelect: {}, onEdit: {})
     #expect(menu.map(\.title) == ["Pin to the top", "Hide from Lists", "Select several", "Edit"])
     let edit = try #require(menu.last)
-    #expect(edit.enabled == (kind != .Stalled && list.isEditable))
-    if kind == .Stalled {
+    #expect(edit.enabled == (!kind.worksItselfOut && list.isEditable))
+    if kind == .Stalled || kind == .Finished {
       #expect(edit.supporting == "Works itself out from your reading")
     } else if !list.isEditable {
       #expect(edit.supporting == "Someone else's: read-only")

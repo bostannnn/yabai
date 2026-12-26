@@ -8,6 +8,7 @@ public final class ListsCatalogData: Sendable {
   package let lookup: ListsItemLookup
   public var itemsById: ModelStringMap<ReadableItem> { lookup.itemsById }
   public var stored: [UserList] { books.stored }
+  public var finished: FinishedBooks { books.finished }
   public var stalled: UserList { books.stalled }
   public var shelves: [UserList] { books.shelves }
 

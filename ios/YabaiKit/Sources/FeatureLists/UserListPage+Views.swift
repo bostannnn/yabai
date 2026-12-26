@@ -158,7 +158,7 @@ public struct UserListPage: View {
         }
       } else {
         LazyVGrid(
-          columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap), count: 3),
+          columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap, alignment: .top), count: 3),
           spacing: AppLayout.gridGap
         ) {
           ForEach(state.shown) { row in book(row) }
@@ -174,14 +174,14 @@ public struct UserListPage: View {
     HStack(spacing: AppLayout.headingGap) {
       HStack(spacing: .zero) {
         filtersChip
-        if state.showsFilters {
+        if state.showsFilters && state.list.kind != .Finished {
           Rectangle().fill(colors.hair).frame(width: AppLayout.hairline, height: AppLayout.smallIcon)
         }
         if state.list.isEditable && state.list.orders.count > 1 {
           AppChip("Sort", selected: state.list.hideFinished, leadingIcon: .SwapVert) {
             orderOpen = true
           }.accessibilityValue(state.list.order.label)
-        } else {
+        } else if state.list.kind != .Finished {
           AppChip("Hide finished", selected: state.list.hideFinished) {
             onSetHideFinished(!state.list.hideFinished)
           }
@@ -205,14 +205,14 @@ public struct UserListPage: View {
       VStack(alignment: .leading, spacing: UserListPageDefaults.titleGap) {
         ListBookCoverFace(
           book: row.book, number: row.number,
-          selection: selected, cover: cover)
+          selection: selected, everyBookIsRead: state.list.kind == .Finished, cover: cover)
         Text(row.title).loopText(AppBookType.title(row.title, style: AppListCoverDefaults.titleStyle)).lineLimit(2)
           .foregroundStyle(theme.colors[.onSurface].color)
         Text(row.line).appTextStyle(
           DesignTokens.Typography.bodySmall.adjusted(weight: row.isNext ? AppWeight.strong : AppWeight.supporting)
         ).foregroundStyle(row.isNext ? colors.action : colors.muted).lineLimit(
           1)
-      }.opacity(row.book.isMissing ? 0.55 : row.book.isFinished && state.selection == nil ? 0.7 : 1)
+      }.opacity(row.book.isMissing ? 0.55 : row.book.isFinished && state.selection == nil && state.list.kind != .Finished ? 0.7 : 1)
     }
     .accessibilityValue(row.number.map { "Number \($0), " + row.line } ?? row.line)
     .accessibilityAddTraits(selected == true ? .isSelected : [])
@@ -225,6 +225,7 @@ private struct ListBookCoverFace: View {
   let book: UserListBook
   let number: Int?
   let selection: Bool?
+  let everyBookIsRead: Bool
   let cover: ListCover
   var body: some View {
     ZStack {
@@ -248,7 +249,7 @@ private struct ListBookCoverFace: View {
         if let selection {
           AppRoundCheck(checked: selection, ringBackdrop: .surface)
             .padding(UserListPageDefaults.badgeInset)
-        } else if book.isFinished {
+        } else if book.isFinished && !everyBookIsRead {
           AppFinishedCheck(size: UserListPageDefaults.checkSize, iconSize: UserListPageDefaults.checkIconSize)
             .padding(UserListPageDefaults.badgeInset).accessibilityLabel("Finished")
         }

@@ -31,7 +31,15 @@ import YabaiUI
           config.caches.appendPathComponent(folder)
           config.suiteName = { folder + "." + $0 }
         }
-        if SyntheticLibrarySeeder.usesFacetFixtures {
+        if SyntheticLibrarySeeder.usesViewFixtures {
+          // Keep the walk independent of any previous synthetic catalogue on this simulator.
+          let id = ProcessInfo.processInfo.environment["YABAI_VIEWS_ID"].flatMap(UUID.init(uuidString:))
+          let folder = "LoopViews-" + (id?.uuidString ?? "default")
+          config.applicationSupport.appendPathComponent(folder)
+          config.documents.appendPathComponent(folder)
+          config.caches.appendPathComponent(folder)
+          config.suiteName = { folder + "." + $0 }
+        } else if SyntheticLibrarySeeder.usesFacetFixtures {
           // Give the remote test catalog its own database and preferences.
           // Switching fixtures must not replace the Local walkthrough books.
           config.applicationSupport.appendPathComponent("LoopFacets")

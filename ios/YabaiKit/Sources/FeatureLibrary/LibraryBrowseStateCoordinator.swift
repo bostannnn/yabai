@@ -76,7 +76,10 @@ public final class LibraryBrowseStateCoordinator: Sendable {
   ) -> LibraryBrowseState {
     let resolved = resolveLibraryFilterPanels(sourceType: selectedSource, preferredPanels: panels)
     let visible =
-      currentState.filtersBySource[selectedSource]?.visibleInPanels(resolved)
+      currentState.filtersBySource[selectedSource].map { filters in
+        let kept = filters.libraryView(selectedSource).filterPanel
+        return filters.visibleInPanels(resolved + [kept].compactMap { $0 })
+      }
       ?? LibraryFilterState()
     return currentState.copy {
       $0.filtersBySource = $0.filtersBySource.updatedFilters(

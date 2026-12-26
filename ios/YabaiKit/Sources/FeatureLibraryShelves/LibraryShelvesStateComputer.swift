@@ -54,7 +54,7 @@ public final class LibraryShelvesStateComputer: Sendable {
     items: [ReadableItem], progressByItemId: ModelStringMap<ItemProgressSummary>
   ) -> [ContinueReadingShelfItem] {
     items.compactMap { item -> ContinueReadingShelfItem? in
-      guard let progress = progressByItemId[item.id], !progress.isComplete, !progress.isJustStarted
+      guard let progress = progressByItemId[item.id], Optional(progress).readingStatus() == .IN_PROGRESS
       else { return nil }
       return ContinueReadingShelfItem(item: item, progress: progress)
     }.sorted {
@@ -97,7 +97,7 @@ public final class LibraryShelvesStateComputer: Sendable {
     items: [ReadableItem], progressByItemId: ModelStringMap<ItemProgressSummary>
   ) -> [RecentlyFinishedShelfItem] {
     items.compactMap { item -> RecentlyFinishedShelfItem? in
-      guard let progress = progressByItemId[item.id], progress.isComplete,
+      guard let progress = progressByItemId[item.id], Optional(progress).readingStatus() == .FINISHED,
         progress.lastReadAtEpochMillis > 0
       else { return nil }
       return RecentlyFinishedShelfItem(item: item, progress: progress)
@@ -105,7 +105,6 @@ public final class LibraryShelvesStateComputer: Sendable {
   }
 }
 extension ItemProgressSummary {
-  fileprivate var isComplete: Bool { isFinished || fraction >= 0.999 }
   fileprivate var hasActivity: Bool { lastReadAtEpochMillis > 0 || fraction > 0 || isFinished }
 }
 extension NextInSeriesShelfItem {

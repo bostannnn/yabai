@@ -24,7 +24,7 @@ struct LibraryShelfTabCountsTest {
     #expect(zone.stripItems == [entry.item])
     #expect(libraryShelfTabCounts(.init()).isEmpty)
   }
-  @MainActor @Test("Added: Filters counts a newly opened sample while In progress and Continue skip it")
+  @MainActor @Test("Added: Filters, In progress and Continue all skip a newly opened sample")
   func addedJustStartedSampleStaysOffShelf() throws {
     let books = (1...9).map {
       ReadableItem(id: "grimmory:\($0)", sourceType: .GRIMMORY, libraryId: "books",
@@ -44,7 +44,8 @@ struct LibraryShelfTabCountsTest {
     var opened: LibraryShelfBrowserKind?
     zone.onBrowseShelf = { opened = $0 }
     zone.seeAll()
-    #expect(count == 9)
+    #expect(count == 8)
+    #expect(filters.selectedLibraryFilterFacets.counts.views[.InProgress] == count)
     let eligible = Array(books.dropLast().reversed())
     #expect(zone.tabs.first?.1 == 8)
     #expect(zone.cardItem == eligible.first)

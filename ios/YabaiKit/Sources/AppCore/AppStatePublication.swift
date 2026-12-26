@@ -38,13 +38,43 @@ import YabaiUI
     self.scope = scope
   }
 
+  // Keep the home pick only for the lifetime of a series opened from Lists.
+  // Read the pending state inside the transform, since publication can lag navigation.
+  @ObservationIgnored private var seriesHome: (source: SourceType, key: [UInt16], filters: LibraryFilterState)?
+
+  var clearingListSeriesFilters: AppUiStateUpdater {
+    { [weak self] clear in
+      self?.update { current in
+        let source = current.selectedSource
+        guard let key = current.selectedSeriesKeys[source], !current.selectedLibraryFilters.isEmpty else { return current }
+        self?.seriesHome = (source, textKey(key), current.selectedLibraryFilters)
+        return clear(current)
+      }
+    }
+  }
+
+  private func restoringSeriesHome(_ next: AppUiState) -> AppUiState {
+    guard let home = seriesHome else { return next }
+    if next.libraryFiltersBySource[home.source]?.isEmpty == false {
+      seriesHome = nil
+      return next
+    }
+    guard next.selectedSource != home.source || next.selectedSeriesKeys[home.source].map(textKey) != home.key
+    else { return next }
+    seriesHome = nil
+    var restored = next
+    restored.libraryFiltersBySource[home.source] = home.filters
+    return restored
+  }
+
   var provider: AppUiStateProvider { { [states] in states.value } }
   var update: AppUiStateUpdater {
     { [weak self] transform in
       guard let self, !scope.isCancelled, !Task.isCancelled else { return }
       do {
         try factory.recompute.updateState(
-          currentState: uiState, transform: transform, scope: scope, publishState: publish)
+          currentState: uiState, transform: { restoringSeriesHome(transform($0)) },
+          scope: scope, publishState: publish)
       } catch LibraryProgressError.invalidPercentage {
         Self.log.error("Invalid progress percentage. Keeping the last library presentation.")
       } catch {

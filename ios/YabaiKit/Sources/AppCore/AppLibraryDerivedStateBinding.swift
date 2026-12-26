@@ -30,6 +30,7 @@ extension AppUiState {
     result.displayProgressByItemId = derived.displayProgressByItemId
     result.displayRatingByItemId = derived.displayRatingByItemId
     result.displayPageCountByItemId = derived.pageCountByItemId
+    result.displayReadingStatusByItemId = derived.readingStatusByItemId
     result.remoteDownloadActionAvailability = derived.remoteDownloadActionAvailability
     result.libraryHasAllBadges = derived.hasAllBadges
     result.visibleItems = derived.visibleItems

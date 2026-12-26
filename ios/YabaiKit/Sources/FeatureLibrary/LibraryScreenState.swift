@@ -35,6 +35,7 @@ public struct LibraryScreenInput {
   public var actionContext = LibraryItemActionContext()
   public var ratings = ModelStringMap<LibraryRatingBadgeState>()
   public var pageCounts = ModelStringMap<Int>()
+  public var readingStatusByItemId = ModelStringMap<LibraryReadingStatus>()
   public var selectAnyItem = false
   public var viewSelectableItems: [ReadableItem] = []
   public var initialScrollPosition = LibraryScrollPosition()
@@ -201,7 +202,11 @@ public struct LibraryScrollCommand: Equatable {
   private struct HeadingKey: Equatable {
     let kind: LibraryCatalogKind
     let search: Bool
-    let filtered: Bool
+    let source: SourceType
+    let filters: LibraryFilterState
+    let counts: ModelOrderedMap<LibraryView, Int>
+    let titles: ModelStringMap<String>
+    let choosesView: Bool
     let shown: Int?
     let total: Int?
     let locale: Locale
@@ -212,12 +217,15 @@ public struct LibraryScrollCommand: Equatable {
     let countKnown = input.catalogCountKnown
       && (itemCount > 0 || (paging?.failure == nil && catalogRetry == nil))
     let key = HeadingKey(
-      kind: kind, search: !trimmed(input.searchQuery).isEmpty, filtered: !input.filters.isEmpty,
+      kind: kind, search: !trimmed(input.searchQuery).isEmpty, source: input.source,
+      filters: input.filters, counts: input.filterFacets.counts.views, titles: input.libraryTitlesById,
+      choosesView: input.filterListMode == nil,
       shown: countKnown ? filterShownCount : nil,
       total: countKnown ? input.totalItemCount : nil, locale: locale)
     if let headingCache, headingCache.key == key { return headingCache.heading }
     let heading = libraryGridHeading(
-      kind: kind, searchActive: key.search, filtersActive: key.filtered,
+      kind: kind, source: key.source, filters: key.filters, searchActive: key.search,
+      choosesView: key.choosesView, viewCounts: key.counts, libraryTitlesById: key.titles,
       shownCount: key.shown, totalCount: key.total, locale: locale)
     headingComputations += 1
     headingCache = (key, heading)

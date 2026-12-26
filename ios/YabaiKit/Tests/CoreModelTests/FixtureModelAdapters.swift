@@ -323,7 +323,8 @@ extension LibraryFilterFacetCounts: FixtureValue {
       languages: try fixture.value("languages", ModelStringMap<Int>.self),
       places: try fixture.value("places", ModelStringMap<Int>.self),
       times: try fixture.value("times", ModelStringMap<Int>.self),
-      moods: try fixture.value("moods", ModelStringMap<Int>.self)
+      moods: try fixture.value("moods", ModelStringMap<Int>.self),
+      views: try fixture.value("views", ModelOrderedMap<LibraryView, Int>.self)
     )
   }
   var fixtureJSON: FixtureJSON {
@@ -340,7 +341,8 @@ extension LibraryFilterFacetCounts: FixtureValue {
       ("languages", self.languages.keySortedFixtureJSON),
       ("places", self.places.keySortedFixtureJSON),
       ("times", self.times.keySortedFixtureJSON),
-      ("moods", self.moods.keySortedFixtureJSON)
+      ("moods", self.moods.keySortedFixtureJSON),
+      ("views", views.fixtureJSON)
     ])
   }
 }

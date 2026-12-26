@@ -367,7 +367,7 @@ extension LoopJournalListsWalkthrough {
     let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your lists,'")).firstMatch
     XCTAssertTrue(place.waitForExistence(timeout: 12))
     place.tap()
-    if !named("Winter reading").waitForExistence(timeout: 2), named("Finished").exists { open("Finished") }
+    if !named("Winter reading").waitForExistence(timeout: 2), named("Read through").exists { open("Read through") }
     open("Winter reading")
     open("Signal Flags")
     XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 30))

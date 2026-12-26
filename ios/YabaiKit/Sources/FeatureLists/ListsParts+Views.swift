@@ -158,7 +158,7 @@ struct ListsFolds: View {
     AppPanel {
       if !finished.isEmpty {
         AppSettingsRow(
-          "Finished", supporting: "Every book read: " + namesLine(finished), icon: .Check,
+          "Read through", supporting: "Every book read: " + namesLine(finished), icon: .Check,
           value: String(finished.count), onClick: { toggle(.Finished) },
           selected: openFold == .Finished)
       }

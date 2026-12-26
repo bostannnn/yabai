@@ -11,6 +11,12 @@ struct SyntheticLibrarySeeder: Sendable {
   var startOnKavita = false
 
   #if DEBUG && targetEnvironment(simulator)
+  static var usesViewFixtures: Bool {
+    let process = ProcessInfo.processInfo
+    return process.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Loop QA ") == true
+      && process.arguments.contains("-YabaiLoopViews") && count(in: process.arguments) == 48
+  }
+
   static var journalFixture: UUID? {
     let process = ProcessInfo.processInfo
     guard process.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Loop QA Catalog ") == true,
@@ -47,15 +53,18 @@ struct SyntheticLibrarySeeder: Sendable {
 
   @MainActor private func seedIfEmpty(stores: AppStores, owner: AppViewModel) async throws {
     let dao = stores.remoteDao
+    var localEpoch = Self.epoch
     var history: (any JournalReadingSessionRecorder)?
     #if DEBUG && targetEnvironment(simulator)
+      // Keep local reading in the same three-week window as the remote books in this walk.
+      if Self.usesViewFixtures { localEpoch = Int64(Date().timeIntervalSince1970 * 1000) }
       if Self.journalFixture != nil { history = stores.journal }
     #endif
     // An empty source list runs only the guard. Skip EPUB, CBZ and PDF generation on relaunch,
     // then check both tables again in the actual catalog transaction.
     guard try await dao.insertCatalogIfEmpty(sources: [], updatedAt: Self.epoch, makeCatalog: catalog),
       try await SyntheticReaderBooks().seed(into: stores.documents,
-        progress: ReadingProgressDao(database: dao.database), epoch: Self.epoch, history: history,
+        progress: ReadingProgressDao(database: dao.database), epoch: localEpoch, history: history,
         insertCatalogIfEmpty: {
           try await dao.insertCatalogIfEmpty(sources: [.KAVITA, .GRIMMORY], updatedAt: Self.epoch, makeCatalog: catalog)
         })
@@ -63,23 +72,46 @@ struct SyntheticLibrarySeeder: Sendable {
       Logger(subsystem: "yabai", category: "Seed").notice("Skipping synthetic library: library is not empty.")
       return
     }
+    #if DEBUG && targetEnvironment(simulator)
+    if Self.usesViewFixtures {
+      for source in [SourceType.KAVITA, .GRIMMORY] {
+        let id = source.remoteItemId("synthetic-10")
+        if let item = try await dao.getLibraryItemById(itemId: id)?.toDomainOrNull() {
+          try await stores.journal.saveJournalEntry(item: item, rating: source == .KAVITA ? 9 : 8, reviewText: "")
+        }
+      }
+    }
+    #endif
     SourceStartRoute(preferences: UserDefaults(suiteName: firstLaunchSuite)).markDone()
-    owner.openLibrarySource(startOnKavita ? .KAVITA : .LOCAL)
+    var first = SourceType.LOCAL
+    #if DEBUG && targetEnvironment(simulator)
+    // The source list offers only signed-in servers, so the walk can't switch to Grimmory by hand.
+    if Self.usesViewFixtures { first = .GRIMMORY }
+    #endif
+    owner.openLibrarySource(startOnKavita ? .KAVITA : first)
   }
 
   private static let epoch: Int64 = 1_790_000_000_000
 
   private func catalog(_ source: SourceType) throws -> (
-    library: Library, items: [ReadableItem], progress: [ReadingProgressEntity]
+    libraries: [Library], items: [ReadableItem], progress: [ReadingProgressEntity]
   ) {
     let kavita = source == .KAVITA
     let size = kavita ? count - count / 2 : count / 2
     let library = Library(
       id: source.remoteLibraryId("synthetic"), sourceType: source,
       title: kavita ? "Harbour Press" : "Night Train Books", remoteId: "synthetic", contentType: .BOOKS)
+    var libraries = [library]
     var items: [ReadableItem] = []
     var progress: [ReadingProgressEntity] = []
     #if DEBUG && targetEnvironment(simulator)
+    let views = Self.usesViewFixtures
+    let recent = Int64(Date().timeIntervalSince1970 * 1000)
+    let comics = source.remoteLibraryId("night")
+    if views && kavita {
+      libraries.append(Library(id: comics, sourceType: source, title: "Night Comics",
+                               remoteId: "night", contentType: .COMICS))
+    }
     let includeFacets = kavita && Self.usesFacetFixtures
     let places = ["London", "Japan", "France", "Italy", "Spain", "Portugal", "Paris", "United States"]
     let eras = ["1920s", "1930s", "1960s", "Present day"]
@@ -102,6 +134,25 @@ struct SyntheticLibrarySeeder: Sendable {
           authors: [profile.author], seriesName: kavita ? name : nil,
           genres: [profile.genre], tags: [profile.tag]))
       #if DEBUG && targetEnvironment(simulator)
+      if views {
+        let comic = kavita && index >= 20
+        if comic {
+          item.libraryId = comics
+          item.kind = .COMIC
+          item.format = .CBZ
+          item.title = "Star Courier #\(volume)"
+          item.bookMetadata = nil
+          item.comicMetadata = .init(series: "Star Courier", issueNumber: String(volume))
+        }
+        items.append(item)
+        if index < 8 || (kavita && index == 8) || index == 9 || comic {
+          let read = index == 9 || comic
+          let fraction = read ? 1.0 : kavita && index == 8 ? 0.005 : Double(15 + index * 3) / 100
+          progress.append(ReaderProgressSnapshot(itemId: item.id, locatorType: .PERCENT, percent: fraction,
+            isFinished: read, updatedAtEpochMillis: recent - Int64(index) * 60_000).toEntity())
+        }
+        continue
+      }
       if includeFacets {
         if (28..<52).contains(index) {
           // Keep the seeder's normal progress pattern. Volumes after a finished
@@ -123,7 +174,7 @@ struct SyntheticLibrarySeeder: Sendable {
           isFinished: finished, updatedAtEpochMillis: stamp).toEntity())
       }
     }
-    return (library, items, progress)
+    return (libraries, items, progress)
   }
 
   // W9 uses these long titles in the Kavita shelf.

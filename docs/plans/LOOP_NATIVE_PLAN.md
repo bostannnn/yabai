@@ -39,7 +39,7 @@ and a book that opens. The prototype is the drawing to build from. Each built sc
 | Done | Stage | What it brings | Version |
 |---|---|---|---|
 | [ ] | 1 · Close what is open | The iPhone fix for "Add a source"; Codex reviews the iPhone code of Settings and EPUB, and one fix round (**both done, in `main` since 26 December**); the owner's comments on 0.53.0 | 0.53.1 |
-| [ ] | 2 · Search and filters | [Slice 1 of the Library plan](../design/loop-system/motion/LIBRARY_BUILD.md) first (the list Finished, the heading becomes a menu; **built on Android, in `main` since 26 December with the owner's OK**, iPhone next), then Loop's look for search, filters and sort, Back closes the docked Filters pane, and sheets that come from their edge (**[built on Android](../design/loop-system/implementation/STATUS.md#search-filters-and-sort) on 26 December, awaiting the owner's review**, iPhone next) | 0.54.0 |
+| [ ] | 2 · Search and filters | [Slice 1 of the Library plan](../design/loop-system/motion/LIBRARY_BUILD.md) first (the list Finished, the heading becomes a menu; **built on both, in `main` since 26 December**, Android with the owner's OK, the iPhone awaiting it), then Loop's look for search, filters and sort, Back closes the docked Filters pane, and sheets that come from their edge (**[built on Android](../design/loop-system/implementation/STATUS.md#search-filters-and-sort), in `main` since 26 December, awaiting the owner's review**, iPhone next) | 0.54.0 |
 | [ ] | 3 · The new Library | Slices 2 to 4: the deep colour and the pile, the phone, the tablet. Before slice 3, today's scrolling is measured on the owner's devices. iPhone may be released after slice 3, Android only after slice 4 | 0.55.0 |
 | [ ] | 4 · Kavita and Lists | Slice 5, then Lists as folders in a drawer | 0.56.0 |
 | [ ] | 5 · Comics and PDF, opening a book | Loop's look for both readers; a cover slips into its details (with slice 6); the book opens, after a trial on the owner's tablet | 0.57.0 |
@@ -60,14 +60,18 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 
 | Order | Android | iPhone (Codex, then a second Codex review) |
 |---|---|---|
-| Now | Loop's look for search, filters and sort; sheets from their edge | The Library menu and the list Finished |
-| Then | Slice 2 (deep colour, real covers), once the search session gives the shared look back | Search, filters and sort |
-| Then | Slice 3 (the new Library on a phone), then slice 4 (tablet) | Slice 3 |
+| Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge | The Library menu and the list Finished |
+| Now | Six small faults (below), then slice 2: deep colour, real covers, the pile | Search, filters and sort; sheets from their edge |
+| Then | Slice 3, the new Library on a phone | Slice 2, from the values Android wrote down, then slice 3 with its trial first |
+| Then | Slice 4, the new Library on the tablet | Stage 4 waits for Android |
 
+- Slice 2 was planned as one session for both platforms. It is split, because the iPhone's search needs `YabaiUI` at the same time:
+  the Android session owns `core/ui-theme` and `core/ui-components`, the iPhone session owns `YabaiUI`.
 - Today's scrolling was to be measured on the owner's devices before slice 3. Release 0.53.0 stays the version to measure against,
   so building can start; no version with the new Library is released before that comparison.
-- Small Android fix still to do, found by the iPhone review: the translation card can cover the selected word, and a note that will
-  not open stops later pages from being saved.
+- The six small Android faults, all found by the iPhone reviews: the four of the
+  [Library menu](../design/loop-system/motion/LIBRARY_BUILD.md#slice-1-on-iphone), the translation card that can cover the selected
+  word, and a note that will not open and stops later pages from being saved.
 
 The table below keeps the older step numbers, because the rest of this file uses them.
 
@@ -75,7 +79,7 @@ The table below keeps the older step numbers, because the rest of this file uses
 |---|---|---|
 | [x] | 1 · One design to follow | `CLAUDE.md`, `ROADMAP.md`, `ios/AGENTS.md` and the design system point at Loop. The Shelf plan is in `docs/archive/`. |
 | [ ] | 2 · Shared look | Text weights and spacing, icons, rows, groups, panels and "Follow device", once for both apps. Everything below inherits it. **Built and tested on both, in `main` since 25 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-shared-2/Compare.html`. The [UX review](../design/loop-system/implementation/reviews/shared-look-ux-review.md) of 25 December found 25 things. 1–24 are fixed where they apply, and 25 was the Journal; its first table has the details. |
-| [ ] | 3 · Screens | Journal, the rest of EPUB (3.5, 3.6), Settings and sources, Search and filters, Lists, then Comics and PDF. **Journal is built on Android and iPhone, in `main` since 25 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. **EPUB 3.5 and 3.6 are built on Android and iPhone, in `main` since 26 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-epub-35/Compare.html`. **Settings and sources are built on Android and iPhone, in `main` since 26 December, awaiting the owner's review;** the Codex review of the iPhone part is open. Open `output/captures/loop-settings/Compare.html`. **Search, filters and sort are built on Android** since 26 December, awaiting the owner's review: open `output/captures/loop-search/Compare.html`. |
+| [ ] | 3 · Screens | Journal, the rest of EPUB (3.5, 3.6), Settings and sources, Search and filters, Lists, then Comics and PDF. **Journal is built on Android and iPhone, in `main` since 25 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. **EPUB 3.5 and 3.6 are built on Android and iPhone, in `main` since 26 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-epub-35/Compare.html`. **Settings and sources are built on Android and iPhone, in `main` since 26 December, awaiting the owner's review;** the Codex review of the iPhone part is open. Open `output/captures/loop-settings/Compare.html`. **Search, filters and sort are built on Android**, in `main` since 26 December, awaiting the owner's review: open `output/captures/loop-search/Compare.html`. |
 | [ ] | 4 · Depth and motion | Across finished screens. Prototype in Loop first, then build what the owner picks. |
 | [ ] | 5 · Final check | On the owner's tablet and iPhone. |
 
@@ -104,7 +108,7 @@ The table below keeps the older step numbers, because the rest of this file uses
 - A list's cover pile fans out. A finished book drops onto its shelf.
 
 Each needs a speed check on the real tablet and a Reduce Motion version.
-The [depth and motion prototype](../design/loop-system/motion/index.html) is in its fourth version: two layers on every screen, a book that opens, and Kavita with its series, with build notes and a ranked list. The owner confirmed it on 26 December 2026; "The plan from here" says what is built when. Its Library has its own plan of [six slices](../design/loop-system/motion/LIBRARY_BUILD.md); slice 1 is in `main` for Android.
+The [depth and motion prototype](../design/loop-system/motion/index.html) is in its fourth version: two layers on every screen, a book that opens, and Kavita with its series, with build notes and a ranked list. The owner confirmed it on 26 December 2026; "The plan from here" says what is built when. Its Library has its own plan of [six slices](../design/loop-system/motion/LIBRARY_BUILD.md); slice 1 is in `main` for both.
 
 **Who works on what.** One session at a time owns the shared look (`core/ui-theme`, `core/ui-components`, `YabaiUI` and the type tokens). After step 2, at most two building sessions run together, each with one screen on both platforms, plus one that only edits the prototype. More than two builds at once overloads this Mac. Screen sessions do not edit shared files: they ask for the change here. State the expected usage to the owner before starting parallel sessions.
 

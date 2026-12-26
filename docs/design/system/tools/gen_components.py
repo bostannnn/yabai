@@ -318,11 +318,11 @@ comp("AppSectionHeading", "Text", 200, """
 The heading on the page ground above a grid or a list: `section-heading`, 20 at weight 790 on every width, `on-surface` (a character theme's `label-accent`), with an optional count in 15 at weight 650 `on-surface-variant`, and optional actions at the end of its row.
 
 - Kit: `AppSectionHeading(text, count)`; the caller puts actions (Filters, sort, Hide finished) after it in the same row.
-- **A heading that is a menu** (`onClick`, `onClickLabel`): the library's heading names what the grid shows, and a tap opens a [LoopMenu](../LoopMenu/README.md) that changes it. A 16-unit arrow in `on-surface-variant` follows the count, the target is 48 high, and TalkBack reads it as a heading and a button with what a tap does ("Choose what shows"). A heading without a choice has no arrow (decided 2026-12-26).
+- **A heading that is a menu** (`onClick`, `onClickLabel`; `onChoose` on iPhone): the library's heading names what the grid shows, and a tap opens a [LoopMenu](../LoopMenu/README.md) that changes it. A 16-unit arrow in `on-surface-variant` follows the count, the target is 48 high, and TalkBack and VoiceOver read it as a heading and a button with the count as its value and what a tap does ("Choose what shows"). A heading without a choice has no arrow (decided 2026-12-26).
 - It sits **on the gutter line**, flush with the grid under it, `heading-gap` 8 above it.
 - Use it for the library's All books, a search's Results, the shelf browser, and the Lists screen's sections (Your lists, Kavita reading lists) and a list page's books.
 - Not inside panels (a panel's title is its own) and not in sheets (`AppPanelHeader`, then `sheet-label`s).
-- **Count under the text** when the row is too narrow for the heading, its count and the actions at their whole labels: the count moves onto a line of its own under the text, still one heading, and the actions keep their labels (the iPhone's All books row; see LibraryHome; decided 2026-12-13).
+- **Count under the text** when the row is too narrow for the heading, its count and the actions at their whole labels: the count (and a menu's arrow) moves onto a line of its own under the text, still one heading, and the actions keep their labels (the iPhone's All books row; see LibraryHome; decided 2026-12-13).
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:760px">
   <div style="display:flex;align-items:center;gap:8px">
@@ -557,6 +557,7 @@ A small menu of choices, one of them picked, under the heading or button that op
 - A choice that holds nothing is at 40% and can't be picked. The picked one always can.
 - A hairline separates two kinds of choices.
 - TalkBack reads a row as a radio button: "In progress, 8, selected". Back or a tap outside closes the menu and changes nothing.
+- iPhone: `LoopMenu(isPresented:choices:)`, the same rows in a system popover, which stays a popover on the phone, finds its own place and adds a small arrow to what opened it. The system's own `Menu` is for actions: it sets its own type and has no place for a count beside a name. VoiceOver reads a row as a button: "In progress, 8, selected" (decided 2026-12-26).
 - For actions use `AppMenu`; for more than about ten choices use a sheet.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:340px">

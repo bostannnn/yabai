@@ -91,7 +91,7 @@ let package = Package(
         .target(name: "FeatureDownloads", dependencies: ["CoreNetwork", "CoreModel", "CoreCommon", "CoreDatabase", "DataRepository", "FeatureLibrary", "YabaiUI"]),
         .testTarget(name: "FeatureDownloadsTests", dependencies: ["FeatureDownloads"]),
         .target(name: "FeatureLibrary", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "YabaiUI", "FeatureReaderPreferences", .product(name: "GRDB", package: "GRDB.swift")]),
-        .testTarget(name: "FeatureLibraryTests", dependencies: ["FeatureLibrary", "YabaiUI", "PreferencesTestSupport"]),
+        .testTarget(name: "FeatureLibraryTests", dependencies: ["FeatureLibrary", "YabaiUI", "PreferencesTestSupport"], resources: [.copy("Fixtures")]),
         .target(name: "FeatureReaderComics", dependencies: [
             "CoreModel", "CoreCommon", "FeatureReaderPreferences", "FeatureReaderCore", "DataRepository", "YabaiUI",
             .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"),

@@ -5,15 +5,17 @@ import YabaiUI
 public struct LibraryEmptyState: View {
   @Environment(\.loopColors) private var colors
   let source: SourceType
+  let viewCopy: (String, String)?
   let reason: LibraryEmptyReason
   let callbacks: LibraryScreenCallbacks
   let onSyncLibrary: (@MainActor @Sendable () -> Void)?
   public init(
     source: SourceType, searchActive: Bool = false, filtersActive: Bool = false,
-    sourceUnreachable: Bool = false, sourceNotConnected: Bool = false,
+    view: LibraryView? = nil, sourceUnreachable: Bool = false, sourceNotConnected: Bool = false,
     callbacks: LibraryScreenCallbacks = .init(), onSyncLibrary: (@MainActor @Sendable () -> Void)? = nil
   ) {
     self.source = source
+    viewCopy = view.flatMap(emptyViewCopy)
     reason = libraryEmptyReason(
       searchActive: searchActive, filtersActive: filtersActive,
       sourceUnreachable: sourceUnreachable, sourceNotConnected: sourceNotConnected)
@@ -23,7 +25,7 @@ public struct LibraryEmptyState: View {
   public var title: String {
     switch reason {
     case .NoSearchMatches: "No books match this search"
-    case .NoFilterMatches: "No books match"
+    case .NoFilterMatches: viewCopy?.0 ?? "No books match"
     case .SourceUnreachable: "Can't reach \(source.displayName())"
     case .SourceNotConnected: "\(source.displayName()) isn't connected"
     case .Empty: source == .LOCAL ? "Nothing here yet" : "No books yet"
@@ -32,7 +34,7 @@ public struct LibraryEmptyState: View {
   public var message: String {
     switch reason {
     case .NoSearchMatches: "Try fewer words, or search for an author or a series."
-    case .NoFilterMatches: "Try a broader search or remove a filter."
+    case .NoFilterMatches: viewCopy?.1 ?? "Try a broader search or remove a filter."
     case .SourceUnreachable:
       "Check the address or your connection."
     case .SourceNotConnected:

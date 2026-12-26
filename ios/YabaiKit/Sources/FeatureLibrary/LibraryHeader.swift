@@ -19,7 +19,7 @@ public func librarySeriesSummary(
   if issues.isEmpty { return nil }
   let progress = issues.compactMap { progressByItemId[$0.id] }
   let read = progress.filter(\.isComplete).count
-  let inProgress = progress.filter { !$0.isComplete && !$0.isJustStarted }.count
+  let inProgress = progress.filter { Optional($0).readingStatus() == .IN_PROGRESS }.count
   let available = issues.count { onDevice.contains($0.id) }
   return [
     issues.count == 1 ? "1 issue" : "\(issues.count) issues", read > 0 ? "\(read) read" : nil,

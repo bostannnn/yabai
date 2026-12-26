@@ -24,14 +24,16 @@ struct UserListBooksTest {
       list.books(items("done", "next", "later"), ["done": finished()]).nextToRead()?.entry.itemId
         == "next")
   }
-  @Test("stalled holds started books left for three weeks, newest first, and nothing finished")
+  @Test("stalled holds started books left for three weeks, newest first, and nothing finished or only opened")
   func stalled() {
     let day: Int64 = 24 * 60 * 60 * 1000
     let now: Int64 = 100 * 24 * 60 * 60 * 1000
-    let all = ["old", "recent", "older", "done", "unstarted"].map { listBook($0) }
+    let all = ["old", "recent", "older", "done", "unstarted", "opened", "last screen"].map { listBook($0) }
     let progress: ModelStringMap<ItemProgressSummary> = [
       "old": started(now - 30 * day), "older": started(now - 60 * day),
       "recent": started(now - 2 * day), "done": finished(now - 40 * day),
+      "opened": .init(label: "", fraction: 0.004, lastReadAtEpochMillis: now - 40 * day),
+      "last screen": .init(label: "", fraction: 0.9995, lastReadAtEpochMillis: now - 40 * day),
       "unstarted": ItemProgressSummary(
         label: "", fraction: 0, lastReadAtEpochMillis: now - 40 * day),
     ]
@@ -67,14 +69,15 @@ struct UserListBooksTest {
       }.tileCaption([:]) == "1 book")
   }
   @Test("the screen puts Want to read and Stalled first, then the lists you used last")
-  func screen() {
+  func screen() throws {
+    let finished = try finishedBooks([], [:], nowEpochMillis: 100).list
     let want = testList(UserListIds.WantToRead, kind: .WantToRead)
     let older = testList("list:older")
     let newer = testList("list:newer", opened: 50)
     let stalled = stalledList([], [:], nowEpochMillis: 100 * 24 * 60 * 60 * 1000)
     #expect(
-      orderedForScreen([older, want, newer], stalled).map(\.id) == [
-        UserListIds.WantToRead, UserListIds.Stalled, "list:newer", "list:older",
+      orderedForScreen([older, want, newer], stalled, finished).map(\.id) == [
+        UserListIds.WantToRead, UserListIds.Stalled, "list:newer", "list:older", UserListIds.Finished,
       ])
   }
   @Test("a book page names the lists that hold the book, Want to read first, and never Stalled")
@@ -84,8 +87,9 @@ struct UserListBooksTest {
     let want = testList(
       UserListIds.WantToRead, name: "Want to read", kind: .WantToRead, entries: [entry("a", 0)])
     let stalled = testList(UserListIds.Stalled, kind: .Stalled, entries: [entry("a", 0)])
+    let finished = testList(UserListIds.Finished, kind: .Finished, entries: [entry("a", 0)])
     let other = testList("list:other", entries: [entry("b", 0)])
-    let memberships = bookListMemberships("a", [order, byTitle, stalled, other, want])
+    let memberships = bookListMemberships("a", [order, byTitle, stalled, finished, other, want])
     #expect(memberships.map(\.listId) == [UserListIds.WantToRead, "list:order", "list:titles"])
     #expect(memberships[1].line == "Number 2 of 3 · Read next follows this list")
     #expect(memberships[2].line == "Your list · 1 book")
