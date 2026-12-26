@@ -168,6 +168,7 @@ private fun ListTitle(list: UserList, books: List<UserListBook>, invited: Boolea
             invited -> "No books yet. Pick titles from your library."
             books.isEmpty() -> null
             list.kind == UserListKind.ServerCollection -> books.seriesSummaryLine()
+            list.kind == UserListKind.Finished -> books.finishedSummaryLine()
             else -> books.summaryLine()
         }
         if (line != null) Text(line, color = colors.onBackground, style = MaterialTheme.typography.bodyMedium)

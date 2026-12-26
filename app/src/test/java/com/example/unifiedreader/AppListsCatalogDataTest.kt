@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.lists.UserList
@@ -51,6 +52,28 @@ class AppListsCatalogDataTest {
         assertEquals(UserListKind.Stalled, data.stalled.kind)
         assertEquals(listOf(book.id), data.stalled.entries.map { entry -> entry.itemId })
         assertTrue(data.shelves.isEmpty())
+    }
+
+    @Test
+    fun `a finished comic series is a book of Finished, and is found by its id`() {
+        val issues = listOf("1", "2").map { number ->
+            book.copy(
+                id = "kavita:item:$number", sourceType = SourceType.KAVITA, libraryId = "kavita:1", title = "Saga $number",
+                format = FormatType.CBZ, kind = ReadableItemKind.COMIC, remoteFileType = "7",
+            )
+        }
+        val read = ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true, lastReadAtEpochMillis = 1L)
+        val data = ListsCatalogInputs(
+            stored = emptyList(),
+            storedShelves = emptyList(),
+            items = issues + book,
+            progress = issues.associate { issue -> issue.id to read },
+            onDevice = emptySet(),
+            connected = emptySet(),
+        ).catalogData()
+
+        val entry = data.finished.list.entries.single()
+        assertEquals(2, data.itemsById.getValue(entry.itemId).issueCount)
     }
 
     @Test

@@ -5,6 +5,8 @@ import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.defaultVisibleLibraryFilterPanels
+import com.example.unifiedreader.core.model.filterPanel
+import com.example.unifiedreader.core.model.libraryView
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
 import com.example.unifiedreader.core.model.visibleInPanels
 
@@ -92,8 +94,9 @@ class LibraryBrowseStateCoordinator(
             sourceType = selectedSource,
             preferredPanels = panels,
         )
+        // The heading's view stays when its section leaves Filters: it is picked in the heading's menu.
         val visibleFilters = currentState.filtersBySource[selectedSource]
-            ?.visibleInPanels(resolvedPanels)
+            ?.let { filters -> filters.visibleInPanels(resolvedPanels + listOfNotNull(filters.libraryView(selectedSource).filterPanel)) }
             ?: LibraryFilterState()
         return currentState.copy(
             filtersBySource = currentState.filtersBySource.updatedFilters(

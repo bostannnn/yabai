@@ -12,15 +12,22 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -40,17 +47,19 @@ import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.library.LibraryCatalogKind
+import com.example.unifiedreader.core.model.applyLibraryFilters
+import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
 import com.example.unifiedreader.feature.library.ItemProgressSummary
-import com.example.unifiedreader.feature.library.LibraryFilterSheet
+import com.example.unifiedreader.feature.library.LibraryCatalogKind
 import com.example.unifiedreader.feature.library.LibraryFilterSeriesCovers
-import com.example.unifiedreader.feature.library.ResolvedLibraryCover
+import com.example.unifiedreader.feature.library.LibraryFilterSheet
+import com.example.unifiedreader.feature.library.LibraryScreen
 import com.example.unifiedreader.feature.library.LibrarySearchPanel
 import com.example.unifiedreader.feature.library.LibrarySearchPanelOutcome
-import com.example.unifiedreader.feature.library.LibraryScreen
 import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryViewMode
+import com.example.unifiedreader.feature.library.ResolvedLibraryCover
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
@@ -219,6 +228,43 @@ class LoopCatalogTest {
         rule.runOnIdle { assertEquals(LibraryFilterState(), filters.value) }
     }
 
+    @Test
+    fun headingMenuChoosesTheView() {
+        val filters = mutableStateOf(LibraryFilterState())
+        fun statusOf(book: ReadableItem) =
+            if (books.indexOf(book) < 3) LibraryReadingStatus.IN_PROGRESS else LibraryReadingStatus.NOT_STARTED
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Graphite) {
+                Box(Modifier.fillMaxSize().background(LocalLoopColors.current.background)) {
+                    LibraryScreen(
+                        selectedSource = SourceType.GRIMMORY, browseContextKey = "sample",
+                        items = applyLibraryFilters(books, filters.value, readingStatusProvider = ::statusOf),
+                        viewMode = LibraryViewMode.Grid, catalogKind = LibraryCatalogKind.Books,
+                        totalItemCount = books.size, onItemSelected = {}, gridCellSizeDp = 130,
+                        filterState = filters.value, filterPanels = listOf(LibraryFilterPanel.ReadingStatus),
+                        filterFacets = buildContextualLibraryFilterFacets(books, filters.value, readingStatusProvider = ::statusOf),
+                        onFilterStateChanged = { filters.value = it },
+                    )
+                }
+            }
+        }
+        val heading = rule.onNodeWithTag("library-view-heading")
+        heading.assertTextContains("All books").performClick()
+        rule.onNode(hasText("On this device") and isSelectable()).assertIsNotEnabled()
+        rule.onNode(hasText("All books") and isSelectable()).assertIsSelected()
+        rule.onNode(hasText("In progress") and hasText("3") and isSelectable()).performClick()
+        rule.runOnIdle { assertEquals(setOf(LibraryReadingStatus.IN_PROGRESS), filters.value.readingStatuses.toSet()) }
+        heading.assertTextContains("In progress").assertTextContains("3")
+        // The heading says it, so there is no chip to take away and nothing counted on Filter.
+        rule.onNodeWithText("Clear all").assertDoesNotExist()
+        rule.onAllNodesWithText("In progress").assertCountEquals(1)
+        rule.onNodeWithText(books[3].title).assertDoesNotExist()
+        rule.onRoot().captureLoop("view")
+        heading.performClick()
+        rule.onNode(hasText("All books") and isSelectable()).performClick()
+        rule.runOnIdle { assertEquals(LibraryFilterState(), filters.value) }
+    }
+
     private var outcome: LibrarySearchPanelOutcome? = null
 
     private fun search(query: androidx.compose.runtime.MutableState<String>) {
@@ -247,7 +293,7 @@ class LoopCatalogTest {
     @Test
     fun showAllKeepsTheQueryOnTheResultsGrid() {
         val query = mutableStateOf("or")
-        val controller = LibrarySearchPanelController().apply { open("") }
+        val controller = LibrarySearchPanelController().apply { open(query.value) }
         val source = SourceType.GRIMMORY
         val shown = books.filter { it.title.contains(query.value, ignoreCase = true) }
         rule.setContent {
@@ -270,7 +316,9 @@ class LoopCatalogTest {
                 }
             }
         }
-        rule.onNodeWithText("Show all 2 in All books").performScrollTo().performClick()
+        // The panel looks for the words off the main thread, and has Show all once it found them.
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Show all 2 in All books").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Show all 2 in All books").performClick()
         rule.runOnIdle {
             assertEquals(false, controller.isOpen)
             assertEquals("or", query.value)

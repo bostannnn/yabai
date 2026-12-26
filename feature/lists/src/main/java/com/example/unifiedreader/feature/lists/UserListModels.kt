@@ -9,13 +9,15 @@ import com.example.unifiedreader.core.model.librarySecondaryText
 import java.util.UUID
 
 /**
- * What a list is: one the user made, the built-in Want to read, Stalled, which works itself out,
- * or a shelf kept on a server (a Grimmory shelf), which holds only that server's books.
+ * What a list is: one the user made, the built-in Want to read, Stalled and Finished, which work
+ * themselves out from your reading and are never stored, or a shelf kept on a server (a Grimmory shelf), which holds only
+ * that server's books.
  */
 enum class UserListKind {
     User,
     WantToRead,
     Stalled,
+    Finished,
     ServerShelf,
     ServerReadingList,
 
@@ -28,6 +30,10 @@ enum class UserListKind {
     /** A Kavita collection: series kept together on the server, in no order. */
     ServerCollection,
 }
+
+/** Stalled and Finished: worked out from your reading, for every source, and kept nowhere. */
+val UserListKind.worksItselfOut: Boolean
+    get() = this == UserListKind.Stalled || this == UserListKind.Finished
 
 /**
  * How a list sorts its books. Only [Custom] numbers them, and only a list in [Custom] order is a
@@ -88,11 +94,11 @@ data class UserList(
         get() = order == UserListOrder.Custom
 
     /**
-     * Stalled is worked out from your reading, and someone else's public shelf is theirs: nothing
-     * is added to either or changed in them.
+     * Stalled and Finished are worked out from your reading, and someone else's public shelf is
+     * theirs: nothing is added to them or changed in them.
      */
     val isEditable: Boolean
-        get() = kind != UserListKind.Stalled && server?.isOwned != false
+        get() = !kind.worksItselfOut && server?.isOwned != false
 
     /**
      * The orders the list can take. A server's shelf keeps no order of its own, so it has no Your
@@ -101,14 +107,14 @@ data class UserList(
     val orders: List<UserListOrder>
         get() = when (kind) {
             UserListKind.ServerShelf, UserListKind.ServerCollection -> ShelfOrders
-            UserListKind.Smart, UserListKind.ServerMagicShelf, UserListKind.Stalled -> RuleOrders
+            UserListKind.Smart, UserListKind.ServerMagicShelf, UserListKind.Stalled, UserListKind.Finished -> RuleOrders
             UserListKind.ServerReadingList -> listOf(UserListOrder.Custom)
             else -> OwnOrders
         }
 
-    /** Whether its books come from rules (a smart list, a magic shelf, Stalled), so nothing is added to it by hand. */
+    /** Whether its books come from rules (a smart list, a magic shelf, Stalled, Finished), so nothing is added to it by hand. */
     val isBuiltFromRules: Boolean
-        get() = kind == UserListKind.Smart || kind == UserListKind.ServerMagicShelf || kind == UserListKind.Stalled
+        get() = kind == UserListKind.Smart || kind == UserListKind.ServerMagicShelf || kind.worksItselfOut
 
     fun contains(itemId: String): Boolean = entries.any { entry -> entry.itemId == itemId }
 }
@@ -127,6 +133,7 @@ private val OwnOrders = listOf(UserListOrder.Custom, UserListOrder.DateAdded, Us
 object UserListIds {
     const val WantToRead = "list:want-to-read"
     const val Stalled = "list:stalled"
+    const val Finished = "list:finished"
 
     fun newId(): String = "list:${UUID.randomUUID()}"
 }

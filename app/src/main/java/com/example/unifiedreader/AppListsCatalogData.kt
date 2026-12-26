@@ -9,8 +9,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.lists.FinishedBooks
 import com.example.unifiedreader.feature.lists.ServerShelf
 import com.example.unifiedreader.feature.lists.UserList
+import com.example.unifiedreader.feature.lists.finishedBooks
 import com.example.unifiedreader.feature.lists.listItemsById
 import com.example.unifiedreader.feature.lists.stalledList
 import com.example.unifiedreader.feature.lists.toUserList
@@ -20,7 +22,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The part of the lists that takes the whole catalog: the books by id (with the series Kavita's
- * collections hold), the user's lists with their smart lists' books worked out, Stalled, and the
+ * collections hold), the user's lists with their smart lists' books worked out, Stalled, Finished, and the
  * connected servers' lists. The Lists screen, a book page's In your lists and the Journal's finished
  * lists draw from it.
  */
@@ -29,6 +31,7 @@ internal class ListsCatalogData(
     /** The user's lists, each smart list holding the books its rules pick now. */
     val stored: List<UserList>,
     val stalled: UserList,
+    val finished: FinishedBooks,
     /** The connected servers' lists. */
     val shelves: List<UserList>,
     private val inputs: ListsCatalogInputs,
@@ -91,11 +94,14 @@ internal class ListsCatalogInputs(
 
     fun catalogData(): ListsCatalogData {
         val shelves = storedShelves.orEmpty()
-        val itemsById = listItemsById(items, shelves)
+        val now = System.currentTimeMillis()
+        val finished = finishedBooks(items, progress, nowEpochMillis = now)
+        val itemsById = listItemsById(items, shelves) + finished.seriesById
         return ListsCatalogData(
             itemsById = itemsById,
             stored = stored.withSmartBooks(items, progress, onDevice),
-            stalled = stalledList(items, progress, nowEpochMillis = System.currentTimeMillis()),
+            stalled = stalledList(items, progress, nowEpochMillis = now),
+            finished = finished,
             shelves = shelves.filter { shelf -> shelf.sourceType in connected }.map { shelf -> shelf.toUserList(itemsById) },
             inputs = this,
         )

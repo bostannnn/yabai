@@ -6,6 +6,7 @@ import com.example.unifiedreader.core.model.LibraryFileLocation
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -105,6 +106,7 @@ data class AppUiState(
     val displayProgressByItemId: Map<String, ItemProgressSummary> = emptyMap(),
     val displayRatingByItemId: Map<String, LibraryRatingBadgeState> = emptyMap(),
     val displayPageCountByItemId: Map<String, Int> = emptyMap(),
+    val displayReadingStatusByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
     val remoteDownloadActionAvailability: RemoteDownloadActionAvailability = RemoteDownloadActionAvailability(),
     // The badge maps above are a full compute's (download availability included); see LibraryDerivedState.hasAllBadges.
     val libraryHasAllBadges: Boolean = false,

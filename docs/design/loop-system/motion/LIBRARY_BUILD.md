@@ -1,8 +1,8 @@
 # Building the Library that slides over your books
 
 25 December 2026. The owner asked for this plan after trying the [prototype](index.html?idea=over). It covers the Library
-on Android and iPhone, for Grimmory, Kavita and Local books. It was written against the code on that day. **Nothing here
-is built.**
+on Android and iPhone, for Grimmory, Kavita and Local books. It was written against the code on that day. **Built so far:**
+slice 1 on Android (26 December 2026, [what was built](#slice-1-on-android)).
 
 The prototype shows how it looks and moves. This page says in which order to build it, what the apps already have, what
 the prototype doesn't show, and how to prove that it is smooth. The other ideas (a cover that slips into its details,
@@ -32,13 +32,14 @@ header.
 
 **Decided by the owner:** no switch between In progress and Finished; finished books live in Lists only; the colour behind
 the books is deep, with white text, in Paper too.
+In the list Finished, a Kavita series is one entry, once all its issues are read, and a tap opens the series with its issues
+(26 December 2026). Single issues don't go there one by one: a reader of weekly comics would find nothing else in it. The
+Journal still counts each issue.
 
 **Assumed until the owner says otherwise:**
 
 - The next book of a Grimmory series does not lie on the pile, as today.
 - Inside a series the unread issues come first, and the sort button changes that.
-- In the list Finished, a Kavita series is one entry, once all its issues are read. Single issues don't go there one by
-  one: a reader of weekly comics would find nothing else in it. Today's shelf Finished does show single issues.
 
 **Decided here, because the prototype left it open or a phone can't do it:**
 
@@ -105,6 +106,57 @@ No new look. Useful on its own, and it has to be there before the Finished shelf
 
 **Done when:** a finished book appears in Finished on both apps with every setting of Lists; the menu, Filters and a saved
 list agree on every count; tests cover the mapping both ways, the trap above and the one meaning of In progress.
+
+- [x] Android
+- [ ] iPhone
+
+### Slice 1 on Android
+
+Built on 26 December 2026 and in `main` since that day, with the owner's OK. Pictures:
+`output/captures/loop-library-menu/Compare.html` (local, not in git).
+
+**What the plan left open, and what was chosen**
+
+- The heading names the view and counts what shows: "All books 1,474", "All books 304 of 1,474" with a filter beside it
+  (it said "Books 304 of 1,474"), "In progress 8", "In progress 2 of 8". A menu needs one name for the same choice, in the
+  heading and in its row.
+- A view that would be empty stays in the menu, greyed, so the menu never changes its shape. The one that shows can always be
+  picked again.
+- Kavita's libraries stand below a line, by name, when there is more than one. Filters put the biggest first; a menu that
+  reorders itself as counts change would be hard to use.
+- While Filters choose books for a smart list, the heading is no menu.
+- "Clear all" in Filters clears the view too, because Status is one of the filters there.
+- Hiding the Status or Library section of Filters (Settings, Filter chips) no longer drops what the menu set.
+- Finished stands last in every order of Lists, also by name, and is not shown while it is empty. It has no "Hide finished",
+  no greyed covers and no check marks: they would be on every book.
+
+**One meaning of In progress** is `ItemProgressSummary?.readingStatus()` in `LibraryProgress.kt`: never opened or only just
+opened is Not started, read to the end is Finished, the rest is In progress. A Kavita series follows `seriesReadingStatus`.
+The shelf, the filter, the menu, smart lists and the list Stalled all ask it. Two kinds of books change place in smart lists
+with a rule about the status: a book that was only opened moves from Reading to Not started, and a book read to its last
+screen but never marked moves from Reading to Finished. Both leave Stalled, which now holds only books in progress that
+were not opened for 21 days.
+
+**Left as it is, on purpose**
+
+- In Kavita the Library counts series, while the shelf and smart lists count issues. The numbers differ there, as before.
+- A cover still says "Just started" under a book that was only opened, so those words now show in the view Not started too.
+
+**How long a change of view takes**, on the emulator with 5,000 generated Grimmory books (medians, `LibraryPerf`): choosing
+the books 29.5 ms before and 28.5 ms after, the counts 1.5 and 1.3 ms. Not slower.
+
+**For the iPhone**
+
+- New files to port: `LibraryView.kt` (core model), `LibraryViewMenu.kt` and the new `LibraryGridHeading.kt` (Library),
+  `FinishedBooks.kt` (Lists), `LoopMenu.kt` (kit). On the iPhone the menu can be the system's `Menu` if it looks right.
+- Fixtures, written by the Kotlin tests: `core/model/src/test/fixtures/LibraryView.json` (which views a source has, a filter
+  to its view, a view to its filter, the counts) and `feature/library/src/test/fixtures/LibraryReadingStatus.json` (a book and
+  a series). Their writers are `IosFixtureWriterTest.libraryView` and `LibraryProgressTest`, both with
+  `YABAI_IOS_FIXTURES_DIR`.
+- `stalledList` in `UserListBooks.swift` asks `readingStatus` too: only books in progress, still after 21 days
+  (`UserListBooksTest`, "stalled holds books in progress left for three weeks").
+- `LibraryFilterFacetCounts` has a new last field, `views`. The iPhone's `LibraryFilters.json` gets it when it is written
+  again, so the Swift type needs it first.
 
 ## Slice 2 · The deep colour and the real covers
 

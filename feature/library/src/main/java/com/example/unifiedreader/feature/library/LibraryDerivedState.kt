@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.library
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -38,6 +39,8 @@ data class LibraryDerivedState(
     val displayRatingByItemId: Map<String, LibraryRatingBadgeState> = emptyMap(),
     // Each grid item's length in pages (a series tile's is all its issues); unknown ones are left out.
     val pageCountByItemId: Map<String, Int> = emptyMap(),
+    // Each grid item's reading status (a series tile's is worked out from all its issues), as filtered and counted.
+    val readingStatusByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
     val remoteDownloadActionAvailability: RemoteDownloadActionAvailability = RemoteDownloadActionAvailability(),
     val visibleItems: List<ReadableItem> = emptyList(),
     val libraryBrowseContextKey: String = "",

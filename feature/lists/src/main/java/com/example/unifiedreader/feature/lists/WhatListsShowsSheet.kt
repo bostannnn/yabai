@@ -97,7 +97,7 @@ fun WhatListsShowsSheet(
                 }
                 AppSheetDivider()
             }
-            AppSettingsRow(title = "Finished lists", supporting = "Every book read")
+            AppSettingsRow(title = "Lists you have read through", supporting = "Every book read")
             AppSegmentedRow(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset)) {
                 ListsFinished.entries.forEach { mode ->
                     AppSegment(

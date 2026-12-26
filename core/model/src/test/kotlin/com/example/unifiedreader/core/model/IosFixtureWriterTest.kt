@@ -46,6 +46,7 @@ class IosFixtureWriterTest {
     @Test fun librarySeriesRoots() = fixture("LibrarySeriesRoots", ::seriesRootCases)
     @Test fun libraryTagKinds() = fixture("LibraryTagKinds", ::tagKindCases)
     @Test fun libraryTagSorting() = fixture("LibraryTagSorting", ::tagSortingCases)
+    @Test fun libraryView() = fixture("LibraryView", ::viewCases)
     @Test fun listRules() = fixture("ListRules", ::listRuleCases)
     @Test fun publishedYear() = fixture("PublishedYear", ::yearCases)
     @Test fun readableFormatSupport() = fixture("ReadableFormatSupport", ::formatCases)
@@ -933,6 +934,55 @@ private fun facetCountCases(out: FixtureCases) {
         }
     }
 }
+
+/** The heading's menu: filters to view and back. Kavita offers every view, a local library the fewest. */
+private fun viewCases(out: FixtureCases) {
+    val states = viewFilterStates()
+    val views = listOf(
+        LibraryView.All, LibraryView.InProgress, LibraryView.NotStarted, LibraryView.OnThisDevice, LibraryView.Library("lib:books"),
+    )
+    views.forEach { view -> out.case("LibraryView.filterPanel", view.toString(), obj("view" to view)) { view.filterPanel } }
+    SourceType.entries.forEach { source ->
+        listOf(emptyList(), listOf("lib:books"), listOf("lib:books", "lib:comics")).forEach { ids ->
+            out.case("libraryViews", "${source.name}-${ids.size}", obj("source" to source, "libraryIds" to ids)) {
+                libraryViews(source, ids)
+            }
+        }
+        states.forEachIndexed { index, filters ->
+            out.case("LibraryFilterState.libraryView", "${source.name}-$index", obj("filters" to filters, "source" to source)) {
+                filters.libraryView(source)
+            }
+        }
+    }
+    listOf(SourceType.LOCAL, SourceType.KAVITA).forEach { source ->
+        states.forEachIndexed { index, filters ->
+            libraryViews(source, listOf("lib:books", "lib:comics")).forEach { view ->
+                out.case("LibraryFilterState.withView", "${source.name}-$index-$view",
+                    obj("filters" to filters, "view" to view, "source" to source)) { filters.withView(view, source) }
+            }
+        }
+    }
+    val environment = FilterEnvironment(catalog(), 0)
+    out.case("countLibraryViews", "catalog", obj("items" to environment.items,
+        "downloadedRemoteItemIds" to environment.downloaded, "readingStatusById" to environment.statuses)) {
+        countLibraryViews(environment.items, environment.downloaded) { environment.statuses[it.id] }
+    }
+}
+
+private fun viewFilterStates(): List<LibraryFilterState> = listOf(
+    LibraryFilterState(),
+    LibraryFilterState(readingStatuses = setOf(LibraryReadingStatus.IN_PROGRESS)),
+    LibraryFilterState(readingStatuses = setOf(LibraryReadingStatus.FINISHED), genres = setOf("Adventure")),
+    LibraryFilterState(readingStatuses = linkedSetOf(LibraryReadingStatus.NOT_STARTED, LibraryReadingStatus.IN_PROGRESS)),
+    LibraryFilterState(fileLocations = setOf(LibraryFileLocation.LOCAL), authors = setOf("Frank Herbert")),
+    LibraryFilterState(fileLocations = setOf(LibraryFileLocation.SERVER)),
+    LibraryFilterState(libraries = setOf("lib:comics")),
+    LibraryFilterState(libraries = linkedSetOf("lib:books", "lib:comics")),
+    LibraryFilterState(
+        readingStatuses = setOf(LibraryReadingStatus.NOT_STARTED), fileLocations = setOf(LibraryFileLocation.LOCAL),
+        libraries = setOf("lib:comics"), pages = LibraryPageRange(min = 100),
+    ),
+)
 
 private fun ruleSamples(): List<ListRule> {
     val byField = ListRuleField.entries.map { field ->

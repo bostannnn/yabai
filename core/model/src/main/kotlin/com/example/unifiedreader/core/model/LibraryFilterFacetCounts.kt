@@ -6,7 +6,8 @@ package com.example.unifiedreader.core.model
  * so picking a second value in a dimension adds to the first. Text values (and library ids) are
  * keyed by their lowercase form, the way [LibraryFilterFacets] dedupes them; read them through
  * [countOf]. The enum maps hold every value the unfiltered items have, at 0 when the other
- * filters leave none, so the sheet's chips stay put as filters change.
+ * filters leave none, so the sheet's chips stay put as filters change. [views] are the heading's
+ * menu: how many items each view holds with no other filter.
  */
 data class LibraryFilterFacetCounts(
     val formats: Map<FormatType, Int> = emptyMap(),
@@ -22,6 +23,7 @@ data class LibraryFilterFacetCounts(
     val places: Map<String, Int> = emptyMap(),
     val times: Map<String, Int> = emptyMap(),
     val moods: Map<String, Int> = emptyMap(),
+    val views: Map<LibraryView, Int> = emptyMap(),
 ) {
     val isEmpty: Boolean
         get() = formats.isEmpty() && fileLocations.isEmpty() && readingStatuses.isEmpty() &&

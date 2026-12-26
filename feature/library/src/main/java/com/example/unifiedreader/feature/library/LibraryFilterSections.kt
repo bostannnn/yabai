@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.buildLibraryTagFilterFacets
@@ -63,7 +64,7 @@ internal fun rememberLibraryFilterFacetsWithTags(
     pool: List<ReadableItem>,
     filters: LibraryFilterState,
     sorting: LibraryTagSorting?,
-    progressByItemId: Map<String, ItemProgressSummary>,
+    readingStatusByItemId: Map<String, LibraryReadingStatus>,
     pageCountByItemId: Map<String, Int>,
     locallyAvailableItemIds: Set<String>,
 ): LibraryFilterFacets {
@@ -72,7 +73,7 @@ internal fun rememberLibraryFilterFacetsWithTags(
         pool,
         filters,
         sorting,
-        progressByItemId,
+        readingStatusByItemId,
         pageCountByItemId,
         locallyAvailableItemIds,
     ) {
@@ -86,7 +87,7 @@ internal fun rememberLibraryFilterFacetsWithTags(
                 filters = filters,
                 tagKindOf = sorting::kindOf,
                 downloadedRemoteItemIds = locallyAvailableItemIds,
-                readingStatusProvider = { item -> libraryFilterReadingStatus(progressByItemId[item.id]) },
+                readingStatusProvider = { item -> readingStatusByItemId[item.id] },
                 pageCountProvider = { item -> pageCountByItemId[item.id] },
             )
         }

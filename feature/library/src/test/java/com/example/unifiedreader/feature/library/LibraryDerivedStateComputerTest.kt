@@ -9,8 +9,10 @@ import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryPageRange
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
+import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.withView
 import com.example.unifiedreader.core.model.libraryPageBarIndex
 import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteLibraryId
@@ -328,6 +330,42 @@ class LibraryDerivedStateComputerTest {
         )
 
         assertEquals(listOf("Akira"), derivedState.visibleItems.map(ReadableItem::title))
+    }
+
+    @Test
+    fun `a series counts once in the heading's menu, as the grid and Filters show it`() {
+        val libraryId = SourceType.KAVITA.remoteLibraryId("k-comics")
+        fun volume(id: String, series: String) =
+            issue(id = id, sourceType = SourceType.KAVITA, libraryId = libraryId, seriesKey = series, title = "$series $id")
+        val items = listOf(
+            volume("1", "read"), volume("2", "read"), volume("3", "begun"), volume("4", "begun"), volume("5", "opened"), volume("6", "new"),
+        )
+        val read = ItemProgressSummary(label = "", fraction = 1f, isFinished = true)
+        val opened = ItemProgressSummary(label = "", fraction = 0.004f)
+        val progress = mapOf(items[0].id to read, items[1].id to read, items[2].id to read, items[4].id to opened)
+        fun compute(filters: LibraryFilterState) = computer.compute(
+            LibraryDerivedStateInput(
+                selectedSource = SourceType.KAVITA,
+                libraries = listOf(
+                    Library(id = libraryId, sourceType = SourceType.KAVITA, title = "Kavita Comics", contentType = LibraryContentType.COMICS),
+                ),
+                items = items,
+                selectedLibraryFilters = filters,
+                progressByItemId = progress,
+            ),
+        )
+        val views = compute(LibraryFilterState()).selectedLibraryFilterFacets.counts.views
+
+        assertEquals(4, views[LibraryView.All])
+        assertEquals(1, views[LibraryView.InProgress])
+        // A series whose one opened issue is still on its first page is not started either.
+        assertEquals(2, views[LibraryView.NotStarted])
+        listOf(LibraryView.InProgress, LibraryView.NotStarted, LibraryView.Library(libraryId)).forEach { view ->
+            val shown = compute(LibraryFilterState().withView(view, SourceType.KAVITA))
+            assertEquals("$view", views[view], shown.visibleItems.size)
+            // Filters' tag sections count from this map, which knows a series by its issues.
+            assertEquals(LibraryReadingStatus.entries.toSet(), shown.readingStatusByItemId.values.toSet())
+        }
     }
 
     @Test

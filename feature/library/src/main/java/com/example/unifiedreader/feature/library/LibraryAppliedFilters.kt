@@ -2,6 +2,8 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryView
+import com.example.unifiedreader.core.model.filterPanel
 
 /** One applied filter value as the filter row shows it: "EPUB", "In progress", an author. */
 internal data class LibraryAppliedFilter(
@@ -68,6 +70,10 @@ internal fun appliedLibraryFilters(
         }
     }
 }
+
+/** Without the one the heading's [view] stands for. */
+internal fun List<LibraryAppliedFilter>.besides(view: LibraryView): List<LibraryAppliedFilter> =
+    filterNot { applied -> applied.panel == view.filterPanel }
 
 private fun Set<String>.byLabel(): List<String> = sortedBy(String::lowercase)
 

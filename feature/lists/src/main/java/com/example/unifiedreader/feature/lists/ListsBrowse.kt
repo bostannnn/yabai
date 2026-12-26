@@ -50,7 +50,7 @@ const val RecentLimit: Int = 6
 const val FoundBookLimit: Int = 60
 
 /**
- * Every list Lists works from: [own] (Want to read, Stalled and the user's, in the screen's
+ * Every list Lists works from: [own] (Want to read, Stalled, the user's and Finished, in the screen's
  * order) and [server] (every server's), with what this device keeps about each ([preferences])
  * and what What Lists shows leaves out ([showing]).
  */
@@ -62,16 +62,16 @@ class ListsCatalog(
     val progressByItemId: Map<String, ItemProgressSummary>,
     sourceOrder: List<SourceType> = SourceType.entries.toList(),
 ) {
-    /** The user's lists that can show at all: Stalled only while it holds a book. */
-    val own: List<UserList> = own.filter { list -> list.kind != UserListKind.Stalled || list.entries.isNotEmpty() }
+    /** The user's lists that can show at all: Stalled and Finished only while they hold a book. */
+    val own: List<UserList> = own.filter { list -> !list.kind.worksItselfOut || list.entries.isNotEmpty() }
 
     fun preference(list: UserList): ListPreference = preferences[list.id] ?: ListPreference()
 
     /** Hidden one by one, or left out by a switch in What Lists shows. */
     fun isLeftOut(list: UserList): Boolean = preference(list).hidden || list.isLeftOutBy(showing)
 
-    /** Every book read; an empty list never is. */
-    fun isFinished(list: UserList): Boolean =
+    /** Every book read; an empty list never is, nor is Finished, which holds nothing else and would always fold away. */
+    fun isFinished(list: UserList): Boolean = list.kind != UserListKind.Finished &&
         list.entries.isNotEmpty() && list.entries.all { entry -> progressByItemId[entry.itemId]?.isFinished == true }
 
     /** When the list was last opened: its page, or a book from it. */
@@ -149,7 +149,7 @@ fun ListsCatalog.overview(rowLimit: Int = ServerRowLimit): ListsOverview {
     )
 }
 
-/** A run of a place's lists under one letter (null: a section that isn't by name). */
+/** A run of a place's lists under one letter (null: a section that isn't by name, or Finished after the letters). */
 data class ListsGroup(
     val letter: Char?,
     val lists: List<UserList>,
@@ -202,8 +202,10 @@ fun ListsCatalog.placePage(filter: ListsFilter, choice: ListsPlaceChoice): Lists
     }
     val sorted = sortLists(open, sort, filter)
     val groups = if (sort == ListsSort.Name) {
-        val byLetter = sorted.groupBy { AppLetterStripDefaults.letterOf(it.name) }
-        AppLetterStripDefaults.lettersFor(byLetter.keys).mapNotNull { letter -> byLetter[letter]?.let { ListsGroup(letter, it) } }
+        val (last, named) = sorted.partition { it.kind == UserListKind.Finished }
+        val byLetter = named.groupBy { AppLetterStripDefaults.letterOf(it.name) }
+        AppLetterStripDefaults.lettersFor(byLetter.keys).mapNotNull { letter -> byLetter[letter]?.let { ListsGroup(letter, it) } } +
+            listOfNotNull(ListsGroup(null, last).takeIf { last.isNotEmpty() })
     } else {
         listOf(ListsGroup(null, sorted))
     }
@@ -224,9 +226,14 @@ fun ListsCatalog.placePage(filter: ListsFilter, choice: ListsPlaceChoice): Lists
 
 /**
  * [lists] in [sort]'s order. Recently opened keeps Want to read and Stalled first on Your lists,
- * then the rest by when each was opened or changed; on a server, by when each was opened.
+ * then the rest by when each was opened or changed; on a server, by when each was opened. Finished is last in every sort.
  */
-internal fun ListsCatalog.sortLists(lists: List<UserList>, sort: ListsSort, filter: ListsFilter): List<UserList> = when (sort) {
+internal fun ListsCatalog.sortLists(lists: List<UserList>, sort: ListsSort, filter: ListsFilter): List<UserList> {
+    val (last, others) = lists.partition { it.kind == UserListKind.Finished }
+    return sortOthers(others, sort, filter) + last
+}
+
+private fun ListsCatalog.sortOthers(lists: List<UserList>, sort: ListsSort, filter: ListsFilter): List<UserList> = when (sort) {
     ListsSort.Name -> lists.sortedWith(byName)
     ListsSort.Recent -> if (filter == ListsFilter.Yours) {
         val builtIn = lists.filter { it.kind == UserListKind.WantToRead || it.kind == UserListKind.Stalled }

@@ -193,7 +193,7 @@ internal fun ListMenu(
     if (!expanded) return
     val place = list.server?.sourceType?.displayName()
     val readOnly = when {
-        list.kind == UserListKind.Stalled -> "Works itself out from your reading"
+        list.kind.worksItselfOut -> "Works itself out from your reading"
         !list.isEditable -> "Someone else's: read-only"
         else -> null
     }
@@ -299,7 +299,7 @@ internal fun ListsHeading(
 }
 
 /**
- * A place's end: Finished and Hidden, each a row that opens its lists in place, saying the first
+ * A place's end: the lists read through and the hidden ones, each a row that opens its lists in place, saying the first
  * few names. Shows only the ones that hold something.
  */
 @Composable
@@ -313,7 +313,7 @@ internal fun ListsFolds(
     AppPanel(modifier = modifier.fillMaxWidth()) {
         if (finished.isNotEmpty()) {
             AppSettingsRow(
-                title = "Finished",
+                title = "Read through",
                 supporting = "Every book read: " + namesLine(finished),
                 icon = AppIcons.Check,
                 value = finished.size.toString(),

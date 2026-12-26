@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.ui.semantics.heading
@@ -73,7 +74,7 @@ fun librarySeriesSummary(
     if (issues.isEmpty()) return null
     val progress = issues.mapNotNull { issue -> progressByItemId[issue.id] }
     val read = progress.count { it.isComplete }
-    val inProgress = progress.count { !it.isComplete && !it.isJustStarted }
+    val inProgress = progress.count { it.readingStatus() == LibraryReadingStatus.IN_PROGRESS }
     val available = issues.count { it.id in onDevice }
     return listOfNotNull(
         countLabel(issues.size, "issue", "issues"),

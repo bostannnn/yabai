@@ -46,6 +46,13 @@ def cover(i, width=None, font=None):
     return f'<div class="yb-cover" style="{w}{f}background:{bg};color:{fg}"><b>{t}</b><small>{a}</small></div>'
 
 
+def menu_choice(title, count, picked=False, off=False):
+    check = f'<span style="color:var(--primary)">{ic("check", 18)}</span>' if picked else ""
+    fade = ";opacity:.4" if off else ""
+    return (f'<div style="display:flex;align-items:center;gap:7px;height:48px;padding:0 14px;font:680 15px/20px var(--font-sans);letter-spacing:-.3px{fade}">'
+            f'{title}<span style="font:600 13px/20px var(--font-sans);color:var(--on-surface-variant);flex:1">{count}</span>{check}</div>')
+
+
 def row(title, sup=None, icon=None, trailing="chev", selected=False, dense=False):
     cls = "yb-row" + (" is-selected" if selected else "") + (" is-dense" if dense else "")
     lead = f'<span class="yb-lead">{ic(icon)}</span>' if icon else ""
@@ -270,6 +277,7 @@ comp("AppSectionHeading", "Text", 200, """
 The heading on the page ground above a grid or a list: `section-heading`, 20 at weight 790 on every width, `on-surface` (a character theme's `label-accent`), with an optional count in 15 at weight 650 `on-surface-variant`, and optional actions at the end of its row.
 
 - Kit: `AppSectionHeading(text, count)`; the caller puts actions (Filters, sort, Hide finished) after it in the same row.
+- **A heading that is a menu** (`onClick`, `onClickLabel`): the library's heading names what the grid shows, and a tap opens a [LoopMenu](../LoopMenu/README.md) that changes it. A 16-unit arrow in `on-surface-variant` follows the count, the target is 48 high, and TalkBack reads it as a heading and a button with what a tap does ("Choose what shows"). A heading without a choice has no arrow (decided 2026-12-26).
 - It sits **on the gutter line**, flush with the grid under it, `heading-gap` 8 above it.
 - Use it for the library's All books, a search's Results, the shelf browser, and the Lists screen's sections (Your lists, Kavita reading lists) and a list page's books.
 - Not inside panels (a panel's title is its own) and not in sheets (`AppPanelHeader`, then `sheet-label`s).
@@ -493,6 +501,32 @@ Use [Library options](../../../../loop-system/screens/Yabai.html?view=options&mo
     <div class="yb-menu-item" style="justify-content:space-between">Fade read books<span class="yb-switch"></span></div>
     <div class="yb-menu-item" style="justify-content:space-between">Cover size<span class="yb-range-value">Large</span></div>
     <div style="padding:0 16px 10px"><div class="yb-range"><span class="yb-range-track"><b style="left:0;right:25%"></b></span><i style="left:75%"></i></div></div>
+  </div>
+</div>""", width=388)
+
+comp("LoopMenu", "Surfaces", 440, """
+# LoopMenu
+
+A small menu of choices, one of them picked, under the heading or button that opened it. The library's heading uses it: All books, In progress, Not started, On this device, then the server's own libraries. Loop's scene is [Books that lie on each other](../../../../loop-system/motion/index.html?idea=over) (tap the heading).
+
+- Kit: `LoopMenu(expanded, onDismissRequest)` with `LoopMenuChoice(text, count, selected, enabled)` and `LoopMenuDivider()`; sizes in `LoopMenuDefaults`.
+- 214 to 320 wide, radius 20, 8 around the rows, 4 under what opened it. The raised surface with a hair edge and a soft shadow; black and High Contrast use their raised ground, a stronger edge and no shadow.
+- A row is 48 high with radius 14 and 14 inside: the name at 15 (weight 680), how many it holds in 13 `on-surface-variant` after it, and a check at the end in the action colour for the picked one. The check keeps its place in every row. A long name wraps to two lines, larger text makes the row higher, and a long menu scrolls.
+- A choice that holds nothing is at 40% and can't be picked. The picked one always can.
+- A hairline separates two kinds of choices.
+- TalkBack reads a row as a radio button: "In progress, 8, selected". Back or a tap outside closes the menu and changes nothing.
+- For actions use `AppMenu`; for more than about ten choices use a sheet.
+""", f"""
+<div class="yb yb-ground" style="padding:24px;width:340px">
+  <h2 class="yb-section-heading" style="display:flex;align-items:center;gap:8px">In progress <span class="yb-count">8</span><span style="color:var(--on-surface-variant)">{ic("keyboard_arrow_down", 16)}</span></h2>
+  <div class="yb-menu" style="margin-top:8px;width:250px;padding:8px;box-sizing:border-box;border-radius:20px">
+    {menu_choice("All books", "1,474")}
+    {menu_choice("In progress", "8", picked=True)}
+    {menu_choice("Not started", "1,402")}
+    {menu_choice("On this device", "0", off=True)}
+    <div class="yb-divider is-full" style="margin:8px 14px"></div>
+    {menu_choice("Comics", "474")}
+    {menu_choice("Manga", "1,000")}
   </div>
 </div>""", width=388)
 
