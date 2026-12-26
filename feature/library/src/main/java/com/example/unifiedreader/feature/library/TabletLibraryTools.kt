@@ -131,8 +131,8 @@ internal fun joinedPaneTools(eligible: Boolean): TabletLibraryTools? = joinTools
 
 @Composable
 private fun joinTools(tools: TabletLibraryTools?): TabletLibraryTools? {
-    val header = LocalHeader.current ?: return null
-    if (tools == null) return null
+    val header = LocalHeader.current
+    if (header == null || tools == null) return null
     val host = remember { Any() }
     DisposableEffect(header, host, tools) {
         header.toolsHosts.join(host, tools)

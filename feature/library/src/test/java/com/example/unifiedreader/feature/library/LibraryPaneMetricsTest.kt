@@ -9,8 +9,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryPaneMetricsTest {
-    private fun pane(width: Dp = 408.dp, height: Dp = 770.dp, fontScale: Float = 1f, content: LibraryFoldContent = LibraryFoldContent.Books) =
-        libraryPaneMetrics(width, height, fontScale, content)
+    private fun pane(
+        width: Dp = 408.dp,
+        height: Dp = 770.dp,
+        fontScale: Float = 1f,
+        content: LibraryFoldContent = LibraryFoldContent.Books,
+    ) = libraryPaneMetrics(width, height, fontScale, content)
 
     @Test
     fun aTabletOnItsSideHasLoopsCover() {

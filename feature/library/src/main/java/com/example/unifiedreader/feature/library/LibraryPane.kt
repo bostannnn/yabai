@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -51,7 +50,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppCoverShape
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -62,17 +60,6 @@ import com.example.unifiedreader.ui.components.pileRamp
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** What the pane needs of the library around it. */
-@Immutable
-internal class LibraryPaneContent(
-    val reading: LibraryPiledBooks,
-    val inProgress: LibraryInProgress?,
-    /** Books are being picked in the list: the pane stays where it is, faded, and takes no touches. */
-    val setAside: Boolean,
-    val coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    val onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
-)
-
 /**
  * The books you are reading beside the list, on the deep colour of the one in front. The list slides over them until
  * only a strip is left, with a small cover and how far it is read. While the docked filters lie in the pane's place
@@ -80,10 +67,6 @@ internal class LibraryPaneContent(
  */
 @Composable
 internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, content: LibraryPaneContent, covered: Boolean) {
-    val reading = content.reading
-    LibraryGround(reading.pile, pileTones(reading.books, content.coverImageUrlProvider), Modifier.fillMaxSize()) {
-        Size((slide.places.edge(slide.progress) + LibraryListRadius).toPx(), size.height)
-    }
     val there by animateFloatAsState(
         targetValue = when {
             covered -> 0f
@@ -93,13 +76,16 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
         animationSpec = AppMotion.effects(), label = "pane",
     )
     val touch = remember { LibraryPileTouch() }
-    Box(
+    Box(Modifier.fillMaxSize()) {
+        LibraryGround(content.reading.pile, pileTones(content.reading.books, content.coverImageUrlProvider), Modifier.fillMaxSize()) {
+            Size((slide.places.edge(slide.progress) + LibraryListRadius).toPx(), size.height)
+        }
         // As one picture: covers that fade one by one show through each other.
-        Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer { alpha = there },
-    ) {
-        if (covered && there == 0f) return@Box
-        Box(Modifier.fillMaxSize().clearAndSetSemantics {}) { PaneBooks(slide, metrics, content, touch) }
-        if (!covered && !content.setAside) PaneTouches(slide, metrics, content, touch)
+        Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer { alpha = there }) {
+            if (covered && there == 0f) return@Box
+            Box(Modifier.fillMaxSize().clearAndSetSemantics {}) { PaneBooks(slide, metrics, content, touch) }
+            if (!covered && !content.setAside) PaneTouches(slide, metrics, content, touch)
+        }
     }
 }
 

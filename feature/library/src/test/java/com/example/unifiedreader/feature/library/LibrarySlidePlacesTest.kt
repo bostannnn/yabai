@@ -65,19 +65,24 @@ class LibrarySlidePlacesTest {
 
     @Test
     fun noCardJumpsBetweenTwoFrames() {
-        listOf(true, false).forEach { travels ->
-            (0..12).forEach { book ->
-                var narrow = false
-                var last: Pair<Float, Float>? = null
-                (0..200).map { it / 200f }.forEach { progress ->
-                    val turned = librarySlideNarrow(narrow, progress)
-                    val card = LibraryDeal(open, strip, turned).card(book, progress, travels)
-                    val alpha = last?.takeIf { turned == narrow || travels && book < open.count }?.let { abs(it.second - card.alpha) } ?: 0f
-                    assertTrue("book $book at $progress", alpha < 0.03f)
-                    last = card.x to card.alpha
-                    narrow = turned
-                }
-            }
+        (0..12).forEach { book ->
+            assertStaysSmooth(book, travels = true)
+            assertStaysSmooth(book, travels = false)
+        }
+    }
+
+    private fun assertStaysSmooth(book: Int, travels: Boolean) {
+        var narrow = false
+        var last: Float? = null
+        for (step in 0..200) {
+            val progress = step / 200f
+            val turned = librarySlideNarrow(narrow, progress)
+            val alpha = LibraryDeal(open, strip, turned).card(book, progress, travels).alpha
+            val same = turned == narrow || travels && book < open.count
+            val change = last?.takeIf { same }?.let { abs(it - alpha) } ?: 0f
+            assertTrue("book $book at $progress", change < 0.03f)
+            last = alpha
+            narrow = turned
         }
     }
 

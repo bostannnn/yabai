@@ -26,7 +26,12 @@ import com.example.unifiedreader.ui.components.rememberLoopCoverGround
  * drawing: the colour is three gradients, and nobody sees them under the covers.
  */
 @Composable
-internal fun LibraryGround(pile: AppCoverPileState, tones: List<LoopCoverTones>, modifier: Modifier = Modifier, shown: DrawScope.() -> Size) {
+internal fun LibraryGround(
+    pile: AppCoverPileState,
+    tones: List<LoopCoverTones>,
+    modifier: Modifier = Modifier,
+    shown: DrawScope.() -> Size,
+) {
     val ground = rememberLoopCoverGround(pile, tones)
     val overRail = LocalRailStatusGround.current
     DisposableEffect(overRail, ground) {

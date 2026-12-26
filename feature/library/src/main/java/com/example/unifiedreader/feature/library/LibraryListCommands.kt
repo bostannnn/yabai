@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -30,19 +34,24 @@ internal fun LibraryListCommands(
     commands: @Composable () -> Unit,
 ) {
     val searching = tools.isSearching
+    val shownHeading by rememberUpdatedState(heading)
+    val shownCommands by rememberUpdatedState(commands)
+    // They keep what they hold, an open menu too, when a search or a narrow list gives them the other row.
+    val title = remember { movableContentOf { shownHeading() } }
+    val filterAndSort = remember { movableContentOf { shownCommands() } }
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         LibraryCommandLine(
             frame, fill = searching,
-            start = { if (searching) tools.field() else heading() },
+            start = { if (searching) tools.field() else title() },
         ) {
             tools.search(showConnectionStatus)
-            if (!searching && !frame.stacked) commands()
+            if (!searching && !frame.stacked) filterAndSort()
             tools.actions()
         }
         if (searching) {
-            LibraryCommandLine(frame, start = heading) { commands() }
+            LibraryCommandLine(frame, start = title) { filterAndSort() }
         } else if (frame.stacked) {
-            LibraryCommandLine(frame, start = commands) {}
+            LibraryCommandLine(frame, start = filterAndSort) {}
         }
     }
 }
@@ -61,13 +70,11 @@ internal fun Modifier.libraryCommandGround(frame: LibraryListFrame): Modifier = 
 @Composable
 private fun LibraryCommandLine(
     frame: LibraryListFrame,
-    modifier: Modifier = Modifier,
-    fill: Boolean = false,
     start: @Composable () -> Unit,
+    fill: Boolean = false,
     end: @Composable () -> Unit,
 ) {
     Layout(
-        modifier = modifier,
         content = {
             Box { start() }
             Row(

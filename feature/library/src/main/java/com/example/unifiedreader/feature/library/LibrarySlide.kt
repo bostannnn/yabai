@@ -1,8 +1,6 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.animation.core.animate
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,31 +12,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.AppMotion
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -65,9 +50,13 @@ internal class LibrarySlide(places: LibrarySlidePlaces, strip: Boolean, private 
     var narrow by mutableStateOf(strip)
         private set
 
-    /** On the way or under a finger. The grid leaves its own animations out meanwhile. */
+    /**
+     * The columns have changed on this way. The grid leaves its own animations out meanwhile. It changes together with
+     * [narrow] and after the list has stopped: every card reads it, and none has time for that when the list sets off.
+     */
     var moves by mutableStateOf(false)
         private set
+    private var onTheWay = false
 
     /** Both sets of columns, as the grid was laid out last. */
     var deal by mutableStateOf<LibraryDeal?>(null)
@@ -101,6 +90,7 @@ internal class LibrarySlide(places: LibrarySlidePlaces, strip: Boolean, private 
         }
         // Not reached when a finger or the button takes over: then the list is still on its way.
         speed = 0f
+        onTheWay = false
         moves = false
     }
 
@@ -125,14 +115,15 @@ internal class LibrarySlide(places: LibrarySlidePlaces, strip: Boolean, private 
     private val way: Float get() = (places.pane - places.strip).value
 
     private fun setOff() {
-        if (!moves) travels = firstRowShows()
-        moves = true
+        if (!onTheWay) travels = firstRowShows()
+        onTheWay = true
     }
 
     private fun turnColumns() {
         val next = librarySlideNarrow(narrow, progress)
         if (next == narrow) return
         narrow = next
+        moves = true
         val from = LibraryPerfLog.startNanos()
         scope.launch {
             // The frame that lays the new rows out, and the one after it.
@@ -222,57 +213,6 @@ internal fun Modifier.librarySlideRow(slide: LibrarySlide?): Modifier {
         val places = slide.places
         val seen = places.window - places.edge(slide.progress)
         translationX = toEnd * ((seen - places.shown(slide.deal?.narrow ?: slide.narrow)) / 2).toPx()
-    }
-}
-
-/**
- * A finger takes the list by its edge and pushes it either way; from the strip, anywhere on it. It sits on what
- * stands still, and sees the touches before the covers do, so a pile that is swiped sideways has them only elsewhere.
- */
-@Composable
-internal fun Modifier.librarySlideDrag(slide: LibrarySlide, enabled: Boolean, onLetGo: (strip: Boolean) -> Unit): Modifier {
-    val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
-    val letGo by rememberUpdatedState(onLetGo)
-    if (!enabled) return this
-    return pointerInput(slide, toEnd) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val x = (if (toEnd > 0f) down.position.x else size.width - down.position.x).toDp()
-            val edge = slide.places.edge(slide.progress)
-            val from = if (slide.showsPane) edge - SlideGripOutside else 0.dp
-            if (x < from || x > edge + AppLayout.inset) return@awaitEachGesture
-            val first = awaitSidewaysSlop(down.id) ?: return@awaitEachGesture
-            val speed = VelocityTracker().apply { addPointerInputChange(down) }
-            slide.grab()
-            var velocity = 0f
-            try {
-                var change: PointerInputChange? = first
-                while (change != null) {
-                    speed.addPointerInputChange(change)
-                    slide.drag(dp(change.positionChange().x * toEnd))
-                    change.consume()
-                    change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id && it.pressed }
-                }
-                velocity = dp(speed.calculateVelocity().x * toEnd)
-            } finally {
-                // Also when the touch is taken away: the list never stays between its places.
-                letGo(slide.letGo(velocity))
-            }
-        }
-    }
-}
-
-private fun Density.dp(pixels: Float): Float = pixels / density
-
-/** The change in which the finger has gone sideways far enough to mean it; null when it goes up or down, or away. */
-private suspend fun AwaitPointerEventScope.awaitSidewaysSlop(id: PointerId): PointerInputChange? {
-    var way = Offset.Zero
-    while (true) {
-        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return null
-        if (!change.pressed || change.isConsumed) return null
-        way += change.positionChange()
-        if (abs(way.y) > viewConfiguration.touchSlop && abs(way.y) > abs(way.x)) return null
-        if (abs(way.x) > viewConfiguration.touchSlop) return change
     }
 }
 
