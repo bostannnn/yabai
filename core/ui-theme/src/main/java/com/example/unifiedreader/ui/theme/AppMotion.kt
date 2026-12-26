@@ -6,10 +6,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The app's motion: three springs, so an interrupted animation keeps its velocity instead of
+ * The app's motion: springs, so an interrupted animation keeps its velocity instead of
  * restarting. Spatial moves things (slides, scale, placement), spatialFast is the small
- * feedback under a finger, effects changes opacity and color. Compose finishes every one of
- * them at once when the system animator scale is 0.
+ * feedback under a finger, effects changes opacity and color, sheetIn and sheetOut carry a sheet.
+ * Compose finishes every one of them at once when the system animator scale is 0.
  */
 object AppMotion {
     fun <T> spatial(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
@@ -20,6 +20,17 @@ object AppMotion {
 
     fun <T> effects(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
         spring(dampingRatio = 1f, stiffness = 1600f, visibilityThreshold = visibilityThreshold)
+
+    const val SheetInStiffness = 112f
+    const val SheetOutStiffness = 125f
+
+    /** A sheet comes in from its edge over about half a second, and the page behind steps back with it. */
+    fun <T> sheetIn(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        spring(dampingRatio = 0.94f, stiffness = SheetInStiffness, visibilityThreshold = visibilityThreshold)
+
+    /** It leaves a little sooner and never swings past its edge. */
+    fun <T> sheetOut(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        spring(dampingRatio = 1f, stiffness = SheetOutStiffness, visibilityThreshold = visibilityThreshold)
 
     /** A screen change first fades the outgoing screen out over this, linearly. */
     const val screenFadeOutMillis: Int = 90

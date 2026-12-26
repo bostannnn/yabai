@@ -58,6 +58,7 @@ import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppSheetStack
 import com.example.unifiedreader.ui.components.LocalAppSheetStack
+import com.example.unifiedreader.ui.components.stepsBackForSheets
 import com.example.unifiedreader.ui.components.LocalAppToastState
 import com.example.unifiedreader.ui.theme.ApplyLaunchSplashTheme
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
@@ -172,7 +173,7 @@ fun UnifiedReaderAppContent(
             LocalAppSheetStack provides remember { AppSheetStack() },
         ) {
             AppBackground(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().stepsBackForSheets(),
                 color = MaterialTheme.colorScheme.background,
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {

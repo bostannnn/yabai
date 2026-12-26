@@ -35,12 +35,15 @@ fun AppPanelHeader(
     closeContentDescription: String = "Close",
     compactTop: Boolean = false,
     prominent: Boolean = false,
+    // What the title is about, right after it: the covers a filter leaves.
+    beside: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val raised = LocalSheetPresented.current
     val large = prominent && !raised
     Row(
         modifier = modifier
+            .leadsSheet(LocalSheetMotion.current)
             .fillMaxWidth()
             .padding(
                 start = if (onBack != null) 16.dp else AppPanelHeaderDefaults.horizontalPadding,
@@ -63,17 +66,20 @@ fun AppPanelHeader(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (title != null) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = if (large) 26.sp else 21.sp,
-                        lineHeight = if (large) 31.sp else 26.sp, letterSpacing = (-0.8).sp,
-                    ),
-                    fontWeight = FontWeight(780),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = if (large) 26.sp else 21.sp,
+                            lineHeight = if (large) 31.sp else 26.sp, letterSpacing = (-0.8).sp,
+                        ),
+                        fontWeight = FontWeight(780),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                    )
+                    beside?.invoke()
+                }
             }
             if (subtitle != null) {
                 Text(
