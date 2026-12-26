@@ -48,6 +48,9 @@ import org.junit.Test
 class LoopOfflineServerTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
+    // The runner passes another port when a second session's server holds this one.
+    private val server = "http://10.0.2.2:" + (InstrumentationRegistry.getArguments().getString("loopPort") ?: "18786")
+
     private fun waitFor(label: String) {
         rule.waitUntil(60_000) {
             rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
@@ -88,7 +91,7 @@ class LoopOfflineServerTest {
         rule.onNode(hasText("Kavita") and hasText("Manga,", substring = true)).performClick()
         waitFor("Connect")
         val fields = rule.onAllNodes(hasSetTextAction())
-        val address = "http://10.0.2.2:18786"
+        val address = server
         // Neither the primary nor backup server may point at a real account. Only a build with its own default
         // addresses opens with the backup one filled in.
         fields[0].performTextReplacement(address)
@@ -127,7 +130,7 @@ class LoopOfflineServerTest {
     }
 
     private fun fixture(mode: String) {
-        val request = URL("http://10.0.2.2:18786/fixture/$mode").openConnection() as HttpURLConnection
+        val request = URL("$server/fixture/$mode").openConnection() as HttpURLConnection
         try {
             request.connectTimeout = 15_000
             request.readTimeout = 5_000

@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 import threading
 import time
@@ -228,6 +229,15 @@ def replace_debug_app(adb, package, out):
     (out / "replacement.json").write_text(json.dumps(dict(before=before, after=after), indent=2) + "\n")
 
 
+def free_port(first):
+    """The first port from this one on that no other program holds, such as another session's fixture."""
+    for port in range(first, first + 20):
+        with contextlib.closing(socket.socket()) as probe:
+            if probe.connect_ex(("127.0.0.1", port)) != 0:
+                return port
+    raise RuntimeError(f"No free port from {first} on")
+
+
 def run_android(serial, out, scenario="recovery", replace_debug=False):
     if not re.fullmatch("emulator-[0-9]+", serial):
         raise ValueError("Use a disposable emulator")
@@ -246,12 +256,13 @@ def run_android(serial, out, scenario="recovery", replace_debug=False):
         flags = ["-e", "loopRestart", "true"] if scenario == "resume" else []
         with log.open("w") as stream:
             result = subprocess.run([*adb, "shell", "am", "instrument", "-w", "-e", "capture", "true",
-                                     "-e", "loopOffline", "true", *flags, "-e", "class", method, runner],
+                                     "-e", "loopOffline", "true", "-e", "loopPort", str(port), *flags, "-e", "class", method, runner],
                                     stdout=stream, stderr=subprocess.STDOUT, timeout=400)
         return result.returncode == 0 and "OK (1 test)" in log.read_text()
 
+    port = free_port(18786)
     log = out / "instrumentation.log"
-    with fixture(18786, scenario, out) as server:
+    with fixture(port, scenario, out) as server:
         passed = instrument(test, log)
         if not passed and scenario == "resume":
             raise RuntimeError(f"Android did not reach the interruption. Inspect {log}")
@@ -264,7 +275,7 @@ def run_android(serial, out, scenario="recovery", replace_debug=False):
             if package in processes.splitlines():
                 raise RuntimeError("The Android app is still running")
             verify_android_archive(adb, package, out, finished=False)
-            with contextlib.closing(http.client.HTTPConnection("127.0.0.1", 18786, timeout=5)) as client:
+            with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=5)) as client:
                 client.request("POST", "/fixture/ready")
                 if client.getresponse().status != 200:
                     raise RuntimeError("The interrupted download was not released")
