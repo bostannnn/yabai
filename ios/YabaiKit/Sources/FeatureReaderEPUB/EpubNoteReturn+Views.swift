@@ -12,10 +12,17 @@ import YabaiUI
     private var markTask: Task<Void, any Error>?
     private weak var markedNavigator: (any EpubNavigatorDriving)?
     init(scope: ReaderTaskScope, sleep: @escaping EpubReaderSleep) { self.scope = scope; self.sleep = sleep }
-    func begin(_ jump: EpubNoteReturn) {
+    /// Arm before navigation (arrival can be synchronous). A refused jump restores the previous visit.
+    func begin(_ jump: EpubNoteReturn) -> () -> Void {
+        let previous = arrived ? self.jump : nil
         // Another note on the page already open moves nothing, so its arrival would never be reported.
-        arrived = arrived && self.jump == jump
+        arrived = previous == jump
         self.jump = jump
+        return {
+            guard self.jump == jump, !self.arrived else { return }
+            self.jump = previous
+            self.arrived = previous != nil
+        }
     }
     func locationChanged(_ href: String?) {
         guard let jump else { return }

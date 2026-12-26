@@ -67,6 +67,11 @@ struct EpubContinuousLayout {
 
     func clamp(_ y: CGFloat) -> CGFloat { max(start, min(y, end - viewport)) }
 
+    /// A blocked drag at the bottom still shows the short resource we jumped to.
+    func focusAfterDrag(_ focus: Int?, from startY: CGFloat, to y: CGFloat) -> Int? {
+        clamp(startY) == clamp(y) ? focus : nil
+    }
+
     func index(at y: CGFloat) -> Int? {
         guard y >= start, y < end else { return nil }
         // A chapter break belongs to the following chapter. Its locator stays

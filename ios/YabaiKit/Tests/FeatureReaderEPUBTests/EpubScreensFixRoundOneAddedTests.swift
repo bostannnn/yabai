@@ -173,8 +173,8 @@ import Testing
         screen.dispose()
     }
 
-    @Test("Added fix round 1: explicit end tap at a note saves finished progress and completes")
-    func addedExplicitEndTapAtNoteFinishes() async throws {
+    @Test("Added fix round 1: end tap and bar check leave the note visit intact")
+    func endTapAndCheckAtNotePreserveReturn() async throws {
         var completions = 0
         let h = try EpubScreenHarness(onCompletion: { completions += 1 }); defer { h.close() }
         try await h.screen.goToNote(.init(href: "notes.xhtml#n12"))
@@ -183,11 +183,10 @@ import Testing
         #expect(h.store.writes.withLock { $0.isEmpty })
         #expect(completions == 0)
         try await h.screen.tap(x: 392, width: 393)
-        #expect(h.store.writes.withLock { $0.count } == 1)
-        #expect(h.store.writes.withLock { $0.last?.isFinished } == true)
-        #expect(h.store.writes.withLock { $0.last?.page } == 10)
-        #expect(h.store.writes.withLock { $0.last?.syncState } == .DIRTY)
-        #expect(completions == 1)
+        h.screen.finishBook()
+        #expect(h.store.writes.withLock { $0.isEmpty })
+        #expect(h.screen.noteReturnLabel == "Back to page 1")
+        #expect(completions == 0)
     }
 }
 
