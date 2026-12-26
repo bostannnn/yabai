@@ -74,7 +74,12 @@ extension PhoneFrame {
       },
       onPasswordChanged: { value in run { try $0.onServerPasswordChanged(source, password: value) }
       },
-      onConnect: { run { try $0.connectServer(source) } },
+      onConnect: { completion in
+        run {
+          do { try $0.connectServer(source, completion: completion) }
+          catch { completion(false); throw error }
+        }
+      },
       onSync: { run { try $0.refreshServerLibrary(source) } },
       onPreloadCovers: { run { try $0.preloadCovers(source) } },
       onRetryFailedCovers: { run { $0.retryFailedCovers(source) } },

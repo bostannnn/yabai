@@ -53,6 +53,7 @@ import WebKit
     private var destination: EpubLocator?
     private var initialTextOffset: Int?
     private var focused: Int?
+    private var dragStartY: CGFloat?
     private var updating = false
     private var visible: EpubNavigatorLocation?
     private var lastReport: TimeInterval = 0
@@ -159,6 +160,7 @@ import WebKit
         target = locator.flatMap(model.readingOrderIndexOf) ?? 0
         destination = locator
         visible = nil
+        dragStartY = nil
         focused = locator == nil ? nil : target
         scroll.setContentOffset(scroll.contentOffset, animated: false)
         for index in Array(chapters.keys) { remove(index) }
@@ -426,12 +428,15 @@ import WebKit
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
         leaveInitialPassage()
-        focused = nil
+        dragStartY = readingY
         driver?.screen?.hideChrome()
         driver?.screen?.touched(true)
     }
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard !updating else { return }
+        if let dragStartY, let layout {
+            focused = layout.focusAfterDrag(focused, from: dragStartY, to: readingY)
+        }
         render()
         if CACurrentMediaTime() - lastReport >= 0.15 { report() }
     }

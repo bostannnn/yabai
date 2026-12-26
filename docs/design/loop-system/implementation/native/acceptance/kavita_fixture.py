@@ -27,9 +27,21 @@ class Catalog(ThreadingHTTPServer):
 
     def __init__(self, port, mode):
         super().__init__(("127.0.0.1", port), Handler)
+        self.lock = threading.Lock()
+        # Called with a walk's name when it starts, by a runner that gives several walks one server.
+        self.on_walk = None
+        self.reset(mode)
+        self.book = BOOK.read_bytes()
+        with zipfile.ZipFile(BOOK) as archive:
+            pages = sorted(n for n in archive.namelist() if n.lower().endswith((".png", ".jpg", ".jpeg")))
+            self.pages = [archive.read(page) for page in pages]
+        assert len(self.pages) == 4
+
+    def reset(self, mode, titles=0):
+        """A server as it is at its start, with `titles` more series."""
         self.epub = mode == "epub"
         self.mode = mode
-        self.lock = threading.Lock()
+        self.series = SERIES + tuple(f"Coastal chart {n}" for n in range(1, titles + 1))
         self.hold_first_download = False
         self.catalog_requested = threading.Event()
         self.catalog_ready = threading.Event()
@@ -37,11 +49,6 @@ class Catalog(ThreadingHTTPServer):
         self.transfer_released = threading.Event()
         self.transfer_expired = threading.Event()
         self.transfers = []
-        self.book = BOOK.read_bytes()
-        with zipfile.ZipFile(BOOK) as archive:
-            pages = sorted(n for n in archive.namelist() if n.lower().endswith((".png", ".jpg", ".jpeg")))
-            self.pages = [archive.read(page) for page in pages]
-        assert len(self.pages) == 4
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -102,6 +109,10 @@ class Handler(BaseHTTPRequestHandler):
         route = path.path.lower()
         params = parse_qs(path.query)
         srv = self.server
+        if self.command == "POST" and route.startswith("/fixture/walk/"):
+            if srv.on_walk:
+                srv.on_walk(path.path.rsplit("/", 1)[-1])
+            return self.send({})
         if self.command == "POST" and route == "/fixture/ready" and srv.mode == "hold-catalog":
             # Do not let a quick UI driver release an as-yet unstarted sync.
             if not srv.catalog_requested.wait(4):
@@ -164,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(srv.pages[0], mime="image/png" if srv.pages[0].startswith(b"\x89PNG") else "image/jpeg")
             books = [dict(id=i, libraryId=1, primaryFile=dict(id=10+i, bookType="EPUB", fileName=name+".epub"),
                           metadata=dict(title=name, authors=["E. North"], pageCount=100+i, genres=["Travel"],
-                                        description="An island journey.")) for i, name in enumerate(SERIES, 1)]
+                                        description="An island journey.")) for i, name in enumerate(srv.series, 1)]
             identifier = route.rsplit("/", 1)[-1]
             return self.send(books[int(identifier)-1] if identifier in {"1","2","3","4","5"} else books)
         if route == "/api/readinglist":
@@ -194,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
                 dict(id=i, name=name, libraryId=1, libraryName="Local Test", format=3 if srv.epub and i in (2, 3) else 1,
                      pages=12 if i == 1 else 4, writers=[dict(name="E. North")],
                      genres=[dict(title="Travel")], tags=[dict(title="Coastal")])
-                for i, name in enumerate(SERIES, 1)])
+                for i, name in enumerate(srv.series, 1)])
         if route == "/api/readinglist/lists":
             return self.send([dict(id=41, title="Harbor crossing", ownerUserName="reader",
                                    promoted=False, itemCount=3)])
@@ -205,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send([dict(id=51, title="Coastal paths", owner="librarian", promoted=True,
                                    source=0, itemCount=2)])
         if route == "/api/series/series-by-collection":
-            return self.send([dict(id=i, name=SERIES[i-1], libraryId=1, libraryName="Local Test", format=1)
+            return self.send([dict(id=i, name=srv.series[i-1], libraryId=1, libraryName="Local Test", format=1)
                               for i in (1, 2)])
         if route == "/api/series/series-detail":
             i = int(params.get("seriesId", ["1"])[0])
@@ -216,7 +227,7 @@ class Handler(BaseHTTPRequestHandler):
                      minNumber=j, maxNumber=j, volumeId=i, pages=4, pagesRead=0,
                      summary="A journey through the islands.", writers=[dict(name="E. North")],
                      files=[dict(fileName=name+suffix, filePath="/books/"+name+suffix, extension=suffix, format=3 if epub else 1)])
-                for j, name in enumerate(("Arrival", "Headlands", "Crossing") if i == 1 else [SERIES[i-1]], 1)]))
+                for j, name in enumerate(("Arrival", "Headlands", "Crossing") if i == 1 else [srv.series[i-1]], 1)]))
         if route.startswith("/api/image/") or route in ("/api/reader/image", "/api/reader/thumbnail"):
             if mode in ("no-art", "slow-no-art"):
                 return self.send({}, 404)

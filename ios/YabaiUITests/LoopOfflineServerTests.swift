@@ -10,6 +10,7 @@ final class LoopOfflineServerTests: XCTestCase {
     continueAfterFailure = false
     let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
     try XCTSkipUnless(name.hasPrefix("Loop Offline ") || name.hasPrefix("Loop QA "), "Requires a disposable simulator")
+    Walk.begin(self.name)
   }
 
   private func field(_ field: XCUIElement, _ value: String) {
@@ -192,8 +193,8 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(button("Browse library").waitForNonExistence(timeout: 10))
     XCTAssertTrue(issue.waitForNonExistence(timeout: 10))
     XCTAssertTrue(series.wait(for: \.isHittable, toEqual: true, timeout: 15))
-    XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'"))
-      .firstMatch.isHittable)
+    // The whole library again, where the reader left it: the first books may lie above the screen.
+    XCTAssertTrue(gridBook("Small Craft").isHittable)
     screen("browse-library")
   }
 
@@ -499,7 +500,12 @@ final class LoopOfflineServerTests: XCTestCase {
       screen("reopened")
       return
     }
-    button("Back to library").tap()
+    button("Reconnect").tap()
+    XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 10))
+    XCTAssertTrue(named("Sign in with the account you use on your server.").exists)
+    XCTAssertFalse(button("Open library").exists)
+    button("Back").tap()
+    XCTAssertTrue(app.secureTextFields.firstMatch.waitForNonExistence(timeout: 10))
     if button("Close book page").exists { button("Close book page").tap() }
     wait("Downloads")
   }

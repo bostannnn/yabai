@@ -15,7 +15,7 @@ func screenServer(
 ) -> SourceSettingsEntry {
   let actions = RemoteSourceSettingsActions(
     onDisplayNameChanged: { _ in }, onBaseUrlChanged: { _ in }, onBackupBaseUrlChanged: { _ in },
-    onUsernameChanged: { _ in }, onPasswordChanged: { _ in }, onConnect: {}, onSync: {},
+    onUsernameChanged: { _ in }, onPasswordChanged: { _ in }, onConnect: { _ in }, onSync: {},
     onFastSync: fast, onPreloadCovers: {}, onRetryFailedCovers: {}, onCancelCoverPreload: {},
     onClearCoverCache: {})
   return SourceSettingsEntry(
@@ -194,21 +194,29 @@ func screenServer(
   @Test("added: a reconnect closes the account page only once it has worked")
   func account() {
     let owner = SourceAccountOwner()
-    var connection = screenServer(stored: true).connection
-    #expect(!owner.ended(connection))
-    owner.submit()
-    connection.isConnecting = true
-    #expect(!owner.ended(connection) && owner.submitted)
-    connection.isConnecting = false
-    connection.isError = true
-    #expect(!owner.ended(connection) && !owner.submitted)
-    connection.isError = false
-    #expect(!owner.ended(connection))
-    owner.submit()
+    var actions = screenServer(stored: true).actions
+    var replies: [SignInCompletion] = []
+    actions.onConnect = { replies.append($0) }
+    var closed = 0
+    func submit() { owner.submit(actions) { closed += 1 } }
+    // Two identical validation errors need no intervening rendered state.
+    for _ in 0..<2 {
+      submit()
+      #expect(owner.submitted)
+      replies.last?(false)
+      #expect(!owner.submitted && closed == 0)
+    }
+    actions.onPasswordChanged("x")
+    #expect(closed == 0)
+    submit()
+    let stale = replies.last
     owner.cancel()
-    #expect(!owner.ended(connection))
-    owner.submit()
-    #expect(owner.ended(connection) && !owner.ended(connection))
+    submit()
+    stale?(true)
+    #expect(owner.submitted && closed == 0)
+    replies.last?(true)
+    replies.last?(true)
+    #expect(!owner.submitted && closed == 1)
   }
 
   @Test("added: a running sync names its step, its progress never retreats, and the other sync waits")

@@ -58,10 +58,11 @@ import Synchronization
   }
 
   @discardableResult public func connect(
-    stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater, scope: TaskScope
+    stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater, scope: TaskScope,
+    completion: @escaping SignInCompletion = { _ in }
   ) -> Task<Void, Error>? {
     let connection = form.connection(stateProvider())
-    guard !connection.isConnecting else { return nil }
+    guard !connection.isConnecting else { completion(false); return nil }
     switch remoteSource.prepareConnect(connection: connection) {
     case .invalid(let invalid):
       finishConnection(invalid, updateState)
@@ -78,10 +79,12 @@ import Synchronization
         $0.isError = false
       }
       signIn = launch(scope) { [self] in
-        try await finishConnect(ready, updateState)
+        let success = try await finishConnect(ready, updateState)
+        completion(success)
       }
       return signIn
     }
+    completion(false)
     return nil
   }
 
@@ -101,7 +104,7 @@ import Synchronization
 
   private func finishConnect(
     _ ready: RemoteSourcePreparation.Ready, _ updateState: AppUiStateUpdater
-  ) async throws {
+  ) async throws -> Bool {
     try Task.checkCancellation()
     let result = try await remoteSource.executeConnect(preparation: ready)
     try Task.checkCancellation()
@@ -111,8 +114,10 @@ import Synchronization
       try Task.checkCancellation()
       connection.availableLibraries = libraries
       finishConnection(connection, updateState)
+      return connection.hasStoredSession && !connection.isError
     case .failure(_, let connection):
       finishConnection(connection, updateState)
+      return false
     }
   }
 
