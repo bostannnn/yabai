@@ -70,11 +70,11 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Order | Android | iPhone (Codex) |
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
-| Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; in `main`, awaits the owner's look | Slice 2 is in `main` (nothing shows it yet); the trial for slice 3 runs (session `iphone-pile`) |
+| Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; in `main`, awaits the owner's look | Slice 2 is in `main` (nothing shows it yet); the owner tried slice 3's movement and picked Throw |
 | Now, beside it | Loop's look for comics and PDF, from stage 5, is in `main` since 26 December | The same for comics and PDF, from the values in [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf) (session `comics-and-pdf`) |
-| Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet (branch `claude/library-phone-157d08`); awaits the owner's look and the numbers from their tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
-| Now, beside it | The Throw swipe in the pile (session `android-throw`) | It is the model for Android's |
-| Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders; it starts with "What slice 5 should know" there | |
+| Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | Slice 3 is being built, against Android's finished one, with Throw (session `iphone-pile`); stage 4 waits for Android |
+| Now | Slice 5, Kavita's stacks and the page of a series (session `library-phone`); it starts with "What slice 5 should know" there | |
+| Now, beside it | Lists as folders in a drawer (session `android-throw`): the drawer and opening first, the page's two layers after slice 5 | |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
