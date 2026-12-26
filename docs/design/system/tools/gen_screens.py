@@ -1874,4 +1874,102 @@ What stands between you and the page: a book on its way, a note, a book that can
 </div>""", width=W + 32, page=True, script=TOGGLE_SCRIPT)
 
 
+# The readers' controls: Loop's bars over a comic, its settings beside it, a zoomed PDF.
+RP_GLASS = "background:rgb(20 21 25 / .82);border:1px solid rgb(255 255 255 / .1);border-radius:26px;color:#f4f2f7"
+RP_ACT = "var(--primary)"
+
+
+def rp_comic(w, h, label):
+    return (f'<div style="width:{w}px;height:{h}px;background:#fffaf0;padding:{max(1, w // 40)}px;box-sizing:border-box;display:flex;flex-direction:column;gap:{max(1, w // 60)}px">'
+            f'<div style="flex:3;background:#f0653a;color:#fff4dc;font:700 {max(7, w // 5)}px/1 var(--font-sans);padding:{w // 8}px {w // 12}px">{label}</div>'
+            f'<div style="flex:2;display:flex;gap:{max(1, w // 60)}px"><i style="flex:1;background:#16384a"></i><i style="flex:1;background:#24506a"></i></div></div>')
+
+
+def rp_tile(pages, label, on=False, height=97):
+    pics = "".join(rp_comic(round(height * .67), height, p) for p in pages)
+    ring = f"box-shadow:0 0 0 2px {RP_ACT};background:color-mix(in srgb,{RP_ACT} 13%,transparent)" if on else ""
+    return (f'<div style="flex:none;padding:4px;border-radius:9px;{ring}"><div style="display:flex;gap:1px;border-radius:5px;overflow:hidden">{pics}</div>'
+            f'<div style="margin-top:3px;text-align:center;font:690 12px/14px var(--font-sans);color:#f4f2f7">{label}</div></div>')
+
+
+def rp_header(title, sub, actions):
+    return (f'<div style="position:absolute;left:14px;right:14px;top:32px;height:56px;{RP_GLASS};display:flex;align-items:center;justify-content:space-between;padding:0 6px;box-sizing:border-box">'
+            f'<span style="width:44px;display:grid;place-items:center">{ic("arrow_back", 20)}</span>'
+            f'<div style="position:absolute;left:110px;right:110px;text-align:center"><div style="font:690 15px/19px var(--font-sans)">{title}</div><div style="font:500 12px/16px var(--font-sans);opacity:.7">{sub}</div></div>'
+            f'<span style="display:flex;color:{RP_ACT}">{actions}</span></div>')
+
+
+def rp_dock(tiles, percent, position, at):
+    return (f'<div style="position:absolute;left:14px;right:14px;bottom:22px;{RP_GLASS};overflow:hidden">'
+            f'<div style="display:flex;gap:8px;padding:9px 6px 0">{tiles}</div>'
+            f'<div style="height:56px;display:flex;align-items:center;gap:8px;padding:0 6px"><span style="width:44px;display:grid;place-items:center;color:{RP_ACT}">{ic("grid_view", 20)}</span>'
+            f'<b style="font:700 13px/18px var(--font-sans)">{percent}</b><div style="flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,{RP_ACT} {at}%,rgb(255 255 255 / .18) {at}%);position:relative"><i style="position:absolute;left:{at}%;top:-9px;width:9px;height:23px;margin-left:-4px;border-radius:5px;background:{RP_ACT}"></i></div>'
+            f'<span style="font:520 13px/18px var(--font-sans);padding-right:12px">{position}</span></div></div>')
+
+
+rp_strip = "".join([rp_tile(["01"], "1"), rp_tile(["17", "59"], "2–3", True), rp_tile(["01", "17"], "4–5"), rp_tile(["59", "01"], "6–7"), rp_tile(["17", "59"], "8–9"), rp_tile(["01"], "10")])
+rp_comic_tablet = f"""
+<div style="position:relative;width:{W}px;height:716px;background:#0a0d11;overflow:hidden">
+  <div style="position:absolute;inset:0;display:flex;justify-content:center;gap:1px">{rp_comic(478, 716, "00:17")}{rp_comic(478, 716, "23:59")}</div>
+  {rp_header("Star Courier #2", "M. Aster", f'<span style="width:44px;display:grid;place-items:center">{ic("tune", 20)}</span>')}
+  {rp_dock(rp_strip, "30%", "2–3 / 10", 22)}
+</div>"""
+
+
+def rp_choice(label, icon, on=False):
+    look = f"background:color-mix(in srgb,{RP_ACT} 13%,transparent);color:{RP_ACT};box-shadow:inset 0 0 0 1px color-mix(in srgb,{RP_ACT} 34%,transparent)" if on else "background:var(--surface-container-high)"
+    return f'<div style="flex:1;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font:640 13px/18px var(--font-sans);{look}">{ic(icon, 18)}{label}</div>'
+
+
+def rp_label(text):
+    return f'<div style="margin:16px 0 8px;font:600 13px/18px var(--font-sans);color:var(--on-surface-variant)">{text}</div>'
+
+
+rp_settings_tablet = f"""
+<div style="position:relative;width:{W}px;height:716px;background:#0a0d11;overflow:hidden">
+  <div style="position:absolute;left:16px;top:92px;width:837px;display:flex;justify-content:center;gap:1px">{rp_comic(355, 532, "00:17")}{rp_comic(355, 532, "23:59")}</div>
+  <div style="position:absolute;right:16px;top:150px;width:395px;box-sizing:border-box;background:var(--surface-container);border-radius:26px;padding:18px 20px 22px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font:700 18px/24px var(--font-sans)">Reading settings</b><span style="display:flex;gap:6px;align-items:center;font:640 13px/18px var(--font-sans);color:{RP_ACT}">Done {ic("check", 18)}</span></div>
+    <div style="display:flex;gap:20px;margin-top:14px;font:640 13px/18px var(--font-sans)"><span style="padding-bottom:9px;color:{RP_ACT};border-bottom:2px solid {RP_ACT}">Reading</span><span style="opacity:.7">Display</span></div>
+    {rp_label("Layout")}<div style="display:flex;gap:6px">{rp_choice("Paged", "description", True)}{rp_choice("Scroll", "swap_vert")}</div>
+    {rp_label("Direction")}<div style="display:flex;gap:6px">{rp_choice("Left to right", "arrow_forward", True)}{rp_choice("Right to left", "arrow_back")}</div>
+    {rp_label("Pages")}<div style="display:flex;gap:6px">{rp_choice("Auto", "select_all", True)}{rp_choice("Single", "description")}{rp_choice("Spread", "menu_book")}</div>
+  </div>
+</div>"""
+
+rp_zoom_tablet = f"""
+<div style="position:relative;width:{W}px;height:360px;background:#0a0d11;overflow:hidden">
+  <div style="position:absolute;left:180px;right:180px;top:0;bottom:0;background:#fffdf6;color:#23211f;padding:36px 60px;box-sizing:border-box;font:500 25px/40px var(--font-book)"><b>Against the grain</b><br>Paper remembers the direction in which it was folded. Open the sheet again and hold it up to the light.</div>
+  <div style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);height:44px;{RP_GLASS};border-radius:22px;display:flex;align-items:center;gap:12px;padding:0 16px;font:600 13px/18px var(--font-sans)">
+    <span style="position:relative;width:21px;height:30px;border:1px solid rgb(255 255 255 / .35);border-radius:2px"><i style="position:absolute;left:0;right:0;top:9px;height:9px;background:color-mix(in srgb,{RP_ACT} 35%,transparent);box-shadow:0 0 0 1px {RP_ACT}"></i></span>
+    <span>3 / 10</span><i style="width:1px;height:20px;background:rgb(255 255 255 / .16)"></i><span style="color:{RP_ACT};display:flex;gap:6px;align-items:center">{ic("close", 18)}Whole page</span></div>
+</div>"""
+
+comp("ReaderPages", "Screens", 2000, """
+# Comics and PDF in the reader
+
+The EPUB reader's controls (Loop's reader glass) around pages that are pictures. All three readers share them: `ReaderHeader`, `ReaderLoopDock`, `ReaderControlsFrame`, `ReaderPageStrip`, `ReaderPagesPanel`, `ReaderSettingsHeader` and its choices, `ReaderZoomPill` (feature:reader-core). Sizes come from `LoopReaderDefaults` and `LoopPageDefaults`.
+
+- **The canvas** behind a comic or a PDF page is near-black in every theme (`readerCanvas`), so a white page always has an edge. A comic's bars are dark in every theme; a PDF's bars keep the theme, like the page they lie on.
+- **The bar at the top** names what you read and one thing that is not already in the name: a comic's own title, its volume or its writer, a PDF's author. Never "Star Courier · issue 2" under "Star Courier #2". The title is centred on the bar, also when there are two actions at the end. Arrows turn a PDF's page; a chevron to the left always means Back.
+- **The dock** is one row (Pages, percentage, slider, "2–3 / 10") with the page strip over it. On the last page a ✓ ends the row: it finishes the book, as turning past the end does.
+  - Slider, percentage and position count from the **last page on screen**, so the last spread reads 100% with the knob at the end.
+  - **Dragging the slider** moves the numbers and the strip at once; the page turns when you let go.
+- **The strip.** A tile is a picture over its number in one tap target (padding 4, corner 9, picture corner 5). The current one has a 2 ring in the accent and a wash, around picture and number together. Pictures are 97 high on tablets, 66 on phones, in the page's own shape. **Pages you see side by side are one tile** ("2–3"), a hair apart; Loop's mock shows them apart, but the strip should look like what a tap opens. The current tile glides to the middle; both ends fade out where there is more. In a window too short for it the strip is left out.
+- **Pages** (the grid button) shows every page: 3 columns in a 440 panel, 4 in a 560 panel from 840 wide, a sheet on phones. It opens at the current page. The strip folds away while it is open, so the grid gets the height; the dock's row stays and says where you are. On phones, where the dock is covered, a footer says it.
+- **Right to left** turns the slider, the strip and the grid around. Numbers stay as they are.
+- **Reading settings** (comics): Loop's panel at the end edge, 395 wide, as tall as its content, Reading and Display, Done ✓. The bars leave and **the comic becomes a small live copy of itself beside the panel** (above the sheet on phones), so every choice is seen at once. Choices that do nothing in Scroll leave, with one line that says how to get them back.
+- **Zoomed in** (`ReaderZoomPill`): a pill in the bars' glass at the bottom, over the dock when it is out: a small map of the page with the part you see, "3 / 10", and **Whole page**, the way back. It takes the page number's place. Double tap and pinch work as before. Loop's mock shows only the number.
+- **Motion.** Bars, panels and the pill fade and spring as the EPUB reader's; a ring fades from page to page; pictures fade in once. With animations removed in Android all of it is instant.
+""", f"""
+<div class="yb" style="padding:16px">
+  {TOGGLE}
+  <div id="screens">
+    <div class="yb-caption" style="margin-bottom:8px">A comic with its bars: the pages you see are one tile</div>{rp_comic_tablet}
+    <div class="yb-caption" style="margin:24px 0 8px">Reading settings, the comic live beside them</div>{rp_settings_tablet}
+    <div class="yb-caption" style="margin:24px 0 8px">A zoomed PDF page and the way back</div>{rp_zoom_tablet}
+  </div>
+</div>""", width=W + 32, page=True, script=TOGGLE_SCRIPT)
+
+
 print("screens written")
