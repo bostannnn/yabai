@@ -135,12 +135,12 @@ opened is Not started, read to the end is Finished, the rest is In progress. A K
 The shelf, the filter, the menu, smart lists and the list Stalled all ask it. Two kinds of books change place in smart lists
 with a rule about the status: a book that was only opened moves from Reading to Not started, and a book read to its last
 screen but never marked moves from Reading to Finished. Both leave Stalled, which now holds only books in progress that
-were not opened for 21 days.
+were not opened for 21 days. Covers no longer say "Just started" under a book that was only opened (the owner, 26 December
+2026): the words would contradict the view Not started.
 
 **Left as it is, on purpose**
 
 - In Kavita the Library counts series, while the shelf and smart lists count issues. The numbers differ there, as before.
-- A cover still says "Just started" under a book that was only opened, so those words now show in the view Not started too.
 
 **How long a change of view takes**, on the emulator with 5,000 generated Grimmory books (medians, `LibraryPerf`): choosing
 the books 29.5 ms before and 28.5 ms after, the counts 1.5 and 1.3 ms. Not slower.
@@ -155,6 +155,8 @@ the books 29.5 ms before and 28.5 ms after, the counts 1.5 and 1.3 ms. Not slowe
   `YABAI_IOS_FIXTURES_DIR`.
 - `stalledList` in `UserListBooks.swift` asks `readingStatus` too: only books in progress, still after 21 days
   (`UserListBooksTest`, "stalled holds books in progress left for three weeks").
+- `tileLabel` in `LibrarySupport.swift` returns nothing for a book that was only opened, and four checks there still expect
+  "Just started" (`LibraryTileProgressTest.swift`, `LibraryParityAddedTest.swift`).
 - `LibraryFilterFacetCounts` has a new last field, `views`. The iPhone's `LibraryFilters.json` gets it when it is written
   again, so the Swift type needs it first.
 
