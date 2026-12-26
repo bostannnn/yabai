@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.reader.core.ReaderDockProgress
+import com.example.unifiedreader.feature.reader.core.ReaderDockSeek
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.RemoteSourceSettingsActions
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
@@ -136,7 +136,7 @@ class LoopSourceFlowTest {
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 Row {
-                    ReaderDockProgress(0.36f, "36%", "12 / 34", chapterMarks = listOf(0.15f, 0.44f, 0.7f)) { selected = it }
+                    ReaderDockSeek("36%", "12 / 34", 0.36f, isRightToLeft = false, onPreview = {}, onSeek = { selected = it })
                 }
             }
         }

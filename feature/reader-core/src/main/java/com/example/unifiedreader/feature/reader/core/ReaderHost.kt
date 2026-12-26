@@ -1,5 +1,7 @@
 package com.example.unifiedreader.feature.reader.core
 
+import com.example.unifiedreader.ui.components.LoopReaderDefaults
+import androidx.compose.foundation.layout.padding
 import android.app.Activity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,11 +111,12 @@ fun ReaderHost(
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.appSystemBars),
                 ) {
-                    ReaderTopBar(
+                    ReaderHeader(
                         title = item.title,
                         subtitle = null,
                         onBack = onBack,
-                    )
+                        modifier = Modifier.padding(horizontal = LoopReaderDefaults.barMargin),
+                    ) {}
                     factory.Content(
                         item = item,
                         onBack = onBack,
