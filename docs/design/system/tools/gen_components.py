@@ -801,6 +801,65 @@ One value of a list you can pick several of: its covers, its name, how many book
 </div>""")
 
 
+def tone_field(tones):
+    """LoopCoverField: deep to night, with the glow falling in from the top end."""
+    deep, glow, night = tones
+    return (f"background:radial-gradient(ellipse 90% 52% at 82% 4%,{glow},transparent),"
+            f"radial-gradient(ellipse 80% 44% at 4% 40%,color-mix(in srgb,{deep} 60%,{glow}),transparent),linear-gradient({deep},{night})")
+
+
+def piled(i, x, scale, shade, z):
+    return (f'<span style="position:absolute;left:50%;top:0;width:120px;margin-left:-60px;z-index:{z};'
+            f'transform:translateX({x * 120:.0f}px) scale({scale});border-radius:3px 6px 6px 3px;overflow:hidden;'
+            f'box-shadow:0 2px 5px rgb(0 0 0/.3),0 16px 20px -6px rgb(0 0 0/.5)">{cover(i, 120, 11)}'
+            f'<i style="position:absolute;inset:0;background:rgb(10 8 16/{shade})"></i></span>')
+
+
+def pile(tones, title, author, covers):
+    return (f'<div style="{tone_field(tones)};color:#fff;border-radius:20px;overflow:hidden;padding:32px 0 24px;text-align:center">'
+            f'<div style="position:relative;height:180px;margin-bottom:24px">{"".join(piled(*c) for c in covers)}</div>'
+            f'<b style="font:800 21px/28px var(--font-sans);letter-spacing:-1px">{title}</b>'
+            f'<div style="font:650 14px/20px var(--font-sans);opacity:.86">{author}</div></div>')
+
+
+# The tones the kit makes of a cover (LoopCoverTones.json): deep, glow, night.
+TONES = {
+    "Violet": ("#301e51", "#6f28a3", "#100f32"),
+    "Green": ("#1e5142", "#1b6e68", "#0f321c"),
+    "Copper": ("#6b3e14", "#865d12", "#2f170d"),
+    "Sage": ("#2f4b24", "#2f732a", "#242e13"),
+    "Slate blue": ("#22364d", "#324a99", "#12292f"),
+    "No colour": ("#30343f", "#596172", "#191c24"),
+}
+HALFWAY = tuple(f"color-mix(in srgb,{one},{other})" for one, other in zip(TONES["Violet"], TONES["Green"]))
+TONE_TILES = "".join(
+    f'<div style="{tone_field(tones)};color:#fff;height:84px;border-radius:8px;display:grid;place-items:end start;padding:10px;'
+    f'font:700 13px/18px var(--font-sans)">{name}</div>' for name, tones in TONES.items())
+
+comp("AppCoverPile", "Covers", 900, """
+# AppCoverPile
+
+The books you are reading as covers lying on each other, the one in front on a ground of its own colour. Loop's scene is the Library's upper part in the [motion prototype](../../../../loop-system/motion/index.html?idea=over). It takes the place of the reading card in the Library, and Lists will use it too. It knows nothing about books: it draws covers around one position.
+
+- Kit: `AppCoverPile(state, coverSize, gathered, shape, cover)` on `LoopCoverField(state, tones)`, with `rememberAppCoverPileState(count)`. The touches (`appCoverPileSwipe`) and what TalkBack reads (`appCoverPileSemantics`) are modifiers of their own, so a header under a scrolling list can take them somewhere else.
+- **At rest** the cover in front is whole. Its neighbours lie 60% of a cover aside at 80% of the size and 30% darker, the next two 82% aside at 67% and 52% darker. Never more than five. A cover has a light edge (white, 18%) and a soft shadow that is weaker behind.
+- **From three books on it goes round.** Two lie side by side and give way a little at the ends. One lies alone and doesn't swipe.
+- **A swipe** of four fifths of a cover brings the next book; a flick (250 a second) brings one at any distance. It goes on with the finger's speed (`AppMotion.coverTurn`: damping .86, stiffness 170). Half way both covers are clear of each other. From right to left the next book lies on the left. With animations off in Android's settings nothing travels: the book changes when the finger lets go.
+- **The ground** (`loopCoverTones`) is three tones of the cover's leading colour: `deep` at the top, `night` at the bottom, and `glow` falling in from the top end. The values are `coverTones` in tokens.json. Deep and night go darker until white has a contrast of 8, glow until 5.8, for every hue. The next book's ground comes in evenly over the whole swipe.
+  - The leading colour is the cover's, not its smallest vivid spot: the two main colours count by their size, vivid ones count more, neighbouring hues count together. Paper and near black are no colours. Two orange berries leave a green book green; a large coral sun does lead on a navy one.
+  - A quiet cover (sage, fog, slate blue) gets a quieter ground of its hue. A cover without colour, and one not read yet, gets a neutral slate. Yellow and orange go towards copper, or they turn into mud.
+- **Text on it** is white in every theme, 86% for the second line (`coverInk`, `coverSecondInk`). The status bar's icons are light.
+- **High Contrast:** no colour, no shade and no shadow. The ground is the plain raised surface and each cover has a 1 outline in the ink.
+- **TalkBack** has one adjustable element, "Neon Ronin, 1 of 8", and a swipe up or down brings the next book. The covers say nothing themselves.
+- **A stack of issues** is another thing: `comicPile` lays a series' next two issues under its cover, 20% and 40% darker, 7 aside and 10 down each from Large covers on, 4 and 4 below that. Until the pictures are there it draws the cover itself, 35% and 55% darker, in the same places.
+""", f"""
+<div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;gap:20px;max-width:390px">
+  {pile(TONES["Violet"], "Glass Meridian", "J. R. Okafor", [(3, -.82, .67, .52, 1), (0, .82, .67, .52, 1), (1, -.6, .8, .3, 2), (6, .6, .8, .3, 2), (4, 0, 1, 0, 3)])}
+  {pile(HALFWAY, "The Salt Orchard", "Ines Marlow", [(1, -.71, .735, .41, 1), (0, .71, .735, .41, 1), (4, -.53, .9, .15, 2), (6, .53, .9, .15, 3)])}
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">{TONE_TILES}</div>
+</div>""")
+
+
 comp("LoopJackets", "Selection", 420, """
 # LoopJackets
 

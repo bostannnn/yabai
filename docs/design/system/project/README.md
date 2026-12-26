@@ -4,7 +4,7 @@ Read the Layout and spacing and the Names and titles sections before changing an
 
 ## Principles
 
-- **The books are the colour.** Covers carry the hue; chrome stays neutral and quiet. The book page takes a tint from the cover (AppCoverColors); the reading card shows the cover itself on a quiet `surface-card` box; nothing else invents colour, except the few fixed accents a character theme owns (Colour, below).
+- **The books are the colour.** Covers carry the hue; chrome stays neutral and quiet. The book page takes a tint from the cover (AppCoverColors); the reading card shows the cover itself on a quiet `surface-card` box; the [pile](components/AppCoverPile/README.md) that takes its place stands on a deep ground of the cover's own hue (`coverTones`); nothing else invents colour, except the few fixed accents a character theme owns (Colour, below).
 - **One of everything.** One gutter per window class, one content top, one panel, one sheet width, one header for every sheet, one row. A screen that needs something new adds it to the kit first and to this system second.
 - **Content names itself; screens don't.** The rail and the drawer say where you are. A screen never prints its own name as a title (see Names and titles).
 - **Edges line up.** Everything on a screen hangs off the gutter. A heading sits on the same line as the panel or grid it heads. Two panes start at the same height.
