@@ -506,24 +506,28 @@ a series' issues.
   read `slide.progress` only while drawing.
 - Changing the library should push the pile up and down here. `LibraryPaneContent` is one layer and can be moved as it is.
 
-**Checked**
+**Checked** (27 December 2026, on the owner's Linux PC)
 
+- All unit tests, detekt and lint.
+- App tests on the wide tablet: `LoopShelvesTest` (with `fullHome`, which had failed since before slice 3), `LoopLibraryMotionTest`,
+  `LoopLibraryReviewTest`, `LoopIssuesTest`, `LoopBookHostTest`, `LoopCoverPileTest`, `LibraryFoldTest`, `LibraryScreenTopContentTest`,
+  `LoopBookRenderTest`, `LibraryShelvesTopSlotTest` and `LibraryShelvesZoneActionsTest`. At a phone's size `LoopLibraryPileTest` (22)
+  and the first six again.
+- The nine walks that stopped at the tablet's size, now at both sizes: `recovery`, `seriesEnd`, `pending`, `defaults`, `outage`,
+  `transfer`, `resume`, `catalog` and `reader`; `grid` at a phone's size. `catalog` also goes Back from Journal to the Library.
 - On the emulator with a pretend server, beside the prototype, in Graphite and Paper: 1,280, 1,500 and 928 wide with pane, strip and
   Filters, and 840 with the phone's page. A recording of a slide turned round half way, looked at frame by frame: list, covers and words
   stay together and nothing jumps. Far down in the list the first visible book stays in the first row, and back lands on the same line.
 - The change of columns looks right as drawn, so the way out under "Proof" was not needed. The emulator takes 65 to 125 ms for it,
   which says nothing about the tablet.
 
-**Before the version with this slice**
+**Before the version with this slice:** measure on the owner's tablet. `adb logcat -d -s LibraryPerf` has a line "columns for the strip"
+or "columns for the pane, two frames" for each change. Slide 20 times far down in the list. At most two late frames are good enough; if
+there are more, take the way out. `LoopInstalledCatalogWalkthrough` and `LoopInstalledLibraryTest` compile, but need the owner's own
+library and have not run.
 
-- Measure on the owner's tablet: `adb logcat -d -s LibraryPerf` has a line "columns for the strip" or "columns for the pane, two
-  frames" for each change. Slide 20 times far down in the list. At most two late frames are good enough; if there are more, take the way out.
-- Run these app tests on the wide tablet: `LoopShelvesTest`, `LoopLibraryMotionTest`, `LoopLibraryReviewTest`, `LoopIssuesTest`,
-  `LoopBookHostTest`, `LoopCoverPileTest`, in `feature:library` `LibraryFoldTest` and `LibraryScreenTopContentTest`, and in
-  `feature:library-shelves` `LibraryShelvesTopSlotTest` and `LibraryShelvesZoneActionsTest`; at a phone's size `LoopLibraryPileTest`. They were changed and compile, but have not run.
-- Run the nine walks that stopped at the tablet's size: `recovery`, `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`,
-  `catalog` and `reader`. Their steps now fit the tablet and compile, but have not run. The least sure ones are `reader` (its
-  old fault was never seen again) and the review editor, which puts the keyboard away first.
+**On a fresh phone emulator** Android's own notice "Viewing full screen" stops `transfer`, `resume` and `reader`. Confirm it once:
+`adb shell settings put secure immersive_mode_confirmations confirmed`.
 
 **Not done:** the owner's look and the numbers from their tablet. The published design system is not updated, only the files here.
 

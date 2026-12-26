@@ -470,10 +470,12 @@ class LoopLibraryPileTest {
             input = LocalInputModeManager.current
             UnifiedReaderTheme(mode) {
                 val density = LocalDensity.current
+                val whole = LocalWindowInfo.current
+                val window = if (windowHeight.isSpecified) LowWindow(whole, windowHeight) else whole
                 CompositionLocalProvider(
                     LocalDensity provides Density(density.density, fontScale),
                     LocalAppGlassState provides rememberAppGlassState(),
-                    LocalWindowInfo provides if (windowHeight.isSpecified) LowWindow(windowHeight) else LocalWindowInfo.current,
+                    LocalWindowInfo provides window,
                 ) {
                     Box(Modifier.height(windowHeight).fillMaxSize().background(LocalLoopColors.current.background)) { Library() }
                 }
@@ -570,7 +572,8 @@ class LoopLibraryPileTest {
 }
 
 /** One half of a split screen. */
-private class LowWindow(height: Dp) : WindowInfo {
+private class LowWindow(whole: WindowInfo, height: Dp) : WindowInfo {
     override val isWindowFocused = true
+    override val containerSize = whole.containerSize
     override val containerDpSize = DpSize(390.dp, height)
 }

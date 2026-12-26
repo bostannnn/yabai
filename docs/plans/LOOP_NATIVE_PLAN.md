@@ -81,11 +81,10 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - Every walk with the pretend server ran on it. They found two faults: on Android, covers stayed blank after a server's first
   sync until you left the page (old, also in 0.53.0; `8803ba03`); on the iPhone, books came 4 points lower than their
   placeholders (new with the Library menu; `3114a8c5`). On Android they passed at a phone's size.
-- **The nine Android walks that stopped at the tablet's size are adapted** with slice 4 and compile, but have not run: `recovery`,
-  `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`. Run them at a phone's and at the tablet's
-  size before the next version.
+- **The nine Android walks that stopped at the tablet's size pass there and at a phone's** (27 December, with slice 4): `recovery`,
+  `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`.
 - **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
-  Library first; only from the Library does it leave the app. Built with slice 4.
+  Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
 - Small things seen on the way, for a later session: a Kavita series without an author says "1 issue" twice under its cover; both
   apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
   behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a

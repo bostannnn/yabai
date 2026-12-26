@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -29,8 +31,16 @@ internal fun ComposeTestRule.openTab(label: String) = clickTab(tab(label), 20_00
 internal fun ComposeTestRule.openLibraryTab() = clickTab(tab("Library") or tab("Kavita"), 10_000)
 
 private fun ComposeTestRule.clickTab(target: SemanticsMatcher, timeout: Long) {
-    waitUntil(timeout) { onAllNodes(target).fetchSemanticsNodes().isNotEmpty() }
-    onNode(target).assertIsDisplayed().performClick().assertIsSelected()
+    waitUntil(timeout) { shown(target) != null }
+    checkNotNull(shown(target)).performClick()
+    waitForIdle()
+    checkNotNull(shown(target)).assertIsSelected()
+}
+
+/** The one on the screen: beside the rail the closed drawer names the same places. */
+private fun ComposeTestRule.shown(target: SemanticsMatcher): SemanticsNodeInteraction? {
+    val nodes = onAllNodes(target)
+    return List(nodes.fetchSemanticsNodes().size) { nodes[it] }.firstOrNull { it.isDisplayed() }
 }
 
 internal fun ComposeTestRule.openDownloadsQueue(timeout: Long) {
@@ -42,9 +52,10 @@ internal fun ComposeTestRule.openDownloadsQueue(timeout: Long) {
 internal fun ComposeTestRule.openAddServer() {
     val add = tab("Add")
     val picker = hasContentDescription("Choose library source") and hasText("Kavita") and hasClickAction()
-    waitUntil(20_000) { onAllNodes(add or picker).fetchSemanticsNodes().isNotEmpty() }
-    if (onAllNodes(add).fetchSemanticsNodes().isNotEmpty()) {
-        onNode(add).assertIsDisplayed().performClick()
+    waitUntil(20_000) { shown(add or picker) != null }
+    val inRail = shown(add)
+    if (inRail != null) {
+        inRail.performClick()
     } else {
         onNode(picker).assertIsDisplayed().performClick()
         val sheet = isDialog() and hasAnyDescendant(hasText("Source order"))
