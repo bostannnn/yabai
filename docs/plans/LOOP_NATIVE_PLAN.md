@@ -97,6 +97,11 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - The six small Android faults, all found by the iPhone reviews: the four of the
   [Library menu](../design/loop-system/motion/LIBRARY_BUILD.md#slice-1-on-iphone), the translation card that can cover the selected
   word, and a note that will not open and stops later pages from being saved. **All six are fixed** (26 December 2026).
+- **The owner tried the new Library's movement on their iPhone** (27 December 2026, the test app "Fold trial", made-up covers). Header
+  in the page or behind the list: "I don't see any different", so it goes behind the list, which never paused on the simulator. The
+  sideways swipe: "don't feel satisfactory, feels like books are stuck". The numbers agree: the cover under the finger moves 1.33
+  times the finger in the first half of a turn and 0.18 in the second, a throw turns one book however hard, and a touch stops a moving
+  pile. Session `iphone-pile` builds two better swipes into the test app, the owner picks one, and both apps get it.
 - Left over from comics and PDF on Android, for whoever has the file open: the panel dims the page by 22% while the comic settings are
   open and Loop keeps it bright (an option in `core/ui-components`); on a phone with a camera cutout the readers' top bar sits 47 dp below
   the cutout, Loop's 47 includes it; a double page is paired with its neighbour in the strip until the reader has met it. The app tests to
