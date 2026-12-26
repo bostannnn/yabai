@@ -168,7 +168,7 @@ Sessions still run on the Mac and edit files here; only the work is sent there.
 
 ```bash
 tools/pc-gradle.sh testDebugUnitTest :core:model:test :core:network:test :data:grimmory:test :data:kavita:test detekt lintDebug --continue
-tools/pc-emulator.sh start tablet     # or phone; about a minute, then this Mac has it as emulator-5560
+tools/pc-emulator.sh start tablet     # or phone; half a minute, then it says which one you got: emulator-5560 or emulator-5562
 tools/pc-emulator.sh stop             # when you are done
 ```
 
@@ -176,9 +176,10 @@ tools/pc-emulator.sh stop             # when you are done
   checkout as it is, uncommitted changes too, and brings back test results, reports, APKs, baselines and Room schemas. All unit tests
   take about 2.5 minutes, detekt, lint and the app about 2.
 - **Emulator:** Android 13, `tablet` is 2560x1600 at 320 dpi, `phone` 1080x2340 at 420, with empty data at every start. adb,
-  screenshots, app tests (`am instrument`) and `run_server_walk.py --android emulator-5560` work as with one on the Mac. Other sizes:
-  `adb shell wm size` and `wm density`. One session at a time has it; `start` ends with 73 and names the owner while it is taken.
-  Its speed says nothing about the user's tablet.
+  screenshots, app tests (`am instrument`) and `run_server_walk.py --android emulator-<port>` work as with one on the Mac. Other
+  sizes: `adb shell wm size` and `wm density`. Two run at the same time, one per checkout: always name yours (`adb -s emulator-<port>`),
+  the other one belongs to another session. `start` ends with 73 and names the owners while both are taken. Their speed says nothing
+  about the user's tablet.
 - **Exit code 75: the PC is off or out of reach.** Then build on the Mac: `lockf -k /tmp/yabai-heavy.lock ./gradlew <tasks>`. Never
   retry in a loop: after a few refused logins the PC shuts this Mac out for a while.
 - Not there: signed releases, the user's devices, anything for iPhone.
