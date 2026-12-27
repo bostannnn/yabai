@@ -641,6 +641,7 @@ fun LibraryScreen(
             val stacks = rememberLibrarySeriesStacks(
                 gridState, pagedItems?.itemSnapshotList ?: renderedItems, seriesStackResolver, progressByItemId, leadingContentItemCount,
             )
+            val settled by rememberLibrarySettled(tools != null)
             val gridCard: @Composable LazyGridItemScope.(ReadableItem, Int) -> Unit = { item, place ->
                 val select: (() -> Unit)? = if (item.id in selectableDownloadItemIds) {
                     { startDownloadSelection(item) }
@@ -681,7 +682,8 @@ fun LibraryScreen(
                     modifier = Modifier.animateItem(
                         fadeInSpec = null,
                         // The list that slides takes its covers along itself.
-                        placementSpec = if (frame.slide?.moves == true) null else AppMotion.spatial(IntOffset.VisibilityThreshold),
+                        placementSpec = AppMotion.spatial(IntOffset.VisibilityThreshold)
+                            .takeIf { settled && frame.slide?.moves != true },
                         fadeOutSpec = null,
                     ).librarySlideCard(frame.slide, place),
                 )
