@@ -100,6 +100,71 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
 }
 
 @MainActor struct AppRemoteDownloadControllerAddedTest {
+  @Test func downloadAgainKeepsCopyAlreadyPassedByRunningBatch() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel() }
+    d.policy.markReachable(.KAVITA)
+    let first = akiraIssue(1), next = akiraIssue(2)
+    try await d.controller.onDownloadRemoteItems(
+      stateProvider: d.provider, updateState: d.update, scope: d.scope,
+      items: [first, next], canScheduleSource: d.ready).value
+    let batch = try persistenceSingle(await d.store.getEntries())
+    try await d.store.updateStatus(entryId: batch.id, status: .Running)
+    _ = d.comics.stored.withLock { $0.insert(first.id) }
+    try await d.store.updateProgress(entryId: batch.id, completedItemIds: [first.id],
+                                     currentItemId: next.id, currentItemTitle: next.title)
+    try await d.controller.onDownloadAgain(
+      stateProvider: d.provider, updateState: d.update, scope: d.scope,
+      item: first, canScheduleSource: d.ready, onResult: d.report).value
+    #expect(d.comics.storedDocumentUri(item: first) != nil)
+    #expect(d.comics.deleted.withLock { $0.isEmpty })
+    #expect(d.scheduler.scheduled.value == [batch.id])
+    #expect(d.results.map(\.outcome) == [.AlreadyQueued])
+  }
+
+  @Test func offlineReplacementKeepsTheReadersCopy() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel() }
+    let book = akiraIssue(1)
+    d.policy.markUnavailable(.KAVITA)
+    _ = d.comics.stored.withLock { $0.insert(book.id) }
+    try await d.controller.onDownloadAgain(
+      stateProvider: d.provider, updateState: d.update, scope: d.scope,
+      item: book, canScheduleSource: d.ready, onResult: d.report).value
+    #expect(d.comics.storedDocumentUri(item: book) != nil)
+    #expect(d.comics.deleted.withLock { $0.isEmpty })
+    #expect(d.scheduler.scheduled.value.isEmpty)
+  }
+
+  @Test func replacementStillRunsWhenLibraryRefreshFailsAfterUnlink() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel() }
+    let book = akiraIssue(1)
+    d.policy.markReachable(.KAVITA)
+    _ = d.comics.stored.withLock { $0.insert(book.id) }
+    d.books.fail.withLock { $0 = true }
+    try await d.controller.onDownloadAgain(
+      stateProvider: d.provider, updateState: d.update, scope: d.scope,
+      item: book, canScheduleSource: d.ready, onResult: d.report).value
+    #expect(d.comics.storedDocumentUri(item: book) == nil)
+    #expect(d.scheduler.scheduled.value.count == 1)
+    #expect(d.results.map(\.outcome) == [.Queued])
+  }
+
+  @Test func keepDownloadedHandlesManualDownloadAfterSnapshot() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel() }
+    d.policy.markReachable(.KAVITA)
+    try await d.enqueue(akiraIssue(1)).value
+    let keep = d.controller.keepDownloadedAction(
+      state: d.provider, update: d.update, scope: d.scope, canSchedule: d.ready)
+    keep([akiraIssue(1), akiraIssue(2)])
+    try await drainReaderScope(d.scope)
+    let entries = try await d.store.getEntries()
+    #expect(entries.map(\.actionItemIds).contains([akiraIssue(2).id]))
+    #expect(entries.count == 2)
+  }
+
   @Test func addedEnqueueSeriesReportsBeforeProbeThenSchedulesAndCancels() async throws {
     let d = try DownloadActions()
     defer { d.scope.cancel() }

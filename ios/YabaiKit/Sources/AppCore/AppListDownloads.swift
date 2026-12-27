@@ -48,8 +48,13 @@ import FeatureLists
       try Task.checkCancellation()
       let candidates = try await Self.queue(lists, ui, asked: model.keepDownloadedAsked)
       try Task.checkCancellation()
-      let fresh = candidates.filter { model.keepDownloadedAsked.insert($0.id) }
-      if !fresh.isEmpty { onQueue(fresh) }
+      let fresh = candidates.filter {
+        !ui.downloadingRemoteItemIds.contains($0.id) && model.keepDownloadedAsked.insert($0.id)
+      }
+      let batches = Dictionary(grouping: fresh, by: \.sourceType)
+      for source in ModelOrderedSet(fresh.map(\.sourceType)) {
+        if let batch = batches[source] { onQueue(batch) }
+      }
     }
     return job
   }
@@ -71,7 +76,14 @@ extension AppRemoteDownloadController {
   ) -> @MainActor @Sendable ([ReadableItem]) -> Void {
     { [self] items in
       onDownloadRemoteItems(stateProvider: state, updateState: update, scope: scope,
-                            items: items, canScheduleSource: canSchedule)
+                            items: items, canScheduleSource: canSchedule) { [self] result in
+        // A manual download can win after the list took its snapshot.
+        guard result.outcome == .AlreadyQueued, items.count > 1 else { return }
+        for item in items {
+          onDownloadRemoteItem(stateProvider: state, updateState: update, scope: scope,
+                               item: item, canScheduleSource: canSchedule)
+        }
+      }
     }
   }
 }

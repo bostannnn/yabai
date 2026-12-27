@@ -6,6 +6,22 @@ import Foundation
 import Testing
 
 @MainActor struct AppListsAddedTest {
+  @Test func keepDownloadedSplitsServersAndSkipsActiveBooks() async throws {
+    let h = try ListsHarness()
+    defer { h.stop() }
+    let first = listIssue(1), active = listIssue(2)
+    let other = try #require(h.uiState.items.last).copy { $0.remoteId = "3" }
+    h.uiState.items = [first, active, other]
+    h.uiState.downloadingRemoteItemIds = [active.id]
+    let id = try await h.store.createList(name: "Next", items: h.uiState.items)
+    try await h.store.setKeepNextDownloaded(listId: id, keep: true)
+    try await h.observe()
+    let effect = AppListDownloads(model: h.model, scope: h.scope, sleep: { _ in })
+    var batches: [[String]] = []
+    try await effect.update(h.uiState) { batches.append($0.map(\.id)) }?.value
+    #expect(batches == [[first.id], [other.id]])
+  }
+
   @Test func addedEagerInitialValuesAndArrivalInStoreOrder() async throws {
     let h = try ListsHarness()
     defer { h.stop() }

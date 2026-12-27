@@ -9,6 +9,35 @@ import YabaiUI
 @testable import FeatureDownloads
 
 @MainActor struct DownloadsSheetAddedTests {
+  @Test func deletedCopyDoesNotOfferRead() async throws {
+    let entry = testEntry(status: .Completed, done: ["book-1"])
+    let source = TestRemoteItemDownloadDataSource(storedItemIds: ["book-1"])
+    let queue = controller(InMemoryDownloadQueueStore(initialEntries: [entry]), source)
+    let item = try #require(try await queue.resolveOpenItem(entryId: entry.id))
+    #expect(try await source.deleteStoredDocument(item: item))
+    #expect(try await queue.resolveOpenItem(entryId: entry.id) == nil)
+    let sheet = DownloadsSheetState()
+    sheet.update(.init(entries: [entry]), itemResolver: { _ in item }, downloadedItemIds: [item.id], now: now)
+    sheet.refreshItems({ _ in item }, downloadedItemIds: [])
+    guard case .entry(let row) = sheet.elements.last else {
+      Issue.record("Missing row")
+      return
+    }
+    #expect(row.buttons == [.download([item])])
+    #expect(row.spokenStatus.contains("Not on this device"))
+    var clicked: [ReadableItem] = []
+    var callbacks = actions { _ in Issue.record("Unexpected action") }
+    callbacks.onDownload = { clicked = $0 }
+    for button in row.buttons { callbacks.perform(button, entry: row.entry) }
+    #expect(clicked == [item])
+    sheet.refreshItems({ _ in item }, downloadedItemIds: [item.id])
+    guard case .entry(let restored) = sheet.elements.last else {
+      Issue.record("Missing row")
+      return
+    }
+    #expect(restored.buttons == [.read])
+  }
+
   let now = at(2026, 10, 23, 15, 0)
   var snapshot: DownloadEntriesSnapshot {
     .init(entries: [

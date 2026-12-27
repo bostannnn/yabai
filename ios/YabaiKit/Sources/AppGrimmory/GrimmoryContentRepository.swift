@@ -15,6 +15,7 @@ where Session == GrimmoryStoredSession {
     cacheInvalidationDispatcher: @escaping @Sendable (String) -> Void
   ) {
     let requests = GrimmorySessionRequests(grimmoryApiFactory, grimmoryCredentialStore)
+    let names = GrimmoryDocumentNames(directory: filesDirectory.appendingPathComponent("grimmory-documents"))
     self.init(
       sourceType: .GRIMMORY, filesDirectory: filesDirectory,
       storageDirectoryName: "grimmory-documents",
@@ -25,7 +26,7 @@ where Session == GrimmoryStoredSession {
           session, item: item, remoteId: remoteId, destination: destination)
       },
       onStoredDocumentChanged: { cacheInvalidationDispatcher($0.id) },
-      cacheFileName: { $0.grimmoryCacheFileName(extension: $1) })
+      cacheFileName: { names.name($0, extension: $1) })
   }
 }
 

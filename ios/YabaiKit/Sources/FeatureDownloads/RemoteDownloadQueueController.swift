@@ -43,7 +43,7 @@ extension DownloadWorkScheduler {
 
 public final class RemoteDownloadQueueController: Sendable {
   // Serialize list actions across their store suspensions. Cancel and reachability changes must
-  // remain responsive while Remove is awaiting file I/O, so only Retry takes both locks.
+  // remain responsive while Remove is awaiting file I/O. Retry and replacement take both locks.
   private let listActions = AsyncMutex()
   private let scheduling = AsyncMutex()
   private let store: any DownloadQueueStore
@@ -78,6 +78,7 @@ public final class RemoteDownloadQueueController: Sendable {
 
   public func enqueue(
     item: ReadableItem, items: [ReadableItem],
+    removeForReplacement: (@MainActor @Sendable () async throws -> Void)? = nil,
     canScheduleSource: @Sendable (SourceType) -> Bool = { _ in true }
   ) async throws -> DownloadQueueActionResult {
     try await enqueueResolvedSelection(
@@ -85,6 +86,7 @@ public final class RemoteDownloadQueueController: Sendable {
       selectedItemTitle: item.libraryDisplayLabel(),
       alreadyAvailableMessage: "\(item.libraryDisplayLabel()) is already on this device",
       alreadyQueuedMessage: "\(item.libraryDisplayLabel()) is already downloading",
+      removeForReplacement: removeForReplacement,
       canScheduleSource: canScheduleSource)
   }
   public func enqueueBatch(
@@ -110,6 +112,7 @@ public final class RemoteDownloadQueueController: Sendable {
     selectedItems: [ReadableItem], allItems: [ReadableItem],
     selectedItemId: String, selectedItemTitle: String, alreadyAvailableMessage: String,
     alreadyQueuedMessage: String,
+    removeForReplacement: (@MainActor @Sendable () async throws -> Void)? = nil,
     canScheduleSource: @Sendable (SourceType) -> Bool
   ) async throws -> DownloadQueueActionResult {
     try await listActions.lock()
@@ -121,7 +124,7 @@ public final class RemoteDownloadQueueController: Sendable {
       guard let source = remoteDownloadDataSources.downloadDataSourceFor(item: item) else {
         return false
       }
-      return source.storedDocumentUri(item: item) == nil
+      return removeForReplacement != nil || source.storedDocumentUri(item: item) == nil
     }
     guard let first = actionItems.first else {
       return DownloadQueueActionResult(message: alreadyAvailableMessage, outcome: .AlreadyAvailable)
@@ -139,11 +142,26 @@ public final class RemoteDownloadQueueController: Sendable {
       trackedItemIds: ModelStringSet(selectedItems.map(\.id) + actionItems.map(\.id)),
       completedItemIds: [], status: .Queued,
       createdAtEpochMillis: now, updatedAtEpochMillis: now)
+    // Reserve the entry before unlinking. A reachability update must not start its
+    // worker while the old copy is still visible.
+    if removeForReplacement != nil { try await scheduling.lock() }
+    defer { if removeForReplacement != nil { scheduling.unlock() } }
     guard try await store.putEntryIfNoActiveTrackedItems(entry: entry) else {
       return DownloadQueueActionResult(
         message: alreadyQueuedMessage, isError: true, outcome: .AlreadyQueued)
     }
     let online = canScheduleSource(entry.sourceType)
+    if let removeForReplacement {
+      // The library refresh can fail after unlink succeeded. Keep the reservation
+      // for any missing file even if the refresh reported a removal failure.
+      if online { try await removeForReplacement() }
+      if !online || actionItems.allSatisfy({ item in
+        remoteDownloadDataSources.downloadDataSourceFor(item: item)?.storedDocumentUri(item: item) != nil
+      }) {
+        try await store.deleteEntry(entryId: entry.id)
+        return DownloadQueueActionResult(message: alreadyAvailableMessage, outcome: .AlreadyAvailable)
+      }
+    }
     try await submitOrPause(entry, online: online)
     if !online {
       return DownloadQueueActionResult(message: "Waiting for \(entry.sourceType.displayName())", entryId: entry.id)

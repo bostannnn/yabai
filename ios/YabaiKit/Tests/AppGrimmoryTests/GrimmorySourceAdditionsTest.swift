@@ -153,6 +153,38 @@ struct GrimmorySourceAdditionsTest {
     } catch { #expect(error.localizedDescription == "Unable to resolve Grimmory book id.") }
   }
 
+  @Test(arguments: [false, true])
+  func downloadSurvivesCoverAndAddressChanges(legacy: Bool) async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let api = AdapterApi()
+    let content = GrimmoryContentRepository(
+      filesDirectory: root, grimmoryApiFactory: ClosureGrimmoryApiFactory { _ in api },
+      grimmoryCredentialStore: store, cacheInvalidationDispatcher: { _ in })
+    let original = item.copy { $0.coverUrl = "https://grimmory.example/42/cover?v=3" }
+    let revised = original.copy { $0.coverUrl = "https://grimmory.example/42/cover?v=4" }
+    let moved = revised.copy { $0.coverUrl = "https://backup.example/42/cover?v=4" }
+    if legacy {
+      let directory = root.appendingPathComponent("grimmory-documents")
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      let old = original.remoteCacheFileName(extension: "epub", fileKey: original.remoteFileId)
+      try Data([1, 2, 3]).write(to: directory.appendingPathComponent(old))
+    } else {
+      _ = try await content.downloadToLocalStorage(item: original)
+    }
+    #expect(try await content.storedDocumentItemIds(items: [moved]) == [item.id])
+    let file = try #require(content.storedDocumentUri(item: revised))
+    #expect(try Data(contentsOf: file) == Data([1, 2, 3]))
+    #expect(content.storedDocumentUri(item: original) == file)
+    #expect(content.storedDocumentUri(item: moved) == file)
+    #expect(content.storedDocumentUri(item: moved.copy { $0.remoteFileId = "78" }) == nil)
+    #expect(content.storedDocumentUri(item: moved.copy { $0.format = .PDF }) == nil)
+    #expect(try await content.prepareDocumentForReading(item: moved)?.downloadedFromNetwork == false)
+    #expect(api.downloads.withLock { $0.count } == (legacy ? 0 : 1))
+    #expect(try await content.deleteStoredDocument(item: moved))
+    #expect(content.storedDocumentUri(item: original) == nil)
+  }
+
   @Test func addedContentDownloadWritesOnceAndInvalidatesComicCache() async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }

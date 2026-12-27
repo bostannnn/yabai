@@ -29,10 +29,12 @@ final class DownloadsSheetState {
 
   func update(
     _ snapshot: DownloadEntriesSnapshot, itemResolver: (String) -> ReadableItem? = { _ in nil },
+    downloadedItemIds: ModelStringSet? = nil,
     now: Int64 = Int64(Date().timeIntervalSince1970 * 1000), zone: TimeZone = .current
   ) {
     func row(_ entry: DownloadEntry) -> Element {
-      .entry(DownloadRowModel(entry, now: now, zone: zone, itemResolver: itemResolver))
+      .entry(DownloadRowModel(entry, now: now, zone: zone, downloadedItemIds: downloadedItemIds,
+                              itemResolver: itemResolver))
     }
     clock = (now, zone)
     summary = downloadsSheetSummary(snapshot: snapshot)
@@ -56,11 +58,12 @@ final class DownloadsSheetState {
     elements = list
   }
 
-  func refreshItems(_ itemResolver: (String) -> ReadableItem?) {
+  func refreshItems(_ itemResolver: (String) -> ReadableItem?, downloadedItemIds: ModelStringSet? = nil) {
     guard let clock else { return }
     elements = elements.map { element in
       guard case .entry(let row) = element else { return element }
-      return .entry(.init(row.entry, now: clock.now, zone: clock.zone, itemResolver: itemResolver))
+      return .entry(.init(row.entry, now: clock.now, zone: clock.zone, downloadedItemIds: downloadedItemIds,
+                          itemResolver: itemResolver))
     }
   }
 
@@ -98,6 +101,7 @@ struct DownloadActions {
   let onClearCompleted: () -> Void
   let onReadEntry: (String) -> Void
   let onOpenBookPage: (String, SourceType) -> Void
+  var onDownload: (([ReadableItem]) -> Void)? = nil
 
   func perform(_ button: DownloadRowModel.ButtonKind, entry: DownloadEntry) {
     switch button {
@@ -105,6 +109,7 @@ struct DownloadActions {
     case .retry: onRetry(entry.id)
     case .remove: onRemove(entry.id)
     case .read: onReadEntry(entry.id)
+    case .download(let items): onDownload?(items)
     }
   }
 }
@@ -116,7 +121,7 @@ struct DownloadRowContext {
 }
 
 struct DownloadRowModel {
-  enum ButtonKind: Hashable { case stop, cancel, retry, remove, read }
+  enum ButtonKind: Hashable { case stop, cancel, retry, remove, read, download([ReadableItem]) }
   let entry: DownloadEntry
   let item: ReadableItem?
   let title: String
@@ -127,6 +132,10 @@ struct DownloadRowModel {
   let lineLimit: Int
   let progress: Double?
   let progressLabel: String?
+  var missingFile: Bool {
+    if case .download = buttons.first { return true }
+    return false
+  }
 
   var spokenStatus: String {
     switch section {
@@ -143,6 +152,7 @@ struct DownloadRowModel {
 
   init(
     _ entry: DownloadEntry, now: Int64, zone: TimeZone = .current,
+    downloadedItemIds: ModelStringSet? = nil,
     itemResolver: (String) -> ReadableItem?
   ) {
     self.entry = entry
@@ -162,6 +172,18 @@ struct DownloadRowModel {
       line = entry.waitingLabel(item: item)
       buttons = entry.canCancel ? [.cancel] : []
     case .Failed, .Finished:
+      if entry.status == .Completed, let downloadedItemIds {
+        let missing = entry.actionItems.compactMap { [item] file -> ReadableItem? in
+          guard !downloadedItemIds.contains(file.id) else { return nil }
+          if let item, textEquals(item.id, file.id) { return item }
+          return itemResolver(file.id) ?? (try? file.toReadableItem())
+        }
+        if !missing.isEmpty {
+          line = "Not on this device"
+          buttons = [.download(missing)]
+          return
+        }
+      }
       line =
         section == .Failed
         ? entry.failureLabel() : entry.finishedLabel(item: item, nowEpochMillis: now, zone: zone)
@@ -186,6 +208,7 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
   private struct Inputs: Equatable {
     let snapshot: DownloadEntriesSnapshot
     let itemsRevision: Int
+    let downloadedItemIds: ModelStringSet?
   }
   private let downloadedItems: [ReadableItem]
   private let inputs: Inputs
@@ -204,11 +227,13 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
     onClearCompleted: @escaping () -> Void, onReadEntry: @escaping (String) -> Void,
     onOpenBookPage: @escaping (String, SourceType) -> Void,
     onBrowseLibrary: @escaping () -> Void = {},
+    downloadedItemIds: ModelStringSet? = nil, onDownload: (([ReadableItem]) -> Void)? = nil,
     downloadedItems: [ReadableItem] = [],
     @ViewBuilder bookPagePresentation: @escaping () -> Presentation = { EmptyView() }
   ) {
     _isPresented = isPresented
-    inputs = Inputs(snapshot: snapshot, itemsRevision: itemsRevision)
+    inputs = Inputs(snapshot: snapshot, itemsRevision: itemsRevision,
+                    downloadedItemIds: onDownload == nil ? nil : downloadedItemIds)
     self.downloadedItems = downloadedItems
     self.onBrowseLibrary = onBrowseLibrary
     self.bookPagePresentation = bookPagePresentation
@@ -217,7 +242,8 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
       onCoverVisible: onCoverVisible)
     actions = .init(
       onDismiss: onDismiss, onCancel: onCancel, onRemove: onRemove, onRetry: onRetry,
-      onClearCompleted: onClearCompleted, onReadEntry: onReadEntry, onOpenBookPage: onOpenBookPage)
+      onClearCompleted: onClearCompleted, onReadEntry: onReadEntry, onOpenBookPage: onOpenBookPage,
+      onDownload: onDownload)
   }
 
   public func body(content: Content) -> some View {
@@ -250,11 +276,11 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
     .onLatest(of: isPresented ? inputs : nil, initial: true) { previous, next in
       guard let next else { return }
       if let previous, previous.snapshot == next.snapshot,
-        previous.itemsRevision != next.itemsRevision
+        previous.itemsRevision != next.itemsRevision || previous.downloadedItemIds != next.downloadedItemIds
       {
-        state.refreshItems(context.itemResolver)
+        state.refreshItems(context.itemResolver, downloadedItemIds: next.downloadedItemIds)
       } else {
-        state.update(next.snapshot, itemResolver: context.itemResolver)
+        state.update(next.snapshot, itemResolver: context.itemResolver, downloadedItemIds: next.downloadedItemIds)
       }
     }
   }
@@ -269,6 +295,9 @@ struct DownloadsList: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var finishedTitle: String {
+    if state.elements.contains(where: { if case .entry(let row) = $0 { return row.missingFile }; return false }) {
+      return "Download history"
+    }
     if state.stopped == 0 { return "On device" }
     return state.counts[.Finished] == state.stopped ? "Stopped" : "Download history"
   }
@@ -358,12 +387,12 @@ private struct DownloadRow: View {
   }
 
   private var statusText: String {
-    model.entry.status == .Completed ? "Available offline · " + model.line : model.line
+    model.entry.status == .Completed && !model.missingFile ? "Available offline · " + model.line : model.line
   }
 
   private var statusColor: Color {
     if model.section == .Failed || model.entry.status == .Canceled { return colors.danger }
-    return model.entry.status == .Completed ? colors.positive : colors.muted
+    return model.entry.status == .Completed && !model.missingFile ? colors.positive : colors.muted
   }
 
   @ViewBuilder private var bookSummary: some View {
@@ -472,6 +501,8 @@ private struct DownloadRow: View {
           action: action)
           .accessibilityValue(model.title)
       case .stop: EmptyView() // The running row owns the progress ring.
+      case .download:
+        AppTextButton("Download", action: action).accessibilityValue(model.title)
       case .retry, .read:
         AppTextButton(action: action) {
           HStack(spacing: AppLayout.smallGap) {

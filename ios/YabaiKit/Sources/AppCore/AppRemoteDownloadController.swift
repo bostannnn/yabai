@@ -75,10 +75,24 @@ import YabaiUI
     onRemovalFailure: @escaping @MainActor @Sendable () -> Void = {},
     onResult: @escaping @MainActor @Sendable (DownloadQueueActionResult) -> Void
   ) -> Task<Void, Error> {
-    deleteRemoteLocalFile(stateProvider, updateState, scope, item, onFailure: onRemovalFailure) { [self] in
-      try await onDownloadRemoteItem(
-        stateProvider: stateProvider, updateState: updateState, scope: scope, item: item,
-        canScheduleSource: canScheduleSource, onResult: onResult).value
+    scope.launch { @MainActor [self] in
+      try Task.checkCancellation()
+      let members = item.isSeriesContainer() ? try await lookup.getSeriesMemberItems(item: item) : []
+      if !canScheduleSource(item.sourceType) { try await checkSourceIfUnknown(item.sourceType) }
+      try Task.checkCancellation()
+      var attemptedRemoval = false
+      let remove: @MainActor @Sendable () async throws -> Void = { [self] in
+        attemptedRemoval = true
+        // The queue verifies the actual file after this refresh.
+        try await deleteRemoteLocalFile(stateProvider, updateState, scope, item, onFailure: {}).value
+      }
+      let result = try await queue.enqueue(
+        item: item, items: members,
+        removeForReplacement: canScheduleSource(item.sourceType) ? remove : nil,
+        canScheduleSource: canScheduleSource)
+      try Task.checkCancellation()
+      if attemptedRemoval && result.outcome == .AlreadyAvailable { onRemovalFailure() }
+      else { onResult(result) }
     }
   }
 
@@ -96,7 +110,7 @@ import YabaiUI
       stateProvider: stateProvider, updateState: updateState, scope: scope, item: item,
       canScheduleSource: canScheduleSource, onRemovalFailure: onRemovalFailure
     ) { result in
-      submitted = [.Queued, .AlreadyQueued, .AlreadyAvailable].contains(result.outcome)
+      submitted = result.outcome == .Queued
       onResult(result)
     }.value
     try Task.checkCancellation()
@@ -206,8 +220,7 @@ import YabaiUI
   @discardableResult private func deleteRemoteLocalFile(
     _ stateProvider: AppUiStateProvider, _ updateState: @escaping AppUiStateUpdater,
     _ scope: TaskScope, _ item: ReadableItem,
-    onFailure: @escaping @MainActor @Sendable () -> Void,
-    then: @escaping @MainActor @Sendable () async throws -> Void = {}
+    onFailure: @escaping @MainActor @Sendable () -> Void
   ) -> Task<Void, Error> {
     // Deletion replaces both complete availability sets. Snapshot the full library before suspension.
     let items = stateProvider().items
@@ -235,7 +248,6 @@ import YabaiUI
         onFailure()
         return
       }
-      try await then()
     }
   }
 }
