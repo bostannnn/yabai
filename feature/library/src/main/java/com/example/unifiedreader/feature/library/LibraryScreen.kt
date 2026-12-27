@@ -20,13 +20,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -83,6 +81,7 @@ import kotlinx.coroutines.withContext
 // cover the visible cards plus a small scroll buffer, so their badges commit near-instantly before the
 // full loaded window is resolved.
 
+@Suppress("LongMethod", "CyclomaticComplexMethod") // This screen's existing detekt exemptions are tied to its old signature.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LibraryScreen(
@@ -130,12 +129,9 @@ fun LibraryScreen(
     coverPrefetchKeyProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = coverImageUrlProvider,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     onCoverViewportScrollingChanged: (Boolean) -> Unit = {},
-    // The large title over everything else: a series' name, or a Kavita list's.
-    header: LibraryHeader? = null,
+    series: LibrarySeriesPage? = null,
     // Whether the grid has scrolled under the top bar, which shows its glass only then.
     onScrolledChanged: (Boolean) -> Unit = {},
-    seriesNext: LibrarySeriesNext? = null,
-    seriesTimeLeftMillis: Long? = null,
     // The books you are reading: the list slides up over them, or, with [pileBeside], they lie beside it on a wide tablet.
     pile: LibraryPile? = null,
     pileBeside: Boolean = false,
@@ -194,6 +190,7 @@ fun LibraryScreen(
     // sources so they commit with the grid instead of waiting ~1s for the in-memory recompute. Only
     // used on the paged path; null (all other callers) keeps the recompute maps as the sole source.
     pagedWindowBadgeResolver: (suspend (List<ReadableItem>) -> LibraryWindowBadges)? = null,
+    seriesStackResolver: LibrarySeriesStackResolver? = null,
     // Supplies the SQL-computed alphabet rail (present letters + their grid offsets) for a paged rail
     // sort, so the paged grid can render + jump the A–Z rail without the in-memory ordered list. It
     // emits again when the grid roots change. Null (non-paged callers) keeps the rail driven by [items].
@@ -228,7 +225,6 @@ fun LibraryScreen(
     val filterDockTransition = remember(filterDock.loaded) { MutableTransitionState(dockFilters && filterDock.open) }
     filterDockTransition.targetState = dockFilters && filterDock.open
     val filtersDocked = filterDockTransition.targetState || !filterDockTransition.isIdle
-    val shownSeriesNext = seriesNext.takeUnless { reading != null || (isDownloadSelectionMode && selectAnyItem) || filtersDocked }
     val shownFilterFacets = rememberLibraryFilterFacetsWithTags(
         facets = filterFacets,
         pool = filterPool,
@@ -239,7 +235,7 @@ fun LibraryScreen(
         locallyAvailableItemIds = locallyAvailableItemIds,
     )
     var handledScrollToTopRequest by remember { mutableStateOf(scrollToTopRequest) }
-    val visibleItems = items
+    val visibleItems = series?.grid ?: items
     // What the grid actually renders — the paging snapshot when paged, else the in-memory list. The
     // paged path reads this (not [items]/visibleItems) everywhere it needs the on-screen set — sort
     // menu, date-added scroll anchor, selection, cover prefetch — so the in-memory sorted list can be
@@ -309,11 +305,11 @@ fun LibraryScreen(
         onAddToList = onAddToList,
         onOpenDownloads = onOpenDownloads,
     )
-    val availableSortModes = remember(renderedItems, sortMode, pageCountByItemId) {
-        librarySortModesAvailableFor(items = renderedItems, selectedSortMode = sortMode, pageCountByItemId = pageCountByItemId)
+    val availableSortModes = remember(renderedItems, sortMode, pageCountByItemId, showSortControl) {
+        if (showSortControl) librarySortModesAvailableFor(renderedItems, sortMode, pageCountByItemId) else emptyList()
     }
-    val itemAlphabetSections = remember(items, sortMode, pageCountByItemId) {
-        if (!sortMode.usesAlphabetRail) {
+    val itemAlphabetSections = remember(items, sortMode, showSortControl) {
+        if (!showSortControl || !sortMode.usesAlphabetRail) {
             emptyList()
         } else {
             items.map { item -> item.sortFilterLetter(sortMode) }
@@ -344,8 +340,9 @@ fun LibraryScreen(
         sourceNotConnected = sourceNotConnected,
     )
     val listSelection = if (selectAnyItem) LocalLibraryListSelection.current else null
-    val selectableDownloadItems = remember(renderedItems, selectedSource, downloadableItemIds, downloadingItemIds, selectAnyItem) {
-        renderedItems.filter { item ->
+    val selectionItems = if (isPaged) renderedItems else items
+    val selectableDownloadItems = remember(selectionItems, selectedSource, downloadableItemIds, downloadingItemIds, selectAnyItem) {
+        selectionItems.filter { item ->
             if (selectAnyItem) {
                 // A whole series goes in as its issues (the list's mode opens them out on Done).
                 true
@@ -357,18 +354,14 @@ fun LibraryScreen(
     val selectableDownloadItemIds = remember(selectableDownloadItems) {
         selectableDownloadItems.mapTo(mutableSetOf(), ReadableItem::id)
     }
-    val renderedItemIds = remember(renderedItems) { renderedItems.mapTo(mutableSetOf(), ReadableItem::id) }
+    val renderedItemIds = remember(selectionItems) { selectionItems.mapTo(mutableSetOf(), ReadableItem::id) }
     val selectedDownloadItemIdSet = sanitizeLibraryDownloadSelection(
         selectedIds = selectedDownloadItemIds,
         renderedIds = renderedItemIds,
         selectableIds = selectableDownloadItemIds,
         isPaged = isPaged,
     ).toSet()
-    val leadingContentItemCount = 1 +
-        (if (header != null) 1 else 0) +
-        (if (shownSeriesNext != null || behind != null) 1 else 0)
-    // A change of picks opens the library at All books' row, the books they found, instead of at the
-    // reading card above it; a combination left further down still opens there.
+    val leadingContentItemCount = if (behind != null) 2 else 1
     val contextPicks = remember { LibraryContextPicks() }
     val readingHeader = LocalHeader.current
     val picksChanged = remember(browseContextKey) { contextPicks.changedFor(browseContextKey, filterState) }
@@ -540,7 +533,7 @@ fun LibraryScreen(
         onSelectedDownloadItemIdsChanged(
             orderLibraryDownloadSelection(
                 selectedIds = selectedDownloadItemIdSet.toggle(item.id),
-                renderedIds = renderedItems.map(ReadableItem::id),
+                renderedIds = selectionItems.map(ReadableItem::id),
                 isPaged = isPaged,
             ),
         )
@@ -553,7 +546,7 @@ fun LibraryScreen(
             onSelectedDownloadItemIdsChanged(
                 orderLibraryDownloadSelection(
                     selectedIds = selectedDownloadItemIdSet + item.id,
-                    renderedIds = renderedItems.map(ReadableItem::id),
+                    renderedIds = selectionItems.map(ReadableItem::id),
                     isPaged = isPaged,
                 ),
             )
@@ -576,16 +569,20 @@ fun LibraryScreen(
     val dockScroll = LocalLibraryDockScroll.current
     val gutter = appGutter()
     val held = isDownloadSelectionMode || searchQuery.isNotBlank() || filterListMode != null
-    val inProgress = reading?.takeIf { catalogKind != null }?.let {
+    val libraryPage = catalogKind != null || series != null
+    val command = series?.downloadCommand() ?: reading?.takeIf { catalogKind != null }?.let {
         libraryInProgress(selectedSource, filterState, filterFacets.counts.views, it.books.size, onFilterStateChanged)
     }
     ParallelLibraryBody(
         pane = reading.takeIf { pileBeside }?.let {
-            LibraryPaneContent(it, inProgress, setAside = isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible)
+            LibraryPaneContent(it, command, setAside = isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible)
         },
-        joinTools = catalogKind != null && header == null && behind == null,
+        joinTools = libraryPage && behind == null,
         topInset = contentTopInset,
-        filters = LibraryDockedFilters(filterDockTransition.targetState, filtersDocked, filterDock::hide) { filterFrame ->
+        filters = LibraryDockedFilters(
+            filterDockTransition.targetState, filtersDocked, filterDock::hide,
+            deferBack = searchQuery.isNotBlank() || (isDownloadSelectionMode && listSelection == null),
+        ) { filterFrame ->
             AnimatedVisibility(
                 visibleState = filterDockTransition,
                 enter = slideInHorizontally(AppMotion.spatial(IntOffset.VisibilityThreshold)) { width -> -width / 3 } +
@@ -640,7 +637,9 @@ fun LibraryScreen(
                 onCoverVisible = onCoverVisible,
             )
 
-            // Sort and filter changes move covers to their new places instead of cutting.
+            val stacks = rememberLibrarySeriesStacks(
+                gridState, pagedItems?.itemSnapshotList ?: renderedItems, seriesStackResolver, progressByItemId, leadingContentItemCount,
+            )
             val gridCard: @Composable LazyGridItemScope.(ReadableItem, Int) -> Unit = { item, place ->
                 val select: (() -> Unit)? = if (item.id in selectableDownloadItemIds) {
                     { startDownloadSelection(item) }
@@ -655,17 +654,14 @@ fun LibraryScreen(
                     imageVariant = gridCoverImageVariant,
                     coverImageUrlProvider = coverImageUrlProvider,
                     seriesIssueCount = item.issueCount,
+                    stack = stacks.stackFor(item),
+                    seriesReadingDirectionFor = seriesReadingDirectionFor,
+                    onCoverVisible = onCoverVisible,
                     // A series or a Kavita list keeps its own order, so its captions stay as they are.
                     lengthLabel = if (sortMode == LibrarySortMode.PAGES && showSortControl) {
                         libraryLengthLabel(pageCountByItemId.pageCountOf(item), item.issueCount)
-                    } else {
-                        null
-                    },
-                    title = when {
-                        preferIssueLabels && includeSeriesInIssueLabels -> itemMixedIssueBrowsePrimaryText(item)
-                        preferIssueLabels -> itemSeriesBrowsePrimaryText(item)
-                        else -> itemPrimaryText(item)
-                    },
+                    } else null,
+                    title = item.gridTitle(preferIssueLabels, includeSeriesInIssueLabels),
                     coverSize = coverSize,
                     isSelectionMode = isDownloadSelectionMode,
                     isSelected = listSelection?.isSelected(item.id) ?: (item.id in selectedDownloadItemIdSet),
@@ -723,7 +719,8 @@ fun LibraryScreen(
                             showReadBadge = false, modifier = bounds,
                         )
                     },
-                    heading = catalogKind?.let { kind ->
+                    series = series,
+                    heading = series?.heading(beside = behind == null, counted = catalogCountKnown) ?: catalogKind?.let { kind ->
                         libraryGridHeading(
                             kind, selectedSource, filterState, searchQuery.isNotBlank(), choosesView = filterListMode == null,
                             filterFacets.counts.views, libraryTitlesById,
@@ -765,13 +762,15 @@ fun LibraryScreen(
             var commandHeight by remember(tools, density) { mutableStateOf(frame.commandHeight) }
             // Keep the existing logical top and summary grid items for saved positions and paging.
             // Their spacing already contributes one or two grid gaps before the first cover.
-            val page = behind?.let { rememberLibraryFoldPage(it, gridState, width, height, held) }
+            val page = behind?.let {
+                rememberLibraryFoldPage(it, gridState, width, height, held, leadingRoom = if (series == null) 0.dp else FoldBackRoom)
+            }
             val sheet = page?.let {
                 LibraryFoldMoves(it, browseContextKey, picksChanged, held)
                 val lastItem = leadingContentItemCount + (if (gridIsEmpty) 1 else gridItemCount) - 1
                 rememberLibraryFoldSheet(it, gridState, browseContextKey, lastItem, height, sticky = searchTagSuggestions.isEmpty())
             }
-            if (catalogKind != null) BindLibraryHome(page, beside = frame.slide != null, inProgress)
+            if (libraryPage) BindLibraryHome(page, beside = frame.slide != null, command)
             if (page != null && sheet != null) LibraryPileLayer(page, coverImageUrlProvider, onCoverVisible, sheet.touch)
             val gridInset = when {
                 page != null -> 0.dp
@@ -800,31 +799,11 @@ fun LibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
                 horizontalArrangement = Arrangement.spacedBy(libraryGridHorizontalSpacingDp),
             ) {
-                if (header != null) {
-                    item(
-                        key = LibraryHeaderItemKey,
-                        contentType = LibraryScreenContentTypes.Header,
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) {
-                        LibraryHeaderBlock(header = header, compact = isLibraryCompactWindow())
-                    }
-                }
                 if (page != null && sheet != null) {
                     item(key = "pile", contentType = LibraryScreenContentTypes.TopContent, span = { GridItemSpan(maxLineSpan) }) {
                         LibraryPileWindow(page, sheet.touch, AppLayout.gridGap)
                     }
                 }
-                shownSeriesNext?.let { next ->
-                    item(key = "series-next", contentType = LibraryScreenContentTypes.TopContent, span = { GridItemSpan(maxLineSpan) }) {
-                        SetAside(isDownloadSelectionMode) {
-                            LibrarySeriesReadingCard(
-                                next, progressByItemId[next.item.id], LibraryGridMetrics(), coverImageUrlProvider,
-                                onCoverVisible, onItemSelected, actionContext = itemActionContext, timeLeftMillis = seriesTimeLeftMillis,
-                            )
-                        }
-                    }
-                }
-
                 libraryHeadingItem(sheet, rows.start, rows.end) {
                     Column(
                         // A series' stack rises into the gap under the chips; this keeps the row's gap clear of it.

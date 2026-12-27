@@ -145,4 +145,4 @@ private fun LibraryView.title(kind: LibraryCatalogKind, libraryTitlesById: Map<S
     is LibraryView.Library -> libraryTitlesById[id]?.takeIf(String::isNotBlank) ?: "Library"
 }
 
-private fun formatCount(count: Int): String = NumberFormat.getIntegerInstance().format(count)
+internal fun formatCount(count: Int): String = NumberFormat.getIntegerInstance().format(count)

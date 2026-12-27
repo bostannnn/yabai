@@ -27,7 +27,6 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.LibraryHeader
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 import com.example.unifiedreader.feature.library.LibraryItemListMembership
 import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
@@ -36,8 +35,6 @@ import com.example.unifiedreader.feature.library.LibraryScrollPosition
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.LibraryWindowBadges
 import com.example.unifiedreader.feature.library.libraryCatalogKind
-import com.example.unifiedreader.feature.library.librarySeriesNextIssue
-import com.example.unifiedreader.feature.library.librarySeriesSummary
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.journal.readingTimeLeftMillis
@@ -45,11 +42,12 @@ import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppScreenTransition
 import kotlinx.coroutines.flow.Flow
 
+@Suppress("LongMethod") // The existing detekt exemption for this route is tied to its old signature.
 @Composable
 internal fun LibraryRoute(
     uiState: AppUiState,
     viewMode: LibraryViewMode,
-    pagedGridFlow: Flow<PagingData<ReadableItem>>? = null,
+    pagedGridFlow: Flow<PagingData<ReadableItem>>? = null, seriesStackResolver: SeriesStackResolver? = null,
     pagedWindowBadgeResolver: (suspend (List<ReadableItem>) -> LibraryWindowBadges)? = null,
     pagedAlphabetSectionsProvider: ((LibrarySortMode) -> Flow<List<LibraryAlphabetSection>>)? = null,
     browseContextKey: String,
@@ -73,6 +71,8 @@ internal fun LibraryRoute(
     onSeriesReaderModeSelected: (ReadableItem, ComicReaderMode) -> Unit,
     onDeleteImportedItem: (ReadableItem) -> Unit,
     onDownloadRemoteItem: (ReadableItem) -> Unit,
+    onDownloadSeries: (List<ReadableItem>) -> Unit = {},
+    sizeOf: suspend (List<ReadableItem>) -> Long? = { null },
     onDeleteRemoteLocalFile: (ReadableItem) -> Unit,
     onSetReadStatus: (ReadableItem, Boolean) -> Unit,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
@@ -115,7 +115,7 @@ internal fun LibraryRoute(
     LaunchedEffect(uiState.selectedSource) {
         onPrepareCoverSource(uiState.selectedSource)
     }
-    // The book page opened by a cover's "•••" or the reading card's Details, with the pages opened
+    // The book page opened by a cover's "•••" or the pile's Details, with the pages opened
     // from its rows of covers on top: Back returns to the book before, × closes them all.
     var bookPageStack by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     val bookPageItemId = bookPageStack.lastOrNull()
@@ -173,15 +173,6 @@ internal fun LibraryRoute(
             transitionFor = ::libraryScreenTransition,
             modifier = Modifier.fillMaxSize(),
         ) { shownScreen, frame -> LibraryPage { listSlidesUp ->
-            val header = remember(
-                frame.uiState.selectedLibrarySearchQuery.isBlank(),
-                frame.uiState.isSeriesBrowseActive,
-                frame.uiState.selectedLibraryContextTitle,
-                frame.uiState.locallyAvailableRemoteItemIds,
-                frame.uiState.visibleItems,
-                frame.uiState.displayProgressByItemId,
-            ) { frame.uiState.libraryHeader() }
-            // The reading card's "About 25 min left", from the journal's sessions of that book.
             val journalSnapshot = frame.uiState.journalSnapshot
             val readingTimeLeftMillis = remember(journalSnapshot) {
                 { item: ReadableItem, progress: ItemProgressSummary ->
@@ -192,30 +183,14 @@ internal fun LibraryRoute(
                 frame.uiState.isSeriesBrowseActive,
                 frame.uiState.sourceItems,
             ) { frame.uiState.libraryCatalogKind() }
-            val seriesNext = remember(
-                frame.uiState.isSeriesBrowseActive,
-                frame.uiState.visibleItems,
-                frame.uiState.displayProgressByItemId,
-            ) {
-                if (frame.uiState.isSeriesBrowseActive) {
-                    librarySeriesNextIssue(frame.uiState.visibleItems, frame.uiState.displayProgressByItemId)
-                } else {
-                    null
-                }
-            }
+            val series = rememberLibrarySeriesPage(frame.uiState, onDownloadSeries, sizeOf, onOpenDownloads)
             val pile = rememberLibraryPile(frame.uiState, readingOrderCard, readingTimeLeftMillis)
-            val seriesNextProgress = seriesNext?.let { frame.uiState.displayProgressByItemId[it.item.id] }
-            val timeLeft = remember(seriesNext, seriesNextProgress, readingTimeLeftMillis) {
-                if (seriesNext != null && seriesNextProgress != null) {
-                    readingTimeLeftMillis(seriesNext.item, seriesNextProgress)
-                } else null
-            }
             DisposableEffect(frame.browseContextKey) {
                 onDispose { onScrolledChanged(frame.browseContextKey, null) }
             }
             LibraryScreen(
                 contentTopInset = contentTopInset,
-                header = header,
+                series = series,
                 onScrolledChanged = { scrolled -> onScrolledChanged(frame.browseContextKey, scrolled) },
                 selectedSource = frame.uiState.selectedSource,
                 browseContextKey = frame.browseContextKey,
@@ -231,7 +206,7 @@ internal fun LibraryRoute(
                 downloadableItemIds = frame.uiState.remoteDownloadActionAvailability.downloadableItemIds,
                 deletableDownloadedItemIds = frame.uiState.remoteDownloadActionAvailability.deletableDownloadedItemIds,
                 downloadingItemIds = frame.uiState.remoteDownloadActionAvailability.activeDownloadingItemIds,
-                isLoadingSource = !frame.uiState.isSelectedSourceHydrated ||
+                isLoadingSource = series?.loading == true || !frame.uiState.isSelectedSourceHydrated ||
                     frame.uiState.isSelectedLibraryLocalAvailabilityPending || frame.uiState.isEmptyCatalogSyncing(),
                 filterState = frame.uiState.selectedLibraryFilters,
                 filterPanels = frame.uiState.selectedLibraryFilterPanels,
@@ -254,8 +229,6 @@ internal fun LibraryRoute(
                 onCoverViewportScrollingChanged = onCoverViewportScrollingChanged,
                 pile = pile,
                 pileBeside = !listSlidesUp,
-                seriesNext = seriesNext,
-                seriesTimeLeftMillis = timeLeft,
                 onFilterStateChanged = onFilterStateChanged,
                 onClearFilters = onClearFilters,
                 onClearSearch = { onLibrarySearchQueryChanged("") },
@@ -302,7 +275,7 @@ internal fun LibraryRoute(
                 onAddToList = onAddToList,
                 onOpenDownloads = onOpenDownloads,
                 pagedGridItems = frame.pagedGridFlow,
-                pagedWindowBadgeResolver = pagedWindowBadgeResolver,
+                pagedWindowBadgeResolver = pagedWindowBadgeResolver, seriesStackResolver = seriesStackResolver,
                 pagedAlphabetSectionsProvider = pagedAlphabetSectionsProvider,
                 // Series browse is non-paged but bounded (one series' issues); resolve its badges early
                 // too so download status commits with the grid instead of waiting for the async recompute.
@@ -369,26 +342,6 @@ private class LibraryRouteFrame(
     val showSortControl: Boolean,
 )
 
-/**
- * The large title over a series (its name and how far through it you are). None on a source's
- * home, where the search field names the source, and none while searching.
- */
-internal fun AppUiState.libraryHeader(): LibraryHeader? {
-    if (selectedLibrarySearchQuery.isNotBlank()) return null
-    val title = selectedLibraryContextTitle ?: return null
-    return when {
-        isSeriesBrowseActive -> LibraryHeader(
-            title = title,
-            summary = librarySeriesSummary(visibleItems, displayProgressByItemId, locallyAvailableRemoteItemIds),
-        )
-        else -> null
-    }
-}
-
-/**
- * What the source's catalog holds, for the heading over its grid ("All books 1,474"); null in a
- * series, whose header names it.
- */
 internal fun AppUiState.libraryCatalogKind(): LibraryCatalogKind? =
     if (isSeriesBrowseActive) null else libraryCatalogKind(sourceItems)
 

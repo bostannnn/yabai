@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -19,6 +20,10 @@ import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.feature.library.libraryListSlidesUp
 import com.example.unifiedreader.feature.library.libraryPileOf
+import com.example.unifiedreader.feature.library.librarySeriesPile
+import com.example.unifiedreader.feature.library.sortedInCanonicalSeriesIssueOrder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * One of the library's screens, below the status bar and beside a cutout; its colour may go on under both.
@@ -33,7 +38,7 @@ internal fun LibraryPage(content: @Composable (listSlidesUp: Boolean) -> Unit) {
 }
 
 /**
- * The books you are reading in the shown library. Null in a series, and where there is nothing to lie on: a library
+ * The open series, or the books you are reading in the shown library. A library
  * that is empty, not connected or out of reach shows its page without a header.
  */
 @Composable
@@ -42,18 +47,37 @@ internal fun rememberLibraryPile(
     order: LibraryReadingOrderCard?,
     readingTimeLeftMillis: (ReadableItem, ItemProgressSummary) -> Long?,
 ): LibraryPile? {
+    if (state.isSeriesBrowseActive) return rememberSeriesPile(state, readingTimeLeftMillis)
     // The library's shelves are put away while it is searched. Its colour stays, so the books do too.
     var kept by remember(state.selectedSource) { mutableStateOf<LibraryPile?>(null) }
     val searching = state.selectedLibrarySearchQuery.isNotBlank()
     val loading = !state.isSelectedSourceHydrated || state.isEmptyCatalogSyncing()
     val nothingThere = state.sourceItems.isEmpty() && (!loading || !state.hasStoredSessionFor(state.selectedSource))
     val pile = when {
-        state.isSeriesBrowseActive -> null
         searching -> kept ?: LibraryPile(isLoading = true)
         nothingThere -> null
         else -> pileToShow(rememberPileOf(state, order, loading, readingTimeLeftMillis), state.isEmptyCatalogSyncing(), kept)
     }
     if (pile != null && !searching && !pile.isLoading) kept = pile
+    return pile
+}
+
+/** Source membership is unfiltered but in server order. Search and the choice of grid order leave this pile alone. */
+@Composable
+private fun rememberSeriesPile(
+    state: AppUiState,
+    readingTimeLeftMillis: (ReadableItem, ItemProgressSummary) -> Long?,
+): LibraryPile? {
+    val loading = !state.isSelectedSourceHydrated
+    val issues = state.sourceItems
+    if (issues.isEmpty() && !loading) return null
+    val progress = state.displayProgressByItemId
+    val pages = state.displayPageCountByItemId
+    val pile by produceState(LibraryPile(isLoading = true), issues, progress, pages, loading, readingTimeLeftMillis) {
+        value = withContext(Dispatchers.Default) {
+            librarySeriesPile(issues.sortedInCanonicalSeriesIssueOrder(), progress, loading, pages, readingTimeLeftMillis)
+        }
+    }
     return pile
 }
 

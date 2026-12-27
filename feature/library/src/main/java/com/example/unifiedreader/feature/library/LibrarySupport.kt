@@ -174,7 +174,7 @@ internal fun ReadableItem.sortFilterLetter(
     sortMode: LibrarySortMode,
 ): String? = libraryAlphabetKey(sortMode)?.filterLetter { it }
 
-private fun String.withoutSeriesPrefix(
+internal fun String.withoutSeriesPrefix(
     series: String?,
 ): String {
     if (series.isNullOrBlank() || !startsWith(series, ignoreCase = true)) return this
@@ -184,7 +184,7 @@ private fun String.withoutSeriesPrefix(
         .trim()
 }
 
-private fun String.withoutIssueNumberPrefix(
+internal fun String.withoutIssueNumberPrefix(
     issueNumber: String?,
 ): String {
     val number = issueNumber?.trim()?.takeIf(String::isNotBlank) ?: return this

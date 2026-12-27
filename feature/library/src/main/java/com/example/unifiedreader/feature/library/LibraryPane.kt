@@ -188,8 +188,8 @@ private fun BoxScope.PaneTouches(slide: LibrarySlide, metrics: LibraryPaneMetric
     val reading = content.reading
     if (slide.showsPane) {
         LibraryPileTouches(reading, metrics, touch, OpenAnyBook, Modifier.fillMaxSize())
-        content.inProgress?.let {
-            InProgressButton(
+        content.command?.let {
+            LibraryPileButton(
                 it, wide = true,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = PaneToolsTop, end = AppLayout.gridGap).graphicsLayer {
                     alpha = 1f - pileRamp(slide.progress, ToolsLeave, ToolsGone)

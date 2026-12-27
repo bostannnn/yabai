@@ -161,6 +161,18 @@ class LibraryBrowsePreferencesStoreTest {
     }
 
     @Test
+    fun `series order is shared by all sources and restored on startup`() = storeTest {
+        val startup = testStartupPreferences()
+        val store = readyStore("library-series-order", startup)
+        store.setSeriesUnreadFirst(false)
+        store.preferencesFlow.first { !it.seriesUnreadFirst }
+        assertFalse(loadStartupLibraryBrowsePreferences(startup).seriesUnreadFirst)
+        store.setSeriesUnreadFirst(true)
+        store.preferencesFlow.first { it.seriesUnreadFirst }
+        assertEquals(LibraryBrowsePreferences(), loadStartupLibraryBrowsePreferences(startup))
+    }
+
+    @Test
     fun `persists fade read items preference`() = storeTest {
         val startupPreferences = testStartupPreferences()
         val store = readyStore("library-browse-fade-read", startupPreferences)

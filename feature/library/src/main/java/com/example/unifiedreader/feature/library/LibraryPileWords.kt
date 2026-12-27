@@ -139,7 +139,7 @@ internal fun PileProgress(words: LibraryPileWords, modifier: Modifier = Modifier
     Spacer(
         modifier.drawBehind {
             val parts = words.series?.read ?: listOf(words.share)
-            val gap = PartGap.toPx()
+            val gap = minOf(PartGap.toPx(), size.width / (2 * parts.size))
             val part = (size.width - gap * (parts.size - 1)) / parts.size
             val corner = CornerRadius(size.height / 2)
             parts.forEachIndexed { index, read ->

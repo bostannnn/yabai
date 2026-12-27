@@ -9,6 +9,7 @@ private const val LibraryBrowseSortSectionId = "sort"
 @Composable
 internal fun LibraryBrowseOptionsSelector(
     sortMode: LibrarySortMode,
+    series: LibrarySeriesPage? = null,
     sortReversed: Boolean = false,
     gridCellSizeDp: Int,
     fadeReadItems: Boolean,
@@ -21,37 +22,23 @@ internal fun LibraryBrowseOptionsSelector(
     onCoverAsPrintedChanged: ((Boolean) -> Unit)? = null,
 ) {
     val sanitizedGridCellSizeDp = sanitizeLibraryGridCellSizeDp(gridCellSizeDp)
+    val seriesOptions = series?.sortOptions()
+    val catalogSort = series == null && showSortOptions && lockedSortLabel == null
     LibraryBrowseOptionsMenu(
         catalogCommand = true,
-        sortOrder = sortMode.orderDescription(sortReversed).takeIf { showSortOptions && lockedSortLabel == null },
-        label = if (lockedSortLabel != null) {
-            "Order"
-        } else if (showSortOptions) {
-            sortMode.label
-        } else {
-            "View"
+        sortOrder = sortMode.orderDescription(sortReversed).takeIf { catalogSort },
+        label = when {
+            seriesOptions != null -> seriesOptions.first { it.selected }.label
+            lockedSortLabel != null -> "Order"
+            showSortOptions -> sortMode.label
+            else -> "View"
         },
-        selected = sanitizedGridCellSizeDp != defaultLibraryGridCellSizeDp ||
-            fadeReadItems ||
-            (showSortOptions && (sortMode != defaultLibrarySortMode || sortReversed)) ||
-            lockedSortLabel != null,
-        optionSections = if (showSortOptions && lockedSortLabel == null) {
-            listOf(
-                LibraryBrowseOptionSection(
-                    id = LibraryBrowseSortSectionId,
-                    title = "Sort by",
-                    options = availableSortModes.map { mode ->
-                        LibraryBrowseOption(
-                            id = mode.name,
-                            label = mode.label,
-                            selected = mode == sortMode,
-                            order = mode.orderDescription(sortReversed).takeIf { mode == sortMode },
-                        )
-                    },
-                ),
-            )
-        } else {
-            emptyList()
+        selected = sanitizedGridCellSizeDp != defaultLibraryGridCellSizeDp || fadeReadItems ||
+            sortChanged(series, showSortOptions, sortMode, sortReversed, lockedSortLabel),
+        optionSections = when {
+            seriesOptions != null -> listOf(LibraryBrowseOptionSection("series", "Sort by", seriesOptions))
+            catalogSort -> listOf(catalogOptions(availableSortModes, sortMode, sortReversed))
+            else -> emptyList()
         },
         lockedOption = lockedSortLabel?.let { label ->
             LibraryBrowseLockedOption(
@@ -61,15 +48,40 @@ internal fun LibraryBrowseOptionsSelector(
         },
         gridCellSizeDp = sanitizedGridCellSizeDp,
         fadeReadItems = fadeReadItems,
-        onOptionSelected = { sectionId, optionId ->
-            if (sectionId == LibraryBrowseSortSectionId) {
-                availableSortModes
-                    .firstOrNull { mode -> mode.name == optionId }
-                    ?.let(onSortModeChanged)
-            }
+        onOptionSelected = { _, id ->
+            onSortModeChanged(LibrarySortMode.valueOf(id))
         },
         onGridCellSizeDpChanged = onGridCellSizeDpChanged,
         onFadeReadItemsChanged = onFadeReadItemsChanged,
         onCoverAsPrintedChanged = onCoverAsPrintedChanged,
     )
 }
+
+private fun sortChanged(
+    series: LibrarySeriesPage?,
+    showSort: Boolean,
+    mode: LibrarySortMode,
+    reversed: Boolean,
+    locked: String?,
+): Boolean = when {
+    series != null -> !series.unreadFirst
+    locked != null -> true
+    else -> showSort && (mode != defaultLibrarySortMode || reversed)
+}
+
+private fun catalogOptions(
+    modes: List<LibrarySortMode>,
+    selected: LibrarySortMode,
+    reversed: Boolean,
+) = LibraryBrowseOptionSection(
+    id = LibraryBrowseSortSectionId,
+    title = "Sort by",
+    options = modes.map { mode ->
+        LibraryBrowseOption(
+            id = mode.name,
+            label = mode.label,
+            selected = mode == selected,
+            order = mode.orderDescription(reversed).takeIf { mode == selected },
+        )
+    },
+)
