@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.lists
 
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -14,6 +15,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppFolderPlaces
+import com.example.unifiedreader.ui.components.AppListFolderDefaults
+import com.example.unifiedreader.ui.components.flightRamp
 import com.example.unifiedreader.ui.theme.AppMotion
 
 /**
@@ -30,16 +33,25 @@ class ListFlight {
         private set
 
     var progress: Float by mutableFloatStateOf(0f)
-        internal set
+        private set
 
     /** Where everything flies from and to; null when the page only fades, because its folder isn't on the screen. */
     internal var plan: ListFlightPlan? by mutableStateOf(null)
         private set
 
-    internal val folders = HashMap<String, AppFolderPlaces>()
-    internal val page = ListPagePlaces()
+    /** The folder that is on its way; the list's other one stays where it is. */
+    private var spot: ListFolderSpot? by mutableStateOf(null)
+    internal val page = ListPagePlaces { plan = null }
+    // During close only the drawer may receive a fresh server list.
+    internal val folders = ListFlightFolders { folder, ids ->
+        if (spot == folder && page.bookIds != ids) plan = null
+    }
     internal var stage: LayoutCoordinates? = null
     private var velocity = 0f
+    private var isMeasured = false
+
+    /** The spring and the finger both move [progress]: whoever comes last stops the other one first. */
+    private val turn = MutatorMutex()
 
     /** The covers in the page's grid and its name wait until the ones from the folder have landed on them. */
     internal fun hidesCover(itemId: String): Boolean = isFlying && plan?.covers?.any { it.itemId == itemId } == true
@@ -47,11 +59,11 @@ class ListFlight {
     internal val hidesName: Boolean get() = isFlying && plan?.name != null
 
     /** The folder itself is out of the drawer. */
-    internal fun hidesFolder(listId: String): Boolean = isFlying && progress > FolderHandsOver && plan != null && shown?.id == listId
+    internal fun hidesFolder(folder: ListFolderSpot): Boolean = isFlying && progress > FolderHandsOver && plan != null && spot == folder
 
     /** The folder's own words and covers give way to the flying ones, and take over from them at the end. */
-    internal fun folderShows(listId: String): Float =
-        if (isFlying && plan != null && shown?.id == listId) 1f - flightRamp(progress, 0f, FolderHandsOver) else 1f
+    internal fun folderShows(folder: ListFolderSpot): Float =
+        if (isFlying && plan != null && spot == folder) 1f - flightRamp(progress, 0f, FolderHandsOver) else 1f
 
     /** From the stage's upper edge to the middle of the clock, and to the middle of the bar's buttons. */
     internal var clock = 0f
@@ -74,27 +86,31 @@ class ListFlight {
 
     internal fun begin(list: UserList) {
         settle(null)
-        page.pane = null
-        page.name = null
-        page.covers.clear()
-        page.hasScrolled = { false }
+        page.clear()
         shown = list
     }
 
     /** Puts both on the screen and measures the way, which takes until they have been laid out. */
-    internal suspend fun takeOff() {
-        if (isFlying) return
+    private suspend fun takeOff() {
+        if (isMeasured) return
         isFlying = true
         // Both are composed in the next frame and in their places the one after; a long page can take longer.
         withFrameNanos {}
         var waits = 0
         do withFrameNanos {} while (!page.isReady && ++waits < LongestWait)
-        plan = measure()
+        spot = shown?.let { folders.spotOf(it.id) }
+        plan = page.way(spot?.let { folders.matching(it, page.bookIds) }, stage)
         // The flying covers lie exactly over the ones they replace for one frame, so none blinks.
         withFrameNanos {}
+        isMeasured = true
     }
 
-    internal suspend fun flyTo(page: Boolean) {
+    internal suspend fun flyTo(page: Boolean) = turn.mutate {
+        // Reopening the other copy keeps the mounted page, but needs a new origin.
+        if (page && isMeasured && spot != shown?.let { folders.spotOf(it.id) }) {
+            land()
+            progress = 0f
+        }
         takeOff()
         val spec = if (page) AppMotion.folderOut<Float>(Landed) else AppMotion.folderBack(Landed)
         animate(progress, if (page) 1f else 0f, velocity, spec) { value, speed ->
@@ -105,24 +121,32 @@ class ListFlight {
         land()
     }
 
-    private fun land() {
-        isFlying = false
-        plan = null
-        velocity = 0f
+    /** The finger takes the page wherever it is, also one that is still opening. [finger] tells how far it has swiped. */
+    internal suspend fun follow(finger: suspend (moved: suspend (Float) -> Unit) -> Unit) = turn.mutate {
+        var start: Float? = null
+        finger { share ->
+            takeOff()
+            val from = start ?: progress.also { start = it }
+            velocity = 0f
+            progress = from * (1f - share * FingerShare)
+        }
     }
 
-    private fun measure(): ListFlightPlan? {
-        val stage = stage?.takeIf(LayoutCoordinates::isAttached) ?: return null
-        val folder = shown?.let { folders[it.id] }
-        val from = folder?.folder?.on(stage)
-        val inside = Rect(Offset.Zero, Offset(stage.size.width.toFloat(), stage.size.height.toFloat()))
-        return if (from == null || !page.isWhereFolderCanLand(from, inside)) null else page.plan(shown, folder, from, stage)
+    private fun land() {
+        isFlying = false
+        isMeasured = false
+        plan = null
+        spot = null
+        velocity = 0f
     }
 
     private companion object {
         const val Landed = 0.0005f
         const val LongestWait = 8
         const val Half = 0.5f
+
+        /** A whole swipe back brings the page this far; the rest follows when the finger lets go. */
+        const val FingerShare = 0.6f
     }
 }
 
@@ -130,7 +154,21 @@ internal fun LayoutCoordinates.on(stage: LayoutCoordinates): Rect? =
     if (isAttached) stage.localBoundingBoxOf(this, clipBounds = false).takeIf { it.width > 0f } else null
 
 /** Where the page has its name and the covers that a folder can bring. */
-internal class ListPagePlaces {
+internal class ListPagePlaces(private val onBooksChanged: () -> Unit) {
+    var catalog: Map<String, ReadableItem> = emptyMap()
+        set(value) {
+            if (field !== value && entries.any { field[it.itemId]?.id != value[it.itemId]?.id }) onBooksChanged()
+            field = value
+        }
+
+    var entries: List<UserListEntry> = emptyList()
+        set(value) {
+            if (field !== value && field.map { it.itemId } != value.map { it.itemId }) onBooksChanged()
+            field = value
+        }
+
+    val bookIds: List<String> get() = entries.map { catalog[it.itemId]?.id ?: it.itemId }
+
     var pane by mutableStateOf<ListPanePlaces?>(null)
     var name: LayoutCoordinates? = null
     val covers = HashMap<String, LayoutCoordinates>()
@@ -140,19 +178,37 @@ internal class ListPagePlaces {
     /** The list has gone up so far that its first covers are no longer where the folder's would go. */
     var hasScrolled: () -> Boolean = { false }
 
+    /** The page has left: nothing of it stays behind here. */
+    fun clear() {
+        entries = emptyList()
+        pane = null
+        name = null
+        covers.clear()
+        hasScrolled = { false }
+    }
+
+    /** Null when the page only fades, because there is no [folder] on the screen to fly from or to. */
+    fun way(folder: AppFolderPlaces?, stage: LayoutCoordinates?): ListFlightPlan? {
+        val ground = stage?.takeIf(LayoutCoordinates::isAttached)
+        val from = ground?.let { folder?.folder?.on(it) }
+        if (ground == null || folder == null || from == null) return null
+        val inside = Rect(Offset.Zero, Offset(ground.size.width.toFloat(), ground.size.height.toFloat()))
+        return if (isWhereFolderCanLand(from, inside)) plan(folder, from, ground) else null
+    }
+
     /** Halfway hidden under the bar or the dock is still on the screen; further than that nobody saw the [folder]. */
-    fun isWhereFolderCanLand(folder: Rect, inside: Rect) =
+    private fun isWhereFolderCanLand(folder: Rect, inside: Rect) =
         !hasScrolled() && folder.intersect(inside).height >= folder.height * SeenShare
 
-    fun plan(list: UserList?, folder: AppFolderPlaces, from: Rect, stage: LayoutCoordinates): ListFlightPlan {
+    private fun plan(folder: AppFolderPlaces, from: Rect, stage: LayoutCoordinates): ListFlightPlan {
         // Beside the pile the name comes with the sheet: on its way there it would cross from the colour to the paper.
-        pane?.let { return ListFlightPlan(from, it.flying(folder, stage), name = null) }
+        pane?.let { return ListFlightPlan(from, it.flying(folder, stage, bookIds), name = null) }
         val words = folder.name?.on(stage)?.let { start -> name?.on(stage)?.let { end -> start to end } }
-        val entries = list?.sortedEntries().orEmpty().take(folder.covers.size)
         val flying = entries.mapIndexedNotNull { index, entry ->
             val start = folder.covers[index]?.on(stage)
             val end = covers[entry.itemId]?.on(stage)
-            if (start == null || end == null || end.top > stage.size.height) null else ListFlightCover(entry.itemId, index, start, end)
+            if (start == null || end == null || end.top > stage.size.height) null
+            else ListFlightCover(entry.itemId, index, start, end, catalog[entry.itemId] ?: entry.asReadableItem())
         }
         return ListFlightPlan(from, flying, words)
     }
@@ -162,9 +218,11 @@ internal class ListPagePlaces {
     }
 }
 
+internal fun List<UserListBook>.flightEntries(): List<UserListEntry> = take(AppListFolderDefaults.Covers).map { it.entry }
+
 internal class ListFlightCover(
     val itemId: String, val index: Int, val from: Rect, val to: Rect,
-    val item: ReadableItem? = null, val rank: Int = 0,
+    val item: ReadableItem, val rank: Int = 0,
 )
 
 /** All places on the stage, which is as large as the page. */

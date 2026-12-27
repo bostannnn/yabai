@@ -77,7 +77,9 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | Being built (session `iphone-pile`) |
 | Built, 27 December | [The book opens](../design/loop-system/implementation/STATUS.md#the-book-opens), from stage 5: on trial, `BookFilmEnabled` switches it off; in `main`, awaits the owner's look | Later, from `bookFilm` in tokens.json, once the owner has judged it on the tablet |
 | Built, 27 December | [A cover slips into its details](../design/loop-system/implementation/STATUS.md#a-cover-slips-into-its-details) on the tablet, from stage 5; in `main`, awaits the owner's look | Later: the iPhone's own zoom opens the details; the iPad's panel can follow this |
-| Now | Slice 6, the covers that travel (session `android-throw`); one round of fixes after the review of everything since 0.54.0 | Slice 5 (session `iphone-pile`); a list's page in two layers (session `comics-and-pdf`) |
+| Built, 27 December | The fixes after the review of everything since 0.54.0 (below); in `main` | The same rules still have to be looked at there |
+| Built, 27 December | [Slice 6](../design/loop-system/implementation/STATUS.md#covers-that-travel), the covers that travel, with the review's last three findings: on trial, `PileSpreadEnabled` switches the spreading pile off; in `main`, awaits the owner's look | Later, from `coverTravel` in tokens.json, once the owner has judged it on the tablet. "4 volumes" in the grid and "The only issue" (`comicCountLabel`, `LibraryPileModel.kt`) |
+| Now | The Library's six slices are built. Before 0.55.0: one review of what came after `911ae3ae`, its fixes, then the app tests and walks | Slice 5 (session `iphone-pile`); a list's page in two layers (session `comics-and-pdf`) |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
@@ -88,8 +90,52 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`.
 - **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
   Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
-- **Open on Android, seen on 27 December 2026:** after three hard downward flings on the pile, the next tap does nothing (seen on the
-  emulator; older than the book that opens).
+- **The review of everything since 0.54.0 on Android** (27 December 2026, two fresh Codex sessions, 22 findings, none a blocker).
+  Nineteen are fixed in `main` (`f556b89b`); three concerned the covers that travel to a list's page and were fixed with slice 6. What was
+  decided on the way, for the iPhone too, where none of it has been looked at yet: a series lies on the pile while there is an
+  issue being read or one after the last finished; an earlier gap alone doesn't bring it back. Select all and Remove mean the books
+  that are shown. The count says "24 of 48" as soon as anything is left out. Download names only what nobody has asked for yet. Only
+  the issue you looked for is remembered over a rotation; the first one makes room for what was read since. A series' own cover
+  stays until its issue's has loaded, but no issue's cover stands in for the next one.
+- **The review of what came after it on Android** (night of 27 December 2026, two fresh Codex sessions over `911ae3ae..` slice 6 and the
+  change of library: 20 findings, 10 important). In `main`: the second session's eleven (Lists, readers, Journal) and two of the first
+  session's nine. The other seven (the pile that spreads: Back in the first moment, taps on covers that aren't there yet, a jump by
+  letter, the cost of planning) are with session `android-throw`. What changed for the reader, and what the iPhone has to be compared with:
+  - **The Library closed when a book left the pile** while In progress stood behind it (new with slice 6, never on a device). The app
+    test `LoopLibraryPileTest` found it, not the review.
+  - Undo in a list puts back the entries as they were, with their dates and places, also books whose server is off
+    (`ListBookChange.kt`). Before, it rebuilt them from the books it could find.
+  - The next issue opened from a finish page gets a reader of its own. Before, the last one could save its page under the new book.
+  - A comic on its last page stands at 99% until its reader says it is finished; a server's own 100% counts as before. The Journal
+    counts a book as finished at that moment too, also when the page didn't change.
+  - Reading on in a PDF after closing its finish page counts as reading time again.
+  - A list flies out of its folder only while both show the same books, and right to left too. An empty list keeps its dark name.
+  - Right-to-left series lie the same way on their details as in the grid.
+- **Seven classes of app tests still looked for the app of 0.53.0** (its search bar, its "view" buttons, its first launch) and were brought up to
+  date in the same night. App tests that wait for work in the background need `junit4.v2.createComposeRule`: with the old rule a
+  value set off the main thread is never seen, and the test waits for ever.
+- **To make nicer, seen with a half-read list on the tablet:** its folder shows books 1 to 3, its page opens at book 12, so nothing
+  flies and the folder is a bare coloured card for a third of a second. On a phone the first books are on the page and do fly.
+  Proposal: the folder of a list being read shows the next books, like a Kavita stack does since slice 5.
+- **A tap got lost after a hard throw to the top** (Android at a phone's size, seen and fixed on 27 December 2026): the list stood still
+  but counted as moving for as long as the throw would have gone on, and Android takes the next touch for the one that stops it.
+  A throw now ends at the top (`libraryFoldAtTop`); `LoopLibraryPileTest.aThrowThatReachedTheTopLeavesTheNextTapToTheBook` fails without it.
+- **A series shows all its issues, however you got there** (Android, 27 December 2026). Before, the Library's filter went on inside:
+  opened from In progress, a series showed only the issue being read, or "Nothing in progress". The code had no reason for it; only a
+  series opened from a list was whole. Now the Library's view, filters and search wait outside (`LibraryFiltersAside.kt`, for
+  every way in and out) and come back with Back, another library or a restart.
+  - Filters and a search on the series' own page are for that visit: they count its issues, are never saved, and go when you leave.
+    A change to Settings › Filter chips drops them too. The heading and Select all follow them; the pile and "Download 14" are always the whole series.
+  - While Filters is open on behalf of a smart list, a series opened on the way has its own Filters, without that list's Save.
+  - **Local and Grimmory have no page for a series,** there it is a filter. "See all" on a book's page added it to the filters
+    already on, so In progress hid the rest of the series. It now replaces them and ends the search. They don't come back by
+    themselves: one tap in the heading's menu does it.
+  - **Back to the pile** was forgotten as soon as a series, a book or another tab had been open over In progress (since the pile's
+    button exists): Back then left the app. The app now remembers it above its screens (`LocalLibraryOpenedFromPile`). Left: after
+    a search with Show all, In progress comes back, but Back doesn't go to the pile.
+  - **The iPhone needs the same.** Only a series opened from a list is whole there (`AppViewModel.openListSeries`); from the Library, the filter and
+    the search go on inside, by its code. It also needs: picks in a series that are not saved, "See all" for Local and Grimmory, and
+    a check that Back finds the pile after a series.
 - Small things seen on the way. **Fixed on Android (27 December 2026):** "All 1 read" for an unread book with Format filtered (a
   series now says how many are read only while all its books are in view); a genre, author, tag or language spelled with other
   capitals is one name, in the count and in the books it finds; Short and Very long together, and all four lengths, show their pick;

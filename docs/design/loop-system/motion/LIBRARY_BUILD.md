@@ -181,8 +181,9 @@ Two more from the reviews of the EPUB reader are fixed on Android as well: a lon
 about (the card takes the side with more room and never grows higher than it, the text scrolls), and a note that doesn't open no
 longer stops the pages after it from being saved.
 
-Left as they are: after Android ends the app in the background, a series opened from a list gets the Library's filters again; a
-search that is still open in the Library narrows such a series too. A selection that fills the page is still partly covered by
+Two more, fixed on Android on 27 December 2026 with the filters inside a series, still open on the iPhone as far as they apply there:
+after the system ends the app in the background, a series opened from a list gets the Library's filters again; a search that is
+still open in the Library narrows such a series too. Left as it is: a selection that fills the page is still partly covered by
 its translation: there is no room beside it.
 
 ## Slice 2 · The deep colour and the real covers
@@ -709,6 +710,7 @@ Built on 27 December 2026, by the orchestrating session with Codex. Pictures bef
 - **The number is not said twice.** A cover with a caption has no count badge; the second line has it. Kavita's volumes, which have an
   internal number of -100000, are "Volume 2".
 - **On a phone the page of a series has one download button.** The Library's Downloads icon would stand right beside it. "Downloading 14" opens the queue.
+- **The Library's filters and search stay outside a series.** They choose which series you see. The ones picked on the series' page end with the visit.
 - **Search inside a series** lists "Issue 12", not the series' name twelve times, and its button says "Show all 12".
 
 **What was removed.** `LibrarySeriesReadingCard`, `SetAside`, `seriesNext` and the large title above a series' issues.
@@ -753,6 +755,22 @@ The last slice, and the one to drop if time or frames run out. Without it, views
 - Another view, order or filter: covers that were visible and still are travel in 0.48 s, the others appear. On the phone
   the list comes up by itself. Only for covers on the screen, never while scrolling.
 - Android's paged views load afresh with every order or filter, so nothing can travel there. They keep the fade.
+
+### Slice 6 on Android
+
+Built on 27 December 2026. What it does, what differs from the prototype and what was checked: [STATUS](../implementation/STATUS.md#covers-that-travel).
+Pictures: `output/captures/loop-covers-travel/Compare.html` (local, not in git).
+
+| Piece | Where (`feature:library` unless said) | What it does |
+| --- | --- | --- |
+| A cover in the air | `AppCoverFlight.kt` in `core:ui-components` | The path, the arc, the shade and the pace of one cover; the lists' folders fly with it too |
+| The pile spreads | `LibrarySpread.kt` | The movement: old covers fade, the filter changes, the covers fly. One number, 0 in the pile and 1 in the grid; `PileSpreadEnabled` switches it off |
+| Where from and to | `LibrarySpreadPlaces.kt`, `LibrarySpreadGrid.kt` | Which covers of the pile have a place on the screen; rows that aren't laid out yet are worked out from the first |
+| On the screen | `LibrarySpreadStage.kt`, `LibrarySpreadEdge.kt` | The covers over the page, Back, and the edge of the list on a tablet |
+| Another order or filter | `LibraryGridDeal.kt` | Which covers travel, which appear; nothing while scrolling, with animations off or while the page settles (`rememberLibrarySettled`) |
+
+- `AppBookPlace.isAway` hides a cover in the grid while its copy flies. It is apart from `isLifted`, which the book that opens and
+  the details use, so one can't bring back what the other holds. Opening a book or its details ends the flight first.
 
 ## Proof
 

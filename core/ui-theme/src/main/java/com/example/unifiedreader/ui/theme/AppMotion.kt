@@ -1,8 +1,11 @@
 package com.example.unifiedreader.ui.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 
 /**
@@ -39,6 +42,12 @@ object AppMotion {
     /** On a wide tablet the list slides over the books beside it. The way is longer, so it takes more time. */
     fun <T> listSlide(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
         spring(dampingRatio = 1f, stiffness = 110f, visibilityThreshold = visibilityThreshold)
+
+    private const val GridDealMillis = 480
+
+    /** A book keeps its place in sight while the library deals it into a new order. */
+    val gridDealEasing = CubicBezierEasing(0.24f, 0.8f, 0.24f, 1f)
+    val gridDeal = tween<IntOffset>(durationMillis = GridDealMillis, easing = gridDealEasing)
 
     /** A folder comes out of the drawer and becomes the page of its list. */
     fun <T> folderOut(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =

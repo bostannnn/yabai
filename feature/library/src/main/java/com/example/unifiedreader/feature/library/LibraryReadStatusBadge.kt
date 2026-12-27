@@ -18,14 +18,13 @@ internal fun LibraryReadStatusBadge(
     read: Boolean,
     modifier: Modifier = Modifier,
     rating: LibraryRatingBadgeState? = null,
-    issueCount: Int? = null,
+    seriesCount: String? = null,
 ) {
-    val issues = issueCount?.let { if (it == 1) "1 issue" else "$it issues" }
     val description = listOfNotNull(
-        issues, "Downloaded".takeIf { downloaded }, "Read".takeIf { read }, rating?.contentDescription,
+        seriesCount, "Downloaded".takeIf { downloaded }, "Read".takeIf { read }, rating?.contentDescription,
     ).joinToString(", ")
     val text = when {
-        issues != null -> issues
+        seriesCount != null -> seriesCount
         downloaded -> "↓"
         else -> null
     }

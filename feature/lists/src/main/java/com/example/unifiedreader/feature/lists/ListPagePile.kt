@@ -33,8 +33,12 @@ class ListPageLibrary(
     val onDetails: ((ReadableItem) -> Unit)? = null,
 )
 
-/** The app's part of the row over the books of a wide window: the list's ••• and, while books are picked, their tools. */
-class ListPageRow(val menu: @Composable () -> Unit = {}, val selection: @Composable () -> Unit = {})
+/** The app's tools above the books. The same selection lives in the phone's bar and the wide page's row. */
+data class ListPageRow(
+    val menu: @Composable () -> Unit = {},
+    val selection: @Composable () -> Unit = {},
+    val onSelectableBooks: (Set<String>) -> Unit = {},
+)
 
 internal fun listPaneWidth(width: Dp, height: Dp, scale: Float, empty: Boolean): Dp? =
     if (empty) null else readingPaneWidth(width, height, scale)

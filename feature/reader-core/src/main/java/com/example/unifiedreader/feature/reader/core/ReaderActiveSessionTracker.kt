@@ -36,22 +36,17 @@ class ReaderActiveSessionTracker(
         startedAtEpochMillis = null
         val duration = endedAt - startedAt
         if (duration <= 0L) return
-        scope.launch {
-            recorder.recordReadingSession(
-                JournalReadingSessionInput(
-                    item = item,
-                    startedAtEpochMillis = startedAt,
-                    endedAtEpochMillis = endedAt,
-                    fromPage = fromPage,
-                    toPage = page,
-                    pageCount = pageCount ?: item.pageCount,
-                    fromPercent = fromPercent,
-                    toPercent = percent,
-                ),
-            )
-        }
-        fromPage = page
-        fromPercent = percent
+        val input = JournalReadingSessionInput(
+            item = item,
+            startedAtEpochMillis = startedAt,
+            endedAtEpochMillis = endedAt,
+            fromPage = fromPage,
+            toPage = page,
+            pageCount = pageCount ?: item.pageCount,
+            fromPercent = fromPercent,
+            toPercent = percent,
+        )
+        scope.launch { recorder.recordReadingSession(input) }
     }
 }
 

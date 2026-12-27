@@ -27,3 +27,7 @@ internal fun AppUiState.withLibraryBrowseState(
     librarySeriesUnreadFirst = browseState.seriesUnreadFirst,
     libraryCoverAsPrinted = browseState.coverAsPrinted,
 )
+
+// Retained presentations hold the canonical order. The grid applies the current series order when it draws.
+internal val AppUiState.libraryScrollContextKey: String
+    get() = if (isSeriesBrowseActive) "$libraryBrowseContextKey|unreadFirst=$librarySeriesUnreadFirst" else libraryBrowseContextKey

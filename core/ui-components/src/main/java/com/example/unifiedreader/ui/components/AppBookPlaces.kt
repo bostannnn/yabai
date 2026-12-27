@@ -26,17 +26,28 @@ class AppBookPlace(val bookId: String, val kind: String) {
     internal val isInOtherWindow get() = kind == BookPagePlace
     private var coordinates: LayoutCoordinates? = null
     internal var picture by mutableStateOf<GraphicsLayer?>(null)
-    var isLifted by mutableStateOf(false)
-        internal set
 
+    // The reader's film, the sheet with the details and a spread hand a jacket on to each other. Each lets go of its own hold only.
+    internal var isInFilm by mutableStateOf(false)
+    internal var isInSheet by mutableStateOf(false)
+    var isAway by mutableStateOf(false)
+    val isLifted get() = isInFilm || isInSheet
+
+    internal val drawsJacket get() = !isLifted && !isAway
     internal val attached get() = coordinates?.isAttached == true
 
     val modifier = Modifier.onGloballyPositioned { coordinates = it }.drawWithContent {
         val layer = picture
         // Again with every change: on the way back the cover's picture often arrives after the first drawing.
         if (layer != null) layer.record { this@drawWithContent.drawContent() }
-        if (!isLifted) drawContent()
+        if (drawsJacket) drawContent()
     }
+
+    internal fun inside(parent: LayoutCoordinates): Boolean =
+        attached && generateSequence(coordinates) { it.parentCoordinates }.any { it === parent }
+
+    fun onStage(stage: LayoutCoordinates): Rect? = coordinates?.takeIf { it.isAttached && stage.isAttached }
+        ?.let { stage.localBoundingBoxOf(it, clipBounds = false) }?.takeUnless { it.isEmpty }
 
     fun bounds(): Rect? = coordinates?.screenBox()
 }
@@ -70,6 +81,10 @@ class AppBookPlaces {
             onDispose { places.remove(place) }
         }
     }
+
+    /** A grid jacket must belong to this window and this grid, even during a page change. */
+    fun place(id: String, kind: String, within: LayoutCoordinates): AppBookPlace? =
+        places.lastOrNull { it.bookId == id && it.kind == kind && it.inside(within) }
 
     fun placeToLeave(bookId: String): AppBookPlace? = find(bookId, BookPagePlace, touch)
 

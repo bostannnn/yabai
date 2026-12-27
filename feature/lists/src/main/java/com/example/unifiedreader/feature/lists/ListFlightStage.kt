@@ -5,7 +5,6 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -20,14 +19,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -43,11 +41,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.ui.components.AppCoverFlight
+import com.example.unifiedreader.ui.components.AppCoverPace
 import com.example.unifiedreader.ui.components.AppListFolderDefaults
-import com.example.unifiedreader.ui.components.coverInk
+import com.example.unifiedreader.ui.components.FlyingCover
+import com.example.unifiedreader.ui.components.flightPileShade
+import com.example.unifiedreader.ui.components.flightRamp
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopColors
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.flow.collect
 
 /**
  * The drawer and, over it, the page of the [open] list. The folder you touch comes out and becomes the page: it grows
@@ -73,6 +76,7 @@ fun ListFlightStage(
     val density = LocalDensity.current
     val status = WindowInsets.statusBars.getTop(density)
     SideEffect {
+        flight.page.catalog = itemsById
         flight.clock = status / 2f
         flight.buttons = status + with(density) { BarMiddle.toPx() }
     }
@@ -82,10 +86,12 @@ fun ListFlightStage(
         Box(Modifier.fillMaxSize().placedWhile { flight.shown == null || flight.isFlying }.then(quiet)) { drawer() }
         val shown = flight.shown ?: return@Box
         key(shown.id) {
+            // The flight outlives the screen, its page doesn't.
+            DisposableEffect(flight) { onDispose(flight.page::clear) }
             Box(Modifier.fillMaxSize().flyingPage(flight)) {
                 CompositionLocalProvider(LocalListFlight provides flight) { page(shown) }
             }
-            flight.plan?.let { plan -> FlyingParts(flight, plan, shown, itemsById, art) }
+            flight.plan?.let { plan -> FlyingParts(flight, plan, shown, art) }
         }
     }
 }
@@ -103,33 +109,33 @@ private fun FlightControl(flight: ListFlight, open: UserList?, backEnabled: Bool
         when {
             arrives[0] -> flight.settle(list)
             list == null -> if (flight.shown != null) flight.flyTo(page = false)
-            else -> {
-                if (flight.shown?.id != list.id) flight.begin(list)
-                if (flight.isFlying || flight.progress < 1f) flight.flyTo(page = true)
-            }
+            else -> flight.open(list)
         }
         arrives[0] = false
     }
     DisposableEffect(flight) {
         onDispose {
             flight.settle(latestOpen)
+            flight.page.catalog = emptyMap()
             flight.stage = null
         }
     }
-    PredictiveBackHandler(enabled = open != null && backEnabled) { events ->
+    val leaving by rememberUpdatedState(LocalAppScreenLeaving.current)
+    PredictiveBackHandler(enabled = open != null && backEnabled && !leaving) { events ->
         val moves = ValueAnimator.areAnimatorsEnabled()
         try {
-            events.collect { event ->
-                if (!moves) return@collect
-                flight.takeOff()
-                flight.progress = 1f - event.progress * FingerShare
-            }
-            latestOnBack()
+            flight.follow { moved -> events.collect { if (moves) moved(it.progress) } }
+            if (leaving) letGo++ else latestOnBack()
         } catch (cancelled: CancellationException) {
             letGo++
             throw cancelled
         }
     }
+}
+
+private suspend fun ListFlight.open(list: UserList) {
+    if (shown?.id != list.id) begin(list)
+    if (isFlying || progress < 1f) flyTo(page = true)
 }
 
 /** Keeps [content] ready, with its place in the drawer, while the page lies over all of it. */
@@ -159,21 +165,25 @@ private fun FlyingParts(
     flight: ListFlight,
     plan: ListFlightPlan,
     list: UserList,
-    itemsById: Map<String, ReadableItem>,
     art: ListFolderArt,
 ) {
     // Covers may rise over the folder's upper edge, but never hang out below it.
     Box(
         Modifier.fillMaxSize().clearAndSetSemantics {}.graphicsLayer {
-            val window = flightWindow(plan.folder, Rect(Offset.Zero, size), flight.progress)
+            val progress = flight.progress
+            val window = flightWindow(plan.folder, Rect(Offset.Zero, size), progress)
+            val corner = flightCorner(progress).toPx()
             clip = true
-            alpha = flightRamp(flight.progress, 0f, FolderHandsOver)
-            shape = FlightWindow(window.copy(top = window.top - AboveFolder.toPx()), flightCorner(flight.progress).toPx())
+            alpha = flightRamp(progress, 0f, FolderHandsOver)
+            shape = FlightWindow(window.copy(top = window.top - AboveFolder.toPx()), corner)
         },
+        contentAlignment = FlightOrigin,
     ) {
-        val books = remember(list, itemsById) { list.folderBooks(itemsById) }
         plan.covers.asReversed().forEach { cover ->
-            (cover.item ?: books.getOrNull(cover.index))?.let { book -> FlyingCover(flight, cover, book, art) }
+            val path = AppCoverFlight(
+                cover.index, cover.from, cover.to, AppListFolderDefaults.shade(cover.index), flightPileShade(cover.rank),
+            )
+            FlyingCover(path, AppCoverPace.Folder, { flight.progress }) { art.cover(cover.item, it) }
         }
         plan.name?.let { (from, to) ->
             Text(
@@ -188,7 +198,7 @@ private fun FlyingParts(
                     scaleY = size
                     transformOrigin = TransformOrigin(0f, 0f)
                 },
-                color = LocalLoopColors.current.coverInk,
+                color = list.flightNameInk(LocalLoopColors.current),
                 style = AppListFolderDefaults.nameStyle(ListPageNameSize),
                 maxLines = ListPageNameLines, overflow = TextOverflow.Ellipsis,
             )
@@ -196,27 +206,10 @@ private fun FlyingParts(
     }
 }
 
-@Composable
-private fun FlyingCover(flight: ListFlight, cover: ListFlightCover, book: ReadableItem, art: ListFolderArt) {
-    val size = with(LocalDensity.current) { cover.to.size.toDpSize() }
-    val shade = AppListFolderDefaults.shade(cover.index)
-    art.cover(
-        book,
-        Modifier.size(size).graphicsLayer {
-            val at = flightCover(cover, flight.progress, Arc.toPx())
-            val scale = at.width / cover.to.width
-            translationX = at.left
-            translationY = at.top
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = TransformOrigin(0f, 0f)
-        }.drawWithContent {
-            drawContent()
-            val dark = flightShade(cover, flight.progress, shade)
-            if (dark > 0f) drawRoundRect(Color.Black.copy(alpha = dark), cornerRadius = CornerRadius(CoverCorner.toPx()))
-        },
-    )
-}
+// The measured rectangles use physical left coordinates in either writing direction.
+internal val FlightOrigin = AbsoluteAlignment.TopLeft
+
+internal fun UserList.flightNameInk(colors: LoopColors) = listPageInk(entries.isEmpty(), colors).first
 
 private class FlightWindow(private val window: Rect, private val corner: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
@@ -226,15 +219,10 @@ private class FlightWindow(private val window: Rect, private val corner: Float) 
 /** Round as the folder until it nears the edges of the screen. */
 private fun flightCorner(progress: Float) = FolderCorner * (1f - flightRamp(progress, CornerOpens, 1f))
 
-/** A whole swipe back brings the page this far; the rest follows when the finger lets go. */
-private const val FingerShare = 0.6f
-
 /** Until here the folder is still there under the page, so its line fades instead of blinking. */
 internal const val FolderHandsOver = 0.12f
 private const val CornerOpens = 0.55f
 private val BarMiddle = 28.dp
 private const val FolderNameShare = 22f / ListPageNameSize
 private val FolderCorner = 26.dp
-private val CoverCorner = 5.dp
 private val AboveFolder = 60.dp
-private val Arc = 30.dp

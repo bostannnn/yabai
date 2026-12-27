@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -45,7 +46,7 @@ class LibraryBrowseOptionsSelectorTest {
             .assertExists()
             .performClick()
 
-        composeRule.onNodeWithText("Cover size").assertExists()
+        composeRule.onNodeWithContentDescription("Cover size").assertExists()
         composeRule.onNodeWithText("Large").assertExists()
         composeRule.onNodeWithTag(LibraryGridSizeSliderTag)
             .performSemanticsAction(SemanticsActions.SetProgress) { setProgress -> setProgress(0f) }

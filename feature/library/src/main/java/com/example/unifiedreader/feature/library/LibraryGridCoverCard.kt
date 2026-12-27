@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.librarySecondaryText
+import com.example.unifiedreader.core.model.seriesCountLabel
 import com.example.unifiedreader.core.model.volumeNumber
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppCoverShape
@@ -60,7 +61,7 @@ internal fun GridCoverCard(
     menuContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val labels = gridLabels(coverSize, progress, lengthLabel, seriesIssueCount, rating)
+    val labels = gridLabels(coverSize, progress, lengthLabel, item.seriesCountLabel(), rating)
     // A picked cover steps back a little inside an accent ring.
     val picked = isSelectionMode && isSelected
     val coverScale by animateFloatAsState(
@@ -115,7 +116,7 @@ internal fun GridCoverCard(
         coverOverlay = {
             LibraryCoverMarks(
                 item, rating = rating, selected = isSelected.takeIf { isSelectionMode },
-                downloaded = isDownloaded, read = progress?.isComplete == true, issueCount = labels.countOnCover,
+                downloaded = isDownloaded, read = progress?.isComplete == true, seriesCount = labels.countOnCover,
             )
         },
     )
@@ -128,13 +129,13 @@ internal fun ReadableItem.gridTitle(preferIssueLabels: Boolean, includeSeries: B
 }
 
 /** [countOnCover] only without a caption: a comic prints its number where that badge lies. */
-internal data class GridLabels(val metadata: String?, val spokenProgress: String?, val countOnCover: Int?)
+internal data class GridLabels(val metadata: String?, val spokenProgress: String?, val countOnCover: String?)
 
 internal fun gridLabels(
     coverSize: LibraryCoverSize,
     progress: ItemProgressSummary?,
     lengthLabel: String?,
-    seriesIssueCount: Int?,
+    seriesCount: String?,
     rating: LibraryRatingBadgeState?,
 ): GridLabels {
     // Tiny and Small communicate progress with the bar alone. Keep the spoken value
@@ -143,19 +144,16 @@ internal fun gridLabels(
         coverSize <= LibraryCoverSize.Small && progress.tileBarFraction != null && it.endsWith("%")
     }
     val progressLabel = progress?.tileLabel?.takeUnless { it == barLabel }
-    val seriesLabel = seriesIssueCount?.let(::issueCountLabel)
     val ratingLabel = rating?.mark?.takeIf { progress?.isComplete == true }
-    val metaLabel = lengthLabel ?: listOfNotNull(seriesLabel, progressLabel, ratingLabel).joinToString(" · ").ifEmpty { null }
-    return GridLabels(metaLabel, barLabel, countOnCover = seriesIssueCount.takeUnless { coverSize.showsTitle })
+    val metaLabel = lengthLabel ?: listOfNotNull(seriesCount, progressLabel, ratingLabel).joinToString(" · ").ifEmpty { null }
+    return GridLabels(metaLabel, barLabel, countOnCover = seriesCount.takeUnless { coverSize.showsTitle })
 }
-
-private fun issueCountLabel(count: Int) = if (count == 1) "1 issue" else "$count issues"
 
 internal fun ReadableItem.gridByline(variant: LibraryCoverImageVariant, title: String): String? =
     when (variant) {
         LibraryCoverImageVariant.GridLarge, LibraryCoverImageVariant.GridExtraLarge ->
             librarySecondaryText()?.takeUnless { line ->
-                line == title || line == issueCount?.let(::issueCountLabel) || repeatsNumber(title, line)
+                line == title || line == seriesCountLabel() || repeatsNumber(title, line)
             }
         else -> null
     }
@@ -193,13 +191,13 @@ fun BoxScope.LibraryCoverMarks(
     selected: Boolean? = null,
     downloaded: Boolean = false,
     read: Boolean = false,
-    issueCount: Int? = null,
+    seriesCount: String? = null,
 ) {
     Box(modifier.matchParentSize()) {
         LibraryReadStatusBadge(
             downloaded, read,
             modifier = Modifier.align(Alignment.BottomStart).padding(CoverMarkInset),
-            rating = rating, issueCount = issueCount,
+            rating = rating, seriesCount = seriesCount,
         )
         if (selected == null) return@Box
         val accent = LocalLoopColors.current.action

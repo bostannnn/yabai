@@ -39,6 +39,7 @@ import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.components.coverSecondInk
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopColors
 
 /** How large a list's name is on its page; the folder's grows into it. */
 internal const val ListPageNameSize = 32
@@ -48,8 +49,9 @@ internal const val ListPageNameLines = 3
 internal class ListPageInk(val first: Color, val second: Color, val onColour: Boolean)
 
 @Composable
-internal fun listPageInk(empty: Boolean): ListPageInk {
-    val colors = LocalLoopColors.current
+internal fun listPageInk(empty: Boolean): ListPageInk = listPageInk(empty, LocalLoopColors.current)
+
+internal fun listPageInk(empty: Boolean, colors: LoopColors): ListPageInk {
     return if (empty) ListPageInk(colors.onBackground, colors.muted, onColour = false)
     else ListPageInk(colors.coverInk, colors.coverSecondInk, onColour = !colors.highContrast)
 }

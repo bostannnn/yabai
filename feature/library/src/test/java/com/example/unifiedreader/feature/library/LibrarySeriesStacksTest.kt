@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.buildSeriesContainer
+import com.example.unifiedreader.core.model.seriesCountLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -60,7 +61,7 @@ class LibrarySeriesStacksTest {
         val series = root(1)
         assertNull(series.gridByline(LibraryCoverImageVariant.GridLarge, series.title))
         assertNull(root(3).gridByline(LibraryCoverImageVariant.GridExtraLarge, series.title))
-        assertEquals("1 issue", gridLabels(LibraryCoverSize.Large, null, null, series.issueCount, null).metadata)
+        assertEquals("1 issue", gridLabels(LibraryCoverSize.Large, null, null, series.seriesCountLabel(), null).metadata)
     }
 
     @Test
@@ -103,6 +104,16 @@ class LibrarySeriesStacksTest {
         assertEquals(items, librarySeriesStackTargets(listOf(0), 0, items, emptyMap()))
         val changed = listOf(series.copy(issueCount = 4))
         assertEquals(changed, librarySeriesStackTargets(listOf(0), 0, changed, seen))
+    }
+
+    @Test
+    fun `a tile keeps the series' own cover for its first issue and never an issue's cover for the next one`() {
+        val jacket = LibraryJacketIdentity("series")
+        assertEquals("series", jacket.of(null))
+        assertEquals("series", jacket.of("1"))
+        assertEquals("2", jacket.of("2"))
+        assertEquals("3", jacket.of("3"))
+        assertEquals("series", LibraryJacketIdentity("series").of("2"))
     }
 
     private fun root(number: Int) = buildSeriesContainer(SourceType.KAVITA, "series-$number", issues.take(number))

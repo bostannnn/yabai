@@ -76,6 +76,8 @@ class ComicsReaderSessionAdapter(
 
     override fun loadPage(item: ReadableItem): Int? = savedComicReaderPage(sessionStore.getProgress(item))
 
+    override fun isFinished(item: ReadableItem): Boolean = sessionStore.getProgress(item)?.isFinished == true
+
     override fun savePage(
         item: ReadableItem,
         pageIndex: Int,
@@ -83,15 +85,12 @@ class ComicsReaderSessionAdapter(
         isFinished: Boolean,
     ) {
         val safePageIndex = pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
-        // The reader saves where it opened and where it settles. Re-saving the stored page would
-        // only stamp it as read now, and that stamp would beat newer progress from another device.
-        val stored = sessionStore.getProgress(item)
-        if (stored != null &&
-            !stored.isExplicitUnreadReset &&
-            stored.locatorType == LocatorType.PAGE &&
-            stored.page == safePageIndex &&
-            stored.isFinished == isFinished
-        ) {
+        // Re-stamping a restored page would beat newer progress from another device.
+        val stored = sessionStore.getProgress(item)?.takeIf {
+            !it.isExplicitUnreadReset && it.locatorType == LocatorType.PAGE && it.page == safePageIndex
+        }
+        // Reopening a finished page may restore its scroll offset later. Only moving off it can undo Finish.
+        if (stored != null && (stored.isFinished || !isFinished)) {
             sessionStore.updateSession(item = item, pageCount = pageCount.coerceAtLeast(0))
             return
         }

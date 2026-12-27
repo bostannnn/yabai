@@ -41,3 +41,9 @@ internal fun LibraryViewport(
         }
     }
 }
+
+internal fun TopLevelDestination.allowsDock(editingLibrary: Boolean, editingLists: Boolean): Boolean = when (this) {
+    TopLevelDestination.Library -> !editingLibrary
+    TopLevelDestination.Lists -> !editingLists
+    TopLevelDestination.Journal, TopLevelDestination.Settings -> true
+}

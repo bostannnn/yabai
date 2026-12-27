@@ -62,6 +62,19 @@ private fun DrawScope.drawStackEdge(
     drawRoundRect(color = edge, topLeft = Offset(left, top), size = size, cornerRadius = corner, style = Stroke(width = 1.dp.toPx()))
 }
 
+/**
+ * What a tile's picture may stay for while another one loads. The first stack arrives over the series' own cover, and
+ * that one stays until the issue's cover is there. Another issue in front starts anew.
+ */
+internal class LibraryJacketIdentity(private val rootId: String) {
+    private var first: String? = null
+
+    fun of(frontId: String?): String {
+        if (first == null) first = frontId
+        return if (frontId == null || frontId == first) rootId else frontId
+    }
+}
+
 private val UnderCoverVariant = LibraryCoverImageVariant.ShelfPreview
 
 @Composable
@@ -77,8 +90,8 @@ internal fun LibrarySeriesStack.frontCoverUrl(
         visible(front, variant)
         behind.forEach { visible(it, UnderCoverVariant) }
     }
-    // A new issue's file can arrive after the progress change. Leave the old jacket up until then.
-    var previous by remember(root.id, generation) { mutableStateOf<String?>(null) }
+    // A refresh can briefly lose the same issue's URL.
+    var previous by remember(root.id, front.id, generation) { mutableStateOf<String?>(null) }
     val url = coverImageUrlProvider(front, variant)?.takeIf(String::isNotBlank)
     if (url != null) SideEffect { previous = url }
     return url ?: previous

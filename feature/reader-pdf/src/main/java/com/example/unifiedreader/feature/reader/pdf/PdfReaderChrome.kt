@@ -25,7 +25,8 @@ import com.example.unifiedreader.feature.reader.core.ReaderPageStrip
 import com.example.unifiedreader.feature.reader.core.ReaderPageTile
 import com.example.unifiedreader.feature.reader.core.ReaderPagesPanel
 import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
-import com.example.unifiedreader.feature.reader.core.readerPagePercent
+import com.example.unifiedreader.feature.reader.core.readerAccessiblePage
+import com.example.unifiedreader.feature.reader.core.readerPagePercentLabel
 import com.example.unifiedreader.feature.reader.core.readerPagePosition
 import com.example.unifiedreader.feature.reader.core.readerSeekPage
 import com.example.unifiedreader.ui.components.AppLayout
@@ -36,7 +37,6 @@ import com.example.unifiedreader.ui.components.LoopPageDefaults
 import com.example.unifiedreader.ui.components.currentAppWindowHeight
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import kotlin.math.roundToInt
 
 /** The picker and the header act on the open page, even during a seek. */
 @Composable
@@ -115,6 +115,8 @@ private fun PdfDock(
             isRightToLeft = false,
             onPreview = { preview = it },
             onSeek = { session.select(readerSeekPage(it, count)) },
+            accessibilityPosition = readerPagePosition(session.pageIndex, count),
+            onAccessibilitySeek = { session.select(readerAccessiblePage(it, count, session.pageIndex)) },
             pageCount = count,
         )
         ReaderDockFinish(session.next.takeIf { position.canFinish })
@@ -151,13 +153,11 @@ private fun PdfPagesFooter(position: PdfDockPosition) {
     )
 }
 
-private const val FullPercent = 100
-
 /** Previewing the last page must never reveal Finish or change the width of the track. */
 internal class PdfDockPosition(current: Int, val count: Int, preview: Float? = null) {
     val index = preview?.let { readerSeekPage(it, count) } ?: current
     val fraction = readerPagePosition(index, count)
-    val percentLabel = "${(readerPagePercent(index, count) * FullPercent).roundToInt()}%"
+    val percentLabel = readerPagePercentLabel(index, count)
     val label = if (count > 0) "${index + 1} / $count" else ""
     val footer = "Page ${index + 1} of $count · $percentLabel"
     val canFinish = count > 0 && current == count - 1

@@ -1,11 +1,9 @@
 package com.example.unifiedreader.feature.reader.comics
 
-import androidx.compose.runtime.Composable
 import com.example.unifiedreader.core.model.FormatType
-import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.reader.core.ReaderChrome
-import com.example.unifiedreader.feature.reader.core.ReaderNavigationActions
 import com.example.unifiedreader.feature.reader.core.ReaderScreenFactory
+import com.example.unifiedreader.feature.reader.core.formatReaderFactory
 import com.example.unifiedreader.feature.reader.preferences.InMemoryReaderPageNumberPreferencesStore
 import com.example.unifiedreader.feature.reader.preferences.ReaderPageNumberPreferencesStore
 import com.example.unifiedreader.journal.JournalReadingSessionRecorder
@@ -16,32 +14,20 @@ fun comicsReaderFactory(
     preferencesStore: ComicReaderPreferencesStore,
     journalReadingSessionRecorder: JournalReadingSessionRecorder? = null,
     pageNumberPreferences: ReaderPageNumberPreferencesStore = InMemoryReaderPageNumberPreferencesStore(),
-): ReaderScreenFactory {
-    val supportedFormats = setOf(FormatType.CBZ, FormatType.CBR)
-    return object : ReaderScreenFactory {
-        override fun supports(item: ReadableItem): Boolean =
-            item.format in supportedFormats
-
-        override val chrome: ReaderChrome = ReaderChrome.Immersive
-
-        @Composable
-        override fun Content(
-            item: ReadableItem,
-            onBack: () -> Unit,
-            navigationActions: ReaderNavigationActions,
-        ) {
-            ComicsReaderScreen(
-                item = item,
-                pageSource = pageSource,
-                progressStore = progressStore,
-                preferencesStore = preferencesStore,
-                journalReadingSessionRecorder = journalReadingSessionRecorder,
-                pageNumberPreferences = pageNumberPreferences,
-                onBack = onBack,
-                openMode = navigationActions.currentOpenMode,
-                readerWorkCoordinator = navigationActions.readerWorkCoordinator,
-                onNextItemRequested = navigationActions.onRequestCompletion,
-            )
-        }
-    }
+): ReaderScreenFactory = formatReaderFactory(
+    FormatType.CBZ, FormatType.CBR,
+    chrome = ReaderChrome.Immersive,
+) { item, onBack, navigationActions ->
+    ComicsReaderScreen(
+        item = item,
+        pageSource = pageSource,
+        progressStore = progressStore,
+        preferencesStore = preferencesStore,
+        journalReadingSessionRecorder = journalReadingSessionRecorder,
+        pageNumberPreferences = pageNumberPreferences,
+        onBack = onBack,
+        openMode = navigationActions.currentOpenMode,
+        readerWorkCoordinator = navigationActions.readerWorkCoordinator,
+        onNextItemRequested = navigationActions.onRequestCompletion,
+    )
 }

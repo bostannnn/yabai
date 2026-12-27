@@ -56,7 +56,7 @@ class LoopNavigationTest {
             }
         }
         rule.onNodeWithText("Weekend").performClick()
-        rule.onNodeWithText("Number 1 of 1").assertExists()
+        rule.onNodeWithText("Number 1 of 1", substring = true).assertExists()
         rule.onNode(isDialog()).captureLoop("membership")
         rule.onNodeWithText("Done").performClick()
         rule.waitUntil(5_000) { !visible.value }

@@ -14,6 +14,7 @@ class LibrarySearchPanelControllerTest {
     private val cbz = LibraryFilterState(formats = setOf(FormatType.CBZ))
     private val none = LibraryFilterState()
     private val source = SourceType.LOCAL
+    private val library = LibraryScreenKey(source, null)
 
     @Test
     fun `search finds the books the filters hide`() {
@@ -42,24 +43,38 @@ class LibrarySearchPanelControllerTest {
     @Test
     fun `filters Show all turned off come back once its search is cleared`() {
         val controller = LibrarySearchPanelController()
-        controller.setAside(source, fantasy)
+        controller.setAside(library, fantasy)
 
         // The library may still be showing the filters, or the search, when this is first asked.
-        assertNull(controller.filtersToRestore(source, "salt", fantasy))
-        assertNull(controller.filtersToRestore(source, "salt", none))
-        assertNull(controller.filtersToRestore(SourceType.KAVITA, "", none))
+        assertNull(controller.filtersToRestore(library, "salt", fantasy))
+        assertNull(controller.filtersToRestore(library, "salt", none))
+        assertNull(controller.filtersToRestore(LibraryScreenKey(SourceType.KAVITA, null), "", none))
 
-        assertEquals(fantasy, controller.filtersToRestore(source, "", none))
-        assertNull(controller.filtersToRestore(source, "", none))
+        assertEquals(fantasy, controller.filtersToRestore(library, "", none))
+        assertNull(controller.filtersToRestore(library, "", none))
     }
 
     @Test
     fun `filters picked during the search win over the ones set aside`() {
         val controller = LibrarySearchPanelController()
-        controller.setAside(source, fantasy)
+        controller.setAside(library, fantasy)
 
-        assertNull(controller.filtersToRestore(source, "salt", cbz))
-        assertNull(controller.filtersToRestore(source, "", none))
+        assertNull(controller.filtersToRestore(library, "salt", cbz))
+        assertNull(controller.filtersToRestore(library, "", none))
+    }
+
+    @Test
+    fun `a series opened from the search never gets the library's filters, nor the ones of an earlier visit`() {
+        val controller = LibrarySearchPanelController()
+        val series = LibraryScreenKey(source, "series-7")
+        controller.setAside(library, fantasy)
+        assertNull(controller.filtersToRestore(series, "", none))
+
+        // Its own search sets its own picks aside, for as long as the series is open.
+        controller.setAside(series, cbz)
+        assertNull(controller.filtersToRestore(library, "salt", none))
+        assertNull(controller.filtersToRestore(series, "", none))
+        assertEquals(fantasy, controller.filtersToRestore(library, "", none))
     }
 
     private fun book(title: String, format: FormatType) =

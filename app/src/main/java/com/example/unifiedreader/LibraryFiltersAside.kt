@@ -6,47 +6,63 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 
 /**
- * What the library of [source] showed before its series [seriesKey] was opened from a list. A list (Finished, a
- * collection) promises the whole series, so the filters wait here, never saved, until the reader leaves it.
+ * What the library of [source] showed before its series [seriesKey] was opened. The library's view, filters and search
+ * choose which series are there, never which issues an open one shows, so they wait here until the reader leaves it.
+ * What is picked or searched on the series' own page belongs to that visit: it is never saved and goes with it.
  */
 data class LibraryFiltersAside(
     val source: SourceType,
     val seriesKey: String,
     val filters: LibraryFilterState,
+    val searchQuery: String,
 )
 
-/** The library on [series] with every issue, in one step: the grid is computed once, with the filters gone. */
+/** The library on [series] in one step, so the grid is computed once. */
 internal fun AppUiState.openedFromList(series: ReadableItem): AppUiState {
-    val source = series.sourceType
     val seriesKey = series.remoteId ?: return this
-    val home = withFiltersBack()
-    return home.copy(
+    return copy(
         topLevel = TopLevelDestination.Library,
-        selectedSource = source,
+        selectedSource = series.sourceType,
         selectedItemId = null,
         activeReader = null,
         selectedReaderOpenMode = ReaderOpenMode.Default,
         selectedReaderItem = null,
-        selectedSeriesKeys = mapOf(source to seriesKey),
-        libraryFiltersBySource = home.libraryFiltersBySource - source,
-        libraryFiltersAside = home.libraryFiltersBySource[source]?.let { LibraryFiltersAside(source, seriesKey, it) },
+        selectedSeriesKeys = mapOf(series.sourceType to seriesKey),
     )
 }
 
-/** Every state passes here: once the series is left, however that happened, its library has its own filters again. */
-internal fun AppUiState.withFiltersBackAfterSeries(): AppUiState {
-    val aside = libraryFiltersAside ?: return this
-    return if (selectedSource == aside.source && selectedSeriesKeys[aside.source] == aside.seriesKey) this else withFiltersBack()
+/**
+ * Every state passes here, however a series was opened or left (a tap, a list, Back, another server, a restart):
+ * an open one has its library's filters and search set aside, and one that was left has given them back.
+ */
+internal fun AppUiState.withSeriesFiltersApart(): AppUiState {
+    val openKey = selectedSeriesKeys[selectedSource]?.takeIf { isSeriesBrowseActive }
+    val asideKey = libraryFiltersAside?.takeIf { it.source == selectedSource }?.seriesKey
+    return when {
+        openKey == null -> withFiltersBack()
+        openKey == asideKey -> this
+        else -> withFiltersBack().withFiltersAside(openKey)
+    }
 }
 
-/** The filters the library of [source] has by itself, also while a series from a list holds them back. */
+private fun AppUiState.withFiltersAside(seriesKey: String): AppUiState = copy(
+    libraryFiltersBySource = libraryFiltersBySource - selectedSource,
+    librarySearchQueriesBySource = librarySearchQueriesBySource - selectedSource,
+    libraryFiltersAside = LibraryFiltersAside(selectedSource, seriesKey, selectedLibraryFilters, selectedLibrarySearchQuery),
+)
+
+/** The filters the library of [source] has by itself, also while an open series holds them back. */
 internal fun AppUiState.ownLibraryFilters(source: SourceType): LibraryFilterState =
     withFiltersBack().libraryFiltersBySource[source] ?: LibraryFilterState()
 
-/** Filters picked for [source] replace the ones held back. */
-internal fun AppUiState.withoutFiltersAside(source: SourceType): AppUiState =
-    if (libraryFiltersAside?.source == source) copy(libraryFiltersAside = null) else this
-
-private fun AppUiState.withFiltersBack(): AppUiState = libraryFiltersAside?.let { aside ->
-    copy(libraryFiltersBySource = libraryFiltersBySource + (aside.source to aside.filters), libraryFiltersAside = null)
-} ?: this
+/** The libraries as they are without the visit to an open series. */
+internal fun AppUiState.withFiltersBack(): AppUiState {
+    val aside = libraryFiltersAside ?: return this
+    val filters = libraryFiltersBySource - aside.source
+    val searches = librarySearchQueriesBySource - aside.source
+    return copy(
+        libraryFiltersBySource = if (aside.filters.isEmpty) filters else filters + (aside.source to aside.filters),
+        librarySearchQueriesBySource = if (aside.searchQuery.isEmpty()) searches else searches + (aside.source to aside.searchQuery),
+        libraryFiltersAside = null,
+    )
+}

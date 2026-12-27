@@ -1,0 +1,34 @@
+package com.example.unifiedreader.feature.lists
+
+import com.example.unifiedreader.ui.components.AppFolderPlaces
+
+/** A folder's place in the drawer. A list that was opened lately stands in two sections. */
+internal data class ListFolderSpot(val section: String, val listId: String)
+
+/** The folders that are in the drawer now, and the one that was touched. */
+internal class ListFlightFolders(private val onChange: (ListFolderSpot, List<String>) -> Unit = { _, _ -> }) {
+    private class Folder(val places: AppFolderPlaces, val ids: List<String>)
+
+    private val places = LinkedHashMap<ListFolderSpot, Folder>()
+    private var touched: ListFolderSpot? = null
+
+    fun touch(spot: ListFolderSpot) {
+        touched = spot
+    }
+
+    /** The returned function takes it out again, unless another folder has its spot by then. */
+    fun add(spot: ListFolderSpot, folder: AppFolderPlaces, ids: List<String> = emptyList()): () -> Unit {
+        val added = Folder(folder, ids)
+        places[spot] = added
+        onChange(spot, ids)
+        return { if (places[spot] === added) places.remove(spot) }
+    }
+
+    /** Where [listId] comes from and goes back to: the folder that was touched, or its other one when that is gone. */
+    fun spotOf(listId: String): ListFolderSpot? =
+        touched?.takeIf { it.listId == listId && it in places } ?: places.keys.firstOrNull { it.listId == listId }
+
+    fun matching(spot: ListFolderSpot, ids: List<String>): AppFolderPlaces? = places[spot]?.takeIf { it.ids == ids }?.places
+
+    operator fun get(spot: ListFolderSpot): AppFolderPlaces? = places[spot]?.places
+}

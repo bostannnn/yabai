@@ -3,7 +3,9 @@ package com.example.unifiedreader.ui.components
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppBookPlacesTest {
@@ -11,6 +13,31 @@ class AppBookPlacesTest {
     private val pile = BookSpot("pile", Rect(100f, 100f, 300f, 400f))
     private val cover = BookSpot("cover", Rect(400f, 100f, 600f, 400f))
     private val page = BookSpot("page", Rect(500f, 500f, 700f, 800f))
+
+    @Test
+    fun filmAndSpreadReleaseTheirOwnJacketHolds() {
+        val place = AppBookPlace("book", "cover")
+        assertTrue(place.drawsJacket)
+        place.isAway = true
+        assertFalse(place.drawsJacket)
+        place.isInFilm = true
+        place.isAway = false
+        assertFalse(place.drawsJacket)
+        place.isInFilm = false
+        assertTrue(place.drawsJacket)
+    }
+
+    @Test
+    fun theSheetGoingAwayLeavesTheJacketToTheReader() {
+        val place = AppBookPlace("book", "cover")
+        place.isInSheet = true
+        place.isInFilm = true
+        place.isInSheet = false
+        assertTrue(place.isLifted)
+        assertFalse(place.drawsJacket)
+        place.isInFilm = false
+        assertTrue(place.drawsJacket)
+    }
 
     @Test
     fun pageLeadsOnDepartureOtherwiseTouchDecides() {

@@ -34,6 +34,7 @@ internal fun ListFolder(
     art: ListFolderArt,
     size: AppListFolderSize,
     flight: ListFlight?,
+    spot: ListFolderSpot,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -42,10 +43,9 @@ internal fun ListFolder(
     val books = remember(list, itemsById) { list.folderBooks(itemsById) }
     val places = remember(list.id) { AppFolderPlaces() }
     if (flight != null) {
-        DisposableEffect(flight, list.id) {
-            flight.folders[list.id] = places
-            places.shown = { flight.folderShows(list.id) }
-            onDispose { if (flight.folders[list.id] === places) flight.folders.remove(list.id) }
+        DisposableEffect(flight, spot, places, books) {
+            places.shown = { flight.folderShows(spot) }
+            onDispose(flight.folders.add(spot, places, books.map { it.id }))
         }
     }
     AppListFolder(

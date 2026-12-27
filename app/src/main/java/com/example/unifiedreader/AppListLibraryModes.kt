@@ -94,7 +94,8 @@ private fun AppListsViewModel.listFor(listId: String, state: ListsRouteState): U
 
 /**
  * Filters on a smart list's behalf: "New smart list" with Save as list (which asks a name), or
- * the list's name with Discard and Save changes, saving the picks now in the library.
+ * the list's name with Discard and Save changes, saving the picks now in the library. A series opened
+ * on the way has filters of its own, which are not the list's.
  */
 internal fun listFilterMode(
     mode: ListLibraryMode?,
@@ -104,15 +105,16 @@ internal fun listFilterMode(
     listsViewModel: AppListsViewModel,
     onSaveAsList: (LibraryFilterState) -> Unit,
     onFailure: (String) -> Unit,
-): LibraryFilterListMode? = when (mode) {
-    is ListLibraryMode.NewSmart -> LibraryFilterListMode(
+): LibraryFilterListMode? = when {
+    uiState.isSeriesBrowseActive -> null
+    mode is ListLibraryMode.NewSmart -> LibraryFilterListMode(
         title = "New smart list",
         primaryLabel = "Save as list",
         primaryEnabled = !uiState.selectedLibraryFilters.isEmpty,
         onPrimary = { onSaveAsList(uiState.selectedLibraryFilters) },
         onCancel = { endListLibraryMode(state, viewModel, openListId = null).also { viewModel.onTopLevelSelected(TopLevelDestination.Lists) } },
     )
-    is ListLibraryMode.ChangeFilters -> LibraryFilterListMode(
+    mode is ListLibraryMode.ChangeFilters -> LibraryFilterListMode(
         title = mode.listName,
         primaryLabel = "Save changes",
         cancelLabel = "Discard",
@@ -299,33 +301,4 @@ internal fun DeleteListDialog(list: UserList, onDelete: () -> Unit, onDismiss: (
             ListDeleteActions(onDismiss = onDismiss, onDelete = onDelete)
         },
     )
-}
-
-/**
- * The open list's selected books: Move to the top (a list with an order of its own) or Remove,
- * saved at once where the list lives. Returns what takes the change back: the removed books
- * ([catalog]'s) go back in and the list's order and books are as they were.
- */
-internal fun changeListBooks(
-    list: UserList,
-    picked: Set<String>,
-    remove: Boolean,
-    listsViewModel: AppListsViewModel,
-    catalog: List<ReadableItem>,
-    onFailure: (String) -> Unit,
-): () -> Unit {
-    val before = list.toDraft()
-    val changed = if (remove) {
-        before.copy(itemIds = before.itemIds.filterNot { it in picked }, removedItemIds = before.removedItemIds + picked)
-    } else {
-        before.copy(
-            itemIds = before.itemIds.filter { it in picked } + before.itemIds.filterNot { it in picked },
-            order = com.example.unifiedreader.feature.lists.UserListOrder.Custom,
-        )
-    }
-    listsViewModel.applyDraft(changed, onFailure = onFailure)
-    return {
-        val readded = if (remove) catalog.filter { item -> item.id in picked } else emptyList()
-        listsViewModel.restoreDraft(list, before, readded, onFailure = onFailure)
-    }
 }

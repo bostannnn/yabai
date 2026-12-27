@@ -1,6 +1,17 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.ReadableItem
+import kotlinx.coroutines.flow.first
 
 /**
  * What the library grid does about a saved scroll position it has not restored yet. A pager that
@@ -61,4 +72,50 @@ internal class LibraryContextPicks {
         this.contextKey = contextKey
         picks = filters
     }
+}
+
+internal fun LazyGridState.atPosition(position: LibraryScrollPosition): Boolean =
+    firstVisibleItemIndex == position.index && firstVisibleItemScrollOffset == position.offset
+
+/** Even a jump to the same pixel would end placement animations and cancel the fold's scroll. */
+private suspend fun LazyGridState.restore(position: LibraryScrollPosition) {
+    if (!atPosition(position)) scrollToItem(position.index, position.offset)
+}
+
+@Composable
+internal fun rememberLibraryScrollRestore(
+    grid: LazyGridState,
+    contextKey: String,
+    start: LibraryScrollPosition,
+    count: Int,
+    loading: Boolean,
+    paged: LazyPagingItems<ReadableItem>?,
+): State<LibraryScrollPosition?> {
+    val previous = remember(grid) { arrayOf(contextKey) }
+    val pending = remember(grid, contextKey) { mutableStateOf(start.takeIf { it.index > 0 }) }
+    LaunchedEffect(grid, contextKey) {
+        val changed = previous[0] != contextKey
+        previous[0] = contextKey
+        if (changed && start.index == 0) grid.restore(start)
+    }
+    pending.value?.let { saved ->
+        val append = paged?.loadState?.append
+        val step = libraryScrollRestoreStep(saved, count, loading || append is LoadState.Loading, append?.endOfPaginationReached == false)
+        LaunchedEffect(pending, step, count) {
+            when (step) {
+                LibraryScrollRestoreStep.ScrollToSaved -> {
+                    grid.restore(saved)
+                    pending.value = null
+                }
+                LibraryScrollRestoreStep.LoadMore -> paged?.takeIf { it.itemCount > 0 }?.let { it[it.itemCount - 1] }
+                LibraryScrollRestoreStep.GiveUp -> pending.value = null
+                LibraryScrollRestoreStep.Wait -> Unit
+            }
+        }
+        LaunchedEffect(grid, pending) {
+            snapshotFlow { grid.isScrollInProgress }.first { it }
+            pending.value = null
+        }
+    }
+    return pending
 }

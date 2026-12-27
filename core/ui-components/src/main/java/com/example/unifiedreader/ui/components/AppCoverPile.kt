@@ -52,6 +52,7 @@ import kotlin.math.roundToInt
  * fades them out, from 0 to 1; it is read while drawing. To move the pile as a whole, put a `graphicsLayer` on it.
  *
  * [isAway] leaves a cover's place empty, with its shadow and edge, while a film has the book in its hand.
+ * [coverAlpha] fades that whole place, including the shadow, as a cover returns.
  *
  * The touches ([appCoverPileSwipe]) and what TalkBack reads ([appCoverPileSemantics]) are modifiers of their own.
  */
@@ -63,6 +64,7 @@ fun AppCoverPile(
     gathered: () -> Float = { 0f },
     isAway: (index: Int) -> Boolean = { false },
     shape: (Int) -> Shape = { AppCoverShape.shape },
+    coverAlpha: (index: Int) -> Float = { 1f },
     cover: @Composable BoxScope.(index: Int) -> Unit,
 ) {
     val front = state.front
@@ -70,8 +72,11 @@ fun AppCoverPile(
     val lying = (0 until count).filter { abs(pileDistance(it, front.toFloat(), count)) <= BooksReady }
     val gathering by rememberUpdatedState(gathered)
     val away by rememberUpdatedState(isAway)
+    val opacity by rememberUpdatedState(coverAlpha)
     // Kept, so a caller that recomposes for a reason of its own doesn't have the covers laid out again.
-    val policy = remember(state, coverSize, lying, front) { pilePolicy(state, coverSize, lying, { gathering() }, { away(it) }) }
+    val policy = remember(state, coverSize, lying, front) {
+        pilePolicy(state, coverSize, lying, { gathering() }) { if (away(it)) 0f else opacity(it) }
+    }
     Layout(
         modifier = modifier,
         content = {
@@ -88,7 +93,7 @@ private fun pilePolicy(
     coverSize: DpSize,
     lying: List<Int>,
     gathered: () -> Float,
-    isAway: (Int) -> Boolean,
+    coverAlpha: (Int) -> Float,
 ) = MeasurePolicy { covers, constraints ->
     val size = Constraints.fixed(coverSize.width.roundToPx(), coverSize.height.roundToPx())
     val placeables = covers.map { it.measure(size) }
@@ -99,9 +104,9 @@ private fun pilePolicy(
             val index = lying[at]
             val rank = abs(pileDistance(index, state.front.toFloat(), state.count)).roundToInt()
             placeable.placeWithLayer((width - placeable.width) / 2, 0, zIndex = -rank.toFloat()) {
-                val away = isAway(index)
+                val opacity = coverAlpha(index)
                 pileLayer(state.distance(index), state.spread, state.count, toEnd, gathered())
-                if (away) alpha = 0f
+                alpha *= opacity
             }
         }
     }

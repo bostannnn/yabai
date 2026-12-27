@@ -332,10 +332,10 @@ class RoomRemoteCatalogRepository(
             }
         } else {
             remoteCatalogDao.pagingGridRootsFiltered(
-                buildFilteredGridRootsQuery(source.name, sortMode, filters),
+                remoteCatalogDao.buildFilteredGridRootsQuery(source.name, sortMode, filters),
             )
         }
-    }.flow.map { pagingData ->
+    }.flow.flowOn(ioDispatcher).map { pagingData ->
         // SQL excludes unknown sources before Room counts/pages; never drop rows after paging.
         pagingData.map { entity -> checkNotNull(entity.toDomainOrNull()) }
     }

@@ -228,6 +228,7 @@ private fun rememberPiles(cells: List<PlacedListsCell>, grid: LazyGridState, siz
 private fun DrawerFolder(cell: ListsCell.Folder, content: ListsContent, size: AppListFolderSize, pile: ListsPile?, modifier: Modifier) {
     val list = cell.list
     val flight = content.look.flight
+    val spot = remember(cell.section, list.id) { ListFolderSpot(cell.section, list.id) }
     ListFolder(
         list = list,
         line = cell.line,
@@ -236,10 +237,14 @@ private fun DrawerFolder(cell: ListsCell.Folder, content: ListsContent, size: Ap
         art = content.look.art,
         size = size,
         flight = flight,
-        onClick = { content.actions.onOpenList(list) },
+        spot = spot,
+        onClick = {
+            flight?.folders?.touch(spot)
+            content.actions.onOpenList(list)
+        },
         onLongClick = { content.onMenu(list) },
         modifier = modifier.folderSlot(size, cell.last) {
-            val away = flight?.hidesFolder(list.id) == true
+            val away = flight?.hidesFolder(spot) == true
             if (pile == null) alpha = if (away) 0f else 1f else pile.run { lay(cell.index, away) }
         },
         dim = { pile?.dim(cell.index) ?: 0f },

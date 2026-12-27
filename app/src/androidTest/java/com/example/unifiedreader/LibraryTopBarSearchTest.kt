@@ -65,7 +65,7 @@ class LibraryTopBarSearchTest {
         composeRule.onNodeWithText("Search $longSeriesTitle").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Clear search").performClick()
         composeRule.runOnIdle { assertEquals("", queryState.value) }
-        composeRule.onNodeWithText("Search $longSeriesTitle").assertExists()
+        composeRule.onNodeWithText("Title or number").assertExists()
         composeRule.onNodeWithContentDescription("Back to source library").assertExists()
     }
 }

@@ -56,6 +56,24 @@ class UserListDaoTest {
     }
 
     @Test
+    fun `undo restores missing books with exact positions and dates after the survivors were renumbered`() {
+        val id = "list:a"
+        val missing = entry("gone").copy(listId = id, position = 2, addedAtEpochMillis = 17, itemTitle = "Old title")
+        val kept = entry("kept").copy(listId = id, position = 5)
+        val available = entry("book").copy(listId = id, position = 8, addedAtEpochMillis = 23)
+        val before = listOf(missing, kept, available)
+        dao.upsertEntries(before)
+        dao.deleteEntries(id, listOf("gone", "book"))
+        dao.reorder(id, listOf("kept"), 30)
+        dao.addEntries(id, listOf(entry("new")), 31)
+
+        dao.restoreEntries(id, listOf(missing, available), before.associate { it.itemId to it.position }, 32)
+
+        assertEquals(before, dao.getEntries(id).take(3))
+        assertEquals("new", dao.getEntries(id).last().itemId)
+    }
+
+    @Test
     fun `deleting a list deletes its books and leaves other lists alone`() {
         dao.upsertList(list("list:b"))
         dao.addEntries("list:a", listOf(entry("b1")), atEpochMillis = 5)

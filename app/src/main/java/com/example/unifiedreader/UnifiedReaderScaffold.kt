@@ -126,6 +126,7 @@ fun UnifiedReaderScaffold(
         { drawerScope.launch { drawerState.open() } }
     }
     // Clearing a series search leaves the selection for the next Back.
+    val scrollKey = uiState.libraryScrollContextKey
     val selectionKey = uiState.selectedSeriesKeys[uiState.selectedSource] ?: uiState.libraryBrowseContextKey
     var selectingDownloads by rememberSaveable(selectionKey) { mutableStateOf(false) }
     var selectedDownloadItemIds by rememberSaveable(selectionKey) { mutableStateOf<List<String>>(emptyList()) }
@@ -386,9 +387,9 @@ fun UnifiedReaderScaffold(
             }
         },
     ) {
-        val browsing = !isLibraryDownloadSelectionMode && !librarySearchPanel.isOpen
+        val editingLibrary = isLibraryDownloadSelectionMode || librarySearchPanel.isOpen || listMode != null
         val editingLists = listsState.isEditing || listsState.selection != null || listsState.bookSelection != null
-        val showDock = browsing && !editingLists && listMode == null && sourceNavigationUsesDock()
+        val showDock = uiState.topLevel.allowsDock(editingLibrary, editingLists) && sourceNavigationUsesDock()
         ReadingHeaderHost {
         LibraryViewport(
             floating = showDock && uiState.topLevel.reachesEdges,
@@ -474,8 +475,8 @@ fun UnifiedReaderScaffold(
                             },
                             pagedWindowBadgeResolver = viewModel::resolvePagedWindowBadges, seriesStackResolver = viewModel.seriesStacks,
                             pagedAlphabetSectionsProvider = viewModel::pagedAlphabetSections,
-                            browseContextKey = uiState.libraryBrowseContextKey,
-                            initialScrollPosition = viewModel.libraryScrollPositionFor(uiState.libraryBrowseContextKey),
+                            browseContextKey = scrollKey,
+                            initialScrollPosition = viewModel.libraryScrollPositionFor(scrollKey),
                             scrollToTopRequest = uiState.libraryScrollToTopRequest,
                             coverImageUrlProvider = viewModel::coverImageUrlFor,
                             coverPrefetchKeyProvider = viewModel::coverPrefetchKeyFor,
@@ -484,7 +485,7 @@ fun UnifiedReaderScaffold(
                             onCoverViewportScrollingChanged = viewModel::onLibraryViewportScrollingChanged,
                             onScrollPositionChanged = { position ->
                                 viewModel.onLibraryScrollPositionChanged(
-                                    contextKey = uiState.libraryBrowseContextKey,
+                                    contextKey = scrollKey,
                                     position = position,
                                 )
                             },
@@ -672,8 +673,8 @@ fun UnifiedReaderScaffold(
                                     onLeaveSeries = { back?.onBackPressed() ?: viewModel.onBackPressed() },
                                     showSelectionTip = librarySelectionTip.shouldShow,
                                     // Until the screen reports, the saved scroll position says.
-                                    scrolled = libraryScrolled[uiState.libraryBrowseContextKey]
-                                        ?: viewModel.libraryScrollPositionFor(uiState.libraryBrowseContextKey).let { position ->
+                                    scrolled = libraryScrolled[scrollKey]
+                                        ?: viewModel.libraryScrollPositionFor(scrollKey).let { position ->
                                             position.index > 0 || position.offset > 0
                                         },
                                 )
@@ -683,7 +684,6 @@ fun UnifiedReaderScaffold(
                                         state = listsState,
                                         listsViewModel = listsViewModel,
                                         onDrawerClick = openDrawer,
-                                        catalog = uiState.items,
                                     )
                                 }
 

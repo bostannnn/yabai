@@ -184,7 +184,7 @@ class RemoteCatalogSourceGuardTest {
                 dao.pagingGridRootsByDateAdded(source),
                 dao.pagingGridRootsByLastRead(source),
             ) + LibrarySortMode.entries.map { sort ->
-                dao.pagingGridRootsFiltered(buildFilteredGridRootsQuery(
+                dao.pagingGridRootsFiltered(dao.buildFilteredGridRootsQuery(
                     source, sort, LibraryFilterState(formats = setOf(FormatType.EPUB)),
                 ))
             }

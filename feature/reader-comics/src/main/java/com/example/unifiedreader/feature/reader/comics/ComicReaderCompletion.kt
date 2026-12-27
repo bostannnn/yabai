@@ -1,5 +1,7 @@
 package com.example.unifiedreader.feature.reader.comics
 
+import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
+
 internal data class ComicSettledReadingPosition(
     val pageIndex: Int,
     val resumeAnchorPage: Int,
@@ -25,6 +27,19 @@ internal fun ComicPageSpread.settledReadingPosition(
         segment = resumeSegment,
     )
 }
+
+// Settling elsewhere on the same tall page must not replace the completed position on disk.
+internal val ComicsReaderState.savedScrollOffsetRatio: Float?
+    get() = when {
+        readerMode != ComicReaderMode.VerticalScroll -> null
+        explicitlyFinished -> ContinuousStripEndOffsetRatio
+        else -> resumeScrollOffsetRatio
+    }
+
+internal fun ComicsReaderState.isFinished(pageCount: Int): Boolean =
+    explicitlyFinished || isComicProgressFinished(
+        currentPage, pageCount, resumeSegment, readingDirection, readerMode, resumeScrollOffsetRatio,
+    )
 
 internal fun completedComicPageIndex(
     pageCount: Int,

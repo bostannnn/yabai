@@ -37,7 +37,7 @@ data class LibraryShelvesState(
     val isLoading: Boolean = false,
 ) {
     val hasContent: Boolean
-        get() = continueReading.isNotEmpty() || nextInSeries.isNotEmpty()
+        get() = continueReading.isNotEmpty() || nextInSeries.isNotEmpty() || pile.isNotEmpty()
 
     /** The book page can open a book before the full catalog arrives. */
     fun allItems(): List<ReadableItem> = buildList {
@@ -46,6 +46,7 @@ data class LibraryShelvesState(
             add(entry.item)
             add(entry.currentItem)
         }
+        pile.forEach { add(it.item) }
     }.distinctBy(ReadableItem::id)
 
     fun asLoading(): LibraryShelvesState = if (isLoading) this else copy(isLoading = true)

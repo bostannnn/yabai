@@ -32,6 +32,8 @@ fun ReaderSlider(
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
     pageCount: Int? = null,
+    accessibilityPosition: Float = position,
+    onAccessibilitySeek: (Float) -> Unit = onSeek,
 ) {
     val progress = position.coerceIn(0f, 1f)
     val colors = LocalLoopColors.current
@@ -42,9 +44,9 @@ fun ReaderSlider(
         modifier.height(44.dp).semantics {
             contentDescription = "Reading position"
             stateDescription = label
-            progressBarRangeInfo = readerSliderRange(progress, pageCount)
+            progressBarRangeInfo = readerSliderRange(accessibilityPosition, pageCount)
             if (seekable) setProgress {
-                seek(it.coerceIn(0f, 1f))
+                onAccessibilitySeek(it.coerceIn(0f, 1f))
                 true
             }
         }.pointerInput(isRightToLeft, seekable) {
@@ -97,6 +99,30 @@ fun readerPagePosition(index: Int, count: Int): Float =
 fun readerSeekPage(fraction: Float, count: Int): Int =
     if (count > 1) (fraction.coerceIn(0f, 1f) * (count - 1)).roundToInt().coerceAtMost(count - 1) else 0
 
+/** With two stops TalkBack sends a small continuous step because there are no intermediate stops. */
+fun readerAccessiblePage(fraction: Float, count: Int, current: Int): Int = when {
+    count == 2 && current == 0 && fraction > 0f -> 1
+    count == 2 && current == 1 && fraction < 1f -> 0
+    else -> readerSeekPage(fraction, count)
+}
+
 /** Reading the first page of a one-page book covers the whole book. */
 fun readerPagePercent(index: Int, count: Int): Float =
     if (count > 0) (index.coerceIn(0, count - 1) + 1).toFloat() / count else 0f
+
+/** [position] is the one-based last visible page. Only a known final page forces 100%. */
+fun readerDockProgress(progress: Double, position: Int, pageCount: Int): Double {
+    val clamped = progress.coerceIn(0.0, 1.0)
+    if (position <= 0 || pageCount <= 0) return clamped
+    return if (position >= pageCount) 1.0 else clamped.coerceAtMost(BeforeLastPageMaxProgress)
+}
+
+/** The most a page before the last can show: rounds to 99%. */
+private const val BeforeLastPageMaxProgress = 0.994
+
+private const val FullPercent = 100
+
+fun readerPagePercentLabel(index: Int, count: Int): String {
+    val progress = readerDockProgress(readerPagePercent(index, count).toDouble(), index + 1, count)
+    return "${(progress.toFloat() * FullPercent).roundToInt()}%"
+}

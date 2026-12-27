@@ -2267,7 +2267,7 @@ class AppViewModelTest {
     }
 
     @Test
-    fun `changing search in a series creates a fresh root browse context`() {
+    fun `a search in a series leaves the root where it was`() {
         val firstIssue = sampleItem(
             id = "chapter-1",
             title = "Akira 001",
@@ -2300,9 +2300,7 @@ class AppViewModelTest {
         viewModel.onLibrarySearchQueryChanged("issue 2")
         viewModel.onBackPressed()
 
-        val filteredRootKey = viewModel.uiState.libraryBrowseContextKey
-        assertTrue(filteredRootKey != originalRootKey)
-        assertEquals(LibraryScrollPosition(), viewModel.libraryScrollPositionFor(filteredRootKey))
+        assertEquals(originalRootKey, viewModel.uiState.libraryBrowseContextKey)
         assertEquals(LibraryScrollPosition(index = 9, offset = 24), viewModel.libraryScrollPositionFor(originalRootKey))
     }
 
