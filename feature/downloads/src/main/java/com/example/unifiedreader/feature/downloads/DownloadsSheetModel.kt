@@ -100,9 +100,11 @@ internal fun DownloadEntry.fileProgressLabel(): String? =
 /** Each file is one share of the entry, including the fraction of the current file already received. */
 internal fun DownloadEntry.fileProgressFraction(sample: TransferProgress? = null): Float? {
     val partial = runningFraction(sample)
-    if (totalItemCount == 0) return null
-    if (totalItemCount == 1 && completedItemCount == 0) return partial
-    return ((completedItemCount + (partial ?: 0f)) / totalItemCount).coerceIn(0f, 1f)
+    return when {
+        totalItemCount == 0 -> null
+        totalItemCount == 1 && completedItemCount == 0 -> partial
+        else -> ((completedItemCount + (partial ?: 0f)) / totalItemCount).coerceIn(0f, 1f)
+    }
 }
 
 /** The book's second line (an author, a series), when it says more than its title. */
