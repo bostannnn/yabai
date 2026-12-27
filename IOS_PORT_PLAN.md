@@ -60,6 +60,7 @@ New app tests: `LoopJournalListsWalkthrough/testSearchFromLists` and `testJourna
 
 **Checked on the final code of build 34:** 4,441 unit tests in 28 bundles, none failed; the app tests of the changed screens (`testListSearch`, `testSearchFromLists`, `testJournalPile`, `testListActions`,
 `testLeavesTheResultsOfASearch`, `testTheListComesUpAndTheFrontBookStaysInTheBar`), 6 of 6, with a look at their pictures; all walks with the pretend server, 23 of 23 in 27 minutes without a stall.
+**Build 34 is on the owner's phone** since 27 December 2026, over build 33, with its data, from `4cdc7b68`. The signing still ends on 2 January 2027, 22:47 (this install didn't move it); `install.sh --renew` works from 31 December, 22:47.
 **Not checked:** a fresh start on the owner's phone with build 34 (the simulator with 5,000 books shows the full Library after about 1.3 s, in a debug build); the Journal's pile under their finger; VoiceOver by ear.
 
 **2026-12-27, what Android 0.56.0 decided that the iPhone and iPad don't have yet (nothing of it is started)**
