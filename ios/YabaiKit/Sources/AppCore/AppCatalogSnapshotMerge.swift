@@ -63,20 +63,22 @@ struct AppCatalogSnapshotMerge: Sendable {
     }
     var next = state
     if state.libraries != snapshot.libraries { next.libraries = snapshot.libraries }
-    // With a saved startup window, hydration changes the effective list even when the
-    // stored rows match. The ordered scope isn't otherwise in the scheduling signature.
-    let windowChanged = state.isSelectedSourceHydrated != snapshot.hydratedSources.contains(state.selectedSource)
-      && !state.isSeriesBrowseActive
-      && state.coldStartOrderedItemIdsBySource[state.selectedSource]?.isEmpty == false
-    if windowChanged || state.items != snapshot.items {
+    // Invalidate the saved root window even inside a series. Back can beat the series commit.
+    let hydrationChanged = state.isSelectedSourceHydrated != snapshot.hydratedSources.contains(state.selectedSource)
+    if hydrationChanged || state.items != snapshot.items {
       next.replaceCatalogItems(snapshot.items)
     }
-    next.progressByItemId = snapshot.progressByItemId
+    if state.progressByItemId != snapshot.progressByItemId {
+      next.progressByItemId = snapshot.progressByItemId
+    }
     next.downloadedRemoteItemIds = merge(
       state.downloadedRemoteItemIds, ids, knownItems, snapshot.downloadedRemoteItemIds)
-    next.locallyAvailableRemoteItemIds = merge(
+    let available = merge(
       state.locallyAvailableRemoteItemIds, availability, knownAvailability,
       snapshot.locallyAvailableRemoteItemIds)
+    if state.locallyAvailableRemoteItemIds != available {
+      next.locallyAvailableRemoteItemIds = available
+    }
     var known = compatible ? state.remoteItemLocalStateKnownSourceLibraryScopeIds : []
     if compatible, known.isEmpty, state.isRemoteItemLocalStateKnown { known = scopes }
     for id in snapshot.remoteItemLocalStateKnownSourceLibraryScopeIds { known.insert(id) }

@@ -55,11 +55,11 @@ import Testing
     #expect(states.contains(reordered))
   }
 
-  @Test func addedCatalogSnapshotInvalidatesEvenWithoutImports() throws {
+  @Test func equalCatalogSnapshotWithoutImportsKeepsLibrarySignatures() throws {
     let item = libraryBook()
     let h = try LibraryCatalogHarness([item])
     let snapshot = try h.snapshots.initialSnapshot()
-    let previous = AppUiState(items: snapshot.items)
+    let previous = AppUiState(items: snapshot.items, hydratedSources: snapshot.hydratedSources)
     let next = AppCatalogSnapshotMerge(snapshot).apply(previous)
     #expect(previous.items == next.items)
     #expect(previous.libraryDerivedStateSignature == next.libraryDerivedStateSignature)

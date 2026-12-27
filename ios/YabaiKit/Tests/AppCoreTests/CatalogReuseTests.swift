@@ -3,7 +3,7 @@ import Testing
 @testable import AppCore
 
 struct CatalogReuseTests {
-  @Test func equalSnapshotSharesItemsButReschedulesAndChangedMetadataReplacesThem() {
+  @Test func equalSnapshotKeepsItemIdentityAndChangedMetadataReplacesItems() {
     RemoteItemScopeIds.$cache.withValue(.init()) {
       var snapshot = AppCatalogSnapshot(
         libraries: [booksLibrary], catalogItems: [grimmoryBook], items: [grimmoryBook, importedBook],

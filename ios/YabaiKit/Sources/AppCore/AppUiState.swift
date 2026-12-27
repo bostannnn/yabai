@@ -42,8 +42,8 @@ public struct AppUiState: Hashable, Sendable {
       }
     }
   }
-  // Kotlin's catalog + imports always creates a new list. Swift may share storage when one
-  // operand is empty, but a new snapshot must still invalidate the applied signatures.
+  // Callers request a recompute even if Swift shares the array storage.
+  // Equal snapshots normally keep the existing identity.
   mutating func replaceCatalogItems(_ replacement: [ReadableItem]) {
     let previous = itemsIdentity
     items = replacement

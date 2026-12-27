@@ -675,15 +675,17 @@ import Testing
     let scope = TaskScope()
     let model = try graph.createViewModel(
       kavitaCatalogSyncer: syncer, kavitaCredentialStore: kavitaStore(),
-      remoteLibraryCacheStore: cache, libraryRepository: .init(libraries: []), scope: scope)
-    let initialItems = model.uiState.itemsIdentity
+      remoteLibraryCacheStore: cache, remoteCatalogReadiness: .init(initialHydrated: false),
+      libraryRepository: .init(libraries: []), scope: scope)
+    // Wait for the hydrated snapshot and its scan even when the catalog stays empty.
     // An empty lookup publishes nothing. TaskScope removes the lookup only after
     // StoredSessionObservation has returned, including any MainActor update.
     // 13 startup observers + two session listeners + catalog and capture upstreams
     // + the pending progress debounce remain for this empty, idle graph.
     let observers = 13 + 2 + 2 + 1
     try await waitForUiState {
-      guard let result = cache.firstRead.value, model.uiState.itemsIdentity !== initialItems,
+      guard let result = cache.firstRead.value, model.uiState.hydratedSources.contains(.KAVITA),
+            !model.uiState.isRemoteItemLocalStateRefreshing,
             graph.clock.isWaiting(1_500), scope.trackedTaskCount == observers else { return false }
       return result.isEmpty || !model.uiState.connection(.KAVITA).availableLibraries.isEmpty
     }

@@ -31,7 +31,8 @@ import Testing
   }
 
   private func start(
-    cached: ReadableItem, uncached: ReadableItem? = nil, scan: any RemoteItemDownloadDataSource
+    cached: ReadableItem, uncached: ReadableItem? = nil, scan: any RemoteItemDownloadDataSource,
+    readiness: FakeRemoteCatalogReadiness = .init()
   ) throws -> AppViewModel {
     let cache = InMemoryRemoteItemLocalStateCache()
     cache.store(items: [cached], state: .init(
@@ -43,7 +44,7 @@ import Testing
         initialPreferences: .init(sourceOrder: [.KAVITA])),
       libraryBrowsePreferencesStore: FakeLibraryBrowsePreferencesStore(
         initialPreferences: .init(filtersBySource: [.KAVITA: filters])),
-      remoteDownloadDataSources: [scan], remoteItemLocalStateCache: cache)
+      remoteDownloadDataSources: [scan], remoteCatalogReadiness: readiness, remoteItemLocalStateCache: cache)
   }
 
   @Test("stale cached local availability shows local filter results immediately on startup")
@@ -80,11 +81,10 @@ import Testing
   func failedRefresh() async throws {
     defer { graph.clearViewModel() }
     let scan = FailingStoredDocumentScanDataSource()
-    let model = try start(cached: book, scan: scan)
+    let model = try start(cached: book, scan: scan, readiness: .init(initialHydrated: false))
     // The download snapshot can finish a scan before the first catalog replay starts its own.
-    let initialItems = model.uiState.itemsIdentity
     try await waitForUiState {
-      model.uiState.itemsIdentity !== initialItems && scan.failed.value && !model.uiState.isRemoteItemLocalStateRefreshing
+      model.uiState.isSelectedSourceHydrated && scan.failed.value && !model.uiState.isRemoteItemLocalStateRefreshing
     }
     let state = model.uiState
     #expect(state.isRemoteItemLocalStateKnown)

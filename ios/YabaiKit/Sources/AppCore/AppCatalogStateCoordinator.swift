@@ -92,6 +92,24 @@ import FeatureReaderCore
     updateState: @escaping AppUiStateUpdater
   ) -> Task<Void, Error> {
     let flow = snapshots.observe(scope: scope)
+    // Both the pending and completed scan write availability. Keep the merge's Lists
+    // identity when only the scan status or its coverage changed.
+    let updateAvailability: AppUiStateUpdater = { refresh in
+      updateState { state in
+        let refreshed = refresh(state)
+        guard refreshed.locallyAvailableRemoteItemIds == state.locallyAvailableRemoteItemIds else {
+          return refreshed
+        }
+        var next = state
+        next.downloadedRemoteItemIds = refreshed.downloadedRemoteItemIds
+        next.remoteItemLocalStateItemIds = refreshed.remoteItemLocalStateItemIds
+        next.remoteItemLocalAvailabilityScopeIds = refreshed.remoteItemLocalAvailabilityScopeIds
+        next.remoteItemLocalStateKnownSourceLibraryScopeIds = refreshed.remoteItemLocalStateKnownSourceLibraryScopeIds
+        next.isRemoteItemLocalStateKnown = refreshed.isRemoteItemLocalStateKnown
+        next.isRemoteItemLocalStateRefreshing = refreshed.isRemoteItemLocalStateRefreshing
+        return next
+      }
+    }
     return scope.launch { [self] in
       for try await snapshot in flow {
         try Task.checkCancellation()
@@ -100,7 +118,7 @@ import FeatureReaderCore
           try Task.checkCancellation()
           try self.applyCatalog(merge, updateState: updateState)
           self.refresh.start(
-            scope: scope, assembler: self.assembler, updateState: updateState, remote: merge.remote)
+            scope: scope, assembler: self.assembler, updateState: updateAvailability, remote: merge.remote)
         }
       }
       try Task.checkCancellation()

@@ -116,6 +116,76 @@ private struct CatalogReadProbe: RemoteItemLocalStateCache {
     #expect(driver.state.sourceItems == books)
   }
 
+  @Test func backBeforeSeriesCommitReleasesWindowAfterHydration() async throws {
+    let issue = akiraIssue(1)
+    let series = try containerID(issue)
+    let book = libraryBook()
+    let h = try LibraryCatalogHarness([issue, akiraIssue(2), book], libraries: [comicsLibrary])
+    let driver = try LibraryStateDriver(.init(
+      selectedSource: .KAVITA, coldStartOrderedItemIdsBySource: [.KAVITA: [book.id]]))
+    defer { h.scope.cancel(); driver.scope.cancel() }
+    var snapshot = try h.snapshots.initialSnapshot()
+    snapshot.hydratedSources = []
+    driver.update(AppCatalogSnapshotMerge(snapshot).apply)
+    try await driver.drain()
+    #expect(driver.state.sourceItems == [book])
+
+    // Keep the main actor until Back so neither series computation can commit.
+    let key = try #require(issue.seriesGroupKey())
+    try driver.change { $0.selectedSeriesKeys = [.KAVITA: key] }
+    snapshot.hydratedSources = [.KAVITA]
+    driver.update(AppCatalogSnapshotMerge(snapshot).apply)
+    try driver.change {
+      #expect($0.isSeriesBrowseActive && $0.isSelectedSourceHydrated)
+      $0.selectedSeriesKeys = [:]
+    }
+    try await driver.drain()
+    #expect(driver.state.sourceItems.map(\.id).sorted() == [series, book.id].sorted())
+  }
+
+  @Test func themeSnapshotDoesNotRebuildLists() async throws {
+    let h = try LibraryCatalogHarness([grimmoryBook], libraries: [booksLibrary])
+    let lists = try ListsHarness()
+    defer { h.scope.cancel(); lists.stop() }
+    var snapshot = try h.snapshots.initialSnapshot()
+    var state = AppUiState(selectedSource: .GRIMMORY)
+    var builds = 0
+    func apply(_ snapshot: AppCatalogSnapshot) async throws {
+      state = AppCatalogSnapshotMerge(snapshot).apply(state)
+      let previous = lists.model.catalogData
+      try await lists.model.refreshCatalog(lists.model.catalogInputs(state))
+      if lists.model.catalogData !== previous { builds += 1 }
+    }
+    try await apply(snapshot)
+    #expect(builds == 1)
+    snapshot.themeMode = .paper
+    try await apply(snapshot)
+    #expect(builds == 1)
+    snapshot.progressByItemId[grimmoryBook.id] = continuing()
+    try await apply(snapshot)
+    #expect(builds == 2)
+    snapshot.includesRemoteItemLocalState = true
+    snapshot.locallyAvailableRemoteItemIds = [grimmoryBook.id]
+    try await apply(snapshot)
+    #expect(builds == 3)
+  }
+
+  @Test func themeRefreshKeepsListsInputsThroughAvailabilityScan() async throws {
+    let book = libraryBook()
+    let h = try LibraryCatalogHarness([book], libraries: [comicsLibrary], stored: [book.id])
+    let driver = try LibraryStateDriver(.init(selectedSource: .KAVITA), recompute: false)
+    defer { h.scope.cancel(); driver.scope.cancel() }
+    _ = try await h.observe(driver)
+    try await libraryWait { !driver.state.isRemoteItemLocalStateRefreshing }
+    let inputs = ListsCatalogInputs(stored: [], storedShelves: nil, uiState: driver.state)
+    driver.published = []
+    h.catalog.preferencesFlow.set(.init(themeMode: .paper))
+    try await libraryWait { driver.state.themeMode == .paper && !driver.state.isRemoteItemLocalStateRefreshing }
+    #expect(driver.published.allSatisfy {
+      ListsCatalogInputs(stored: [], storedShelves: nil, uiState: $0) == inputs
+    })
+  }
+
   @Test func themeKeepsCatalogWithoutFullCompute() async throws {
     let h = try LibraryCatalogHarness([grimmoryBook], libraries: [booksLibrary])
     let driver = try CatalogComputes()

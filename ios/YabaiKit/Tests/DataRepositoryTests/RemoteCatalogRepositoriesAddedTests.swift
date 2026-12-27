@@ -292,6 +292,24 @@ struct RemoteCatalogRepositoriesAddedTests {
     #expect(dao.state.value.getLibraryItemsCalls == (failItems ? 1 : 0))
   }
 
+  @Test @MainActor func observerCancelledBeforeFirstValueLetsHydrationFinish() async throws {
+    let dao = FakeRemoteCatalogDao(
+      libraries: [remoteCatalogLibrary(.KAVITA, "library", "Library")],
+      items: [remoteCatalogItem(.KAVITA, "a", "Alpha")])
+    let repository = DatabaseRemoteCatalogRepository(remoteCatalogDao: dao)
+    let observe = repository.catalogObservation()
+    // Cancel before yielding the main actor to the registered observer.
+    let observer = Task { await observe() }
+    observer.cancel()
+    try await repository.hydrate()
+    await observer.value
+    #expect(repository.isHydratedFlow.value)
+    #expect(dao.state.value.getLibrariesCalls == 1)
+    #expect(dao.state.value.getLibraryItemsCalls == 1)
+    #expect(repository.getLibraries().map(\.title) == ["Library"])
+    #expect(repository.getItems().map(\.title) == ["Alpha"])
+  }
+
   @Test func hydrateReadsOnceForConcurrentCallers() async throws {
     let dao = FakeRemoteCatalogDao(
       libraries: [remoteCatalogLibrary(.KAVITA, "library", "Library")],
