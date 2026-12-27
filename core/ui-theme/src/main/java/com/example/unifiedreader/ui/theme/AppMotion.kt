@@ -40,6 +40,14 @@ object AppMotion {
     fun <T> listSlide(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
         spring(dampingRatio = 1f, stiffness = 110f, visibilityThreshold = visibilityThreshold)
 
+    /** A folder comes out of the drawer and becomes the page of its list. */
+    fun <T> folderOut(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        spring(dampingRatio = 1f, stiffness = 78f, visibilityThreshold = visibilityThreshold)
+
+    /** The page goes back into its folder, a little sooner. */
+    fun <T> folderBack(visibilityThreshold: T? = null): FiniteAnimationSpec<T> =
+        spring(dampingRatio = 1f, stiffness = 125f, visibilityThreshold = visibilityThreshold)
+
     /** A screen change first fades the outgoing screen out over this, linearly. */
     const val screenFadeOutMillis: Int = 90
 

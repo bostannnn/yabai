@@ -1,107 +1,59 @@
-@file:OptIn(ExperimentalLayoutApi::class)
-
 package com.example.unifiedreader.feature.lists
 
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.core.model.AllLibraryFilterPanels
-import com.example.unifiedreader.core.model.LibraryFilterPanel
-import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.ListRules
-import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.applyLibraryFilters
-import com.example.unifiedreader.core.model.availableLibraryFilterPanels
-import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
-import com.example.unifiedreader.core.model.buildLibraryTagFilterFacets
 import com.example.unifiedreader.core.model.displayName
-import com.example.unifiedreader.core.model.isSeriesContainer
-import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.pill
-import com.example.unifiedreader.core.model.withTagFacets
 import com.example.unifiedreader.feature.library.ItemProgressSummary
-import com.example.unifiedreader.feature.library.LibraryFilterSheet
-import com.example.unifiedreader.feature.library.LibraryFiltersChip
 import com.example.unifiedreader.feature.library.LibraryGridMetrics
 import com.example.unifiedreader.feature.library.LibraryRatingBadgeState
-import com.example.unifiedreader.feature.library.libraryAppliedFilterCount
-import com.example.unifiedreader.feature.library.libraryBookTitle
-import com.example.unifiedreader.feature.library.mark
-import com.example.unifiedreader.feature.library.readingStatus
-import com.example.unifiedreader.ui.components.AppBookType
-import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppButtonDefaults
-import com.example.unifiedreader.ui.components.AppChip
-import com.example.unifiedreader.ui.components.AppIconButton
+import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppListFolderDefaults
 import com.example.unifiedreader.ui.components.AppPanel
-import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.components.AppRoundCheck
-import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSwitch
-import com.example.unifiedreader.ui.components.AppWindowWidth
-import com.example.unifiedreader.ui.components.LoopDetailSheet
-import com.example.unifiedreader.ui.components.appCount
 import com.example.unifiedreader.ui.components.appGutter
-import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.components.loopCoverTones
 import com.example.unifiedreader.ui.theme.AppMotion
-import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 import kotlin.math.roundToInt
 
 /**
- * One list, as the library shows books: its mosaic, name, description and facts, Continue (or
+ * One list, in two layers: on the colour of its first book its name, description and facts, Continue (or
  * Read) and its second button (Change filters, Add books or Edit), the Order chip and Hide
- * finished, then its books as covers in the library's grid ([cellSizeDp] wide at least), numbered
+ * finished on a sheet over it, then its books as covers in the library's grid ([cellSizeDp] wide at least), numbered
  * when the list is in Your order. Filters narrows what shows, with the library's own panel over
  * the list's books; the picks live on this page only. A book that left the library keeps its cover, greyed.
  * [selection] holds the picked books while selecting ([canSelect]: a list you pick); use Select books or
@@ -135,399 +87,148 @@ fun UserListPage(
     tagKindOf: (String) -> LibraryTagKind = { LibraryTagKind.THEME },
     // Finished says your stars under each title.
     ratingByItemId: Map<String, LibraryRatingBadgeState> = emptyMap(),
+    tones: ListTones = { loopCoverTones(null) },
+    contentBottomInset: Dp = Dp.Hairline,
 ) {
     val gridState = rememberLazyGridState()
-    val scrolled by remember {
-        derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
-    }
-    LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
+    val top = contentTopInset + AppLayout.contentTop
+    val sheet = rememberListPageSheet(gridState, top)
+    ReportsScroll(sheet, contentTopInset, onScrolledChanged)
     val next = remember(books) { books.nextToRead() }
-    val numbered = list.isReadingOrder
-    var narrowing by remember(list.id) { mutableStateOf(LibraryFilterState()) }
-    var filtersOpen by remember { mutableStateOf(false) }
-    val filterPanels = remember(books) { listFilterPanels(books) }
-    val listItems = remember(books) { books.mapNotNull(UserListBook::item) }
-    val statusOf = remember(books) {
-        val progressById = books.associate { book -> (book.item?.id ?: book.entry.itemId) to book.progress }
-        ({ item: ReadableItem -> progressById[item.id].readingStatus() })
-    }
-    val narrowedIds = remember(listItems, narrowing, onDeviceItemIds, statusOf) {
-        if (narrowing.isEmpty) {
-            null
-        } else {
-            applyLibraryFilters(
-                items = listItems,
-                filters = narrowing,
-                downloadedRemoteItemIds = onDeviceItemIds,
-                readingStatusProvider = statusOf,
-            ).mapTo(HashSet(), ReadableItem::id)
-        }
-    }
-    val shown = remember(books, list.hideFinished, narrowedIds) {
-        books.withIndex().filter { (_, book) ->
-            (!list.hideFinished || !book.isFinished) &&
-                (narrowedIds == null || book.item?.id in narrowedIds)
-        }
-    }
-    // Keyed by the book, not its place, so a reorder or a narrowing moves the covers instead of cutting
-    // (a book listed twice counts its copies).
-    val shownKeys = remember(shown) {
-        val seen = HashMap<String, Int>()
-        shown.map { (_, book) ->
-            val itemId = book.entry.itemId
-            val copy = seen.merge(itemId, 1, Int::plus)!!
-            if (copy == 1) "book:$itemId" else "book:$itemId:$copy"
-        }
-    }
-    if (filtersOpen) {
-        val facets = remember(listItems, narrowing, onDeviceItemIds, statusOf) {
-            buildContextualLibraryFilterFacets(
-                items = listItems,
-                filters = narrowing,
-                downloadedRemoteItemIds = onDeviceItemIds,
-                readingStatusProvider = statusOf,
-            ).withTagFacets(
-                buildLibraryTagFilterFacets(
-                    items = listItems,
-                    filters = narrowing,
-                    tagKindOf = tagKindOf,
-                    downloadedRemoteItemIds = onDeviceItemIds,
-                    readingStatusProvider = statusOf,
-                ),
-            )
-        }
-        LibraryFilterSheet(
-            filterPanels = filterPanels,
-            filterState = narrowing,
-            filterFacets = facets,
-            libraryTitlesById = libraryTitlesById,
-            shownCount = shown.size,
-            totalCount = books.size,
-            initialPanel = null,
-            onFilterStateChanged = { narrowing = it },
-            onClearFilters = { narrowing = LibraryFilterState() },
-            onDismiss = { filtersOpen = false },
-        )
-    }
+    val narrowing = rememberListNarrowing(list, books, onDeviceItemIds)
+    if (narrowing.isOpen) ListNarrowingSheet(narrowing, libraryTitlesById, tagKindOf)
+    val picking = ListPicking(canSelect, selection, onSelectionChange)
     val mixesSources = remember(books) { books.map { it.entry.sourceType }.distinct().size > 1 }
+    val rises = remember(sheet) { Modifier.graphicsLayer { translationY = sheet.lift } }
+    val onSheet = rises.padding(top = AppLayout.headingGap)
+    val brought = remember(list) { list.sortedEntries().take(AppListFolderDefaults.Covers).map(UserListEntry::itemId) }
+    Box(modifier) {
+        ListPageGround(sheet, books.firstOrNull()?.let { tones(it.item ?: it.entry.asReadableItem()) }, Modifier.matchParentSize())
+        LazyVerticalGrid(
+            columns = LibraryGridMetrics(cellSizeDp),
+            state = gridState,
+            contentPadding = listPagePadding(top, contentBottomInset),
+            horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+            verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+        ) {
+            wholeLine("header") {
+                // The header ends with the colour; the sheet's own first gap is the grid's.
+                UserListHeader(list, books, next, cover, onOpenBook, onEdit, onAddBooks, Modifier.padding(bottom = AppLayout.inset))
+            }
+            // Nothing to download, order or narrow in an empty list: only its header, or why nothing is in it.
+            if (books.isEmpty()) {
+                if (onAddBooks == null) {
+                    wholeLine("empty") { UserListEmpty(list, books, narrowed = false, onSheet) }
+                }
+                return@LazyVerticalGrid
+            }
+            if (keepDownloadedLine != null) {
+                wholeLine("keep-downloaded") {
+                    KeepDownloadedRow(list, keepDownloadedLine, onSetKeepDownloaded, onSheet)
+                }
+            }
+            wholeLine("books-heading") {
+                ListBooksHeading(list, narrowing, picking, onEdit, onSetOrder, onSetHideFinished, onSheet)
+            }
+            items(items = narrowing.shown, key = ShownListBook::key) { shown ->
+                val itemId = shown.book.entry.itemId
+                UserListBookTile(
+                    book = shown.book,
+                    number = if (list.isReadingOrder) shown.position + 1 else null,
+                    isNext = shown.book == next && list.isReadingOrder,
+                    showSource = mixesSources,
+                    cover = cover,
+                    selected = selection?.contains(itemId),
+                    onClick = { picking.tap(shown.book, onOpenBook) },
+                    onLongClick = picking.starts(itemId),
+                    modifier = movesToItsPlace().then(rises),
+                    coverModifier = if (itemId in brought) Modifier.broughtByFolder(itemId) else Modifier,
+                    everyBookIsRead = list.kind == UserListKind.Finished,
+                    rating = ratingByItemId[itemId],
+                )
+            }
+        }
+    }
+}
+
+private fun LazyGridItemScope.movesToItsPlace() = Modifier.animateItem(
+    fadeInSpec = AppMotion.effects(),
+    placementSpec = AppMotion.spatial(IntOffset.VisibilityThreshold),
+    fadeOutSpec = AppMotion.effects(),
+)
+
+private fun LazyGridScope.wholeLine(key: String, content: @Composable () -> Unit) =
+    item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
+
+@Composable
+private fun listPagePadding(top: Dp, bottom: Dp): PaddingValues {
     val gutter = appGutter()
-    LazyVerticalGrid(
-        columns = LibraryGridMetrics(cellSizeDp),
-        state = gridState,
-        modifier = modifier,
-        contentPadding = PaddingValues(
-            start = gutter,
-            end = gutter,
-            top = contentTopInset + AppLayout.contentTop,
-            bottom = AppLayout.contentBottom,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
-        verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
-    ) {
-        item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-            UserListHeader(
-                list = list,
-                books = books,
-                next = next,
-                cover = cover,
-                onOpenBook = onOpenBook,
-                onEdit = onEdit,
-                onAddBooks = onAddBooks,
-                modifier = Modifier.padding(bottom = AppLayout.sectionGap - AppLayout.gridGap),
-            )
-        }
-        // Nothing to download, order or narrow in an empty list: only its header, or why nothing is in it.
-        if (books.isEmpty()) {
-            if (onAddBooks == null) {
-                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { UserListEmpty(list, books, narrowed = false) }
-            }
-            return@LazyVerticalGrid
-        }
-        if (keepDownloadedLine != null) {
-            item(key = "keep-downloaded", span = { GridItemSpan(maxLineSpan) }) {
-                AppPanel(modifier = Modifier.fillMaxWidth().padding(bottom = AppLayout.sectionGap - AppLayout.gridGap)) {
-                    AppSettingsRow(
-                        title = "Keep the next $KeepDownloadedCount downloaded",
-                        supporting = keepDownloadedLine,
-                        icon = AppIcons.Download,
-                        onClick = { onSetKeepDownloaded(!list.keepNextDownloaded) },
-                        showChevron = false,
-                        trailing = {
-                            AppSwitch(checked = list.keepNextDownloaded, onCheckedChange = onSetKeepDownloaded)
-                        },
-                    )
-                }
-            }
-        }
-        item(key = "books-heading", span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-                val chips: @Composable () -> Unit = {
-                    // A collection's rows are series, which Filters doesn't narrow.
-                    // A smart list saved from Filters is its picks: its chip opens them (Change filters).
-                    val savedPicks = list.smart?.filter?.takeIf { list.server == null && list.isEditable }
-                    if (savedPicks != null) {
-                        LibraryFiltersChip(
-                            appliedCount = libraryAppliedFilterCount(savedPicks.filters, availableLibraryFilterPanels(savedPicks.sourceType)),
-                            enabled = true,
-                            onClick = onEdit,
-                        )
-                    } else if (list.kind != UserListKind.ServerCollection && listItems.isNotEmpty()) {
-                        LibraryFiltersChip(
-                            appliedCount = libraryAppliedFilterCount(narrowing, filterPanels),
-                            enabled = true,
-                            selected = filtersOpen,
-                            onClick = { filtersOpen = true },
-                        )
-                    }
-                    if (list.isEditable && list.orders.size > 1) {
-                        UserListOrderChip(list, onSetOrder, onSetHideFinished)
-                    } else if (list.kind != UserListKind.Finished) {
-                        AppChip(
-                            selected = list.hideFinished,
-                            onClick = { onSetHideFinished(!list.hideFinished) },
-                            label = { Text("Hide finished") },
-                        )
-                    }
-                }
-                val heading: @Composable (Modifier) -> Unit = { headingModifier ->
-                    Row(headingModifier, verticalAlignment = Alignment.CenterVertically) {
-                        AppSectionHeading(
-                            text = if (list.kind == UserListKind.ServerCollection) "Series" else "Books",
-                            count = if (narrowedIds != null) "${appCount(shown.size)} of ${appCount(books.size)}" else appCount(shown.size),
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (canSelect && selection == null && shown.isNotEmpty()) {
-                            AppIconButton(onClick = { onSelectionChange(emptySet()) }) {
-                                Icon(AppIcons.Check, "Select books", tint = LocalLoopColors.current.action)
-                            }
-                        }
-                    }
-                }
-                // A phone has no room for the heading and three chips on one line: the chips go under it.
-                if (currentAppWindowWidth() == AppWindowWidth.Compact) {
-                    heading(Modifier)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                    ) { chips() }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-                        heading(Modifier.weight(1f))
-                        chips()
-                    }
-                }
-                if (shown.isEmpty()) {
-                    UserListEmpty(list = list, books = books, narrowed = narrowedIds != null)
-                }
-            }
-        }
-        itemsIndexed(items = shown, key = { index, _ -> shownKeys[index] }) { _, (position, book) ->
-            val itemId = book.entry.itemId
-            UserListBookTile(
-                modifier = Modifier.animateItem(
-                    fadeInSpec = AppMotion.effects(),
-                    placementSpec = AppMotion.spatial(IntOffset.VisibilityThreshold),
-                    fadeOutSpec = AppMotion.effects(),
-                ),
-                book = book,
-                number = if (numbered) position + 1 else null,
-                isNext = book == next && numbered,
-                showSource = mixesSources,
-                cover = cover,
-                isSeries = book.item?.let { it.sourceType == SourceType.KAVITA && it.isSeriesContainer() } == true,
-                selected = selection?.contains(itemId),
-                everyBookIsRead = list.kind == UserListKind.Finished,
-                rating = ratingByItemId[itemId],
-                onClick = {
-                    when {
-                        selection != null -> onSelectionChange(if (itemId in selection) selection - itemId else selection + itemId)
-                        !book.isMissing -> onOpenBook(book)
-                    }
-                },
-                onLongClick = if (canSelect && selection == null) ({ onSelectionChange(setOf(itemId)) }) else null,
-            )
-        }
-    }
-}
-
-/** Why no book shows: the list has none, or its filters or Hide finished leave none. */
-@Composable
-private fun UserListEmpty(list: UserList, books: List<UserListBook>, narrowed: Boolean) {
-    val server = list.server?.sourceType?.displayName()
-    AppPanel(modifier = Modifier.fillMaxWidth()) {
-        AppSettingsRow(
-            title = when {
-                narrowed -> "No book here fits these filters"
-                books.isNotEmpty() -> "Every book here is finished"
-                else -> "No books yet"
-            },
-            supporting = when {
-                narrowed -> "Filters only narrow what shows here; the list keeps its books."
-                books.isNotEmpty() -> "Hide finished is on."
-                list.kind == UserListKind.Stalled -> "Nothing has stalled: every book you started was opened in the last three weeks."
-                list.kind == UserListKind.Finished -> "A book you finish lands here by itself."
-                list.kind == UserListKind.Smart -> "Nothing in your library matches these filters now."
-                list.kind == UserListKind.ServerMagicShelf -> "Nothing on $server matches these rules now."
-                list.kind == UserListKind.ServerCollection -> "Nothing in this collection that your library holds."
-                else -> "Nothing here yet, or nothing your library holds."
-            },
-        )
-    }
-}
-
-@Composable
-private fun UserListOrderChip(
-    list: UserList,
-    onSetOrder: (UserListOrder) -> Unit,
-    onSetHideFinished: (Boolean) -> Unit,
-) {
-    var expanded by remember(list.id) { mutableStateOf(false) }
-    AppChip(
-        selected = list.hideFinished,
-        onClick = { expanded = true },
-        label = { Text(list.order.label) },
-        leadingIcon = { Icon(AppIcons.SwapVert, "List order") },
+    val edges = LocalLibraryEdges.current
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(
+        start = gutter + edges.calculateStartPadding(direction),
+        end = gutter + edges.calculateEndPadding(direction),
+        top = top,
+        bottom = AppLayout.contentBottom + bottom,
     )
-    if (expanded) {
-        LoopDetailSheet(onDismissRequest = { expanded = false }) {
-            val colors = LocalLoopColors.current
-            AppPanelHeader("List order", onClose = { dismiss() })
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                list.orders.forEach { option ->
-                    val checked = option == list.order
-                    AppSettingsRow(
-                        title = option.label,
-                        supporting = if (option == UserListOrder.Custom) "Read next follows this order." else null,
-                        modifier = Modifier.semantics { this.selected = checked },
-                        onClick = { if (!checked) onSetOrder(option) },
-                        showChevron = false,
-                        trailing = { AppRoundCheck(checked = checked) },
-                    )
-                }
-                AppSettingsRow(
-                    title = "Hide finished", showChevron = false,
-                    onClick = { onSetHideFinished(!list.hideFinished) },
-                    trailing = { AppSwitch(checked = list.hideFinished, onCheckedChange = onSetHideFinished) },
-                )
-            }
-            AppButton(
-                onClick = { dismiss() }, modifier = Modifier.fillMaxWidth().padding(AppLayout.inset),
-                colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
-            ) {
-                Text("Done")
-                Icon(AppIcons.Check, null, Modifier.padding(start = AppLayout.headingGap))
-            }
-        }
-    }
 }
 
-/**
- * A book in a list as a cover, like the library's: its number on the cover in Your order, a check
- * when finished, the title and one line under it. Picking shows a round check on the cover. Where
- * [everyBookIsRead] (Finished) nothing is faded or checked, and the line starts with your stars.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun UserListBookTile(
-    book: UserListBook,
-    number: Int?,
-    isNext: Boolean,
-    showSource: Boolean,
-    cover: ListCover,
-    isSeries: Boolean,
-    selected: Boolean?,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    everyBookIsRead: Boolean = false,
-    rating: LibraryRatingBadgeState? = null,
+/** Picking books on the page: [picked] is null until it starts. */
+internal class ListPicking(
+    private val canStart: Boolean,
+    private val picked: Set<String>?,
+    private val onChange: (Set<String>?) -> Unit,
 ) {
-    val item: ReadableItem = book.item ?: book.entry.asReadableItem()
-    val title = book.item?.libraryBookTitle() ?: book.entry.title
-    Column(
-        modifier = modifier
-            .alpha(
-                when {
-                    book.isMissing -> 0.55f
-                    book.isFinished && selected == null && !everyBookIsRead -> 0.7f
-                    else -> 1f
-                },
-            )
-            .clip(RoundedCornerShape(UnifiedReaderThemeTokens.presentation.controlCornerRadius))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .semantics { if (selected != null) this.selected = selected },
-        verticalArrangement = Arrangement.spacedBy(UserListPageDefaults.titleGap),
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)) {
-            cover(item, Modifier.fillMaxSize())
-            if (number != null) {
-                Text(
-                    text = number.toString(),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
-                    color = Color.White,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(UserListPageDefaults.badgeInset)
-                        .background(Color.Black.copy(alpha = UserListPageDefaults.badgeAlpha), CircleShape)
-                        .padding(horizontal = UserListPageDefaults.badgePaddingH, vertical = UserListPageDefaults.badgePaddingV),
-                )
-            }
-            when {
-                selected != null -> AppRoundCheck(
-                    checked = selected,
-                    ringColor = Color.White,
-                    ringBackdrop = Color.Black.copy(alpha = UserListPageDefaults.ringBackdropAlpha),
-                    modifier = Modifier.align(Alignment.TopEnd).padding(UserListPageDefaults.badgeInset),
-                )
-                book.isFinished && !everyBookIsRead -> Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(UserListPageDefaults.badgeInset)
-                        .size(UserListPageDefaults.checkSize)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = AppIcons.Check,
-                        contentDescription = "Finished",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(UserListPageDefaults.checkIconSize),
-                    )
-                }
-            }
+    val offersStart: Boolean get() = canStart && picked == null
+
+    fun start() = onChange(emptySet())
+
+    /** What a long press on [itemId] does. */
+    fun starts(itemId: String): (() -> Unit)? = if (offersStart) ({ onChange(setOf(itemId)) }) else null
+
+    fun tap(book: UserListBook, open: (UserListBook) -> Unit) {
+        val itemId = book.entry.itemId
+        when {
+            picked != null -> onChange(if (itemId in picked) picked - itemId else picked + itemId)
+            !book.isMissing -> open(book)
         }
-        Text(
-            text = title,
-            color = LocalLoopColors.current.onBackground,
-            style = AppBookType.title(title).copy(fontSize = 18.sp, lineHeight = 21.sp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val line = if (isSeries) book.seriesRowLine(everyBookIsRead) else book.rowLine(showSource, everyBookIsRead)
-        Text(
-            text = listOfNotNull("Next".takeIf { isNext }, rating?.mark, line).joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Normal),
-            color = if (isNext) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+    }
+}
+
+@Composable
+private fun KeepDownloadedRow(list: UserList, line: String, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    AppPanel(modifier = modifier.fillMaxWidth()) {
+        AppSettingsRow(
+            title = "Keep the next $KeepDownloadedCount downloaded",
+            supporting = line,
+            icon = AppIcons.Download,
+            onClick = { onChange(!list.keepNextDownloaded) },
+            showChevron = false,
+            trailing = { AppSwitch(checked = list.keepNextDownloaded, onCheckedChange = onChange) },
         )
     }
 }
 
-/**
- * The Filters panels for a list's books: the library's panels for each source they come from, in
- * the complete library filter-panel order.
- */
-internal fun listFilterPanels(books: List<UserListBook>): List<LibraryFilterPanel> {
-    val offered = books.mapNotNull { book -> book.item?.sourceType }.distinct().flatMap(::availableLibraryFilterPanels).toSet()
-    return AllLibraryFilterPanels.filter { panel -> panel in offered }
+/** Whether the header has gone up under the bar, so the bar gets its surface and the list's name. */
+@Composable
+private fun ReportsScroll(sheet: ListPageSheet, bar: Dp, onScrolledChanged: (Boolean) -> Unit) {
+    val barEdge = with(LocalDensity.current) { bar.toPx() }
+    val scrolled by remember(sheet, barEdge) { derivedStateOf { sheet.edge < barEdge } }
+    LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
+    val flight = LocalListFlight.current ?: return
+    SideEffect { flight.page.hasScrolled = { sheet.edge < barEdge } }
+}
+
+/** One of the covers that come out of the folder: it says where it is, and waits until its picture has landed. */
+@Composable
+private fun Modifier.broughtByFolder(itemId: String): Modifier {
+    val flight = LocalListFlight.current ?: return this
+    return onPlaced { flight.page.covers[itemId] = it }.graphicsLayer { alpha = if (flight.hidesCover(itemId)) 0f else 1f }
 }
 
 object UserListPageDefaults {
     /** The narrowest a book's cover gets in a list, where the library's own size isn't given. */
     const val cellSizeDp: Int = 140
-    val mosaicWidth: Dp = 136.dp
-    val mosaicWidthCompact: Dp = 96.dp
     val titleGap: Dp = 6.dp
     val badgeInset: Dp = 8.dp
     val badgePaddingH: Dp = 7.dp
@@ -536,19 +237,6 @@ object UserListPageDefaults {
     const val ringBackdropAlpha: Float = 0.25f
     val checkSize: Dp = 24.dp
     val checkIconSize: Dp = 16.dp
-}
-
-/** A series row's line in a collection: "24 issues · Finished", "12 issues · 40%"; in Finished "24 issues". */
-private fun UserListBook.seriesRowLine(everyBookIsRead: Boolean): String {
-    if (isMissing) return "Not in your library"
-    val issues = item?.issueCount?.let { count -> if (count == 1) "1 issue" else "$count issues" }
-    val reading = when {
-        everyBookIsRead -> null
-        isFinished -> "Finished"
-        (progress?.fraction ?: 0f) > 0f -> progress?.percentLabel
-        else -> null
-    }
-    return listOfNotNull(issues, reading).joinToString(" · ").ifEmpty { "Series" }
 }
 
 /** A collection's facts: "9 series · 212 issues". */
@@ -581,21 +269,6 @@ internal fun UserList.headerCaption(books: List<UserListBook>): String = when (k
             else -> "Your list · ${sources.dropLast(1).joinToString(", ")} and ${sources.last()}"
         }
     }
-}
-
-/** The line under a row's title: where it is in its series or who wrote it, where you are, and its source when the list mixes them. */
-private fun UserListBook.rowLine(showSource: Boolean, everyBookIsRead: Boolean): String {
-    val book = item.takeUnless { isMissing } ?: return if (isMissing) "Not in your library" else entry.title
-    val context = book.libraryPrimaryText().takeUnless { it == book.libraryBookTitle() } ?: entry.secondaryText
-    val reading = when {
-        everyBookIsRead -> null
-        isFinished -> "Finished"
-        (progress?.fraction ?: 0f) > 0f -> progress?.pageLine() ?: progress?.percentLabel
-        else -> null
-    }
-    return listOfNotNull(context, reading, book.sourceType.displayName().takeIf { showSource })
-        .joinToString(" · ")
-        .ifEmpty { book.format.name }
 }
 
 /** "Page 4 of 74", from the page the reader saved, else the share read. */

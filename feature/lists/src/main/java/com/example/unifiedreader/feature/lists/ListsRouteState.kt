@@ -67,7 +67,19 @@ class ListsRouteState(
         }
     }
 
+    /** The drawer, and the open page, have something under the bar. */
     var scrolled: Boolean by mutableStateOf(false)
+    var isPageScrolled: Boolean by mutableStateOf(false)
+
+    /** The open list on its way out of its folder and back. */
+    val flight = ListFlight()
+
+    val isBarRaised: Boolean get() = if (openListId == null) scrolled else isPageScrolled
+
+    /** The bar lies on the colour of the open list's first book. An empty list has none. */
+    val isBarOnColour: Boolean
+        get() = openListId != null && !isPageScrolled && !isEditing && !saving &&
+            openListSnapshot?.entries?.isNotEmpty() == true && flight.isUnderBar
     private var naming by mutableStateOf(false)
     var isNewListOpen: Boolean
         get() = naming
@@ -123,7 +135,7 @@ class ListsRouteState(
         smartDraft = null
         selection = null
         bookSelection = null
-        scrolled = false
+        isPageScrolled = false
     }
 
     /** Whether Back has somewhere to go inside Lists. */
@@ -153,7 +165,7 @@ class ListsRouteState(
         }
         openListId != null -> {
             openListId = null
-            scrolled = false
+            isPageScrolled = false
             true
         }
         filter != ListsFilter.All -> {

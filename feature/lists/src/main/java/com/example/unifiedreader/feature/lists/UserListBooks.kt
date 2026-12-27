@@ -129,11 +129,13 @@ fun readingOrderUnderWay(
  * Lists on the Lists screen: Want to read, Stalled, then the user's and the smart ones, most recently opened or changed
  * first, and Finished after them all.
  */
-fun orderedForScreen(stored: List<UserList>, stalled: UserList, finished: UserList): List<UserList> {
+fun orderedForScreen(
+    stored: List<UserList>, stalled: UserList, finished: UserList, recency: ListsRecency = ListsRecency(),
+): List<UserList> {
     val wantToRead = stored.filter { it.kind == UserListKind.WantToRead }
     val own = stored
         .filter { it.kind == UserListKind.User || it.kind == UserListKind.Smart }
-        .sortedByDescending { maxOf(it.lastOpenedAtEpochMillis, it.updatedAtEpochMillis) }
+        .sortedByDescending { recency.touchedAt(it, preference = null) }
     return wantToRead + stalled + own + finished
 }
 

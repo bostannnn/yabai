@@ -74,7 +74,8 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Now, beside it | Loop's look for comics and PDF, from stage 5, is in `main` since 26 December | The same for comics and PDF, from the values in [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf) (session `comics-and-pdf`) |
 | Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet (branch `claude/library-phone-157d08`); awaits the owner's look and the numbers from their tablet | Slice 3, against Android's finished one; stage 4 waits for Android |
 | Now, beside it | The Throw swipe in the pile (session `android-throw`) | It is the model for Android's |
-| Then | Stage 4, Kavita's stacks (slice 5) and Lists as folders; it starts with "What slice 5 should know" there | |
+| Built, 27 December | [Lists as folders](../design/loop-system/implementation/STATUS.md#lists-as-folders) in a drawer, from stage 4 (session `android-throw`); awaits the owner's look. The Library's two layers on a list's page come after slice 5 | After slice 3, from `listFolder` in tokens.json |
+| Then | Stage 4, Kavita's stacks (slice 5); it starts with "What slice 5 should know" there | |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
