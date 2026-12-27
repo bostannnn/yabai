@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,6 +44,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class LoopListEditorTest {
+    // Its clock brings work back to the main thread, as the app does; the pile beside a list is put together off it.
     @get:Rule val rule = createComposeRule()
 
     private fun books() = listOf("Ochre", "Night Crossing", "Juniper").associateWith { title ->

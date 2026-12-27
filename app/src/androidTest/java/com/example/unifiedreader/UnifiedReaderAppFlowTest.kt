@@ -5,13 +5,17 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ApplicationProvider
@@ -55,7 +59,7 @@ class UnifiedReaderAppFlowTest {
         title = "Imported Akira", format = FormatType.CBZ, description = "Imported local CBZ with 3 pages.", coverUrl = null,
     )
 
-    /** The first launch of an app without a source, with a picker that hands over [comic]. */
+    /** An app without a source, with a picker that hands over [comic]. */
     private fun launch() {
         val sessions = FakeReaderSessionStore(
             initialSessions = mapOf(
@@ -92,8 +96,20 @@ class UnifiedReaderAppFlowTest {
     }
 
     private fun import() {
-        composeRule.waitForText("Files on this device")
-        composeRule.onNodeWithText("Files on this device").performClick()
+        // The very first launch asks where the books are; a device that has seen it opens on the library.
+        val start = "Files on this device"
+        val more = "More options"
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText(start).fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithContentDescription(more).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (composeRule.onAllNodesWithText(start).fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithText(start).performClick()
+        } else {
+            composeRule.onNodeWithContentDescription(more).performClick()
+            composeRule.waitForText("Import a file")
+            composeRule.onNodeWithText("Import a file").performClick()
+        }
         composeRule.waitForText("1 / 3")
     }
 
@@ -119,8 +135,10 @@ class UnifiedReaderAppFlowTest {
         import()
         backToTheLibrary()
         composeRule.onNodeWithContentDescription("More actions").performClick()
-        composeRule.waitForText("Remove from library")
-        composeRule.onNodeWithText("Remove from library").performScrollTo().performClick()
+        composeRule.waitForText("Local file")
+        // The last row of the book's page.
+        composeRule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText("Remove from library"))
+        composeRule.onNodeWithText("Remove from library").performClick()
         composeRule.waitForText("Remove from library?")
         composeRule.onNodeWithText("Remove").performClick()
         composeRule.waitUntil(5_000) { composeRule.onAllNodes(gridCard).fetchSemanticsNodes().isEmpty() }
