@@ -22,9 +22,14 @@ enum Walk {
     guard let url = URL(string: server + "/fixture/walk/" + walk) else { return }
     var request = URLRequest(url: url, timeoutInterval: 4)
     request.httpMethod = "POST"
-    let answered = XCTestExpectation(description: "The server is ready for \(walk)")
-    URLSession.shared.dataTask(with: request) { _, _, _ in answered.fulfill() }.resume()
-    _ = XCTWaiter().wait(for: [answered], timeout: 6)
+    // A simulator that has just started can lose the first message, and the walk would meet the wrong server.
+    for _ in 0..<4 {
+      let answered = XCTestExpectation(description: "The server is ready for \(walk)")
+      URLSession.shared.dataTask(with: request) { _, response, _ in
+        if response != nil { answered.fulfill() }
+      }.resume()
+      if XCTWaiter().wait(for: [answered], timeout: 5) == .completed { return }
+    }
   }
 }
 
@@ -115,9 +120,9 @@ extension XCTestCase {
     card.press(forDuration: 0.8)
     let actions = button("Book actions")
     XCTAssertTrue(actions.waitForExistence(timeout: 10))
-    // The system's context menu can report a row that is plainly on screen as not hittable.
-    if actions.wait(for: \.isHittable, toEqual: true, timeout: 3) { actions.tap() }
-    else { actions.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap() }
+    // The system's context menu can report a row that is plainly on screen as not hittable, and on a busy Mac the
+    // question alone ends the test.
+    actions.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
     // A tap while the menu is still opening does nothing: it stays, and wants another.
     if !actions.waitForNonExistence(timeout: 4) {
       actions.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()

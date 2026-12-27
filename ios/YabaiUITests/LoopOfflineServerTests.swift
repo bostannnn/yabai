@@ -194,8 +194,8 @@ final class LoopOfflineServerTests: XCTestCase {
 
   func testLoadingGridPlacement() async throws {
     signIn()
-    // Sync starts before the library opens. Avoid stacking XCTest's one-second
-    // polling intervals inside the live request's five-second timeout.
+    // The first sync starts with Connect, and the app gives a server five seconds. This test spends them on the way to
+    // the library, so it lets them pass and measures in the five seconds after Try again.
     let open = button("Open library")
     if !open.exists { XCTAssertTrue(open.waitForExistence(timeout: 10)) }
     // iOS may offer to save the password as the form leaves, over this button.
@@ -205,18 +205,28 @@ final class LoopOfflineServerTests: XCTestCase {
     let first = app.descendants(matching: .any).matching(
       NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'")
     ).firstMatch
-    if !placeholder.exists { XCTAssertTrue(placeholder.waitForExistence(timeout: 4)) }
+    let again = button("Try again")
+    let silent = Date().addingTimeInterval(25)
+    repeat { declineSavingPassword() } while !again.waitForExistence(timeout: 2) && Date() < silent
+    // iOS's question can slide in only now, over the button.
+    repeat {
+      declineSavingPassword()
+      if again.exists { again.tap() }
+    } while !again.waitForNonExistence(timeout: 1) && Date() < silent
+    if !placeholder.exists { XCTAssertTrue(placeholder.waitForExistence(timeout: 3)) }
     XCTAssertEqual(placeholder.label, "Loading books")
     XCTAssertFalse(first.exists)
-    // The accessible grid can precede the final frame of the sign-in transition.
+    // The accessible grid can precede the final frame of the change.
     try await Task.sleep(for: .milliseconds(550))
     let loadingBounds = placeholder.frame
     attachScreen("loading")
     try await fixture("ready")
     // The offer to save the password can also come only now, and then it lies over the grid.
     let deadline = Date().addingTimeInterval(25)
-    repeat { declineSavingPassword() } while !first.wait(for: \.isHittable, toEqual: true, timeout: 2) && Date() < deadline
-    XCTAssertTrue(first.isHittable)
+    repeat {
+      declineSavingPassword()
+    } while !first.waitForExistence(timeout: 2) && Date() < deadline
+    XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 5))
     XCTAssertFalse(placeholder.exists)
     let id = first.identifier
     let before = first.frame

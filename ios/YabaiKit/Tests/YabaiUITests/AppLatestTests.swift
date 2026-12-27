@@ -67,7 +67,7 @@ import AppKit
 /// SwiftUI hands `onChange` and `.task(id:)` only a few values a frame. Five changes in one frame go past that: with
 /// SwiftUI's own calls this ends at the third.
 @MainActor struct AppLatestBurstTests {
-  @MainActor final class Seen { var change = 0; var work = 0; var start: () -> Void = {} }
+  @MainActor final class Seen { var change = 0; var work = 0; var start: (() -> Void)? }
 
   private struct Probe: View {
     let seen: Seen
@@ -91,9 +91,15 @@ import AppKit
     window.contentView = host
     window.orderFront(nil)
     defer { window.orderOut(nil); window.contentView = nil }
-    try await Task.sleep(for: .milliseconds(200))
-    seen.start()
-    try await Task.sleep(for: .milliseconds(300))
+    // A busy Mac may take seconds over a frame. A value that was dropped never comes, however long this waits.
+    func wait(_ done: () -> Bool) async throws {
+      for _ in 0..<500 where !done() { try await Task.sleep(for: .milliseconds(10)) }
+    }
+    try await wait { seen.start != nil }
+    try await Task.sleep(for: .milliseconds(100))
+    let start = try #require(seen.start)
+    start()
+    try await wait { seen.change == 5 && seen.work == 5 }
     #expect(seen.change == 5)
     #expect(seen.work == 5)
   }
