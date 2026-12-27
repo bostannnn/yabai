@@ -91,6 +91,35 @@ struct ProgressSyncReliabilityTests {
     #expect(try await h.progress.dao.getAll().isEmpty)
   }
 
+  @Test func completedUnreadResetInvalidatesOlderPullThatStartedEmpty() async throws {
+    let h = try ReaderPersistenceHarness()
+    defer { h.scope.cancel() }
+    let item = persistenceItem()
+    let adapter = ReaderSessionProgressStoreAdapter(readerSessionStore: h.store)
+    try await h.store.hydrate()
+    let first = adapter.forRemotePull()
+    let second = adapter.forRemotePull()
+    h.store.saveProgress(
+      item: item, locator: .init(locatorType: .PERCENT, percent: 0),
+      isExplicitUnreadReset: true, syncState: .DIRTY, updatedAtEpochMillis: 100)
+    _ = try await pushDirtyProgress(readerSessionStore: h.store) { _ in .push(push: { .pushed }) }
+    try #require(h.store.getProgress(item: item) == nil)
+    for pull in [first, second] {
+      pull.saveProgress(item: item, locator: .init(locatorType: .PAGE, page: 7), pageCount: 20)
+    }
+    try await h.store.flushPendingWrites()
+    #expect(h.store.getProgress(item: item) == nil)
+    #expect(h.store.getSession(item: item) == nil)
+    #expect(try await h.progress.dao.getAll().isEmpty)
+
+    let other = persistenceItem("other")
+    first.saveProgress(item: other, locator: .init(locatorType: .PAGE, page: 3))
+    adapter.forRemotePull().saveProgress(item: item, locator: .init(locatorType: .PAGE, page: 8))
+    try await h.store.flushPendingWrites()
+    #expect(try await h.progress.dao.getByItemId(itemId: other.id)?.page == 3)
+    #expect(try await h.progress.dao.getByItemId(itemId: item.id)?.page == 8)
+  }
+
   @Test func hydrationCannotResurrectAnUploadedUnreadReset() async throws {
     let h = try ReaderPersistenceHarness()
     defer { h.scope.cancel() }

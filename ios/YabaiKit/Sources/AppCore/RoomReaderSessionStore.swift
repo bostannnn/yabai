@@ -39,6 +39,13 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
     // Clearing just the position must survive a late hydration read without
     // blocking new reader saves or dropping the book's session preferences.
     var progress = ModelStringSet()
+    // A settled unread reset can leave the same nil row a pull started with.
+    // Only pulls already in flight need to remember that clear.
+    var clearedByPull: [UUID: ModelStringSet] = [:]
+
+    mutating func recordClear(_ itemId: String) {
+      for id in Array(clearedByPull.keys) { clearedByPull[id]?.insert(itemId) }
+    }
   }
   private let stateMonitor = Mutex(Tombstones())
   private struct PendingWrite: Sendable {
@@ -138,18 +145,32 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
     if let pageCount { updateSession(item: item, pageCount: pageCount) }
   }
 
+  func beginProgressPull(_ id: UUID) -> ModelStringMap<ReaderProgressSnapshot> {
+    stateMonitor.withLock { tombstones in
+      tombstones.clearedByPull[id] = []
+      return progressByItemIdFlow.value
+    }
+  }
+
+  func endProgressPull(_ id: UUID) {
+    stateMonitor.withLock { $0.clearedByPull[id] = nil }
+  }
+
   /// A pull can start with no local row. Check even that case under the same lock
   /// as reader saves, and enqueue only an accepted remote write.
   func applyPulledProgress(
-    itemId: String, expected: ReaderProgressSnapshot?, replacement: ReaderProgressSnapshot?,
+    pullID: UUID, itemId: String, expected: ReaderProgressSnapshot?, replacement: ReaderProgressSnapshot?,
     pageCount: Int?
   ) {
     let accepted = stateMonitor.withLock { tombstones in
-      guard !tombstones.items.contains(itemId), progressByItemIdFlow.value[itemId] == expected else {
+      guard tombstones.clearedByPull[pullID]?.contains(itemId) == false,
+        !tombstones.items.contains(itemId), progressByItemIdFlow.value[itemId] == expected else {
         return false
       }
-      if replacement == nil { tombstones.progress.insert(itemId) }
-      else { tombstones.progress.remove(itemId) }
+      if replacement == nil {
+        tombstones.recordClear(itemId)
+        tombstones.progress.insert(itemId)
+      } else { tombstones.progress.remove(itemId) }
       progressByItemIdFlow.update { $0[itemId] = replacement }
       return true
     }
@@ -164,7 +185,10 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
     try Task.checkCancellation()
     let matched = stateMonitor.withLock { tombstones in
       guard progressByItemIdFlow.value[expected.itemId] == expected else { return false }
-      if replacement == nil { tombstones.progress.insert(expected.itemId) }
+      if replacement == nil {
+        tombstones.recordClear(expected.itemId)
+        tombstones.progress.insert(expected.itemId)
+      }
       progressByItemIdFlow.update { $0[expected.itemId] = replacement }
       return true
     }
@@ -219,6 +243,7 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
   }
   public func clearProgress(itemId: String) {
     stateMonitor.withLock { tombstones in
+      tombstones.recordClear(itemId)
       tombstones.progress.insert(itemId)
       progressByItemIdFlow.update { $0[itemId] = nil }
     }
@@ -226,6 +251,7 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
   }
   public func clearItem(itemId: String) {
     stateMonitor.withLock { tombstones in
+      tombstones.recordClear(itemId)
       tombstones.items.insert(itemId)
       progressByItemIdFlow.update { $0[itemId] = nil }
       sessionByItemIdFlow.update { $0[itemId] = nil }

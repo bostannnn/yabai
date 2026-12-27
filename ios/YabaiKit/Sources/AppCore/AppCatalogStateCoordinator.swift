@@ -87,14 +87,10 @@ import FeatureReaderCore
     if let failure { throw failure }
   }
 
-  @discardableResult public func observeCatalog(
-    scope: TaskScope, stateProvider: @escaping AppUiStateProvider,
-    updateState: @escaping AppUiStateUpdater
-  ) -> Task<Void, Error> {
-    let flow = snapshots.observe(scope: scope)
+  private func updateAvailability(_ updateState: @escaping AppUiStateUpdater) -> AppUiStateUpdater {
     // Both the pending and completed scan write availability. Keep the merge's Lists
     // identity when only the scan status or its coverage changed.
-    let updateAvailability: AppUiStateUpdater = { refresh in
+    { refresh in
       updateState { state in
         let refreshed = refresh(state)
         guard refreshed.locallyAvailableRemoteItemIds == state.locallyAvailableRemoteItemIds else {
@@ -110,6 +106,14 @@ import FeatureReaderCore
         return next
       }
     }
+  }
+
+  @discardableResult public func observeCatalog(
+    scope: TaskScope, stateProvider: @escaping AppUiStateProvider,
+    updateState: @escaping AppUiStateUpdater
+  ) -> Task<Void, Error> {
+    let flow = snapshots.observe(scope: scope)
+    let updateAvailability = updateAvailability(updateState)
     return scope.launch { [self] in
       for try await snapshot in flow {
         try Task.checkCancellation()
@@ -155,7 +159,6 @@ import FeatureReaderCore
     scope: TaskScope, stateProvider: AppUiStateProvider,
     updateState: @escaping AppUiStateUpdater, items: [ReadableItem]
   ) {
-    refresh.start(
-      scope: scope, assembler: assembler, updateState: updateState, remote: RemoteItemScopeIds.of(items))
+    refresh.start(scope: scope, assembler: assembler, updateState: updateAvailability(updateState))
   }
 }

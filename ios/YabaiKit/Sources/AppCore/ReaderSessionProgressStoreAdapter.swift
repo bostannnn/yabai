@@ -2,19 +2,33 @@ import CoreModel
 import DataRepository
 import FeatureReaderComics
 import FeatureReaderCore
+import Foundation
 
 public final class ReaderSessionProgressStoreAdapter: ProgressSyncStore, RemoteCatalogItemRestoring {
   private let readerSessionStore: any ReaderSessionStore
   private let baseline: ModelStringMap<ReaderProgressSnapshot>?
+  private let pullID: UUID?
 
   public init(readerSessionStore: any ReaderSessionStore) {
     self.readerSessionStore = readerSessionStore
     baseline = nil
+    pullID = nil
   }
 
   private init(pulling store: any ReaderSessionStore) {
     readerSessionStore = store
-    baseline = store.progressByItemIdFlow.value
+    if let room = store as? RoomReaderSessionStore {
+      let id = UUID()
+      pullID = id
+      baseline = room.beginProgressPull(id)
+    } else {
+      pullID = nil
+      baseline = store.progressByItemIdFlow.value
+    }
+  }
+
+  deinit {
+    if let pullID { (readerSessionStore as? RoomReaderSessionStore)?.endProgressPull(pullID) }
   }
 
   /// Snapshot before the request. Even a CLEAN position may have just been
@@ -45,13 +59,13 @@ public final class ReaderSessionProgressStoreAdapter: ProgressSyncStore, RemoteC
     syncState: SyncState, pageCount: Int?, updatedAtEpochMillis: Int64
   ) {
     if let baseline {
-      if let store = readerSessionStore as? RoomReaderSessionStore {
+      if let pullID, let store = readerSessionStore as? RoomReaderSessionStore {
         let replacement = ReaderProgressSnapshot(
           itemId: item.id, locatorType: locator.locatorType, page: locator.page, cfi: locator.cfi,
           percent: locator.percent, isFinished: isFinished, isExplicitUnreadReset: isExplicitUnreadReset,
           syncState: syncState, updatedAtEpochMillis: updatedAtEpochMillis)
         store.applyPulledProgress(
-          itemId: item.id, expected: baseline[item.id], replacement: replacement, pageCount: pageCount)
+          pullID: pullID, itemId: item.id, expected: baseline[item.id], replacement: replacement, pageCount: pageCount)
         return
       }
       guard readerSessionStore.getProgress(item: item) == baseline[item.id] else { return }
@@ -70,9 +84,9 @@ public final class ReaderSessionProgressStoreAdapter: ProgressSyncStore, RemoteC
   }
   public func clearProgress(itemId: String) {
     if let baseline {
-      if let store = readerSessionStore as? RoomReaderSessionStore {
+      if let pullID, let store = readerSessionStore as? RoomReaderSessionStore {
         store.applyPulledProgress(
-          itemId: itemId, expected: baseline[itemId], replacement: nil, pageCount: nil)
+          pullID: pullID, itemId: itemId, expected: baseline[itemId], replacement: nil, pageCount: nil)
         return
       }
       guard readerSessionStore.progressByItemIdFlow.value[itemId] == baseline[itemId] else { return }

@@ -205,6 +205,60 @@ import Testing
     #expect(!d.state.isRemoteItemLocalStateRefreshing)
     #expect(d.state.isSelectedLibraryLocalAvailabilityPending)
   }
+  @Test func downloadCompletionUsesLatestCatalogWhileScreenLags() async throws {
+    let old = filtered(libraryBook("old"))
+    let h = try LibraryCatalogHarness([book], stored: [book.id], paused: true)
+    let d = try LibraryStateDriver(old, recompute: false)
+    defer { h.scope.cancel(); d.scope.cancel(); h.downloads.gate.open() }
+    _ = try await h.observe(d)
+    h.coordinator.refreshDownloadedRemoteItemIdsAsync(
+      scope: d.scope, stateProvider: { old }, updateState: d.update, items: old.items)
+    #expect(d.state.remoteItemLocalStateItemIds == [book.id])
+    h.downloads.gate.open()
+    try await d.drain()
+    #expect(d.state.downloadedRemoteItemIds == [book.id])
+    #expect(d.state.locallyAvailableRemoteItemIds == [book.id])
+    #expect(!d.state.isRemoteItemLocalStateRefreshing)
+  }
+
+  @Test func changedAvailabilityRetriesOnceWithoutPublishingStaleMarks() async throws {
+    let h = try LibraryCatalogHarness([book], stored: [book.id], paused: true)
+    let d = try LibraryStateDriver(filtered(book, downloaded: true), recompute: false)
+    defer { d.scope.cancel(); h.downloads.gate.open() }
+    h.refresh(d)
+    try await libraryWait { h.downloads.started.opened.value }
+    h.downloads.stored.withLock { $0 = [] }
+    d.update {
+      $0.withRemoteItemLocalState(
+        downloadedRemoteItemIds: [], locallyAvailableRemoteItemIds: [], isRefreshing: true)
+    }
+    d.published = []
+    h.downloads.gate.open()
+    try await d.drain()
+    #expect(h.downloads.calls.withLock { $0 } == 2)
+    #expect(d.published.allSatisfy { $0.locallyAvailableRemoteItemIds.isEmpty })
+    #expect(!d.state.isRemoteItemLocalStateRefreshing)
+  }
+
+  @Test func replacedCatalogWithSameIDsRejectsOldScan() async throws {
+    let h = try LibraryCatalogHarness([book], stored: [book.id], paused: true)
+    let d = try LibraryStateDriver(filtered(book), recompute: false)
+    defer { d.scope.cancel(); h.downloads.gate.open() }
+    h.refresh(d)
+    try await libraryWait { h.downloads.started.opened.value }
+    h.downloads.stored.withLock { $0 = [] }
+    d.update { state in
+      var next = state
+      next.replaceCatalogItems([libraryBook(book.id, "Replacement")])
+      return next
+    }
+    h.downloads.gate.open()
+    try await d.drain()
+    #expect(h.downloads.calls.withLock { $0 } == 2)
+    #expect(d.published.allSatisfy { $0.downloadedRemoteItemIds.isEmpty })
+    #expect(!d.state.isRemoteItemLocalStateRefreshing)
+  }
+
   @Test("stale availability refresh does not overwrite newer local state")
   func staleAvailabilityRefreshDoesNotOverwriteNewerLocalState() async throws {
     let h = try LibraryCatalogHarness([book], stored: [book.id], paused: true)
