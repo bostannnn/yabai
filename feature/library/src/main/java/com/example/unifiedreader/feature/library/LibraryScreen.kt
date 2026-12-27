@@ -613,7 +613,7 @@ fun LibraryScreen(
         },
     ) { frame ->
         val (width, height) = maxWidth to maxHeight
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().libraryPushedPage(alone = reading == null)) {
             val tools = frame.tools
             // The rail stands in a wide window's gutter, so the page keeps its edge; a phone's is too thin for it.
             val railBesideGrid = alphabetRailVisible && isLibraryCompactWindow()

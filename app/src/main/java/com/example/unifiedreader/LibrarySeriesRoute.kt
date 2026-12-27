@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibrarySeriesDownloads
-import com.example.unifiedreader.feature.library.LibrarySeriesKind
 import com.example.unifiedreader.feature.library.LibrarySeriesPage
 import com.example.unifiedreader.feature.library.librarySeriesGrid
 import com.example.unifiedreader.feature.library.librarySeriesKind
@@ -31,10 +30,8 @@ internal fun rememberLibrarySeriesPage(
     val progress = state.displayProgressByItemId
     val unreadFirst = state.librarySeriesUnreadFirst
     val searching = state.selectedLibrarySearchQuery.isNotBlank()
-    var kind by remember(issues) { mutableStateOf(LibrarySeriesKind.Issues) }
-    LaunchedEffect(issues) {
-        kind = withContext(Dispatchers.Default) { librarySeriesKind(issues) }
-    }
+    // One series is short enough to look through here, and the heading must not change its word a moment later.
+    val kind = remember(issues) { librarySeriesKind(issues) }
     // A sort or a new finish keeps the same keyed grid until the covers can move together.
     var ordered by remember(visible) { mutableStateOf<List<ReadableItem>?>(null) }
     val grid = if (searching || !unreadFirst) visible else {

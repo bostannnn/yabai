@@ -155,14 +155,14 @@ internal fun ReadableItem.gridByline(variant: LibraryCoverImageVariant, title: S
     when (variant) {
         LibraryCoverImageVariant.GridLarge, LibraryCoverImageVariant.GridExtraLarge ->
             librarySecondaryText()?.takeUnless { line ->
-                line == title || line == issueCount?.let(::issueCountLabel) || isOnlyItsNumber(line)
+                line == title || line == issueCount?.let(::issueCountLabel) || repeatsNumber(title, line)
             }
         else -> null
     }
 
-/** "Neon Ronin 12" under "Issue 12" says nothing new. */
-private fun ReadableItem.isOnlyItsNumber(issueTitle: String): Boolean {
-    val metadata = comicMetadata ?: return false
+/** "Neon Ronin 12" under "Issue 12" says nothing new; under "Neon Ronin" it does. */
+internal fun ReadableItem.repeatsNumber(title: String, issueTitle: String): Boolean {
+    val metadata = comicMetadata?.takeIf { title != itemPrimaryText(this) } ?: return false
     val number = metadata.volumeNumber() ?: metadata.issueNumber
     return issueTitle.withoutSeriesPrefix(metadata.series?.trim()).withoutIssueNumberPrefix(number).isBlank()
 }

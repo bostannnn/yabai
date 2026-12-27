@@ -3,6 +3,7 @@ package com.example.unifiedreader.ui.components
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
@@ -39,6 +40,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -62,7 +64,16 @@ enum class AppScreenTransition {
 
     /** A plain cut. */
     None,
+
+    /** The pages animate their own parts through [LocalAppScreenVisibility]. */
+    Within,
 }
+
+/** The nearest host's page during a [AppScreenTransition.Within] change. Other hosts mask it. */
+val LocalAppScreenVisibility = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
+
+// An interrupted change can leave more than two pages alive. Each keeps its frame until its slot goes.
+private class ScreenFrame<F>(var value: F)
 
 /** Where back leads from the current screen of an [AppScreenHost]. */
 class AppScreenBack<S>(
@@ -206,15 +217,10 @@ fun <S, F> AppScreenHost(
         }
     }
 
-    val frames = remember { HashMap<Any?, F>() }
     val shownKey = contentKey(screen)
-    SideEffect {
-        frames[shownKey] = frame
-        val visibleKeys = setOf(contentKey(seekState.currentState), contentKey(seekState.targetState), shownKey)
-        frames.keys.retainAll(visibleKeys)
-    }
-
     val screenTransition = rememberTransition(seekState, label = "AppScreenHost")
+    val within = !gesture.follows && seekState.currentState != seekState.targetState &&
+        transitionFor(seekState.currentState, seekState.targetState) == AppScreenTransition.Within
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
     val leavingAround = LocalAppScreenLeaving.current
@@ -226,35 +232,45 @@ fun <S, F> AppScreenHost(
                 if (gesture.follows) {
                     predictiveBackTransform(gesture.edge, density)
                 } else {
-                    screenTransform(transitionFor(initialState, targetState), layoutDirection, density)
+                    val kind = transitionFor(initialState, targetState)
+                    screenTransform(kind, layoutDirection, density, ExitTransition.KeepUntilTransitionsFinished)
                 }
             },
         ) { shown ->
-            val key = contentKey(shown)
-            val shownFrame = if (key == shownKey) frame else frames[key] ?: frame
-            // A screen leaving under a back gesture rounds its corners as it shrinks.
-            val corner by this.transition.animateDp(
-                transitionSpec = { tween(PredictiveBackMillis, easing = WithTheGesture) },
-                label = "AppScreenHostCorner",
-            ) { state ->
-                if (state == EnterExitState.PostExit && gesture.follows) AppMotion.predictiveBackCornerRadius else 0.dp
-            }
-            val leaving = leavingAround || key != shownKey
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        if (corner > 0.dp) {
-                            shape = RoundedCornerShape(corner)
-                            clip = true
-                        }
-                    },
-            ) {
-                CompositionLocalProvider(LocalAppScreenLeaving provides leaving) {
-                    content(shown, shownFrame)
-                }
+            val current = contentKey(shown) == shownKey
+            val held = remember { ScreenFrame(frame) }
+            if (current) SideEffect { held.value = frame }
+            ScreenPage(gesture.follows, leavingAround || !current, within) {
+                content(shown, if (current) frame else held.value)
             }
         }
+    }
+}
+
+@Composable
+private fun AnimatedVisibilityScope.ScreenPage(
+    predictive: Boolean,
+    leaving: Boolean,
+    within: Boolean,
+    content: @Composable () -> Unit,
+) {
+    // Even a tween from zero to zero would keep a cut on screen for the length of a back gesture.
+    val corner by transition.animateDp(
+        transitionSpec = { tween(if (predictive) PredictiveBackMillis else 0, easing = WithTheGesture) },
+        label = "AppScreenHostCorner",
+    ) { state ->
+        if (state == EnterExitState.PostExit && predictive) AppMotion.predictiveBackCornerRadius else 0.dp
+    }
+    Box(Modifier.fillMaxSize().graphicsLayer {
+        val radius = corner
+        shape = if (radius > 0.dp) RoundedCornerShape(radius) else RectangleShape
+        clip = radius > 0.dp
+    }) {
+        CompositionLocalProvider(
+            LocalAppScreenLeaving provides leaving,
+            LocalAppScreenVisibility provides if (within) this@ScreenPage else null,
+            content = content,
+        )
     }
 }
 
@@ -272,6 +288,7 @@ private fun screenTransform(
     kind: AppScreenTransition,
     layoutDirection: LayoutDirection,
     density: Density,
+    withinExit: ExitTransition = ExitTransition.None,
 ): ContentTransform {
     val fadeOut = fadeOut(tween(AppMotion.screenFadeOutMillis, easing = LinearEasing))
     val fadeIn = fadeIn(
@@ -294,6 +311,7 @@ private fun screenTransform(
         AppScreenTransition.Backward ->
             slideInHorizontally(slideSpec) { -offset } + fadeIn to slideOutHorizontally(slideSpec) { offset } + fadeOut
 
+        AppScreenTransition.Within -> EnterTransition.None to withinExit
         AppScreenTransition.None -> EnterTransition.None to ExitTransition.None
     }
     return ContentTransform(targetContentEnter = enter, initialContentExit = exit, sizeTransform = null)

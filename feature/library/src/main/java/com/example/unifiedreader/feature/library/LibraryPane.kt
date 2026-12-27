@@ -77,13 +77,16 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
     )
     val touch = remember { LibraryPileTouch() }
     Box(Modifier.fillMaxSize()) {
-        LibraryGround(content.reading.pile, pileTones(content.reading.books, content.coverImageUrlProvider), Modifier.fillMaxSize()) {
+        val tones = pileTones(content.reading.books, content.coverImageUrlProvider)
+        val ground = Modifier.fillMaxSize().libraryPushedGround { Offset(slide.places.edge(slide.progress).toPx(), 0f) }
+        LibraryGround(content.reading.pile, tones, ground) {
             Size((slide.places.edge(slide.progress) + LibraryListRadius).toPx(), size.height)
         }
         // As one picture: covers that fade one by one show through each other.
         Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer { alpha = there }) {
             if (covered && there == 0f) return@Box
-            Box(Modifier.fillMaxSize().clearAndSetSemantics {}) { PaneBooks(slide, metrics, content, touch) }
+            val books = Modifier.fillMaxSize().libraryPushedBooks { slide.places.edge(slide.progress).toPx() }
+            Box(books.clearAndSetSemantics {}) { PaneBooks(slide, metrics, content, touch) }
             if (!covered && !content.setAside) PaneTouches(slide, metrics, content, touch)
         }
     }
@@ -214,10 +217,10 @@ private fun BoxScope.PaneTouches(slide: LibrarySlide, metrics: LibraryPaneMetric
  * the handle for a finger. It goes on under the window's lower and end edges. Drawn once: the list is only pushed.
  */
 @Composable
-internal fun Modifier.libraryListSheet(): Modifier {
+internal fun Modifier.libraryListSheet(): Modifier = libraryPushedList {
     val colors = LocalLoopColors.current
     val edges = LocalLibraryEdges.current
-    return drawWithCache {
+    drawWithCache {
         val wide = size.width + (if (layoutDirection == LayoutDirection.Ltr) edges.calculateRightPadding(layoutDirection)
             else edges.calculateLeftPadding(layoutDirection)).toPx()
         val tall = size.height + edges.calculateBottomPadding().toPx()

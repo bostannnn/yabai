@@ -122,7 +122,9 @@ internal fun rememberLibraryFoldSheet(
 internal fun Modifier.libraryListOver(page: LibraryFoldPage?): Modifier {
     if (page == null) return this
     val colors = LocalLoopColors.current
-    return padding(top = LibraryFoldBar).libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
+    return libraryPushedList {
+        padding(top = LibraryFoldBar).libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
+    }
 }
 
 /** The heading's row, the same one with and without the books behind the list. */

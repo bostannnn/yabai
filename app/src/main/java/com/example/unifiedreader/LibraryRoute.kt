@@ -1,6 +1,6 @@
 package com.example.unifiedreader
 
-import androidx.compose.foundation.layout.Box
+import android.animation.ValueAnimator
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,9 +32,11 @@ import com.example.unifiedreader.feature.library.LibraryItemListMembership
 import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
 import com.example.unifiedreader.feature.library.LibraryScreen
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
+import com.example.unifiedreader.feature.library.LibrarySourcePush
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.LibraryWindowBadges
 import com.example.unifiedreader.feature.library.libraryCatalogKind
+import com.example.unifiedreader.feature.library.rememberPreviousLibrary
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.journal.readingTimeLeftMillis
@@ -153,6 +155,7 @@ internal fun LibraryRoute(
         },
     )
     val screen = libraryScreenKey(uiState)
+    val previous = rememberPreviousLibrary(screen.source)
     val currentFrame = LibraryRouteFrame(
         uiState = uiState,
         viewMode = viewMode,
@@ -164,15 +167,13 @@ internal fun LibraryRoute(
         selectedDownloadItemIds = selectedDownloadItemIds,
         showSortControl = showSortControl,
     )
-    // The scaffold draws the ground behind both the toolbar and grid.
-    Box(modifier.fillMaxSize()) {
-        // A series slides in over the library. The outgoing screen keeps its own frame.
-        AppScreenHost(
-            screen = screen,
-            frame = currentFrame,
-            transitionFor = ::libraryScreenTransition,
-            modifier = Modifier.fillMaxSize(),
-        ) { shownScreen, frame -> LibraryPage { listSlidesUp ->
+    AppScreenHost(
+        screen = screen,
+        frame = currentFrame,
+        transitionFor = { from, to -> libraryScreenTransition(from, to, ValueAnimator.areAnimatorsEnabled()) },
+        modifier = modifier.fillMaxSize(),
+    ) { shownScreen, frame -> LibraryPage { listSlidesUp ->
+        LibrarySourcePush(previous, screen.source, uiState.sourceOrder, listSlidesUp) {
             val journalSnapshot = frame.uiState.journalSnapshot
             val readingTimeLeftMillis = remember(journalSnapshot) {
                 { item: ReadableItem, progress: ItemProgressSummary ->
@@ -282,8 +283,8 @@ internal fun LibraryRoute(
                 resolveWindowBadgesForVisibleItems = frame.uiState.isSeriesBrowseActive,
                 windowBadgesNeeded = !frame.uiState.libraryHasAllBadges,
             )
-        } }
-    }
+        }
+    } }
     bookPageItemId?.let { itemId ->
         LibraryBookPageHost(
             uiState = uiState,
@@ -309,21 +310,15 @@ internal data class LibraryScreenKey(
         get() = if (seriesKey == null) 0 else 1
 }
 
-internal fun libraryScreenKey(
-    uiState: AppUiState,
-): LibraryScreenKey {
-    val source = uiState.selectedSource
-    return LibraryScreenKey(
-        source = source,
-        seriesKey = uiState.selectedSeriesKeys[source],
-    )
-}
+internal fun libraryScreenKey(uiState: AppUiState): LibraryScreenKey =
+    LibraryScreenKey(uiState.selectedSource, uiState.selectedSeriesKeys[uiState.selectedSource])
 
 internal fun libraryScreenTransition(
     from: LibraryScreenKey,
     to: LibraryScreenKey,
+    motion: Boolean = true,
 ): AppScreenTransition = when {
-    from.source != to.source -> AppScreenTransition.FadeThrough
+    from.source != to.source -> if (motion) AppScreenTransition.Within else AppScreenTransition.FadeThrough
     to.depth > from.depth -> AppScreenTransition.Forward
     to.depth < from.depth -> AppScreenTransition.Backward
     else -> AppScreenTransition.FadeThrough

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -158,8 +157,5 @@ private fun BindPaneButton(hidden: Boolean, toggle: () -> Unit) {
     val header = LocalHeader.current ?: return
     val press by rememberUpdatedState(toggle)
     val action = remember(hidden) { ReadingPaneAction(hidden) { press() } }
-    DisposableEffect(header, action) {
-        header.paneToggle = action
-        onDispose { if (header.paneToggle === action) header.paneToggle = null }
-    }
+    LendWhileShown(header::paneToggle, action)
 }

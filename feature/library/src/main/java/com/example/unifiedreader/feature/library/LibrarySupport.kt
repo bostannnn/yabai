@@ -105,11 +105,11 @@ private fun itemIssueBrowsePrimaryText(
     val series = metadata.series?.trim()?.takeIf(String::isNotBlank)
     val issueNumber = metadata.issueNumber?.trim()?.takeIf(String::isNotBlank)
     // A Kavita volume ("Chapter v1", number "v1") reads "Volume 1".
-    val issueNumberLabel = metadata.volumeNumber()?.let(::comicVolumeLabel)
-        ?: issueNumber?.let { number -> "Issue $number" }
+    val volume = metadata.volumeNumber()
+    val issueNumberLabel = volume?.let(::comicVolumeLabel) ?: issueNumber?.let { number -> "Issue $number" }
     val issueTitle = metadata.ownIssueTitle()
         ?.withoutSeriesPrefix(series)
-        ?.withoutIssueNumberPrefix(issueNumber)
+        ?.withoutIssueNumberPrefix(volume ?: issueNumber)
         ?.takeIf(String::isNotBlank)
         ?.takeUnless { title -> series != null && title.equals(series, ignoreCase = true) }
         ?.takeUnless { title -> issueNumberLabel != null && title.equals(issueNumberLabel, ignoreCase = true) }
@@ -118,7 +118,7 @@ private fun itemIssueBrowsePrimaryText(
         .takeIf(String::isNotBlank)
         ?.takeUnless(::isGeneratedComicVolumeTitle)
         ?.withoutSeriesPrefix(series)
-        ?.withoutIssueNumberPrefix(issueNumber)
+        ?.withoutIssueNumberPrefix(volume ?: issueNumber)
         ?.takeIf(String::isNotBlank)
         ?.takeUnless { title -> series != null && title.equals(series, ignoreCase = true) }
     val title = issueTitle ?: fallbackTitle
@@ -190,7 +190,7 @@ internal fun String.withoutIssueNumberPrefix(
     val number = issueNumber?.trim()?.takeIf(String::isNotBlank) ?: return this
     val escapedNumber = Regex.escape(number)
     val patterns = listOf(
-        Regex("""(?i)^issue\s+#?$escapedNumber\b\s*[-:.\s]*"""),
+        Regex("""(?i)^(?:issue|volume)\s+#?$escapedNumber\b\s*[-:.\s]*"""),
         Regex("""^#?$escapedNumber\b\s*[-:.\s]*"""),
     )
     return patterns.fold(this) { value, pattern ->

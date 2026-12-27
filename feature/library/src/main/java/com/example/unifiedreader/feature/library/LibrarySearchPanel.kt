@@ -63,6 +63,8 @@ fun LibrarySearchPanel(
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onClosed: (LibrarySearchPanelOutcome) -> Unit,
     anchor: Rect? = null,
+    // The issues of one series, told apart by their numbers, instead of the source's books.
+    inSeries: Boolean = false,
     // False while [results] still belong to the words before these: they show, but the search key waits.
     resultsAreCurrent: Boolean = true,
     // Fetches the cover of a book the library has not shown yet.
@@ -94,7 +96,9 @@ fun LibrarySearchPanel(
         state = panelState,
         listState = listState,
         onSearch = { shown.firstOrNull().takeIf { searching && resultsAreCurrent }?.let(::open) },
-        footer = showAllFooter(results.size.takeIf { searching && picks == null }) { leave(LibrarySearchPanelOutcome.ShowAll) },
+        footer = showAllFooter(results.size.takeIf { searching && picks == null }, inSeries) {
+            leave(LibrarySearchPanelOutcome.ShowAll)
+        },
     ) {
         if (!searching && shown.isEmpty()) {
             item(key = "hint") { LibrarySearchPanelNote("Titles, authors, series, tags and the words of a description") }
@@ -105,7 +109,7 @@ fun LibrarySearchPanel(
             if (resultsAreCurrent && tagSuggestions.isEmpty()) item(key = "none") { LibrarySearchEmpty { onQueryChange("") } }
             return@AppSearchPanel
         }
-        item(key = "books") { LibrarySearchHeading(results.size.takeIf { searching }) }
+        item(key = "books") { LibrarySearchHeading(results.takeIf { searching }, inSeries) }
         if (showCovers) {
             item(key = "recentCovers") {
                 RecentSearchCovers(shown, progressByItemId, locallyAvailableItemIds, coverImageUrlProvider, onCoverVisible, ::open)
@@ -116,7 +120,7 @@ fun LibrarySearchPanel(
             SearchRowDivider(index)
             LibrarySearchResultRow(
                 item = item,
-                title = itemPrimaryText(item),
+                title = searchResultTitle(item, inSeries),
                 query = query,
                 progress = progressByItemId[item.id],
                 isDownloaded = item.id in locallyAvailableItemIds,

@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -143,11 +142,7 @@ internal fun BindLibraryHome(page: LibraryFoldPage?, beside: Boolean, command: L
     val fold = page?.fold
     val current by rememberUpdatedState(command)
     val tools = remember(fold) { fold?.let { LibraryFoldTools(it) { current } } }
-    DisposableEffect(header, tools, beside) {
-        val home = LibraryHome(tools, onColour = beside || tools != null)
-        header.home = home
-        onDispose { if (header.home === home) header.home = null }
-    }
+    LendWhileShown(header::home, remember(tools, beside) { LibraryHome(tools, onColour = beside || tools != null) })
 }
 
 /** Whether a library has come up under the app's bar. Before that the bar can't know what it will stand on. */
