@@ -203,7 +203,12 @@ and `-2` are in `main` since 27 December (checked at `7061e34b`).
 **For the iPhone to follow, once built:** no pile beside a search, a filter, In progress or a series on the iPad either. `main`
 has "the pile stays beside a search on the iPad" (`7061e34b`), which is the opposite of what the owner chose for Android.
 
-## Built, waiting for the owner's look
+## Built and merged into the plan's branch
+
+**The owner looked at the pictures on 27 December 2026 and said: "Merge and go on".** Both branches are in
+`claude/musing-meitner-f9cbcb` (`62071fe9`), not in `main`. The sum: 2,614 unit tests, none failed, 46 skipped; detekt and lint
+pass after one comment in `SourceNavigationFrame.kt` was wrapped (it was 180 wide, re-wrapped after the frame's own run).
+Piece 2 is built on top of it by session `polish-pile`. Not accepted yet: only the owner's tablet says how it feels.
 
 Pictures of both, beside 0.55.0: `output/captures/android-polish/Frame.html` and `Filters.html` in the orchestrator's checkout
 (local, not in git). Nothing is merged. The two branches merge with one conflict, in `docs/design/system/tools/gen_screens.py`.

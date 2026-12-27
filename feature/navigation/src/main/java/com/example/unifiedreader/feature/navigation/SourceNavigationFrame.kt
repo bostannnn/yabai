@@ -24,8 +24,9 @@ import com.example.unifiedreader.ui.components.rememberAppBackLayer
 
 /**
  * The app's navigation around [content]: the rail beside it where [sourceNavigationUsesRail], both on the back layer
- * in the colour of the book in front; the drawer over it where neither the rail nor the dock fits (a phone on its side). The content keeps its place in the tree either way, so a
- * window that crosses the breakpoint keeps its screens' state.
+ * in the colour of the book in front; the drawer over it where neither the rail nor the dock fits (a phone on its
+ * side). The content keeps its place in the tree either way, so a window that crosses the breakpoint keeps its
+ * screens' state.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
