@@ -5,7 +5,9 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 
 ## Where this stands
 
-**27 December 2026: the first round of fixes is written and merged on `claude/magical-bose-f39566` (see the Phase 2 log at the end). It is on local `main`. Nothing is pushed or installed, and nothing was judged on the owner's tablet.**
+**28 December 2026: two rounds of fixes are written and merged on `claude/magical-bose-f39566` (see the Phase 2 log at the
+end). Nothing is pushed or installed, and nothing was judged on the owner's tablet.** Next: the owner's decisions listed at
+the end of the log.
 
 - Read from local `main` at `4903bc01` (0.57.0 plus docs).
 - Seven Codex readers (gpt-6.3-astra, read only), one per area: the Library screen; covers and derived state; sync, sources
@@ -313,4 +315,44 @@ next page before the turn is done; an import that finishes late opens its book o
 that cannot be read closes the reader in use; time spent waiting for an opening that fails counts as reading; a failed
 removal of the DeepL key closes the dialog and leaves the key in use. (Already here: E14's chapter names, P7, P23a.)
 
-Still the owner's to decide: G-B, R5b, R7 and the design items of "What I suggest", point 3.
+### Round 2 (28 December 2026)
+
+**The owner's choice:** finish the four visual leftovers of round 1, and the next performance pieces P3, P5, P8 and P9, each
+with a count before and after. The rest of P2 waits for the owner.
+
+| Piece | Findings | State |
+|---|---|---|
+| 9 Catalog snapshots | P3, P5 | Fixed (`9369a47f`). A snapshot whose books are the same objects (a theme, a setting, a server that became ready) keeps the list, its scopes and the download sets; the download check lists each server's folder once. Proof: `AppCatalogSnapshotWorkTest` counts the reads of the list (fails on the old code), `RemoteDocumentDownloadRepositoryTest` counts the folder reads (needs the new seam, so "before" is the old code: one or two `File` checks per book). Opus review: no blocking defect; see below. |
+| 10 Leftovers | G-A's corner, the selection bar's ground, the alphabet rail, the message | Fixed (`c76023a6`). A pane no longer draws its paper and outline under itself; the fold's list is clipped at the selection bar; the rail and the message stand above the system bar. Emulator: see below. |
+| 11 Search | P8 (and R22's mismatch of books and tags) | Fixed (`b600c066`). The panel keeps each book's normalised words and the tag counts per list, stops a scan when the next letter comes, and publishes books and tags together. Proof: `LibrarySearchIndexTest` (each field normalised once over several queries; results equal to the old order), `LibraryPanelSearchTest` (superseded scans stop). No debounce. The six recent titles are picked in one pass, still on the main thread: the writer had made them arrive a frame late, which the orchestrator took back. |
+| 12 Cover lookup | P9 | Fixed (`54efe14e`). A card reads its cover from the list in memory, with no `File` check on the main thread; a miss goes to the usual request, which looks on the disk off the main thread, also offline. The folders are listed as the ViewModel is made. Proof: `RemoteCoverLookupTest` counts the file checks (0 on the main thread). **Taken out by the orchestrator:** the writer also held the launch screen until the listing was done; that changes the start and was not asked for. Without it a first grid that beats the listing shows its covers a moment later. |
+
+All unit tests, detekt, lint, the debug build and the app tests' compile passed on the PC over the four together (28 December).
+`LoopCatalogTest` (an app test) was adapted to the search change and compiles; not run.
+
+**The look on the PC emulator (28 December 2026, one Opus pass, phone and tablet landscape, pretend Kavita).** Pictures in
+`output/captures/android-review-round2/` (local). All four leftovers hold on the settled screens: Filters, Downloads and an
+opened list have one clean corner in light and Graphite; the phone's selection bar has its ground in the fold and in the
+plain grid; the alphabet ends above the dock and the taskbar and Z can be tapped; a message stands above both.
+**One thing left:** while a list is opening on the tablet the old corner still shows, a strip of paper between the rail and
+the coloured pane that narrows to nothing, with a faint arc, gone when the page lands. It is drawn on purpose during the
+flight (the drawer under it is still visible then, `ListFlightStage`); taking it out changes the movement, so it is the
+owner's to look at. Seen in passing, not looked into: on the phone a message covers the alphabet's last letters while it
+shows; "Mark finished" on a selected series showed no message with the pretend server.
+
+**Left from the Opus review of piece 9, on purpose:** a snapshot that is reused carries the download sets it was built with,
+which is only stale if an import lands while a settings snapshot is on its way; and a download that completes while the same
+book is being deleted can put it back into the cache until the next scan. Both are narrow and repair themselves on the next
+snapshot with new books.
+
+**To judge on the tablet with `LibraryPerf`:** P1, P4, P6 (round 1), P3, P5, P8, P9 (round 2). The emulator says nothing
+about speed.
+
+**For the iPhone's orchestrator, round 2:** P3 is likely the same in the Swift (every settings snapshot rebuilds the
+catalog); P8: the Swift has a search index, its recent titles still sort the whole list; P9: warm hits are in memory, a cold
+lookup can still touch the disk. Interfaces that changed: `RemoteCoverDataSource.indexedCover` and
+`warmCacheIndexes(onIndexed)`, `RemoteDocumentDownloadRepository`'s `RemoteDocumentFiles`, `LibrarySearchIndex` in
+`core:model`, `LibraryPanelSearch` in `feature:library`; `LibrarySearchPanelController` has its own file in `app`.
+
+Still the owner's to decide: the rest of P2, G-B, R5b, R7 and the design items of "What I suggest", point 3. Not checked in
+the Kotlin: the five candidates of the iPhone review above.
