@@ -16,18 +16,17 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import com.example.unifiedreader.core.model.LibraryAlphabetSection
 import com.example.unifiedreader.core.model.LibraryBrowseChip
-import com.example.unifiedreader.core.model.filterPanel
-import com.example.unifiedreader.core.model.filteringBy
 import com.example.unifiedreader.core.model.LibraryFilterState
-import com.example.unifiedreader.feature.library.LocalLibraryPileReturn
-import com.example.unifiedreader.feature.library.LibraryFilterListMode
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.filterPanel
+import com.example.unifiedreader.core.model.filteringBy
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
+import com.example.unifiedreader.feature.library.LibraryFilterListMode
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 import com.example.unifiedreader.feature.library.LibraryItemListMembership
 import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
@@ -36,6 +35,7 @@ import com.example.unifiedreader.feature.library.LibraryScrollPosition
 import com.example.unifiedreader.feature.library.LibrarySourcePush
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.LibraryWindowBadges
+import com.example.unifiedreader.feature.library.LocalLibraryPileReturn
 import com.example.unifiedreader.feature.library.libraryCatalogKind
 import com.example.unifiedreader.feature.library.rememberPreviousLibrary
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
@@ -165,7 +165,7 @@ internal fun LibraryRoute(
         },
     )
     val screen = libraryScreenKey(uiState)
-    val previous = rememberPreviousLibrary(screen.source)
+    val previous = rememberPreviousLibrary(screen)
     val currentFrame = LibraryRouteFrame(
         uiState = uiState,
         viewMode = viewMode,
@@ -183,7 +183,7 @@ internal fun LibraryRoute(
         transitionFor = { from, to -> libraryScreenTransition(from, to, ValueAnimator.areAnimatorsEnabled()) },
         modifier = modifier.fillMaxSize(),
     ) { shownScreen, frame -> LibraryPage { listSlidesUp ->
-        LibrarySourcePush(previous, screen.source, uiState.sourceOrder, listSlidesUp) {
+        LibrarySourcePush(previous.source, screen.source, uiState.sourceOrder, listSlidesUp) {
             val journalSnapshot = frame.uiState.journalSnapshot
             val readingTimeLeftMillis = remember(journalSnapshot) {
                 { item: ReadableItem, progress: ItemProgressSummary ->
@@ -194,7 +194,7 @@ internal fun LibraryRoute(
                 frame.uiState.isSeriesBrowseActive,
                 frame.uiState.sourceItems,
             ) { frame.uiState.libraryCatalogKind() }
-            val series = rememberLibrarySeriesPage(frame.uiState, onDownloadSeries, sizeOf, onOpenDownloads)
+            val series = rememberLibrarySeriesPage(frame.uiState, onDownloadSeries, sizeOf, onOpenDownloads, onItemSelected)
             val pile = rememberLibraryPile(frame.uiState, readingOrderCard, readingTimeLeftMillis)
             DisposableEffect(frame.browseContextKey) {
                 onDispose { onScrolledChanged(frame.browseContextKey, null) }
@@ -318,14 +318,11 @@ internal fun LibraryRoute(
     }
 }
 
-/** Which library screen is up. Each level of depth is one thing opened from the level above. */
+/** Which library screen is up: a source, or a series opened from it. */
 internal data class LibraryScreenKey(
     val source: SourceType,
     val seriesKey: String?,
-) {
-    val depth: Int
-        get() = if (seriesKey == null) 0 else 1
-}
+)
 
 internal fun libraryScreenKey(uiState: AppUiState): LibraryScreenKey =
     LibraryScreenKey(uiState.selectedSource, uiState.selectedSeriesKeys[uiState.selectedSource])
@@ -335,10 +332,10 @@ internal fun libraryScreenTransition(
     to: LibraryScreenKey,
     motion: Boolean = true,
 ): AppScreenTransition = when {
-    from.source != to.source -> if (motion) AppScreenTransition.Within else AppScreenTransition.FadeThrough
-    to.depth > from.depth -> AppScreenTransition.Forward
-    to.depth < from.depth -> AppScreenTransition.Backward
-    else -> AppScreenTransition.FadeThrough
+    // The library's own sheet does the going, to a series and back as well.
+    motion -> AppScreenTransition.Within
+    from.source != to.source -> AppScreenTransition.FadeThrough
+    else -> AppScreenTransition.None
 }
 
 /** Everything one library screen draws from, kept per screen while it animates out. */

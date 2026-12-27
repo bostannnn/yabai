@@ -21,6 +21,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.example.unifiedreader.core.model.LibraryFilterState
@@ -79,9 +80,8 @@ internal fun librarySpreadCommand(
     val back = LocalLibraryPileReturn.current ?: rememberLibraryPileReturn()
     SpreadBack(spread, back.before(source, filters), shown = filters.showsInProgress(source), busy, pick)
     return libraryInProgress(source, filters, views, count) {
-        val out = !filters.showsInProgress(source)
-        if (out) back.opened(source, filters)
-        spread.press(SpreadChange(it, out), pick)
+        back.opened(source, filters)
+        spread.press(SpreadChange(it, out = true), pick)
     }
 }
 
@@ -112,6 +112,7 @@ internal fun LibrarySpreadStage(
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     pane: LibraryPaneContent?,
     joinTools: Boolean,
+    ofSeries: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
@@ -123,7 +124,7 @@ internal fun LibrarySpreadStage(
             LocalPileLanding provides (if (spread == null) LocalPileLanding.current else landing),
             LocalLibrarySpread provides spread,
         ) {
-            ParallelLibraryBody(pane, joinTools, content)
+            ParallelLibraryBody(pane, joinTools, ofSeries, content)
         }
         if (spread != null) LibrarySpreadCovers(spread, coverImageUrlProvider, onCoverVisible)
     }
@@ -179,15 +180,18 @@ internal fun Modifier.librarySpreadGrid(
     spread: LibrarySpread?,
     contextKey: String,
     items: List<ReadableItem>,
-    fold: LibraryFoldState?,
+    page: LibraryFoldPage?,
     slide: LibrarySlide?,
 ): Modifier {
     if (spread == null) return this
     val direction = LocalLayoutDirection.current
+    val density = LocalDensity.current
     SideEffect {
+        spread.places.density = density
+        spread.places.sheet = page?.sheet ?: slide?.sheet
         spread.places.direction = direction
         spread.places.items = items
-        spread.places.fold = fold
+        spread.places.fold = page?.fold
         spread.places.slide = slide
         if (slide?.moves == true && spread.active) spread.stop()
     }

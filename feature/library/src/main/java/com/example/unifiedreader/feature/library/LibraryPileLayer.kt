@@ -52,14 +52,14 @@ internal fun LibraryPileLayer(
     Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val tones = pileTones(reading.books, coverImageUrlProvider)
         LendLibraryGround(reading.pile, if (reading.isLoading) listOf(null) else tones, stays = true)
-        LendSheetEdge { Offset(0f, LibraryFoldBar.toPx() + page.fold.listTop) }
+        LendSheetEdge { page.sheet.at(this) }
         if (LocalAppBackLayer.current == null) {
-            val ground = Modifier.libraryPushedGround { Offset(0f, LibraryFoldBar.toPx() + page.fold.listTop) }
+            val ground = Modifier.libraryPushedGround(page.sheet::at)
             LibraryGround(reading.pile, tones.known(), ground) {
-                Size(size.width, (LibraryFoldBar + LibraryListRadius).toPx() + page.fold.listTop)
+                Size(size.width, page.sheet.at(this).y + LibraryListRadius.toPx())
             }
         }
-        val books = Modifier.fillMaxSize().libraryPushedBooks { LibraryFoldBar.toPx() + page.fold.listTop }
+        val books = Modifier.fillMaxSize().libraryPushedBooks { page.sheet.at(this).y }
         Box(books.graphicsLayer {
             alpha = page.fold.presence()
             compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -78,7 +78,7 @@ internal fun LibraryPileLayer(
                 else -> PileWordsLayer(page) { BareWords(metrics, OpenAnything) }
             }
         }
-        Spacer(Modifier.fillMaxSize().libraryPushedList().listShade(page.fold))
+        Spacer(Modifier.fillMaxSize().libraryPushedList().listShade(page))
     }
 }
 
@@ -119,11 +119,11 @@ internal fun SweptWords(reading: LibraryPiledBooks, place: LibraryPilePlace) {
 }
 
 /** The shade that the list throws on the books behind it, deeper the further it has come up. */
-private fun Modifier.listShade(fold: LibraryFoldState): Modifier = drawBehind {
-    val edge = LibraryFoldBar.toPx() + fold.listTop
+private fun Modifier.listShade(page: LibraryFoldPage): Modifier = drawBehind {
+    val edge = page.sheet.at(this).y
     val from = edge - ShadeReach.toPx()
     val to = edge + LibraryListRadius.toPx()
-    val shade = Color.Black.copy(alpha = ShadeOpen + (ShadeUp - ShadeOpen) * fold.pose)
+    val shade = Color.Black.copy(alpha = ShadeOpen + (ShadeUp - ShadeOpen) * page.fold.pose)
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, shade), from, to), Offset(0f, from), Size(size.width, to - from))
 }
 
@@ -136,7 +136,7 @@ internal fun pileTones(
     books.map { book -> key(book.item.id) { pileTones(book.item, provider) } }.ifEmpty { listOf(loopCoverTones(null)) }
 
 @Composable
-private fun pileTones(item: ReadableItem, provider: (ReadableItem, LibraryCoverImageVariant) -> String?): LoopCoverTones? =
+internal fun pileTones(item: ReadableItem, provider: (ReadableItem, LibraryCoverImageVariant) -> String?): LoopCoverTones? =
     key(LocalLibraryCoverGeneration.current) {
         val cover = rememberLibraryCoverSwatches(item, provider)
         // The drawn jacket's own ink would be another book's colour while the cover is still being read.

@@ -14,8 +14,8 @@ internal data class LibraryRows(val start: Dp, val end: Dp, val presentation: Li
 
 /**
  * The rows of a list [width] wide in [frame]. Loop keeps the covers as near as possible to the size they have in the
- * whole window, beside the pane or the strip. While the list can slide, the grid is as wide as
- * beside the strip, and beside the pane its end margin takes in what hangs out of the window.
+ * whole window, beside the pane or the strip. A list that can slide is as wide as the window, and beside the books the
+ * grid's end margin takes in what hangs out of it.
  */
 @Composable
 internal fun rememberLibraryRows(
@@ -39,13 +39,13 @@ internal fun rememberLibraryRows(
     }
     if (slide == null) return remember(width, frame.window, start, end, gridCellSizeDp, fontScale) { rows(width) }
     val places = slide.places
-    val (open, strip) = remember(width, places, start, end, gridCellSizeDp, fontScale) {
-        rows(places.shown(narrow = false)) to rows(places.shown(narrow = true))
+    val (open, strip, whole) = remember(width, places, start, end, gridCellSizeDp, fontScale) {
+        Triple(rows(places.shown(narrow = false)), rows(places.shown(narrow = true)), rows(places.window))
     }
     val narrow = slide.narrow
     val deal = remember(open, strip, width, narrow) { LibraryDeal(open.columns(width), strip.columns(width), narrow) }
     LibrarySlideRows(slide, deal, grid, leading, contextKey)
-    return if (narrow) strip else open
+    return if (slide.cover.covers) whole else if (narrow) strip else open
 }
 
 private fun LibraryRows.columns(width: Dp) =

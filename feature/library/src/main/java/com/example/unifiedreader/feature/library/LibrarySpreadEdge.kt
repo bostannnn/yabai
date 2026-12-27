@@ -28,7 +28,7 @@ internal fun Modifier.spreadAtEdge(spread: LibrarySpread): Modifier = drawWithCa
         if (slide == null || share == 1f) {
             drawContent()
         } else {
-            val list = spreadListBounds(size, slide.places.edge(slide.progress).toPx(), layoutDirection)
+            val list = spreadListBounds(size, slide.edge.toPx(), layoutDirection)
             clipRect(left = list.left, right = list.right, clipOp = ClipOp.Difference) {
                 this@onDrawWithContent.drawContent()
             }

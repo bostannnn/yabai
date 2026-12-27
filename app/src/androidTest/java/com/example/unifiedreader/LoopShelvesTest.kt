@@ -5,76 +5,75 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import com.example.unifiedreader.ui.components.AppTopBarDefaults
-import androidx.compose.foundation.layout.padding
-import com.example.unifiedreader.feature.navigation.sourceNavigationUsesDock
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.performScrollToIndex
-import com.example.unifiedreader.ui.components.LocalAppGlassState
-import com.example.unifiedreader.ui.components.appGlassSource
-import com.example.unifiedreader.ui.components.rememberAppGlassState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
-import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
+import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
-import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
 import com.example.unifiedreader.feature.downloads.DownloadsButtonState
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
-import com.example.unifiedreader.feature.library.ReadingHeaderHost
-import com.example.unifiedreader.feature.library.LibraryScreen
-import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.LibraryPile
 import com.example.unifiedreader.feature.library.LibraryPileBook
 import com.example.unifiedreader.feature.library.LibraryPileEntry
+import com.example.unifiedreader.feature.library.LibraryScreen
+import com.example.unifiedreader.feature.library.LibraryViewMode
+import com.example.unifiedreader.feature.library.ReadingHeaderHost
 import com.example.unifiedreader.feature.library.libraryListSlidesUp
-import com.example.unifiedreader.ui.components.AppNavigationRailDefaults
 import com.example.unifiedreader.feature.library.shelves.ContinueReadingShelfItem
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
 import com.example.unifiedreader.feature.navigation.LibrarySourcePicker
 import com.example.unifiedreader.feature.navigation.SourceNavigationDestination
 import com.example.unifiedreader.feature.navigation.SourceNavigationRail
+import com.example.unifiedreader.feature.navigation.sourceNavigationUsesDock
 import com.example.unifiedreader.feature.navigation.sourceNavigationUsesRail
 import com.example.unifiedreader.feature.settings.ThemeMode
+import com.example.unifiedreader.ui.components.AppNavigationRailDefaults
+import com.example.unifiedreader.ui.components.AppTopBarDefaults
+import com.example.unifiedreader.ui.components.LocalAppGlassState
+import com.example.unifiedreader.ui.components.appGlassSource
+import com.example.unifiedreader.ui.components.rememberAppGlassState
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
 import java.io.File
@@ -108,7 +107,11 @@ class LoopShelvesTest {
 
     private val books = loopLibraryBooks()
     private val reading get() = rule.onNode(hasContentDescription("In progress") and !isToggleable())
-    private val number get() = rule.onNode(hasContentDescription("In progress") and isToggleable())
+    private val number get() = rule.onNode(
+        SemanticsMatcher("the number in progress") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { Regex("\\d+ in progress").matches(it) } == true
+        },
+    )
 
     @Test
     fun sourcePickerRowsRemainSeparateAndSelectTheRequestedSource() {
@@ -159,11 +162,13 @@ class LoopShelvesTest {
         reading.performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
         reading.performSemanticsAction(SemanticsActions.OnLongClick)
         rule.runOnIdle { assertEquals(books[1], details) }
-        number.assertIsOff().performClick()
+        number.performClick()
         rule.runOnIdle { assertEquals(setOf(LibraryReadingStatus.IN_PROGRESS), filters.readingStatuses) }
         rule.onRoot().captureLoop("single-shelf")
-        number.assertIsOn().performClick()
-        rule.runOnIdle { assertTrue(filters.isEmpty) }
+        rule.waitForIdle()
+        // The books in progress are the list's now, so the pile and its pane are gone.
+        rule.onNodeWithContentDescription("Hide reading pane").assertDoesNotExist()
+        number.assertDoesNotExist()
     }
 
     @Test

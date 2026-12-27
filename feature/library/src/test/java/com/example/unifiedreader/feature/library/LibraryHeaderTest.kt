@@ -13,18 +13,14 @@ import org.junit.Test
 
 class LibraryHeaderTest {
     @Test
-    fun `the phone counts issues or volumes while the pane names the series`() {
+    fun `a series is named with its count, and its orders with its kind`() {
         val issue = item("1", FormatType.CBZ)
         val volume = issue.copy(comicMetadata = ComicMetadata(series = "Series", issueNumber = "v1"))
         val page = LibrarySeriesPage("Series", librarySeriesKind(listOf(issue)), listOf(issue))
         val manga = LibrarySeriesPage("Series", librarySeriesKind(listOf(volume)), listOf(volume), unreadFirst = false)
-        val books = LibrarySeriesPage("Series", LibrarySeriesKind.Books, listOf(item("book", FormatType.EPUB)))
 
-        assertEquals(LibraryGridHeading("Issues", "1"), page.heading(beside = false, counted = true))
-        assertEquals("Volumes", manga.heading(beside = false, counted = true).title)
-        assertEquals("Series", books.heading(beside = false, counted = true).title)
-        assertEquals("Series", page.heading(beside = true, counted = true).title)
-        assertNull(page.heading(beside = false, counted = false).count)
+        assertEquals(LibraryGridHeading("Series", "1"), page.heading(counted = true))
+        assertNull(page.heading(counted = false).count)
         assertEquals(listOf("Unread first", "Issue order"), page.sortOptions().map { it.label })
         assertEquals("Volume order", manga.sortOptions().single { it.selected }.label)
         assertEquals("Unread first", page.sortOptions().single { it.selected }.label)
@@ -37,7 +33,7 @@ class LibraryHeaderTest {
         val issue = item("1", FormatType.CBZ)
         val page = LibrarySeriesPage("Series", LibrarySeriesKind.Issues, List(1474) { issue })
         val button = libraryInProgress(SourceType.KAVITA, LibraryFilterState(), mapOf(LibraryView.InProgress to 1001), 12) {}
-        assertEquals(format.format(1474), page.heading(beside = true, counted = true).count)
+        assertEquals(format.format(1474), page.heading(counted = true).count)
         assertEquals(format.format(1001), button?.compact)
         assertEquals("${format.format(1001)} in progress", button?.label)
     }

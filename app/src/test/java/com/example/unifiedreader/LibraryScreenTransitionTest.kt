@@ -10,40 +10,31 @@ class LibraryScreenTransitionTest {
     private val kavitaRoot = AppUiState(selectedSource = SourceType.KAVITA)
 
     @Test
-    fun `opening a series slides forward and leaving it slides back`() {
-        val root = libraryScreenKey(kavitaRoot)
-        val series = libraryScreenKey(kavitaRoot.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "series-1")))
-
-        assertEquals(AppScreenTransition.Forward, libraryScreenTransition(root, series))
-        assertEquals(AppScreenTransition.Backward, libraryScreenTransition(series, root))
-    }
-
-    @Test
-    fun `switching between peers fades through`() {
-        val oneSeries = libraryScreenKey(kavitaRoot.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "lib::1")))
-        val anotherSeries = libraryScreenKey(
-            kavitaRoot.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "lib::2")),
-        )
-
-        assertEquals(AppScreenTransition.FadeThrough, libraryScreenTransition(oneSeries, anotherSeries))
-    }
-
-    @Test
-    fun `another source pushes at either depth unless motion is reduced`() {
-        val kavitaSeries = libraryScreenKey(
-            kavitaRoot.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "series-1")),
-        )
+    fun `every change inside the library is a move of its one sheet`() {
+        val series = kavitaSeries("series-1")
         val local = libraryScreenKey(AppUiState(selectedSource = SourceType.LOCAL))
+        for ((from, to) in listOf(root to series, series to root, series to kavitaSeries("series-2"), series to local, local to series)) {
+            assertEquals(AppScreenTransition.Within, libraryScreenTransition(from, to))
+        }
+    }
 
-        assertEquals(AppScreenTransition.Within, libraryScreenTransition(kavitaSeries, local))
-        assertEquals(AppScreenTransition.Within, libraryScreenTransition(local, kavitaSeries))
-        assertEquals(AppScreenTransition.FadeThrough, libraryScreenTransition(kavitaSeries, local, motion = false))
+    @Test
+    fun `with animations off a series is there at once and another source fades`() {
+        val series = kavitaSeries("series-1")
+        val local = libraryScreenKey(AppUiState(selectedSource = SourceType.LOCAL))
+        assertEquals(AppScreenTransition.None, libraryScreenTransition(root, series, motion = false))
+        assertEquals(AppScreenTransition.None, libraryScreenTransition(series, root, motion = false))
+        assertEquals(AppScreenTransition.FadeThrough, libraryScreenTransition(series, local, motion = false))
     }
 
     @Test
     fun `a series key from another source does not count`() {
         val local = AppUiState(selectedSource = SourceType.LOCAL, selectedSeriesKeys = mapOf(SourceType.KAVITA to "series-1"))
 
-        assertEquals(0, libraryScreenKey(local).depth)
+        assertEquals(null, libraryScreenKey(local).seriesKey)
     }
+
+    private val root = libraryScreenKey(kavitaRoot)
+
+    private fun kavitaSeries(key: String) = libraryScreenKey(kavitaRoot.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to key)))
 }

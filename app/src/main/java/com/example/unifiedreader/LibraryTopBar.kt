@@ -26,6 +26,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.downloads.DownloadsButtonState
 import com.example.unifiedreader.feature.downloads.DownloadsToolbarButton
+import com.example.unifiedreader.feature.library.LibraryBarOnSheet
 import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchField
 import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchFieldTag
 import com.example.unifiedreader.feature.library.LibraryRefreshAction
@@ -33,21 +34,22 @@ import com.example.unifiedreader.feature.library.LibrarySelectionTools
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
 import com.example.unifiedreader.feature.library.bindTabletLibraryTools
-import com.example.unifiedreader.feature.library.LibraryFoldTools
 import com.example.unifiedreader.feature.library.libraryFoldTools
+import com.example.unifiedreader.feature.library.libraryHomeIsThere
+import com.example.unifiedreader.feature.library.libraryListHoldsBar
 import com.example.unifiedreader.feature.library.libraryStandsOnColour
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppStatusPill
 import com.example.unifiedreader.ui.components.AppStatusTone
 import com.example.unifiedreader.ui.components.AppTopBarCentredRow
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.theme.AppMotion
-import com.example.unifiedreader.ui.components.LocalAppBackLayer
-import com.example.unifiedreader.ui.theme.StatusIconsOver
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.StatusIconsOver
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 /**
@@ -56,7 +58,7 @@ import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
  * out of it. The field names what it searches ("Search Kavita",
  * "Search Neon Ronin") and carries the source's connection badge while it is not online. The
  * glass shows once the grid has scrolled under the bar; while books are selected the bar is the
- * selection bar.
+ * selection bar. On a list that covers the books you are reading, and on a series, all of it stands on the list's sheet.
  */
 @Composable
 fun LibraryTopBar(
@@ -93,11 +95,14 @@ fun LibraryTopBar(
     val selecting = downloadSelectionState.isSelectionMode
     val fold = libraryFoldTools()
     LibraryTopBarEffects(searchQuery, libraryStandsOnColour(), onSearchQueryChanged)
-    if (waitsForHome(contextTitle)) return
-    val rail = onDrawerClick == null && onSourceClick == null
-    val actions = @Composable { ink: Color? ->
+    if (!libraryHomeIsThere()) return
+    val onSheet = libraryListHoldsBar()
+    val openSources = onSourceClick ?: onDrawerClick
+    val rail = openSources == null
+    val actions = @Composable { ink: Color?, inSeries: Boolean ->
         BrowseBarActions(
-            downloadsButtonState.takeUnless { fold.hasSeriesDownload(contextTitle) }, onDownloadsClick,
+            // One button of a series downloads what is left, and leads to the queue while it does.
+            downloadsButtonState.takeUnless { inSeries }, onDownloadsClick,
             onImportLocalFileClick, refreshState.action(onRefreshClick), showSelectionTip && selectedSource != SourceType.LOCAL,
             downloadSelectionState.selectableCount, onDownloadSelectionModeChanged, ink,
         )
@@ -111,7 +116,7 @@ fun LibraryTopBar(
         )
     }
     // Keep the grid in place through Offline → Checking → Online, and a selection, on a wide tablet.
-    val joined = fold == null && rail && bindTabletLibraryTools(
+    val joined = (rail || fold != null || onSheet) && bindTabletLibraryTools(
         source = selectedSource,
         status = { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick, wide = true) },
         onSearch = onSearchFieldClick, onBounds = onSearchFieldBounds,
@@ -119,32 +124,29 @@ fun LibraryTopBar(
             downloadSelectionState.selectedCount, downloadSelectionState.selectableCount,
             { onDownloadSelectionModeChanged(false) }, onSelectAllDownloadItems, addingToList, onDoneAdding,
         ).takeIf { selecting },
-        back = { if (contextTitle != null) LoopIconButton(LoopIcons.Left, "Back to source library", onLeaveSeries) },
+        back = { LoopIconButton(LoopIcons.Left, "Back to source library", onLeaveSeries) },
         searchLabel = "Search ${contextTitle ?: selectedSource.displayName()}",
         field = if (searchQuery.isBlank()) null else {
             {
-                LibraryBrowseTopBarSearchField(
-                    query = searchQuery, onQueryChanged = onSearchQueryChanged, onClick = onSearchFieldClick,
-                    placeholder = if (contextTitle == null) "Search" else "Title or number",
-                    modifier = Modifier.fillMaxWidth().onGloballyPositioned { onSearchFieldBounds(it.boundsInWindow()) },
-                )
+                SearchFieldOnSheet(searchQuery, contextTitle != null, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds)
             }
         },
-    ) { actions(null) }
-    if (fold != null) {
+        name = { SourceOnSheet(selectedSource, sourceConnectivity, openSources, onSourceConnectivityClick) },
+    ) { inSeries -> actions(null, inSeries) }
+    LibraryBarSwap(fold.takeUnless { onSheet }, picked = selecting && onSheet, { LibraryBarOnSheet { picked(null) } }) { books ->
         LibraryPileBar(
-            fold, selecting, selectedSource, sourceConnectivity, searchQuery, onSourceConnectivityClick,
-            onOpenSources = onSourceClick ?: onDrawerClick, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds,
-            contextTitle = contextTitle, onLeave = onLeaveSeries,
+            books, selecting, selectedSource, sourceConnectivity, searchQuery, onSourceConnectivityClick,
+            onOpenSources = openSources, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds,
             selectionBar = { picked(LocalLoopColors.current.coverInk) },
-            actions = { actions(LocalLoopColors.current.coverInk) },
+            actions = { actions(LocalLoopColors.current.coverInk, false) },
         )
-    } else if (!joined) {
+    }
+    if (fold == null && !joined && !onSheet) {
         SelectableBar(selecting, scrolled, picked) {
             LibraryBrowseBar(
                 selectedSource, sourceConnectivity, searchQuery, contextTitle, scrolled,
                 onSourceConnectivityClick, onDrawerClick, onSourceClick, onSearchQueryChanged,
-                onSearchFieldClick, onSearchFieldBounds, onLeaveSeries, actions,
+                onSearchFieldClick, onSearchFieldBounds, onLeaveSeries, { actions(it, contextTitle != null) },
             )
         }
     }
@@ -236,9 +238,6 @@ private fun LibraryLeadingAction(contextTitle: String?, onLeaveSeries: () -> Uni
         onDrawerClick != null -> DrawerMenuButton(onClick = onDrawerClick)
     }
 }
-
-/** Over a series' covers one button downloads what is left, and leads to the queue while it does. */
-private fun LibraryFoldTools?.hasSeriesDownload(contextTitle: String?) = this != null && contextTitle != null
 
 @Composable
 private fun BrowseBarActions(

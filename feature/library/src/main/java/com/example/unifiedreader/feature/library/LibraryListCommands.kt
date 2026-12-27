@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -21,28 +22,34 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * The row over the covers of a wide tablet: what the list shows at its start, and at its end the app's own tools with
  * Filter and Sort. A search under way takes the heading's place, which then names the results in a row of its own; so
- * does the list that books are picked for. Covers with less room than [TabletCommandWidth] give Filter and Sort a row.
+ * does the list that books are picked for. Covers with less room than [TabletCommandWidth] give Filter and Sort a row,
+ * and what the page of a series offers before them ([lead]).
  */
 @Composable
 internal fun LibraryListCommands(
     frame: LibraryListFrame,
     tools: TabletLibraryTools,
     showConnectionStatus: Boolean,
+    inSeries: Boolean,
     heading: @Composable () -> Unit,
+    lead: @Composable () -> Unit = {},
     commands: @Composable () -> Unit,
 ) {
     val searching = tools.isSearching
+    val offers = !searching && !tools.isPicking
     val shownHeading by rememberUpdatedState(heading)
+    val shownLead by rememberUpdatedState(lead)
     val shownCommands by rememberUpdatedState(commands)
     // They keep what they hold, an open menu too, when a search or a narrow list gives them the other row.
     val title = remember { movableContentOf { shownHeading() } }
+    val offered = remember { movableContentOf { shownLead() } }
     val filterAndSort = remember { movableContentOf { shownCommands() } }
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         LibraryCommandLine(
@@ -52,14 +59,28 @@ internal fun LibraryListCommands(
                 if (searching) tools.field() else if (adding != null) TabletSelection(adding) else title()
             },
         ) {
-            tools.search(showConnectionStatus)
+            if (offers && !frame.stacked) offered()
+            tools.search(showConnectionStatus, frame.slide != null)
             if (!searching && !frame.stacked) filterAndSort()
-            tools.actions()
+            tools.actions(inSeries)
         }
         if (searching) {
             LibraryCommandLine(frame, start = title) { filterAndSort() }
         } else if (frame.stacked) {
-            LibraryCommandLine(frame, start = filterAndSort) {}
+            LibraryCommandLine(
+                frame,
+                start = {
+                    // Large text gives them a third row before it cuts one of them off.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+                        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (offers) offered()
+                        filterAndSort()
+                    }
+                },
+            ) {}
         }
     }
 }

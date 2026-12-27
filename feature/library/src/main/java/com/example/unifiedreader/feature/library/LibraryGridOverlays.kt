@@ -72,6 +72,8 @@ internal fun BoxScope.LibraryGridOverlays(
     top: Dp,
     headingHeight: Int,
     gutter: Dp,
+    // What floats over the end of the list below the button.
+    foot: Dp,
     onBackToTop: suspend () -> Unit,
 ) {
     val dockInset = LocalLibraryDockInset.current
@@ -125,7 +127,7 @@ internal fun BoxScope.LibraryGridOverlays(
             .align(Alignment.BottomEnd)
             .padding(
                 end = if (railBesideGrid) BesideRail else gutter,
-                bottom = AppLayout.contentBottom + dockInset,
+                bottom = AppLayout.contentBottom + dockInset + foot,
             ),
     ) {
         LibraryBackToTopButton(onClick = { spread?.stop().also { scope.launch { onBackToTop() } } })

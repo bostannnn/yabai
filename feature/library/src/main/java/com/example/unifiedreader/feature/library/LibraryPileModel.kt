@@ -146,10 +146,10 @@ private fun ReadableItem.placeLine(series: LibraryPileSeries?, fullByline: Boole
     }
 }
 
-private class IssueLabel(val label: String, val number: Int)
+internal class IssueLabel(val label: String, val number: Int)
 
 /** "Issue 4", or "Volume 3" for a manga; null when the comic has no plain number. */
-private fun ReadableItem.issueLabel(): IssueLabel? {
+internal fun ReadableItem.issueLabel(): IssueLabel? {
     val metadata = comicMetadata?.takeIf { kind == ReadableItemKind.COMIC }
     val volume = metadata?.volumeNumber()
     val number = metadata?.issueNumber?.trim()?.toFloatOrNull()?.takeIf { it > 0f && it % 1f == 0f }?.toInt()
@@ -170,7 +170,7 @@ private fun LibraryPileSeries.waitingLabel(kind: String): String = when {
     else -> "The last unread"
 }
 
-private fun Int.pagesLabel(): String? = when {
+internal fun Int.pagesLabel(): String? = when {
     this <= 0 -> null
     this == 1 -> "1 page"
     else -> "${formatCount(this)} pages"

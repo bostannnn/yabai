@@ -114,26 +114,6 @@ class LibrarySpreadTest {
     }
 
     @Test
-    fun returningToTheBarOrPanePreservesTheCurrentOpacityAtEveryTurn() {
-        val out = SpreadLeg(0f, 1f)
-        assertEquals(0f, out.pile(0.6f, true), 0f)
-        assertEquals(1f, out.pile(0.95f, true), 0f)
-        assertEquals(0f, out.pile(0.7f, false), 0f)
-        assertEquals(1f, out.pile(1f, false), 0f)
-        for (phone in listOf(true, false)) {
-            val end = if (phone) 0f else 1f
-            assertEquals(end, SpreadLeg(1f, 0f, end).pile(0.5f, phone), 0f)
-            val alpha = out.pile(0.8f, phone)
-            val back = SpreadLeg(0.8f, 0f, alpha)
-            assertEquals(alpha, back.pile(0.8f, phone), 0f)
-            assertEquals(end, back.pile(0f, phone), 0f)
-            val again = SpreadLeg(0.4f, 1f, back.pile(0.4f, phone))
-            assertEquals(back.pile(0.4f, phone), again.pile(0.4f, phone), 0f)
-            assertEquals(1f, again.pile(1f, phone), 0f)
-        }
-    }
-
-    @Test
     fun aJacketCanJoinLeaveAndRejoinTheFlightBeforeLanding() {
         val places = LibrarySpreadPlaces(null)
         val first = AppBookPlace(item.id, "cover")

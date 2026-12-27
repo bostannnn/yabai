@@ -30,32 +30,35 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LocalAppScreenVisibility
-import com.example.unifiedreader.ui.components.appSheetPaper
 import com.example.unifiedreader.ui.components.loopCoverTones
 import com.example.unifiedreader.ui.components.rememberAppCoverPileState
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** Which way the books go: up and down or sideways, and whether the new ones come from below or the end. */
-internal data class LibraryPush(val vertical: Boolean, val forward: Boolean)
+/**
+ * Which way the books go: up and down or sideways, and whether the new ones come from below or the end. A series and its
+ * library are one library ([forward] is null): their sheet goes over the books and back, and the books stay.
+ */
+internal data class LibraryPush(val vertical: Boolean, val forward: Boolean?)
 
 internal fun libraryPush(from: SourceType, to: SourceType, order: List<SourceType>, listSlidesUp: Boolean): LibraryPush {
     val rail = SourceType.entries.inRailOrder(order)
-    return LibraryPush(vertical = !listSlidesUp, forward = rail.indexOf(to) > rail.indexOf(from))
+    return LibraryPush(vertical = !listSlidesUp, forward = if (from == to) null else rail.indexOf(to) > rail.indexOf(from))
 }
 
 private val LocalLibraryPush = compositionLocalOf<LibraryPush?> { null }
 
-// Both pages need the last selection, even if the previous push hasn't finished.
+// Both pages need the last one, even if the previous push hasn't finished.
 @Composable
-fun rememberPreviousLibrary(source: SourceType): SourceType {
-    val last = remember { mutableStateOf(source) }
-    val from = remember(source) { last.value }
-    SideEffect { last.value = source }
+fun <T> rememberPreviousLibrary(page: T): T {
+    val last = remember { mutableStateOf(page) }
+    val from = remember(page) { last.value }
+    SideEffect { last.value = page }
     return from
 }
 
@@ -68,24 +71,32 @@ fun LibrarySourcePush(
     content: @Composable () -> Unit,
 ) {
     val push = remember(from, to, order, listSlidesUp) { libraryPush(from, to, order, listSlidesUp) }
+    // A page that leaves is there until the sheet has gone all its way, and that takes longer than any fade.
+    LocalAppScreenVisibility.current?.transition?.animateFloat({ AppMotion.listSlide(SheetLanded) }, "librarySheet") {
+        if (it == EnterExitState.PostExit) 1f else 0f
+    }
     CompositionLocalProvider(LocalLibraryPush provides push, content = content)
 }
+
+/** Later than the sheet itself, see [LibrarySheetCover]. */
+private const val SheetLanded = 0.0005f
 
 private val PushSpring = spring(stiffness = 150f, dampingRatio = 1f, visibilityThreshold = 0.0005f)
 
 // The three modifiers below always give the same chain, with no change under way as well: a layer that comes or goes at the start of one
 // would leave the list without its paper for a frame.
 
-/** Clip before translating, so the clip stays at the list's edge while the books go past it. */
+/** Clip before translating, so the clip stays at the list's edge while the books go past it. A series' sheet only covers them. */
 @Composable
 internal fun Modifier.libraryPushedBooks(edge: DrawScope.() -> Float): Modifier {
     val push = LocalLibraryPush.current
-    val side = push?.let { LocalAppScreenVisibility.current?.transition?.animateSide(if (it.forward) 1f else -1f) }
+    val change = LocalAppScreenVisibility.current?.transition.takeIf { push != null }
+    val side = push?.forward?.let { change?.animateSide(if (it) 1f else -1f) }
     val vertical = push?.vertical == true
     val window = LocalWindowInfo.current
     val end = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     return drawWithContent {
-        if (side == null) return@drawWithContent drawContent()
+        if (change == null) return@drawWithContent drawContent()
         val width = if (vertical) edge() else size.width
         val height = if (vertical) size.height else edge()
         val left = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width
@@ -163,8 +174,8 @@ internal fun Modifier.libraryPushedPage(alone: Boolean): Modifier {
     if (!alone) return this
     // Nothing is in progress here, and that has a colour of its own.
     LendLibraryGround(rememberAppCoverPileState(count = 1), NothingInFront, stays = true)
-    val onSheet = LocalAppBackLayer.current != null
-    return libraryPushedList { if (onSheet) appSheetPaper() else background(LocalLoopColors.current.background) }
+    return if (LocalAppBackLayer.current != null) librarySheetAlone(rememberSheetAlone(top = 0.dp))
+    else libraryPushedList { background(LocalLoopColors.current.background) }
 }
 
 private val NothingInFront = listOf(loopCoverTones(null))

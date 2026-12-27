@@ -34,7 +34,7 @@ internal fun canSpread(out: Boolean, enabled: Boolean, covered: Boolean, up: Boo
 
 internal data class SpreadChange(val filters: LibraryFilterState, val out: Boolean)
 
-internal data class SpreadLeg(val start: Float, val goal: Float, val pileStart: Float = 0f) {
+internal data class SpreadLeg(val start: Float, val goal: Float) {
     fun way(progress: Float): Float =
         if (start == goal) 1f else ((progress - start) / (goal - start)).coerceIn(0f, 1f)
 
@@ -42,17 +42,6 @@ internal data class SpreadLeg(val start: Float, val goal: Float, val pileStart: 
         if (start == 1f) live else between(frozen, live, way(progress))
 
     fun cards(progress: Float) = flightRamp(way(progress), CardsStart, CardsEnd)
-
-    fun pile(progress: Float, phone: Boolean): Float {
-        val way = way(progress)
-        return when {
-            // The bar's cover gives way at once: the copies land on a pile that is empty until then.
-            goal == 0f && phone -> lerp(pileStart, 0f, flightRamp(way, 0f, BarGone))
-            goal == 0f -> lerp(pileStart, 1f, way)
-            phone -> lerp(pileStart, 1f, flightRamp(way, BarStart, BarEnd))
-            else -> lerp(pileStart, 1f, flightRamp(way, PaneStart, 1f))
-        }
-    }
 }
 
 internal enum class SpreadPhase {
@@ -141,7 +130,7 @@ internal class LibrarySpread(private val scope: CoroutineScope, jackets: AppBook
         if (!ready || (active && copies.isEmpty())) return false
         if (copies.isEmpty()) {
             progress = if (out) 0f else 1f
-            leg = SpreadLeg(progress, 1f - progress, pileStart = progress)
+            leg = SpreadLeg(progress, 1f - progress)
             if (!out) {
                 copies = places.plan(books, grid.layoutInfo, out)
                 places.lift(copies)
@@ -176,7 +165,7 @@ internal class LibrarySpread(private val scope: CoroutineScope, jackets: AppBook
         spring?.cancel()
         val goal = if (out) 1f else 0f
         if (out) copies.forEach(SpreadCopy::freeze)
-        leg = SpreadLeg(progress, goal, pileAlpha)
+        leg = SpreadLeg(progress, goal)
         phase = SpreadPhase.Flying
         spring = scope.launch {
             val spec = if (out) AppMotion.folderOut<Float>(Landed) else AppMotion.folderBack(Landed)
@@ -192,13 +181,16 @@ internal class LibrarySpread(private val scope: CoroutineScope, jackets: AppBook
         if (leg.goal == 0f) copy.returning(places.origin(copy.book.item.id), leg, progress) else copy.start
 
     private val cards by derivedStateOf { leg.cards(progress) }
-    private val pileAlpha by derivedStateOf { leg.pile(progress, places.fold != null) }
 
     fun cardAlpha(context: String): Float = phase.alpha(context == key, leaving, cards)
 
-    fun pileAlpha(id: String): Float = if (copies.any { it.book.item.id == id }) pileAlpha else 1f
+    /** A cover that flies has left its place on the pile, and lands on an empty one. The list covers the pile meanwhile. */
+    fun pileAlpha(id: String): Float = if (copies.any { it.book.item.id == id }) 0f else 1f
 
     val active: Boolean get() = phase != SpreadPhase.Idle
+
+    /** The covers wait for the rows of the new list, and its sheet waits with them. */
+    val waits: Boolean get() = phase == SpreadPhase.Waiting
 
     fun stop() {
         changeJob?.cancel()
@@ -228,7 +220,3 @@ private const val Landed = 0.0005f
 private const val GridTimeout = 1_000L
 private const val CardsStart = 0.45f
 private const val CardsEnd = 0.92f
-private const val BarGone = 0.2f
-private const val BarStart = 0.6f
-private const val BarEnd = 0.95f
-private const val PaneStart = 0.7f

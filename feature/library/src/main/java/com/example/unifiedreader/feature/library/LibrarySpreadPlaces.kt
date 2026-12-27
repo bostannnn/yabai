@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
 import com.example.unifiedreader.core.model.ReadableItem
@@ -73,6 +74,9 @@ internal class LibrarySpreadPlaces(private val jackets: AppBookPlaces?) {
     var fold: LibraryFoldState? = null
     var slide: LibrarySlide? = null
     var direction = LayoutDirection.Ltr
+    var density = Density(1f)
+    /** The list's sheet. In progress is the list alone, so its covers go to where that will lie. */
+    var sheet: LibraryListSheet? = null
     var items by mutableStateOf(emptyList<ReadableItem>(), referentialEqualityPolicy())
     var laidOut by mutableStateOf("")
     private var borrowed = emptySet<String>()
@@ -113,10 +117,11 @@ internal class LibrarySpreadPlaces(private val jackets: AppBookPlaces?) {
             .mapNotNull { it.key as? String }
         // The rest of a long list is below the window, wherever the list comes to lie.
         val order = if (out) items.take(layout.cardsThatFit(stage.size.height)).map(ReadableItem::id) else visible
-        val rise = if (out) fold?.listTop ?: 0 else 0
+        val way = sheet?.takeIf { out }?.left(density) ?: Offset.Zero
+        val aside = if (direction == LayoutDirection.Ltr) way.x else -way.x
         val needed = books.mapNotNull { spreadCardId(it.item, order) } + order.take(1)
         val measured = needed.distinct().filter(visible::contains).mapNotNull { id ->
-            jacket(id)?.onStage(stage)?.let { id to it.translate(0f, -rise.toFloat()) }
+            jacket(id)?.onStage(stage)?.let { id to it.translate(aside, way.y) }
         }.toMap()
         val first = order.firstOrNull()?.let(measured::get)
         val rows = if (out && first != null) layout.spreadGrid(first, direction) else null
