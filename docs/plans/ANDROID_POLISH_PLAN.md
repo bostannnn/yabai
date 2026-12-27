@@ -271,6 +271,31 @@ were changed to compile and not run.
 - **Not checked:** the owner's devices, the motion at full speed, large text, High Contrast, TalkBack, right to left, manga and
   book series, a series that is only a filter (Local, Grimmory). The design system's artifact is not republished.
 
+## Before the version (started 27 December 2026, stopped when the PC went off)
+
+The owner said "Prepare a version": one Codex review, one round of fixes, the app tests of the changed screens, the walks; then
+the owner is asked before `main` or a release.
+
+- **Review:** a fresh Codex session (gpt-6.3-astra, read only) over everything Android since 0.55.0, which is exactly this polish.
+  Ten findings, none a blocker; the report is `output/captures/android-polish/codex-review.md` (local).
+- **Fixed in `43f40707`:** clearing filters while a list picks books cleared the Library's own filters for good (also in 0.55.0);
+  on a filtered phone Library the source picker and Back could be pressed under the bar for picked books; a long title made the
+  tablet's Read button squeeze Back and the other commands (now 280 at most); a series' colour was kept for the other screens and
+  over a restart; "the last unread" was said while an earlier issue still waited (now "1 more unread"); the phone's Read pill
+  used the screen's own handler, not the series'; a picked cover was composed again on every frame of its growth.
+- **Not changed, with the reason:** a window with the rail but without room for the pane gets the tablet's series heading, which
+  has Read, so nothing is lost; `LoopLibraryPileTest.resultsAndPickingBringTheListUp` passes as it is; a series' issues are sorted
+  during composition, which is short for one series.
+- **On `43f40707`:** all unit tests, detekt, lint, the debug app and its test package pass on the PC.
+- **App tests on the tablet emulator, final code:** `LoopShelvesTest`, `LoopCatalogTest`, `LoopIssuesTest`, `LoopLibraryPileTest`,
+  `LoopNavigationTest`, `LoopLibraryMotionTest`, `LoopFacetTest`, `LoopListsOverviewTest`, `LoopJournalTest`, `LoopCoverPileTest`:
+  57 run, 56 passed. `LoopCatalogTest.showAllKeepsTheQueryOnTheResultsGrid` passes and fails by turns (2 of 4 runs): it looks for
+  "Show all" while the keyboard is still coming up. The search panel is not part of this polish. A change that makes the test
+  wait is written, **not compiled and not committed**, because the PC went off at that moment.
+- **Walks:** only `compact` was tried, before the fixes, and passed. **The other 15 Android walks have not run.**
+- **Still to do when the PC is back:** compile and run the changed search test, run the 16 walks on a fresh install, stop the
+  emulator. The pretend server on port 18786 of the Mac was left running by an earlier session.
+
 ## The three movements on trial
 
 The owner says keep or drop for each, after trying them on the tablet.
