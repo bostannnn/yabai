@@ -754,6 +754,22 @@ The last slice, and the one to drop if time or frames run out. Without it, views
   the list comes up by itself. Only for covers on the screen, never while scrolling.
 - Android's paged views load afresh with every order or filter, so nothing can travel there. They keep the fade.
 
+### Slice 6 on Android
+
+Built on 27 December 2026. What it does, what differs from the prototype and what was checked: [STATUS](../implementation/STATUS.md#covers-that-travel).
+Pictures: `output/captures/loop-covers-travel/Compare.html` (local, not in git).
+
+| Piece | Where (`feature:library` unless said) | What it does |
+| --- | --- | --- |
+| A cover in the air | `AppCoverFlight.kt` in `core:ui-components` | The path, the arc, the shade and the pace of one cover; the lists' folders fly with it too |
+| The pile spreads | `LibrarySpread.kt` | The movement: old covers fade, the filter changes, the covers fly. One number, 0 in the pile and 1 in the grid; `PileSpreadEnabled` switches it off |
+| Where from and to | `LibrarySpreadPlaces.kt`, `LibrarySpreadGrid.kt` | Which covers of the pile have a place on the screen; rows that aren't laid out yet are worked out from the first |
+| On the screen | `LibrarySpreadStage.kt`, `LibrarySpreadEdge.kt` | The covers over the page, Back, and the edge of the list on a tablet |
+| Another order or filter | `LibraryGridDeal.kt` | Which covers travel, which appear; nothing while scrolling, with animations off or while the page settles (`rememberLibrarySettled`) |
+
+- `AppBookPlace.isAway` hides a cover in the grid while its copy flies. It is apart from `isLifted`, which the book that opens and
+  the details use, so one can't bring back what the other holds. Opening a book or its details ends the flight first.
+
 ## Proof
 
 Before slice 3, measure **today's** release on the owner's tablet and phone, in the same way and with the same library.
