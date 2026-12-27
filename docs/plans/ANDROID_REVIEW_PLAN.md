@@ -358,5 +358,13 @@ lookup can still touch the disk. Interfaces that changed: `RemoteCoverDataSource
 tests, no server walks; unit tests, detekt, lint and the emulator look above are what it has. The owner tests it on the
 devices next; the check is still owed before the version after.
 
+**From the iPhone's round 1 (its session's note, 28 December 2026), not checked or fixed in the Kotlin.** The table is in
+`docs/plans/IOS_REVIEW_PLAN.md`, "Phase 2 log", column "Kotlin" (its numbers, not this file's). New to this list: a
+cancelled newer server check must let the older one publish, and "Try again" must get the real answer; Mark read then Mark
+unread and the reader's session flush need the same per-book order as journal saves; `UnifiedReaderScaffold.kt:775` finds
+each Downloads row's book by scanning the catalog; `LibraryGridConfiguration.kt:77-80` gives one column at Large on a
+375 dp phone. Already here: R2, P15 (the catalog read twice at a cold start). Its lesson: opening an EPUB before its
+positions are ready lost reading state in four ways there and was taken out.
+
 Still the owner's to decide: the rest of P2, G-B, R5b, R7 and the design items of "What I suggest", point 3. Not checked in
 the Kotlin: the five candidates of the iPhone review above.
