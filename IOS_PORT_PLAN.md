@@ -37,6 +37,14 @@ Android's first round of fixes is on local `main` since `56a9bcc8` ([ANDROID_REV
 | P2 `b8fd9261` | Filters are counted in one pass (`ContextualFacetTally`), results unchanged | Not compared yet; fixtures should not move |
 | R8, E2, S7, S9, V5, V13 | A cancelled cover preload ends; a failed cache write is caught; loading rows keep their height; no chevron on rows that act at once; two smaller visual ones | Likely, by Android's writers; not checked in the Swift |
 
+**Android's second round** (local `main` since `b00a5581`, "Round 2" in the same list), compared with the Swift:
+
+- P3 `9369a47f`, a snapshot that only carries a setting keeps the books: the iPhone's writers have their own fix on their branch (`1a163d80`, `75471801`), not in `main` yet.
+- P8 `b600c066`, search keeps each book's normalised words: the iPhone has its index. Left: the six recent titles sort all dated books first (`LibrarySearchPanelState.recentBooks`). Small.
+- P9 `54efe14e`, drawing a card never asks the disk: on the iPhone a card asks for its own file until the folder has been read, about 0.3 s at a start. Known and left on purpose in build 34, so that no empty jacket shows first.
+  Android chose the other way (a cover may come a moment later). Decide with the recording of a fresh start.
+- Android's structure that changed: `RemoteCoverDataSource.indexedCover` and `warmCacheIndexes(onIndexed)`, `RemoteDocumentFiles`, `LibrarySearchIndex` in `core:model`, `LibraryPanelSearch` in `feature:library`.
+
 **Not to be ported: Android's V1.** There the dock's Search on Lists opens the search of Lists. On the iPhone the owner reported nearly the same thing as a fault ("looped to the same list menu"), and build 34 has one search page for the whole app that finds lists first.
 **A warning from Android:** moving every recompute of the Library off the main thread was written and thrown away. Two quick taps on filters lost the first one, and a chip didn't react until the result was there.
 
