@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.buildSeriesContainer
+import com.example.unifiedreader.core.model.seriesCountLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -60,7 +61,7 @@ class LibrarySeriesStacksTest {
         val series = root(1)
         assertNull(series.gridByline(LibraryCoverImageVariant.GridLarge, series.title))
         assertNull(root(3).gridByline(LibraryCoverImageVariant.GridExtraLarge, series.title))
-        assertEquals("1 issue", gridLabels(LibraryCoverSize.Large, null, null, series.issueCount, null).metadata)
+        assertEquals("1 issue", gridLabels(LibraryCoverSize.Large, null, null, series.seriesCountLabel(), null).metadata)
     }
 
     @Test

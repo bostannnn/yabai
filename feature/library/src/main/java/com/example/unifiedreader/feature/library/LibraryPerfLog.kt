@@ -13,7 +13,7 @@ package com.example.unifiedreader.feature.library
  * Uses monotonic `System.nanoTime` and tolerates `android.util.Log` being unavailable (plain JVM unit
  * tests), so it never affects test behaviour.
  */
-internal object LibraryPerfLog {
+object LibraryPerfLog {
     const val ENABLED = true
     private const val TAG = "LibraryPerf"
 

@@ -31,6 +31,29 @@
 - **Found on the iPhone by running it, fixed.** With a comic in Scroll, a touch of VoiceOver on the new bars found the page below instead of the buttons. The bars were one accessibility group that reached above the safe area; without the group each button is found. Never in `main`.
 - **Left.** Motion was not judged on a device. In Scroll with Right to left the strip runs from the right and the slider from the left, on both platforms. The shared panel dims the page by 22% also while the settings are open; Loop keeps it bright there. On a phone with a camera cutout the top bar stands 47 below the cutout, where Loop's 47 includes it, in EPUB too. A double page is paired with its neighbour in the strip ("12–13") until the reader has met it once.
 
+## Covers that travel
+
+27 December 2026 · [Slice 6](../motion/LIBRARY_BUILD.md#slice-6-on-android) · Built on Android, on trial until the owner has judged it on their tablet. Open `output/captures/loop-covers-travel/Compare.html` in the working tree (phone and landscape tablet, Paper and Graphite, beside the [prototype](../motion/index.html)). The rules are in the design system's [LibraryHome](../../system/project/components/LibraryHome/README.md), the numbers for the iPhone are `coverTravel` in [tokens.json](../../system/project/tokens.json).
+
+- **The pile spreads out.** The button with the number of books in progress sends the covers of the pile to their places in the grid of In progress; Back, or the button, brings them into the pile again. On a phone and on the tablet.
+- **Another order, view or filter.** Covers that were on the screen and still are travel to their new place in 0.48 s, the others appear. Only in grids that keep their books.
+- **To switch it off:** `PileSpreadEnabled = false` in `LibrarySpread.kt`. The button then changes the page with the fade it had. The covers that travel to another order are apart from it (`LibraryGridDeal.kt`).
+- **Kept or changed on purpose.**
+  - In the prototype In progress is a page of its own on a phone, with a title and a Back button. In the app it stays a view of the Library, so the list slides up under the covers instead.
+  - The prototype has no flight on the tablet, its grid only changes. The app has one there too.
+  - Only covers fly whose place is on the screen, at least a fifth of it. The pile's books on the left are the last ones of In progress, so they mostly stay.
+  - The button always opens In progress at its first book. It used to open where you had left it, and the covers can't fly to a place far down.
+  - Back brings the covers home only when the button led to In progress. Chosen in the heading's menu, it keeps the Back it had.
+  - A series and a list have no such button (theirs is Download), so nothing spreads there. Covers do travel there with another order.
+  - A server's whole library loads its pages afresh with every order and filter. It changes as it did before.
+- **Found by running it, fixed.** A picture of the old grid, meant to fade out, came back cut off now and then; the old covers fade themselves now. The list jumped up under the covers from the second time on. The place of a cover in the second row wasn't known yet on a phone, so only two covers flew; it is worked out from the first row now.
+- **A list's flight out of its folder** uses the same parts now (`AppCoverFlight` in the kit). Three findings of the review went with it: a swipe back takes a list that is still opening from where it is; the flight lets go of a page that has left; and a list that stands in Recent and in its section opens from the folder you touched, while the other one stays.
+- **Small faults, fixed.** The grid counts a manga's "4 volumes" (series that are stored already say so after the next sync); a series with one issue says "The only issue"; a warning of lint about the log.
+- **Looked at,** ten times slower: phone and landscape tablet, Paper and Graphite, there and back; turned round half way in both directions; the details of a book opened while covers were in the air (the flight ends, then only that book's cover travels); another order on the tablet; animations off; a list that stands in two sections.
+- **Not checked:** how smooth it is, which only the owner's devices can tell; TalkBack by ear; High Contrast; a real swipe back on a list that opens (Android 13 has none; a unit test covers it); a Local library and the page of a series in the running app, whose grids take the same way as In progress; right-to-left languages.
+- **Android checks.** Together with `main` and its fixes after the review: all unit tests (2,590, 46 skipped, none failed), detekt and lint pass, without a new baseline entry.
+- **App tests before the version:** `LoopLibraryPileTest`, `LoopCoverPileTest`, `LoopLibraryMotionTest`, `LoopIssuesTest`, `LoopListsDrawerTest`, and the walks `catalog` and `resume`. No new app test was written.
+
 ## The book opens
 
 27 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, on trial until the owner has judged it on their tablet. Open `output/captures/loop-book-opens/Compare.html` in the working tree (phone and landscape tablet, Graphite and Paper, beside the [prototype](../motion/index.html?idea=open)). The rules are in the design system's [AppBookFilm](../../system/project/components/AppBookFilm/README.md), the numbers for the iPhone are `bookFilm` in [tokens.json](../../system/project/tokens.json).

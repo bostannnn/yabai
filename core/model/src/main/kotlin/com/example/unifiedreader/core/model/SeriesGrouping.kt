@@ -46,7 +46,7 @@ fun buildSeriesContainer(
         issueCount = issueCount,
         comicMetadata = ComicMetadata(
             series = seriesTitle,
-            issueTitle = if (issueCount == 1) "1 issue" else "$issueCount issues",
+            issueTitle = comicCountLabel(issueCount, volumes = issues.any { it.comicMetadata?.volumeNumber() != null }),
             publishers = aggregatedMetadata.publishers,
             genres = aggregatedMetadata.genres,
             tags = aggregatedMetadata.tags,

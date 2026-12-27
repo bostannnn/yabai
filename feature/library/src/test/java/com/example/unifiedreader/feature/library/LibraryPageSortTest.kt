@@ -10,10 +10,10 @@ import org.junit.Test
 class LibraryPageSortTest {
     @Test
     fun `the caption gives the length and a series its issues`() {
-        assertEquals("212 pages", libraryLengthLabel(212, seriesIssueCount = null))
-        assertEquals("1,060 pages · 41 issues", libraryLengthLabel(1_060, seriesIssueCount = 41))
-        assertEquals("1 page", libraryLengthLabel(1, seriesIssueCount = null))
-        assertNull(libraryLengthLabel(null, seriesIssueCount = 8))
+        assertEquals("212 pages", libraryLengthLabel(212, seriesCount = null))
+        assertEquals("1,060 pages · 41 volumes", libraryLengthLabel(1_060, seriesCount = "41 volumes"))
+        assertEquals("1 page", libraryLengthLabel(1, seriesCount = null))
+        assertNull(libraryLengthLabel(null, seriesCount = "8 issues"))
     }
 
     @Test

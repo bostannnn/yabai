@@ -29,14 +29,24 @@ class AppBookPlace(val bookId: String, val kind: String) {
     var isLifted by mutableStateOf(false)
         internal set
 
+    // A spread can hand a jacket straight to the reader film. Each releases only its own hold.
+    var isAway by mutableStateOf(false)
+
+    internal val drawsJacket get() = !isLifted && !isAway
     internal val attached get() = coordinates?.isAttached == true
 
     val modifier = Modifier.onGloballyPositioned { coordinates = it }.drawWithContent {
         val layer = picture
         // Again with every change: on the way back the cover's picture often arrives after the first drawing.
         if (layer != null) layer.record { this@drawWithContent.drawContent() }
-        if (!isLifted) drawContent()
+        if (drawsJacket) drawContent()
     }
+
+    internal fun inside(parent: LayoutCoordinates): Boolean =
+        attached && generateSequence(coordinates) { it.parentCoordinates }.any { it === parent }
+
+    fun onStage(stage: LayoutCoordinates): Rect? = coordinates?.takeIf { it.isAttached && stage.isAttached }
+        ?.let { stage.localBoundingBoxOf(it, clipBounds = false) }?.takeUnless { it.isEmpty }
 
     fun bounds(): Rect? = coordinates?.screenBox()
 }
@@ -70,6 +80,10 @@ class AppBookPlaces {
             onDispose { places.remove(place) }
         }
     }
+
+    /** A grid jacket must belong to this window and this grid, even during a page change. */
+    fun place(id: String, kind: String, within: LayoutCoordinates): AppBookPlace? =
+        places.lastOrNull { it.bookId == id && it.kind == kind && it.inside(within) }
 
     fun placeToLeave(bookId: String): AppBookPlace? = find(bookId, BookPagePlace, touch)
 

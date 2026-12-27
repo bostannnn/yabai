@@ -53,6 +53,19 @@ class SeriesGroupingTest {
             val container = buildSeriesContainer(source, "key", listOf(seriesIssue(source)))
             assertEquals("1 issue", container.comicMetadata?.issueTitle)
             assertEquals(1, container.issueCount)
+            assertEquals("1 issue", container.seriesCountLabel())
+        }
+    }
+
+    @Test
+    fun `a manga's container counts volumes`() {
+        groupedSources.forEach { source ->
+            val volumes = (1..4).map { number ->
+                seriesIssue(source).let { it.copy(id = "v$number", comicMetadata = it.comicMetadata?.copy(issueNumber = "v$number")) }
+            }
+            assertEquals("4 volumes", buildSeriesContainer(source, "key", volumes).seriesCountLabel())
+            assertEquals("1 volume", buildSeriesContainer(source, "key", volumes.take(1)).seriesCountLabel())
+            assertNull(volumes.first().seriesCountLabel())
         }
     }
 

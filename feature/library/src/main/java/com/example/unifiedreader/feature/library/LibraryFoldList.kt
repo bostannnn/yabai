@@ -57,10 +57,11 @@ internal class LibraryFoldStart {
     private var shown: LazyGridState? = null
     var startsUp = false
 
-    fun position(saved: LibraryScrollPosition): LibraryScrollPosition {
+    /** A pile that [spreads] brings the list up under its covers, so it starts where it lies now, not where it was left. */
+    fun position(saved: LibraryScrollPosition, spreads: Boolean = false): LibraryScrollPosition {
         val before = shown
         return when {
-            saved.index >= LibraryFoldListRow -> saved
+            !spreads && saved.index >= LibraryFoldListRow -> saved
             before != null -> Snapshot.withoutReadObservation {
                 if (before.firstVisibleItemIndex > WindowRow) Up else LibraryScrollPosition(WindowRow, before.firstVisibleItemScrollOffset)
             }
@@ -158,7 +159,13 @@ internal fun libraryInProgress(
 
 /** The list comes up for what was picked and for what has to be shown, and goes back down when that was all it came up for. */
 @Composable
-internal fun LibraryFoldMoves(page: LibraryFoldPage, contextKey: String, picksChanged: Boolean, held: Boolean) {
+internal fun LibraryFoldMoves(
+    page: LibraryFoldPage,
+    contextKey: String,
+    picksChanged: Boolean,
+    held: Boolean,
+    backToPile: Boolean,
+) {
     val fold by rememberUpdatedState(page.fold)
     var cameUp by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(held) {
@@ -169,7 +176,9 @@ internal fun LibraryFoldMoves(page: LibraryFoldPage, contextKey: String, picksCh
             if (fold.grid.firstVisibleItemIndex <= LibraryFoldListRow && fold.grid.firstVisibleItemScrollOffset == 0) fold.open()
         }
     }
-    LaunchedEffect(contextKey) { if (picksChanged) fold.bringUp() }
+    LaunchedEffect(contextKey) {
+        if (backToPile) fold.open() else if (picksChanged) fold.bringUp()
+    }
 }
 
 /**
