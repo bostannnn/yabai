@@ -12,10 +12,10 @@ internal func libraryScrollRestoreStep(
   return canLoadMore ? .LoadMore : .GiveUp
 }
 internal func libraryStartScrollPosition(
-  saved: LibraryScrollPosition, picksChanged: Bool, resultsRowIndex: Int
+  saved: LibraryScrollPosition, picksChanged: Bool, resultsRowIndex: Int, before: LibraryScrollPosition? = nil
 ) -> LibraryScrollPosition {
-  picksChanged && saved.index < resultsRowIndex
-    ? LibraryScrollPosition(index: resultsRowIndex, offset: 0) : saved
+  if picksChanged && saved.index < resultsRowIndex { return .init(index: resultsRowIndex) }
+  return before == nil ? saved : libraryFoldStart(saved: saved, before: before, startsUp: false)
 }
 internal final class LibraryContextPicks: Sendable {
   private let state = Mutex<(key: String?, picks: LibraryFilterState?)>((nil, nil))

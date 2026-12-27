@@ -50,6 +50,7 @@ package struct LibraryFoldHeading<Content: View>: View {
           .frame(height: AppLayout.actionGap).offset(y: AppLayout.actionGap)
           .allowsHitTesting(false)
       }
+      .accessibilityElement(children: .contain)
       .accessibilityIdentifier("library-list-top")
   }
 }

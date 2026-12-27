@@ -23,12 +23,12 @@ struct AppSheetStep: Equatable {
     }
 }
 
-@MainActor final class AppSheetBackdrop {
-    private(set) var owner: UUID?
-    private(set) var step = AppSheetStep()
-    weak var underlay: (any AppSheetUnderlay)?
-    var allowsMovement = true
-    private var fades = false
+@MainActor @Observable package final class AppSheetBackdrop {
+    package private(set) var owner: UUID?
+    @ObservationIgnored private(set) var step = AppSheetStep()
+    @ObservationIgnored weak var underlay: (any AppSheetUnderlay)?
+    @ObservationIgnored var allowsMovement = true
+    @ObservationIgnored private var fades = false
 
     private func apply(_ spring: AppSheetMotion.Spring, velocity: CGFloat = 0) {
         underlay?.apply(step, animation: fades ? .fade : .spring(spring, velocity: velocity))
@@ -81,7 +81,7 @@ struct AppSheetStep: Equatable {
 }
 
 extension EnvironmentValues {
-    @Entry var appSheetBackdrop: AppSheetBackdrop? = nil
+    @Entry package var appSheetBackdrop: AppSheetBackdrop? = nil
     @Entry package var appBookSheet = false
 }
 

@@ -53,12 +53,18 @@ package struct LibraryPileLayer: View {
   let page: LibraryFoldPage
   let touch: LibraryPileTouch
   let art: LibraryPileArt
+  let inPane: Bool
+  /// The selection bar needs more than one row for large text.
+  let bar: CGFloat
   @Namespace private var jackets
   #if DEBUG
   @Environment(\.pileBody) private var bodyRan
   #endif
 
-  package init(page: LibraryFoldPage, touch: LibraryPileTouch, art: LibraryPileArt) {
+  package init(page: LibraryFoldPage, touch: LibraryPileTouch, art: LibraryPileArt, inPane: Bool = false,
+               bar: CGFloat = libraryFoldBar) {
+    self.inPane = inPane
+    self.bar = bar
     self.page = page
     self.touch = touch
     self.art = art
@@ -71,7 +77,7 @@ package struct LibraryPileLayer: View {
     let metrics = page.metrics
     let items = page.books.map(\.item)
     ZStack(alignment: .top) {
-      PileField(pile: page.pile, items: items, art: art).ignoresSafeArea()
+      if !inPane { PileField(pile: page.pile, items: items, art: art).modifier(PileGround()) }
       ZStack(alignment: .top) {
         if !items.isEmpty {
           AppCoverPile(state: page.pile, count: items.count, coverSize: metrics.cover,
@@ -92,10 +98,15 @@ package struct LibraryPileLayer: View {
         PileWordsLayer(page: page)
       }
       .modifier(PilePresence(fold: page.fold))
-      LinearGradient(colors: [AppBookType.coverShadow.opacity(0), AppBookType.coverShadow],
-                     startPoint: .top, endPoint: .bottom)
-        .frame(height: ListShade.reach + DesignTokens.Radius.radiusSheet)
-        .modifier(ListShade(fold: page.fold))
+      .id(page.fold.reduceMotion && page.fold.isUp)
+      .transition(.opacity)
+      .animation(AppMotion.effects, value: page.fold.reduceMotion && page.fold.isUp)
+      if !inPane {
+        LinearGradient(colors: [AppBookType.coverShadow.opacity(0), AppBookType.coverShadow],
+                       startPoint: .top, endPoint: .bottom)
+          .frame(height: ListShade.reach + DesignTokens.Radius.radiusSheet)
+          .modifier(ListShade(fold: page.fold, bar: bar))
+      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .allowsHitTesting(false).accessibilityHidden(true)
@@ -104,7 +115,16 @@ package struct LibraryPileLayer: View {
   }
 }
 
-private struct PileField: View {
+/// Beside the rail the clock keeps the page's own ground, so one ink suits all of it.
+struct PileGround: ViewModifier {
+  @Environment(\.loopRailVisible) private var railed
+  func body(content: Content) -> some View {
+    content.clipShape(UnevenRoundedRectangle(topLeadingRadius: railed ? DesignTokens.Radius.radiusSheet : .zero))
+      .ignoresSafeArea(edges: railed ? [.horizontal, .bottom] : .all)
+  }
+}
+
+struct PileField: View {
   @Environment(\.libraryCoverPalettes) private var palettes
   @Environment(\.libraryCoverGeneration) private var generation
   @Environment(\.loopColors) private var colors
@@ -218,8 +238,9 @@ private struct FoldedCover: ViewModifier {
 private struct ListShade: ViewModifier {
   static let reach: CGFloat = 44
   let fold: LibraryFoldState
+  let bar: CGFloat
   func body(content: Content) -> some View {
     content.opacity(0.22 + 0.18 * Double(fold.pose))
-      .offset(y: libraryFoldBar + fold.listTop - Self.reach)
+      .offset(y: bar + fold.listTop - Self.reach)
   }
 }

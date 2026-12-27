@@ -100,13 +100,14 @@ struct LibraryOptionRows: View {
   }
 }
 extension LibraryScreenState {
-  // Keep the scope of a search or filtered selection visible, including the removable chips.
   var showsSelectionGridOnly: Bool {
-    selectionMode && input.addingToList == nil && input.filters.isEmpty && trimmed(input.searchQuery).isEmpty
+    input.foldPage == nil && selectionMode && input.addingToList == nil && input.filters.isEmpty && trimmed(input.searchQuery).isEmpty
   }
 }
 
 public struct LibrarySelectionTopBar: View {
+  @Environment(\.loopOverReadingArt) private var overArt
+  @Environment(\.loopColors) private var colors
   let state: LibraryScreenState
   public init(state: LibraryScreenState) { self.state = state }
   public var body: some View {
@@ -118,8 +119,7 @@ public struct LibrarySelectionTopBar: View {
     } else {
       LoopCommandPair(spread: true) {
         HStack(spacing: AppLayout.countGap) {
-          LoopRoundButton("left", label: "Cancel selection", action: state.closeSelection)
-            .keyboardShortcut(.cancelAction)
+          cancel.keyboardShortcut(.cancelAction)
           Text("\(state.selectedIds.count) picked")
             .loopText(LoopControlType.heading, naturalHeight: true, relativeTo: .title)
             .accessibilityAddTraits(.isHeader)
@@ -127,7 +127,7 @@ public struct LibrarySelectionTopBar: View {
         AppButton(
           "Select all", enabled: state.selectedIds.count < state.allSelectableItems.count,
           kind: .text, height: AppLayout.menuItemHeight, horizontalPadding: .zero,
-          textStyle: LoopControlType.headerLink, action: state.selectAll
+          contentColor: overArt ? colors.coverInk : nil, textStyle: LoopControlType.headerLink, action: state.selectAll
         ).appDynamicType().keyboardShortcut("a", modifiers: .command)
       }
     }
@@ -160,6 +160,7 @@ public struct LibrarySelectionBottomBar: View {
         }.disabled(count == 0)
       }
     }.padding(.horizontal, LoopSelectionLayout.inset).padding(.vertical, LoopSelectionLayout.footerInset)
+      .frame(maxWidth: .infinity)
       .background(colors.background)
       .modifier(AppSideSheet(isPresented: $expanded, title: "Selected titles", subtitle: "\(count) selected",
                              height: .content, loop: true) {

@@ -53,8 +53,12 @@ public struct LibraryFoldSnap: ScrollTargetBehavior {
   private let held: Bool
 
   @MainActor public init(fold: LibraryFoldState) {
-    range = fold.range
-    held = fold.held
+    self.init(range: fold.range, held: fold.held)
+  }
+
+  init(range: CGFloat, held: Bool) {
+    self.range = range
+    self.held = held
   }
 
   fileprivate func goal(scrolled: CGFloat, velocity: CGFloat) -> CGFloat {

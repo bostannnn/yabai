@@ -9,6 +9,7 @@ public struct LibraryScreenInput {
   public var items: [ReadableItem]
   public var header: LibraryHeader?
   public var hasTopContent = false
+  package var foldPage: LibraryFoldPage?
   public var isLoadingSource = false
   public var refreshAction: LibraryRefreshAction?
   public var sourceUnreachable = false
@@ -122,8 +123,8 @@ public struct LibraryScrollCommand: Equatable {
   public let badges = LibraryWindowBadgesState()
   public let prefetch = LibraryVisibleCoverPrefetcherState()
   public let refresh = LibraryRefreshState()
-  // Keep the shelf choice with the current catalog across view and tab lifetimes.
   var shelvesHidden = false
+  let foldMoves = LibraryFoldMoves()
   public private(set) var selectionMode = false
   public private(set) var selectedIds: [String] = []
   public private(set) var scrollPosition = LibraryScrollPosition() {
@@ -135,8 +136,8 @@ public struct LibraryScrollCommand: Equatable {
     }
   }
   @ObservationIgnored private var gridColumns = 1
-  // Queued layout work belongs to this visit, even if the same browse key returns.
   private(set) var viewportID = UUID()
+  private(set) var listAtTop = false
   private(set) var backToTopVisible = false
   private(set) var prefetchChange = ContinuousClock.now
   private(set) var scrolled = false
@@ -149,7 +150,6 @@ public struct LibraryScrollCommand: Equatable {
   public private(set) var tagSuggestions: [LibrarySearchTagSuggestion] = []
   public private(set) var alphabetSections: [LibraryAlphabetSection] = []
   public private(set) var revision = 0
-  // More and the lazy catalogue row share one selector, even when the row is off screen.
   @ObservationIgnored private(set) lazy var browseControls = makeBrowseControls()
   var quickBook: ReadableItem?
   public var deleteImportedItem: ReadableItem?
@@ -268,7 +268,7 @@ public struct LibraryScrollCommand: Equatable {
       || (paging?.failure != nil && paging?.isLoading == true && itemCount == 0)
       || (input.refreshAction?.refreshing == true && showsEmptyCatalog)
   }
-  public var leadingCount: Int { 1 + (input.header == nil ? 0 : 1) + (input.hasTopContent ? 1 : 0) }
+  public var leadingCount: Int { 1 + (input.header == nil ? 0 : 1) + (input.hasTopContent || input.foldPage != nil ? 1 : 0) }
   public var hideTabBar: Bool { selectionMode && input.addingToList == nil }
   public var effectiveContext: LibraryItemActionContext {
     input.actionContext.withWindowBadges(badges.value)
@@ -307,7 +307,7 @@ public struct LibraryScrollCommand: Equatable {
 
   private func updateBackToTop() {
     let visible = shouldShowLibraryBackToTop(
-      firstVisibleItemIndex: scrollPosition.index, firstVisibleItemScrollOffset: scrollPosition.offset,
+      firstVisibleItemIndex: scrollPosition.index, firstVisibleItemScrollOffset: listOffset,
       leadingContentItemCount: leadingCount, columnCount: gridColumns)
     if backToTopVisible != visible { backToTopVisible = visible }
   }
@@ -318,7 +318,7 @@ public struct LibraryScrollCommand: Equatable {
   }
 
   private func currentLetter() -> String? {
-    let index = scrollPosition.index - leadingCount
+    let index = input.foldPage != nil && scrollPosition.index == 1 ? 0 : scrollPosition.index - leadingCount
     if paging != nil { return alphabetSections.last { $0.itemOffset <= index }?.letter }
     guard input.items.indices.contains(index) else { return nil }
     return input.items[index].sortFilterLetter(sortMode: input.sortMode)
@@ -339,6 +339,7 @@ public struct LibraryScrollCommand: Equatable {
   public func update(_ next: LibraryScreenInput) {
     let previous = input
     let oldLeading = leadingCount
+    let top = listStart
     if sortCache != nil && (previous.sortMode != next.sortMode || previous.sortReversed != next.sortReversed
       || previous.pageCounts != next.pageCounts || (paging == nil && previous.items != next.items))
     {
@@ -361,13 +362,10 @@ public struct LibraryScrollCommand: Equatable {
       visibleIndices = []
       scrollingForward = false
       scrolling = false
-      scrollPosition = next.initialScrollPosition
-      headerTitleVisible = next.initialScrollPosition.index == 0
+      let start = startPosition(before: scrollPosition, picks: picks)
+      scrollPosition = start
+      headerTitleVisible = start.index == 0
       callbacks.onCoverViewportScrollingChanged(false)
-      let start = libraryStartScrollPosition(
-        saved: next.initialScrollPosition,
-        picksChanged: picks.changedFor(contextKey: next.browseContextKey, filters: next.filters),
-        resultsRowIndex: leadingCount - 1)
       pendingScrollRestore = start.index > 0 ? start : nil
       if start.index == 0 { requestScroll(start) }
       prefetch.reset(context: next.browseContextKey)
@@ -376,11 +374,11 @@ public struct LibraryScrollCommand: Equatable {
     if next.filterPanelRequest != previous.filterPanelRequest && next.filterPanelRequest != 0 {
       openRequestedFilters()
     }
-    if next.scrollToTopRequest > previous.scrollToTopRequest { requestScroll(.init()) }
+    if next.scrollToTopRequest > previous.scrollToTopRequest { requestScroll(top) }
     if !contextChanged && next.sortMode == .DATE_ADDED && next.showSortControl,
       let old = previous.items.first?.id, let new = next.items.first?.id, !textEquals(old, new)
     {
-      requestScroll(.init())
+      requestScroll(top)
     }
     let added = leadingCount - oldLeading
     if added > 0 && pendingScrollRestore == nil && scrollPosition.index <= added
@@ -393,7 +391,9 @@ public struct LibraryScrollCommand: Equatable {
   public func pagingWindowChanged() {
     if let paging, input.showSortControl, input.sortMode == .DATE_ADDED {
       let next = paging.pages.first(where: { !$0.data.isEmpty })?.data.first.map { textKey($0.id) }
-      if let previousPagedTopID, let next, previousPagedTopID != next { requestScroll(.init()) }
+      if let previousPagedTopID, let next, previousPagedTopID != next {
+        requestScroll(listStart)
+      }
       previousPagedTopID = next
     } else {
       previousPagedTopID = nil
@@ -531,6 +531,7 @@ public struct LibraryScrollCommand: Equatable {
     saved.isFilterSheetOpen = false
   }
   public func reportViewport(position: LibraryScrollPosition, visible: [Int], scrolling: Bool, headerTitleVisible: Bool? = nil) {
+    if listAtTop != (position.index > 0) { listAtTop = position.index > 0 }
     let titleVisible = headerTitleVisible ?? (position.index == 0)
     if self.headerTitleVisible != titleVisible { self.headerTitleVisible = titleVisible }
     let oldForward = scrollingForward
@@ -585,8 +586,7 @@ public struct LibraryScrollCommand: Equatable {
     scrollCommand = .init(serial: commandSerial, position: .init(), animated: false, targetsTopEdge: true)
   }
   public func backToTop() {
-    // The shelf and header can both be absent while the grid is selecting.
-    if selectionMode { requestScrollToTop() }
+    if selectionMode || input.foldPage != nil { requestScrollToTop() }
     else { requestScroll(.init(), animated: scrollPosition.index <= 80) }
   }
   public func jump(to letter: String) {

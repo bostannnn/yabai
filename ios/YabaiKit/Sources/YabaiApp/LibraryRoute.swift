@@ -51,6 +51,7 @@ extension AppUiState {
   let tip = LibrarySelectionTip()
   let book = LibraryBookPageState()
   let downloadBook = LibraryBookPageState()
+  let piles = LibraryPileRoute()
   let shelves: LibraryShelvesTopSlotState
   private(set) var home: LibraryScreenState?
   private(set) var series: LibrarySeriesPageState?
@@ -90,11 +91,11 @@ extension AppUiState {
       closeShelf()
       savedBrowser = nil
     }
-    if next.topLevel != .Library {
-      closeShelf()
-    }
+    if next.topLevel != .Library { closeShelf() }
     if ui.libraryShelvesState.allItems() != next.libraryShelvesState.allItems() { badges = .init() }
     if ui.selectedSource != next.selectedSource { lists.readingOrder = nil }
+    let before = home?.input.foldPage == nil ? nil : home?.scrollPosition
+    if ui.activeReader != nil && next.activeReader == nil { piles.bookIsClosed(in: ui.selectedSource) }
     let nextKey = libraryScreenKey(next, shelvesOpen: browser != nil)
     if libraryScreenTransition(key, nextKey) == .fadeThrough && key != nextKey {
       series = nil
@@ -109,7 +110,14 @@ extension AppUiState {
     ui = next
     let context = itemActions()
     updateShelves(context)
-    let input = screenInput(context)
+    var input = screenInput(context)
+    if !next.isSeriesBrowseActive {
+      input.foldPage = piles.current
+      input.hasTopContent = piles.current != nil || (input.hasTopContent && !input.items.isEmpty)
+      if home == nil, piles.current != nil {
+        input.initialScrollPosition = libraryFoldStart(saved: input.initialScrollPosition, before: before, startsUp: false)
+      }
+    }
     if next.isSeriesBrowseActive, let id = next.selectedSeriesKeys[next.selectedSource] {
       let issues = next.items.filter {
         $0.sourceType == next.selectedSource && $0.belongsToSeries(id)
@@ -177,6 +185,7 @@ extension AppUiState {
   }
 
   func updateShelves(_ context: LibraryItemActionContext) {
+    piles.update(ui, actions: context, read: graph.owner.onItemSelected)
     let actions = context.withWindowBadges(badges)
     shelves.update(shouldReserveSlot: ui.shouldReserveLibraryShelvesSlot)
     shelves.zone.update(
@@ -261,6 +270,7 @@ struct LibraryHost: View {
   let showAddSource: Bool
   let onSourceOrder: () -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.loopRailVisible) private var railed
 
   private var slots: LibraryScreenSlots {
     var slots = LibraryScreenSlots()
@@ -272,21 +282,9 @@ struct LibraryHost: View {
       AnyView(LibraryFilterSheetHost(screen: screen,
         dialog: AnyView(SaveFiltersDialog(lists: route.lists, inFilters: true)), docked: true))
     }
-    if route.ui.shouldShowLibraryShelves {
-      let owner = route.graph.owner
-      let snapshot = route.ui.journalSnapshot
-      slots.homeShelves = true
-      slots.topContent = { metrics in
-        AnyView(
-          LibraryShelvesTopSlot(
-            state: route.shelves, gridMetrics: metrics,
-            coverImageUrlProvider: owner.coverImageUrlFor,
-            coverPrefetchKeyProvider: owner.coverPrefetchKeyFor,
-            onCoverVisible: owner.ensureCoverCached,
-            readingTimeLeftMillis: {
-              try? snapshot.readingTimeLeftMillis($0.id, fraction: $1.fraction)
-            }))
-      }
+    slots.foldTools = { screen, pane in
+      AnyView(LibraryTopBar(route: route, screen: screen, showAddSource: showAddSource,
+                            onSourceOrder: onSourceOrder).tools(pane: pane))
     }
     return slots
   }
@@ -296,6 +294,14 @@ struct LibraryHost: View {
       if let home = route.home {
         LibraryScreen(state: home, slots: slots)
           .id(ObjectIdentifier(home))
+          #if os(iOS)
+          .background {
+            if home.input.foldPage != nil && frame.tab == .library && !route.ui.isSeriesBrowseActive
+              && !route.ui.isReading && frame.libraryMarqueesEnabled && !railed {
+              LibraryStatusBar()
+            }
+          }
+          #endif
           .modifier(LibraryTopBar(route: route, screen: home, showAddSource: showAddSource, onSourceOrder: onSourceOrder))
           .modifier(SelectionBar(route: route, screen: home, clearSearch: route.clearSearch))
           .transition(reduceMotion ? .identity : .phoneFadeThrough)
@@ -324,12 +330,6 @@ struct LibraryHost: View {
         }
       }
       .modifier(ReaderDestination(frame: frame, tab: .library, inSeries: true))
-    }
-    .navigationDestination(
-      isPresented: Binding(
-        get: { route.browser != nil }, set: { if !$0 { route.closeShelf() } })
-    ) {
-      if let browser = route.browser { LibraryShelfItemsBrowser(state: browser) }
     }
     .task(id: route.ui.selectedSource) {
       route.graph.owner.prepareCoverSource(route.ui.selectedSource)

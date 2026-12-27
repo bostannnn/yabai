@@ -43,7 +43,7 @@ struct LibraryConnectionBadge: View {
   }
 
   private var label: some View {
-    AppStatusPill(word, tone: .neutral, collapsible: true, ink: overArt ? LoopLight.ink : colors.action)
+    AppStatusPill(word, tone: .neutral, collapsible: true, ink: overArt ? colors.coverInk : colors.action)
       .frame(minWidth: AppLayout.iconTouchSize, minHeight: AppLayout.iconTouchSize)
   }
 
@@ -78,44 +78,43 @@ struct LibraryTopBar: ViewModifier {
   let onSourceOrder: () -> Void
 
   func body(content: Content) -> some View {
+    if screen.input.foldPage != nil {
+      content
+        #if os(iOS)
+        .toolbar(.hidden, for: .navigationBar)
+        #endif
+    } else {
+      content.modifier(LibraryPhoneTopBar(state: screen, downloads: route.downloadsButton,
+                                         allowsShelfToggle: false) { heading })
+    }
+  }
+
+  func tools(pane: Bool) -> some View {
+    LibraryFoldTools(state: screen, pane: pane, downloads: route.downloadsButton) { heading }
+  }
+
+  @ViewBuilder private var heading: some View {
     let owner = route.graph.owner
     let ui = owner.routeState
     let servers = ui.navigationConnectedServers
-    content.modifier(
-      LibraryPhoneTopBar(
-        state: screen, downloads: route.downloadsButton
-      ) {
-        if let clear = route.clearSearch {
-          AppIconButton(.Close, label: "Clear search", action: clear)
+    if let clear = route.clearSearch {
+      AppIconButton(.Close, label: "Clear search", action: clear)
+    }
+    LibrarySourceHeading(
+      badge: route.connectionBadge,
+      menu: SourceNavigationMenu(
+        sourceOrder: navigationSources(sourceOrder: ui.sourceOrder, connectedServers: servers),
+        currentSource: ui.selectedSource,
+        showAddSource: showAddSource, allowsCompression: true,
+        items: ui.items, cover: route.lists.cover, onOrder: onSourceOrder
+      ) { destination in
+        switch destination {
+        case .source(let source): owner.openLibrarySource(source)
+        case .addSource: route.start.request = .init(mode: .addSource)
+        case .settings, .journal, .lists: break
         }
-        LibrarySourceHeading(
-          badge: route.connectionBadge,
-          menu: SourceNavigationMenu(
-            sourceOrder: navigationSources(sourceOrder: ui.sourceOrder, connectedServers: servers),
-            currentSource: ui.selectedSource,
-            showAddSource: showAddSource, allowsCompression: true,
-            items: ui.items, cover: route.lists.cover, onOrder: onSourceOrder
-          ) { destination in
-            switch destination {
-            case .source(let source): owner.openLibrarySource(source)
-            case .addSource: route.start.request = .init(mode: .addSource)
-            case .settings, .journal, .lists: break
-            }
-          }, screen: screen)
-      })
+      }, screen: screen)
   }
-}
-
-struct DownloadsButton: View {
-  let state: DownloadsButtonState
-  let open: () -> Void
-  private var button: LoopDownloadsButton {
-    LoopDownloadsButton(
-      activeCount: state.activeCount, progress: state.progress, hasFailed: state.hasFailed,
-      action: open)
-  }
-  var label: String { button.label }
-  var body: some View { button }
 }
 
 struct SelectionBar: ViewModifier {
