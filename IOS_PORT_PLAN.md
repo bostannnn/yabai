@@ -20,6 +20,25 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, late evening: a review of the whole iPhone app; nothing is changed, the owner chooses what is fixed**
+
+The owner asked another session for it: speed, races, errors, visual differences and refactor candidates, read from local `main` at `4903bc01` (the code of build 34). Seven Codex readers by area and three Opus readers (races, the
+hottest paths, pictures from the simulator). **Nothing was measured.** The list is `docs/plans/IOS_REVIEW_PLAN.md`, written by that session and not yet in `main` on this evening; its ids (P2, R1, V1 ...) are used here. That
+session starts no writer in `ios/` before it has asked this plan's session which files are free.
+
+- **Candidates for "Still loads at start"** (P2 to P4; read again in the code for this entry, all three hold):
+  - the catalog is read and mapped twice, once by `hydrate()` and once by the watch that starts beside it (`DataRepository/RemoteCatalogRepositories.swift`);
+  - the first frame waits until the cache of unpacked RAR comics is deleted (`YabaiApp/YabaiAppGraph.swift`, `start()`);
+  - every input that settles at a start sends a full catalog snapshot, up to about eight, and none is dropped (`AppCore/ObserveAppCatalogSnapshotsUseCase.swift`).
+  Which of them the owner sees is not known. The recording of a fresh start comes first, so that there is a before and an after.
+  One more that may look like loading (P1, not read again here): covers of one server are downloaded one at a time.
+- **Android's six loading faults:** four are not on the iPhone (the clean-up of covers that grows with the square, the file check per book, the tag count at each opening of Settings, Search from Lists). Months that slide sideways
+  are not built, and the replaced Kavita cover is the same on both.
+- **Lost data, the same four faults as in Android's review:** a book that left the catalog and came back saves no progress until the app restarts (R1); a full sync clears the positions of removed books before the new catalog is
+  saved (R2); a rating or review edited during its upload is marked as sent (R3); a change of server or account mixes old and new (Android's R5, here R4 and R5). They are older than Loop. One answer for both apps.
+- **Seen on the simulator:** one giant cover per row on an iPhone 375 points wide (V1); the scrolled Settings runs under the clock (V2); the reader's "Aa" breaks at large text (V3); the EPUB reader shows no clock while its bars
+  are up (V4).
+
 **2026-12-27, evening: the owner's first look at build 33 and one round of fixes for build 34**
 
 The owner had build 33 on their phone for an afternoon: "all look pretty much correct". That is a first impression, not an acceptance of any screen. Then five things that were wrong:
@@ -5315,3 +5334,8 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   are first asked from the server) was wrong.
 - When they looked again the slowness was gone: "I think races are over and everything loaded". So a fresh start has to be recorded, not an app that has been open for a while.
 - `test9SearchLocalBooks` can only pass on a simulator where somebody has put "Field Notes.pdf" into the app by hand.
+
+**2026-12-27, late evening: the review of the iPhone app (another session, on the owner's word)**
+
+- It reads, it doesn't fix. Its order is a suggestion: the start first, then the three small data faults, then what a finger feels. The owner decides.
+- A cause read from the code is a candidate, not the cause: the guess before build 34 was wrong in the same place, and only the recording showed what the phone was doing.

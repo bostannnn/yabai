@@ -39,6 +39,9 @@ The plan's own status section is the detail and wins over this file. When a plan
 
 ## Code health
 
+- **Android review after 0.57.0** ([`ANDROID_REVIEW_PLAN.md`](docs/plans/ANDROID_REVIEW_PLAN.md)): a read-only review of
+  27 December 2026 for performance, races, errors, visual inconsistencies and refactor candidates, with the six loading
+  faults of the polish plan confirmed. Nothing is fixed. Next: the owner chooses what to fix.
 - **Code practices** ([`CODE_PRACTICES_PLAN.md`](docs/plans/CODE_PRACTICES_PLAN.md)): steps 1-5 done. Next: step 6
   (move behaviour out of `app`), then step 7 (security and release hardening: cleartext traffic, the Kavita API key in
   URLs).
