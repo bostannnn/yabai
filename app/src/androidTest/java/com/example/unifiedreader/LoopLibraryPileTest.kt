@@ -205,6 +205,19 @@ class LoopLibraryPileTest {
     }
 
     @Test
+    fun aThrowThatReachedTheTopLeavesTheNextTapToTheBook() {
+        launch()
+        rule.mainClock.autoAdvance = false
+        reading.performTouchInput { swipe(cover(0f), cover(0f) + Offset(0f, 500.dp.toPx()), 80) }
+        // Much shorter than the throw would take.
+        rule.mainClock.advanceTimeBy(300)
+        reading.performTouchInput { click(cover(0f)) }
+        rule.mainClock.advanceTimeBy(100)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { assertEquals(books.first(), opened) }
+    }
+
+    @Test
     fun theDockMakesWayForTheListAndTheLastBookClearsIt() {
         launch()
         val dock = rule.onNodeWithContentDescription("Library")

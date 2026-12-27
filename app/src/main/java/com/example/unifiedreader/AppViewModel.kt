@@ -248,7 +248,7 @@ class AppViewModel @Inject constructor(
             scope = viewModelScope,
             sortMode = sortMode,
         )
-        readerCoordinator.clearLibraryScrollPosition(uiState.libraryBrowseContextKey)
+        readerCoordinator.clearLibraryScrollPosition(uiState.libraryScrollContextKey)
         updateUiState { state ->
             state.copy(libraryScrollToTopRequest = state.libraryScrollToTopRequest + 1L)
         }

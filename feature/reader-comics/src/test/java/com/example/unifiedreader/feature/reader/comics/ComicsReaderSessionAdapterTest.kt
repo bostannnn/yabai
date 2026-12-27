@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -170,6 +171,23 @@ class ComicsReaderSessionAdapterTest {
         assertEquals(11, sessionStore.getProgress(item)?.page)
         assertEquals(SyncState.DIRTY, sessionStore.getProgress(item)?.syncState)
         scope.cancel()
+    }
+
+    @Test
+    fun `reopening a finished page keeps completion until another page is saved`() = runTest {
+        val item = comicItem()
+        val finished = pageProgress(item, page = 4).copy(isFinished = true, updatedAtEpochMillis = 100L)
+        val store = TestReaderSessionStore(isHydrated = true, progressByItemId = mapOf(item.id to finished))
+        val adapter = comicsSessionAdapter(store, backgroundScope)
+
+        adapter.savePage(item, pageIndex = 4, pageCount = 5, isFinished = false)
+        assertEquals(finished, store.getProgress(item))
+        adapter.savePage(item, pageIndex = 3, pageCount = 5, isFinished = false)
+        assertFalse(checkNotNull(store.getProgress(item)).isFinished)
+        adapter.savePage(item, pageIndex = 4, pageCount = 5, isFinished = false)
+        assertFalse(checkNotNull(store.getProgress(item)).isFinished)
+        adapter.savePage(item, pageIndex = 4, pageCount = 5, isFinished = true)
+        assertTrue(checkNotNull(store.getProgress(item)).isFinished)
     }
 
     @Test

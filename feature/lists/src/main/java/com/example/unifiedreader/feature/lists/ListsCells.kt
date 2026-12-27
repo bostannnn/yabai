@@ -36,13 +36,15 @@ internal sealed interface ListsCell {
     data class Folder(
         val section: String,
         val list: UserList,
-        val line: String,
+        private val subtitle: Lazy<String>,
         val index: Int,
         val count: Int,
         val last: Boolean,
         val startsLine: Boolean = true,
     ) : ListsCell {
         override val key = "folder:$section:${list.id}"
+        // Only the lazy grid reads this, and scrolling back to the same folder can reuse it.
+        val line by subtitle
     }
 
     /** The place beside a section's last folders that the ones next to it need. */
@@ -194,7 +196,7 @@ private class ListsCellBuilder(
                         ListsCell.Blank("blank:${section.id}:$index", startsLine = column == 0)
                     } else {
                         ListsCell.Folder(
-                            section.id, list, list.folderLine(progress, withPlace), index, section.lists.size,
+                            section.id, list, lazy { list.folderLine(progress, withPlace) }, index, section.lists.size,
                             last = line == lines - 1, startsLine = column == 0,
                         )
                     }

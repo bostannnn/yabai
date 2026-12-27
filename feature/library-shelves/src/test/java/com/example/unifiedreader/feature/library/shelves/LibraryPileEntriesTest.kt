@@ -64,6 +64,37 @@ class LibraryPileEntriesTest {
         assertEquals(emptyList<LibraryPileEntry>(), pile(listOf(book("novel")), "novel" to progress(1f, at = 1L)))
     }
 
+    @Test
+    fun `a last issue left on page one keeps the series and its latest activity even with empty shelves`() {
+        val issues = listOf(issue("ronin", 1), issue("ronin", 2))
+        val progress = mapOf(
+            "ronin1" to progress(1f, at = 100L),
+            "ronin2" to progress(0.02f, at = 300L).copy(currentPage = 1, pageCount = 50),
+        )
+        val state = LibraryShelvesStateComputer(LibrarySeriesContinuationResolver())
+            .compute(LibraryShelvesInput(SourceType.KAVITA, issues, progress))
+
+        assertEquals(true, state.hasContent)
+        assertEquals(listOf(issues.last()), state.allItems())
+        assertEquals(issues.last(), state.pile.single().item)
+        assertEquals(300L, state.pile.single().lastReadAtEpochMillis)
+    }
+
+    @Test
+    fun `finishing the last issue leaves an earlier gap off the pile`() {
+        val issues = (1..3).map { issue("ronin", it) }
+        val pile = pile(issues, "ronin1" to progress(1f, 100L), "ronin3" to progress(1f, 200L))
+        assertEquals(emptyList<LibraryPileEntry>(), pile)
+    }
+
+    @Test
+    fun `an issue being read lies on the pile also when the last one is finished`() {
+        val issues = (1..3).map { issue("ronin", it) }
+        val pile = pile(issues, "ronin2" to progress(0.4f, 100L), "ronin3" to progress(1f, 200L))
+        assertEquals(listOf("ronin2"), pile.map { it.item.id })
+        assertEquals(200L, pile.single().lastReadAtEpochMillis)
+    }
+
     private fun pile(items: List<ReadableItem>, vararg progress: Pair<String, ItemProgressSummary>) =
         LibraryShelvesStateComputer(LibrarySeriesContinuationResolver())
             .compute(LibraryShelvesInput(SourceType.KAVITA, items, progress.toMap())).pile

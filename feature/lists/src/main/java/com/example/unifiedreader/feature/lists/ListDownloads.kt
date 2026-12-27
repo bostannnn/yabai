@@ -9,6 +9,10 @@ import com.example.unifiedreader.feature.library.supportsOfflineDownload
 /** How many of a list's next books Keep the next 3 downloaded keeps on the device. */
 const val KeepDownloadedCount: Int = 3
 
+/** An empty list still needs its switch if there's a saved choice to turn off. */
+val UserList.showsDownloadSwitch: Boolean
+    get() = (kind == UserListKind.User || kind == UserListKind.WantToRead) && (entries.isNotEmpty() || keepNextDownloaded)
+
 /**
  * The books [this] list keeps downloaded: its first unread books in its own order that a server
  * can download (a local file is already here; a whole series is left to its own Download).

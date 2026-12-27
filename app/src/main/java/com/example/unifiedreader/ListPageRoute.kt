@@ -24,6 +24,7 @@ import com.example.unifiedreader.feature.lists.UserListPage
 import com.example.unifiedreader.feature.lists.books
 import com.example.unifiedreader.feature.lists.keepDownloadedLine
 import com.example.unifiedreader.feature.lists.nextToKeepDownloaded
+import com.example.unifiedreader.feature.lists.showsDownloadSwitch
 import com.example.unifiedreader.journal.readingTimeLeftMillis
 
 /** The page of [list], also while it goes back into its folder: its books with what the app knows about them. */
@@ -45,7 +46,6 @@ internal fun ListPageRoute(
     val progress = uiState.progressByItemId
     val onDevice = uiState.locallyAvailableRemoteItemIds
     val books = remember(list, itemsById, progress) { list.books(itemsById, progress) }
-    val keepsDownloaded = list.kind == UserListKind.User || list.kind == UserListKind.WantToRead
     UserListPage(
         list = list,
         books = books,
@@ -69,7 +69,7 @@ internal fun ListPageRoute(
             val finished = catalogData.finished.takeIf { list.kind == UserListKind.Finished }
             finished?.ratings(uiState.journalRatingByItemId()).orEmpty()
         },
-        keepDownloadedLine = if (keepsDownloaded) {
+        keepDownloadedLine = if (list.showsDownloadSwitch) {
             keepDownloadedLine(
                 next = remember(list, itemsById, progress) { list.nextToKeepDownloaded(itemsById, progress) },
                 onDevice = onDevice,
@@ -81,7 +81,7 @@ internal fun ListPageRoute(
         onSetKeepDownloaded = { keep -> actions.onSetKeepDownloaded(list, keep) },
         library = library,
         onBack = { state.back() },
-        row = row,
+        row = row.copy(onSelectableBooks = { ids -> state.updateSelectableBooks(list.id, ids) }),
         tones = art.tones,
         contentBottomInset = insets.bottom,
     )

@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.resolveRemoteDownloadActionItems
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.downloads.DownloadEntriesSnapshot
@@ -51,7 +52,7 @@ class AppRemoteDownloadController @Inject constructor(
         // Only the selected item's series issues are needed, not the whole catalog.
         val result = remoteDownloadQueueController.enqueue(
             item = item,
-            items = readableItemLookup.getSeriesMemberItems(item),
+            items = if (item.isSeriesContainer()) readableItemLookup.getSeriesMemberItems(item) else emptyList(),
             canScheduleSource = canScheduleSource,
         )
         onResult(result)
@@ -68,11 +69,7 @@ class AppRemoteDownloadController @Inject constructor(
         onResult: (DownloadQueueActionResult) -> Unit = {},
     ) {
         scope.launch {
-            // The pool only needs each selected item's series issues so per-item resolution can
-            // find them; resolution filters by each item's own series key.
-            val allItems = items
-                .flatMap { selectedItem -> readableItemLookup.getSeriesMemberItems(selectedItem) }
-                .distinctBy(ReadableItem::id)
+            val allItems = downloadSeriesMembers(items, readableItemLookup::getSeriesMemberItems)
             val result = remoteDownloadQueueController.enqueueBatch(
                 selectedItems = items,
                 allItems = allItems,
@@ -231,3 +228,12 @@ class AppRemoteDownloadController @Inject constructor(
         return item.id !in result.downloadedRemoteItemIds
     }
 }
+
+/** Explicit issues resolve to themselves. Only a container needs its members in the pool. */
+internal suspend fun downloadSeriesMembers(
+    items: List<ReadableItem>,
+    members: suspend (ReadableItem) -> List<ReadableItem>,
+): List<ReadableItem> = items.filter(ReadableItem::isSeriesContainer)
+    .distinctBy(ReadableItem::id)
+    .flatMap { members(it) }
+    .distinctBy(ReadableItem::id)
