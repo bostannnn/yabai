@@ -207,18 +207,20 @@ import YabaiUI
         driver.pagination.attach(self)
         curl.navigator = driver; updateCurl()
     }
-    func acceptLocation(_ event: EpubNavigatorLocation, restoring: Bool = false) throws {
+    func acceptLocation(_ event: EpubNavigatorLocation, restoring: Bool = false, snapBack: Bool = false) throws {
         guard let model = publication?.model else { return }
         if let turn = curl.session {
             // Readium moves behind the covering image. Wake the snapshot waiter, but
-            // publish only the final measurement of a committed turn.
+            // publish only the final measurement when the cover comes off.
             if turn.settleLocation == nil {
                 let page = currentPage, moved = positionMovedSinceOpen
-                turn.settleLocation = { [weak self] location in
+                turn.settleLocation = { [weak self, origin = turn.origin] location, committed in
                     guard let self else { return }
                     currentPage = page
                     positionMovedSinceOpen = moved
-                    if let location { try acceptLocation(location) }
+                    guard let location else { return }
+                    let returned = !committed && navigator?.pagination.shows(origin, in: location) == true
+                    try acceptLocation(location, snapBack: returned)
                 }
                 positionMovedSinceOpen = false
             }
@@ -240,12 +242,13 @@ import YabaiUI
         pageCount = bookProgress.pageCount > 0 ? bookProgress.pageCount : model.readingOrder.count
         let page = locator.locations.position ?? model.readingOrderPositionFor(locator) ?? event.page.pageIndex + 1
         if page > 0 { currentPage = page }
-        if readerTouched { positionMovedSinceOpen = true }
+        if readerTouched && !snapBack { positionMovedSinceOpen = true }
         secondSpreadPage = event.page.totalPages == nil ? nil : model.epubSecondSpreadPage(
             locator: locator, resourcePage: event.page, resourcePositions: bookProgress.resourcePositions)
         currentProgress = CoreModel.clamped(locator.locations.totalProgression ?? locator.locations.progression
             ?? (pageCount > 0 ? Double(page) / Double(pageCount) : currentProgress), 0, 1)
         curl.onPageChanged(isAtBookStart: event.page.pageIndex == 0 && model.readingOrderIndexOf(locator) == 0, isAtBookEnd: event.isAtBookEnd)
+        if snapBack { return }
         notes.locationChanged(currentHref)
         guard canSave else {
             resumeIsFinished = restoredProgress?.isFinished ?? false

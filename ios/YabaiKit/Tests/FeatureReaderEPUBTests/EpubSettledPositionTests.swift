@@ -37,7 +37,7 @@ import Testing
         #expect(h.store.writes.withLock { $0.isEmpty })
     }
 
-    private func drag(_ h: EpubScreenHarness, from page: Int) async throws -> EpubPageCurlSession {
+    private func drag(_ h: EpubScreenHarness, from page: Int, target: PageCurlTarget = .Next) async throws -> EpubPageCurlSession {
         h.screen.editPreferences { $0.pageTurnStyle = .Curl }
         let nav = h.navigator
         nav.onLocation = { [weak nav] event in
@@ -46,7 +46,7 @@ import Testing
         }
         _ = try await nav.jump(to: epubScreenLocator(page), animated: false)
         h.screen.touched(true)
-        let turn = try #require(try await h.screen.curl.start(target: .Next, touchY: 780))
+        let turn = try #require(try await h.screen.curl.start(target: target, touchY: 780))
         try await h.frames { turn.frames != nil }
         return turn
     }
@@ -72,17 +72,101 @@ import Testing
     @Test func leavingDuringCurlToLastPageDoesNotFinish() async throws {
         let h = try EpubScreenHarness(); defer { h.close() }
         h.screen.touched(true)
-        let turn = try await drag(h, from: 9)
+        _ = try await drag(h, from: 9)
         h.navigator.measurement = h.navigator.pagination.visible
         h.screen.leave()
+        h.screen.dispose()
         #expect(!h.screen.canFinishBook)
         #expect(h.store.writes.withLock { $0.count } == 1)
         #expect(h.store.writes.withLock { $0.allSatisfy { $0.page == 9 && !$0.isFinished } })
         #expect(h.store.getProgress(item: h.screen.item)?.page == 9)
+    }
+
+    @Test(arguments: ["back", "background", "dispose"])
+    func tapSavesTargetBeforeAnimationEnds(_ exit: String) async throws {
+        let h = try EpubScreenHarness(); defer { h.close() }
+        h.screen.lifecycle.appear()
+        h.screen.editPreferences { $0.pageTurnStyle = .Curl }
+        let tap = h.screen.perform { try await h.screen.tap(x: 380, width: 393) }
+        try await h.frames { h.screen.curl.state.edge != nil }
+        if exit == "background" {
+            h.screen.lifecycle.background()
+        } else {
+            if exit == "back" { h.screen.back() }
+            h.screen.dispose()
+        }
+        #expect(h.store.getProgress(item: h.screen.item)?.page == 2)
+        #expect(h.screen.curl.session == nil)
+        try await h.frames { !h.screen.curl.tapTurner.isBusy }
+        _ = await tap.result
+        #expect(h.store.getProgress(item: h.screen.item)?.toReadiumLocator()?.locations.position == 2)
+    }
+
+    private func finger(_ x: Float, _ time: Int64, pressed: Bool = true) -> ReaderPointerSample {
+        .init(id: 1, position: .init(x: x, y: 426), pressed: pressed, timeMillis: time)
+    }
+
+    @Test(arguments: [true, false])
+    func releasedDragSavesTargetOnImmediateLeave(_ earlyRelease: Bool) async throws {
+        let h = try EpubScreenHarness(); defer { h.close() }
+        h.screen.editPreferences { $0.pageTurnStyle = .Curl }
+        h.screen.touched(true)
+        let curl = h.screen.curl
+        _ = curl.receive([finger(354, 0)])
+        _ = curl.receive([finger(80, 100)])
+        if !earlyRelease { try await h.frames { curl.session?.frames != nil } }
+        _ = curl.receive([finger(40, 120, pressed: false)])
+        if earlyRelease { try await h.frames { curl.session?.frames != nil } }
+        h.screen.leave()
+        h.screen.dispose()
+        #expect(h.store.getProgress(item: h.screen.item)?.page == 2)
+        try await h.frames { !curl.tapTurner.isBusy }
+        #expect(h.store.getProgress(item: h.screen.item)?.page == 2)
+    }
+
+    @Test func forwardFlickDuringBackwardCurlCannotFinish() async throws {
+        let h = try EpubScreenHarness(); defer { h.close() }
+        let turn = try await drag(h, from: 10, target: .Previous)
+        #expect(!h.screen.canFinishBook)
+        h.screen.touched([finger(350, 0)])
+        h.screen.touched([finger(200, 40)])
+        h.screen.touched([finger(50, 80, pressed: false)])
+        try await h.screen.tap(x: 380, width: 393)
+        #expect(!h.completionRequested)
         try await h.screen.curl.finish(turn, committed: true)
-        #expect(h.screen.canFinishBook)
-        #expect(h.store.writes.withLock { $0.count } == 2)
-        #expect(h.store.getProgress(item: h.screen.item)?.isFinished == true)
+        #expect(h.store.getProgress(item: h.screen.item)?.page == 9)
+        #expect(h.store.getProgress(item: h.screen.item)?.isFinished == false)
+    }
+
+    @Test func refusedSnapBackDoesNotPublishThePreview() async throws {
+        let h = try EpubScreenHarness(); defer { h.close() }
+        let turn = try await drag(h, from: 9)
+        h.navigator.onJump = { _ in false }
+        try await h.screen.curl.finish(turn, committed: false)
+        h.screen.leave()
+        #expect(h.screen.currentPage == 9 && !h.screen.canFinishBook)
+        #expect(h.store.writes.withLock { $0.isEmpty })
+    }
+
+    @Test(arguments: [9, 8, 3])
+    func snapBackUsesLatestLayout(_ origin: Int) async throws {
+        let h = try EpubScreenHarness(); defer { h.close() }
+        let samePage = origin >= 8
+        let turn = try await drag(h, from: origin)
+        h.screen.configure(window: .init(width: 852, height: 393), safeArea: .init(), appBackgroundIsLight: true)
+        let finish = Task { try await h.screen.curl.finish(turn, committed: false) }
+        try await epubEventually { h.navigator.currentLocation == turn.origin }
+        let latest = EpubNavigatorLocation(locator: epubScreenLocator(samePage ? 8 : 5),
+            page: .init(pageIndex: samePage ? 2 : 1, totalPages: 3), isAtBookEnd: samePage)
+        try h.navigator.pagination.receive(latest)
+        try await h.frames { h.screen.curl.session == nil }
+        try await finish.value
+        try h.navigator.pagination.receive(latest)
+        #expect(h.screen.framePage == latest.page)
+        #expect(h.screen.canFinishBook == samePage)
+        h.screen.leave()
+        if samePage { #expect(h.store.writes.withLock { $0.isEmpty }) }
+        else { #expect(h.store.getProgress(item: h.screen.item)?.page == 5) }
     }
 
     @Test func retryUsesLatestSavedPlaceWithoutRewritingIt() async throws {
