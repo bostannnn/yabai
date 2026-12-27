@@ -322,10 +322,19 @@ is polishing, and not a complete do over." Design first again: mockups, the owne
 | R2 | The handle should go further: hide the strip too, and further still the rail, so the books take the whole window. Four widths: full window; rail; rail and strip; rail and full pane. | New. Needs a way back from the full window (the handle stays at the edge) and the widths remembered. To mock up. |
 | R3 | The strip shows one book. It should show all books in progress, in a vertical column. | New. To mock up: small covers that scroll, the front one marked, what a tap does. |
 | R4 | The books lie too close under the row of commands (search, Filter, sort, download, more): the space above the row and below it differ. No more space below; make the icons smaller and move them a little up. | A layout fix in `TabletLibraryTools.kt` and `LibraryListCommands.kt`. To mock up with the real sizes. |
-| R5 | The three dots under a cover stand at a different place from book to book; it looks chaotic. | Not understood yet: in `LibraryCoverActionCard.kt` they stand at the end of the title's line in every cell. Ask the owner for a picture. |
+| R5 | The three dots and the "N issues" line under a cover stand at a different height from book to book; it looks chaotic (the owner's picture, 27 December). | A title takes one or two lines and the line with the count and the dots follows it, so in one row it stands at two heights. To mock up: keep the room of two lines, one line only, or the dots beside the title. |
 | R6 | Local with nothing in progress still shows the strip. | Agreed: no books in progress, no pane and no strip, on every source. |
 | R7 | A list still has the pane (perhaps good). Its animation is broken: the pile's books are drawn over the list's books for a few seconds. | A fault to reproduce on the emulator. Whether a list keeps the pane is the owner's choice, after seeing it fixed. |
 | R8 | Sort opens in a sheet that slides in; the three dots open a plain menu. The plain menu is better for sort. | Agreed, to check in the code how sort opens today. |
+
+**The owner's answers (27 December 2026):** a tap on a small cover in the strip continues that book; the chosen width is "probably
+better" one for the whole app; "do mockups".
+
+**The mockup:** [round2-library.html](../design/loop-system/polish/round2-library.html) (build it with `build.py`): one tablet with
+switches. Width: full window, rail, strip, pane, also by dragging the handle. Strip: now, A a column of all books in progress,
+B the front one larger. Continue: now, or a fixed place. Commands: now, A smaller (38) and 2 higher, B without circles. Captions:
+now, A two lines kept, B one line, C dots beside the title. In progress: some or nothing. Recommended: strip A, Continue fixed,
+commands A, captions A. **The owner chooses.**
 
 ## The three movements on trial
 
