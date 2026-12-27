@@ -75,7 +75,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 // How many leading roots the paged-window badge resolver processes in its fast first phase — enough to
@@ -212,7 +211,16 @@ fun LibraryScreen(
     val isPaged = pagedItems != null
     var openFilterPanel by rememberSaveable { mutableStateOf<LibraryFilterPanel?>(null) }
     var isFilterSheetOpen by rememberSaveable { mutableStateOf(false) }
-    val reading = pile?.let { rememberLibraryPiledBooks(it, onItemSelected, onOpenItemPage) }
+    val spread = rememberLibrarySpread(selectedSource, pile != null && catalogKind != null && series == null)
+    val read: (ReadableItem) -> Unit = {
+        spread?.stop()
+        onItemSelected(it)
+    }
+    val details: (ReadableItem) -> Unit = {
+        spread?.stop()
+        onOpenItemPage(it)
+    }
+    val reading = pile?.let { rememberLibraryPiledBooks(it, read, details) }
     // The books the list slides up over; null where they lie beside it.
     val behind = reading.takeUnless { pileBeside }
     // On an Expanded window the filters dock beside the library instead of opening as a sheet, unless its list is one.
@@ -302,7 +310,7 @@ fun LibraryScreen(
         onDownloadItem = onDownloadItem,
         onDeleteDownloadedItem = onDeleteDownloadedItem,
         onSetReadStatus = onSetReadStatus,
-        onOpenItemPage = onOpenItemPage,
+        onOpenItemPage = details,
         onAddToList = onAddToList,
         onOpenDownloads = onOpenDownloads,
     )
@@ -390,23 +398,13 @@ fun LibraryScreen(
         contextPicks.record(browseContextKey, filterState)
         foldStart.record(gridState)
     }
-    // A kept grid still opens each sort and filter combination where it was left: one saved
-    // further down is restored below (pendingScrollRestore); one near the top is set here. A
-    // scroll jump plays no item animations, so covers only move when the grid stays put.
-    var gridStateContextKey by remember(gridStateKey) { mutableStateOf(browseContextKey) }
-    if (gridStateContextKey != browseContextKey) {
-        LaunchedEffect(browseContextKey) {
-            gridStateContextKey = browseContextKey
-            if (startPosition.index == 0) {
-                gridState.scrollToItem(0, startPosition.offset)
-            }
-        }
-    }
-    // Held, and not reported, until the grid can reach it (see LibraryScrollRestoreStep); a drag or
-    // fling hands the position back to the user.
-    var pendingScrollRestore by remember(browseContextKey) {
-        mutableStateOf(startPosition.takeIf { position -> position.index > 0 })
-    }
+    val held = isDownloadSelectionMode || searchQuery.isNotBlank() || filterListMode != null
+    val change = rememberSpreadChange(spread, gridState, browseContextKey, filterState, filtersDocked || held)
+    val deal = rememberLibraryGridDeal(gridState, browseContextKey, isPaged, change != null, startPosition)
+    val gridItemCount = if (isPaged) pagedItems!!.itemCount else visibleItems.size
+    val pendingScrollRestore = rememberLibraryScrollRestore(
+        gridState, browseContextKey, startPosition, leadingContentItemCount + gridItemCount, showGridLoading, pagedItems,
+    )
     val dateAddedTopItemId = if (showSortControl && sortMode == LibrarySortMode.DATE_ADDED) {
         renderedItems.firstOrNull()?.id
     } else {
@@ -433,33 +431,12 @@ fun LibraryScreen(
     SideEffect {
         val added = leadingContentItemCount - shownLeadingContentItemCount[0]
         shownLeadingContentItemCount[0] = leadingContentItemCount
-        if (added > 0 &&
-            pendingScrollRestore == null &&
+        val reveal = added > 0 && pendingScrollRestore.value == null
+        if (reveal &&
             gridState.firstVisibleItemIndex <= added &&
             gridState.firstVisibleItemScrollOffset == 0
         ) {
             gridState.requestScrollToItem(0)
-        }
-    }
-    val gridItemCount = if (isPaged) pagedItems!!.itemCount else visibleItems.size
-    pendingScrollRestore?.let { savedPosition ->
-        val restoreStep = libraryScrollRestoreStep(
-            saved = savedPosition,
-            gridItemCount = leadingContentItemCount + gridItemCount,
-            isLoading = showGridLoading || (isPaged && pagedItems!!.loadState.append is LoadState.Loading),
-            canLoadMore = isPaged && !pagedItems!!.loadState.append.endOfPaginationReached,
-        )
-        LaunchedEffect(browseContextKey, restoreStep, gridItemCount) {
-            when (restoreStep) {
-                LibraryScrollRestoreStep.ScrollToSaved -> {
-                    gridState.scrollToItem(savedPosition.index, savedPosition.offset)
-                    pendingScrollRestore = null
-                }
-                // Reading a slot near the end makes paging append the next page.
-                LibraryScrollRestoreStep.LoadMore -> pagedItems?.takeIf { it.itemCount > 0 }?.let { it[it.itemCount - 1] }
-                LibraryScrollRestoreStep.GiveUp -> pendingScrollRestore = null
-                LibraryScrollRestoreStep.Wait -> Unit
-            }
         }
     }
     var previousDateAddedTopItemId by remember(browseContextKey) {
@@ -488,15 +465,11 @@ fun LibraryScreen(
             LibraryScrollPosition(
                 index = gridState.firstVisibleItemIndex,
                 offset = gridState.firstVisibleItemScrollOffset,
-            ).takeIf { pendingScrollRestore == null }
+            ).takeIf { pendingScrollRestore.value == null }
         }
             .filterNotNull()
             .distinctUntilChanged()
             .collect(onScrollPositionChanged)
-    }
-    LaunchedEffect(browseContextKey, gridState) {
-        snapshotFlow { gridState.isScrollInProgress }.first { scrolling -> scrolling }
-        pendingScrollRestore = null
     }
     LaunchedEffect(browseContextKey, gridState) {
         snapshotFlow { gridState.isScrollInProgress }
@@ -570,12 +543,13 @@ fun LibraryScreen(
     val dockInset = LocalLibraryDockInset.current
     val dockScroll = LocalLibraryDockScroll.current
     val gutter = appGutter()
-    val held = isDownloadSelectionMode || searchQuery.isNotBlank() || filterListMode != null
     val libraryPage = catalogKind != null || series != null
-    val command = series?.downloadCommand() ?: reading?.takeIf { catalogKind != null }?.let {
-        libraryInProgress(selectedSource, filterState, filterFacets.counts.views, it.books.size, onFilterStateChanged)
-    }
-    ParallelLibraryBody(
+    val command = series?.downloadCommand() ?: librarySpreadCommand(
+        spread, selectedSource, filterState, filterFacets.counts.views, reading?.books?.size ?: 0,
+        change, held || isFilterSheetOpen || filtersDocked, onFilterStateChanged,
+    )
+    LibrarySpreadStage(
+        spread, coverImageUrlProvider, onCoverVisible,
         pane = reading.takeIf { pileBeside }?.let {
             LibraryPaneContent(it, command, setAside = isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible)
         },
@@ -642,6 +616,7 @@ fun LibraryScreen(
             val stacks = rememberLibrarySeriesStacks(
                 gridState, pagedItems?.itemSnapshotList ?: renderedItems, seriesStackResolver, progressByItemId, leadingContentItemCount,
             )
+            deal.Play(frame.slide)
             val gridCard: @Composable LazyGridItemScope.(ReadableItem, Int) -> Unit = { item, place ->
                 val select: (() -> Unit)? = if (item.id in selectableDownloadItemIds) {
                     { startDownloadSelection(item) }
@@ -667,24 +642,20 @@ fun LibraryScreen(
                     coverSize = coverSize,
                     isSelectionMode = isDownloadSelectionMode,
                     isSelected = listSelection?.isSelected(item.id) ?: (item.id in selectedDownloadItemIdSet),
-                    onClick = { onItemSelected(item) },
+                    onClick = { read(item) },
                     onSelectionToggle = { listSelection?.toggle(item) ?: toggleDownloadSelection(item) },
                     onSelectionStart = select,
                     menuContent = {
                         LibraryItemPageButton(
                             item = item,
                             actionContext = itemActionContext,
-                            onRead = { onItemSelected(item) },
+                            onRead = { read(item) },
                             coverImageUrlProvider = coverImageUrlProvider,
                             onSelect = select,
                         )
                     },
-                    modifier = Modifier.animateItem(
-                        fadeInSpec = null,
-                        // The list that slides takes its covers along itself.
-                        placementSpec = if (frame.slide?.moves == true) null else AppMotion.spatial(IntOffset.VisibilityThreshold),
-                        fadeOutSpec = null,
-                    ).librarySlideCard(frame.slide, place),
+                    modifier = deal.card(this, item.id, frame.slide?.moves == true)
+                        .librarySlideCard(frame.slide, place).librarySpreadCard(spread, browseContextKey),
                 )
             }
 
@@ -768,7 +739,7 @@ fun LibraryScreen(
                 rememberLibraryFoldPage(it, gridState, width, height, held, leadingRoom = if (series == null) 0.dp else FoldBackRoom)
             }
             val sheet = page?.let {
-                LibraryFoldMoves(it, browseContextKey, picksChanged, held)
+                LibraryFoldMoves(it, browseContextKey, picksChanged, held, backToPile = change?.out == false)
                 val lastItem = leadingContentItemCount + (if (gridIsEmpty) 1 else gridItemCount) - 1
                 rememberLibraryFoldSheet(it, gridState, browseContextKey, lastItem, height, sticky = searchTagSuggestions.isEmpty())
             }
@@ -790,7 +761,9 @@ fun LibraryScreen(
                     )
                 },
                 state = gridState,
-                modifier = Modifier.fillMaxSize().libraryListOver(page).observeLibraryDock(dockScroll),
+                modifier = Modifier.fillMaxSize().libraryListOver(page)
+                    .librarySpreadGrid(spread, browseContextKey, renderedItems, page?.fold, frame.slide)
+                    .observeLibraryDock(dockScroll),
                 flingBehavior = page?.fling ?: ScrollableDefaults.flingBehavior(),
                 contentPadding = PaddingValues(
                     start = rows.start,

@@ -158,7 +158,13 @@ internal fun libraryInProgress(
 
 /** The list comes up for what was picked and for what has to be shown, and goes back down when that was all it came up for. */
 @Composable
-internal fun LibraryFoldMoves(page: LibraryFoldPage, contextKey: String, picksChanged: Boolean, held: Boolean) {
+internal fun LibraryFoldMoves(
+    page: LibraryFoldPage,
+    contextKey: String,
+    picksChanged: Boolean,
+    held: Boolean,
+    backToPile: Boolean,
+) {
     val fold by rememberUpdatedState(page.fold)
     var cameUp by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(held) {
@@ -169,7 +175,9 @@ internal fun LibraryFoldMoves(page: LibraryFoldPage, contextKey: String, picksCh
             if (fold.grid.firstVisibleItemIndex <= LibraryFoldListRow && fold.grid.firstVisibleItemScrollOffset == 0) fold.open()
         }
     }
-    LaunchedEffect(contextKey) { if (picksChanged) fold.bringUp() }
+    LaunchedEffect(contextKey) {
+        if (backToPile) fold.open() else if (picksChanged) fold.bringUp()
+    }
 }
 
 /**

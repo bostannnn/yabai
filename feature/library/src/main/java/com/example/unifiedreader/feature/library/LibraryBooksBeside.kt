@@ -106,7 +106,7 @@ class LibraryBesideFrame internal constructor(
     }
 }
 
-private val LocalPileLanding = compositionLocalOf<(@Composable (ReadableItem, Int, Boolean) -> Modifier)?> { null }
+internal val LocalPileLanding = compositionLocalOf<(@Composable (ReadableItem, Int, Boolean) -> Modifier)?> { null }
 
 /** Only visible neighbours can receive a cover. The opposite cover of an even pile is already transparent. */
 @Composable
