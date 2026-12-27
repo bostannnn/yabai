@@ -75,11 +75,10 @@ fun AppTopBar(
     )
     val background = MaterialTheme.colorScheme.background
     val sideMargin = appGutter()
-    val statusBarTop = WindowInsets.appSystemBars.getTop(LocalDensity.current).toFloat()
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (showStatusScrim) Modifier.statusScrim(background, statusBarTop) { scrimAlpha } else Modifier)
+            .then(if (showStatusScrim) Modifier.statusScrim(background) { scrimAlpha } else Modifier)
             .padding(
                 start = sideMargin,
                 end = sideMargin,
@@ -122,27 +121,29 @@ private fun Modifier.barShadow(shape: Shape): Modifier = shadow(
     spotColor = Color.Black.copy(alpha = 0.35f),
 )
 
-private fun Modifier.statusScrim(
-    background: Color,
-    statusBarTop: Float,
-    scrimAlpha: () -> Float,
-): Modifier = drawBehind {
-    if (scrimAlpha() > 0f) {
-        val gapBottom = AppTopBarDefaults.topMargin.toPx()
-        val top = -statusBarTop
-        drawRect(
-            brush = Brush.verticalGradient(
-                0f to background,
-                // Solid through the status bar and half the gap, then fading out.
-                ((statusBarTop + gapBottom / 2f) / (statusBarTop + gapBottom)).coerceIn(0f, 1f) to background,
-                1f to background.copy(alpha = 0f),
-                startY = top,
-                endY = gapBottom,
-            ),
-            topLeft = Offset(0f, top),
-            size = Size(size.width, gapBottom - top),
-            alpha = scrimAlpha(),
-        )
+@Composable
+private fun Modifier.statusScrim(background: Color, scrimAlpha: () -> Float): Modifier {
+    // On the back layer the clock stands on the colour above the screen's sheet, so the fade ends at the sheet's edge.
+    val onSheet = LocalAppBackLayer.current != null
+    val statusBarTop = if (onSheet) 0f else WindowInsets.appSystemBars.getTop(LocalDensity.current).toFloat()
+    return drawBehind {
+        if (scrimAlpha() > 0f) insideSheet(onSheet) {
+            val gapBottom = AppTopBarDefaults.topMargin.toPx()
+            val top = -statusBarTop
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to background,
+                    // Solid through the status bar and half the gap, then fading out.
+                    ((statusBarTop + gapBottom / 2f) / (statusBarTop + gapBottom)).coerceIn(0f, 1f) to background,
+                    1f to background.copy(alpha = 0f),
+                    startY = top,
+                    endY = gapBottom,
+                ),
+                topLeft = Offset(0f, top),
+                size = Size(size.width, gapBottom - top),
+                alpha = scrimAlpha(),
+            )
+        }
     }
 }
 

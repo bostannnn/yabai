@@ -45,6 +45,7 @@ import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.theme.StatusIconsOver
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
@@ -340,7 +341,7 @@ private fun SourceControls(
 
 @Composable
 private fun LibraryTopBarEffects(searchQuery: String, onColour: Boolean, onSearchQueryChanged: (String) -> Unit) {
-    StatusIconsOver(colour = onColour)
+    StatusIconsOver(colour = onColour || LocalAppBackLayer.current != null)
     val focusManager = LocalFocusManager.current
     // Back clears a query before it leaves the screen.
     BackHandler(enabled = searchQuery.isNotBlank()) {

@@ -62,6 +62,12 @@ enum class AppScreenTransition {
     /** Back up a level: the reverse of [Forward]. */
     Backward,
 
+    /** To a page on the back layer's sheet ([AppSheetHost]): the old one fades, the new one fades in and slides to its place. */
+    SheetIn,
+
+    /** Back to the page the sheet belongs to, which stands still: it fades in, and the old one slides the way it came. */
+    SheetOut,
+
     /** A plain cut. */
     None,
 
@@ -310,6 +316,7 @@ private fun screenTransform(
     )
     val towardEnd = if (layoutDirection == LayoutDirection.Ltr) 1 else -1
     val offset = with(density) { AppMotion.sharedAxisOffset.roundToPx() } * towardEnd
+    val sheetShift = with(density) { AppMotion.sheetChangeOffset.roundToPx() } * towardEnd
     val slideSpec = AppMotion.spatial(IntOffset.VisibilityThreshold)
     val (enter, exit) = when (kind) {
         AppScreenTransition.FadeThrough ->
@@ -321,6 +328,8 @@ private fun screenTransform(
         AppScreenTransition.Backward ->
             slideInHorizontally(slideSpec) { -offset } + fadeIn to slideOutHorizontally(slideSpec) { offset } + fadeOut
 
+        AppScreenTransition.SheetIn -> slideInHorizontally(slideSpec) { sheetShift } + fadeIn to fadeOut
+        AppScreenTransition.SheetOut -> fadeIn to slideOutHorizontally(slideSpec) { sheetShift } + fadeOut
         AppScreenTransition.Within -> EnterTransition.None to withinExit
         AppScreenTransition.None -> EnterTransition.None to ExitTransition.None
     }

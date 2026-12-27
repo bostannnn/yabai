@@ -32,7 +32,11 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.inRailOrder
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LocalAppScreenVisibility
+import com.example.unifiedreader.ui.components.appSheetPaper
+import com.example.unifiedreader.ui.components.loopCoverTones
+import com.example.unifiedreader.ui.components.rememberAppCoverPileState
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
@@ -153,7 +157,14 @@ internal fun Modifier.libraryPushedList(paper: @Composable Modifier.() -> Modifi
     return graphicsLayer { alpha = arriving?.value ?: 1f }.paper().graphicsLayer { alpha = leaving?.value ?: 1f }
 }
 
-/** A page without books behind its list, an empty library's too, fades as a whole. */
+/** A page without books behind its list, an empty library's too, fades as a whole. On the back layer it is the whole sheet. */
 @Composable
-internal fun Modifier.libraryPushedPage(alone: Boolean): Modifier =
-    if (alone) libraryPushedList { background(LocalLoopColors.current.background) } else this
+internal fun Modifier.libraryPushedPage(alone: Boolean): Modifier {
+    if (!alone) return this
+    // Nothing is in progress here, and that has a colour of its own.
+    LendLibraryGround(rememberAppCoverPileState(count = 1), NothingInFront, stays = true)
+    val onSheet = LocalAppBackLayer.current != null
+    return libraryPushedList { if (onSheet) appSheetPaper() else background(LocalLoopColors.current.background) }
+}
+
+private val NothingInFront = listOf(loopCoverTones(null))

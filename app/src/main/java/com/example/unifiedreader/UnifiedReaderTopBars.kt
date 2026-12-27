@@ -33,7 +33,14 @@ import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppTonalIconButton
+import com.example.unifiedreader.ui.components.AppScreenTransition
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.appBadgeDot
+import com.example.unifiedreader.ui.components.appBarOnSheet
+import com.example.unifiedreader.ui.components.appScreenTransform
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 /**
  * The settings bar. The hub has no name in it (the rail or the drawer already says Settings); a
@@ -47,7 +54,7 @@ fun SettingsTopBar(
     scrolled: Boolean = false,
 ) {
     val empty = title == null && onDrawerClick == null && onBack == null
-    ThemedTopBarContainer(surfaceVisible = scrolled && !empty, scrimVisible = scrolled) {
+    ThemedTopBarContainer(Modifier.appBarOnSheet(), surfaceVisible = scrolled && !empty, scrimVisible = scrolled) {
         // A settings page's title and back arrow change with the page, in step with its slide.
         AnimatedContent(
             targetState = title to onBack,
@@ -105,6 +112,23 @@ internal fun topBarFadeThrough(): ContentTransform = ContentTransform(
     sizeTransform = null,
 )
 
+/** Beside the rail the bar lies on the screen's sheet, so it comes and goes with what is on it. */
+@Composable
+internal fun rememberTopLevelBarChange(): (TopLevelDestination) -> ContentTransform {
+    val onSheet = LocalAppBackLayer.current != null
+    val direction = LocalLayoutDirection.current
+    val density = LocalDensity.current
+    return remember(onSheet, direction, density) {
+        { to ->
+            when {
+                !onSheet -> topBarFadeThrough()
+                to == TopLevelDestination.Library -> appScreenTransform(AppScreenTransition.SheetOut, direction, density)
+                else -> appScreenTransform(AppScreenTransition.SheetIn, direction, density)
+            }
+        }
+    }
+}
+
 /**
  * The journal's bar: only the menu button, and only where neither the rail nor the dock shows (a phone on
  * its side); the journal's period is its title. The button gets its own round ground once something scrolls
@@ -115,7 +139,7 @@ fun JournalTopBar(
     onDrawerClick: (() -> Unit)?,
     scrolled: Boolean = false,
 ) {
-    ThemedTopBarContainer(surfaceVisible = false, scrimVisible = scrolled) {
+    ThemedTopBarContainer(Modifier.appBarOnSheet(), surfaceVisible = false, scrimVisible = scrolled) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

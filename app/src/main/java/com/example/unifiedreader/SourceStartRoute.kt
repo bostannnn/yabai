@@ -21,6 +21,7 @@ import com.example.unifiedreader.feature.settings.SourceStartMode
 import com.example.unifiedreader.feature.settings.direction.ReadingDirectionLibraryUiState
 import com.example.unifiedreader.feature.settings.mode.ReaderModeLibraryUiState
 import com.example.unifiedreader.feature.settings.showSourceChoice
+import com.example.unifiedreader.ui.theme.StatusIconsOver
 
 /**
  * What opened the start flow: the first launch, "Add a server", or Connect on an empty library,
@@ -52,6 +53,8 @@ internal fun SourceStartHost(
     onImportLocalFileClick: () -> Unit,
     onFinished: () -> Unit,
 ) {
+    // It covers the app with the plain page, whatever the library under it stands on.
+    StatusIconsOver(colour = false, coversApp = true)
     val context = LocalContext.current.applicationContext
     val finish = {
         markFirstLaunchDone(context)

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
@@ -83,7 +84,7 @@ private const val FramesToSettle = 3
 @Composable
 internal fun Modifier.libraryCommandGround(frame: LibraryListFrame): Modifier = background(
     LocalLoopColors.current.background,
-    if (frame.slide == null) RectangleShape else RoundedCornerShape(topStart = LibraryListRadius),
+    if (frame.slide == null && LocalAppBackLayer.current == null) RectangleShape else RoundedCornerShape(topStart = LibraryListRadius),
 )
 
 /**

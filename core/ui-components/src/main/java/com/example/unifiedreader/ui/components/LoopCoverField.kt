@@ -34,15 +34,22 @@ fun LoopCoverField(state: AppCoverPileState, tones: List<LoopCoverTones>, modifi
 @Composable
 fun rememberLoopCoverGround(state: AppCoverPileState, tones: List<LoopCoverTones>): DrawScope.() -> Unit {
     val colors = LocalLoopColors.current
+    val now = rememberLoopCoverTones(state, tones)
     if (colors.highContrast) return remember(colors) { { drawRect(colors.raised) } }
+    return remember(now) { { drawCoverTones(now()) } }
+}
+
+/** The colours of [LoopCoverField] at this moment, for a place that draws them itself. Read them while drawing. */
+@Composable
+fun rememberLoopCoverTones(state: AppCoverPileState, tones: List<LoopCoverTones>): () -> LoopCoverTones {
     val shown = tones.mapIndexed { index, of -> key(index) { easedTones(of) } }
     return remember(state, shown) {
-        ground@{
-            if (shown.isEmpty()) return@ground
+        now@{
+            if (shown.isEmpty()) return@now loopCoverTones(null)
             val from = shown[state.front.coerceAtMost(shown.lastIndex)].now()
             val lean = state.lean
             val next = shown[state.around(state.front + if (lean < 0f) -1 else 1).coerceAtMost(shown.lastIndex)].now()
-            drawCoverTones(from.mixedWith(next, pileRamp(abs(lean), 0f, 1f)))
+            from.mixedWith(next, pileRamp(abs(lean), 0f, 1f))
         }
     }
 }
@@ -76,7 +83,7 @@ private fun mix(from: Color, to: Color, share: Float) = Color(
 )
 
 // The pools are larger than the field, so it has to clip them itself.
-private fun DrawScope.drawCoverTones(tones: LoopCoverTones) = clipRect {
+internal fun DrawScope.drawCoverTones(tones: LoopCoverTones) = clipRect {
     drawRect(Brush.verticalGradient(listOf(tones.deep, tones.night)))
     drawPool(mix(tones.deep, tones.glow, SidePoolGlow), x = 0.04f, y = 0.40f, width = 0.80f, height = 0.44f)
     drawPool(tones.glow, x = 0.82f, y = 0.04f, width = 0.90f, height = 0.52f)
@@ -92,4 +99,4 @@ private fun DrawScope.drawPool(color: Color, x: Float, y: Float, width: Float, h
     }
 }
 
-private const val SidePoolGlow = 0.4f
+internal const val SidePoolGlow = 0.4f

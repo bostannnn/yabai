@@ -49,6 +49,11 @@ class LoopCoverTonesTest {
             for (ground in listOf(tones.deep, tones.glow, tones.night)) {
                 assertContrast(name, Color.White.copy(alpha = SecondInkAlpha).compositeOver(ground), ground, SMALL_TEXT)
             }
+            // The rail's places that aren't open. At the window's start edge it gets no brighter than the light at the side.
+            val side = tones.mixedWith(LoopCoverTones(tones.glow, tones.glow, tones.glow), SidePoolGlow).deep
+            for (ground in listOf(tones.deep, side, tones.night)) {
+                assertContrast(name, Color.White.copy(alpha = RailUnchosenAlpha).compositeOver(ground), ground, SMALL_TEXT)
+            }
         }
     }
 

@@ -32,6 +32,7 @@ import com.example.unifiedreader.feature.library.LendLibraryGround
 import com.example.unifiedreader.ui.components.LoopCoverTones
 import com.example.unifiedreader.ui.components.rememberAppCoverPileState
 import com.example.unifiedreader.ui.components.rememberLoopCoverGround
+import com.example.unifiedreader.ui.components.rememberLoopCoverTones
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
@@ -69,7 +70,7 @@ internal class ListPageSheet(
             return sheetBelow(flight.progress) * ((grid.layoutInfo.viewportSize.height + (if (empty) 0f else bar) - edge).coerceAtLeast(0f))
         }
 
-    /** The colour has come up to the edges of the window: from there it goes on over the rail. */
+    /** The colour has come up to the edges of the window: from there the back layer takes it over, under the rail too. */
     val coversWindow: Boolean get() = flight == null || !flight.isFlying || flight.isUnderClock
 
     /** What the colour fills: the folder on its way to the whole page. */
@@ -93,8 +94,9 @@ internal fun rememberListPageSheet(grid: LazyGridState, topPadding: Dp, empty: B
 @Composable
 internal fun ListPageGround(sheet: ListPageSheet, tones: LoopCoverTones?, modifier: Modifier = Modifier) {
     val colors = LocalLoopColors.current
-    val ground = if (tones == null) null else rememberLoopCoverGround(rememberAppCoverPileState(count = 1), listOf(tones))
-    if (ground != null) LendLibraryGround(ground) { sheet.coversWindow }
+    val alone = rememberAppCoverPileState(count = 1)
+    val ground = if (tones == null) null else rememberLoopCoverGround(alone, listOf(tones))
+    if (tones != null) LendLibraryGround(rememberLoopCoverTones(alone, listOf(tones))) { sheet.coversWindow }
     Spacer(
         modifier.drawBehind {
             val corner = SheetCorner.toPx()

@@ -2,6 +2,9 @@ package com.example.unifiedreader.ui.components
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -27,7 +30,7 @@ import kotlin.math.roundToInt
  * The active theme's ground pattern (design system: `ground-pattern`), drawn behind whatever
  * this modifier is on: one rectangle filled from a small repeating tile, made once per size.
  * Quiet themes have none and get the modifier back unchanged. Only the screen ground
- * ([AppBackground]) and the rail carry it.
+ * ([AppBackground]) and the sheets on the back layer carry it.
  */
 @Composable
 fun Modifier.appGroundPattern(): Modifier {
@@ -43,8 +46,19 @@ fun Modifier.appGroundPattern(): Modifier {
     }
 }
 
+/** The same pattern for a place that draws its ground itself, or null in a quiet theme. */
+@Composable
+internal fun rememberGroundPattern(): Brush? {
+    val character = UnifiedReaderThemeTokens.character
+    val density = LocalDensity.current
+    return remember(character.groundPattern, character.patternColor, density) {
+        if (character.groundPattern == AppGroundPattern.None) return@remember null
+        ShaderBrush(ImageShader(groundTile(character.groundPattern, character.patternColor, density), TileMode.Repeated, TileMode.Repeated))
+    }
+}
+
 /**
- * The selected rail or drawer item's fill and content colour: `primary` and `on-primary` in a
+ * The selected drawer item's fill and content colour: `primary` and `on-primary` in a
  * character theme, the selected container in a quiet one.
  */
 @Composable
