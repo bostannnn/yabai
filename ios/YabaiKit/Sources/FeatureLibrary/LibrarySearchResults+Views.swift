@@ -45,28 +45,34 @@ struct LibrarySearchTagRow: View {
 public struct LibrarySearchResultRow: View {
     @Environment(\.loopColors) private var colors
     @Environment(\.dynamicTypeSize) private var size
+    let title: String
     let onCoverVisible: LibraryCoverVisibleAction
     let item: ReadableItem; let query: String; let progress: ItemProgressSummary?; let downloaded: Bool; let highlighted: Bool
     let picked: Bool?
     let sorting: LibraryTagSorting; let coverURL: LibraryCoverURLProvider; let onClick: () -> Void
-    public init(item: ReadableItem, query: String, progress: ItemProgressSummary? = nil, isDownloaded: Bool = false,
+    public init(item: ReadableItem, query: String, preferIssueLabels: Bool = false, progress: ItemProgressSummary? = nil, isDownloaded: Bool = false,
                 highlighted: Bool = false, sorting: LibraryTagSorting = .init(), picked: Bool? = nil,
                 coverImageUrlProvider: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl },
                 onCoverVisible: @escaping LibraryCoverVisibleAction = { _, _ in }, onClick: @escaping () -> Void) {
+        title = preferIssueLabels ? itemSeriesBrowsePrimaryText(item: item) : item.libraryPrimaryText()
         self.onCoverVisible = onCoverVisible
         self.item = item; self.query = query; self.progress = progress; downloaded = isDownloaded; self.highlighted = highlighted
         self.picked = picked
         self.sorting = sorting; coverURL = coverImageUrlProvider; self.onClick = onClick
     }
+    var byline: String? {
+        item.librarySecondaryText().flatMap {
+            textEquals($0, title) || item.repeatsNumber(title: title, issueTitle: $0) ? nil : $0
+        }
+    }
     public var body: some View {
-        let row = AppBookRow(item.libraryPrimaryText(), titleStyle: AppSearchPanelDefaults.resultTitle,
+        let row = AppBookRow(title, titleStyle: AppSearchPanelDefaults.resultTitle,
                    onClick: onClick, contentPadding: AppSearchPanelDefaults.rowPadding,
                    coverWidth: AppBookRowDefaults.largeCoverWidth, titleLineLimit: size.isAccessibilitySize ? 2 : 1) {
             VisibleResolvedLibraryCover(item: item, coverImageUrlProvider: coverURL, onCoverVisible: onCoverVisible,
                 isDownloaded: downloaded, isRead: progress?.isComplete == true, showReadBadge: false)
         } supporting: {
             let read = try? librarySearchReadState(progress: progress)
-            let byline = item.librarySecondaryText()
             if let author = byline, let read {
                 HStack(spacing: .zero) {
                     AppBookRowLine(author)

@@ -9,6 +9,7 @@ public struct LibraryBrowsePreferences: Hashable, Sendable, ModelCopying {
   public var filterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]>
   public var gridCellSizeDp: Int
   public var fadeReadItems: Bool
+  public var seriesUnreadFirst: Bool
   public var coverAsPrinted: Bool
   public init(
     filtersBySource: ModelOrderedMap<SourceType, LibraryFilterState> = [:],
@@ -16,6 +17,7 @@ public struct LibraryBrowsePreferences: Hashable, Sendable, ModelCopying {
     sortReversedBySource: ModelOrderedMap<SourceType, Bool> = [:],
     filterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]> = [:],
     gridCellSizeDp: Int = defaultLibraryGridCellSizeDp, fadeReadItems: Bool = false,
+    seriesUnreadFirst: Bool = true,
     coverAsPrinted: Bool = false
   ) {
     self.filtersBySource = filtersBySource
@@ -24,6 +26,7 @@ public struct LibraryBrowsePreferences: Hashable, Sendable, ModelCopying {
     self.filterPanelsBySource = filterPanelsBySource
     self.gridCellSizeDp = gridCellSizeDp
     self.fadeReadItems = fadeReadItems
+    self.seriesUnreadFirst = seriesUnreadFirst
     self.coverAsPrinted = coverAsPrinted
   }
   public static func == (lhs: Self, rhs: Self) -> Bool {
@@ -31,6 +34,7 @@ public struct LibraryBrowsePreferences: Hashable, Sendable, ModelCopying {
       && lhs.sortReversedBySource == rhs.sortReversedBySource
       && lhs.filterPanelsBySource == rhs.filterPanelsBySource
       && lhs.gridCellSizeDp == rhs.gridCellSizeDp && lhs.fadeReadItems == rhs.fadeReadItems
+      && lhs.seriesUnreadFirst == rhs.seriesUnreadFirst
       && lhs.coverAsPrinted == rhs.coverAsPrinted
   }
   public func hash(into hasher: inout Hasher) {
@@ -40,6 +44,7 @@ public struct LibraryBrowsePreferences: Hashable, Sendable, ModelCopying {
     hasher.combine(filterPanelsBySource)
     hasher.combine(gridCellSizeDp)
     hasher.combine(fadeReadItems)
+    hasher.combine(seriesUnreadFirst)
     hasher.combine(coverAsPrinted)
   }
 }
@@ -50,6 +55,7 @@ public protocol LibraryBrowsePreferencesStore: Sendable {
   func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode, reversed: Bool) async throws
   func setFilterPanels(sourceType: SourceType, panels: [LibraryFilterPanel]) async throws
   func setGridCellSizeDp(gridCellSizeDp: Int) async throws
+  func setSeriesUnreadFirst(_ unreadFirst: Bool) async throws
   func setFadeReadItems(fadeReadItems: Bool) async throws
   func setCoverAsPrinted(coverAsPrinted: Bool) async throws
 }
@@ -150,6 +156,12 @@ public final class UserDefaultsLibraryBrowsePreferencesStore: LibraryBrowsePrefe
     latestPreferences.set(updated)
     writeStartupLibraryBrowsePreferences(
       startupPreferences: startupPreferences, preferences: updated)
+  }
+  public func setSeriesUnreadFirst(_ unreadFirst: Bool) async throws {
+    try await dataStore.edit { $0.writeSeriesUnreadFirst(unreadFirst) }
+    let updated = latestPreferences.value.copy { $0.seriesUnreadFirst = unreadFirst }
+    latestPreferences.set(updated)
+    writeStartupLibraryBrowsePreferences(startupPreferences: startupPreferences, preferences: updated)
   }
   public func setFadeReadItems(fadeReadItems: Bool) async throws {
     try await dataStore.edit { $0.writeFadeReadItems(fadeReadItems: fadeReadItems) }

@@ -83,7 +83,7 @@ public struct LibrarySearchPanelResults: View {
                 .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.sectionGap)
         }
         if sections.contains(.books) {
-            if state.displayingSearch { AppSheetLabel("Books", value: appCount(Int32(clamping: state.model.results.count))) }
+            if state.displayingSearch { AppSheetLabel(state.resultsHeading, value: libraryIntegerLabel(state.model.results.count, locale: .current)) }
             else { AppSheetLabel("Recently read") }
             if state.picks == nil && !state.displayingSearch && fontScale < Self.recentRowFontScale && !size.isAccessibilitySize {
                 RecentSearchCovers(state: state, displayed: displayed)
@@ -91,7 +91,7 @@ public struct LibrarySearchPanelResults: View {
                 ForEach(state.shown.enumerated(), id: \.element.id) { index, item in
                     VStack(spacing: .zero) {
                         if index > 0 { AppSheetDivider() }
-                        LibrarySearchResultRow(item: item, query: displayed, progress: state.progress[item.id],
+                        LibrarySearchResultRow(item: item, query: displayed, preferIssueLabels: state.preferIssueLabels, progress: state.progress[item.id],
                             isDownloaded: state.localIDs.contains(item.id), sorting: state.sorting,
                             picked: state.picks?.contains(item.id), coverImageUrlProvider: state.coverURL,
                             onCoverVisible: state.onCoverVisible) {

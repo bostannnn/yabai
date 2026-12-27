@@ -1328,7 +1328,7 @@ extension KavitaChapterDto {
       publishedYear: publishedYearOf(releaseDate),
       comicMetadata: ComicMetadata(
         series: series.title, issueTitle: issueTitle, volume: volumeName,
-        issueNumber: nonblank(range) ?? nonblank(number),
+        issueNumber: kavitaIssueNumber(range: range, number: number, volumeName: volumeName),
         writers: fallback(personNames(writers), series.writers),
         pencillers: fallback(personNames(pencillers), series.pencillers),
         publishers: fallback(personNames(publishers), series.publishers),

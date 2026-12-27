@@ -2,7 +2,7 @@ import SwiftUI
 import YabaiUI
 
 let LibrarySeriesStackRaise = AppLayout.controlInset
-private struct LibrarySeriesStack: ViewModifier {
+private struct LibrarySeriesEdges: ViewModifier {
   @Environment(\.appTheme) private var theme
   func body(content: Content) -> some View {
     content.background {
@@ -27,4 +27,4 @@ private struct LibrarySeriesStack: ViewModifier {
   }
 }
 private enum LibrarySeriesStackSizes { static let inset: CGFloat = 7 }
-extension View { func librarySeriesStack() -> some View { modifier(LibrarySeriesStack()) } }
+extension View { func librarySeriesStack() -> some View { modifier(LibrarySeriesEdges()) } }

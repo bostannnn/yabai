@@ -36,8 +36,8 @@ struct ListPileFacts: Sendable {
   }
 }
 
-/// The iOS page owns the name. The Library takes just the ordered books.
-func listPagePile(name _: String, books: [UserListBook], library: ListPileFacts = .init()) -> LibraryPile {
+/// The page owns the visible name; the pile only says it aloud. The next book lies in front again when the list changes.
+func listPagePile(name: String, books: [UserListBook], library: ListPileFacts = .init()) -> LibraryPile {
   let start = books.nextToReadIndex ?? books.startIndex
   var seen = ModelStringSet()
   var picked: [(ReadableItem, ItemProgressSummary?)] = []
@@ -56,8 +56,8 @@ func listPagePile(name _: String, books: [UserListBook], library: ListPileFacts 
     var progress = saved
     if progress?.pageCount == nil { progress?.pageCount = pages }
     let left = saved.flatMap { $0.isFinished ? nil : library.timeLeft(item, $0) }
-    return LibraryPileBook(entry: entry, progress: progress, pageCount: pages, timeLeftMillis: left)
-  })
+    return LibraryPileBook(entry: entry, progress: progress, pageCount: pages, timeLeftMillis: left, fullByline: true)
+  }, keepFront: false, description: name)
 }
 
 let listLargeText: Float = 1.3

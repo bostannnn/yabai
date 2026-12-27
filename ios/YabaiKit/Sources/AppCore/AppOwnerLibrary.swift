@@ -34,7 +34,7 @@ import FeatureSettings
   func sort(_ sort: LibrarySortMode) {
     services.browse.onLibrarySortModeChanged(
       currentState: state.uiState, updateState: state.update, scope: state.scope, sortMode: sort)
-    services.reader.clearLibraryScrollPosition(contextKey: state.uiState.libraryBrowseContextKey)
+    services.reader.clearLibraryScrollPosition(contextKey: state.uiState.libraryScrollContextKey)
     state.change { $0.libraryScrollToTopRequest &+= 1 }
   }
 

@@ -62,9 +62,9 @@ struct BookWords: View, Equatable {
 
   var body: some View {
     VStack(spacing: .zero) {
-      PileTitle(title: words.title)
+      PileTitle(title: words.title, compact: metrics.compactWords)
         .overlay(alignment: .topTrailing) { PileMore(line: metrics.titleLine) }
-      if let line = words.line { PileLine(text: line, lines: 1) }
+      if !metrics.compactWords, let line = words.line { PileLine(text: line, lines: 1) }
       PileProgress(words: words)
         .frame(maxWidth: min(max(0, metrics.width - wordsInset * 2),
                              factsWidth * min(1.3, metrics.titleLine / 31)))
@@ -93,6 +93,7 @@ private struct PileTitle: View {
   @Environment(\.pileBody) private var bodyRan
   #endif
   let title: String
+  var compact = false
 
   var body: some View {
     #if DEBUG
@@ -101,7 +102,7 @@ private struct PileTitle: View {
     TitleFit {
       Text(verbatim: title).loopText(LoopPileType.title)
         .lineLimit(1).minimumScaleFactor(LoopPileType.least.size / LoopPileType.title.size)
-      Text(verbatim: title).loopText(LoopPileType.least).lineLimit(2)
+      Text(verbatim: title).loopText(LoopPileType.least).lineLimit(compact ? 1 : 2)
     }
     .clipShape(BesideCut()).multilineTextAlignment(.center)
     .foregroundStyle(colors.coverInk)
@@ -150,6 +151,16 @@ private struct PileLine: View {
   }
 }
 
+extension LibraryPileWords {
+  func progressParts(width: CGFloat) -> [Float] {
+    guard let series, series.read.indices.contains(series.index) else { return [share] }
+    guard width >= CGFloat(series.count) * 7 else { return [series.overallShare(current: share)] }
+    var parts = series.read
+    parts[series.index] = share
+    return parts
+  }
+}
+
 struct PileProgress: View {
   @Environment(\.loopColors) private var colors
   @Environment(\.layoutDirection) private var direction
@@ -158,8 +169,8 @@ struct PileProgress: View {
   var body: some View {
     let ink = colors.coverInk
     let rtl = direction == .rightToLeft
-    let parts = words.series?.read ?? [words.share]
     Canvas { context, size in
+      let parts = words.progressParts(width: size.width)
       let gap = AppLayout.tinyGap
       let part = (size.width + gap) / CGFloat(max(1, parts.count)) - gap
       guard part > 0 else { return }
@@ -171,7 +182,7 @@ struct PileProgress: View {
           return Path(roundedRect: rect, cornerRadius: size.height / 2)
         }
         context.fill(path(part), with: .color(ink.opacity(0.24)))
-        let share = index == words.series?.index ? words.share : read
+        let share = read
         if share > 0 { context.fill(path(part * CGFloat(share)), with: .color(ink)) }
       }
     }

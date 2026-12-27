@@ -59,7 +59,7 @@ internal func libraryBookPageText(
   }
   let seriesLine: String?
   if item.isSeriesContainer {
-    seriesLine = item.issueCount.map { $0 == 1 ? "1 issue" : "\($0) issues" }
+    seriesLine = item.seriesCountLabel()
   } else if let series {
     let line: String
     if let volumeNumber {

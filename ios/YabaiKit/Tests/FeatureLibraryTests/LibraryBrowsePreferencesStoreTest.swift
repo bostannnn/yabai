@@ -7,6 +7,34 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryBrowsePreferencesStoreTest {
+  @Test func unreadFirstIsDefaultAndChangingItLeavesOtherSettingsAlone() {
+    var values = MutablePreferences()
+    values.writeFadeReadItems(fadeReadItems: true)
+    #expect(values.snapshot.toLibraryBrowsePreferences().seriesUnreadFirst)
+    values.writeSeriesUnreadFirst(false)
+    #expect(!values.snapshot.toLibraryBrowsePreferences().seriesUnreadFirst)
+    #expect(values.snapshot.toLibraryBrowsePreferences().fadeReadItems)
+    values.writeSeriesUnreadFirst(true)
+    #expect(values.snapshot.toLibraryBrowsePreferences().seriesUnreadFirst)
+    #expect(values.snapshot.toLibraryBrowsePreferences().fadeReadItems)
+    #expect(values["library_series_unread_first"] == nil)
+  }
+
+  @Test func seriesOrderIsSharedByAllSourcesAndRestoredOnStartup() async throws {
+    try await withLibraryStore { fixture in
+      let store = try await fixture.readyStore()
+      let coordinator = LibraryBrowseStateCoordinator(preferencesStore: store)
+      try await coordinator.persistSeriesUnreadFirst(false)
+      _ = try await libraryFirst(store.preferencesFlow) { !$0.seriesUnreadFirst }
+      #expect(!coordinator.restoreState().seriesUnreadFirst)
+      #expect(!loadStartupLibraryBrowsePreferences(startupPreferences: fixture.startup).seriesUnreadFirst)
+      try await coordinator.persistSeriesUnreadFirst(true)
+      _ = try await libraryFirst(store.preferencesFlow) { $0.seriesUnreadFirst }
+      #expect(loadStartupLibraryBrowsePreferences(startupPreferences: fixture.startup) == LibraryBrowsePreferences())
+      #expect(fixture.startup.getBoolean("library_series_unread_first") == nil)
+    }
+  }
+
   @Test("persists per-source filters and sort modes") func persistence() async throws {
     try await withLibraryStore { fixture in
       let store = try await fixture.readyStore()

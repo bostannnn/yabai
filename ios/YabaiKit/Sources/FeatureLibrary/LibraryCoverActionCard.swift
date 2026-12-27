@@ -144,13 +144,47 @@ private struct LibraryTitleStrip: View {
 
 extension LibraryCoverSize {
   func byline(for item: ReadableItem, title: String) -> String? {
-    guard self == .Large || self == .Huge, let author = item.librarySecondaryText(),
-          !textEquals(title, author) else { return nil }
-    return author
+    item.gridByline(variant: libraryGridCoverImageVariant(gridCellSizeDp: cellSizeDp), title: title)
+  }
+}
+
+func coverStateDescription(outOfReach: Bool, front: ReadableItem?) -> String? {
+  let reach = outOfReach ? "Not on this device" : nil
+  guard let front else { return reach }
+  let title = itemSeriesBrowsePrimaryText(item: front)
+  let issue = title.range(of: " - ", options: .literal).map { String(title[..<$0.lowerBound]) } ?? title
+  return [reach, "next: " + issue].compactMap { $0 }.joined(separator: ", ")
+}
+
+private struct StackVisibility: Hashable {
+  let stack: LibrarySeriesStack
+  let variant: LibraryCoverImageVariant
+  let generation: Int64
+}
+
+/// The first resolved issue may inherit the root image. Later issues need a fresh painter.
+@MainActor final class LibraryJacketIdentity {
+  private var root: [UInt16]?
+  private var first: [UInt16]?
+
+  func of(rootID: String, frontID: String?) -> String {
+    let key = textKey(rootID)
+    if root != key { root = key; first = nil }
+    guard let frontID else { return rootID }
+    let id = textKey(frontID)
+    if first == nil { first = id }
+    return first == id ? rootID : frontID
   }
 }
 
 public struct LibraryCoverActionCard: View {
+  @State private var jacket = LibraryJacketIdentity()
+  @Environment(\.libraryCoverGeneration) private var generation
+  let stack: LibrarySeriesStack?
+  let pileToStart: Bool
+  let onCoverVisible: LibraryCoverVisibleAction
+  let countOnCover: String?
+  let spokenProgress: String?
   @Environment(\.loopColors) private var colors
   @Environment(\.appTheme) private var theme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -183,7 +217,10 @@ public struct LibraryCoverActionCard: View {
     isRead: Bool = false,
     fadeRead: Bool = false, outOfReach: Bool = false, showReadBadge: Bool = true, showTitle: Bool = true,
     supportingText: String? = nil, trailingText: String? = nil, trailingLines: Int = 1, reserveTrailingLine: Bool = false,
-    gridSize: LibraryCoverSize? = nil, coverPile: Bool = false, progress: Float? = nil, rating: LibraryRatingBadgeState? = nil,
+    gridSize: LibraryCoverSize? = nil, coverPile: Bool = false,
+    stack: LibrarySeriesStack? = nil, pileToStart: Bool = false,
+    onCoverVisible: @escaping LibraryCoverVisibleAction = { _, _ in },
+    countOnCover: String? = nil, spokenProgress: String? = nil, progress: Float? = nil, rating: LibraryRatingBadgeState? = nil,
     selection: Bool? = nil, reserveAction: Bool = false,
     contextActions: [AppContextAction] = [], onClick: @escaping () -> Void
   ) {
@@ -203,6 +240,11 @@ public struct LibraryCoverActionCard: View {
     reserveTrailing = reserveTrailingLine
     self.gridSize = gridSize
     pile = coverPile
+    self.stack = stack
+    self.pileToStart = pileToStart
+    self.onCoverVisible = onCoverVisible
+    self.countOnCover = countOnCover
+    self.spokenProgress = spokenProgress
     self.progress = progress
     self.rating = rating
     self.selection = selection
@@ -214,7 +256,8 @@ public struct LibraryCoverActionCard: View {
 
   var spokenDetails: String {
     [supporting, trailing, read ? "Read" : nil, downloaded ? "Downloaded" : nil,
-     outOfReach ? "Not on this device" : nil, rating?.contentDescription, selection == false ? "Not selected" : nil]
+     coverStateDescription(outOfReach: outOfReach, front: stack?.front), spokenProgress,
+     rating?.contentDescription, selection == false ? "Not selected" : nil]
       .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
   }
 
@@ -315,13 +358,25 @@ public struct LibraryCoverActionCard: View {
   }
 
   @ViewBuilder private var cover: some View {
+    let front = stack.flatMap { nonblank(provider($0.front, variant)) }
     let face = LibraryCover(
-      item: item, coverURL: provider(item, variant), isDownloaded: downloaded, isRead: read,
+      item: item, coverURL: front ?? provider(item, variant), isDownloaded: downloaded, isRead: read,
       fadeRead: fadeRead,
       showReadBadge: showReadBadge, pile: pile, imageVariant: variant,
       progress: gridSize != nil ? nil : progress,
-      rating: rating, selection: selection)
-    if (item.issueCount ?? 0) > 1 && !item.isComic { face.librarySeriesStack() } else { face }
+      rating: rating, selection: selection, countOnCover: countOnCover, pileToStart: pileToStart,
+      behindURLs: stack?.behind.prefix(2).map { nonblank(provider($0, .ShelfPreview)) } ?? [],
+      waitingForFront: stack != nil && front == nil,
+      jacketID: item.isComicSeries ? jacket.of(rootID: item.id, frontID: stack?.front.id) : nil)
+    if item.isComicSeries {
+      face.task(id: stack.map { StackVisibility(stack: $0, variant: variant, generation: generation) }) {
+        guard let stack else { return }
+        onCoverVisible(stack.front, variant)
+        for issue in stack.behind.prefix(2) { onCoverVisible(issue, .ShelfPreview) }
+      }
+    } else if (item.issueCount ?? 0) > 1 && !item.isComicSeries {
+      face.librarySeriesStack()
+    } else { face }
   }
 }
 private enum LibraryCardLayout {

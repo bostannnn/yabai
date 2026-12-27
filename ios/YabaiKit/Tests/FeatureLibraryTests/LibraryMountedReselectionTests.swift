@@ -64,14 +64,11 @@ private struct MountedShelfCard: View {
     #expect(visibility.changes.isEmpty)
   }
 
-  @Test func reselectBringsMountedTopSlotBackToItsInitialPosition() async throws {
-    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "reselect",
+  @Test func reselectBringsPlainPageBackToItsInitialPosition() async throws {
+    let input = LibraryScreenInput(source: .KAVITA, browseContextKey: "reselect",
       items: (1...120).map { screenItem(String($0)) })
-    input.hasTopContent = true
     let screen = LibraryScreenState(input: input)
-    var slots = LibraryScreenSlots()
-    slots.topContent = { _ in AnyView(Color.clear.frame(height: 400)) }
-    let mount = ScreenTestMount(LibraryScreen(state: screen, slots: slots))
+    let mount = ScreenTestMount(LibraryScreen(state: screen))
     defer { mount.close() }
     func findScroll(_ view: NSView) -> NSScrollView? {
       if let scroll = view as? NSScrollView { return scroll }

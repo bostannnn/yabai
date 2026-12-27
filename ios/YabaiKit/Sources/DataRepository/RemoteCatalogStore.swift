@@ -44,7 +44,9 @@ public protocol RemoteCatalogStore: Sendable {
   func pagingGridRootsBySeries(sourceType: String) async throws -> LibraryGridPagingSource
   func pagingGridRootsByDateAdded(sourceType: String) async throws -> LibraryGridPagingSource
   func pagingGridRootsByLastRead(sourceType: String) async throws -> LibraryGridPagingSource
-  func pagingGridRootsFiltered(query: DatabaseQuery) async throws -> LibraryGridPagingSource
+  func pagingGridRootsFiltered(
+    sourceType: String, sortMode: LibrarySortMode, filters: LibraryFilterState
+  ) async throws -> LibraryGridPagingSource
   func observeTitleAlphabetBuckets(sourceType: String) -> AlphabetObservation
   func observeAuthorAlphabetBuckets(sourceType: String) -> AlphabetObservation
   func observeSeriesAlphabetBuckets(sourceType: String) -> AlphabetObservation
@@ -54,4 +56,11 @@ public protocol RemoteCatalogStore: Sendable {
   func rebuildAllGridRootsIfEmpty() async throws
 }
 
-extension RemoteCatalogDao: RemoteCatalogStore {}
+extension RemoteCatalogDao: RemoteCatalogStore {
+  public func pagingGridRootsFiltered(
+    sourceType: String, sortMode: LibrarySortMode, filters: LibraryFilterState
+  ) async throws -> LibraryGridPagingSource {
+    let query = try await buildFilteredGridRootsQuery(sourceType: sourceType, sortMode: sortMode, filters: filters)
+    return try await pagingGridRootsFiltered(query: query)
+  }
+}

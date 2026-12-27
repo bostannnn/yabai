@@ -107,11 +107,12 @@ private func itemIssueBrowsePrimaryText(_ item: ReadableItem, includeSeries: Boo
   }
   let series = metadata.series.flatMap { nonblank(trimmed($0)) }
   let issueNumber = metadata.issueNumber.flatMap { nonblank(trimmed($0)) }
+  let volume = metadata.volumeNumber()
   let issueNumberLabel =
-    metadata.volumeNumber().map(comicVolumeLabel) ?? issueNumber.map { "Issue \($0)" }
+    volume.map(comicVolumeLabel) ?? issueNumber.map { "Issue \($0)" }
   func cleaned(_ title: String?) -> String? {
     title.flatMap {
-      nonblank(withoutIssueNumberPrefix(withoutSeriesPrefix($0, series), issueNumber))
+      nonblank(withoutIssueNumberPrefix(withoutSeriesPrefix($0, series), volume ?? issueNumber))
     }
   }
   let issueTitle = cleaned(metadata.ownIssueTitle()).flatMap { title -> String? in
@@ -131,7 +132,7 @@ private func itemIssueBrowsePrimaryText(_ item: ReadableItem, includeSeries: Boo
   { textKey(rootLower($0)) }.joined(separator: " - ")
   return nonblank(label) ?? title ?? itemPrimaryText(item: item)
 }
-private func withoutSeriesPrefix(_ text: String, _ series: String?) -> String {
+func withoutSeriesPrefix(_ text: String, _ series: String?) -> String {
   guard let series = nonblank(series), text.utf16.count >= series.utf16.count,
     caseInsensitiveCompare(
       String(decoding: text.utf16.prefix(series.utf16.count), as: UTF16.self), series) == 0
@@ -140,11 +141,11 @@ private func withoutSeriesPrefix(_ text: String, _ series: String?) -> String {
   return trimmed(
     String(decoding: rest.utf16.drop { [45, 58, 46, 35].contains($0) }, as: UTF16.self))
 }
-private func withoutIssueNumberPrefix(_ text: String, _ issueNumber: String?) -> String {
+func withoutIssueNumberPrefix(_ text: String, _ issueNumber: String?) -> String {
   guard let number = issueNumber.flatMap({ nonblank(trimmed($0)) }) else { return text }
   let escaped = NSRegularExpression.escapedPattern(for: number)
   var result = text
-  for pattern in ["(?i)^issue\\s+#?\(escaped)\\b\\s*[-:.\\s]*", "^#?\(escaped)\\b\\s*[-:.\\s]*"] {
+  for pattern in ["(?i)^(?:issue|volume)\\s+#?\(escaped)\\b\\s*[-:.\\s]*", "^#?\(escaped)\\b\\s*[-:.\\s]*"] {
     if let regex = try? NSRegularExpression(pattern: pattern),
       let match = regex.firstMatch(
         in: result, range: NSRange(location: 0, length: result.utf16.count))

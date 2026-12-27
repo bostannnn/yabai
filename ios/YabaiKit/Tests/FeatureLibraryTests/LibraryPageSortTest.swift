@@ -8,14 +8,14 @@ struct LibraryPageSortTest {
   @Test("the caption gives the length and a series its issues") func test1() throws {
     libraryAssertEqual(
       "212 pages",
-      libraryLengthLabel(pageCount: 212, seriesIssueCount: nil, locale: libraryTestLocale))
+      libraryLengthLabel(pageCount: 212, seriesCount: nil, locale: libraryTestLocale))
     libraryAssertEqual(
-      "1,060 pages · 41 issues",
-      libraryLengthLabel(pageCount: 1_060, seriesIssueCount: 41, locale: libraryTestLocale))
+      "1,060 pages · 41 volumes",
+      libraryLengthLabel(pageCount: 1_060, seriesCount: "41 volumes", locale: libraryTestLocale))
     libraryAssertEqual(
-      "1 page", libraryLengthLabel(pageCount: 1, seriesIssueCount: nil, locale: libraryTestLocale))
+      "1 page", libraryLengthLabel(pageCount: 1, seriesCount: nil, locale: libraryTestLocale))
     libraryAssertNil(
-      libraryLengthLabel(pageCount: nil, seriesIssueCount: 8, locale: libraryTestLocale))
+      libraryLengthLabel(pageCount: nil, seriesCount: "8 issues", locale: libraryTestLocale))
   }
 
   @Test("a derived length wins over the item's own") func test2() throws {

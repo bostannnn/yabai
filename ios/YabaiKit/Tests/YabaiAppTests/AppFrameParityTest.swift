@@ -46,29 +46,21 @@ import Testing
     ReadableItem(id: "book-1", sourceType: .KAVITA, libraryId: "k", title: "First", format: .EPUB),
     ReadableItem(id: "book-2", sourceType: .KAVITA, libraryId: "k", title: "Second", format: .EPUB),
   ]
-  @Test func aSourcesHomeHasNoHeaderAndHeadsItsGridByWhatTheCatalogHolds() {
+  @Test func aSourceHeadsItsGridByWhatTheCatalogHolds() {
     let ui = AppUiState(selectedSource: .KAVITA, sourceItems: books)
-    #expect(ui.libraryHeader() == nil)
     #expect(ui.libraryCatalogKind() == .Books)
   }
 
-  @Test func aSearchHasNoHeader() {
-    let ui = AppUiState(
-      selectedSource: .KAVITA, librarySearchQueriesBySource: [.KAVITA: "salt"],
-      sourceItems: books)
-    #expect(ui.libraryHeader() == nil)
-  }
-
-  @Test func seriesHeaderUsesVisibleIssuesAndDisappearsDuringSearch() {
-    let comic = ReadableItem(
-      id: "issue", sourceType: .KAVITA, libraryId: "lib", title: "Salt", format: .CBZ)
-    var ui = AppUiState(
-      selectedSource: .KAVITA, items: [comic], selectedSeriesKeys: [.KAVITA: "lib::Salt"],
-      visibleItems: [comic])
-    #expect(ui.libraryHeader() == LibraryHeader(title: "Salt", summary: "1 issue"))
-    #expect(ui.libraryCatalogKind() == nil)
+  @Test func aSeriesSearchKeepsItsOwnContext() {
+    var ui = AppUiState(selectedSource: .KAVITA, sourceItems: books)
+    ui.selectedSeriesKeys[.KAVITA] = "series"
     ui.librarySearchQueriesBySource[.KAVITA] = "salt"
-    #expect(ui.libraryHeader() == nil)
+    #expect(ui.libraryCatalogKind() == nil)
+    #expect(ui.selectedLibraryContextTitle == "Series")
+    ui.sourceItems = books.prefix(1).map { book in
+      book.copy { $0.bookMetadata = BookMetadata(seriesName: "The coast") }
+    }
+    #expect(ui.selectedLibraryContextTitle == "The coast")
   }
 }
 
@@ -92,11 +84,12 @@ import Testing
     let second = screen(.KAVITA, series: "lib::2")
     #expect(libraryScreenTransition(first, second) == .fadeThrough)
   }
-  @Test func anotherSourceFadesThroughWhateverTheDepth() {
+  @Test func anotherSourcePushesAtEitherDepthUnlessMotionIsReduced() {
     let series = screen(.KAVITA, series: "series-1")
     let local = screen(.LOCAL)
-    #expect(libraryScreenTransition(series, local) == .fadeThrough)
-    #expect(libraryScreenTransition(local, series) == .fadeThrough)
+    #expect(libraryScreenTransition(series, local) == .within)
+    #expect(libraryScreenTransition(local, series) == .within)
+    #expect(libraryScreenTransition(series, local, motion: false) == .fadeThrough)
   }
   @Test func aSeriesKeyFromAnotherSourceDoesNotCount() {
     let ui = AppUiState(selectedSource: .LOCAL, selectedSeriesKeys: [.KAVITA: "series-1"])

@@ -6,21 +6,6 @@ import YabaiUI
 @testable import FeatureLibrary
 
 struct LibraryHeaderTest {
-  @Test("series summary counts issues read and in progress") func test0() throws {
-    let issues = [
-      item(id: "1", format: FormatType.CBZ), item(id: "2", format: FormatType.CBZ),
-      item(id: "3", format: FormatType.CBZ),
-    ]
-    let progress = ModelStringMap([("1", finished()), ("2", started(fraction: 0.4, lastRead: 10))])
-
-    libraryAssertEqual(
-      "3 issues · 1 read · 1 in progress",
-      librarySeriesSummary(issues: issues, progressByItemId: progress))
-    libraryAssertEqual(
-      "3 issues · 1 read · 1 in progress · 1 of 3 on device",
-      librarySeriesSummary(issues: issues, progressByItemId: progress, onDevice: ["2", "other"]))
-  }
-
   @Test("next issue is the one being read, the most recent if several") func test1() throws {
     let issues = [
       item(id: "1", format: FormatType.CBZ), item(id: "2", format: FormatType.CBZ),
@@ -45,12 +30,36 @@ struct LibraryHeaderTest {
       LibrarySeriesNext(item: issues[2], inProgress: false),
       librarySeriesNextIssue(
         issues: issues, progressByItemId: ModelStringMap([("1", finished()), ("2", finished())])))
-    libraryAssertEqual(
-      LibrarySeriesNext(item: issues[0], inProgress: false),
-      librarySeriesNextIssue(issues: issues, progressByItemId: [:]))
+    libraryAssertNil(librarySeriesNextIssue(issues: issues, progressByItemId: [:]))
+    libraryAssertNil(librarySeriesNextIssue(
+      issues: issues, progressByItemId: ["1": started(fraction: 0, lastRead: 10), "other": finished()]))
     libraryAssertNil(
       librarySeriesNextIssue(
         issues: issues, progressByItemId: ModelStringMap(issues.map { ($0.id, finished()) })))
+  }
+
+  @Test func phoneCountsIssuesOrVolumesWhilePaneNamesSeries() {
+    let issues = librarySeriesKind(issues: [item(id: "1", format: .CBZ)])
+    let volumes = librarySeriesKind(issues: [item(id: "v1", format: .CBZ)])
+    let books = librarySeriesKind(issues: [item(id: "book", format: .EPUB)])
+    #expect(issues.heading(title: "Series", beside: false, count: 1) == .init(title: "Issues", count: "1"))
+    #expect(volumes.heading(title: "Series", beside: false, count: 1).title == "Volumes")
+    #expect(books.heading(title: "Series", beside: false, count: 1).title == "Series")
+    #expect(issues.heading(title: "Series", beside: true, count: 1).title == "Series")
+    #expect(issues.heading(title: "Series", beside: false, count: nil).count == nil)
+    #expect(issues.sortOptions(unreadFirst: true).map(\.label) == ["Unread first", "Issue order"])
+    #expect(volumes.sortOptions(unreadFirst: false).filter(\.selected).map(\.label) == ["Volume order"])
+    #expect(issues.sortOptions(unreadFirst: true).filter(\.selected).map(\.label) == ["Unread first"])
+    #expect(LibrarySeriesOrder.UnreadFirst.mode == .LAST_READ && LibrarySeriesOrder.Number.mode == .SERIES)
+  }
+
+  @Test func seriesAndProgressCountsUseTheSameLocalThousandsSeparator() {
+    let button = libraryInProgress(source: .KAVITA, filters: .init(), viewCounts: [.InProgress: 1001], onPile: 12)
+    let heading = LibrarySeriesKind.Issues.heading(title: "Series", beside: true, count: 1474)
+    #expect(heading.count == NumberFormatter.localizedString(from: 1474, number: .decimal))
+    let count = NumberFormatter.localizedString(from: 1001, number: .decimal)
+    #expect(button?.compact == count)
+    #expect(button?.label == count + " in progress")
   }
 
   private func finished() -> ItemProgressSummary {
@@ -68,4 +77,17 @@ struct LibraryHeaderTest {
       format: format, issueCount: issueCount,
       comicMetadata: format == .CBZ ? ComicMetadata(series: "Series", issueNumber: id) : nil)
   }
+}
+
+extension LibraryHeaderTest {
+  @Test("time left reads in minutes, then hours and minutes, then whole hours") func timeLeftLabel() throws
+  {
+    let Minute: Int64 = 60_000
+    libraryAssertEqual("Under a minute left", libraryReadingTimeLeftLabel(20_000))
+    libraryAssertEqual("25 min left", libraryReadingTimeLeftLabel(25 * Minute + 10_000))
+    libraryAssertEqual("1 h 20 min left", libraryReadingTimeLeftLabel(80 * Minute))
+    libraryAssertEqual("2 h left", libraryReadingTimeLeftLabel(120 * Minute))
+    libraryAssertEqual("13 h left", libraryReadingTimeLeftLabel(12 * 60 * Minute + 40 * Minute))
+  }
+
 }

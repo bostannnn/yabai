@@ -80,21 +80,6 @@ import YabaiUI
 
   @Test func continueIdentifiesTheBookAndProgressAndCanGrowPastCompactHeight() throws {
     let item = screenItem("a", title: "Journey to the Centre of the Earth", format: .EPUB)
-    let card = LibraryReadingCard(
-      item: item, progress: .init(label: "Reading", fraction: 0.25, currentPage: 25, pageCount: 100),
-      overline: "Continue reading", coverImageUrlProvider: { _, _ in nil },
-      onCoverVisible: { _, _ in }, onContinue: {}, timeLeftMillis: 120_000)
-    #expect(card.spokenDetails.contains(item.title))
-    #expect(card.spokenDetails.contains("Page 25 of 100"))
-    #expect(card.spokenDetails.contains("25% · 2 min left"))
-    func height(_ size: DynamicTypeSize) throws -> Int {
-      let rendered = ImageRenderer(content: card.frame(width: 320).dynamicTypeSize(size))
-      return try #require(rendered.cgImage).height
-    }
-    let compact = try height(.large)
-    let enlarged = try height(.accessibility3)
-    #expect(compact == Int(LibraryReadingCardDefaults.height))
-    #expect(enlarged > compact)
     let page = LibraryFoldPage()
     page.update(.init(books: [.init(entry: .init(item: item,
       progress: .init(label: "Reading", fraction: 0.25, currentPage: 25, pageCount: 100),

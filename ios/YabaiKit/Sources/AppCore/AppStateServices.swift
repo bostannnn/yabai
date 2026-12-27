@@ -37,6 +37,7 @@ import YabaiUI
   let coldStart: AppColdStartLibraryViewCoordinator
   let pager: any LibraryGridPager
   let pagingCache: LibraryGridPagingCache
+  package let seriesStacks: AppSeriesStackResolver
   let badges: AppPagedWindowBadgeResolver
   let autoRefresh: AppLibraryAutoRefreshCoordinator
   let toasts: AppToastState
@@ -73,6 +74,7 @@ import YabaiUI
     pager: any LibraryGridPager,
     pagingCache: LibraryGridPagingCache,
     badges: AppPagedWindowBadgeResolver,
+    seriesStacks: AppSeriesStackResolver,
     autoRefresh: AppLibraryAutoRefreshCoordinator,
     toasts: AppToastState
   ) {
@@ -107,6 +109,7 @@ import YabaiUI
     self.pager = pager
     self.pagingCache = pagingCache
     self.badges = badges
+    self.seriesStacks = seriesStacks
     self.autoRefresh = autoRefresh
     self.toasts = toasts
   }

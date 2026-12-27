@@ -34,6 +34,7 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
   private let healthChecks: [any RemoteSourceHealthCheck]
   private let policy: RemoteSourceConnectivityPolicy
   private let checkedConfiguredSources = Mutex(false)
+  private let askedForScreen = Mutex<Set<SourceType>>([])
   public let sourceErrorsFlow = RemoteSourceErrorsFlow()
 
   public init(
@@ -74,6 +75,14 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
       while try await group.next() != nil {}
     }
     try Task.checkCancellation()
+  }
+
+  /// Something on the screen needs the server, such as a cover that isn't stored yet, and nobody has talked to it since
+  /// the app started. After a recent sync the app asks no server at its start, so this is the first question, asked once.
+  func checkForScreen(_ source: SourceType) async throws {
+    guard policy.reachabilityFor(source) == .Unknown,
+      askedForScreen.withLock({ $0.insert(source).inserted }) else { return }
+    _ = try await retrySource(sourceType: source)
   }
 
   public func retrySource(sourceType: SourceType, askedByUser: Bool = false) async throws -> RemoteSourceConnectivityProbeResult {

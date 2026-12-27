@@ -25,6 +25,9 @@ private final class RecordingBrowseStore: LibraryBrowsePreferencesStore {
   func setGridCellSizeDp(gridCellSizeDp: Int) async throws {
     writes.withLock { $0.append(String(gridCellSizeDp)) }
   }
+  func setSeriesUnreadFirst(_ unreadFirst: Bool) async throws {
+    preferencesFlow.update { $0.seriesUnreadFirst = unreadFirst }
+  }
   func setFadeReadItems(fadeReadItems: Bool) async throws { writes.withLock { $0.append("fade") } }
   func setCoverAsPrinted(coverAsPrinted: Bool) async throws {
     writes.withLock { $0.append("cover") }
@@ -32,6 +35,25 @@ private final class RecordingBrowseStore: LibraryBrowsePreferencesStore {
 }
 
 @MainActor struct AppLibraryControllersAddedTest {
+  @Test func changingASeriesOrderLeavesTheSourceSortAndDirectionAlone() async throws {
+    var ui = AppUiState(selectedSource: .KAVITA)
+    ui.selectedSeriesKeys[.KAVITA] = "series"
+    ui.librarySortsBySource[.KAVITA] = .TITLE
+    ui.librarySortReversedBySource[.KAVITA] = true
+    let driver = try LibraryStateDriver(ui, recompute: false)
+    let store = RecordingBrowseStore()
+    let controller = AppLibraryBrowseController(libraryBrowseStateCoordinator: .init(preferencesStore: store))
+    for order in [LibrarySeriesOrder.Number, .UnreadFirst] {
+      controller.onLibrarySortModeChanged(currentState: driver.state, updateState: driver.update,
+                                           scope: driver.scope, sortMode: order.mode)
+      #expect(driver.state.librarySeriesUnreadFirst == (order == .UnreadFirst))
+      #expect(driver.state.selectedLibrarySortMode == .TITLE && driver.state.selectedLibrarySortReversed)
+      try await driver.drain()
+      #expect(store.preferencesFlow.value.seriesUnreadFirst == (order == .UnreadFirst))
+    }
+    #expect(store.writes.withLock { $0 }.isEmpty)
+  }
+
   @Test func addedBrowseChangesImmediatelyAndWritesChoicesInCallOrder() async throws {
     let d = try LibraryStateDriver(.init(selectedSource: .KAVITA), recompute: false)
     let store = RecordingBrowseStore()

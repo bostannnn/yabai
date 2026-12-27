@@ -368,7 +368,8 @@ private struct GalleryFold: View {
                 .lineLimit(1).minimumScaleFactor(0.5).libraryFoldName(page.fold)
             Spacer(minLength: AppLayout.smallGap)
             if page.books.count > 1 {
-                LibraryInProgressButton(fold: page.fold, count: page.books.count, shown: shown) { shown.toggle() }
+                LibraryPileCommand(icon: .PileN, label: "In progress", count: page.books.count, selected: shown) { shown.toggle() }
+                    .libraryFoldName(page.fold)
                     .fixedSize().padding(.trailing, AppLayout.smallGap)
             }
             AppIconButton(.Download, label: "Downloads") {}.modifier(ReadingAction())

@@ -58,7 +58,6 @@ struct LibraryMeasure: ViewModifier {
   private var scale: CGFloat = 1
   var pendingRestore: (LibraryScrollPosition, LibraryRowID, Binding<ScrollPosition>)?
   var foldRows: LibraryFoldRows?
-  var headerTitleHeight: CGFloat = 0
   var geometry: LibraryViewport?
   var moving = false
   var dockTravel = LibraryDockTravel()
@@ -129,7 +128,7 @@ struct LibraryMeasure: ViewModifier {
   private func flush() {
     guard scheduled else { return }
     scheduled = false
-    guard let state = screen, state.viewportID == viewportID else { return }
+    guard let state = screen, !state.isLeaving, state.viewportID == viewportID else { return }
     if rowsChanged {
       frames = rows.values.sorted { $0.index < $1.index }
       rowsChanged = false
@@ -155,13 +154,9 @@ struct LibraryMeasure: ViewModifier {
       visible.append(row.index)
     }
     guard let first = visible.first else { return }
-    // Selection may hide the series card. Persisting the first visible
-    // tile instead of the leading edge would restore past them on the next visit.
-    let atHiddenTop = state.selectionMode && state.input.hasTopContent && geometry.offset <= 0
     state.reportViewport(
-      position: atHiddenTop ? .init() : .init(index: first, offset: max(0, Int(((top - firstY) * scale).rounded()))),
-      visible: visible, scrolling: moving,
-      headerTitleVisible: frames.first.flatMap { $0.index == 0 ? $0.frame.minY + headerTitleHeight > top : nil })
+      position: .init(index: first, offset: max(0, Int(((top - firstY) * scale).rounded()))),
+      visible: visible, scrolling: moving)
   }
 
   func finishRestore() {

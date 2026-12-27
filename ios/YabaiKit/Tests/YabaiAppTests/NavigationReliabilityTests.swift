@@ -201,13 +201,15 @@ import YabaiUI
       try await eventually { owner.uiState.isSeriesBrowseActive }
       frame.update(owner.uiState)
       let grid = try #require(route.series)
-      route.book.open(grid.series)
+      try await eventually { grid.series != nil }
+      let details = try #require(grid.series)
+      route.book.open(details)
       route.updateBooks()
-      #expect(route.book.item?.id == grid.series.id)
+      #expect(route.book.item?.id == details.id)
       route.book.showRelated(issue)
       route.updateBooks()
       route.book.back()
-      #expect(route.book.item?.id == grid.series.id)
+      #expect(route.book.item?.id == details.id)
       route.book.openPrimary()
       #expect(!route.book.isPresented && owner.uiState.isSeriesBrowseActive)
       #expect(route.series === grid)

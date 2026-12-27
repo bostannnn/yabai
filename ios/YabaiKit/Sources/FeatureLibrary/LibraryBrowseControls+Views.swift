@@ -8,19 +8,21 @@ public struct LibraryBrowseOptionsMenu: View {
     let iconOnly: Bool
     let icon: AppIcons
     let catalogCommand: Bool
+    let divided: Bool
 
     public init(state: LibraryBrowseControlsState, iconOnly: Bool = false, icon: AppIcons = .Tune,
-                catalogCommand: Bool = false) {
+                catalogCommand: Bool = false, divided: Bool = true) {
         self.state = state
         self.iconOnly = iconOnly
         self.icon = icon
         self.catalogCommand = catalogCommand
+        self.divided = divided
     }
 
     @ViewBuilder private var catalogButton: some View {
         let order = state.catalogOrder
         LoopCatalogCommand(state.label, icon: order?.icon ?? (state.lockedOption == nil ? .Tune : .Lock),
-                           prefix: order == nil ? nil : "Sort", active: state.selected, action: state.open)
+                           prefix: order == nil ? nil : "Sort", active: state.selected, divided: divided, action: state.open)
             .accessibilityLabel(order == nil ? state.label : "Sort by \(state.label)")
             .accessibilityValue(order?.description ?? state.lockedOption?.label ?? "")
             .accessibilityHint("Open sort and display")

@@ -154,7 +154,9 @@ final class LoopLibraryViewTests: XCTestCase {
     }
     capture("finished")
     series.tap()
-    XCTAssertTrue(named("4 issues · 4 read").waitForExistence(timeout: 15))
+    visible(button("Back to source library"))
+    visible(button("Unread first"))
+    app.swipeUp()
     for issue in 21...24 {
       XCTAssertTrue(grid("kavita:item:synthetic-\(issue)").waitForExistence(timeout: 12))
     }

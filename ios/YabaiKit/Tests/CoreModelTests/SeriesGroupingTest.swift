@@ -45,6 +45,21 @@ struct SeriesGroupingTest {
       let container = try buildSeriesContainer(sourceType: source, seriesKey: "key", issues: [seriesIssue(source)])
       #expect(container.comicMetadata?.issueTitle == "1 issue")
       #expect(container.issueCount == 1)
+      #expect(container.seriesCountLabel() == "1 issue")
+    }
+  }
+
+  @Test func mangaContainerCountsVolumes() throws {
+    for source in groupedSources {
+      let volumes = (1...4).map { number in
+        seriesIssue(source).copy {
+          $0.id = "v\(number)"
+          $0.comicMetadata?.issueNumber = "v\(number)"
+        }
+      }
+      #expect(try buildSeriesContainer(sourceType: source, seriesKey: "key", issues: volumes).seriesCountLabel() == "4 volumes")
+      #expect(try buildSeriesContainer(sourceType: source, seriesKey: "key", issues: Array(volumes.prefix(1))).seriesCountLabel() == "1 volume")
+      #expect(volumes.first?.seriesCountLabel() == nil)
     }
   }
   @Test("grouping preserves direct roots issue order and existing containers")

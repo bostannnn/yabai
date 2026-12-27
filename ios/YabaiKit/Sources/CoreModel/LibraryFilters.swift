@@ -198,8 +198,14 @@ extension LibraryBrowseChip {
 private func matches<T>(_ set: ModelOrderedSet<T>, _ value: T?) -> Bool {
   set.isEmpty || value.map { set.contains($0) } ?? false
 }
+extension ModelStringSet {
+  public func holdsName(_ name: String) -> Bool {
+    contains(name) || contains { caseInsensitiveCompare($0, name) == 0 }
+  }
+}
+
 private func matchesAny(_ set: ModelStringSet, _ values: [String]) -> Bool {
-  set.isEmpty || values.contains { set.contains($0) }
+  set.isEmpty || values.contains(where: set.holdsName)
 }
 extension ReadableItem {
   func fileLocation(_ downloadedRemoteItemIds: ModelStringSet) -> LibraryFileLocation {
@@ -238,7 +244,7 @@ public func applyLibraryFilters(
   if filters.isEmpty { return items }
   return items.filter { item in
     let f = item.facetMetadata()
-    return matches(filters.formats, item.format) && matchesAny(filters.libraries, [item.libraryId])
+    return matches(filters.formats, item.format) && (filters.libraries.isEmpty || filters.libraries.contains(item.libraryId))
       && matches(filters.fileLocations, item.fileLocation(downloadedRemoteItemIds))
       && matches(filters.readingStatuses, readingStatusProvider(item))
       && (filters.pages?.matches(pageCountProvider(item)) ?? true)

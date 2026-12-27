@@ -12,30 +12,22 @@ struct LibraryScreenKey: Hashable, Sendable {
   var depth: Int { seriesKey == nil ? 0 : 1 }
 }
 
-enum LibraryTransition { case forward, backward, fadeThrough }
+enum LibraryTransition { case forward, backward, fadeThrough, within }
 
 func libraryScreenKey(_ ui: AppUiState) -> LibraryScreenKey {
   .init(
     source: ui.selectedSource, seriesKey: ui.selectedSeriesKeys[ui.selectedSource].map(textKey))
 }
 
-func libraryScreenTransition(_ from: LibraryScreenKey, _ to: LibraryScreenKey) -> LibraryTransition
+func libraryScreenTransition(_ from: LibraryScreenKey, _ to: LibraryScreenKey, motion: Bool = true)
+  -> LibraryTransition
 {
-  guard from.source == to.source, from.depth != to.depth else { return .fadeThrough }
+  if from.source != to.source { return motion ? .within : .fadeThrough }
+  guard from.depth != to.depth else { return .fadeThrough }
   return to.depth > from.depth ? .forward : .backward
 }
 
 extension AppUiState {
-  func libraryHeader() -> LibraryHeader? {
-    guard trimmed(selectedLibrarySearchQuery).isEmpty, isSeriesBrowseActive,
-      let title = selectedLibraryContextTitle
-    else { return nil }
-    return .init(
-      title: title,
-      summary: librarySeriesSummary(
-        issues: visibleItems, progressByItemId: displayProgressByItemId, onDevice: locallyAvailableRemoteItemIds))
-  }
-
   func libraryCatalogKind() -> LibraryCatalogKind? {
     isSeriesBrowseActive ? nil : FeatureLibrary.libraryCatalogKind(items: sourceItems)
   }
@@ -50,9 +42,12 @@ extension AppUiState {
   let book = LibraryBookPageState()
   let downloadBook = LibraryBookPageState()
   let piles = LibraryPileRoute()
-  private(set) var home: LibraryScreenState?
-  private(set) var series: LibrarySeriesPageState?
-  private(set) var pendingSeries: LibraryScreenState?
+  let stage = LibraryStage()
+  var home: LibraryScreenState? { stage.shown?.screen }
+  private(set) var series: LibrarySeriesPageState? {
+    willSet { if newValue !== series { series?.downloads.dismiss() } }
+  }
+  let shelves = LibraryShelfVisibility()
   private(set) var itemsRevision = 0
   private(set) var sourceUnreachable = false
   private(set) var ui: AppUiState
@@ -71,7 +66,7 @@ extension AppUiState {
   }
 
   func update(_ next: AppUiState) {
-    lists.adding.reconcile(lists, ui: next, screen: series?.screen ?? pendingSeries ?? home)
+    lists.adding.reconcile(lists, ui: next, screen: series?.screen ?? home)
     if ui.items != next.items { itemsRevision &+= 1 }
     if !textEquals(ui.libraryBrowseContextKey, next.libraryBrowseContextKey) {
       if home?.selectionMode == true { home?.closeSelection() }
@@ -80,12 +75,26 @@ extension AppUiState {
     if ui.libraryShelvesState.allItems() != next.libraryShelvesState.allItems() { badges = .init() }
     if ui.selectedSource != next.selectedSource { lists.readingOrder = nil }
     let before = home?.input.foldPage == nil ? nil : home?.scrollPosition
-    if ui.activeReader != nil && next.activeReader == nil { piles.bookIsClosed(in: ui.selectedSource) }
+    if ui.activeReader != nil && next.activeReader == nil {
+      if let series { series.page.bookIsClosed() }
+      else { piles.bookIsClosed(in: ui.selectedSource) }
+    }
     let nextKey = libraryScreenKey(next)
-    if libraryScreenTransition(key, nextKey) == .fadeThrough && key != nextKey {
+    let changedSource = nextKey.source != key.source
+    let previousServers = ui.navigationConnectedServers
+    let currentServers = next.navigationConnectedServers
+    let removed = stage.pages.contains { page in
+      let source = page.source
+      return (ui.sourceOrder.contains(source) && !next.sourceOrder.contains(source))
+        || (previousServers.contains(source) && !currentServers.contains(source))
+    }
+    let canPush = !removed && series == nil && !next.isSeriesBrowseActive
+      && ui.topLevel == .Library && next.topLevel == .Library
+      && ui.activeReader == nil && next.activeReader == nil && !book.isPresented
+    if next.isSeriesBrowseActive { stage.finish() }
+    if changedSource && next.isSeriesBrowseActive { stage.clear() }
+    if key != nextKey && (changedSource || libraryScreenTransition(key, nextKey) == .fadeThrough) {
       series = nil
-      pendingSeries = nil
-      home = nil
     }
     key = nextKey
     // A probe is pending, so keep the previous answer only for this source.
@@ -97,67 +106,46 @@ extension AppUiState {
     piles.update(ui, actions: context, read: graph.owner.onItemSelected)
     var input = screenInput(context)
     if !next.isSeriesBrowseActive {
-      input.foldPage = piles.current
-      input.hasTopContent = piles.current != nil || (input.hasTopContent && !input.items.isEmpty)
-      if home == nil, piles.current != nil {
+      // An unknown or empty catalog has only paper. A populated catalog with
+      // nothing in progress still has its short, quiet header.
+      input.foldPage = next.sourceItems.isEmpty && piles.current?.books.isEmpty != false ? nil : piles.current
+      if stage.page(for: next.selectedSource) == nil, input.foldPage != nil {
         input.initialScrollPosition = libraryFoldStart(saved: input.initialScrollPosition, before: before, startsUp: false)
       }
     }
     if next.isSeriesBrowseActive, let id = next.selectedSeriesKeys[next.selectedSource] {
-      let issues = next.items.filter {
-        $0.sourceType == next.selectedSource && $0.belongsToSeries(id)
-      }
-      let container =
-        next.sourceItems.first { $0.isSeriesContainer() && $0.remoteId.map(textKey) == textKey(id) }
-        ?? (try? buildSeriesContainer(
-          sourceType: next.selectedSource, seriesKey: id, issues: issues))
-      if let container {
-        pendingSeries = nil
-        let issue = librarySeriesNextIssue(
-          issues: next.visibleItems, progressByItemId: next.displayProgressByItemId)
-        let estimate = issue.flatMap { readingTime($0.item) }
-        if let series {
-          series.update(series: container, issues: issues, input: input, timeLeftMillis: estimate)
-        } else {
-          series = .init(
-            series: container, issues: issues, screen: makeScreen(input, paging: nil),
-            timeLeftMillis: estimate)
-        }
-      } else {
-        // A restored series key can arrive before its issues. Keep native Back
-        // and the loading or empty grid available while the catalog catches up.
-        series = nil
-        if let pendingSeries {
-          pendingSeries.update(input)
-        } else {
-          pendingSeries = makeScreen(input, paging: nil)
-        }
+      let visit = series ?? LibrarySeriesPageState(
+        key: id, screen: makeScreen(input, paging: nil), scope: graph.ownerScope)
+      series = visit
+      visit.update(issues: next.sourceItems, input: input, unreadFirst: next.librarySeriesUnreadFirst,
+                   queued: next.seriesFilesKnown ? next.downloadingRemoteItemIds : nil) {
+        [journal = next.journalSnapshot] item, progress in
+        try? journal.readingTimeLeftMillis(item.id, fraction: progress.fraction)
       }
     } else {
       series = nil
-      pendingSeries = nil
       let paging =
         LibraryPagingFeature.isPageable(next)
         ? graph.owner.libraryGridPagingData(
           source: next.selectedSource, sortMode: next.selectedLibrarySortMode,
           filters: next.selectedLibraryFilters) : nil
-      if let home, home.input.source == next.selectedSource {
-        home.update(input, paging: paging)
+      let screen: LibraryScreenState
+      if let existing = stage.page(for: next.selectedSource) {
+        screen = existing.screen
+        screen.update(input, paging: paging)
       } else {
-        home = makeScreen(input, paging: paging)
+        screen = makeScreen(input, paging: paging)
+        if input.foldPage == nil && input.isLoadingSource { screen.waitingForFold = before }
       }
-      home?.pileBadges = badges
+      screen.pileBadges = badges
+      stage.show(screen, order: next.sourceOrder, animated: canPush)
     }
-    if let screen = series?.screen ?? pendingSeries ?? home {
+    if let screen = series?.screen ?? home {
       if screen.input.selectAnyItem { lists.adding.seed(screen, tip: tip) }
       else if screen.selectionMode { screen.restoreSelection(screen.selectedIds) }
     }
     updateBooks()
-  }
-
-  private func readingTime(_ item: ReadableItem) -> Int64? {
-    guard let progress = ui.displayProgressByItemId[item.id] else { return nil }
-    return try? ui.journalSnapshot.readingTimeLeftMillis(item.id, fraction: progress.fraction)
+    if book.isPresented { stage.finish() }
   }
 
   func resolveShelfBadges(_ items: [ReadableItem]) async throws {
@@ -168,20 +156,6 @@ extension AppUiState {
     guard items == ui.libraryShelvesState.allItems() else { return }
     badges = resolved
     home?.pileBadges = badges
-  }
-
-  func seriesPage(_ series: LibrarySeriesPageState, openSearch: @escaping () -> Void = {}) -> LibrarySeriesPage {
-    LibrarySeriesPage(
-      state: series, connectivity: connectionBadge.map { AnyView($0) },
-      downloads: downloadsButton, clearSearch: clearSearch,
-      openSearch: { [weak self, weak series, seriesKey = key.seriesKey] in
-        guard let self, let series, self.series === series else { return }
-        let current = graph.owner.routeState
-        guard current.topLevel == .Library, current.activeReader == nil,
-              current.selectedSource == series.series.sourceType, current.isSeriesBrowseActive,
-              current.selectedSeriesKeys[current.selectedSource].map(textKey) == seriesKey else { return }
-        openSearch()
-      })
   }
 
   @discardableResult func leaveSeries() -> Task<Void, Error>? {
@@ -205,8 +179,6 @@ struct LibraryHost: View {
   private var route: LibraryRoute { frame.library }
   let showAddSource: Bool
   let onSourceOrder: () -> Void
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.loopRailVisible) private var railed
 
   private var slots: LibraryScreenSlots {
     var slots = LibraryScreenSlots()
@@ -219,8 +191,8 @@ struct LibraryHost: View {
         dialog: AnyView(SaveFiltersDialog(lists: route.lists, inFilters: true)), docked: true))
     }
     slots.foldTools = { screen, pane in
-      AnyView(LibraryTopBar(route: route, screen: screen, showAddSource: showAddSource,
-                            onSourceOrder: onSourceOrder).tools(pane: pane))
+      LibraryTopBar(route: route, screen: screen, showAddSource: showAddSource,
+                    onSourceOrder: onSourceOrder).tools(pane: pane)
     }
     return slots
   }
@@ -228,41 +200,29 @@ struct LibraryHost: View {
   var body: some View {
     AppBackground {
       if let home = route.home {
-        LibraryScreen(state: home, slots: slots)
-          .id(ObjectIdentifier(home))
-          #if os(iOS)
-          .background {
-            if home.input.foldPage != nil && frame.tab == .library && !route.ui.isSeriesBrowseActive
-              && !route.ui.isReading && frame.libraryMarqueesEnabled && !railed {
-              LibraryStatusBar()
-            }
-          }
-          #endif
-          .modifier(LibraryTopBar(route: route, screen: home, showAddSource: showAddSource, onSourceOrder: onSourceOrder))
-          .modifier(SelectionBar(route: route, screen: home, clearSearch: route.clearSearch))
-          .transition(reduceMotion ? .identity : .phoneFadeThrough)
+        LibraryStageView(stage: route.stage, slots: slots) { screen, pane in
+          LibraryTopBar(route: route, screen: screen, showAddSource: showAddSource,
+                        onSourceOrder: onSourceOrder).homeBar(pane: pane)
+        }
+        .modifier(SelectionBar(route: route, screen: home, clearSearch: route.clearSearch))
       } else {
         Rectangle().opacity(.zero)
       }
     }
-    .animation(reduceMotion ? nil : AppMotion.effects, value: route.ui.selectedSource)
+    .onChange(of: frame.tab) { _, tab in if tab != .library { route.stage.finish() } }
+    .onChange(of: route.book.isPresented) { _, open in if open { route.stage.finish() } }
     .navigationDestination(
       isPresented: Binding(
         get: { route.ui.isSeriesBrowseActive }, set: { if !$0 { route.leaveSeries() } })
     ) {
       Group {
         if let series = route.series {
-          route.seriesPage(series) { frame.select(.search) }
-            .modifier(SelectionBar(route: route, screen: series.screen, clearSearch: route.clearSearch))
-            .id(route.key.seriesKey)
-            .transition(reduceMotion ? .identity : .phoneFadeThrough)
-        } else if let pending = route.pendingSeries {
-          LibraryScreen(state: pending)
-            .appTopBar(actions: {
-              if pending.selectionMode { LibrarySelectionTopBar(state: pending) }
-              else { route.connectionBadge }
-            })
-            .modifier(SelectionBar(route: route, screen: pending))
+          LibraryScreen(state: series.screen, slots: slots)
+            .modifier(LibraryTopBar(route: route, screen: series.screen, showAddSource: showAddSource,
+                                    onSourceOrder: onSourceOrder))
+            .modifier(SelectionBar(route: route, screen: series.screen, clearSearch: route.clearSearch,
+                                   back: { route.leaveSeries() }))
+            .id(ObjectIdentifier(series))
         }
       }
       .modifier(ReaderDestination(frame: frame, tab: .library, inSeries: true))

@@ -56,6 +56,7 @@ private struct ComicPile: ViewModifier {
     let gap: AppColorToken
     let step: ComicPileStep
     let issues: [Image?]
+    let towardStart: Bool
     func body(content: Content) -> some View {
         ZStack {
             ForEach([2, 1], id: \.self) { layer in
@@ -73,7 +74,7 @@ private struct ComicPile: ViewModifier {
                     .overlay { AppCoverShape(comic: true).fill(AppBookType.coverShadow.opacity(shade)) }
                     .overlay { AppCoverShape(comic: true).stroke(theme.colors[gap].color, lineWidth: AppLayout.hairline) }
                     // SwiftUI turns the offset round from right to left itself.
-                    .offset(x: CGFloat(layer) * step.aside, y: CGFloat(layer) * step.down)
+                    .offset(x: CGFloat(layer) * step.aside * (towardStart ? -1 : 1), y: CGFloat(layer) * step.down)
             }
             content
         }
@@ -81,8 +82,9 @@ private struct ComicPile: ViewModifier {
 }
 public extension View {
     func coverSpine(comic: Bool = false) -> some View { modifier(CoverSpine(comic: comic)) }
-    func comicPile(gap: AppColorToken = .background, step: ComicPileStep = .close, issues: [Image?] = []) -> some View {
-        modifier(ComicPile(gap: gap, step: step, issues: issues))
+    func comicPile(gap: AppColorToken = .background, step: ComicPileStep = .close, issues: [Image?] = [],
+                   towardStart: Bool = false) -> some View {
+        modifier(ComicPile(gap: gap, step: step, issues: issues, towardStart: towardStart))
     }
 }
 #Preview { KitPreview { Text("The Lantern Keepers").appTextStyle(AppBookType.title(AppTypography.displayTitle)); Text("Neon Ronin").appTextStyle(AppBookType.title(AppTypography.displayTitle, comic: true)) } }

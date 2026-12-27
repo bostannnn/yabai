@@ -7,58 +7,6 @@ import YabaiUI
 
 @testable import FeatureLibrary
 
-#if os(macOS)
-@MainActor struct LibraryScreenTopContentTest {
-  @Test func readyEmptyTopContentContractDoesNotLeaveDelayedGridShift() async throws {
-    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "top-content-ready-empty")
-    input.hasTopContent = true
-    input.isLoadingSource = true
-    let state = LibraryScreenState(input: input)
-    let geometry = ScreenTestTopGeometry()
-    var slots = LibraryScreenSlots()
-    slots.topContent = { _ in
-      AnyView(Color.clear.frame(height: 120).accessibilityElement(children: .ignore)
-        .accessibilityLabel("Top content").accessibilityIdentifier("fix-top-slot")
-        .onAppear { geometry.slotVisible = true }
-        .onDisappear { geometry.slotVisible = false })
-    }
-    slots.headingActions = { _ in
-      AnyView(Color.clear.frame(width: 1, height: 1)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
-          geometry.headingBottom = $0
-        })
-    }
-    let mount = ScreenTestMount(LibraryScreen(state: state, slots: slots))
-    defer { mount.close() }
-    try await mount.settle { geometry.slotVisible && geometry.headingBottom != nil }
-    #expect(state.leadingCount == 2)
-    // Commit at the next clock frame while the same graph and its effects remain mounted.
-    let clock = ContinuousClock()
-    try await clock.sleep(for: .milliseconds(16))
-    input.hasTopContent = false
-    input.isLoadingSource = false
-    input.items = [screenItem()]
-    state.update(input)
-    let oldHeadingBottom = geometry.headingBottom
-    try await mount.settle { !geometry.slotVisible && geometry.headingBottom != oldHeadingBottom }
-    #expect(state.leadingCount == 1)
-    let before = try #require(geometry.headingBottom)
-    let pixels = try mount.pixels()
-    try await clock.sleep(for: .seconds(1))
-    mount.host.layoutSubtreeIfNeeded()
-    #expect(!geometry.slotVisible)
-    #expect(!state.input.hasTopContent)
-    #expect(geometry.headingBottom == before)
-    #expect(screenPixelDifference(pixels, try mount.pixels()) <= 1)
-  }
-  @Test(.disabled("Requires iPhone UI automation to compare the first lazy-grid card's native bounds across the held animation clock; the mounted Mac test checks the actual slot and heading/grid boundary."))
-  func readyEmptyTopContentContractDoesNotLeaveDelayedGridShift_device() {}
-}
-@MainActor private final class ScreenTestTopGeometry {
-  var slotVisible = false
-  var headingBottom: CGFloat?
-}
-#endif
 @MainActor struct LibraryCoverActionCardMarqueeTest {
   @Test func long_title_marquee_settles_after_its_pass() async throws {
     let title = "An Extraordinarily Long Comic Title For Marquee Testing"

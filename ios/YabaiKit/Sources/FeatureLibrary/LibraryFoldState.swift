@@ -20,6 +20,9 @@ import YabaiUI
   @ObservationIgnored var cameUp = false
   @ObservationIgnored var phase = ScrollPhase.idle
   @ObservationIgnored var trip = 0
+  /// The books lie beside the list, and the list's own place says nothing about them. Set before a new layout, so that
+  /// a last report of the old one can't close the header.
+  @ObservationIgnored var apart = false
 
   public private(set) var offset: CGFloat = 0
   public private(set) var isUp: Bool

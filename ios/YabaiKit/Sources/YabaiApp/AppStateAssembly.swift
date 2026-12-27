@@ -39,7 +39,7 @@ extension AppStores {
           shelvesInputSource: remoteCatalog, libraryStateAssembler: assembler, readerSessionStore: sessions)))
     let covers = RemoteCoverController(
       coverDataSources: contributions.covers, coverAccess: contributions.coverAccess,
-      remoteSourceConnectivityPolicy: policy, visibleLibraryCoverRegistry: .init(),
+      remoteSourceConnectivityPolicy: policy, connectivity: checks, visibleLibraryCoverRegistry: .init(),
       applicationScope: applicationScope, lookup: remoteCatalog.getItemById)
     let library = AppLibraryActionsCoordinator(
       importDocumentUseCase: .init(localDocumentRepository: documents),
@@ -109,6 +109,7 @@ extension AppStores {
       coldStart: .init(orderStore: preferences.order, coldStartCatalogSeeder: remoteCatalog, libraryGridPager: remoteCatalog),
       pager: remoteCatalog, pagingCache: .init(scope: ownerScope, pager: remoteCatalog),
       badges: .init(readableItemLookup: remoteCatalog, libraryStateAssembler: assembler, readerSessionStore: sessions),
+      seriesStacks: .init(readableItemLookup: remoteCatalog, libraryStateAssembler: assembler, readerSessionStore: sessions),
       autoRefresh: .init(lastSyncedAt: preferences.syncTimes.lastSyncedAt, nowEpochMillis: config.clock),
       toasts: toasts)
   }

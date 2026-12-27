@@ -4,11 +4,13 @@ import Observation
 import YabaiUI
 
 @MainActor @Observable public final class LibraryFoldPage {
+  private let leadingRoom: CGFloat
   public let fold: LibraryFoldState
   public let pile: AppCoverPileState
   public private(set) var metrics: LibraryFoldMetrics
   public private(set) var books: [LibraryPileBook] = []
   public private(set) var words: [LibraryPileWords] = []
+  public private(set) var description = "In progress"
   public private(set) var isLoading = false
   @ObservationIgnored public var read: (ReadableItem) -> Void
   @ObservationIgnored public var details: (ReadableItem) -> Void
@@ -23,12 +25,15 @@ import YabaiUI
   }
 
   public init(
+    leadingRoom: CGFloat = 0,
     read: @escaping (ReadableItem) -> Void = { _ in },
     details: @escaping (ReadableItem) -> Void = { _ in }
   ) {
+    self.leadingRoom = leadingRoom
     self.read = read
     self.details = details
-    let initial = libraryFoldMetrics(width: 0, height: 0, statusBar: 0, fontScale: 1, content: .line)
+    var initial = libraryFoldMetrics(width: 0, height: 0, statusBar: 0, fontScale: 1, content: .line)
+    initial.leadingRoom = leadingRoom
     metrics = initial
     fold = LibraryFoldState(range: initial.range)
     pile = AppCoverPileState(count: 0)
@@ -73,8 +78,11 @@ import YabaiUI
     }
     pending = nil
     let incoming = next.books
-    if !books.elementsEqual(incoming, by: { textEquals($0.item.id, $1.item.id) }) {
-      let keep = pile.settled > 0 ? front?.item.id : nil
+    if !textEquals(description, next.description) { description = next.description }
+    let finished = !next.keepFront && front?.progress?.isComplete != true
+      && incoming.indices.contains(pile.settled) && incoming[pile.settled].progress?.isComplete == true
+    if finished || !books.elementsEqual(incoming, by: { textEquals($0.item.id, $1.item.id) }) {
+      let keep = next.keepFront && pile.settled > 0 ? front?.item.id : nil
       let index = keep.flatMap { id in incoming.firstIndex { textEquals($0.item.id, id) } }
       pile.restock(books: incoming.count, front: index ?? 0)
     }
@@ -117,9 +125,10 @@ import YabaiUI
     let next = Window(size: room, statusBar: statusBar, fontScale: fontScale, content: content)
     guard window != next else { return }
     window = next
-    let measured = libraryFoldMetrics(
+    var measured = libraryFoldMetrics(
       width: room.width, height: room.height + statusBar, statusBar: statusBar,
       fontScale: fontScale, content: next.content)
+    measured.leadingRoom = leadingRoom
     if measured != metrics { metrics = measured }
     fold.range = measured.range
   }
