@@ -44,7 +44,9 @@ extension AppUiState {
   let piles = LibraryPileRoute()
   let stage = LibraryStage()
   var home: LibraryScreenState? { stage.shown?.screen }
-  private(set) var series: LibrarySeriesPageState?
+  private(set) var series: LibrarySeriesPageState? {
+    willSet { if newValue !== series { series?.downloads.dismiss() } }
+  }
   let shelves = LibraryShelfVisibility()
   private(set) var itemsRevision = 0
   private(set) var sourceUnreachable = false
@@ -115,7 +117,8 @@ extension AppUiState {
       let visit = series ?? LibrarySeriesPageState(
         key: id, screen: makeScreen(input, paging: nil), scope: graph.ownerScope)
       series = visit
-      visit.update(issues: next.sourceItems, input: input, unreadFirst: next.librarySeriesUnreadFirst) {
+      visit.update(issues: next.sourceItems, input: input, unreadFirst: next.librarySeriesUnreadFirst,
+                   queued: next.seriesFilesKnown ? next.downloadingRemoteItemIds : nil) {
         [journal = next.journalSnapshot] item, progress in
         try? journal.readingTimeLeftMillis(item.id, fraction: progress.fraction)
       }

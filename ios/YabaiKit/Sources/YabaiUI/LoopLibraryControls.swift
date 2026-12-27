@@ -73,12 +73,12 @@ package struct LoopDownloadsButton: View {
 
 /// The backing ink is fixed across themes because a cover can contain any colour.
 package enum LoopCoverMark: Equatable {
-    case downloaded, issues(Int), rating(String, description: String)
+    case downloaded, series(String), rating(String, description: String)
 
     var label: String {
         switch self {
         case .downloaded: "Downloaded"
-        case .issues(let count): "\(count) issues"
+        case .series(let label): label
         case .rating(_, let description): description
         }
     }
@@ -96,7 +96,7 @@ package struct LoopCoverBadge: View {
         let shape = RoundedRectangle(cornerRadius: 6)
         let text: String = switch mark {
         case .downloaded: "↓"
-        case .issues(let count): "\(count) issues"
+        case .series(let label): label
         case .rating(let score, _): "\(score) ★"
         }
         Text(text)
@@ -119,11 +119,11 @@ package struct LoopJacketMarks: ViewModifier {
     let leading: LoopCoverMark?
 
     package init(comic: Bool, downloaded: Bool, finished: Bool, rating: LoopCoverMark?,
-                 selection: Bool?, issueCount: Int? = nil) {
+                 selection: Bool?, seriesCount: String? = nil) {
         self.comic = comic
         self.selection = selection
         if selection != nil { leading = nil }
-        else if let issueCount, issueCount > 1 { leading = .issues(issueCount) }
+        else if let seriesCount { leading = .series(seriesCount) }
         else if downloaded { leading = .downloaded }
         else if finished { leading = rating }
         else { leading = nil }

@@ -3,26 +3,24 @@ import FeatureReaderPreferences
 import SwiftUI
 import YabaiUI
 
-private func issueCountLabel(_ count: Int) -> String { count == 1 ? "1 issue" : "\(count) issues" }
-
 struct GridLabels {
   let metadata: String?
   let spokenProgress: String?
-  let countOnCover: Int?
+  let countOnCover: String?
 }
 
 func gridLabels(
   coverSize: LibraryCoverSize, progress: ItemProgressSummary?, lengthLabel: String?,
-  seriesIssueCount: Int?, rating: LibraryRatingBadgeState?
+  seriesCount: String?, rating: LibraryRatingBadgeState?
 ) -> GridLabels {
   let label = try? progress?.tileLabel
   let barOnly = (coverSize == .Small || coverSize == .Tiny) && label?.hasSuffix("%") == true
     && (try? progress?.tileBarFraction) != nil
-  let parts = [seriesIssueCount.map(issueCountLabel), barOnly ? nil : label,
+  let parts = [seriesCount, barOnly ? nil : label,
                progress?.isComplete == true ? rating?.mark : nil]
   return GridLabels(
     metadata: lengthLabel ?? nonblank(parts.compactMap { $0 }.joined(separator: " · ")),
-    spokenProgress: barOnly ? label : nil, countOnCover: coverSize.showsTitle ? nil : seriesIssueCount)
+    spokenProgress: barOnly ? label : nil, countOnCover: coverSize.showsTitle ? nil : seriesCount)
 }
 
 extension ReadableItem {
@@ -35,7 +33,7 @@ extension ReadableItem {
   func gridByline(variant: LibraryCoverImageVariant, title: String) -> String? {
     guard variant == .GridLarge || variant == .GridExtraLarge,
       let line = librarySecondaryText(), !textEquals(line, title),
-      !textEquals(line, issueCount.map(issueCountLabel) ?? ""),
+      !textEquals(line, seriesCountLabel() ?? ""),
       !repeatsNumber(title: title, issueTitle: line) else { return nil }
     return line
   }
@@ -83,7 +81,7 @@ struct LibraryGridCellModel: Equatable {
     rating = input.ratings[item.id] ?? state.badges.value.displayRatingByItemId[item.id]
     let length = input.sortMode == .PAGES && input.showSortControl ? state.lengthLabel(for: item) : nil
     labels = gridLabels(coverSize: size, progress: summary, lengthLabel: length,
-                        seriesIssueCount: item.issueCount, rating: rating)
+                        seriesCount: item.seriesCountLabel(), rating: rating)
     comicSeries = item.isComicSeries
     pileToStart = item.isComicSeries && context.seriesReadingDirectionFor(item) == .rtl
     variant = libraryGridCoverImageVariant(gridCellSizeDp: input.gridCellSizeDp)

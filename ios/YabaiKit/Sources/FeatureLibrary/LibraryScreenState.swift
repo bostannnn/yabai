@@ -44,6 +44,7 @@ public struct LibraryScreenInput {
   public var readingStatusByItemId = ModelStringMap<LibraryReadingStatus>()
   public var selectAnyItem = false
   public var viewSelectableItems: [ReadableItem] = []
+  package var scrollContextKey: String?
   public var initialScrollPosition = LibraryScrollPosition()
   public var filterPanelRequest = 0
   package var filterListMode: LibraryFilterListMode?
@@ -275,15 +276,15 @@ public struct LibraryScrollCommand: Equatable {
 
   private struct LengthKey: Hashable {
     let pages: Int
-    let issues: Int?
+    let seriesCount: String?
     let locale: Locale
   }
 
   func lengthLabel(for item: ReadableItem, locale: Locale = .current) -> String? {
     guard let pages = input.pageCounts.pageCountOf(item: item) else { return nil }
-    let key = LengthKey(pages: pages, issues: item.issueCount, locale: locale)
+    let key = LengthKey(pages: pages, seriesCount: item.seriesCountLabel(), locale: locale)
     if let label = lengthLabels[key] { return label }
-    let label = libraryLengthLabel(pageCount: pages, seriesIssueCount: item.issueCount, locale: locale)
+    let label = libraryLengthLabel(pageCount: pages, seriesCount: key.seriesCount, locale: locale)
     if lengthLabels.count >= 512 { lengthLabels.removeAll(keepingCapacity: true) }
     lengthLabels[key] = label
     return label

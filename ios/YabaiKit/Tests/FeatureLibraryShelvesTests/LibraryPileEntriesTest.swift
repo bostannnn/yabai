@@ -73,6 +73,30 @@ struct LibraryPileEntriesTest {
     #expect(result.first?.lastReadAtEpochMillis == 30)
   }
 
+  @Test func lastIssueOnPageOneKeepsActivityEvenWithEmptyShelves() {
+    let issues = [issue("ronin", 1), issue("ronin", 2)]
+    let opened = progress(0.02, at: 300).copy { $0.currentPage = 1; $0.pageCount = 50 }
+    let state = LibraryShelvesStateComputer(seriesContinuationResolver: LibrarySeriesContinuationResolver())
+      .compute(.init(selectedSource: .KAVITA, items: issues,
+        progressByItemId: ["ronin1": progress(1, at: 100), "ronin2": opened]))
+    #expect(state.hasContent)
+    #expect(state.allItems() == [issues[1]])
+    #expect(state.pile.map(\.item) == [issues[1]])
+    #expect(state.pile.first?.lastReadAtEpochMillis == 300)
+  }
+
+  @Test func finishingLastLeavesAnEarlierGapOffThePile() {
+    let items = (1...3).map { issue("ronin", $0) }
+    #expect(pile(items, ["ronin1": progress(1, at: 100), "ronin3": progress(1, at: 200)]).isEmpty)
+  }
+
+  @Test func readingStaysEvenWhenLastIsFinished() {
+    let items = (1...3).map { issue("ronin", $0) }
+    let result = pile(items, ["ronin2": progress(0.4, at: 100), "ronin3": progress(1, at: 200)])
+    #expect(result.map(\.item.id) == ["ronin2"])
+    #expect(result.first?.lastReadAtEpochMillis == 200)
+  }
+
   private func pile(
     _ items: [ReadableItem], _ progress: ModelStringMap<ItemProgressSummary>
   ) -> [LibraryPileEntry] {

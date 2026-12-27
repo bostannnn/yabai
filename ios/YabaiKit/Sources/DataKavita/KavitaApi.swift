@@ -249,10 +249,15 @@ public protocol KavitaApi: Sendable {
     accessToken: String, chapterId: String, pageNumber: Int, apiKey: String?
   ) async throws -> Data
   func downloadCover(accessToken: String, coverUrl: String, apiKey: String?) async throws -> Data
+  func chapterSize(accessToken: String, chapterId: String, apiKey: String?) async throws -> Int64?
   func downloadChapter(accessToken: String, chapterId: String, apiKey: String?, destination: URL)
     async throws
 }
 extension KavitaApi {
+  public func chapterSize(accessToken: String, chapterId: String, apiKey: String?) async throws -> Int64? {
+    nil
+  }
+
   public func refreshSession(
     refreshToken: String, accessToken: String? = nil, apiKey: String? = nil, _defaults: Void = ()
   ) async throws -> KavitaSession {
@@ -490,6 +495,32 @@ public actor KtorKavitaApi: KavitaApi {
     }
     return try await transport.send(url, token: accessToken, apiKey: apiKey, absolute: true).0
   }
+  public func chapterSize(accessToken: String, chapterId: String, apiKey: String?) async throws -> Int64? {
+    try Task.checkCancellation()
+    let request = try transport.request(
+      "/api/Download/chapter-size", token: accessToken,
+      query: [("chapterId", chapterId)] + keyQuery(apiKey), apiKey: apiKey)
+    let reply: (Data, URLResponse)
+    do {
+      reply = try await transport.session.data(for: request)
+    } catch {
+      // The URL contains the key. Drop URLSession's failing URL, userInfo and underlying errors.
+      try Task.checkCancellation()
+      if error is CancellationError { throw CancellationError() }
+      if let failure = error as? URLError {
+        if failure.code == .cancelled { throw CancellationError() }
+        throw URLError(failure.code)
+      }
+      throw KavitaError("Unable to request chapter size.")
+    }
+    try Task.checkCancellation()
+    guard let response = reply.1 as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+    // Proxies can echo the entire query in the response, even in JSON problem details.
+    try throwIfKavitaError(response, data: Data())
+    guard let bytes = Int64(trimmed(String(decoding: reply.0, as: UTF8.self))), bytes > 0 else { return nil }
+    return bytes
+  }
+
   public func downloadChapter(
     accessToken: String, chapterId: String, apiKey: String?, destination: URL
   ) async throws {

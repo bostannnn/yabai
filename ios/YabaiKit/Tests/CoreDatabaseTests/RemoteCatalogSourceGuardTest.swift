@@ -136,7 +136,7 @@ struct RemoteCatalogSourceGuardTest {
         dao.pagingGridRootsByLastRead(sourceType: source),
       ]
       for sort in LibrarySortMode.allCases {
-        pagingSources.append(try await dao.pagingGridRootsFiltered(query: buildFilteredGridRootsQuery(
+        pagingSources.append(try await dao.pagingGridRootsFiltered(query: dao.buildFilteredGridRootsQuery(
           sourceType: source, sortMode: sort, filters: LibraryFilterState(formats: [.EPUB]))))
       }
       for pagingSource in pagingSources { try await assertPages(pagingSource, expected) }

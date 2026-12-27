@@ -143,7 +143,8 @@ private extension LibraryPileSeries {
   func position(_ locale: Locale) -> String {
     "\(libraryIntegerLabel(index + 1, locale: locale)) of \(libraryIntegerLabel(count, locale: locale))"
   }
-  var waitingLabel: String {
+  func waitingLabel(_ kind: String) -> String {
+    if count == 1 { return "The only \(kind)" }
     let waiting = unreadAfter
     if waiting > 0 { return "\(waiting) more after it" }
     if index == count - 1 { return "The last one" }
@@ -165,7 +166,7 @@ private extension LibraryPileBook {
     let left: String?
     if !fullByline, let series, series.count > mostParts { left = series.position(locale) }
     else if started, let timeLeftMillis { left = libraryReadingTimeLeftLabel(timeLeftMillis) }
-    else { left = series?.waitingLabel }
+    else { left = series?.waitingLabel(item.comicMetadata?.volumeNumber() == nil ? "issue" : "volume") }
     let complete = progress?.isComplete == true
     if !complete, started, let progress {
       return [try? progress.percentLabel, progress.shortPlace(), left].compactMap { $0 }
@@ -187,7 +188,7 @@ private extension ReadableItem {
     guard let series else { return librarySecondaryText() }
     if !fullByline && series.count > mostParts { return issue?.label ?? librarySecondaryText() }
     guard let issue else { return librarySecondaryText() ?? series.position(locale) }
-    return issue.number > series.count ? issue.label : "\(issue.label) of \(series.count)"
+    return issue.number > series.count || series.count == 1 ? issue.label : "\(issue.label) of \(series.count)"
   }
 
   func issueLabel(_ locale: Locale) -> (label: String, number: Int)? {

@@ -73,7 +73,8 @@ public func buildSeriesContainer(sourceType: SourceType, seriesKey: String, issu
     addedAtEpochMillis: added,
     publishedYear: year, issueCount: issues.count,
     comicMetadata: ComicMetadata(
-      series: title, issueTitle: issues.count == 1 ? "1 issue" : "\(issues.count) issues",
+      series: title, issueTitle: comicCountLabel(
+        count: issues.count, volumes: issues.contains { $0.comicMetadata?.volumeNumber() != nil }),
       publishers: normalizedMetadataValues(publishers), genres: normalizedMetadataValues(genres),
       tags: normalizedMetadataValues(tags),
       languages: normalizedMetadataValues(languages),

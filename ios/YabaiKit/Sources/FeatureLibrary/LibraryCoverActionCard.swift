@@ -162,12 +162,28 @@ private struct StackVisibility: Hashable {
   let generation: Int64
 }
 
+/// The first resolved issue may inherit the root image. Later issues need a fresh painter.
+@MainActor final class LibraryJacketIdentity {
+  private var root: [UInt16]?
+  private var first: [UInt16]?
+
+  func of(rootID: String, frontID: String?) -> String {
+    let key = textKey(rootID)
+    if root != key { root = key; first = nil }
+    guard let frontID else { return rootID }
+    let id = textKey(frontID)
+    if first == nil { first = id }
+    return first == id ? rootID : frontID
+  }
+}
+
 public struct LibraryCoverActionCard: View {
+  @State private var jacket = LibraryJacketIdentity()
   @Environment(\.libraryCoverGeneration) private var generation
   let stack: LibrarySeriesStack?
   let pileToStart: Bool
   let onCoverVisible: LibraryCoverVisibleAction
-  let countOnCover: Int?
+  let countOnCover: String?
   let spokenProgress: String?
   @Environment(\.loopColors) private var colors
   @Environment(\.appTheme) private var theme
@@ -204,7 +220,7 @@ public struct LibraryCoverActionCard: View {
     gridSize: LibraryCoverSize? = nil, coverPile: Bool = false,
     stack: LibrarySeriesStack? = nil, pileToStart: Bool = false,
     onCoverVisible: @escaping LibraryCoverVisibleAction = { _, _ in },
-    countOnCover: Int? = nil, spokenProgress: String? = nil, progress: Float? = nil, rating: LibraryRatingBadgeState? = nil,
+    countOnCover: String? = nil, spokenProgress: String? = nil, progress: Float? = nil, rating: LibraryRatingBadgeState? = nil,
     selection: Bool? = nil, reserveAction: Bool = false,
     contextActions: [AppContextAction] = [], onClick: @escaping () -> Void
   ) {
@@ -350,7 +366,8 @@ public struct LibraryCoverActionCard: View {
       progress: gridSize != nil ? nil : progress,
       rating: rating, selection: selection, countOnCover: countOnCover, pileToStart: pileToStart,
       behindURLs: stack?.behind.prefix(2).map { nonblank(provider($0, .ShelfPreview)) } ?? [],
-      waitingForFront: stack != nil && front == nil)
+      waitingForFront: stack != nil && front == nil,
+      jacketID: item.isComicSeries ? jacket.of(rootID: item.id, frontID: stack?.front.id) : nil)
     if item.isComicSeries {
       face.task(id: stack.map { StackVisibility(stack: $0, variant: variant, generation: generation) }) {
         guard let stack else { return }

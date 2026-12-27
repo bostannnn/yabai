@@ -135,7 +135,7 @@ package struct LibraryPileCommand: View {
         face.accessibilityElement(children: .ignore).accessibilityLabel(description)
       }
     }
-    .accessibilityValue(Text(verbatim: value))
+    .accessibilityValue(Text(verbatim: selected == nil ? "" : value))
     .accessibilityAddTraits(selected == true ? .isSelected : [])
     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
   }
@@ -197,7 +197,9 @@ package struct LibraryFoldTools<Source: View>: View {
           label: state.shelvesHidden ? "Show shelves" : "Hide shelves", action: { state.shelvesHidden.toggle() })
           .modifier(ReadingAction(shelf: true, active: state.shelvesHidden))
       }
-      downloads.modifier(ReadingAction())
+      if state.input.seriesGrid == nil || pane || page.metrics.width >= wideWindow {
+        downloads.modifier(ReadingAction())
+      }
       LibraryTopBarMoreMenu(onImportFile: { state.callbacks.onImportFile?() },
         refresh: state.input.source == .LOCAL ? nil : state.refresh.action,
         browse: state.browseControls, firstOption: firstOption

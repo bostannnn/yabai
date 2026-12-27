@@ -79,10 +79,11 @@ public func libraryScreenSleep(_ milliseconds: Int64) async throws {
 @MainActor @Observable public final class LibraryCoverImageState {
   public private(set) var image: CGImage?
   public private(set) var aspect: Float?
-  @ObservationIgnored private var identity: [UInt16]?
+  private var identity: [UInt16]?
   @ObservationIgnored private var revision = 0
   private static var aspects = ModelStringMap<Float>()
   public init() {}
+  func matches(_ id: String) -> Bool { identity == textKey(id) }
   public func load(
     identity: String, request: LibraryCoverImageRequest?, loader: any LibraryCoverImageLoader,
     waitingForFront: Bool = false

@@ -182,8 +182,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
       [remoteCatalogDao] in
       if !filters.isEmpty {
         return try await remoteCatalogDao.pagingGridRootsFiltered(
-          query: buildFilteredGridRootsQuery(
-            sourceType: source.rawValue, sortMode: sortMode, filters: filters))
+          sourceType: source.rawValue, sortMode: sortMode, filters: filters)
       }
       switch sortMode {
       case .DATE_ADDED:

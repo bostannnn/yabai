@@ -99,11 +99,12 @@ private final class StackPictures: LibraryCoverImageLoader {
     }
     let missing = stackIssues()[3].copy { $0.coverUrl = nil }
     try await install(.init(front: missing, behind: stack.behind), for: root, on: state, generation: 2)
-    try await mount.settle { signals["4"] == .GridLarge }
-    #expect(pictures.requests.withLock { $0.count } == 3)
+    try await mount.settle { signals["4"] == .GridLarge && pictures.requests.withLock { $0.count >= 4 } }
+    // A different front without a URL needs the root image, never the old issue.
+    #expect(pictures.requests.withLock { $0.last?.imageURL } == "cover-2")
     try await install(.init(front: stackIssues()[3], behind: stack.behind), for: root, on: state, generation: 3)
     try await mount.settle { pictures.requests.withLock { $0.contains { $0.imageURL == "cover-4" } } }
-    #expect(pictures.requests.withLock { $0.count } == 4)
+    #expect(pictures.requests.withLock { $0.count } == 5)
   }
 
   @Test func pendingFrontUsesSeriesFallbackOnlyOnAnEmptyTile() async throws {

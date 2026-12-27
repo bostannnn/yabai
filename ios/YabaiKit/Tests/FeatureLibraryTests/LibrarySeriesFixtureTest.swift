@@ -14,6 +14,7 @@ struct LibrarySeriesFixtureTest {
     let next: Next?
     let stack: [Int]?
     let grid, missing: [Int]
+    let batches: [Batch]
     let pile: [Book]
 
     func issue(_ index: Int) -> ReadableItem {
@@ -29,6 +30,16 @@ struct LibrarySeriesFixtureTest {
                    comicMetadata: .init(series: "Moth Parade",
                                         issueTitle: form == "named" ? "The Lamp " + number : nil,
                                         issueNumber: token))
+    }
+  }
+
+  private struct Batch: Decodable {
+    let indices: [Int]
+    let active: Bool
+    init(from decoder: any Decoder) throws {
+      var row = try decoder.unkeyedContainer()
+      indices = try row.decode([Int].self)
+      active = try row.decode(Bool.self)
     }
   }
 
@@ -100,6 +111,13 @@ struct LibrarySeriesFixtureTest {
       #expect(grid.map(\.id) == sample.grid.map { "i\($0)" })
       let missing = librarySeriesMissing(issues: issues, progress: progress, onDevice: local)
       #expect(missing.map(\.id) == sample.missing.map { "i\($0)" })
+      try #require(sample.batches.count == 3)
+      for (expected, count) in zip(sample.batches, [0, 1, missing.count]) {
+        let queued = ModelStringSet(missing.prefix(count).map(\.id))
+        let batch = librarySeriesDownloadBatch(missing: missing, queued: queued, active: [])
+        #expect(batch.items.map(\.id) == expected.indices.map { "i\($0)" }, "case \(number)")
+        #expect(batch.active == expected.active, "case \(number)")
+      }
       #expect(librarySeriesKind(issues: issues).plural == sample.kind)
       let pile = librarySeriesPile(issues: issues, progressByItemId: progress, pageCountByItemId: pages) { _, _ in sample.time }
       #expect(pile.description == sample.description && pile.keepFront == sample.keepFront)

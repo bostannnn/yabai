@@ -61,13 +61,32 @@ struct LibrarySeriesStacksTest {
     let three = try stackRoot(3)
     #expect(series.gridByline(variant: .GridLarge, title: series.title) == nil)
     #expect(three.gridByline(variant: .GridExtraLarge, title: series.title) == nil)
-    let labels = gridLabels(coverSize: .Large, progress: nil, lengthLabel: nil, seriesIssueCount: 1, rating: nil)
+    let labels = gridLabels(coverSize: .Large, progress: nil, lengthLabel: nil, seriesCount: series.seriesCountLabel(), rating: nil)
     #expect(labels.metadata == "1 issue" && labels.countOnCover == nil)
     for size in LibraryCoverSize.allCases {
-      let result = gridLabels(coverSize: size, progress: reading, lengthLabel: nil, seriesIssueCount: 3, rating: nil)
-      #expect(result.countOnCover == (size == .Tiny ? 3 : nil))
+      let result = gridLabels(coverSize: size, progress: reading, lengthLabel: nil, seriesCount: three.seriesCountLabel(), rating: nil)
+      #expect(result.countOnCover == (size == .Tiny ? "3 issues" : nil))
       #expect(result.metadata == (size == .Small || size == .Tiny ? "3 issues" : "3 issues · 40%"))
     }
+  }
+
+  @Test func volumeCaptionAndDetailsAgree() throws {
+    let volumes = issues.map { item in item.copy { $0.comicMetadata?.issueNumber = "v" + item.id } }
+    let series = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "story", issues: volumes)
+    let labels = gridLabels(coverSize: .Tiny, progress: nil, lengthLabel: nil,
+                            seriesCount: series.seriesCountLabel(), rating: nil)
+    #expect(labels.countOnCover == "5 volumes")
+    #expect(series.gridByline(variant: .GridExtraLarge, title: series.title) == nil)
+    #expect(try libraryBookPageText(item: series, progress: nil, seriesPosition: nil).seriesLine == "5 volumes")
+  }
+
+  @MainActor @Test func firstIssueAloneInheritsSeriesJacket() {
+    let jacket = LibraryJacketIdentity()
+    #expect(jacket.of(rootID: "series", frontID: nil) == "series")
+    #expect(jacket.of(rootID: "series", frontID: "1") == "series")
+    #expect(jacket.of(rootID: "series", frontID: "2") == "2")
+    #expect(jacket.of(rootID: "series", frontID: "3") == "3")
+    #expect(LibraryJacketIdentity().of(rootID: "series", frontID: "2") == "series")
   }
 
   @Test func spokenNextKeepsAvailabilityAndOmitsLongTitle() {

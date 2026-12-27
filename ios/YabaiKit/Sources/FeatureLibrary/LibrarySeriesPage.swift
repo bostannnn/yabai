@@ -35,6 +35,7 @@ private actor SeriesCatalog {
 
 /// One visit owns the fold from the restored key through the first and all subsequent results.
 @MainActor @Observable public final class LibrarySeriesPageState {
+  package let downloads: LibrarySeriesDownloads
   public let screen: LibraryScreenState
   public let page = LibraryFoldPage(leadingRoom: foldBackRoom)
   public private(set) var series: ReadableItem?
@@ -45,6 +46,7 @@ private actor SeriesCatalog {
   @ObservationIgnored private var work: Task<Void, Error>?
 
   package init(key: String, screen: LibraryScreenState, scope: TaskScope) {
+    downloads = LibrarySeriesDownloads(scope: scope)
     self.key = key
     self.screen = screen
     self.scope = scope
@@ -54,6 +56,7 @@ private actor SeriesCatalog {
   @discardableResult
   package func update(
     issues: [ReadableItem], input: LibraryScreenInput, unreadFirst: Bool,
+    queued: ModelStringSet? = nil,
     readingTimeLeftMillis: @escaping @Sendable (ReadableItem, ItemProgressSummary) -> Int64? = { _, _ in nil }
   ) -> Task<Void, Error> {
     work?.cancel()
@@ -81,6 +84,11 @@ private actor SeriesCatalog {
       page.update(.init(isLoading: true, keepFront: false, description: "Issues"))
     }
 
+    if pending || queued == nil { downloads.replace(nil) }
+    if input.sourceUnreachable { downloads.dismiss() }
+    let previousBatch = downloads.batch
+    let local = input.actionContext.locallyAvailableItemIds
+    let active = input.actionContext.downloadingItemIds
     let displayed = next.seriesGrid?.items
     let displayedKind = next.seriesGrid?.kind
     let progress = input.actionContext.progressByItemId
@@ -95,10 +103,17 @@ private actor SeriesCatalog {
         isLoading: loading, pageCountByItemId: pages, readingTimeLeftMillis: readingTimeLeftMillis)
       let grid = librarySeriesGrid(visible: visible, progressByItemId: progress,
                                    unreadFirst: unreadFirst, searching: searching)
+      let batch = queued.map { queued in
+        let missing = librarySeriesMissing(issues: issues, progress: progress, onDevice: local)
+        let result = librarySeriesDownloadBatch(missing: missing, queued: queued, active: active)
+        return SeriesDownloadBatch(items: result.items, active: result.active, kind: membership.kind)
+      }
+      let batchChanged = batch != previousBatch
       let gridChanged = displayedKind != membership.kind || displayed != grid
       try await MainActor.run {
         try Task.checkCancellation()
         guard let self else { return }
+        if batchChanged { self.downloads.replace(batch) }
         self.series = membership.container
         self.issues = membership.canonical
         self.page.update(pile)

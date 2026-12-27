@@ -80,7 +80,8 @@ extension LibraryRoute {
     input.gridCellSizeDp = ui.libraryGridCellSizeDp
     input.showSortControl = !ui.isSeriesBrowseActive
     input.preferIssueLabels = ui.isSeriesBrowseActive
-    input.initialScrollPosition = owner.libraryScrollPositionFor(context)
+    input.scrollContextKey = ui.libraryScrollContextKey
+    input.initialScrollPosition = owner.libraryScrollPositionFor(ui.libraryScrollContextKey)
     input.scrollToTopRequest = ui.libraryScrollToTopRequest
     input.resolveWindowBadgesForVisibleItems = ui.isSeriesBrowseActive
     input.windowBadgesNeeded = !ui.libraryHasAllBadges
@@ -124,7 +125,7 @@ extension LibraryRoute {
     callbacks.onCoverViewportScrollingChanged = owner.onLibraryViewportScrollingChanged
     callbacks.onScrollPositionChanged = { [weak screen] position in
       if let screen {
-        owner.onLibraryScrollPositionChanged(screen.input.browseContextKey, position: position)
+        owner.onLibraryScrollPositionChanged(screen.input.scrollContextKey ?? screen.input.browseContextKey, position: position)
       }
     }
     callbacks.onSelectionModeChanged = { [tip] in if $0 { tip.markSelected() } }

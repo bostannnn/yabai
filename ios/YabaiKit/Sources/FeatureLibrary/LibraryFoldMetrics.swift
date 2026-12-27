@@ -36,6 +36,7 @@ public struct LibraryFoldMetrics: Hashable, Sendable {
   public let stacked, startsUp: Bool
   public let titleLine: CGFloat
   public var leadingRoom: CGFloat = 0
+  public var compactWords = false
 
   public var range: CGFloat { height - libraryFoldBar }
   public var coverCenterY: CGFloat { Self.coverTop + cover.height / 2 }
@@ -82,18 +83,26 @@ public func libraryFoldMetrics(
       width: width, height: 139 + lineHeight * text, cover: .zero, stacked: stacked,
       startsUp: startsUp, titleLine: titleLine)
   }
-  let titles: CGFloat = largeText ? 1.5 : 1
-  let facts: CGFloat = stacked ? 3 : 1
-  let words = LibraryFoldMetrics.wordsGap + (titleLineHeight * titles + 20 + 17 * facts) * text + 45
+  func wordsHeight(stacked: Bool, compact: Bool) -> CGFloat {
+    let titles: CGFloat = largeText && !compact ? 1.5 : 1
+    let facts: CGFloat = stacked ? 3 : 1
+    let lines = titleLineHeight * titles + (compact ? 0 : 20) + 17 * facts
+    return LibraryFoldMetrics.wordsGap + lines * text + (compact ? 32 : 45)
+  }
+  let available = height - statusBar - LibraryFoldMetrics.coverTop
+  let compact = available < 96 + wordsHeight(stacked: stacked, compact: false)
+  let stackFacts = compact ? Float(factsWidth) * fontScale > Float(min(width - wordsInset * 2, 560)) : stacked
+  let words = wordsHeight(stacked: stackFacts, compact: compact)
   let share = height * (largeText ? 0.68 : 0.57)
   let most = min(max(share, 420), largeText ? 640 : 540)
   let room = min(most, height - 40) - statusBar - LibraryFoldMetrics.coverTop - words
   let widest = width >= wideWindow ? 200 : min(width * 0.4103, 180)
-  let coverHeight = max(96, min(room, widest * libraryFoldCoverRatio))
+  let minimum = max(smallCover.height, min(96, available - words))
+  let coverHeight = max(minimum, min(room, widest * libraryFoldCoverRatio))
   let cover = CGSize(width: coverHeight / libraryFoldCoverRatio, height: coverHeight)
   return LibraryFoldMetrics(
     width: width, height: LibraryFoldMetrics.coverTop + coverHeight + words, cover: cover,
-    stacked: stacked, startsUp: startsUp, titleLine: titleLine)
+    stacked: stackFacts, startsUp: startsUp, titleLine: titleLine, compactWords: compact)
 }
 
 public func libraryListSlidesUp(size: CGSize, fontScale: Float) -> Bool {

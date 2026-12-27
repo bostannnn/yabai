@@ -42,7 +42,9 @@ struct LibraryFoldMetricsTest {
         for height in stride(from: 360, through: 1400, by: 20) {
           let header = libraryFoldMetrics(
             width: CGFloat(width), height: CGFloat(height), statusBar: 24, fontScale: scale)
-          #expect(header.cover.height >= 96)
+          #expect(header.cover.height > 0)
+          if !header.compactWords { #expect(header.cover.height >= 96) }
+          #expect(header.height + 24 <= CGFloat(height))
           #expect(header.range > 0)
           if height >= 640 && scale <= 1.3 {
             #expect(header.height + 24 <= CGFloat(height) * 0.7)
@@ -119,6 +121,16 @@ struct LibraryFoldMetricsTest {
     #expect(!libraryListSlidesUp(size: CGSize(width: 1200, height: 900), fontScale: 1.6))
   }
 
+  @Test func shortWindowFitsTitleProgressAndThreeFacts() {
+    for width: CGFloat in [320, 740] {
+      let header = libraryFoldMetrics(width: width, height: 360, statusBar: 24, fontScale: 2)
+      #expect(header.compactWords)
+      let facts: CGFloat = header.stacked ? 102 : 34
+      #expect(header.wordsTop + header.titleLine + 12 + 5 + 7 + facts <= header.height)
+      #expect(header.height <= 336)
+    }
+  }
+
   private struct Fixture: Decodable {
     let windows: [Window]
     let goals: [[CGFloat]]
@@ -127,7 +139,7 @@ struct LibraryFoldMetricsTest {
       let fontScale: Float
       let content: String
       let header, coverWidth, coverHeight, titleLine, range, wordsTop: CGFloat
-      let stacked, startsUp: Bool
+      let stacked, startsUp, compact: Bool
       let covers: [[CGFloat]]
       let touches: [[CGFloat?]]
     }
@@ -137,7 +149,7 @@ struct LibraryFoldMetricsTest {
     let url = try #require(Bundle.module.url(
       forResource: "LibraryFold", withExtension: "json", subdirectory: "Fixtures"))
     let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url))
-    #expect(fixture.windows.count == 252)
+    #expect(fixture.windows.count == 308)
     #expect(fixture.goals.count == 25)
     var lengthError: CGFloat = 0
     var scaleError: CGFloat = 0
@@ -157,6 +169,7 @@ struct LibraryFoldMetricsTest {
       compare(header.wordsTop, w.wordsTop)
       compare(header.titleLine, w.titleLine)
       #expect(header.stacked == w.stacked)
+      #expect(header.compactWords == w.compact)
       #expect(header.startsUp == w.startsUp)
       #expect(w.covers.count == (content == .books ? 11 : 0))
       #expect(w.touches.count == (content == .books ? 32 : 0))

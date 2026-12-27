@@ -6,6 +6,14 @@ import Testing
 @testable import YabaiUI
 
 @MainActor struct LoopListPageTests {
+  @Test func mangaUsesVolumesInASeriesRow() throws {
+    let volume = ReadableItem(id: "v1", sourceType: .KAVITA, libraryId: "library",
+      title: "Story", format: .CBZ, comicMetadata: .init(series: "Story", issueNumber: "v1"))
+    let series = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "story", issues: [volume])
+    let row = UserListBook(entry: entry("a", 0), item: series, progress: nil)
+    #expect(try row.seriesRowLine() == "1 volume")
+  }
+
   @Test func backNeedsDistanceOrForwardSpeedAndNeverReversing() {
     #expect(!appBackCommits(share: 0.5, velocity: 400))
     #expect(appBackCommits(share: 0.51, velocity: 0))

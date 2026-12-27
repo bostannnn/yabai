@@ -14,7 +14,7 @@ public enum UserListPageDefaults {
 extension UserListBook {
   public func seriesRowLine(everyBookIsRead: Bool = false) throws -> String {
     if isMissing { return "Not in your library" }
-    let issues = item?.issueCount.map { $0 == 1 ? "1 issue" : "\($0) issues" }
+    let issues = item?.seriesCountLabel()
     let reading: String? =
       try everyBookIsRead ? nil : isFinished ? "Finished" : (progress?.fraction ?? 0) > 0 ? progress?.percentLabel : nil
     let line = [issues, reading].compactMap { $0 }.joined(separator: " · ")

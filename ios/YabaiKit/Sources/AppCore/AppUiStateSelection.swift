@@ -20,6 +20,17 @@ extension AppUiState {
 
   public var isSelectedSourceHydrated: Bool { hydratedSources.contains(selectedSource) }
 
+  public var seriesFilesKnown: Bool {
+    guard let first = sourceItems.first, isSelectedSourceHydrated,
+      !selectedSource.profile.downloadFormats.isEmpty else { return false }
+    return isRemoteItemLocalStateKnown
+      || remoteItemLocalStateKnownSourceLibraryScopeIds.contains(first.remoteItemLocalStateSourceLibraryScopeId())
+  }
+
+  public var libraryScrollContextKey: String {
+    isSeriesBrowseActive ? "\(libraryBrowseContextKey)|unreadFirst=\(librarySeriesUnreadFirst)" : libraryBrowseContextKey
+  }
+
   public var isSelectedLibraryLocalAvailabilityPending: Bool {
     selectedSource != .LOCAL && selectedLibraryFilters.fileLocations.contains(.LOCAL)
       && !isSelectedLibraryRemoteItemLocalStateKnown

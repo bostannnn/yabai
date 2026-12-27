@@ -62,9 +62,9 @@ struct BookWords: View, Equatable {
 
   var body: some View {
     VStack(spacing: .zero) {
-      PileTitle(title: words.title)
+      PileTitle(title: words.title, compact: metrics.compactWords)
         .overlay(alignment: .topTrailing) { PileMore(line: metrics.titleLine) }
-      if let line = words.line { PileLine(text: line, lines: 1) }
+      if !metrics.compactWords, let line = words.line { PileLine(text: line, lines: 1) }
       PileProgress(words: words)
         .frame(maxWidth: min(max(0, metrics.width - wordsInset * 2),
                              factsWidth * min(1.3, metrics.titleLine / 31)))
@@ -93,6 +93,7 @@ private struct PileTitle: View {
   @Environment(\.pileBody) private var bodyRan
   #endif
   let title: String
+  var compact = false
 
   var body: some View {
     #if DEBUG
@@ -101,7 +102,7 @@ private struct PileTitle: View {
     TitleFit {
       Text(verbatim: title).loopText(LoopPileType.title)
         .lineLimit(1).minimumScaleFactor(LoopPileType.least.size / LoopPileType.title.size)
-      Text(verbatim: title).loopText(LoopPileType.least).lineLimit(2)
+      Text(verbatim: title).loopText(LoopPileType.least).lineLimit(compact ? 1 : 2)
     }
     .clipShape(BesideCut()).multilineTextAlignment(.center)
     .foregroundStyle(colors.coverInk)

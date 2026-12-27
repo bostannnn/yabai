@@ -16,9 +16,10 @@ public struct LibraryCover: View {
   let showReadBadge: Bool
   let pile: Bool
   let pileToStart: Bool
-  let countOnCover: Int?
+  let countOnCover: String?
   let behindURLs: [String?]
   let waitingForFront: Bool
+  let jacketID: String
   let variant: LibraryCoverImageVariant
   let progress: Float?
   let rating: LibraryRatingBadgeState?
@@ -30,8 +31,8 @@ public struct LibraryCover: View {
     fadeRead: Bool = false, showReadBadge: Bool = true, pile: Bool = false,
     imageVariant: LibraryCoverImageVariant = .Grid, progress: Float? = nil,
     rating: LibraryRatingBadgeState? = nil, selection: Bool? = nil,
-    countOnCover: Int? = nil, pileToStart: Bool = false, behindURLs: [String?] = [],
-    waitingForFront: Bool = false,
+    countOnCover: String? = nil, pileToStart: Bool = false, behindURLs: [String?] = [],
+    waitingForFront: Bool = false, jacketID: String? = nil,
     downloadBadgeBottomInset: CGFloat = 0, emptyCoverContent: (() -> AnyView)? = nil
   ) {
     self.item = item
@@ -45,6 +46,7 @@ public struct LibraryCover: View {
     self.countOnCover = countOnCover
     self.behindURLs = behindURLs
     self.waitingForFront = waitingForFront
+    self.jacketID = jacketID ?? item.id
     variant = imageVariant
     self.progress = progress
     self.rating = rating
@@ -62,7 +64,7 @@ public struct LibraryCover: View {
       let available = CGSize(
         width: max(0, proxy.size.width - (piled ? AppCoverShape.pileDepth : 0)),
         height: max(0, proxy.size.height - (piled ? AppCoverShape.pileDepth : 0)))
-      let printed = asPrinted && (request != nil || waitingForFront) ? state.aspect : nil
+      let printed = asPrinted && (request != nil || waitingForFront) && state.matches(jacketID) ? state.aspect : nil
       let size =
         printed.map { ratio in
           CGSize(
@@ -78,8 +80,8 @@ public struct LibraryCover: View {
           width: proxy.size.width - (piled ? AppCoverShape.pileDepth : 0), height: available.height,
           alignment: .bottom)
         .offset(x: piled && pileToStart ? AppCoverShape.pileDepth : 0)
-    }.task(id: CoverLoadKey(identity: textKey(item.id), request: request, waiting: waitingForFront)) {
-      try? await state.load(identity: item.id, request: request, loader: loader, waitingForFront: waitingForFront)
+    }.task(id: CoverLoadKey(identity: textKey(jacketID), request: request, waiting: waitingForFront)) {
+      try? await state.load(identity: jacketID, request: request, loader: loader, waitingForFront: waitingForFront)
     }
   }
   private var face: some View {
@@ -100,10 +102,10 @@ public struct LibraryCover: View {
     LoopJacketMarks(
       comic: item.isComic, downloaded: isDownloaded && item.sourceType != .LOCAL, finished: isRead && showReadBadge,
       rating: rating.map { .rating($0.label, description: $0.contentDescription) },
-      selection: selection, issueCount: countOnCover)
+      selection: selection, seriesCount: countOnCover)
   }
   @ViewBuilder private var artwork: some View {
-    if let image = state.image ?? (item.sourceType == .LOCAL ? nil : request.flatMap(loader.cachedImage)) {
+    if let image = (state.matches(jacketID) ? state.image : nil) ?? (item.sourceType == .LOCAL ? nil : request.flatMap(loader.cachedImage)) {
       GeometryReader { proxy in
         Image(decorative: image, scale: 1).resizable().scaledToFill().frame(
           width: proxy.size.width, height: proxy.size.height

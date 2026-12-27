@@ -25,3 +25,16 @@ extension ComicMetadata {
     return title
   }
 }
+
+public func comicCountLabel(count: Int, volumes: Bool) -> String {
+  let noun = volumes ? "volume" : "issue"
+  return count == 1 ? "1 \(noun)" : "\(count) \(noun)s"
+}
+
+extension ReadableItem {
+  public func seriesCountLabel() -> String? {
+    issueCount.map {
+      comicCountLabel(count: $0, volumes: comicMetadata?.issueTitle?.range(of: "volume", options: .literal) != nil)
+    }
+  }
+}

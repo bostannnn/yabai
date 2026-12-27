@@ -112,6 +112,14 @@ struct LibraryPileModelTest {
     #expect(libraryPileWords(LibraryPileBook(entry: read, progress: nil)).action == "Read")
   }
 
+  @Test func singleIssueDoesNotCountItself() {
+    let alone = LibraryPileSeries(read: [0], index: 0)
+    let result = words(issue("1", alone), pages: 28)
+    #expect(result.line == "Issue 1")
+    #expect(result.facts == ["Up next", "28 pages", "The only issue"])
+    #expect(words(issue("v1", alone), pages: 28).facts.last == "The only volume")
+  }
+
   private func words(_ entry: LibraryPileEntry, timeLeft: Int64? = nil, pages: Int? = nil) -> LibraryPileWords {
     libraryPileWords(LibraryPileBook(entry: entry, pageCount: pages, timeLeftMillis: timeLeft))
   }

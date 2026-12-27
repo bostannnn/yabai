@@ -106,8 +106,13 @@ struct LibraryTopBar: ViewModifier {
       let details = series.series.map { item in
         LibraryMenuAction("Series details", icon: "pageY") { screen.effectiveContext.onOpenItemPage(item) }
       }
+      let owner = route.graph.owner
+      let command = series.downloads.hasCommand ? AnyView(LibrarySeriesDownloadCommand(
+        state: series.downloads, offline: screen.input.sourceUnreachable,
+        sizeOf: route.graph.stores.contributions.seriesSizes[screen.input.source],
+        download: owner.onDownloadRemoteItems, openQueue: owner.showDownloadsSheet)) : nil
       return AnyView(LibraryFoldTools(state: screen, pane: pane, downloads: route.downloadsButton,
-        leading: AnyView(back), firstOption: details) { route.connectionBadge })
+        leading: AnyView(back), command: command, firstOption: details) { route.connectionBadge })
     }
     let reading = libraryInProgress(source: screen.input.source, filters: screen.input.filters,
       viewCounts: screen.input.filterFacets.counts.views, onPile: screen.input.foldPage?.books.count ?? 0)

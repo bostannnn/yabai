@@ -97,6 +97,19 @@ struct LibrarySeriesPileTest {
     #expect(abs(newer.share - 12.0 / 214) < 0.00001)
   }
 
+  @Test func onlyUnrequestedIssuesUntilEveryMissingIssueIsQueued() {
+    let missing = series(10)
+    let one = librarySeriesDownloadBatch(missing: missing, queued: ["1"], active: [])
+    #expect(one.items == Array(missing.dropFirst()) && !one.active)
+    let two = librarySeriesDownloadBatch(missing: missing, queued: ["1"], active: ["2"])
+    #expect(two.items == Array(missing.dropFirst(2)) && !two.active)
+    let queued = ModelStringSet(missing.dropFirst().map(\.id))
+    let all = librarySeriesDownloadBatch(missing: missing, queued: queued, active: ["1"])
+    #expect(all.items == missing && all.active)
+    let empty = librarySeriesDownloadBatch(missing: [], queued: queued, active: [])
+    #expect(empty.items.isEmpty && !empty.active)
+  }
+
   @Test func onlyMissingUnreadUnlessAllRead() {
     let issues = series(4)
     let local: ModelStringSet = ["2", "other"]

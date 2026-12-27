@@ -56,6 +56,7 @@ public struct RemoteSourceContributions: Sendable {
   public internal(set) var journalPushers: [SourceType: any SourceRemoteJournalPusher] = [:]
   public internal(set) var addressPreferences: [SourceType: any RemoteServerAddressPreference] = [:]
   public internal(set) var serverLists: [SourceType: [any ServerShelfStore]] = [:]
+  var seriesSizes: [SourceType: SeriesSizeRequest] = [:]
   var wantToRead: any ServerWantToRead = NoServerMirror()
 
   init(_ inputs: SourceInputs) {
