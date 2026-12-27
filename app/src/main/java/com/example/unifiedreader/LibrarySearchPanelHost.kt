@@ -119,6 +119,7 @@ internal fun LibrarySearchPanelHost(
         results = if (query.isBlank()) uiState.sourceItems else found.items,
         resultsAreCurrent = query.isBlank() || found.query == query,
         selectedSource = source,
+        inSeries = uiState.isSeriesBrowseActive,
         tagPool = tagPool,
         filterPanels = uiState.selectedLibraryFilterPanels,
         progressByItemId = uiState.displayProgressByItemId,

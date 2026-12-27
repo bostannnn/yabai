@@ -410,8 +410,7 @@ internal fun KavitaChapterDto.toCatalogEntry(
             series = series.title,
             issueTitle = issueTitle,
             volume = volumeName,
-            issueNumber = range?.takeIf(String::isNotBlank)
-                ?: number?.takeIf(String::isNotBlank),
+            issueNumber = kavitaIssueNumber(range, number, volumeName),
             writers = chapterWriters(series),
             pencillers = chapterPencillers(series),
             publishers = chapterPublishers(series),

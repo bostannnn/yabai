@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +44,7 @@ import com.example.unifiedreader.ui.components.AppToastMessage
 import com.example.unifiedreader.ui.components.LocalAppToastState
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.theme.AppMotion
-import com.example.unifiedreader.ui.theme.LocalLightStatusIcons
+import com.example.unifiedreader.ui.theme.StatusIconsOver
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
@@ -74,11 +73,7 @@ internal fun ListsTopBar(
         },
     )
     val onColour = state.isBarOnColour
-    val lightStatusIcons = LocalLightStatusIcons.current
-    DisposableEffect(lightStatusIcons, onColour) {
-        lightStatusIcons?.value = onColour
-        onDispose { lightStatusIcons?.value = false }
-    }
+    StatusIconsOver(colour = onColour)
     val colors = LocalLoopColors.current
     val ink by animateColorAsState(if (onColour) colors.coverInk else colors.onBackground, AppMotion.effects(), label = "listsBarInk")
     ThemedTopBarContainer(surfaceVisible = state.isBarRaised) {

@@ -119,11 +119,12 @@ internal fun FilterPageHost(
         Box(modifier.fillMaxWidth()) { content(page) }
         return
     }
-    if (docked && page == null) AppScreenBackHandler(onBack = onHide)
+    val defer = docked && LocalDeferFilterBack.current
+    if (docked && page == null) AppScreenBackHandler(enabled = !defer, onBack = onHide)
     AppScreenHost(
         screen = page,
         modifier = modifier,
-        back = page?.let { AppScreenBack(target = null, onBack = onBack) },
+        back = page?.takeUnless { defer }?.let { AppScreenBack(target = null, onBack = onBack) },
         transitionFor = { _, to -> if (to != null) AppScreenTransition.Forward else AppScreenTransition.Backward },
         content = content,
     )

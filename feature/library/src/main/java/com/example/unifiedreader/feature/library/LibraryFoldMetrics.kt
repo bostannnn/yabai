@@ -70,6 +70,7 @@ internal data class LibraryFoldMetrics(
     /** Too low a window for both: it opens with the list up, and the books are a pull away. */
     val startsUp: Boolean,
     override val titleLine: Dp,
+    val leadingRoom: Dp = 0.dp,
 ) : LibraryPilePlace {
     override val coverTop: Dp get() = CoverTop
     override val wordsEnd: Dp get() = height
@@ -93,7 +94,7 @@ internal data class LibraryFoldMetrics(
         val size = lerp(cover.width, SmallCover.width, pileRamp(progress, 0f, 1f))
         val tall = size * (cover.height / cover.width)
         return LibraryFoldedCover(
-            centerX = lerp((width - cover.width) / 2, SmallCoverStart, rise) + size / 2,
+            centerX = lerp((width - cover.width) / 2, SmallCoverStart + leadingRoom, rise) + size / 2,
             centerY = lerp(CoverTop, SmallCoverTop, rise) + tall / 2,
             scale = size / cover.width,
         )

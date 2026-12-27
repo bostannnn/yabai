@@ -39,6 +39,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.libraryView
 import com.example.unifiedreader.core.model.withView
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.max
 import kotlinx.coroutines.flow.filterNotNull
@@ -121,7 +122,9 @@ internal fun rememberLibraryFoldSheet(
 internal fun Modifier.libraryListOver(page: LibraryFoldPage?): Modifier {
     if (page == null) return this
     val colors = LocalLoopColors.current
-    return padding(top = LibraryFoldBar).libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
+    return libraryPushedList {
+        padding(top = LibraryFoldBar).libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
+    }
 }
 
 /** The heading's row, the same one with and without the books behind the list. */
@@ -143,11 +146,14 @@ internal fun libraryInProgress(
     viewCounts: Map<LibraryView, Int>,
     onPile: Int,
     pick: (LibraryFilterState) -> Unit,
-): LibraryInProgress? {
+): LibraryPileCommand? {
     val shown = filters.libraryView(source) == LibraryView.InProgress
     val count = viewCounts[LibraryView.InProgress] ?: onPile
     if (count < 2 && !shown) return null
-    return LibraryInProgress(count, shown) { pick(filters.withView(if (shown) LibraryView.All else LibraryView.InProgress, source)) }
+    val number = formatCount(count)
+    return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number, "In progress", shown) {
+        pick(filters.withView(if (shown) LibraryView.All else LibraryView.InProgress, source))
+    }
 }
 
 /** The list comes up for what was picked and for what has to be shown, and goes back down when that was all it came up for. */

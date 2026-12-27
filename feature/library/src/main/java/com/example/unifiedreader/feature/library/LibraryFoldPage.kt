@@ -43,6 +43,7 @@ internal class LibraryPiledBooks(
 ) {
     val books: List<LibraryPileBook> get() = shown.books
     val isLoading: Boolean get() = shown.isLoading
+    val description: String get() = shown.description
     val words = books.map(::libraryPileWords)
     val front: LibraryPileBook? get() = books.getOrNull(pile.settled)
     val content: LibraryFoldContent get() = if (books.isEmpty() && !isLoading) LibraryFoldContent.Line else LibraryFoldContent.Books
@@ -84,6 +85,7 @@ internal fun rememberLibraryFoldPage(
     width: Dp,
     height: Dp,
     held: Boolean,
+    leadingRoom: Dp,
 ): LibraryFoldPage {
     val statusBar = LocalLibraryEdges.current.calculateTopPadding()
     // The bar for the picked books takes room from the page. The covers keep their size while they make way for it.
@@ -91,8 +93,8 @@ internal fun rememberLibraryFoldPage(
     if (!held) open[0] = height
     val room = open[0]
     val fontScale = LocalDensity.current.fontScale
-    val metrics = remember(width, room, statusBar, fontScale, reading.content) {
-        libraryFoldMetrics(width, room + statusBar, statusBar, fontScale, reading.content)
+    val metrics = remember(width, room, statusBar, fontScale, reading.content, leadingRoom) {
+        libraryFoldMetrics(width, room + statusBar, statusBar, fontScale, reading.content).copy(leadingRoom = leadingRoom)
     }
     val fold = rememberLibraryFold(grid, metrics.range, held)
     val fling = rememberLibraryFoldFling(fold)
@@ -109,15 +111,15 @@ internal fun rememberLibraryPiledBooks(
     val books = rememberAppCoverPileState(shown.books.size)
     // The books keep their places while a finger is on them. After that the front one stays in front if it was
     // looked for; the first one makes room for whatever was read since.
-    LaunchedEffect(pile.books) {
+    LaunchedEffect(pile.books, pile.keepFront) {
         snapshotFlow { books.isMoving }.first { moving -> !moving }
-        shown.replace(pile.books, books)
+        shown.replace(pile.books, books, pile.keepFront)
     }
     val read by rememberUpdatedState(onRead)
     val details by rememberUpdatedState(onDetails)
-    return remember(books, shown.books, pile.isLoading) {
+    return remember(books, shown.books, pile.isLoading, pile.description) {
         LibraryPiledBooks(
-            books, LibraryPile(shown.books, isLoading = pile.isLoading && shown.books.isEmpty()),
+            books, pile.copy(books = shown.books, isLoading = pile.isLoading && shown.books.isEmpty()),
             LibraryPileOpen(read = { read(it) }, details = { details(it) }),
         )
     }
@@ -129,10 +131,13 @@ private class ShownPile(books: List<LibraryPileBook>) {
     var books by mutableStateOf(books)
         private set
 
-    fun replace(next: List<LibraryPileBook>, pile: AppCoverPileState) {
+    fun replace(next: List<LibraryPileBook>, pile: AppCoverPileState, keepFront: Boolean) {
         val ids = next.map { it.item.id }
-        if (ids != books.map { it.item.id }) {
-            val front = books.getOrNull(pile.settled)?.item?.id?.takeIf { pile.settled > 0 }
+        val frontBook = books.getOrNull(pile.settled)
+        val finished = !keepFront && frontBook?.progress?.isComplete != true &&
+            next.getOrNull(pile.settled)?.progress?.isComplete == true
+        if (finished || ids != books.map { it.item.id }) {
+            val front = frontBook?.item?.id?.takeIf { keepFront && pile.settled > 0 }
             pile.restock(next.size, front = ids.indexOf(front).coerceAtLeast(0))
         }
         books = next

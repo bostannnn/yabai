@@ -74,8 +74,9 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Built, 26 and 27 December | Loop's look for comics and PDF, from stage 5; in `main` | The same, see [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf); in `main`, awaits the owner's look |
 | Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | Slice 3 is being built, against Android's finished one, with Throw (session `iphone-pile`); stage 4 waits for Android |
 | Built, 27 December | [Lists as folders](../design/loop-system/implementation/STATUS.md#lists-as-folders) in a drawer, from stage 4; in `main`, awaits the owner's look. The Library's two layers on a list's page come after slice 5 | Being built at the same time (session `comics-and-pdf`), from `listFolder` in tokens.json; what the prototype leaves open, Android decides |
+| Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | After slice 3 |
 | Built, 27 December | [The book opens](../design/loop-system/implementation/STATUS.md#the-book-opens), from stage 5: on trial, `BookFilmEnabled` switches it off; branch `claude/android-book-opens` | Later, from `bookFilm` in tokens.json, once the owner has judged it on the tablet |
-| Now | Slice 5, Kavita's stacks and the page of a series (the orchestrator with Codex, branch `claude/library-kavita`); it starts with "What slice 5 should know" there | |
+| Now | The Library's two layers on a list's page and slice 6, the covers that travel | Slice 3 (session `iphone-pile`), Lists as folders (session `comics-and-pdf`) |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
@@ -92,7 +93,12 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   Search no longer offers a tag, genre or author whose Filters section is hidden; and the progress of a server's first sync shows
   at once. The library was read while the sync was still saving the progress, book by book, and not again until the next start.
   **Still open on the iPhone:** the first three, there since its [search review](../../ios/reviews/loop-search-4-review.md); whether
-  a first sync has the same gap there was not looked at. The caption "1 issue" twice belongs to slice 5.
+  a first sync has the same gap there was not looked at.
+- **Covers that weren't stored yet stayed blank after a cold start** within 15 minutes of the last sync. Fixed on Android on
+  27 December: a cover on the screen asks a server nobody has talked to yet, once (`checkForScreen`); the start itself still asks no
+  server. The iPhone has the same rule (`RemoteCoverController.swift`) and needs the same fix.
+- **The clock went dark on a book's colour** when one coloured page gave way to another (Android): the leaving page switched it off for the
+  new one. Fixed on 27 December, `StatusIconsOver`; the page that came last decides.
 - The owner looked at the pictures of search and filters (Android) and of the Library menu (iPhone) on 26 December: "they look
   alright". Trying them on the devices is still open.
 - Slice 2 was planned as one session for both platforms. It is split, because the iPhone's search needs `YabaiUI` at the same time:

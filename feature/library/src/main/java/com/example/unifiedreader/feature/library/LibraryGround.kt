@@ -2,7 +2,6 @@ package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -33,11 +32,7 @@ internal fun LibraryGround(
     shown: DrawScope.() -> Size,
 ) {
     val ground = rememberLoopCoverGround(pile, tones)
-    val overRail = LocalRailStatusGround.current
-    DisposableEffect(overRail, ground) {
-        overRail?.draw = ground
-        onDispose { if (overRail?.draw === ground) overRail.draw = null }
-    }
+    LocalRailStatusGround.current?.let { overRail -> LendWhileShown(overRail::draw, ground) }
     val edges = LocalLibraryEdges.current
     val window = LocalWindowInfo.current
     // What stands beside the library in the window: the rail. Set by the layout, which comes before the drawing.

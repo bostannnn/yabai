@@ -29,14 +29,15 @@ class LibraryScreenTransitionTest {
     }
 
     @Test
-    fun `another source fades through whatever the depth`() {
+    fun `another source pushes at either depth unless motion is reduced`() {
         val kavitaSeries = libraryScreenKey(
             kavitaRoot.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "series-1")),
         )
         val local = libraryScreenKey(AppUiState(selectedSource = SourceType.LOCAL))
 
-        assertEquals(AppScreenTransition.FadeThrough, libraryScreenTransition(kavitaSeries, local))
-        assertEquals(AppScreenTransition.FadeThrough, libraryScreenTransition(local, kavitaSeries))
+        assertEquals(AppScreenTransition.Within, libraryScreenTransition(kavitaSeries, local))
+        assertEquals(AppScreenTransition.Within, libraryScreenTransition(local, kavitaSeries))
+        assertEquals(AppScreenTransition.FadeThrough, libraryScreenTransition(kavitaSeries, local, motion = false))
     }
 
     @Test

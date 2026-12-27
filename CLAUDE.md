@@ -170,6 +170,7 @@ Sessions still run on the Mac and edit files here; only the work is sent there.
 tools/pc-gradle.sh testDebugUnitTest :core:model:test :core:network:test :data:grimmory:test :data:kavita:test detekt lintDebug --continue
 tools/pc-emulator.sh start tablet     # or phone; half a minute, then it says which one you got: emulator-5560 or emulator-5562
 tools/pc-emulator.sh stop             # when you are done
+tools/pc-emulator.sh reconnect        # adb lost it: the network dropped, the emulator and its data are still there
 ```
 
 - **Gradle:** `tools/pc-gradle.sh <tasks>` instead of `./gradlew <tasks>`, without `lockf` (the PC has its own queue). It sends this

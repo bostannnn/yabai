@@ -35,15 +35,20 @@ internal fun LazyListScope.searchTags(
     }
 }
 
-/** What the rows are: the books found ([count]), or the last ones read when nothing is typed yet. */
+/** What the rows are: the books or issues [found], or the last ones read when nothing is typed yet. */
 @Composable
-internal fun LibrarySearchHeading(count: Int?) {
-    if (count == null) AppSheetLabel(text = "Recently read")
-    else AppSheetLabel(text = "Books", value = NumberFormat.getIntegerInstance().format(count))
+internal fun LibrarySearchHeading(found: List<ReadableItem>?, inSeries: Boolean) {
+    if (found == null) return AppSheetLabel(text = "Recently read")
+    val kind = if (inSeries) librarySeriesKind(found).plural else "Books"
+    AppSheetLabel(text = kind, value = NumberFormat.getIntegerInstance().format(found.size))
 }
 
-internal fun showAllFooter(count: Int?, onClick: () -> Unit): (@Composable () -> Unit)? =
-    if (count == null || count == 0) null else { { LibrarySearchShowAll(count = count, onClick = onClick) } }
+/** Inside a series its name is said above, so an issue is called by its number. */
+internal fun searchResultTitle(item: ReadableItem, inSeries: Boolean): String =
+    if (inSeries) itemSeriesBrowsePrimaryText(item) else itemPrimaryText(item)
+
+internal fun showAllFooter(count: Int?, inSeries: Boolean, onClick: () -> Unit): (@Composable () -> Unit)? =
+    if (count == null || count == 0) null else { { LibrarySearchShowAll(count, inSeries, onClick) } }
 
 // Larger type needs the room of a full-width result row.
 internal fun showRecentCovers(searching: Boolean, fontScale: Float) = !searching && fontScale < RecentRowFontScale
@@ -74,11 +79,12 @@ internal fun LibrarySearchPanelNote(text: String) {
     )
 }
 
-/** The panel's foot: every match on All books, as covers. */
+/** The panel's foot: every match as covers, on All books or on the page of the series. */
 @Composable
-private fun LibrarySearchShowAll(count: Int, onClick: () -> Unit) {
+private fun LibrarySearchShowAll(count: Int, inSeries: Boolean, onClick: () -> Unit) {
+    val all = "Show all ${NumberFormat.getIntegerInstance().format(count)}"
     LoopPrimaryAction(
-        "Show all ${NumberFormat.getIntegerInstance().format(count)} in All books", LoopIcons.Next, onClick,
+        if (inSeries) all else "$all in All books", LoopIcons.Next, onClick,
         modifier = Modifier.padding(horizontal = AppLayout.inset, vertical = AppLayout.gridGap),
     )
 }

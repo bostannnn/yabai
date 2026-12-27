@@ -48,6 +48,8 @@ fun LibraryCover(
     showReadBadge: Boolean = true,
     // A comic series: its issues lie under the cover, which gives up AppCoverShape.pileDepth for them.
     pile: Boolean = false,
+    pileToStart: Boolean = false,
+    pileIssues: List<Painter?> = emptyList(),
     jacketOverlay: (@Composable BoxScope.() -> Unit)? = null,
     emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
@@ -66,7 +68,7 @@ fun LibraryCover(
         Box(
             modifier = Modifier
                 .then(
-                    if (piled) Modifier.padding(end = AppCoverShape.pileDepth, bottom = AppCoverShape.pileDepth) else Modifier,
+                    if (piled) Modifier.pileSpace(pileToStart) else Modifier,
                 )
                 .then(
                     if (printedShape == null) {
@@ -75,7 +77,11 @@ fun LibraryCover(
                         Modifier.aspectRatio(printedShape, matchHeightConstraintsFirst = printedShape < LibraryCoverAspectRatio)
                     },
                 )
-                .then(if (piled) Modifier.comicPile(gap = semanticColors.appBackground) else Modifier)
+                .then(
+                    if (piled) {
+                        Modifier.comicPile(gap = semanticColors.appBackground, issues = pileIssues, towardStart = pileToStart)
+                    } else Modifier,
+                )
                 .loopCoverDepth(coverShape)
                 .clip(coverShape)
                 .background(semanticColors.surfaceRaised),
@@ -99,6 +105,11 @@ fun LibraryCover(
             }
         }
     }
+}
+
+private fun Modifier.pileSpace(toStart: Boolean): Modifier {
+    val depth = AppCoverShape.pileDepth
+    return if (toStart) padding(start = depth, bottom = depth) else padding(end = depth, bottom = depth)
 }
 
 @Composable
@@ -157,12 +168,16 @@ fun ResolvedLibraryCover(
     modifier: Modifier = Modifier,
     showReadBadge: Boolean = true,
     pile: Boolean = false,
+    pileToStart: Boolean = false,
+    stack: LibrarySeriesStack? = null,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     jacketOverlay: (@Composable BoxScope.() -> Unit)? = null,
     emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
+    val frontUrl = stack?.let { it.frontCoverUrl(item, imageVariant, coverImageUrlProvider, onCoverVisible) }
     LibraryCover(
         item = item,
-        coverUrl = coverImageUrlProvider(item, imageVariant),
+        coverUrl = frontUrl ?: coverImageUrlProvider(item, imageVariant),
         isDownloaded = isDownloaded,
         isRead = isRead,
         fadeRead = fadeRead,
@@ -171,6 +186,8 @@ fun ResolvedLibraryCover(
         modifier = modifier,
         showReadBadge = showReadBadge,
         pile = pile,
+        pileToStart = pileToStart,
+        pileIssues = stack?.issuePainters(coverImageUrlProvider).orEmpty(),
         jacketOverlay = jacketOverlay,
         emptyCoverContent = emptyCoverContent,
     )

@@ -60,6 +60,7 @@
 - **Found by running it, fixed.** The cover came back blank: Android throws away the drawing of a layer that no frame shows, so the film draws it into nothing while it can't be seen. The cover appeared mirrored for a moment before it stood upright, because the whole book is turned and the board's own angle doesn't tell which side you see. A dark frame stayed in the pile where the cover had been. A tap on another cover while a book was closing opened the closing book again; now only a tap on the book does.
 - **Looked at,** in a build ten times slower: EPUB, comic and PDF on the phone, EPUB and comic as two pages on the tablet, both ways, in Paper and Graphite; Right to left; the book page's Read; Back while it opens; a tap on a closing book; High Contrast and animations off (the fade).
 - **Not checked:** how smooth it is, which only the owner's devices can tell; a real swipe back (the emulator is Android 13, so the steps of the gesture were sent by hand); TalkBack by ear; a link, Recents or a notification as the way in; a server's book on a slow line.
+- **Android checks.** Together with slice 5 from `main`: all unit tests (2,522, 46 skipped, none failed), detekt and lint pass, without a new baseline entry.
 - **App tests before the version:** `LoopReaderReviewTest`, `LoopReaderCompletionTest`, `UnifiedReaderAppFlowTest`, `LoopCoverPileTest`, `LoopLibraryPileTest`, and the walks `reader` and `resume`. No new app test was written.
 
 ## Lists as folders

@@ -24,6 +24,16 @@ internal fun KavitaChapterInfoDto.preferredKavitaIssueTitleFallback(
     pageDimensions.orEmpty().firstNotNullOfOrNull(KavitaFileDimensionDto::displayFileTitle),
 ).firstOrNull()
 
+/** A manga volume without chapters is numbered -100000 on the server. Here it is "v2", as other servers' volumes are. */
+internal fun kavitaIssueNumber(range: String?, number: String?, volumeName: String?): String? {
+    val given = listOfNotNull(range, number).filter(String::isNotBlank)
+    given.firstOrNull(::isValidKavitaChapterToken)?.let { return it }
+    val volume = volumeName?.let { name -> VolumeNamePattern.matchEntire(name.trim())?.groupValues?.get(1) }
+    return volume?.takeIf(::isValidKavitaChapterToken)?.let { "v$it" }
+}
+
+private val VolumeNamePattern = Regex("""(?i)^(?:v(?:ol(?:ume)?)?\.?\s*)?(\d+(?:\.\d+)?)$""")
+
 private fun String?.normalizedKavitaChapterTitle(): String? {
     val normalized = this?.trim()?.takeIf(String::isNotEmpty) ?: return null
     val generatedTitleToken = GeneratedChapterTitlePattern.matchEntire(normalized)

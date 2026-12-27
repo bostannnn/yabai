@@ -27,6 +27,7 @@ internal class TabletLibraryTools(
     /** The search under way; beside the books you are reading it stands in the list's row, too. */
     val field: @Composable () -> Unit = {},
     private val searching: () -> Boolean = { false },
+    val back: @Composable () -> Unit = {},
 ) {
     val isSearching: Boolean get() = searching()
 }
@@ -62,9 +63,12 @@ fun bindTabletLibraryTools(
     selection: LibrarySelectionTools? = null,
     // The field of a search under way.
     field: (@Composable () -> Unit)? = null,
+    back: @Composable () -> Unit = {},
+    searchLabel: String = "Search ${source.displayName()}",
     actions: @Composable () -> Unit,
 ): Boolean {
     return registerTabletTools(
+        back = back,
         searching = field != null && selection == null,
         field = { field?.invoke() },
         search = { showStatus ->
@@ -77,7 +81,7 @@ fun bindTabletLibraryTools(
             if (if (selection == null) field == null else selection.addingTo != null) {
                 LoopIconButton(
                     icon = LoopIcons.ToolbarSearch,
-                    label = "Search ${source.displayName()}",
+                    label = searchLabel,
                     iconSize = 21.dp,
                     style = LoopIconStyle.Raised,
                     onClick = onSearch,
@@ -92,18 +96,23 @@ fun bindTabletLibraryTools(
 
 @Composable
 private fun registerTabletTools(
+    back: @Composable () -> Unit,
     searching: Boolean,
     field: @Composable () -> Unit,
     search: @Composable (Boolean) -> Unit,
     actions: @Composable () -> Unit,
 ): Boolean {
     val header = LocalHeader.current ?: return false
+    val currentBack = rememberUpdatedState(back)
     val currentSearch = rememberUpdatedState(search)
     val currentField = rememberUpdatedState(field)
     val currentSearching = rememberUpdatedState(searching)
     val currentActions = rememberUpdatedState(actions)
     val tools = remember {
-        TabletLibraryTools({ currentSearch.value(it) }, { currentActions.value() }, { currentField.value() }, { currentSearching.value })
+        TabletLibraryTools(
+            { currentSearch.value(it) }, { currentActions.value() }, { currentField.value() },
+            { currentSearching.value }, { currentBack.value() },
+        )
     }
     DisposableEffect(header, tools) {
         header.tools = tools

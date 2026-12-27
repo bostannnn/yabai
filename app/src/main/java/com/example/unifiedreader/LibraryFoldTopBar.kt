@@ -52,6 +52,7 @@ internal fun LibraryFoldTopBar(
     fold: LibraryFoldTools,
     selecting: Boolean,
     searching: Boolean,
+    leading: @Composable () -> Unit,
     selectionBar: @Composable () -> Unit,
     searchField: @Composable RowScope.() -> Unit,
     name: @Composable RowScope.() -> Unit,
@@ -65,6 +66,7 @@ internal fun LibraryFoldTopBar(
             if (picking) {
                 selectionBar()
             } else {
+                leading()
                 BarFade(searching, Modifier.weight(1f)) { shown ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (shown) {
@@ -108,6 +110,8 @@ internal fun LibraryPileBar(
     onSearchQueryChanged: (String) -> Unit,
     onSearch: () -> Unit,
     onSearchBounds: (Rect) -> Unit,
+    contextTitle: String?,
+    onLeave: () -> Unit,
     selectionBar: @Composable () -> Unit,
     actions: @Composable () -> Unit,
 ) {
@@ -115,20 +119,27 @@ internal fun LibraryPileBar(
     val place = Modifier.onGloballyPositioned { onSearchBounds(it.boundsInWindow()) }
     LibraryFoldTopBar(
         fold, selecting, searching = searchQuery.isNotBlank(),
+        leading = {
+            if (contextTitle != null) {
+                LoopIconButton(LoopIcons.Left, "Back to source library", onLeave, style = LoopIconStyle.Reading, tint = ink)
+            }
+        },
         selectionBar = selectionBar,
         searchField = {
             LibraryBrowseTopBarSearchField(
-                query = searchQuery, onQueryChanged = onSearchQueryChanged, onClick = onSearch, modifier = Modifier.weight(1f).then(place),
+                query = searchQuery, onQueryChanged = onSearchQueryChanged, onClick = onSearch,
+                placeholder = if (contextTitle == null) "Search" else "Title or number",
+                modifier = Modifier.weight(1f).then(place),
             )
         },
         name = {
             // The buttons keep their room: the status loses its word first, then the name shortens.
-            ReadingSource(source, ink, onOpenSources.takeUnless { fold.isUp })
+            if (contextTitle == null) ReadingSource(source, ink, onOpenSources.takeUnless { fold.isUp })
             SourceConnectivityBadge(source, connectivity, onRetry, ink)
         },
         searchButton = {
             LoopIconButton(
-                LoopIcons.ToolbarSearch, "Search ${source.displayName()}", onSearch,
+                LoopIcons.ToolbarSearch, "Search ${contextTitle ?: source.displayName()}", onSearch,
                 modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag).then(place),
                 style = LoopIconStyle.Reading, iconSize = 21.dp, tint = ink,
             )

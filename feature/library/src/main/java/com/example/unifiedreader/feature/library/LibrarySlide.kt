@@ -194,13 +194,16 @@ internal fun Modifier.librarySlideCard(slide: LibrarySlide?, book: Int): Modifie
     if (slide == null) return this
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     return graphicsLayer {
-        val card = slide.deal?.card(book, slide.progress, slide.travels) ?: return@graphicsLayer
+        val deal = slide.deal
+        val progress = slide.progress
+        val travels = slide.travels
+        val card = deal?.card(book, progress, travels) ?: LibrarySlidCard()
         translationX = (if (ltr) card.x else -card.x).dp.toPx()
         scaleX = card.scale
         scaleY = card.scale
         alpha = card.alpha
-        transformOrigin = TransformOrigin(if (ltr) 0f else 1f, 0f)
-        compositingStrategy = CompositingStrategy.ModulateAlpha
+        transformOrigin = if (deal == null) TransformOrigin.Center else TransformOrigin(if (ltr) 0f else 1f, 0f)
+        compositingStrategy = if (deal == null) CompositingStrategy.Auto else CompositingStrategy.ModulateAlpha
     }
 }
 

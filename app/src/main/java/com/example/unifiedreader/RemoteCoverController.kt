@@ -35,6 +35,7 @@ class RemoteCoverController @Inject constructor(
     private val appDispatchers: AppDispatchers = AppDispatchers(),
     @ApplicationScope applicationScope: CoroutineScope,
     private val readableItemLookup: ReadableItemLookup? = null,
+    private val connectivity: RemoteSourceConnectivityStartupCoordinator? = null,
 ) {
     private val sourceTypeByItemId = mutableMapOf<String, SourceType>()
     private val pendingCoverKeys = mutableSetOf<RemoteCoverRequestKey>()
@@ -141,7 +142,7 @@ class RemoteCoverController @Inject constructor(
                 }
             }
         if (!canFetchRemoteCover && !snapshot) {
-            waitingForConnection += item.sourceType
+            waitForConnection(item.sourceType)
             return
         }
         if (requestKey in pendingCoverKeys) return
@@ -167,7 +168,7 @@ class RemoteCoverController @Inject constructor(
                 }
                 if (snapshot && resolved.remoteId == null) return@launch
                 if (!remoteSourceConnectivityPolicy.canFetchCover(item.sourceType)) {
-                    waitingForConnection += item.sourceType
+                    waitForConnection(item.sourceType)
                     return@launch
                 }
                 val cachedUri = withContext(appDispatchers.io) {
@@ -207,6 +208,12 @@ class RemoteCoverController @Inject constructor(
                 coverRequestJobsByKey.remove(requestKey)
             }
         }
+    }
+
+    /** [onConnectivityChanged] asks again for the covers that wait here. */
+    private fun waitForConnection(sourceType: SourceType) {
+        waitingForConnection += sourceType
+        backgroundScope.launch { connectivity?.checkForScreen(sourceType) }
     }
 
     // A saved list entry lacks the source's file key. Keep it separate until the catalog

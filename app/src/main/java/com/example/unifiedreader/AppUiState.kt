@@ -85,6 +85,7 @@ data class AppUiState(
     val libraryFilterPanelsBySource: Map<SourceType, List<LibraryFilterPanel>> = emptyMap(),
     val libraryGridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
     val libraryFadeReadItems: Boolean = false,
+    val librarySeriesUnreadFirst: Boolean = true,
     val libraryCoverAsPrinted: Boolean = false,
     val progressByItemId: Map<String, ItemProgressSummary> = emptyMap(),
     val downloadedRemoteItemIds: Set<String> = emptySet(),
@@ -180,7 +181,12 @@ data class AppUiState(
         get() = selectedSeriesTitle(selectedSource)
 
     val selectedLibraryContextTitle: String?
-        get() = selectedSeriesTitle
+        get() = if (isSeriesBrowseActive) {
+            val first = sourceItems.firstOrNull()
+            first?.comicMetadata?.series?.takeIf(String::isNotBlank)
+                ?: first?.bookMetadata?.seriesName?.takeIf(String::isNotBlank)
+                ?: selectedSeriesTitle ?: "Series"
+        } else null
 
     val shouldReserveLibraryShelvesSlot: Boolean
         get() = selectedLibrarySearchQuery.isBlank() &&

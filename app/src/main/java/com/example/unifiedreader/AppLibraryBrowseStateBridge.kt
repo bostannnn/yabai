@@ -10,6 +10,7 @@ internal fun AppUiState.toLibraryBrowseState(): LibraryBrowseState = LibraryBrow
     filterPanelsBySource = libraryFilterPanelsBySource,
     gridCellSizeDp = libraryGridCellSizeDp,
     fadeReadItems = libraryFadeReadItems,
+    seriesUnreadFirst = librarySeriesUnreadFirst,
     coverAsPrinted = libraryCoverAsPrinted,
 )
 
@@ -23,5 +24,6 @@ internal fun AppUiState.withLibraryBrowseState(
     libraryFilterPanelsBySource = browseState.filterPanelsBySource,
     libraryGridCellSizeDp = browseState.gridCellSizeDp,
     libraryFadeReadItems = browseState.fadeReadItems,
+    librarySeriesUnreadFirst = browseState.seriesUnreadFirst,
     libraryCoverAsPrinted = browseState.coverAsPrinted,
 )
