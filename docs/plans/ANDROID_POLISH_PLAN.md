@@ -408,6 +408,10 @@ On the owner's word ("Prepare a version"). Nothing is on `main`, nothing is push
 
 ## Open after 0.57.0 (27 December 2026): nothing decided
 
+**Paused by the owner on 27 December 2026.** Rounds 1 and 2 are built, merged into `main` and released (0.56.0, 0.57.0):
+everything that was chosen is done. What stands below and in "The three movements on trial" is open and waits for the owner.
+Next, by the owner: a review session over the app for problems and optimisations.
+
 - **The owner on the tablet:** a small gap in the coloured card on top (not found on the emulator yet; a picture is asked
   for), and portrait "probably needs some love": at 800 dp it is the phone's layout stretched (a small pile in a wide coloured
   field, four huge columns, the dock over the covers, a tall block for "Nothing in progress"). Suggested: its own design pass,

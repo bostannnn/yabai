@@ -22,8 +22,9 @@ The plan's own status section is the detail and wins over this file. When a plan
 - **Android polish after 0.55.0** ([`ANDROID_POLISH_PLAN.md`](docs/plans/ANDROID_POLISH_PLAN.md)): what the owner found weird
   on their tablet: the status bar, the rail, the pile on a series, smaller faults. In 0.56.0: one back layer with the rail on
   it, the pile only on the unfiltered Library, Filters from the right. In 0.57.0: the list's handle with four widths, the strip
-  of all books in progress, Sort as a menu, quieter commands and captions. Next: the owner judges it on the tablet and says keep or
-  drop for the three movements on trial; then their faults (the book's opening film, the cover's flight to its details).
+  of all books in progress, Sort as a menu, quieter commands and captions. Paused by the owner on 27 December. Open: a gap
+  in the coloured card, portrait on a tablet, keep or drop for the three movements on trial, six loading faults shared with
+  the iPhone.
 - **Journal's four panels and the per-book Reading log**: planned with Shelf (`docs/archive/SHELF_REDESIGN_PLAN.md`), not
   drawn in Loop yet. They need a Loop mock before they are built.
 - **Polish pass** ([`UI_POLISH_PLAN.md`](docs/plans/UI_POLISH_PLAN.md)): steps 1-4 built. Left: 5 (the
