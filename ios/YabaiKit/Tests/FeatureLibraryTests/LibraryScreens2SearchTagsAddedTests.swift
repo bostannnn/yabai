@@ -115,6 +115,7 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
     #expect(state.suggestions.isEmpty)
     var input = LibraryScreenInput(source: .GRIMMORY, browseContextKey: "search", items: [slice55Book()])
     input.searchPool = [slice55Book()]; input.searchQuery = "Japan"
+    input.filterPanels = [.Tag]
     var picked: LibraryBrowseChip?
     var callbacks = LibraryScreenCallbacks(); callbacks.onFilterByTag = { picked = $0 }
     let screen = LibraryScreenState(input: input, callbacks: callbacks)
@@ -129,6 +130,10 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
     #expect(picked == nil)
     screen.chooseSuggestion(chip, version: screen.tagRevision)
     #expect(picked == chip)
+    input.filterPanels = [.Genre]
+    screen.update(input)
+    try await screen.updateSuggestions(sorting: .init())
+    #expect(screen.tagSuggestions.isEmpty)
   }
   @Test func added_tag_sort_guess_remains_about_until_saved_and_region_selection_is_live() async throws {
     var changes: [LibraryTagSortChange] = []; var source: SourceType?; var filtered: LibraryBrowseChip?; var closed = 0

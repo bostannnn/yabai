@@ -60,6 +60,8 @@ struct LibrarySearchMatchesTest {
           chip: LibraryBrowseChip(row: .ABOUT, value: "Japanese art"), count: 1),
       ])
     #expect(try librarySearchTagSuggestions(items, "j", sorting).isEmpty)
+    #expect(try librarySearchTagSuggestions(items, "japan", sorting, panels: [.Tag]).map { $0.chip.row } == [.ABOUT])
+    #expect(try librarySearchTagSuggestions(items, "japan", sorting, panels: []).isEmpty)
   }
 
   @Test("a scan the reader has typed past stops")

@@ -19,6 +19,13 @@ import FeatureReaderCore
     seedOnFirstProgress()
     try observeAppState()
     services.coldStart.startCapture(scope: scope, uiStates: state.states)
+    let refresh: ReaderProgressRefresh = { [weak state, weak services] in
+      guard let state, let services, !state.scope.isCancelled else { return }
+      AppOwnerSync(services: services, state: state).refresh()
+    }
+    scope.launch { [states = state.states] in
+      try await refreshAfterSyncs(states: states, refresh: refresh)
+    }
     scope.launch { [initial = services.initial] in try await initial.hydrateAfterInitialState() }
     scope.launch { [pager = services.pager] in
       try Task.checkCancellation()

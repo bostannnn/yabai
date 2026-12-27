@@ -151,7 +151,13 @@ extension LibraryRoute {
     // The owner supplies the read-status toast after the write.
     callbacks.onDeleteImported = owner.onDeleteImportedItem
     callbacks.onFilterStateChanged = { [weak self] in self?.applyFilters($0) }
-    callbacks.onClearFilters = owner.clearLibraryFilters
+    callbacks.onClearFilters = { [weak self] in
+      let current = owner.uiState
+      if !current.isSeriesBrowseActive {
+        self?.pileReturn.picked(source: current.selectedSource, before: current.selectedLibraryFilters, now: .init())
+      }
+      owner.clearLibraryFilters()
+    }
     callbacks.onClearSearch = { owner.onLibrarySearchQueryChanged("") }
     callbacks.onSortModeChanged = owner.onLibrarySortModeChanged
     callbacks.onViewModeChanged = { [weak self] in self?.viewMode = $0 }

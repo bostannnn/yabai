@@ -153,8 +153,11 @@ import YabaiUI
     try await withFrame { frame, _ in
       let issue = book("Salt", format: .CBZ)
       let other = book("Mountain")
+      let root = LibraryFilterState(formats: [.CBZ])
       let owner = frame.graph.owner
       try await install([issue, other], in: frame, source: .KAVITA)
+      owner.onLibraryFiltersChanged(root)
+      owner.onLibrarySearchQueryChanged("previous")
       owner.onItemSelected(
         try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
       try await eventually { owner.uiState.isSeriesBrowseActive }
@@ -164,6 +167,7 @@ import YabaiUI
       frame.select(.search)
       let panel = try #require(frame.search)
       #expect(panel.model.placeholder == "Search Kavita")
+      #expect(panel.query == "previous" && panel.filters == root)
       panel.setQuery("mountain")
       try await eventually {
         frame.updateSearch(owner.uiState)
@@ -192,6 +196,61 @@ import YabaiUI
         frame.tab == .library && !owner.uiState.isSeriesBrowseActive
           && owner.uiState.visibleItems.count == 2
       }
+      #expect(owner.uiState.selectedLibrarySearchQuery == "mountain")
+      owner.onLibrarySearchQueryChanged("")
+      try await eventually { owner.uiState.selectedLibraryFilters == root }
+    }
+  }
+
+  @Test func journalSearchAppliesTagsToTheRootAndOpensBooksOutsideTheSeries() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let issue = book("Salt", format: .CBZ)
+      let other = book("Mountain")
+      try await install([issue, other], in: frame, source: .KAVITA)
+      let series = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue])
+      let root = LibraryFilterState(formats: [.EPUB])
+      owner.onLibraryFiltersChanged(root)
+      owner.onLibrarySearchQueryChanged("previous")
+      for tag in [true, false] {
+        owner.onItemSelected(series)
+        try await eventually { owner.uiState.isSeriesBrowseActive }
+        owner.onLibraryFiltersChanged(.init(formats: [.CBZ]))
+        frame.select(.journal)
+        try await eventually { frame.tab == .journal }
+        frame.select(.search)
+        let panel = try #require(frame.search)
+        let chip = LibraryBrowseChip(row: .GENRE, value: "Adventure")
+        if tag {
+          #expect(panel.filters == root && panel.query == "previous")
+          panel.leave(.FilterByTag(chip))
+        } else {
+          panel.setQuery("mountain")
+          try await eventually { panel.shown.contains(other) }
+          panel.leave(.Open(other))
+        }
+        panel.finishClosing()
+        try await eventually { owner.uiState.topLevel == .Library && !owner.uiState.isSeriesBrowseActive }
+        #expect(owner.uiState.selectedLibrarySearchQuery.isEmpty)
+        #expect(owner.uiState.selectedLibraryFilters == root.filteringBy(chip))
+      }
+    }
+  }
+
+  @Test func seeAllReplacesInProgressAndEndsTheSearch() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let item = book("First", source: .GRIMMORY).copy { $0.bookMetadata = .init(seriesName: "Sea") }
+      try await install([item], in: frame, source: .GRIMMORY)
+      owner.onLibraryFiltersChanged(.init(readingStatuses: [.IN_PROGRESS]))
+      owner.showAllSearchResults("First")
+      let route = frame.library
+      route.update(owner.uiState)
+      route.book.open(item)
+      route.configure(route.book)
+      route.book.seeAllInSeries()
+      try await eventually { owner.uiState.selectedLibrarySearchQuery.isEmpty }
+      #expect(owner.uiState.selectedLibraryFilters == LibraryFilterState(series: ["Sea"]))
     }
   }
 
@@ -438,6 +497,15 @@ import YabaiUI
       let encoded = try JSONEncoder().encode(LibraryScene(route))
       let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
       #expect(object["homeShelf"] == nil && object["shelf"] == nil)
+      #expect(scene.pileReturn == nil)
+      let left = LibraryFilterState(readingStatuses: [.NOT_STARTED])
+      route.pileReturn.opened(source: .LOCAL, from: left)
+      let saved = try JSONEncoder().encode(LibraryScene(route))
+      route.pileReturn = .init()
+      ui.libraryBrowseContextKey = "another context"
+      route.update(ui)
+      try JSONDecoder().decode(LibraryScene.self, from: saved).restore(route)
+      #expect(route.pileReturn.before(source: .LOCAL, now: .init()) == left)
     }
   }
 }

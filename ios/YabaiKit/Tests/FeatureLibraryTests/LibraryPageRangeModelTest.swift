@@ -97,6 +97,8 @@ struct LibraryPageRangeModelTest {
       libraryPageRangeChipLabel(
         range: LibraryPageRange(max: 50, includeUnknown: true), locale: libraryTestLocale))
     libraryAssertEqual(
+      "Known lengths", libraryPageRangeChipLabel(range: .init(), locale: libraryTestLocale))
+    libraryAssertEqual(
       "1 book has no page count", libraryUnknownLengthText(count: 1, locale: libraryTestLocale))
     libraryAssertEqual(
       "114 books have no page count",

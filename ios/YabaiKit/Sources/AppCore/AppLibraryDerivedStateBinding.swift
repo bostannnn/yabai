@@ -4,7 +4,7 @@ import FeatureLibrary
 extension AppUiState {
   public func toLibraryDerivedStateInput() -> LibraryDerivedStateInput {
     let order = coldStartOrderedItemIdsBySource[selectedSource].flatMap { ids in
-      !isSelectedSourceHydrated && !ids.isEmpty
+      !isSeriesBrowseActive && !isSelectedSourceHydrated && !ids.isEmpty
         ? LibraryOrderedItemScope(key: "coldstart:\(selectedSource.rawValue)", itemIds: ids) : nil
     }
     return LibraryDerivedStateInput(

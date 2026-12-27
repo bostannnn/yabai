@@ -9,6 +9,28 @@ struct LibraryFilterSheetModelTest {
     languages: ["en", "ja", "English", "eng"],
     counts: .init(languages: ["en": 4, "ja": 2, "english": 3, "eng": 1]))
 
+  @Test func namedPicksUseTheSameSpellingRuleOnEveryPanel() throws {
+    for panel in [LibraryFilterPanel.Author, .Series, .Publisher, .Genre, .Tag, .Language, .SetIn, .When, .Mood] {
+      let picked = LibraryFilterState().toggling(panel: panel, value: "FANTASY")
+      #expect(picked.toggling(panel: panel, value: "Fantasy").isEmpty)
+    }
+    let ids = LibraryFilterState(libraries: ["X"]).toggling(panel: .Library, value: "x")
+    #expect(ids.libraries.count == 2)
+    let state = LibraryFilterState(genres: ["FANTASY", "fantasy"])
+    let facets = LibraryFilterFacets(genres: ["Fantasy", "Mystery"])
+    let top = try libraryFilterTopChips(panel: .Genre, state: state, facets: facets, limit: 0)
+    #expect(top.count == 1 && top.first?.selected == true && top.first?.toggled.isEmpty == true)
+    let match = try libraryFilterFindGroups(query: "fant", panels: [.Genre], state: state,
+      facets: facets, libraryTitlesById: [:])
+    #expect(match.first?.matches.first?.selected == true)
+    let groups = libraryFacetPageGroups(panel: .Genre, state: state, facets: facets, libraryTitlesById: [:])
+    #expect(groups.first?.title == SelectedGroupTitle && groups.first?.values.first?.selected == true)
+    let places = try libraryFilterPlaceRows(state: .init(places: ["united states", "BOSTON"]),
+      facets: .init(places: ["United States", "Boston"]), limit: 0)
+    #expect(places.map(\.selected) == [true, true])
+    #expect(places.map(\.city) == [false, true])
+  }
+
   @Test func languagesReadAsNamesAndOneNameIsOneChoice() {
     var languages = LibraryFilterLanguages(coded, .init())
     #expect(languages.facets.languages == ["English", "Japanese"])

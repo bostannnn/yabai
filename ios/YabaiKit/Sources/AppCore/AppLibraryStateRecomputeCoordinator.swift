@@ -23,6 +23,7 @@ public typealias LibraryStatePublisher = @MainActor @Sendable (AppUiState) -> Vo
   }
 
   @discardableResult public func initialize(baseState: AppUiState) throws -> AppUiState {
+    let baseState = baseState.withSeriesFiltersApart()
     let derived = try computer.computeQuick(baseState.toLibraryDerivedStateInput())
     let projected = baseState.withLibraryDerivedState(derived)
     let reserve = projected.shouldReserveLibraryShelvesSlot
@@ -76,8 +77,11 @@ public typealias LibraryStatePublisher = @MainActor @Sendable (AppUiState) -> Vo
 
     guard derived != nil || shelves != nil else {
       pending.cancel()
+      // Back can beat the worker for the series. In that case the cached projection
+      // already matches the root, while the screen still shows the quick series result.
+      let shown = base.withLibraryPresentation(currentState.libraryPresentation)
       commit.publish(
-        commit.present(base.withLibraryPresentation(currentState.libraryPresentation)),
+        commit.present(active ? commit.merge(shown) : shown),
         to: publishState)
       return
     }

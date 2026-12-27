@@ -76,7 +76,7 @@ import FeatureSettings
     state: AppUiState, connection: RemoteSourceConnectionUiState, stayInPlace: Bool
   ) -> AppUiState {
     var next = state
-    if !stayInPlace {
+    if !stayInPlace, state.topLevel == .Settings, state.activeReader == nil {
       next.topLevel = .Library
       next.selectedSource = source
       next.selectedItemId = nil

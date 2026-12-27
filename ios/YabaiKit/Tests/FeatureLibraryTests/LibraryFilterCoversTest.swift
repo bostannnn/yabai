@@ -35,6 +35,17 @@ struct LibraryFilterCoversTest {
         #expect(index.books(.Series, "Star Courier").map(\.id) == (1...5).map { "issue \($0)" })
     }
 
+    @MainActor @Test func howManyAreReadIsOnlySaidWhileAllOfTheSeriesIsInView() async {
+        let series = (1...3).map { book("issue \($0)", series: "Star Courier") }
+        let covers = LibraryFilterCovers(pool: series, progress: {
+            ["issue 1": .init(label: "Read", fraction: 1, isFinished: true)]
+        }, coverImageUrlProvider: { _, _ in nil }, onCoverVisible: { _, _ in })
+        await covers.prepare()
+        #expect(covers.readCount("Star Courier", shown: 3) == 1)
+        #expect(covers.readCount("Star Courier", shown: 1) == 0)
+        #expect(covers.readCount("Star Courier", shown: nil) == 0)
+    }
+
     @MainActor @Test func picksReuseTheIndexButShowingAndReadCountsStayLive() async throws {
         let pool = [book("a", series: "Star"), book("b", series: "Star")]
         var input = LibraryScreenInput(source: .GRIMMORY, browseContextKey: "test", items: pool)
@@ -43,13 +54,13 @@ struct LibraryFilterCoversTest {
         let covers = try #require(screen.filterCovers)
         #expect(covers.books(.Series, "Star").isEmpty)
         await covers.prepare()
-        #expect(covers.readCount("Star") == 0)
+        #expect(covers.readCount("Star", shown: 2) == 0)
         input.items = [pool[1]]
         input.filters = .init(authors: ["A"])
         input.actionContext.progressByItemId["b"] = .init(label: "Finished", fraction: 1, isFinished: true)
         screen.update(input)
         #expect(screen.filterCovers === covers)
-        #expect(covers.readCount("Star") == 1)
+        #expect(covers.readCount("Star", shown: 2) == 1)
         #expect(covers.showing().map(\.id) == ["b"])
         input.filterPool = [pool[0]]
         screen.update(input)

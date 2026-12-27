@@ -6,6 +6,7 @@ import SwiftUI
 // books, actions and cover providers once the matching source has hydrated.
 struct LibraryScene: Codable, Equatable {
   let context: [UInt16]
+  let pileReturn: LibraryPileReturn?
   let filters: LibraryScreenSavedState?
   let selection: [[UInt16]]?
   let book: LibraryBookPageSavedState?
@@ -15,6 +16,7 @@ struct LibraryScene: Codable, Equatable {
   let newInAdd: Bool?
 
   @MainActor init(_ route: LibraryRoute) {
+    pileReturn = route.pileReturn
     context = textKey(route.ui.libraryBrowseContextKey)
     let screen = route.series?.screen ?? route.home
     filters = screen?.saved
@@ -30,6 +32,7 @@ struct LibraryScene: Codable, Equatable {
   }
 
   @MainActor func restore(_ route: LibraryRoute) {
+    if let pileReturn { route.pileReturn = pileReturn }
     let ui = route.ui
     guard context == textKey(ui.libraryBrowseContextKey) else { return }
     guard ui.topLevel == .Library, ui.activeReader == nil else { return }

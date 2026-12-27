@@ -12,13 +12,15 @@ public struct LibraryInProgress: Hashable, Sendable {
 
 public func libraryInProgress(
   source: SourceType, filters: LibraryFilterState,
-  viewCounts: ModelOrderedMap<LibraryView, Int>, onPile: Int
+  viewCounts: ModelOrderedMap<LibraryView, Int>, onPile: Int, pileReturn: LibraryPileReturn = .init()
 ) -> LibraryInProgress? {
   let shown = filters.libraryView(source) == .InProgress
   let count = viewCounts[.InProgress] ?? onPile
   guard shown || count >= 2 else { return nil }
-  return LibraryInProgress(
-    count: count, shown: shown, filters: filters.withView(shown ? .All : .InProgress, source: source))
+  let next = shown
+    ? pileReturn.before(source: source, now: filters) ?? filters.withView(.All, source: source)
+    : filters.withView(.InProgress, source: source)
+  return LibraryInProgress(count: count, shown: shown, filters: next)
 }
 
 let libraryFoldListRow = 1

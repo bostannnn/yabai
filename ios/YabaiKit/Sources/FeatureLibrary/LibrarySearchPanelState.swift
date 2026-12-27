@@ -43,7 +43,7 @@ public let LibrarySearchPanelMaxRows = 50
     @ObservationIgnored private var suggestionRevision = 0
     public init(controller: LibrarySearchPanelController = .init(), query: String, source: SourceType,
                 sourceItems: [ReadableItem], results: [ReadableItem], contextTitle: String? = nil, isSeriesBrowseActive: Bool = false,
-                filters: LibraryFilterState = .init(), panels: [LibraryFilterPanel] = [], sorting: LibraryTagSorting = .init(),
+                filters: LibraryFilterState = .init(), panels: [LibraryFilterPanel] = AllLibraryFilterPanels, sorting: LibraryTagSorting = .init(),
                 progress: ModelStringMap<ItemProgressSummary> = [:], localIDs: ModelStringSet = [],
                 resultsReady: Bool = true, picks: Picks? = nil,
                 coverURL: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl },
@@ -161,14 +161,17 @@ public let LibrarySearchPanelMaxRows = 50
     public func resolveSuggestions() async throws {
         suggestionRevision += 1; let ticket = suggestionRevision
         guard searching, !model.tagPool.isEmpty else { suggestions = []; return }
-        let next = try await Self.computeSuggestions(model.tagPool, query, sorting)
+        let next = try await Self.computeSuggestions(model.tagPool, query, sorting, panels)
         try Task.checkCancellation()
         guard ticket == suggestionRevision, !isClosing else { return }
         suggestions = next
         resolvedSuggestions = revision
     }
-    @concurrent private static func computeSuggestions(_ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting) async throws -> [LibrarySearchTagSuggestion] {
-        try Task.checkCancellation(); return try librarySearchTagSuggestions(items, query, sorting, limit: 3, filtersOnly: true)
+    @concurrent private static func computeSuggestions(
+        _ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting, _ panels: [LibraryFilterPanel]
+    ) async throws -> [LibrarySearchTagSuggestion] {
+        try Task.checkCancellation()
+        return try librarySearchTagSuggestions(items, query, sorting, limit: 3, panels: panels)
     }
     // A row can still receive a tap while SwiftUI replaces the preceding query's results.
     func choose(_ outcome: LibrarySearchPanelOutcome, forQuery displayed: String, suggestionVersion: Int? = nil) {

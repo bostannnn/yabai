@@ -42,6 +42,7 @@ extension AppUiState {
   let book = LibraryBookPageState()
   let downloadBook = LibraryBookPageState()
   let piles = LibraryPileRoute()
+  var pileReturn = LibraryPileReturn()
   let stage = LibraryStage()
   var home: LibraryScreenState? { stage.shown?.screen }
   private(set) var series: LibrarySeriesPageState? {

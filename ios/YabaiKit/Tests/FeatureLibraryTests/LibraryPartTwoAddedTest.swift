@@ -221,10 +221,13 @@ struct LibraryPartTwoAddedTest {
   @Test("Added: see all filters the first series only when allowed") func bookHostSeries() {
     let filters = LibraryFilterState(authors: ["Author"])
     let item = book(series: "Series")
-    #expect(
-      libraryBookPageSeriesAction(
-        book: item, seriesContainer: nil, filters: filters, panels: [.Series],
-        isSeriesBrowseActive: false) == .filter(filters.copy { $0.series = ["Series"] }))
+    for source in [SourceType.LOCAL, .GRIMMORY] {
+      #expect(
+        libraryBookPageSeriesAction(
+          book: book(source: source, series: "Series"), seriesContainer: nil,
+          filters: filters.withView(.InProgress, source: source), panels: [.Series],
+          isSeriesBrowseActive: false) == .filter(.init(series: ["Series"])))
+    }
     #expect(
       libraryBookPageSeriesAction(
         book: item, seriesContainer: nil, filters: filters, panels: [], isSeriesBrowseActive: false)

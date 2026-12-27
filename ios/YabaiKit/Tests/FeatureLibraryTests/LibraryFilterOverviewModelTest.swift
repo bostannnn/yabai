@@ -88,6 +88,19 @@ struct LibraryFilterOverviewModelTest {
     libraryAssertNil(libraryLengthRangeToggling(range: short, bucket: LibraryLengthBucket.Short))
   }
 
+  @MainActor @Test func shortWithVeryLongPicksAllFourAndWithUnknownLengthsFiltersNothing() {
+    let short = LibraryPageRange(max: 149)
+    let all = libraryLengthRangeToggling(range: short, bucket: .VeryLong)
+    #expect(all == LibraryPageRange())
+    #expect(libraryLengthBuckets(range: all) == ModelOrderedSet(LibraryLengthBucket.allCases))
+    let including = short.copy { $0.includeUnknown = true }
+    #expect(libraryLengthRangeToggling(range: including, bucket: .VeryLong) == nil)
+    var picked = all
+    let pages = LibraryPagesFilterState(range: all) { picked = $0 }
+    pages.setIncludeUnknown(true)
+    #expect(picked == nil)
+  }
+
   @Test("a slider pick is no run of lengths, and a tile replaces it") func test9() throws {
     let picked = LibraryPageRange(min: 40, max: 250, includeUnknown: true)
 

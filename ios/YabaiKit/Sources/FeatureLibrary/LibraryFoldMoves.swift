@@ -37,7 +37,10 @@ extension LibraryScreenState {
   }
 
   func startPosition(before: LibraryScrollPosition, picks: LibraryContextPicks) -> LibraryScrollPosition {
-    let picked = picks.changedFor(contextKey: input.browseContextKey, filters: input.filters)
+    // The pile's button is pressed over the pile, so its way back stays there. Any other pick brings the list up.
+    let picked = input.filters != backToPile
+      && picks.changedFor(contextKey: input.browseContextKey, filters: input.filters)
+    backToPile = nil
     // Clearing a query can change the context in the same pass that releases a held list.
     // Do not enqueue a second trip to row one after the books have opened again.
     if input.foldPage?.fold.cameUp == true, !holdsFold, !picked,

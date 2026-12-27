@@ -36,7 +36,7 @@ public func libraryBookPageSeriesAction(
   if let seriesContainer { return .open(seriesContainer) }
   if panels.contains(.Series), !isSeriesBrowseActive, let series = book.facetMetadata().series.first
   {
-    return .filter(filters.copy { $0.series = [series] })
+    return .filter(LibraryFilterState(series: [series]))
   }
   return nil
 }

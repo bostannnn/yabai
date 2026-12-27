@@ -29,7 +29,7 @@ extension AppUiState {
       seriesKeys: snapshot.selectedSeriesKeys, selectedSource: state.selectedSource,
       items: items, hydratedSources: hydratedSources)
     state.readerCompletionState = nil
-    return state
+    return state.withSeriesFiltersApart()
   }
 
   private func itemById(_ id: String) -> ReadableItem? {

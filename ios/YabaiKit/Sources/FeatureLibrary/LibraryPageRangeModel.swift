@@ -86,7 +86,8 @@ internal func libraryPageRangeText(range: LibraryPageRange?, locale: Locale = .c
 internal func libraryPageRangeChipLabel(range: LibraryPageRange, locale: Locale = .current)
   -> String
 {
-  libraryPageRangeText(range: range, locale: locale) + " pages"
+  if range.min == nil && range.max == nil { return "Known lengths" }
+  return libraryPageRangeText(range: range, locale: locale) + " pages"
     + (range.includeUnknown ? " or unknown" : "")
 }
 internal func libraryUnknownLengthText(count: Int, locale: Locale = .current) -> String {

@@ -94,20 +94,20 @@ internal func libraryFilterPlaceRows(
   }
   let tops = values.filter { value in
     guard let country = libraryPlaceCountry(value) else { return true }
-    return !values.contains { textEquals($0, country) }
-      || picked.contains(value) && !picked.contains(country)
+    return !values.contains { caseInsensitiveCompare($0, country) == 0 }
+      || picked.holdsName(value) && !picked.holdsName(country)
   }.sorted(by: byCount)
-  let shown = distinctText(Array(tops.prefix(limit)) + tops.filter { picked.contains($0) }).sorted(
+  let shown = distinctText(Array(tops.prefix(limit)) + tops.filter { picked.holdsName($0) }).sorted(
     by: byCount)
   return shown.flatMap { value in
     let row = LibraryFilterPlaceRow(
-      value: value, count: countOf(value), selected: picked.contains(value), city: false)
-    if !picked.contains(value) { return [row] }
+      value: value, count: countOf(value), selected: picked.holdsName(value), city: false)
+    if !picked.holdsName(value) { return [row] }
     return [row]
-      + values.filter { city in libraryPlaceCountry(city).map { textEquals($0, value) } ?? false }
+      + values.filter { city in libraryPlaceCountry(city).map { caseInsensitiveCompare($0, value) == 0 } ?? false }
       .sorted(by: byCount).map { city in
         LibraryFilterPlaceRow(
-          value: city, count: countOf(city), selected: picked.contains(city), city: true)
+          value: city, count: countOf(city), selected: picked.holdsName(city), city: true)
       }
   }
 }
@@ -126,12 +126,12 @@ internal func libraryFilterTopChips(
       return ac == bc ? textLess(rootLower(a), rootLower(b)) : ac > bc
     }
   }
-  return distinctText(Array(values.prefix(limit)) + values.filter { selected.contains($0) }).map {
+  return distinctText(Array(values.prefix(limit)) + values.filter { selected.holds($0, in: panel) }).map {
     value in
     LibraryFilterChipOption(
       key: rootLower(value),
       label: panel.valueLabel(value: value, libraryTitlesById: libraryTitlesById),
-      count: counts?.countOf(panel, value), selected: selected.contains(value),
+      count: counts?.countOf(panel, value), selected: selected.holds(value, in: panel),
       toggled: state.toggling(panel: panel, value: value))
   }
 }
@@ -160,7 +160,7 @@ struct LibraryFindOrder: Sendable {
       textKey(rootLower($0))
     }.map { value in
       LibraryFacetPageValue(value: value, label: panel.valueLabel(value: value, libraryTitlesById: titles),
-                            count: counts?.countOf(panel, value), selected: selected.contains(value))
+                            count: counts?.countOf(panel, value), selected: selected.holds(value, in: panel))
     }.sorted {
       if $0.selected != $1.selected { return $0.selected }
       if ($0.count ?? 0) != ($1.count ?? 0) { return ($0.count ?? 0) > ($1.count ?? 0) }
@@ -195,4 +195,15 @@ private func wordStartMatch(_ label: String, _ needle: String) -> Int? {
     start = index + 1
   }
   return nil
+}
+
+extension ModelStringSet {
+  func holds(_ value: String, in panel: LibraryFilterPanel) -> Bool {
+    panel == .Library ? contains(value) : holdsName(value)
+  }
+
+  func toggleName(_ name: String) -> Self {
+    guard holdsName(name) else { return toggle(name) }
+    return ModelStringSet(filter { caseInsensitiveCompare($0, name) != 0 })
+  }
 }

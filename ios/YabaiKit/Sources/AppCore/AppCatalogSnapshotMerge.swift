@@ -84,6 +84,6 @@ struct AppCatalogSnapshotMerge: Sendable {
     next.selectedSeriesKeys = retainedSeriesKeys(
       seriesKeys: state.selectedSeriesKeys, selectedSource: state.selectedSource,
       items: snapshot.items, hydratedSources: snapshot.hydratedSources)
-    return next
+    return next.withSeriesFiltersApart()
   }
 }

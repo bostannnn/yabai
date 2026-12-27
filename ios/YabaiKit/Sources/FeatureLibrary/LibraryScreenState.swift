@@ -112,6 +112,8 @@ public struct LibraryScrollCommand: Equatable {
 @MainActor @Observable public final class LibraryScreenState {
   // The plain loading view can report row zero before the first books arrive.
   @ObservationIgnored package var waitingForFold: LibraryScrollPosition?
+  /// The filters the pile's button goes back to, until the list shows them.
+  @ObservationIgnored package var backToPile: LibraryFilterState?
   package var isLeaving = false {
     didSet {
       guard isLeaving else { return }
@@ -682,14 +684,14 @@ public struct LibraryScrollCommand: Equatable {
     }
     tagSuggestions = []
     let version = revision
-    let suggestions = try await Self.suggestions(input.searchPool, input.searchQuery, sorting)
+    let suggestions = try await Self.suggestions(input.searchPool, input.searchQuery, sorting, input.filterPanels)
     try Task.checkCancellation()
     if ticket == tagRevision && version == revision { tagSuggestions = suggestions }
   }
   @concurrent private static func suggestions(
-    _ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting
+    _ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting, _ panels: [LibraryFilterPanel]
   ) async throws -> [LibrarySearchTagSuggestion] {
-    try librarySearchTagSuggestions(items, query, sorting, filtersOnly: true)
+    try librarySearchTagSuggestions(items, query, sorting, panels: panels)
   }
   public func dispose() {
     if !isLeaving { callbacks.onCoverViewportScrollingChanged(false) }

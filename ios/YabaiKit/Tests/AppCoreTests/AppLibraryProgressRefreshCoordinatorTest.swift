@@ -1,9 +1,38 @@
-import AppCore
+@testable import AppCore
 import CoreModel
 import FeatureReaderCore
 import Testing
 
 @MainActor struct AppLibraryProgressRefreshCoordinatorTest {
+  @Test func progressIsReadAgainWhenASyncEndsAndWhenItsCatalogArrivesLate() async throws {
+    var state = AppUiState(items: [libraryBook("old")])
+    let stream = AsyncStream<AppUiState>.makeStream()
+    stream.continuation.yield(state)
+    state.items = [libraryBook("older")]
+    stream.continuation.yield(state)
+    var connection = state.connection(.GRIMMORY)
+    connection.isConnecting = true
+    state = state.withConnection(.GRIMMORY, connection)
+    stream.continuation.yield(state)
+    state.items = [libraryBook("new")]
+    stream.continuation.yield(state)
+    connection.isConnecting = false
+    state = state.withConnection(.GRIMMORY, connection)
+    stream.continuation.yield(state)
+    state.selectedItemId = "new"
+    stream.continuation.yield(state)
+    state.items = [libraryBook("newer")]
+    stream.continuation.yield(state)
+    stream.continuation.finish()
+    let index = CurrentValueFlow(0)
+    var refreshes: [Int] = []
+    try await refreshAfterSyncs(states: stream.stream.map { state in
+      index.update { $0 += 1 }
+      return state
+    }) { refreshes.append(index.value) }
+    #expect(refreshes == [5, 7])
+  }
+
   @Test("stale refresh result is ignored when library items change")
   func staleRefreshResultIsIgnoredWhenLibraryItemsChange() async throws {
     let first = libraryBook("first")
