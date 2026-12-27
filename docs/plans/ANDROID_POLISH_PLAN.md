@@ -376,6 +376,29 @@ changed; the app tests compile and were not run (`LoopShelvesTest`, `LoopCatalog
 - **Not checked:** the owner's tablet (the drag, the strip's scrolling), a real server, Grimmory, right to left, TalkBack by ear.
   Older and left alone: a thin arc at the top left of an opened list's sheet.
 
+## Before the next version: round 2 (27 December 2026)
+
+On the owner's word ("Prepare a version"). Nothing is on `main`, nothing is pushed.
+
+- **Review:** one fresh Codex session over everything since 0.56.0: 14 findings, two of them must-fix (a short wide window showed
+  the fold and an empty space for the pane; the full width swallowed a system bar at the side). The report is local:
+  `output/captures/android-polish/codex-review-round2.md`.
+- **One round of fixes, all 14:** `89555ca0` (the full window keeps clear of a system bar at the side; the handle goes while
+  books are picked; short wide windows), `ee97d148` (the list keeps its place through all four widths), `3c8448fd` (the strip's
+  "+N" counts only books it cannot show), `8fb5f739` (the clock's ink follows the band's real brightness), `8782a5b7` (in the
+  full window the handle is a 48 dp button with a name), `6007d49a` (Read and Done grow with large text), `3c3b42ec` (the strip
+  takes touches only once it is seen and draws its covers only when shown; the hidden rail takes none; Sort closes when the
+  window turns into a phone; an empty pile composes no pane; the jump test checks position too).
+- **On the final code (`3c3b42ec`), on the PC:** all unit tests (2,633, none failed, 46 skipped), detekt, lint, the debug app and
+  its test package pass. App tests of the twelve changed screens' classes: 68 of 68. The 16 walks with the pretend server: 11
+  passed in the long run; `seriesEnd`, `archive`, `stopping`, `transfer` and `catalog` stopped early (at sign-in or at the first
+  download, before any changed screen) and **all five passed when run again alone**. Why they stopped the first time is not
+  proven; the same happened to nothing in round 1.
+- **Known and left:** in the full window the handle's button lies over 24 dp of the first cover's edge for 48 dp of height: a
+  tap there brings the rail back and does not open the book. The owner judges it on the tablet. The "+N" case has only a unit
+  test. A cutout is not emulated. The design pages are not republished to the artifact.
+- **Not checked:** the owner's tablet (the drag, the strip's scrolling), a real server, Grimmory, right to left, TalkBack by ear.
+
 ## The three movements on trial
 
 The owner says keep or drop for each, after trying them on the tablet.
