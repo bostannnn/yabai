@@ -33,6 +33,7 @@ import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopCatalogCommand
 import com.example.unifiedreader.ui.components.LoopCatalogCommands
+import com.example.unifiedreader.ui.components.LoopIconButtonSize
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** The name of the series with its count, and under it which issue is next and how many wait. */
@@ -156,7 +157,7 @@ internal fun LibrarySheetRow(
     }
 }
 
-private val ReadHeight = 46.dp
+private val ReadHeight = LoopIconButtonSize.Command.surface
 
 // A book without a number is read by its title, which may be long: Back and the other commands keep their room.
 private val ReadWidth = 280.dp

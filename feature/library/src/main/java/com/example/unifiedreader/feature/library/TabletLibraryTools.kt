@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.ui.components.LocalLoopIconButtonSize
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
@@ -93,7 +94,7 @@ fun bindTabletLibraryTools(
                 LoopIconButton(
                     icon = LoopIcons.ToolbarSearch,
                     label = searchLabel,
-                    iconSize = 21.dp,
+                    iconSize = minOf(21.dp, LocalLoopIconButtonSize.current.icon),
                     style = LoopIconStyle.Raised,
                     onClick = onSearch,
                     modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag)
@@ -136,7 +137,11 @@ private fun registerTabletTools(
 }
 
 // LibraryViewport already applies the real status-bar and cutout insets to both columns.
-internal val TabletCommandTop = 10.dp
+// The buttons are drawn 38 high in it: 8 lie above them and, with the gap before the first covers, 18 below.
+internal val TabletCommandTop = 3.dp
+
+/** So much of the row's touch hangs over the gap before the covers. */
+internal val TabletCommandFoot = 3.dp
 internal val TabletCommandHeight = 48.dp
 internal val TabletCommandWidth = 720.dp
 

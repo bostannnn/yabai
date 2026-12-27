@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
@@ -106,10 +107,17 @@ private fun WideGrid(
         verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
     ) {
         wholeLine("introduction") {
-            Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) { introduction() }
+            Column(Modifier.belowTheRow(), verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) { introduction() }
         }
         tiles(frame)
     }
+}
+
+/** As far below the row of commands as the covers are where nothing is said before them. */
+private fun Modifier.belowTheRow(): Modifier = layout { measurable, constraints ->
+    val lines = measurable.measure(constraints)
+    val above = if (lines.height > 0) AppLayout.gridGap.roundToPx() else 0
+    layout(lines.width, lines.height + above) { lines.placeRelative(0, above) }
 }
 
 @Composable

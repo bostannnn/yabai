@@ -62,6 +62,7 @@ import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.appOverhang
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -824,8 +825,8 @@ fun LibraryScreen(
             if (page != null && !page.sheet.cover.isThere) LibraryFoldBar(page)
             if (tools != null) {
                 Box(
-                    Modifier.fillMaxWidth().libraryCommandGround(frame)
-                        .onSizeChanged { commandHeight = with(density) { it.height.toDp() } }
+                    Modifier.onSizeChanged { commandHeight = with(density) { it.height.toDp() } }
+                        .appOverhang(bottom = TabletCommandFoot).fillMaxWidth().libraryCommandGround(frame)
                         .padding(start = rows.start, end = gutter, top = TabletCommandTop),
                 ) { catalogCommands() }
             }

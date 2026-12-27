@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -68,7 +66,6 @@ internal fun ReadingPaneButton(action: ReadingPaneAction, tint: Color, modifier:
         onClick = action.toggle,
         modifier = modifier,
         style = if (action.hidden) LoopIconStyle.Active else LoopIconStyle.Raised,
-        surfaceSize = 44.dp,
         tint = if (action.hidden) MaterialTheme.colorScheme.onPrimaryContainer else tint,
     )
 }

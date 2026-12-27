@@ -1,9 +1,7 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -20,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.isSeriesContainer
-import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.appOverhang
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.abs
@@ -83,10 +81,7 @@ class LibraryBesideFrame internal constructor(
     ) {
         val current by rememberUpdatedState(filterAndSort)
         val filters = remember { movableContentOf { current() } }
-        Column(
-            modifier.padding(horizontal = appGutter(), vertical = AppLayout.headingGap),
-            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-        ) {
+        LibraryCommandRows(modifier.commandRow()) {
             LibraryCommandLine(frame, start = title, fill = true) {
                 ReadingPaneButton(toggle, LocalLoopColors.current.onBackground)
                 if (!frame.stacked) filters()
@@ -99,11 +94,16 @@ class LibraryBesideFrame internal constructor(
     /** What is picked among the books, in the place of [Commands]. */
     @Composable
     fun Selection(tools: @Composable () -> Unit, modifier: Modifier = Modifier) {
-        Box(modifier.padding(horizontal = appGutter(), vertical = AppLayout.headingGap).height(TabletCommandHeight), Alignment.Center) {
+        Box(modifier.commandRow().height(TabletCommandHeight), Alignment.Center) {
             LibraryCommandLine(frame, start = tools, fill = true) {}
         }
     }
 }
+
+/** As far from the sheet's top and the covers as the library's row. */
+@Composable
+private fun Modifier.commandRow(): Modifier =
+    appOverhang(bottom = TabletCommandFoot).padding(horizontal = appGutter()).padding(top = TabletCommandTop)
 
 internal val LocalPileLanding = compositionLocalOf<(@Composable (ReadableItem, Int, Boolean) -> Modifier)?> { null }
 
