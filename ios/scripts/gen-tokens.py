@@ -168,9 +168,11 @@ def generate(data, source_bytes=None):
     # and compared with Android by the fixture LoopCoverTones.json. `libraryFold` stays out too: LibraryFoldMetrics.swift
     # computes the header from the window, as LibraryFoldMetrics.kt does.
     # `coverPile`, `librarySlide` and `listFolder` likewise: the pile's values stand in AppCoverPileTurns.swift, the slide,
-    # the folders, the book that opens (`bookFilm`) and the covers that travel (`coverTravel`) are Android's so far.
+    # the folders, the book that opens (`bookFilm`) and the covers that travel (`coverTravel`) are Android's so far, and so are
+    # the frame, the Library's sheet and the Read pill of 0.56.0 (`appFrame`, `librarySheet`, `readPill`).
     fields(data, ('name', 'version', 'meta', 'color', 'type', 'spacing', 'radius'), optional=(
-        'coverTones', 'libraryFold', 'coverPile', 'librarySlide', 'listFolder', 'bookFilm', 'coverTravel'))
+        'coverTones', 'libraryFold', 'coverPile', 'librarySlide', 'listFolder', 'bookFilm', 'coverTravel',
+        'appFrame', 'librarySheet', 'readPill'))
     require(data['name'] == 'yabai' and type(data['version']) is int and data['version'] == 1,
             'Unknown token document name/version')
     fields(data['type'], ('fonts', 'families', 'groups'))
