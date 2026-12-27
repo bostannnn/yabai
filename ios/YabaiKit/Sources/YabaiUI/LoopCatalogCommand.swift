@@ -44,6 +44,7 @@ public struct LoopCommandPair: Layout {
 
 public struct LoopCatalogCommand: View {
     @Environment(\.loopColors) private var colors
+    @Environment(\.dynamicTypeSize) private var type
     let label: String
     let count: Int?
     let prefix: String?
@@ -77,7 +78,8 @@ public struct LoopCatalogCommand: View {
             .foregroundStyle(accent ? colors.spot : colors.onBackground)
             .padding(.horizontal, 12).frame(minHeight: 44).contentShape(Rectangle())
             .overlay(alignment: .leading) {
-                if !filter && divided {
+                // Large text puts the commands below each other.
+                if !filter && divided && !type.isAccessibilitySize {
                     Rectangle().fill(colors.onBackground.opacity(0.14)).frame(width: 1, height: 16)
                 }
             }
