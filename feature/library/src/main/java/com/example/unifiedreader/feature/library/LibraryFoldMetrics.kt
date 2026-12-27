@@ -178,6 +178,13 @@ internal fun libraryFoldGoal(scrolled: Int, range: Int, velocity: Float, flick: 
 internal fun libraryFoldEndsBetween(scrolled: Int, target: Float, range: Int): Boolean =
     scrolled in 1 until range && target > 0f && target < range
 
+/**
+ * Whether the list has no way back: the header is open or, while the list is [held] up, its own first row, the one
+ * after the header, is at the bar.
+ */
+internal fun libraryFoldAtTop(row: Int, offset: Int, held: Boolean): Boolean =
+    if (held) row == 0 || row == 1 && offset == 0 else row == 0 && offset == 0
+
 /** The bar that the header folds into, below the status bar. */
 internal val LibraryFoldBar = 59.dp
 internal const val LibraryFoldCoverRatio = 1.5f
