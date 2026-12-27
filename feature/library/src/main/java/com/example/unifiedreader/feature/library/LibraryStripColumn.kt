@@ -95,7 +95,7 @@ internal fun LibraryStripColumn(slide: LibrarySlide, content: LibraryPaneContent
                     StripBook(reading, index, content, used, cover = { if (comes(0f) >= 1f) 1f else 0f }, words = { comes(FrontWords) })
                 }
             }
-            content.command?.takeIf { it.count > reading.books.size }?.let { StripMore(it, it.count - reading.books.size, used) }
+            content.command?.takeIf { it.count > reading.inProgress }?.let { StripMore(it, it.count - reading.inProgress, used) }
         }
     }
 }

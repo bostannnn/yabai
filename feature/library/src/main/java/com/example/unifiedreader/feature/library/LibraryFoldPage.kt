@@ -56,6 +56,8 @@ internal class LibraryPiledBooks(
     val books: List<LibraryPileBook> get() = shown.books
     val isLoading: Boolean get() = shown.isLoading
     val description: String get() = shown.description
+
+    val inProgress: Int get() = shown.inProgress
     val words = books.map(::libraryPileWords)
     val front: LibraryPileBook? get() = books.getOrNull(pile.settled)
     /** Nothing is in progress, and that is known. */

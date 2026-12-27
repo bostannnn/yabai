@@ -36,6 +36,18 @@ class LibraryPileModelTest {
     }
 
     @Test
+    fun `the reading order's book counts as in progress only when it is`() {
+        val twelve = List(12) { entry("book$it") }
+
+        assertEquals(12, libraryPileOf(twelve, order = null).inProgress)
+        // The twelfth has made room for a book that isn't begun: one of the twelve waits in the list.
+        assertEquals(11, libraryPileOf(twelve, order("new")).inProgress)
+        assertEquals(12, libraryPileOf(twelve, order("book3")).inProgress)
+        val begun = order("begun").copy(progress = progress(0.3f, page = 9, pages = 30))
+        assertEquals(12, libraryPileOf(twelve, begun).inProgress)
+    }
+
+    @Test
     fun `a book says who wrote it, how far you are and what is left`() {
         val words = words(entry("a", progress(0.42f, page = 126, pages = 300)), timeLeft = 95 * Minute)
 
