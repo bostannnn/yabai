@@ -81,7 +81,8 @@ package struct LoopReaderAction: View {
         Button(action: action) {
             Group {
                 if icon == "Aa" {
-                    Text("Aa").loopText(LoopReaderType.style(22, 26, 650, book: true))
+                    Text("Aa").appTextStyle(LoopReaderType.style(22, 26, 650, book: true))
+                        .environment(\.appTypeScale, 1).lineLimit(1)
                 } else {
                     LoopGlyph(icon, size: 21)
                 }

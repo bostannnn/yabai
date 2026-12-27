@@ -205,7 +205,8 @@ package struct LibraryFoldTools<Source: View>: View {
         browse: state.browseControls, firstOption: firstOption
       ) { state.startSelection() }.modifier(ReadingAction())
     }
-    .padding(.horizontal, AppLayout.inset)
+    .padding(.leading, leading == nil ? AppLayout.gutter : AppLayout.inset)
+    .padding(.trailing, AppLayout.inset)
     .frame(height: libraryFoldBar)
     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
   }

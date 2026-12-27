@@ -60,7 +60,6 @@ public struct EpubReaderScreen: View {
                             .ignoresSafeArea(.container, edges: state.continuousReading ? .vertical : [])
                             .accessibilityHidden(state.panels.current != nil || state.footnote != nil)
                         }, overlay: { EpubReaderChrome(screen: state) })
-                    .transformPreference(ReaderBarsVisiblePreference.self) { $0 = false }
                     .accessibilityElement(children: .contain).accessibilityIdentifier(EpubReaderViewportTag)
                     .onChange(of: EpubScreenGeometry(size: proxy.size, safeArea: .init(top: proxy.safeAreaInsets.top, bottom: proxy.safeAreaInsets.bottom,
                         leading: proxy.safeAreaInsets.leading, trailing: proxy.safeAreaInsets.trailing), light: !theme.isDark), initial: true) { _, value in

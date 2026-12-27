@@ -11,8 +11,8 @@ struct LibraryParityAddedTest {
   func phonePixelGrid() throws {
     // Whole available width: 1179 px; gap 48 px. Adaptive divides the remaining
     // pixels evenly, returning the smallest cell when there is a remainder.
-    let counts = [4, 3, 2, 2, 1]
-    let widths: [Float] = [258, 361, 565, 565, 1179]
+    let counts = [4, 3, 2, 2, 2]
+    let widths: [Float] = [258, 361, 565, 565, 565]
     for (index, size) in LibraryCoverSize.allCases.enumerated() {
       let value = try libraryGridColumns(
         availableWidth: 393, metrics: LibraryGridMetrics(cellSizeDp: size.cellSizeDp),

@@ -3,6 +3,20 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryGridConfigurationTest {
+  @Test("every cover size fits at least twice on a 375 pt phone")
+  func narrowPhone() throws {
+    for size in LibraryCoverSize.allCases {
+      let presentation = libraryGridPresentation(
+        maxWidth: 375, startPadding: 16, endPadding: 16, requestedGridCellSizeDp: size.cellSizeDp)
+      for scale: Float in [2, 3] {
+        let grid = try libraryGridColumns(
+          availableWidth: 343, metrics: .init(cellSizeDp: size.cellSizeDp), pixelsPerPoint: scale)
+        #expect(grid.count >= 2, "\(size)")
+        #expect(grid.count == presentation.selectedGridSize.columnCount)
+        #expect(grid.cellWidth * Float(grid.count) + 16 * Float(grid.count - 1) <= 343)
+      }
+    }
+  }
   @Test("grid cell size snaps to supported values") func snapping() {
     for (input, expected) in [
       (10, minLibraryGridCellSizeDp), (83, 70), (90, 96), (118, 96), (119, 140), (130, 140),
@@ -33,11 +47,11 @@ struct LibraryGridConfigurationTest {
       #expect(columns(.Tiny, width) == 4)
       #expect(columns(.Small, width) == 3)
       #expect(columns(.Medium, width) == 2)
-      #expect(columns(.Huge, width) == 1)
+      #expect(columns(.Huge, width) == (width == 360 ? 1 : 2))
     }
     #expect(columns(.Large, 360) == 1)
     #expect(columns(.Large, 393) == 2)
-    #expect(columns(.Huge, 393) == 1)
+    #expect(columns(.Huge, 393) == 2)
     #expect(columns(.Large, 411) == 2)
   }
   @Test("only Tiny tiles leave the title out") func titles() {

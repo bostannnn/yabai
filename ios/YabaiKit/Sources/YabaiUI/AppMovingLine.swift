@@ -2,6 +2,7 @@ import SwiftUI
 
 /// A repeating indeterminate segment with a stable size; the opening layer owns its lifetime.
 public struct AppMovingLine: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let color: Color
   let width: CGFloat
   let height: CGFloat
@@ -16,8 +17,8 @@ public struct AppMovingLine: View {
     self.duration = duration
   }
   public var body: some View {
-    TimelineView(.animation) { timeline in
-      let fraction =
+    TimelineView(.animation(paused: reduceMotion)) { timeline in
+      let fraction = reduceMotion ? 0.5 :
         timeline.date.timeIntervalSince(started).truncatingRemainder(dividingBy: duration)
         / duration
       let position = -segment + (1 + segment) * fraction

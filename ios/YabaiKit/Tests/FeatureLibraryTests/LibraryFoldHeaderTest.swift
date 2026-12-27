@@ -30,6 +30,24 @@ private final class MissingPixels: LibraryCoverPixelSource {
 }
 
 @MainActor struct LibraryFoldHeaderTest {
+  @Test func largePileTitleUsesSpareLinesWithoutCoveringTheList() throws {
+    let metrics = libraryFoldMetrics(width: 375, height: 667, statusBar: 20, fontScale: 2)
+    func height(_ title: String, line: String?, facts: [String]) throws -> CGFloat {
+      let words = LibraryPileWords(title: title, line: line, share: 0.4, series: nil, facts: facts,
+                                   action: "Continue", spoken: title)
+      let view = BookWords(words: words, metrics: metrics).frame(width: metrics.width)
+        .dynamicTypeSize(.accessibility2).environment(\.phonePreviewScale, 2)
+      return CGFloat(try #require(ImageRenderer(content: view).cgImage).height)
+    }
+    let facts = ["40%", "Page 24", "1 h left"]
+    let long = "A Long Voyage Across the Sea to the Island of Lost Books"
+    let two = try height("Winter Reading Club", line: nil, facts: facts)
+    let wrapped = try height(long, line: nil, facts: facts)
+    #expect(wrapped > two)
+    #expect(metrics.wordsTop + wrapped <= metrics.height)
+    #expect(try metrics.wordsTop + height(long, line: "A. Writer", facts: facts) <= metrics.height)
+  }
+
   private func page(_ count: Int) -> LibraryFoldPage {
     let page = LibraryFoldPage()
     let books = (0..<count).map { index in

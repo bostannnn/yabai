@@ -38,6 +38,25 @@ struct PartTwoRenderTest {
         #expect(pending.pixel(160, 2) == empty.pixel(160, 2))
     }
 
+    @Test func openingLineStopsWithItsSegmentInTheMiddle() throws {
+        let line = try render(AppMovingLine(color: .black, width: 120, height: 4, segment: 1.0 / 3, duration: 1.2))
+        #expect(line.pixel(60, 2)[3] > line.pixel(20, 2)[3])
+        #expect(line.pixel(20, 2) == line.pixel(100, 2))
+    }
+
+    #if os(macOS)
+    @Test func readerAaFitsItsButtonAtEveryTextSize() throws {
+        let button = LoopReaderAction("Aa", "Reader preferences", "settings") {}
+        let normal = try render(button)
+        #expect(normal.width == 44 && normal.height == 44)
+        #expect(!normal.columns(y: 22).isEmpty)
+        for size in DynamicTypeSize.allCases {
+            let scaled = try render(button.dynamicTypeSize(size).environment(\.phonePreviewScale, size.phoneBodyPoints / 17))
+            #expect(scaled.bytes == normal.bytes)
+        }
+    }
+    #endif
+
     @Test func iconsScaleRoundStrokesAndKeepRatingFills() throws {
         for size: CGFloat in [18, 24, 48] {
             let actual = try render(AppIcon(.Add, size: size))
@@ -234,6 +253,18 @@ struct PartTwoRenderTest {
             #expect(row.crop(rect) == handle.bytes)
         }
     }
+    @Test func letterStripUsesOnlyTheOfferedGutter() throws {
+        let rail = AppLetterStrip(letters: ["A", "B"], present: ["A", "B"], current: "A", onLetter: { _ in })
+        let gutter = AppLayout.gutter
+        let narrow = try render(rail, width: gutter)
+        #expect(narrow.width == Int(gutter))
+        #expect(!AppLetterStripDefaults.acceptsStart(x: -1, width: gutter))
+        #expect(AppLetterStripDefaults.acceptsStart(x: 0, width: gutter))
+        #expect(AppLetterStripDefaults.acceptsStart(x: gutter - 1, width: gutter))
+        #expect(!AppLetterStripDefaults.acceptsStart(x: gutter, width: gutter))
+        #expect(try render(rail, width: 100).width == Int(AppLayout.minimumTouch))
+    }
+
     @Test func shortRailStillReachesEveryLetter() throws {
         let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ").map(String.init)
         for (height, printed) in [(390, 26), (200, 13), (140, 9), (70, 4)] {

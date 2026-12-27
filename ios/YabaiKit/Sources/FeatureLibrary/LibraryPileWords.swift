@@ -62,7 +62,9 @@ struct BookWords: View, Equatable {
 
   var body: some View {
     VStack(spacing: .zero) {
-      PileTitle(title: words.title, compact: metrics.compactWords)
+      // The stacked header reserves a byline and three facts. Reuse an empty row for the title.
+      PileTitle(title: words.title, compact: metrics.compactWords,
+                spareLine: metrics.stacked && (words.line == nil || words.facts.count < 3))
         .overlay(alignment: .topTrailing) { PileMore(line: metrics.titleLine) }
       if !metrics.compactWords, let line = words.line { PileLine(text: line, lines: 1) }
       PileProgress(words: words)
@@ -89,11 +91,13 @@ private struct PileMore: View {
 
 private struct PileTitle: View {
   @Environment(\.loopColors) private var colors
+  @Environment(\.dynamicTypeSize) private var type
   #if DEBUG
   @Environment(\.pileBody) private var bodyRan
   #endif
   let title: String
   var compact = false
+  var spareLine = false
 
   var body: some View {
     #if DEBUG
@@ -102,7 +106,9 @@ private struct PileTitle: View {
     TitleFit {
       Text(verbatim: title).loopText(LoopPileType.title)
         .lineLimit(1).minimumScaleFactor(LoopPileType.least.size / LoopPileType.title.size)
-      Text(verbatim: title).loopText(LoopPileType.least).lineLimit(compact ? 1 : 2)
+      Text(verbatim: title).loopText(LoopPileType.least)
+        .lineLimit(compact ? 1 : (type.isAccessibilitySize && spareLine ? 3 : 2))
+        .minimumScaleFactor(type.isAccessibilitySize ? LoopPileType.least.size / LoopPileType.title.size : 1)
     }
     .clipShape(BesideCut()).multilineTextAlignment(.center)
     .foregroundStyle(colors.coverInk)

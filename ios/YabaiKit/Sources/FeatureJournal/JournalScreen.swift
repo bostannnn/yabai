@@ -28,7 +28,7 @@ public struct JournalScreen: View {
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport = $0 }
       .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 0 } action: { _, value in onScrolledChanged(value) }
       #if os(iOS)
-      .scrollEdgeEffectStyle(.soft, for: .top)
+      .appTopBar(surfaceVisible: true)
       #endif
       .onAppear { onScrolledChanged(false) }
       .task { do { try await state.time.run() } catch { } }

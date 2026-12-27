@@ -112,9 +112,13 @@ extension LibraryGridMetrics {
     libraryGridCoverImageVariant(gridCellSizeDp: cellSizeDp)
   }
 }
-// Keep two Large jackets on phones that are just short of their nominal width.
+// From the 375 pt phone up, keep room for two jackets even at Huge.
 private func gridMinimum(_ size: Int, available: Float) -> Int {
-  size == largeLibraryGridCellSizeDp && available < Float(2 * size) + libraryGridHorizontalSpacingDp ? size - 8 : size
+  let phoneWidth = 375 - 2 * Float(AppLayout.gutter)
+  guard available >= phoneWidth, available < 2 * Float(size) + libraryGridHorizontalSpacingDp else {
+    return size
+  }
+  return Int((available - libraryGridHorizontalSpacingDp) / 2)
 }
 public func libraryGridColumns(
   availableWidth: Float, metrics: LibraryGridMetrics, pixelsPerPoint: Float

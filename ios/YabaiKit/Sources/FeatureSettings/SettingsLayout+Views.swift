@@ -44,7 +44,7 @@ struct SettingsPageContainer<Content: View>: View {
 private struct SettingsBar: ViewModifier {
   let title: String?
   func body(content: Content) -> some View {
-    if let title { content.appPageBar(title: title) } else { content.appTopBar() }
+    if let title { content.appPageBar(title: title) } else { content.appTopBar(surfaceVisible: true) }
   }
 }
 

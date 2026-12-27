@@ -13,14 +13,28 @@ public struct AppTopBar<Leading: View, Actions: View>: ViewModifier {
     }
     public func body(content: Content) -> some View {
         #if os(iOS)
-        content.navigationTitle(title ?? "").navigationBarTitleDisplayMode(.inline)
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarLeading) { leading }
-                ToolbarItemGroup(placement: .topBarTrailing) { actions }
-            }
-            .toolbarBackground(containerColor.map { theme.colors[$0].color } ?? theme.colors[.background].color, for: .navigationBar)
-            .toolbarBackground(containerColor == nil ? .automatic : .visible, for: .navigationBar)
+        if surfaceVisible && title == nil && Leading.self == EmptyView.self && Actions.self == EmptyView.self {
+            // A root without controls needs only the strip behind the clock. Keep the bottom edge scrollable.
+            content.toolbar(.hidden, for: .navigationBar)
+                .scrollEdgeEffectHidden(true, for: .top)
+                .overlay(alignment: .top) {
+                    GeometryReader { proxy in
+                        theme.colors[.appBackground].color
+                            .frame(height: proxy.safeAreaInsets.top)
+                            .offset(y: -proxy.safeAreaInsets.top)
+                    }
+                    .allowsHitTesting(false).accessibilityHidden(true)
+                }
+        } else {
+            content.navigationTitle(title ?? "").navigationBarTitleDisplayMode(.inline)
+                .scrollEdgeEffectStyle(.soft, for: .top)
+                .toolbar {
+                    ToolbarItemGroup(placement: .topBarLeading) { leading }
+                    ToolbarItemGroup(placement: .topBarTrailing) { actions }
+                }
+                .toolbarBackground(containerColor.map { theme.colors[$0].color } ?? theme.colors[.background].color, for: .navigationBar)
+                .toolbarBackground(containerColor == nil ? .automatic : .visible, for: .navigationBar)
+        }
         #else
         content.navigationTitle(title ?? "").toolbar {
             ToolbarItemGroup(placement: .navigation) { leading }

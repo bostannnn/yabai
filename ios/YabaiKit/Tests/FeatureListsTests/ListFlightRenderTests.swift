@@ -63,7 +63,7 @@ import YabaiUI
     #expect(plan.folder == slot.frame)
     #expect(plan.covers.count == 3)
     let name = try #require(plan.name)
-    #expect(abs(name.to.minX - LoopListPageStyle.nameInset) < 0.5)
+    #expect(abs(name.to.minX - appGutter()) < 0.5)
     #expect(plan.sheetTravel > 0)
     for step in [0, 1, 15, 35, 60, 85, 99, 100] {
       flight.standStill(at: CGFloat(step) / 100)

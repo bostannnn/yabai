@@ -24,6 +24,10 @@ public enum AppLetterStripDefaults {
         let index = Int(min(CGFloat(letters.count - 1), max(0, y / letterHeight)))
         return letters.dropFirst(index).first(where: present.contains) ?? letters.prefix(index).last(where: present.contains)
     }
+    // SwiftUI can accept a near miss. A drag must start inside the strip, but can then stray.
+    static func acceptsStart(x: CGFloat, width: CGFloat) -> Bool {
+        x >= 0 && x < width
+    }
     // Place each printed mark at the slot it selects. The gesture always uses all slots.
     static func marks(count: Int, height: CGFloat) -> [Int] {
         guard count > 0, height.isFinite, height >= letterHeightCompact else { return [] }
@@ -49,19 +53,22 @@ public struct AppLetterStrip: View {
         let ideal = max(0, CGFloat(letters.count) * letterHeight)
         GeometryReader { proxy in
             let slot = proxy.size.height / CGFloat(max(1, letters.count))
-            strip(slot)
+            strip(slot, width: proxy.size.width)
         }
-        .frame(width: AppLayout.minimumTouch)
+        .frame(minWidth: 0, idealWidth: AppLayout.minimumTouch, maxWidth: AppLayout.minimumTouch)
         .frame(idealHeight: ideal, maxHeight: ideal)
     }
 
-    private func strip(_ slot: CGFloat) -> some View {
-        AppLetterStripFace(letters: letters, present: present, current: current, touched: touched, letterHeight: slot)
-            .frame(width: AppLayout.minimumTouch, alignment: .trailing)
+    private func strip(_ slot: CGFloat, width: CGFloat) -> some View {
+        AppLetterStripFace(letters: letters, present: present, current: current, touched: touched, letterHeight: slot,
+                           width: min(width, AppLetterStripDefaults.width))
+            .frame(width: width, alignment: .trailing)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).updating($touched) { value, state, _ in
+                guard AppLetterStripDefaults.acceptsStart(x: value.startLocation.x, width: width) else { return }
                 state = AppLetterStripDefaults.letterAt(y: value.location.y, letters: letters, present: present, letterHeight: slot)
             }.onChanged { value in
+                guard AppLetterStripDefaults.acceptsStart(x: value.startLocation.x, width: width) else { return }
                 if let letter = AppLetterStripDefaults.letterAt(y: value.location.y, letters: letters, present: present, letterHeight: slot), last.map({ !textEquals($0, letter) }) ?? true {
                     last = letter; onLetter(letter)
                 }
@@ -74,6 +81,7 @@ public struct AppLetterStrip: View {
 struct AppLetterStripFace: View {
     @Environment(\.loopColors) private var colors
     let letters: [String]; let present: ModelStringSet; let current: String?; let touched: String?; let letterHeight: CGFloat
+    var width = AppLetterStripDefaults.width
     var body: some View {
         let height = CGFloat(letters.count) * letterHeight
         let marks = AppLetterStripDefaults.marks(count: letters.count, height: height)
@@ -85,11 +93,11 @@ struct AppLetterStripFace: View {
                 Text(letter).appTextStyle(DesignTokens.Typography.labelSmall.adjusted(size: 11, lineHeight: 12, weight: AppWeight.strong))
                     .environment(\.appTypeScale, 1)
                     .foregroundStyle(active ? colors.onAction : colors.muted)
-                    .frame(width: AppLetterStripDefaults.width, height: step)
+                    .frame(width: width, height: step)
                     .background { if active { Circle().fill(colors.action) } }
                     .opacity(present.contains(letter) ? 1 : AppLetterStripDefaults.missingAlpha)
             }
-        }.frame(width: AppLetterStripDefaults.width, height: height)
+        }.frame(width: width, height: height)
         .background(colors.raised, in: Capsule()).overlay(alignment: .topLeading) {
             if let touched, let index = letters.firstIndex(where: { textEquals($0, touched) }) {
                 AppLetterBubble(letter: touched).offset(AppLetterStripDefaults.bubbleOffset(index: index, letterHeight: letterHeight))

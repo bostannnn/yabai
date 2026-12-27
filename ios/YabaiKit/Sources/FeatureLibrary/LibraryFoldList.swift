@@ -173,7 +173,9 @@ struct LibraryFoldOverlays: View {
     let railVisible = (rows.beside || state.listAtTop) && state.railVisible
     ZStack(alignment: .trailing) {
       if railVisible {
-        LibraryRail(state: state, letters: state.letters)
+        AlphabetNavigationRail(sections: state.letters, activeSection: state.activeLetter,
+                               onSectionSelected: state.jump)
+          .frame(width: AppLayout.gutter)
           .padding(.top, rows.pinned)
           .padding(.bottom, bottom)
       }

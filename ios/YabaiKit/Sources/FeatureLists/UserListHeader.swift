@@ -52,7 +52,7 @@ struct UserListHeader: View {
     }
     .foregroundStyle(ink)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, Style.nameInset)
+    .padding(.horizontal, appGutter())
     .padding(.bottom, AppLayout.sectionGap)
   }
 
