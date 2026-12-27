@@ -1,10 +1,12 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -15,9 +17,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppWindowWidth
@@ -25,6 +29,7 @@ import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LocalAppRailRoom
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.appSystemBars
+import com.example.unifiedreader.ui.theme.AppMotion
 
 private const val PaneFontLimit = 1.3f
 // Leave four Large columns at 1280 dp after the rail, gutters and grid gaps.
@@ -39,31 +44,42 @@ fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
 /**
  * The library's list and what stands beside it: the books you are reading ([pane]) or nothing. On a wide tablet it is a
  * sheet that goes between its widths; its [cover] takes it over the books. The page [ofSeries] always has the whole row
- * for itself, and more to hold.
+ * for itself, and more to hold. Whether there is a side for the books at all, [beside], is decided once for the whole
+ * page ([libraryListSlidesUp]). While books are [picking] the list keeps its width.
  */
 @Composable
 internal fun ParallelLibraryBody(
     pane: LibraryPaneContent?,
     cover: LibrarySheetCover?,
+    beside: Boolean,
+    picking: Boolean,
     joinTools: Boolean,
     ofSeries: Boolean,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val room = readingPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
-        val rail = if (LocalAppBackLayer.current != null) LocalAppRailRoom.current else 0.dp
-        if (room != null && (pane != null || rail > 0.dp)) {
-            // The bar for picked books takes room from the list; the books beside it stay where they are.
-            val bar = LocalLibraryEdges.current.calculateBottomPadding() -
-                WindowInsets.appSystemBars.asPaddingValues().calculateBottomPadding()
+        // The bar for picked books takes room from the list; the books beside it stay where they are.
+        val height = maxHeight + libraryPickingBar()
+        val room = if (beside) readingPaneWidth(maxWidth, height, LocalDensity.current.fontScale) else null
+        val before = if (LocalAppBackLayer.current != null) LocalAppRailRoom.current else 0.dp
+        if (room != null && (pane != null || before > 0.dp)) {
+            val bars = WindowInsets.appSystemBars.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+            val inset = bars.coerceAtMost(before)
             LibraryListBesidePane(
-                LibrarySlidePlaces(maxWidth, room, rail = rail), maxHeight + bar.coerceAtLeast(0.dp),
-                pane, cover, ofSeries, joinTools, content,
+                LibrarySlidePlaces(maxWidth, room, rail = before - inset, inset = inset), height,
+                pane, cover, picking, ofSeries, joinTools, content,
             )
         } else {
             LibraryListAlone(maxWidth, joinTools && (room != null || ofSeries), ofSeries, content)
         }
     }
+}
+
+/** What the bar for picked books takes of the library's height, besides the system's own bar. */
+@Composable
+fun libraryPickingBar(): Dp {
+    val system = WindowInsets.appSystemBars.asPaddingValues().calculateBottomPadding()
+    return (LocalLibraryEdges.current.calculateBottomPadding() - system).coerceAtLeast(0.dp)
 }
 
 @Composable
@@ -88,6 +104,7 @@ internal fun LibraryListBesidePane(
     height: Dp,
     pane: LibraryPaneContent?,
     cover: LibrarySheetCover?,
+    picking: Boolean,
     ofSeries: Boolean,
     joinTools: Boolean,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
@@ -107,10 +124,12 @@ internal fun LibraryListBesidePane(
     val fontScale = LocalDensity.current.fontScale
     val margins = appGutter() * 2
     val tools = joinedPaneTools(joinTools)
-    val picking = pane?.setAside == true
+    // Not while books are picked, nor while the sheet is on its way over the books.
+    val held = !picking && !(over.covers && !over.isThere)
+    val grip = animateFloatAsState(if (held) 1f else 0f, AppMotion.effects(), label = "grip")
     Box(
         Modifier.fillMaxSize().startingAtRail(places.rail)
-            .librarySlideDrag(slide, enabled = !picking && !(over.covers && !over.isThere), onLetGo = change),
+            .librarySlideDrag(slide, enabled = held, onLetGo = change),
     ) {
         if (pane != null) {
             val metrics = remember(places, height, fontScale, pane.reading.content) {
@@ -118,7 +137,7 @@ internal fun LibraryListBesidePane(
             }
             Box(Modifier.fillMaxSize().padding(start = places.rail)) { LibraryPane(slide, metrics, pane) }
         }
-        Box(Modifier.fillMaxSize().librarySlidWith(slide).then(host?.sheet ?: Modifier).libraryListSheet(slide)) {
+        Box(Modifier.fillMaxSize().librarySlidWith(slide).then(host?.sheet ?: Modifier).libraryListSheet(slide, grip = { grip.value })) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // Decided beside the open pane and kept in the other places, so the covers don't change height on the way.
                 val narrowest = places.shown(if (pane == null) LibraryWidth.Rail else LibraryWidth.Pane) - margins
@@ -130,7 +149,7 @@ internal fun LibraryListBesidePane(
                     ),
                 )
             }
-            if (!picking) LibraryListHandle(slide, change)
+            if (held) LibraryListHandle(slide, change)
         }
     }
 }

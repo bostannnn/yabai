@@ -12,9 +12,18 @@ import kotlin.math.abs
  * places is drawn, never laid out.
  */
 
-/** The places of the list's edge on a page [window] wide, with a [rail] before it that the list can go over. */
+/**
+ * The places of the list's edge on a page [window] wide, with a [rail] before it that the list can go over. A system bar
+ * or a cutout beyond the rail takes [inset]: only the list's paper goes on under that, never what lies on it.
+ */
 @Immutable
-internal data class LibrarySlidePlaces(val window: Dp, val pane: Dp, val strip: Dp = LibraryStrip, val rail: Dp = 0.dp) {
+internal data class LibrarySlidePlaces(
+    val window: Dp,
+    val pane: Dp,
+    val strip: Dp = LibraryStrip,
+    val rail: Dp = 0.dp,
+    val inset: Dp = 0.dp,
+) {
     /** The list is laid out as wide as it can get and pushed, so in the other places its end hangs out of the window. */
     val widest: Dp get() = window + rail
 

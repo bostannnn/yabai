@@ -544,7 +544,7 @@ fun LibraryScreen(
         pane = reading.takeIf { pileBeside }?.let {
             LibraryPaneContent(it, command, isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible)
         },
-        cover = cover,
+        cover = cover, beside = pileBeside, picking = isDownloadSelectionMode,
         joinTools = libraryPage && behind == null && !phoneSeries,
         ofSeries = series != null && !phoneSeries,
     ) { frame ->

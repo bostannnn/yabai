@@ -49,7 +49,8 @@ internal class LibrarySlide(
     val sheet = LibraryListSheet(cover, 0.dp) { Offset(this@LibrarySlide.x.coerceAtLeast(0.dp).toPx(), 0f) }
 
     /** The sheet's round corner, from the page's start and top. Over the rail it leaves the window at the side: the top stays. */
-    fun sheetCorner(density: Density): Offset = with(density) { Offset((edge - LibraryListRadius * overRail).toPx(), 0f) }
+    fun sheetCorner(density: Density): Offset =
+        with(density) { Offset((edge - (LibraryListRadius + places.inset) * overRail).toPx(), 0f) }
 
     /** From the open pane to the strip. */
     val toStrip: Float get() = places.toStrip(x)

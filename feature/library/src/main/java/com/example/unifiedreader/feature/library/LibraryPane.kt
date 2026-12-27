@@ -200,10 +200,11 @@ private fun BoxScope.PaneTouches(slide: LibrarySlide, metrics: LibraryPaneMetric
  * The list's own ground beside the pane: round at its top corner on the pane's side, the shade it throws there, and
  * the handle for a finger. It goes on under the window's lower and end edges. Drawn once: the list is only pushed. Over
  * the books it throws no shade, like any other sheet. Over the rail its round corner goes out of the window, and the band
- * behind the clock takes the sheet's colour. The sheet's top stays below that band.
+ * behind the clock takes the sheet's colour. The sheet's top stays below that band. The handle is as much there as [grip]
+ * says: not at all while it doesn't answer.
  */
 @Composable
-internal fun Modifier.libraryListSheet(slide: LibrarySlide): Modifier = libraryPushedList {
+internal fun Modifier.libraryListSheet(slide: LibrarySlide, grip: () -> Float): Modifier = libraryPushedList {
     val colors = LocalLoopColors.current
     val edges = LocalLibraryEdges.current
     drawWithCache {
@@ -213,7 +214,7 @@ internal fun Modifier.libraryListSheet(slide: LibrarySlide): Modifier = libraryP
         val corner = CornerRadius(LibraryListRadius.toPx())
         val line = 1.dp.toPx()
         // The other corners lie outside the window: with four alike it is an outline Android can fill without a mask.
-        val sheet = Size(wide + 3 * corner.x, tall + 3 * corner.y)
+        val sheet = Size(wide + 3 * corner.x + slide.places.inset.toPx(), tall + 3 * corner.y)
         val clock = edges.calculateTopPadding().toPx()
         val reach = SheetShade.toPx()
         // It goes round the corner and is gone at the top: the colour runs on there, under the clock.
@@ -222,9 +223,9 @@ internal fun Modifier.libraryListSheet(slide: LibrarySlide): Modifier = libraryP
         val shade = Brush.horizontalGradient(listOf(Color.Transparent, dark), -reach, corner.x)
         val shadeAbove = Brush.radialGradient(listOf(dark, Color.Transparent), Offset(corner.x, around), around)
         val rim = Path().apply { addRoundRect(RoundRect(-line / 2, -line / 2, sheet.width, sheet.height, corner)) }
-        val grip = Size(GripWidth.toPx(), GripHeight.toPx())
-        val gripAt = Offset((AppLayout.inset.toPx() - grip.width) / 2, (size.height - grip.height) / 2)
-        val ink = colors.onBackground.copy(alpha = GripAlpha)
+        val handle = Size(GripWidth.toPx(), GripHeight.toPx())
+        val handleAt = Offset((AppLayout.inset.toPx() - handle.width) / 2, (size.height - handle.height) / 2)
+        val ink = colors.onBackground
         onDrawBehind {
             // Beside the strip and further on it is all there. At the rail the sheet lies as those of the other screens.
             val beside = (slide.edge / slide.places.strip).coerceIn(0f, 1f)
@@ -238,9 +239,9 @@ internal fun Modifier.libraryListSheet(slide: LibrarySlide): Modifier = libraryP
                     drawRoundRect(colors.background, size = sheet, cornerRadius = corner)
                     drawPath(rim, colors.hair, style = Stroke(line))
                 }
-                val fromStart = (slide.edge + slide.places.rail).toPx()
+                val fromStart = (slide.edge + slide.places.rail + slide.places.inset).toPx()
                 drawRect(colors.background, Offset(-fromStart, -clock), Size(fromStart + wide, clock), alpha = slide.clockBand)
-                drawRoundRect(ink, gripAt, grip, CornerRadius(grip.width / 2))
+                drawRoundRect(ink, handleAt, handle, CornerRadius(handle.width / 2), alpha = GripAlpha * grip())
             }
         }
     }
