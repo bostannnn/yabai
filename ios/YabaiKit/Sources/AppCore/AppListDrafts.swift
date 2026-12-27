@@ -34,14 +34,31 @@ import FeatureLists
     }
   }
 
+  private func saveLocal(
+    _ saved: @escaping ListCallback, _ failure: @escaping ListCallback,
+    _ write: @escaping @Sendable () async throws -> String
+  ) {
+    writer.enqueue(on: scope) {
+      do {
+        let id = try await write()
+        try await Self.acknowledge(id, saved)
+      } catch {
+        if isCancellation(error) { throw CancellationError() }
+        try await MainActor.run {
+          try Task.checkCancellation()
+          failure(shelfChangeFailedMessage(sourceName: SourceType.LOCAL.displayName(), error: error))
+        }
+      }
+    }
+  }
+
   func createSmartList(
     _ name: String, spec: SmartListSpec, order: UserListOrder, onServer: SourceType?,
     onCreated: @escaping ListCallback, onFailure: @escaping ListCallback
   ) {
     guard let source = onServer else {
-      writer.enqueue(on: scope) { [store] in
-        let id = try await store.createSmartList(name: name, spec: spec, order: order)
-        try await Self.acknowledge(id, onCreated)
+      saveLocal(onCreated, onFailure) { [store] in
+        try await store.createSmartList(name: name, spec: spec, order: order)
       }
       return
     }
@@ -66,8 +83,9 @@ import FeatureLists
     }
     guard let shelf = shelf(id) else {
       guard draft.onServer == nil else { return onFailure("This magic shelf is unavailable") }
-      writer.enqueue(on: scope) { [store] in
+      saveLocal(onServerSaved, onFailure) { [store] in
         try await store.updateSmartList(listId: id, name: draft.name, spec: draft.spec, order: draft.order)
+        return id
       }
       return
     }
@@ -92,13 +110,14 @@ import FeatureLists
       }
       return
     }
-    writer.enqueue(on: scope) { [store] in
+    saveLocal(onServerSaved, onFailure) { [store] in
       try await store.updateDetails(listId: id, name: draft.name, description: draft.description)
       try await store.setOrder(listId: id, order: draft.order)
       if !draft.removedItemIds.isEmpty {
         try await store.removeItems(listId: id, itemIds: Array(draft.removedItemIds))
       }
       try await store.reorder(listId: id, orderedItemIds: draft.itemIds)
+      return id
     }
     if let want = lists.first(where: { textEquals($0.id, id) && $0.kind == .WantToRead }) {
       let removed = draft.removedItemIds.compactMap { catalog[$0] }

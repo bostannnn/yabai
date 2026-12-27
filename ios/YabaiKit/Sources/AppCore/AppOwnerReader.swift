@@ -15,6 +15,8 @@ import FeatureReaderComics
   func back() async throws {
     let current = state.uiState
     if current.activeReader != nil, current.selectedItem != nil {
+      // The next-book lookup can finish while the page cache is trimming.
+      services.reader.dismissReaderCompletion(updateState: state.update)
       try await services.pageCache.trimReaderMemoryCaches(
         request: .dropPreviewsAndDistantPages(try retention(current)))
       try Task.checkCancellation()

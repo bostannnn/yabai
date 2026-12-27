@@ -159,6 +159,7 @@ final class FixtureLibraryCache: RemoteLibraryCacheStore {
   let saved = Mutex<[Account: [Library]]>([:])
   let reads = Mutex(0)
   let beforeRead = Mutex<@Sendable () async throws -> Void>({})
+  let failWrite = Mutex(false)
   func getCachedLibraries(sourceType: SourceType, baseUrl: String, username: String) async throws
     -> [Library]
   {
@@ -170,6 +171,7 @@ final class FixtureLibraryCache: RemoteLibraryCacheStore {
   func replaceCachedLibraries(
     sourceType: SourceType, baseUrl: String, username: String, libraries: [Library]
   ) async throws {
+    if failWrite.withLock({ $0 }) { throw CocoaError(.fileWriteOutOfSpace) }
     let key = Account(source: sourceType, url: textKey(baseUrl), user: textKey(username))
     saved.withLock { $0[key] = libraries }
   }

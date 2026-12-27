@@ -50,6 +50,21 @@ private final class AddressStore: SourceSessionStore {
 }
 
 struct AppNetworkChangeCoordinatorTest {
+  @Test func failedSessionSaveDoesNotStopHandoffs() async throws {
+    struct Failing: RemoteServerAddressPreference {
+      func preferPrimaryAddresses() async throws { throw PersistenceTestError.expected }
+    }
+    let trace = Mutex<[String]>([])
+    let preferences = StoredSessionServerAddressPreference(preferences: [
+      .KAVITA: Failing(), .GRIMMORY: Primary { trace.withLock { $0.append("primary") } }
+    ])
+    try await AppNetworkChangeCoordinator(
+      networkConnectivityMonitor: Networks(states: [none, wifi, wifi, cellular]),
+      serverAddressPreference: preferences
+    ).observeNewConnections { trace.withLock { $0.append("retry") } }
+    #expect(trace.withLock { $0 } == ["primary", "retry", "primary", "retry"])
+  }
+
   private let wifi = AppNetworkState(isAvailable: true, defaultNetworkId: 100)
   private let cellular = AppNetworkState(isAvailable: true, defaultNetworkId: 200)
   private let none = AppNetworkState(isAvailable: false)

@@ -1,5 +1,6 @@
 import CoreModel
 import Observation
+import OSLog
 
 /// The app adapts DataRepository's source here. The feature has no repository dependency.
 public protocol LibraryGridRootsPagingSource: Sendable {
@@ -177,16 +178,21 @@ public final class LibraryGridPagingWindow {
             // A stream is consumed only once. A retained window subscribes afresh on re-entry.
             let events = sourceEvents ?? source.invalidations()
             sourceEvents = nil
-            var first = true
-            var invalidated = false
-            for try await _ in events {
+            var iterator = events.makeAsyncIterator()
+            do {
+              // The first event identifies the generation. The second invalidates it.
+              guard try await iterator.next() != nil, try await iterator.next() != nil else { break }
+            } catch {
               try Task.checkCancellation()
-              if first { first = false; continue }
-              invalidated = true
-              try await refresh(invalidated: true)
-              break
+              if isCancellation(error) { throw CancellationError() }
+              // The source owns a single database watch. Keep the tiles and wait for
+              // request() to build a fresh source and wake this observer.
+              Logger(subsystem: "yabai", category: "Library").error("Grid observation failed")
+              self.source = nil
+              continue
             }
-            if !invalidated { break }
+            try Task.checkCancellation()
+            try await refresh(invalidated: true)
           } else {
             // The first factory may fail. Keep the observer alive for access's successful retry.
             var iterator = lifetime.wake.stream.makeAsyncIterator()

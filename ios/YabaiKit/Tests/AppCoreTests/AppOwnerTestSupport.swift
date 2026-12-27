@@ -45,7 +45,14 @@ final class OwnerPages: ComicPageSource, ComicPageSourceCacheController {
   func loadPageImage(item: ReadableItem, page: ComicPageSpec, priority: ComicPageLoadPriority)
     async throws -> ComicPageLoadResult { .failure("Unused") }
   func clearSourcePageCache(sourceType: SourceType) {}
-  func trimReaderMemoryCaches(request: ReaderMemoryTrimRequest) async throws { trims.update { $0.append(request) } }
+  let holdTrim = CurrentValueFlow(false)
+  func trimReaderMemoryCaches(request: ReaderMemoryTrimRequest) async throws {
+    trims.update { $0.append(request) }
+    for try await held in holdTrim {
+      try Task.checkCancellation()
+      if !held { return }
+    }
+  }
   func clearReaderMemoryCaches() async throws { trims.update { $0.append(.ClearAll) } }
 }
 

@@ -1,11 +1,13 @@
 import AppCore
 import CoreCommon
+import CoreModel
 import FeatureLibrary
 import FeatureReaderComics
 import FeatureReaderCore
 import FeatureSettings
 import FeatureTranslation
 import Foundation
+import OSLog
 import YabaiUI
 
 /// Retain one graph for the process. Install the theme and translation presenter
@@ -108,7 +110,7 @@ import YabaiUI
     }
     scope.launch(stores.remoteCatalog.catalogObservation())
     scope.launch { [lists] in await lists.observeLists() }
-    scope.launch { [tags] in try await tags.observeSortings() }
+    scope.launch { [tags] in try await Self.observeTags(tags) }
     scope.launch { [startup = stores.startup] in try await startup.initialize() }
     // AppOwnerStartup owns session observation, pending uploads, retries and hydration.
     do { try owner.start() } catch {
@@ -116,6 +118,21 @@ import YabaiUI
       throw error
     }
     prepareInitialCovers()
+  }
+
+  static func observeTags(_ tags: AppLibraryTagsViewModel) async throws {
+    for attempt in 0...1 {
+      try Task.checkCancellation()
+      do {
+        try await tags.observeSortings()
+        return
+      } catch {
+        try Task.checkCancellation()
+        if isCancellation(error) { throw CancellationError() }
+        Logger(subsystem: "yabai", category: "Tags").error("Couldn’t observe tag sorting")
+        if attempt == 0 { try await Task.sleep(for: .seconds(1)) }
+      }
+    }
   }
 
   public func cancel() {

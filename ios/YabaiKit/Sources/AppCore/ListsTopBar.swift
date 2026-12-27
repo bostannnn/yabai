@@ -62,10 +62,8 @@ import YabaiUI
       model.saveSmartDraft(
         draft, onCreated: { [state] in state.finishSave(request, succeeded: true, createdId: $0) },
         onServerSaved: saved, onFailure: failure)
-      if draft.onServer == nil && !draft.isNew { state.finishSave(request, succeeded: true) }
     } else if let draft = state.editDraft {
       model.applyDraft(draft, onServerSaved: saved, onFailure: failure)
-      if !draft.isOnServer { state.finishSave(request, succeeded: true) }
     }
   }
 

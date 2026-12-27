@@ -8,6 +8,7 @@ import Testing
 private final class RetryCatalog: LibraryGridRootsPagingSource {
   enum Failure: Error { case unavailable }
   struct State {
+    var subscriptions = 0
     var requests: [Int?] = []
     var failing = true
     var events: AsyncThrowingStream<Void, Error>.Continuation?
@@ -16,7 +17,7 @@ private final class RetryCatalog: LibraryGridRootsPagingSource {
 
   func invalidations() -> AsyncThrowingStream<Void, Error> {
     AsyncThrowingStream { stream in
-      state.withLock { $0.events = stream }
+      state.withLock { $0.subscriptions += 1; $0.events = stream }
       stream.yield(())
     }
   }
@@ -35,6 +36,41 @@ private final class RetryCatalog: LibraryGridRootsPagingSource {
 }
 
 @MainActor struct LibraryPagingRetryTests {
+  @Test func failedWatchRestartsOnPageDemand() async throws {
+    final class WatchError: Error {}
+    let source = RetryCatalog()
+    source.state.withLock { $0.failing = false }
+    let builds = Mutex(0)
+    let window = LibraryGridPagingWindow(config: .init(sortMode: .LAST_READ)) {
+      builds.withLock { $0 += 1 }
+      return source
+    }
+    let observer = Task { try? await window.observe() }
+    defer { observer.cancel() }
+    try await settle { window.revision == 1 }
+    weak var pending: WatchError?
+    do {
+      let error = WatchError()
+      pending = error
+      let events = source.state.withLock { state in
+        defer { state.events = nil }
+        return state.events
+      }
+      try #require(events).finish(throwing: error)
+    }
+    // Wait until the observer has consumed and released the failure.
+    try await settle { pending == nil }
+    #expect(source.state.withLock { $0.subscriptions } == 1)
+    window.demand(0)
+    #expect(window.isLoading)
+    try await settle { window.revision == 2 && source.state.withLock { $0.subscriptions } == 2 }
+    #expect(builds.withLock { $0 } == 2)
+    #expect(source.state.withLock { $0.requests } == [nil, 1])
+    source.state.withLock { $0.events }?.yield(())
+    try await settle { window.revision == 3 }
+    #expect(source.state.withLock { $0.requests } == [nil, 1, 0])
+  }
+
   private func settle(_ condition: () -> Bool) async throws {
     for _ in 0..<1_000 {
       if condition() { return }
