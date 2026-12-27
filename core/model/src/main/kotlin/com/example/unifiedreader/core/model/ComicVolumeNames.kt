@@ -28,3 +28,15 @@ fun ComicMetadata.volumeNumber(): String? =
 fun ComicMetadata.ownIssueTitle(): String? = issueTitle?.trim()
     ?.takeIf(String::isNotEmpty)
     ?.takeUnless(::isGeneratedComicVolumeTitle)
+
+/** "12 issues", "1 volume". */
+fun comicCountLabel(count: Int, volumes: Boolean): String {
+    val one = if (volumes) "volume" else "issue"
+    return if (count == 1) "1 $one" else "$count ${one}s"
+}
+
+/** What a series tile stands for: "12 issues", or "4 volumes" for a manga; null for a book or an issue. */
+fun ReadableItem.seriesCountLabel(): String? = issueCount?.let { count ->
+    // The tile has no issues to look at. It keeps the words it was made with.
+    comicCountLabel(count, volumes = comicMetadata?.issueTitle?.contains("volume") == true)
+}

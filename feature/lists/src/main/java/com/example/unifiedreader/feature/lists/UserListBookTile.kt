@@ -33,6 +33,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.libraryPrimaryText
+import com.example.unifiedreader.core.model.seriesCountLabel
 import com.example.unifiedreader.feature.library.LibraryRatingBadgeState
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.feature.library.mark
@@ -146,7 +147,7 @@ private fun BoxScope.TileMarks(number: Int?, selected: Boolean?, finished: Boole
 /** A series row's line in a collection: "24 issues · Finished", "12 issues · 40%"; in Finished "24 issues". */
 private fun UserListBook.seriesRowLine(everyBookIsRead: Boolean): String {
     if (isMissing) return "Not in your library"
-    val issues = item?.issueCount?.let { count -> if (count == 1) "1 issue" else "$count issues" }
+    val issues = item?.seriesCountLabel()
     val reading = when {
         everyBookIsRead -> null
         isFinished -> "Finished"

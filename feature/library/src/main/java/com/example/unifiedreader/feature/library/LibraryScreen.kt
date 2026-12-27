@@ -62,6 +62,7 @@ import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.besides
 import com.example.unifiedreader.core.model.librarySearchTagSuggestions
 import com.example.unifiedreader.core.model.libraryView
+import com.example.unifiedreader.core.model.seriesCountLabel
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
@@ -660,7 +661,7 @@ fun LibraryScreen(
                     onCoverVisible = onCoverVisible,
                     // A series or a Kavita list keeps its own order, so its captions stay as they are.
                     lengthLabel = if (sortMode == LibrarySortMode.PAGES && showSortControl) {
-                        libraryLengthLabel(pageCountByItemId.pageCountOf(item), item.issueCount)
+                        libraryLengthLabel(pageCountByItemId.pageCountOf(item), item.seriesCountLabel())
                     } else null,
                     title = item.gridTitle(preferIssueLabels, includeSeriesInIssueLabels),
                     coverSize = coverSize,
