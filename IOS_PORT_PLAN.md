@@ -61,6 +61,10 @@ New app tests: `LoopJournalListsWalkthrough/testSearchFromLists` and `testJourna
 **Checked on the final code of build 34:** 4,441 unit tests in 28 bundles, none failed; the app tests of the changed screens (`testListSearch`, `testSearchFromLists`, `testJournalPile`, `testListActions`,
 `testLeavesTheResultsOfASearch`, `testTheListComesUpAndTheFrontBookStaysInTheBar`), 6 of 6, with a look at their pictures; all walks with the pretend server, 23 of 23 in 27 minutes without a stall.
 **Build 34 is on the owner's phone** since 27 December 2026, over build 33, with its data, from `4cdc7b68`. The signing still ends on 2 January 2027, 22:47 (this install didn't move it); `install.sh --renew` works from 31 December, 22:47.
+**The owner on build 34:** "It feels better, but not perfect", and then: "Still loads at start". **Work stopped here, open:** what a fresh start of build 34 still waits for. It was not recorded: the owner stopped before Yabai
+was closed on the phone. Next: record it (Time Profiler over all processes, started before the app is opened), and ask what the loading looks like (empty covers, a spinner, grey folders).
+**The same faults on Android** (read from its code, not measured): covers that load again and the looping Search are not there. Shared: the check of downloaded books one by one, the tag count at each opening of Settings, a Journal
+without the pile. Only there: the clean-up of covers after a sync grows with the square of the books seen. Given to the Android session as information; the owner has not decided on fixes.
 **Not checked:** a fresh start on the owner's phone with build 34 (the simulator with 5,000 books shows the full Library after about 1.3 s, in a debug build); the Journal's pile under their finger; VoiceOver by ear.
 
 **2026-12-27, what Android 0.56.0 decided that the iPhone and iPad don't have yet (nothing of it is started)**
