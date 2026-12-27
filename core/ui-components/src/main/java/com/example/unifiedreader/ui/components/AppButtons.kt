@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -43,12 +44,13 @@ fun AppButton(
     shape: Shape? = null,
     colors: ButtonColors = AppButtonDefaults.filledColors(),
     contentPadding: PaddingValues = AppButtonDefaults.padding,
+    minHeight: Dp = AppButtonDefaults.height,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = AppButtonDefaults.height).appPressScale(interactionSource),
+        modifier = modifier.heightIn(min = minHeight).appPressScale(interactionSource),
         enabled = enabled,
         shape = shape ?: rememberAppPressShape(interactionSource),
         colors = colors,
@@ -90,6 +92,9 @@ fun AppTonalButton(
 object AppButtonDefaults {
     val height = 52.dp
     val padding = PaddingValues(horizontal = 19.dp, vertical = 10.dp)
+
+    /** For a button as low as the commands beside it: the words have its whole height. */
+    val commandPadding = PaddingValues(horizontal = 19.dp)
 
     /** A text button whose words line up with the text above it, without the button's side inset. */
     val flushTextPadding = PaddingValues(vertical = 10.dp)

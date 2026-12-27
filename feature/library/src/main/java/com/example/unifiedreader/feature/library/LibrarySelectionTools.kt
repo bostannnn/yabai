@@ -81,8 +81,9 @@ internal fun TabletDoneAdding(tools: LibrarySelectionTools) {
     val colors = LocalLoopColors.current
     AppButton(
         onClick = tools.onDoneAdding,
-        modifier = Modifier.height(LoopIconButtonSize.Command.surface),
         colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
+        contentPadding = AppButtonDefaults.commandPadding,
+        minHeight = LoopIconButtonSize.Command.surface,
     ) {
         Text("Done", fontWeight = FontWeight.SemiBold)
     }

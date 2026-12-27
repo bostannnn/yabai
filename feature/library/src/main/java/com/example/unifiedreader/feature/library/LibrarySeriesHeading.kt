@@ -63,8 +63,10 @@ internal fun SeriesCommands(page: LibrarySeriesPage, download: LibraryPileComman
         val colors = LocalLoopColors.current
         AppButton(
             onClick = { page.onRead(read.item) },
-            modifier = Modifier.height(ReadHeight).widthIn(max = ReadWidth),
+            modifier = Modifier.widthIn(max = ReadWidth),
             colors = AppButtonDefaults.filledColors(containerColor = colors.onBackground, contentColor = colors.background),
+            contentPadding = AppButtonDefaults.commandPadding,
+            minHeight = LoopIconButtonSize.Command.surface,
         ) {
             Icon(AppIcons.MenuBook, null, Modifier.padding(end = AppLayout.headingGap).size(CommandIcon))
             Text(read.action, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -156,8 +158,6 @@ internal fun LibrarySheetRow(
         tools.actions(inSeries)
     }
 }
-
-private val ReadHeight = LoopIconButtonSize.Command.surface
 
 // A book without a number is read by its title, which may be long: Back and the other commands keep their room.
 private val ReadWidth = 280.dp
