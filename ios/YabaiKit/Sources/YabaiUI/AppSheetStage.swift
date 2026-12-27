@@ -47,6 +47,8 @@ import UIKit
         picture.isUserInteractionEnabled = false
         picture.accessibilityElementsHidden = true
         window.addSubview(picture)
+        // What follows the sheet can keep the app busy before the presentation has really gone. It must not stand behind its picture.
+        Self.still { host.layer.opacity = 0 }
         CATransaction.begin()
         CATransaction.setCompletionBlock { picture.removeFromSuperview() }
         if fades {
