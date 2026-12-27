@@ -258,8 +258,9 @@ class RemoteCoverController @Inject constructor(
         waitingForConnection -= sourceType
         sourceWarmupJobs.remove(sourceType)?.cancel()
         bumpSourceResetVersion(sourceType)
-        cancelRequestsForSource(sourceType)
-        clearCachedUrisForSource(sourceType)
+        val itemIds = itemIdsForSource(sourceType)
+        cancelRequestsForItems(itemIds)
+        visibleLibraryCoverRegistry.removeAll(itemIds)
         try {
             dataSource.clearCachedCovers()
         } finally {
@@ -279,39 +280,23 @@ class RemoteCoverController @Inject constructor(
     fun removeMissingItems(
         activeItemIds: Set<String>,
     ) {
-        val missingItemIds = sourceTypeByItemId.keys
-            .toList()
-            .filterNot(activeItemIds::contains)
+        val missingItemIds = sourceTypeByItemId.keys.filterNotTo(mutableSetOf(), activeItemIds::contains)
         missingItemIds.forEach(sourceTypeByItemId::remove)
-        missingItemIds.forEach(visibleLibraryCoverRegistry::remove)
-        missingItemIds.forEach { itemId ->
-            activeRequestNonceByKey.keys.removeAll { key -> key.itemId == itemId }
-            coverRequestJobsByKey.entries
-                .filter { (key, _) -> key.itemId == itemId }
-                .forEach { (key, job) ->
-                    job.cancel()
-                    coverRequestJobsByKey.remove(key)
-                }
-        }
+        visibleLibraryCoverRegistry.removeAll(missingItemIds)
+        activeRequestNonceByKey.keys.removeAll { key -> key.itemId in missingItemIds }
+        cancelRequestsForItems(missingItemIds)
         pendingCoverKeys.removeAll { key -> key.itemId !in activeItemIds }
     }
 
     fun clearSource(
         sourceType: SourceType,
     ) {
-        val itemIdsForSource = sourceTypeByItemId.entries
-            .filter { (_, itemSourceType) -> itemSourceType == sourceType }
-            .mapTo(mutableSetOf()) { (itemId, _) -> itemId }
-        coverRequestJobsByKey.entries
-            .filter { (key, _) -> key.itemId in itemIdsForSource }
-            .forEach { (key, job) ->
-                job.cancel()
-                coverRequestJobsByKey.remove(key)
-            }
-        itemIdsForSource.forEach(visibleLibraryCoverRegistry::remove)
-        itemIdsForSource.forEach(sourceTypeByItemId::remove)
-        activeRequestNonceByKey.keys.removeAll { key -> key.itemId in itemIdsForSource }
-        pendingCoverKeys.removeAll { key -> key.itemId in itemIdsForSource }
+        val itemIds = itemIdsForSource(sourceType)
+        cancelRequestsForItems(itemIds)
+        visibleLibraryCoverRegistry.removeAll(itemIds)
+        itemIds.forEach(sourceTypeByItemId::remove)
+        activeRequestNonceByKey.keys.removeAll { key -> key.itemId in itemIds }
+        pendingCoverKeys.removeAll { key -> key.itemId in itemIds }
         lastErrorMessageBySource.remove(sourceType)
     }
 
@@ -359,33 +344,19 @@ class RemoteCoverController @Inject constructor(
         _coverResetGeneration.update { generation -> generation + 1L }
     }
 
-    private fun cancelRequestsForSource(
-        sourceType: SourceType,
-    ) {
+    private fun itemIdsForSource(sourceType: SourceType): Set<String> =
         sourceTypeByItemId.entries
             .asSequence()
             .filter { (_, itemSourceType) -> itemSourceType == sourceType }
-            .map { (itemId, _) -> itemId }
-            .toList()
-            .forEach { itemId ->
-                coverRequestJobsByKey.entries
-                    .filter { (key, _) -> key.itemId == itemId }
-                    .forEach { (key, job) ->
-                        job.cancel()
-                        coverRequestJobsByKey.remove(key)
-                    }
-            }
-    }
+            .mapTo(mutableSetOf()) { (itemId, _) -> itemId }
 
-    private fun clearCachedUrisForSource(
-        sourceType: SourceType,
-    ) {
-        sourceTypeByItemId.entries
-            .asSequence()
-            .filter { (_, itemSourceType) -> itemSourceType == sourceType }
-            .map { (itemId, _) -> itemId }
-            .toList()
-            .forEach(visibleLibraryCoverRegistry::remove)
+    private fun cancelRequestsForItems(itemIds: Set<String>) {
+        coverRequestJobsByKey.entries
+            .filter { (key, _) -> key.itemId in itemIds }
+            .forEach { (key, job) ->
+                job.cancel()
+                coverRequestJobsByKey.remove(key)
+            }
     }
 
     private fun cachedCoverUri(

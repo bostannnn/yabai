@@ -78,7 +78,6 @@ class AppCoverPreloadController @Inject constructor(
     ) {
         val activeJob = activeJobsBySource[sourceType]?.takeIf(Job::isActive) ?: return
         cancellingSources += sourceType
-        activeJob.cancel()
         val progress = activeProgressBySource[sourceType]
         updatePreloadState(updateState, sourceType) {
             CoverPreloadUiState(
@@ -94,6 +93,7 @@ class AppCoverPreloadController @Inject constructor(
                 failedItems = failedTargetsBySource[sourceType].orEmpty().toPendingFailureUiItems(),
             )
         }
+        activeJob.cancel()
     }
 
     fun clearCachedCovers(
@@ -202,42 +202,31 @@ class AppCoverPreloadController @Inject constructor(
                     )
                 }
             }.onFailure { throwable ->
-                if (throwable is CancellationException) {
-                    val progress = activeProgressBySource[sourceType]
-                    val userCancelled = sourceType in cancellingSources
-                    updatePreloadState(updateState, sourceType) {
-                        CoverPreloadUiState(
-                            isRunning = false,
-                            progressFraction = progress?.fraction?.coerceIn(0f, 1f),
-                            progressLabel = null,
-                            message = cancellationMessage(
-                                progress = progress,
-                                userCancelled = userCancelled,
-                            ),
-                            isError = !userCancelled,
-                            failedItems = failedTargetsBySource[sourceType].orEmpty().toPendingFailureUiItems(),
-                        )
-                    }
-                } else {
-                    updatePreloadState(updateState, sourceType) {
-                        CoverPreloadUiState(
-                            isRunning = false,
-                            progressFraction = null,
-                            progressLabel = null,
-                            message = "Unable to preload covers: ${throwable.userFacingMessage()}",
-                            isError = true,
-                            failedItems = failedTargetsBySource[sourceType].orEmpty().toPendingFailureUiItems(),
-                        )
-                    }
+                updatePreloadState(updateState, sourceType) {
+                    CoverPreloadUiState(
+                        message = "Unable to preload covers: ${throwable.userFacingMessage()}",
+                        isError = true,
+                        failedItems = failedTargetsBySource[sourceType].orEmpty().toPendingFailureUiItems(),
+                    )
                 }
             }
         }
         activeJobsBySource[sourceType] = job
-        job.invokeOnCompletion {
-            if (activeJobsBySource[sourceType] === job) {
-                activeJobsBySource.remove(sourceType)
-                activeProgressBySource.remove(sourceType)
-                cancellingSources -= sourceType
+        job.invokeOnCompletion { cause ->
+            if (activeJobsBySource[sourceType] !== job) return@invokeOnCompletion
+            activeJobsBySource.remove(sourceType)
+            val progress = activeProgressBySource.remove(sourceType)
+            val userCancelled = cancellingSources.remove(sourceType)
+            // Cancellation bypasses onFailure and can even precede the first dispatch.
+            if (cause is CancellationException) {
+                updatePreloadState(updateState, sourceType) {
+                    CoverPreloadUiState(
+                        progressFraction = progress?.fraction?.coerceIn(0f, 1f),
+                        message = cancellationMessage(progress, userCancelled),
+                        isError = !userCancelled,
+                        failedItems = failedTargetsBySource[sourceType].orEmpty().toPendingFailureUiItems(),
+                    )
+                }
             }
         }
     }
