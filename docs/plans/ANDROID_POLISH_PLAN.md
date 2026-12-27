@@ -96,6 +96,12 @@ EPUB (the pretend server has comics only), a list's folder, the pile that spread
 | F6 | Filters open in the pane's place (`filters-open.html`) | The panel fades in over the pile while the pile's words are still readable, and comes from under the rail with its heading cut | One movement, nothing readable through anything | Goes with Filters from the right |
 | F7 | Changing place on the rail | The whole page fades through paper, pane and band too | Falls away with A: the colour stays and only the sheet changes | Rebuilt with group 1 |
 
+| F8 | Phone, selecting a book after Filters, a series pick, Clear all and Back | "1 selected" is drawn over the current book's title (`LibraryFoldState.kt`, `LibraryFoldBar.kt`); 0.55.0 does it too | The title gives way | To fix |
+| F9 | Tablet, "Saved to Lists" | The message is centred on the window and crosses the pane's edge (`UnifiedReaderScaffold.kt`) | Centred on the list | To fix |
+| F10 | A new smart list closed with a tap beside its sheet | The Library is left without its heading menu, on the phone too | The menu comes back | To fix |
+
+F8 to F10 were found by the session that built Filters, and left alone.
+
 **Filters come from the right** (the owner, 27 December 2026: "A side sheet from the right edge, like a book's details"). They
 stood where the pane is, and the pane goes away as soon as a filter is picked. On the tablet they are an `AppSideSheet` now, and
 F6 goes with the old panel.
@@ -187,7 +193,7 @@ modules, one look at the running screen beside its mockup, and the owner sees it
 | 3 · Filters from the right | The tablet's Filters as an `AppSideSheet`; the docked panel goes. F6 with it | `feature:library` (the Filters files) | Piece 2 |
 | 4 · The selection bar | F4: centred on the list | `feature:library` | None; can ride with 3 |
 
-**Running since 27 December 2026,** by the owner's word ("commit and start separate opus agents to build it"): piece 1 in session
+**Both reported on 27 December 2026 (see "Built, waiting for the owner's look"). Started** by the owner's word ("commit and start separate opus agents to build it"): piece 1 in session
 `polish-frame` (branch `claude/android-polish-frame…`) and pieces 3 and 4 together in session `polish-filters`
 (`claude/android-polish-filters…`), both on Opus, both cut from this plan's branch at `890a7cac`. They write different files.
 Piece 2 starts when the frame is in. Neither session edits this file; the orchestrator writes their results here.
@@ -196,6 +202,36 @@ and `-2` are in `main` since 27 December (checked at `7061e34b`).
 
 **For the iPhone to follow, once built:** no pile beside a search, a filter, In progress or a series on the iPad either. `main`
 has "the pile stays beside a search on the iPad" (`7061e34b`), which is the opposite of what the owner chose for Android.
+
+## Built, waiting for the owner's look
+
+Pictures of both, beside 0.55.0: `output/captures/android-polish/Frame.html` and `Filters.html` in the orchestrator's checkout
+(local, not in git). Nothing is merged. The two branches merge with one conflict, in `docs/design/system/tools/gen_screens.py`.
+
+**Piece 1 · the frame** (`claude/android-polish-frame-bd0417`, `37ab4c19` design system, `8ce7f1c5` app; 27 December 2026).
+New in the kit: `AppBackLayer`, `AppSheetHost`, `AppRailMark`; `KeptBackLayer` in `core:ui-theme` keeps the colour over a
+restart, because the app can open straight on Settings. Tokens: one new group, `appFrame` (`rail`, `mark`, `sheet`, `change`),
+nothing renamed. 2,615 unit tests, detekt and lint pass; app tests compile and were not run.
+
+- Differs from the mockup: unchosen labels are white at 72%, not 68% (contrast on some book colours); the Library's books stand
+  still while the sheet covers them, only the other screens slide 28 dp; the list's shade on the pane fades out at the top; in
+  portrait the Library's list keeps both top corners; an open list or series shows its own colour while it is open.
+- High Contrast has a plain raised ground, a line round the sheet and a solid white mark. Other themes keep the book's colour.
+- Not checked: the swipe back between screens, covers of different hues (the pretend server's are all teal), the owner's tablet.
+- For piece 2: `libraryPushedPage(alone = true)` turns the back layer slate, so skip it when a filter hides the pile; a Library
+  page without a pane needs no `LendSheetEdge`.
+
+**Pieces 3 and 4 · Filters from the right, the selection bar** (`claude/android-polish-filters-5afbc3`, `cef14f67`, `f1a7f283`,
+`cdaddaef`). Filters are the kit's side sheet, 540 wide like a book's details; `LibraryFilterDock.kt` is gone. 2,603 unit
+tests, detekt and lint pass; `LoopShelvesTest` and `LoopCatalogTest` were changed to compile and not run.
+
+- What one sheet for phone and tablet changes on the tablet: a filter named by the heading (In progress) also shows as a chip with
+  Clear all; "Save as list" is at the foot, shows after a pick and closes the sheet; changing a smart list starts with its
+  summary; **Filters no longer reopen by themselves at launch.**
+- Not checked: TalkBack, right to left, an upright tablet, large text, the owner's tablet.
+- For piece 2: `LibraryPane`'s `covered` is always false and can go; the bar follows the list through `overLibraryList()`.
+
+Neither session republished the design system's artifact.
 
 ## The three movements on trial
 
