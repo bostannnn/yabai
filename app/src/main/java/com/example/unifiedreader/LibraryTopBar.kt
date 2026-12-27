@@ -34,6 +34,7 @@ import com.example.unifiedreader.feature.library.LibrarySelectionTools
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
 import com.example.unifiedreader.feature.library.bindTabletLibraryTools
+import com.example.unifiedreader.feature.library.LibraryFoldTools
 import com.example.unifiedreader.feature.library.libraryFoldTools
 import com.example.unifiedreader.feature.library.libraryStandsOnColour
 import com.example.unifiedreader.ui.components.AppLayout
@@ -90,18 +91,17 @@ fun LibraryTopBar(
     onSourceClick: (() -> Unit)? = null,
 ) {
     val selecting = downloadSelectionState.isSelectionMode
-    val fold = if (contextTitle == null) libraryFoldTools() else null
-    LibraryTopBarEffects(searchQuery, selecting, onColour = contextTitle == null && libraryStandsOnColour(), onSearchQueryChanged)
+    val fold = libraryFoldTools()
+    LibraryTopBarEffects(searchQuery, libraryStandsOnColour(), onSearchQueryChanged)
     if (waitsForHome(contextTitle)) return
     val rail = onDrawerClick == null && onSourceClick == null
     val actions = @Composable { ink: Color? ->
         BrowseBarActions(
-            downloadsButtonState, onDownloadsClick, onImportLocalFileClick, refreshState.action(onRefreshClick),
-            showSelectionTip && selectedSource != SourceType.LOCAL, downloadSelectionState.selectableCount,
-            onDownloadSelectionModeChanged, ink,
+            downloadsButtonState.takeUnless { fold.hasSeriesDownload(contextTitle) }, onDownloadsClick,
+            onImportLocalFileClick, refreshState.action(onRefreshClick), showSelectionTip && selectedSource != SourceType.LOCAL,
+            downloadSelectionState.selectableCount, onDownloadSelectionModeChanged, ink,
         )
     }
-    val home = contextTitle == null && searchQuery.isBlank()
     val picked = @Composable { ink: Color? ->
         LibrarySelectionTopBar(
             selectedCount = downloadSelectionState.selectedCount, selectableCount = downloadSelectionState.selectableCount,
@@ -111,19 +111,21 @@ fun LibraryTopBar(
         )
     }
     // Keep the grid in place through Offline → Checking → Online, and a selection, on a wide tablet.
-    val joined = fold == null && rail && contextTitle == null && bindTabletLibraryTools(
+    val joined = fold == null && rail && bindTabletLibraryTools(
         source = selectedSource,
         status = { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick, wide = true) },
-        onSearch = onSearchFieldClick,
-        onBounds = onSearchFieldBounds,
+        onSearch = onSearchFieldClick, onBounds = onSearchFieldBounds,
         selection = LibrarySelectionTools(
             downloadSelectionState.selectedCount, downloadSelectionState.selectableCount,
             { onDownloadSelectionModeChanged(false) }, onSelectAllDownloadItems, addingToList, onDoneAdding,
         ).takeIf { selecting },
-        field = if (home) null else {
+        back = { if (contextTitle != null) LoopIconButton(LoopIcons.Left, "Back to source library", onLeaveSeries) },
+        searchLabel = "Search ${contextTitle ?: selectedSource.displayName()}",
+        field = if (searchQuery.isBlank()) null else {
             {
                 LibraryBrowseTopBarSearchField(
                     query = searchQuery, onQueryChanged = onSearchQueryChanged, onClick = onSearchFieldClick,
+                    placeholder = if (contextTitle == null) "Search" else "Title or number",
                     modifier = Modifier.fillMaxWidth().onGloballyPositioned { onSearchFieldBounds(it.boundsInWindow()) },
                 )
             }
@@ -133,6 +135,7 @@ fun LibraryTopBar(
         LibraryPileBar(
             fold, selecting, selectedSource, sourceConnectivity, searchQuery, onSourceConnectivityClick,
             onOpenSources = onSourceClick ?: onDrawerClick, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds,
+            contextTitle = contextTitle, onLeave = onLeaveSeries,
             selectionBar = { picked(LocalLoopColors.current.coverInk) },
             actions = { actions(LocalLoopColors.current.coverInk) },
         )
@@ -141,8 +144,7 @@ fun LibraryTopBar(
             LibraryBrowseBar(
                 selectedSource, sourceConnectivity, searchQuery, contextTitle, scrolled,
                 onSourceConnectivityClick, onDrawerClick, onSourceClick, onSearchQueryChanged,
-                onSearchFieldClick, onSearchFieldBounds, onLeaveSeries,
-                actions,
+                onSearchFieldClick, onSearchFieldBounds, onLeaveSeries, actions,
             )
         }
     }
@@ -235,9 +237,12 @@ private fun LibraryLeadingAction(contextTitle: String?, onLeaveSeries: () -> Uni
     }
 }
 
+/** Over a series' covers one button downloads what is left, and leads to the queue while it does. */
+private fun LibraryFoldTools?.hasSeriesDownload(contextTitle: String?) = this != null && contextTitle != null
+
 @Composable
 private fun BrowseBarActions(
-    downloads: DownloadsButtonState,
+    downloads: DownloadsButtonState?,
     onDownloads: () -> Unit,
     onImport: () -> Unit,
     refresh: LibraryRefreshAction?,
@@ -249,7 +254,7 @@ private fun BrowseBarActions(
     val tint = ink ?: LocalLoopColors.current.onBackground
     val style = if (ink == null) LoopIconStyle.Raised else LoopIconStyle.Reading
     Row(verticalAlignment = Alignment.CenterVertically) {
-        DownloadsToolbarButton(state = downloads, onClick = onDownloads, tint = tint, style = style)
+        if (downloads != null) DownloadsToolbarButton(state = downloads, onClick = onDownloads, tint = tint, style = style)
         LibraryTopBarMoreMenu(
             onImportFile = onImport, refresh = refresh, showSelectionTip = showTip, ink = tint, style = style,
             onSelect = if (selectable > 0) ({ select(true) }) else null,
@@ -335,7 +340,7 @@ private fun SourceControls(
 }
 
 @Composable
-private fun LibraryTopBarEffects(searchQuery: String, selecting: Boolean, onColour: Boolean, onSearchQueryChanged: (String) -> Unit) {
+private fun LibraryTopBarEffects(searchQuery: String, onColour: Boolean, onSearchQueryChanged: (String) -> Unit) {
     val lightStatusIcons = LocalLightStatusIcons.current
     DisposableEffect(lightStatusIcons, onColour) {
         lightStatusIcons?.value = onColour
@@ -343,7 +348,7 @@ private fun LibraryTopBarEffects(searchQuery: String, selecting: Boolean, onColo
     }
     val focusManager = LocalFocusManager.current
     // Back clears a query before it leaves the screen.
-    BackHandler(enabled = searchQuery.isNotBlank() && !selecting) {
+    BackHandler(enabled = searchQuery.isNotBlank()) {
         onSearchQueryChanged("")
         focusManager.clearFocus()
     }

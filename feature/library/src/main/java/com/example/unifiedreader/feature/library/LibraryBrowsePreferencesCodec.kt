@@ -52,6 +52,7 @@ internal fun Preferences.toLibraryBrowsePreferences(): LibraryBrowsePreferences 
     gridCellSizeDp = sanitizeLibraryGridCellSizeDp(
         this[gridCellSizeKey()] ?: defaultLibraryGridCellSizeDp,
     ),
+    seriesUnreadFirst = this[seriesUnreadFirstKey] ?: true,
     fadeReadItems = this[fadeReadItemsKey()] ?: false,
     coverAsPrinted = this[coverAsPrintedKey()] ?: false,
 )
@@ -118,6 +119,12 @@ internal fun MutablePreferences.writeGridCellSizeDp(
     } else {
         this[gridCellSizeKey()] = sanitizedGridCellSizeDp
     }
+}
+
+private val seriesUnreadFirstKey = booleanPreferencesKey("library_series_unread_first")
+
+internal fun MutablePreferences.writeSeriesUnreadFirst(unreadFirst: Boolean) {
+    if (unreadFirst) remove(seriesUnreadFirstKey) else this[seriesUnreadFirstKey] = false
 }
 
 internal fun MutablePreferences.writeFadeReadItems(
@@ -192,6 +199,7 @@ internal fun loadStartupLibraryBrowsePreferences(
             defaultLibraryGridCellSizeDp,
         ),
     ),
+    seriesUnreadFirst = startupPreferences.getBoolean(seriesUnreadFirstKey.name, true),
     fadeReadItems = startupPreferences.getBoolean(fadeReadItemsStorageKey(), false),
     coverAsPrinted = startupPreferences.getBoolean(coverAsPrintedStorageKey(), false),
 )
@@ -262,6 +270,7 @@ internal fun writeStartupLibraryBrowsePreferences(
         } else {
             putInt(gridCellSizeStorageKey(), gridCellSizeDp)
         }
+        if (preferences.seriesUnreadFirst) remove(seriesUnreadFirstKey.name) else putBoolean(seriesUnreadFirstKey.name, false)
         if (preferences.fadeReadItems) {
             putBoolean(fadeReadItemsStorageKey(), true)
         } else {

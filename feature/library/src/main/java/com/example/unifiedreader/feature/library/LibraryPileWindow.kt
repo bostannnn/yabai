@@ -84,7 +84,7 @@ internal fun LibraryPileTouches(
                 .focusable(interactionSource = interaction)
                 .appCoverPileSemantics(reading.pile) { index -> reading.words.getOrNull(index)?.spoken.orEmpty() }
                 .semantics {
-                    contentDescription = "In progress"
+                    contentDescription = reading.description
                     onClick(reading.words.getOrNull(reading.pile.settled)?.action) { reading.readFront(); true }
                     onLongClick("Details") { openDetails(); true }
                 },

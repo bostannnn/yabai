@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryBrowseState
+import com.example.unifiedreader.feature.library.LibrarySeriesOrder
 import com.example.unifiedreader.feature.library.LibraryBrowseStateCoordinator
 import com.example.unifiedreader.feature.library.sanitizeLibraryGridCellSizeDp
 import javax.inject.Inject
@@ -96,6 +97,14 @@ class AppLibraryBrowseController @Inject constructor(
         sortMode: LibrarySortMode,
     ) {
         val sourceType = currentState.selectedSource
+        if (currentState.isSeriesBrowseActive) {
+            // Series share the sort action and its scroll reset, but never change the source's sort.
+            val unreadFirst = sortMode == LibrarySeriesOrder.UnreadFirst.mode
+            if (unreadFirst == currentState.librarySeriesUnreadFirst) return
+            updateLibraryBrowseState(updateState) { libraryBrowseStateCoordinator.updateSeriesUnreadFirst(it, unreadFirst) }
+            scope.launch { libraryBrowseStateCoordinator.persistSeriesUnreadFirst(unreadFirst) }
+            return
+        }
         val reversed = sortMode == currentState.selectedLibrarySortMode && !currentState.selectedLibrarySortReversed
         updateLibraryBrowseState(
             updateState = updateState,

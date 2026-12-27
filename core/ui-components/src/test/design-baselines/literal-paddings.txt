@@ -5,7 +5,6 @@
 5 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalSheet.kt
 4 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookDescription.kt
 7 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookPage.kt
-1 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryHeader.kt
 4 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryNavigationControls.kt
 2 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryReadingCardText.kt
 10 feature/navigation/src/main/java/com/example/unifiedreader/feature/navigation/SourceNavigationDrawer.kt

@@ -80,8 +80,12 @@ class AppViewModel @Inject constructor(
     private val coldStartLibraryViewCoordinator: AppColdStartLibraryViewCoordinator,
     private val libraryGridPager: LibraryGridPager,
     private val pagedWindowBadgeResolver: AppPagedWindowBadgeResolver,
+    seriesStackResolver: AppSeriesStackResolver? = null,
+    seriesDownloadSize: AppSeriesDownloadSize? = null,
     private val libraryAutoRefreshCoordinator: AppLibraryAutoRefreshCoordinator,
 ) : ViewModel() {
+    internal val seriesStacks: SeriesStackResolver? = seriesStackResolver?.let { it::resolve }
+    internal val seriesSizeOf: suspend (List<ReadableItem>) -> Long? = { seriesDownloadSize?.of(it) }
     var uiState by mutableStateOf(initialUiStateFactory.create())
         private set
     var downloadsSnapshot by mutableStateOf(DownloadEntriesSnapshot(emptyList()))

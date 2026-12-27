@@ -77,6 +77,9 @@ fun LibraryCoverActionCard(
     progressFraction: Float? = null,
     // A comic series: its issues lie under the cover (LibraryCover's pile).
     coverPile: Boolean = false,
+    pileToStart: Boolean = false,
+    stack: LibrarySeriesStack? = null,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     coverOverlay: (@Composable BoxScope.() -> Unit)? = null,
     emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
@@ -86,13 +89,13 @@ fun LibraryCoverActionCard(
     val captionTitle = title.takeIf { showTitle }
     val catalog = captionStyle != LibraryCaptionStyle.Standard
     val presence by animateFloatAsState(if (outOfReach) OutOfReachAlpha else 1f, AppMotion.effects(), label = "outOfReach")
-    val reach = if (outOfReach) Modifier.semantics { stateDescription = "Not on this device" } else Modifier
+    val spoken = coverStateDescription(outOfReach, stack?.front)
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { alpha = presence }
-                .then(reach)
+                .then(if (spoken != null) Modifier.semantics { stateDescription = spoken } else Modifier)
                 .appPressScale(coverInteractionSource)
                 .libraryCoverClickable(coverInteractionSource, onClick = onClick, onLongClick = onLongClick)
                 .then(
@@ -110,6 +113,9 @@ fun LibraryCoverActionCard(
                 modifier = coverModifier.then(jacket.modifier),
                 showReadBadge = showReadBadge,
                 pile = coverPile,
+                pileToStart = pileToStart,
+                stack = stack,
+                onCoverVisible = onCoverVisible,
                 jacketOverlay = coverOverlay.takeIf { catalog },
                 emptyCoverContent = emptyCoverContent ?: catalogPlaceholder(item, catalog, isRead || isDownloaded),
             )
@@ -135,6 +141,13 @@ fun LibraryCoverActionCard(
             }
         }
     }
+}
+
+internal fun coverStateDescription(outOfReach: Boolean, front: ReadableItem?): String? {
+    val reach = if (outOfReach) "Not on this device" else null
+    if (front == null) return reach
+    val issue = itemSeriesBrowsePrimaryText(front).substringBefore(" - ")
+    return listOfNotNull(reach, "next: $issue").joinToString(", ")
 }
 
 private fun catalogPlaceholder(

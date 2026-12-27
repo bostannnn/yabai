@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.library
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +39,36 @@ class LibraryFilterBackTest {
         settle()
         assertFalse(shown)
         assertFalse(back.hasEnabledCallbacks())
+    }
+
+    @Test
+    fun `a newly opened dock yields to search and selection before its own page`() {
+        var searching by mutableStateOf(true)
+        var selecting by mutableStateOf(true)
+        composed({
+            BackHandler(enabled = selecting) { selecting = false }
+            BackHandler(enabled = searching) { searching = false }
+            val filters = LibraryDockedFilters(true, true, { shown = false }, deferBack = searching || selecting) {
+                FilterPageHost(page, docked = true, onBack = { page = null }, onHide = { shown = false }) {}
+            }
+            filters.Panel()
+        }) { back ->
+            back.onBackPressed()
+            settle()
+            assertFalse(searching)
+            assertTrue(selecting)
+            back.onBackPressed()
+            settle()
+            assertFalse(selecting)
+            assertTrue(page != null)
+            back.onBackPressed()
+            settle()
+            assertNull(page)
+            assertTrue(shown)
+            back.onBackPressed()
+            settle()
+            assertFalse(shown)
+        }
     }
 
     @Test

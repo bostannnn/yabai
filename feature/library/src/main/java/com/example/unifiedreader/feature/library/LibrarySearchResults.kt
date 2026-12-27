@@ -159,8 +159,9 @@ internal fun LibrarySearchResultRow(
             )
         },
         supporting = {
-            listOfNotNull(item.librarySecondaryText(), librarySearchReadState(progress)).takeIf { it.isNotEmpty() }
-                ?.let { line -> AppBookRowLine(text = line.joinToString(" · ")) }
+            val second = item.librarySecondaryText()?.takeUnless { item.repeatsNumber(title, it) }
+            val line = listOfNotNull(second, librarySearchReadState(progress)).joinToString(" · ")
+            if (line.isNotEmpty()) AppBookRowLine(text = line)
             snippet?.let { LibrarySearchReason(it, item.sourceType) }
         },
     ) {

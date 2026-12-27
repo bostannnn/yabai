@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.runtime.Immutable
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.comicVolumeLabel
@@ -22,9 +23,12 @@ data class LibraryPileEntry(
 
 /** A series in reading order, seen from the issue at [index]: how far each issue is read, from 0 to 1. */
 @Immutable
-data class LibraryPileSeries(val read: List<Float>, val index: Int) {
+data class LibraryPileSeries(val read: List<Float>, val index: Int, private val total: Float = read.sum()) {
     val count: Int get() = read.size
-    val unreadAfter: Int get() = read.drop(index + 1).count { share -> share < 1f }
+    val unreadAfter: Int get() = (index + 1 until count).count { read[it] < 1f }
+
+    /** The front issue may have newer progress than the snapshot from the shelves. */
+    fun overallShare(current: Float): Float = ((total - read[index] + current) / count).coerceIn(0f, 1f)
 }
 
 /** What lies in the library's header. */
@@ -33,6 +37,9 @@ data class LibraryPile(
     val books: List<LibraryPileBook> = emptyList(),
     /** The books aren't known yet: the header keeps its height and shows quiet shapes. */
     val isLoading: Boolean = false,
+    /** When the order changes, keep a cover the reader looked for or follow the new first book. */
+    val keepFront: Boolean = true,
+    val description: String = "In progress",
 )
 
 /** An entry with what is known of it now. */
@@ -84,27 +91,37 @@ internal data class LibraryPileWords(
 )
 
 internal fun libraryPileWords(book: LibraryPileBook): LibraryPileWords {
-    val series = book.entry.series?.takeIf { it.count > 1 }
+    val series = book.entry.series?.takeIf { it.index in it.read.indices }
     val title = book.item.libraryPrimaryText()
     val line = book.order?.overline ?: book.item.placeLine(series)
     val facts = book.facts(series)
     return LibraryPileWords(
         title = title,
         line = line,
-        share = book.share,
+        share = if (series != null && series.count > MostParts) series.overallShare(book.share) else book.share,
         series = series?.takeIf { it.count <= MostParts },
         facts = facts,
-        action = book.order?.readLabel ?: if (book.isStarted) "Continue" else "Read",
+        action = book.order?.readLabel ?: when {
+            book.progress?.isComplete == true -> "Read again"
+            book.isStarted -> "Continue"
+            else -> "Read"
+        },
         spoken = (listOfNotNull(title, line) + facts).joinToString(", "),
     )
 }
 
-private val LibraryPileBook.share: Float get() = progress?.fraction?.coerceIn(0f, 1f) ?: 0f
-private val LibraryPileBook.isStarted: Boolean get() = share > 0f
+private val LibraryPileBook.share: Float
+    get() = if (progress?.isComplete == true) 1f else progress?.fraction?.coerceIn(0f, 1f) ?: 0f
+private val LibraryPileBook.isStarted: Boolean get() = progress.readingStatus() == LibraryReadingStatus.IN_PROGRESS
 
 private fun LibraryPileBook.facts(series: LibraryPileSeries?): List<String> {
-    val left = timeLeftMillis?.takeIf { isStarted }?.let(::libraryReadingTimeLeftLabel) ?: series?.waitingLabel()
+    val left = when {
+        series != null && series.count > MostParts -> series.position()
+        isStarted && timeLeftMillis != null -> libraryReadingTimeLeftLabel(timeLeftMillis)
+        else -> series?.waitingLabel()
+    }
     return when {
+        progress?.isComplete == true -> listOfNotNull("Read", pageCount?.pagesLabel(), left)
         progress != null && isStarted -> listOfNotNull(progress.percentLabel, progress.shortPlace(), left)
         order?.thenLine != null -> listOf(order.thenLine)
         else -> listOfNotNull(if (series != null) "Up next" else "Not started", pageCount?.pagesLabel(), left)
@@ -116,7 +133,8 @@ private fun ReadableItem.placeLine(series: LibraryPileSeries?): String? {
     val issue = issueLabel()
     return when {
         series == null -> librarySecondaryText()
-        issue == null -> librarySecondaryText() ?: "${series.index + 1} of ${series.count}"
+        series.count > MostParts -> issue?.label ?: librarySecondaryText()
+        issue == null -> librarySecondaryText() ?: series.position()
         // A series that starts at number 100 has no "Issue 104 of 11".
         issue.number > series.count -> issue.label
         else -> "${issue.label} of ${series.count}"
@@ -131,22 +149,26 @@ private fun ReadableItem.issueLabel(): IssueLabel? {
     val volume = metadata?.volumeNumber()
     val number = metadata?.issueNumber?.trim()?.toFloatOrNull()?.takeIf { it > 0f && it % 1f == 0f }?.toInt()
     return when {
-        volume != null -> volume.toIntOrNull()?.let { IssueLabel(comicVolumeLabel(volume), it) }
-        number != null -> IssueLabel("Issue $number", number)
+        volume != null -> volume.toIntOrNull()?.let { IssueLabel(comicVolumeLabel(formatCount(it)), it) }
+        number != null -> IssueLabel("Issue ${formatCount(number)}", number)
         else -> null
     }
 }
 
-private fun LibraryPileSeries.waitingLabel(): String = when (val waiting = unreadAfter) {
-    0 -> "The last one"
-    else -> "$waiting more after it"
+private fun LibraryPileSeries.position() = "${formatCount(index + 1)} of ${formatCount(count)}"
+
+private fun LibraryPileSeries.waitingLabel(): String = when {
+    unreadAfter > 0 -> "$unreadAfter more after it"
+    index == count - 1 -> "The last one"
+    read.all { it == 1f } -> "All $count read"
+    else -> "The last unread"
 }
 
 private fun Int.pagesLabel(): String? = when {
     this <= 0 -> null
     this == 1 -> "1 page"
-    else -> "$this pages"
+    else -> "${formatCount(this)} pages"
 }
 
-/** A line in more parts than this is a row of dots: the book's own share says more. */
+/** A line in more parts than this is a row of dots, so show the series as a whole. */
 private const val MostParts = 24

@@ -74,7 +74,8 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Built, 26 and 27 December | Loop's look for comics and PDF, from stage 5; in `main` | The same, see [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf); in `main`, awaits the owner's look |
 | Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | Slice 3 is being built, against Android's finished one, with Throw (session `iphone-pile`); stage 4 waits for Android |
 | Built, 27 December | [Lists as folders](../design/loop-system/implementation/STATUS.md#lists-as-folders) in a drawer, from stage 4; in `main`, awaits the owner's look. The Library's two layers on a list's page come after slice 5 | Being built at the same time (session `comics-and-pdf`), from `listFolder` in tokens.json; what the prototype leaves open, Android decides |
-| Now | Slice 5, Kavita's stacks and the page of a series (the orchestrator with Codex, branch `claude/library-kavita`); it starts with "What slice 5 should know" there | |
+| Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | After slice 3 |
+| Now | The book opens out of its cover (stage 5), then the small faults below (session `android-throw`); after that the Library's two layers on a list's page and slice 6, the covers that travel | Slice 3 (session `iphone-pile`), Lists as folders (session `comics-and-pdf`) |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
@@ -85,10 +86,14 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`.
 - **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
   Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
-- Small things seen on the way, for a later session: a Kavita series without an author says "1 issue" twice under its cover; both
+- Small things seen on the way, for a later session: both
   apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
   behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a
   Grimmory server shows progress for only one book until the app starts again.
+- **Covers that aren't stored yet stay blank after a cold start** within 15 minutes of the last sync (Android, older than slice 5, found
+  with it). The server's state stays Unknown, because nothing asks it: `consumeStartupProbeBudget()` is false everywhere and
+  `AppLibraryAutoRefreshCoordinator` skips, and `RemoteCoverController` waits for a state. Opening anything on the server wakes it. One probe,
+  when a cover waits while the state is Unknown, would do.
 - The owner looked at the pictures of search and filters (Android) and of the Library menu (iPhone) on 26 December: "they look
   alright". Trying them on the devices is still open.
 - Slice 2 was planned as one session for both platforms. It is split, because the iPhone's search needs `YabaiUI` at the same time:

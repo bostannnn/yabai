@@ -554,6 +554,15 @@ class KavitaDtosTest {
     }
 
     @Test
+    fun `a volume without chapters gets its volume's number instead of the server's placeholder`() {
+        assertEquals("v2", kavitaIssueNumber(range = "-100000", number = "-100000", volumeName = "2"))
+        assertEquals("v2", kavitaIssueNumber(range = "-100000", number = null, volumeName = "Volume 2"))
+        assertNull(kavitaIssueNumber(range = "-100000", number = "-100000", volumeName = "-100000"))
+        assertEquals("12", kavitaIssueNumber(range = " ", number = "12", volumeName = "2"))
+        assertEquals("1-3", kavitaIssueNumber(range = "1-3", number = "1", volumeName = null))
+    }
+
+    @Test
     fun `chapter info metadata title is used when series detail title is missing`() {
         val title = KavitaChapterInfoDto(
             chapterTitle = "Romance Dawn",

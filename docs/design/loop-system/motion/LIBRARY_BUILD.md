@@ -555,6 +555,67 @@ A series left open is still there. `backTarget()` in `TopLevelScreens.kt`, with 
 **Done when:** a Kavita library of real size scrolls no worse than today with stacks on; a manga stacks and reads from the
 right; series with one, two, 24, 25 and several hundred issues look right.
 
+### Slice 5 on Android
+
+Built on 27 December 2026, by the orchestrating session with Codex. Pictures before and after:
+`output/captures/loop-library-kavita/Compare.html` (local, not in git). The design page is
+[LibraryHome](../../system/project/components/LibraryHome/README.md).
+
+| Piece | Where (`feature:library` unless said) | What it does |
+| --- | --- | --- |
+| The next issue | `LibrarySeriesNext.kt` | `librarySeriesFront`: one rule for the stack, the series' own pile and the Library's pile (`LibraryPileEntries.kt`) |
+| Stacks | `LibrarySeriesStacks.kt`, `AppSeriesStackResolver.kt` in `app` | Looks the issues up for the visible rows and one screen after them, off the main thread, never during a fling; keeps 256 |
+| The page of a series | `LibrarySeriesPile.kt`, `LibrarySeriesRoute.kt` in `app` | The issues as a `LibraryPile`; the page is the Library's own `LibraryScreen` |
+| Order | `LibrarySortControls.kt`, `LibraryBrowsePreferencesStore.kt` | Unread first or Issue order, one choice for all series on this device |
+| Download what is left | `LibrarySeriesDownloads.kt`, `KavitaSeriesDownloadSize.kt` in `source:kavita` | The button, the question and the size. Above 60 issues it asks Kavita for 24 of them and scales up; at most six seconds |
+| Another library | `LibraryPush.kt`, `AppScreenTransition.Within` in `core:ui-components` | The host keeps both pages until the animations inside them are over; the pages move their own parts |
+| What a page lends the bars | `LibraryLending.kt` | Its colour over the rail, its books for the bar, the pane's button and the sort shortcut. A page that comes back takes them again |
+
+**What differs from the plan and the prototype, and why**
+
+- **The next issue is the same everywhere.** It is the issue being read, else the first unread one after the last finished, else a gap before
+  it, else the first. An issue that was only opened is not started. Before, the stack, the pile and the reading card each had their own rule.
+- **The line under the pile becomes one line earlier than at 25 issues** when a part would be shorter than 7: 24 parts in the strip or on
+  a small phone were dots.
+- **The number is not said twice.** A cover with a caption has no count badge; the second line has it. Kavita's volumes, which have an
+  internal number of -100000, are "Volume 2".
+- **On a phone the page of a series has one download button.** The Library's Downloads icon would stand right beside it. "Downloading 14" opens the queue.
+- **Search inside a series** lists "Issue 12", not the series' name twelve times, and its button says "Show all 12".
+
+**What was removed.** `LibrarySeriesReadingCard`, `SetAside`, `seriesNext` and the large title above a series' issues.
+
+**What the next pieces should know**
+
+- A list's page uses the same three things: a `LibraryPile`, the bar's words and one action in place of "5 in progress". The pile, the pane and
+  the strip know nothing about series; the values come from outside.
+- `AppScreenTransition.Within` is for a page that moves its own parts. Read `LocalAppScreenVisibility` in the part, not in the page.
+- The iPhone needs the new rules, too: `librarySeriesFront`, `kavitaIssueNumber` and the order Unread first. The generated fixtures change with them.
+
+**Known and left**
+
+- The grid says "4 issues" for a series of volumes; only the series' own page knows better.
+- Kavita's volumes that are on the device already get their new numbers when the series changes on the server or after a new sign-in.
+
+**Found while looking, and fixed**
+
+- Changing the library back before the change was over left the tablet without its buttons and the rail without its colour, for good: the
+  leaving page took them along, and the returning one never gave them again. `LendWhileShown` is now the only way to lend something to a bar.
+- The list faded together with its paper, and the dark ground showed through it. Now the old paper stays until the new list lies on it.
+
+**Checked** (27 December 2026, on the owner's Linux PC)
+
+- All unit tests, detekt, lint, the app and its app tests' build.
+- On the emulator with a pretend Kavita of 310 series, tablet and phone, in Paper, and the tablet in Graphite: series of 1, 2, 4, 7, 24, 25 and 214
+  issues, a finished one, one with volumes; the search in a series, the download with its size, Back; the change of library at a tenth of its
+  speed in both directions, and turned round on its way.
+
+**Before the version with this slice:** `LoopIssuesTest` (changed), `LoopLibraryPileTest`, `LoopShelvesTest`, `LoopBookHostTest` and the walks
+`catalog`, `seriesEnd` and `transfer`; on the owner's tablet, scrolling a real Kavita library with the stacks on (`adb logcat -d -s LibraryPerf`,
+lines "seriesStacks").
+
+**Not done:** the owner's look and the numbers from their tablet; High Contrast and the largest text on a series' page were not looked at. When a
+change is turned round on its way, the colour of the returning library is there at once instead of fading. The published design system is not updated.
+
 ## Slice 6 · Covers that travel
 
 The last slice, and the one to drop if time or frames run out. Without it, views change with a fade.

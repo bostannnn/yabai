@@ -7,7 +7,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 @Immutable
 internal class LibraryPaneContent(
     val reading: LibraryPiledBooks,
-    val inProgress: LibraryInProgress?,
+    val command: LibraryPileCommand?,
     /** Books are being picked in the list: the pane stays where it is, faded, and takes no touches. */
     val setAside: Boolean,
     val coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
