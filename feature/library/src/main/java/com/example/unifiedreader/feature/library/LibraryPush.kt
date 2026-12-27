@@ -172,10 +172,13 @@ internal fun Modifier.libraryPushedList(paper: @Composable Modifier.() -> Modifi
 @Composable
 internal fun Modifier.libraryPushedPage(alone: Boolean): Modifier {
     if (!alone) return this
-    // Nothing is in progress here, and that has a colour of its own.
-    LendLibraryGround(rememberAppCoverPileState(count = 1), NothingInFront, stays = true)
+    LendNothingInFront()
     return if (LocalAppBackLayer.current != null) librarySheetAlone(rememberSheetAlone(top = 0.dp))
     else libraryPushedList { background(LocalLoopColors.current.background) }
 }
+
+/** Nothing is in progress here, and that has a colour of its own. */
+@Composable
+internal fun LendNothingInFront() = LendLibraryGround(rememberAppCoverPileState(count = 1), NothingInFront, stays = true)
 
 private val NothingInFront = listOf(loopCoverTones(null))

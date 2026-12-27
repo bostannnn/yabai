@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Yabai polish · round 2 · the Library on a tablet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:Manrope;src:url(/*FONT manrope.ttf*/);font-weight:200 900}
+@font-face{font-family:Crimson;src:url(/*FONT CrimsonPro-Variable.ttf*/);font-weight:200 900}
+:root{--d:380ms;--e:cubic-bezier(.3,.9,.3,1)}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1b1e;color:#e9e6e1;font:14px/1.4 Manrope,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:9;background:#1a1b1ef5;padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border-bottom:1px solid #ffffff14}
+header h1{font-size:15px;margin:0 6px 0 0;font-weight:700;width:100%}
+.ctl{display:flex;align-items:center;gap:7px;font-size:12px;color:#a8a39b}
+.seg{display:inline-flex;background:#ffffff12;border-radius:99px;padding:3px}
+.seg button{font:600 12px Manrope,sans-serif;color:#d8d4ce;background:none;border:0;border-radius:99px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:#f3ede4;color:#1a1b1e}
+main{padding:18px 20px 50px}
+.fit{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px #ffffff1f,0 18px 40px #0008}
+.why{margin:12px 2px 0;color:#b9b4ac;font-size:13px;max-width:95ch}
+.why b{color:#e9e6e1}
+
+.dev{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;overflow:hidden;font-family:Manrope,sans-serif;user-select:none;--paper:#fff7ef;--ink:#1d1b19;--mute:#6f6a63;--chip:#f1e7dc;--accent:#a8431f;--line:#1d1b1914}
+.dev.g{--paper:#121316;--ink:#ece8e2;--mute:#9a958d;--chip:#23252a;--accent:#b9a4ff;--line:#ffffff14}
+.back{position:absolute;inset:0;transition:background-color var(--d)}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 15%,#0007)}
+.band{position:absolute;left:0;top:0;width:1280px;height:24px;background:var(--paper);opacity:0;transition:opacity .2s;z-index:7;pointer-events:none}
+.status{transition:color .2s;position:absolute;left:0;top:0;width:1280px;height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:600 13px Manrope;color:#fff;z-index:8;pointer-events:none}
+.rail{position:absolute;left:0;top:24px;bottom:0;width:88px;display:flex;flex-direction:column;align-items:center;padding:12px 0;color:#fff;transition:opacity var(--d) var(--e),transform var(--d) var(--e)}
+.rail .gap{flex:1}
+.it{width:72px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 12px Manrope;border-radius:22px;opacity:.72}
+.it.on{opacity:1;font-weight:800;background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffff33}
+.it svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* the pane, full and as a strip */
+.pane{position:absolute;left:88px;top:24px;bottom:0;width:408px;color:#fff}
+.pane>div{position:absolute;inset:0;transition:opacity var(--d) var(--e)}
+.count{position:absolute;right:18px;top:16px;height:38px;padding:0 15px;border-radius:19px;background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffff40;font:700 13px Manrope;display:flex;align-items:center}
+.pile{position:absolute;left:204px;top:74px;width:0;height:300px}
+.pile img{position:absolute;width:190px;height:285px;left:-95px;top:0;object-fit:cover;border-radius:3px;box-shadow:0 10px 30px #0007;transition:transform calc(var(--d)*1.1) var(--e),opacity var(--d);cursor:pointer}
+.words{position:absolute;left:0;right:0;top:386px;text-align:center;padding:0 40px}
+.words h2{font:800 26px/1.15 Manrope;margin:0;letter-spacing:-.02em}
+.words p{margin:5px 0 0;font:500 14px Manrope;opacity:.85}
+.prog{width:300px;margin:18px auto 0}
+.bar{height:5px;border-radius:3px;background:#ffffff40;overflow:hidden}.bar b{display:block;height:100%;background:#fff;border-radius:3px}
+.nums{display:flex;justify-content:space-between;margin-top:8px;font:600 13px Manrope;opacity:.9}
+.go{width:300px;height:54px;border-radius:27px;background:#ffffff24;box-shadow:inset 0 0 0 1px #ffffff47;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font:740 16px Manrope;margin:22px auto 0;cursor:pointer}
+.go svg,.cmd svg,.pillc svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fixed .words{height:68px;display:flex;flex-direction:column;justify-content:flex-end}
+.fixed .words h2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fixed .words h2.long{font-size:22px}
+.fixed .lower{position:absolute;left:0;right:0;top:486px}
+.lower{position:static}
+.guide{position:absolute;left:20px;right:20px;height:0;border-top:1px dashed #ffffff8c;pointer-events:none;opacity:0;transition:opacity .2s}
+.guides .guide{opacity:1}
+.strip{width:108px}
+.strip .col{position:absolute;left:0;top:0;bottom:0;width:108px;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 24px;scrollbar-width:none}
+.strip .col::-webkit-scrollbar{display:none}
+.sb{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex:none}
+.sb img{width:64px;height:96px;object-fit:cover;border-radius:2px;box-shadow:0 5px 14px #0006;display:block}
+.sb i{font:700 12px Manrope;font-style:normal}
+.sb u{display:block;width:64px;height:3px;border-radius:2px;background:#ffffff40;overflow:hidden;text-decoration:none}.sb u b{display:block;height:100%;background:#fff}
+.sb.front img{outline:2px solid #fff;outline-offset:3px}
+.sB .sb.front img{width:76px;height:114px;outline:0}.sB .sb.front u{width:76px}
+.sB .sb:not(.front) img{width:52px;height:78px}.sB .sb:not(.front) u{width:52px}.sB .sb:not(.front) i{display:none}
+.fade{position:absolute;left:0;width:108px;bottom:0;height:46px;pointer-events:none}
+
+/* the list's sheet */
+.sheet{position:absolute;top:24px;bottom:0;right:0;background:var(--paper);color:var(--ink);border-radius:28px 0 0 0;transition:left var(--d) var(--e),border-radius var(--d) var(--e),background-color .2s;overflow:hidden}
+.sheet.drag{transition:none}
+.grip{position:absolute;top:24px;bottom:0;width:22px;margin-left:-4px;z-index:7;cursor:ew-resize;transition:left var(--d) var(--e);touch-action:none}
+.grip.drag{transition:none}
+.grip:after{content:"";position:absolute;left:8px;top:50%;width:4px;height:46px;margin-top:-23px;border-radius:2px;background:var(--mute);opacity:.55}
+.head{position:absolute;left:24px;right:20px;top:0;height:64px;display:flex;align-items:center;gap:8px}
+.head h3{font:800 24px Manrope;letter-spacing:-.02em;margin:0;display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.head h3 small{font:600 14px Manrope;color:var(--mute)}
+.head .sp{flex:1}
+.cmd{width:44px;height:44px;border-radius:22px;background:var(--chip);display:flex;align-items:center;justify-content:center;flex:none}
+.pillc{height:44px;border-radius:22px;background:var(--chip);display:flex;align-items:center;font:680 14px Manrope;flex:none}
+.pillc span{display:flex;align-items:center;gap:8px;padding:0 15px}.pillc span+span{border-left:1px solid var(--line)}
+.pillc svg{stroke:var(--accent)}
+.cA .head{align-items:flex-start;padding-top:8px}.cA .head h3{line-height:38px}
+.cA .cmd{width:38px;height:38px}.cA .pillc{height:38px;font-size:13px}.cA .cmd svg,.cA .pillc svg{width:18px;height:18px}
+.cB .head{align-items:flex-start;padding-top:8px;gap:2px}.cB .head h3{line-height:38px}
+.cB .cmd{width:38px;height:38px;background:none}.cB .pillc{height:38px;font-size:13px;background:none}.cB .pillc span{padding:0 10px}.cB .cmd svg,.cB .pillc svg{width:19px;height:19px}
+.grid{position:absolute;left:24px;right:20px;top:64px;bottom:0;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:22px 18px;align-content:start}
+.cell img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:2px;display:block;box-shadow:0 3px 10px #0003}
+.cap{position:relative;margin-top:9px}
+.cap b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 15px/18px Crimson,serif}
+.cap .m{display:flex;justify-content:space-between;align-items:center;margin-top:5px;font:680 11.5px Manrope;color:var(--accent)}
+.cap .m em{font-style:normal;color:var(--mute);letter-spacing:2px;font-size:13px;line-height:10px}
+.kA .cap b{height:36px}
+.kB .cap b{-webkit-line-clamp:1;height:18px}
+.kC .cap b{height:36px;padding-right:20px}.kC .cap .m em{position:absolute;right:0;top:1px}
+.rule{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--accent);opacity:0;pointer-events:none}
+.guides .rule{opacity:.7}
+.gl{position:absolute;font:700 11px Manrope;color:var(--accent);opacity:0;pointer-events:none;white-space:nowrap}
+.guides .gl{opacity:1}
+.toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:#1d1b19;color:#fff;font:600 14px Manrope;padding:11px 18px;border-radius:22px;opacity:0;transition:opacity .25s;z-index:9;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<header>
+<h1>Round 2 · the Library on a tablet · drag the grey handle at the list's left edge, or use Width</h1>
+<div class="ctl">Width <span class="seg" data-k="w"><button data-v="0">Full window</button><button data-v="1">Rail</button><button data-v="2">Strip</button><button data-v="3" class="on">Pane</button></span></div>
+<div class="ctl">Strip <span class="seg" data-k="strip"><button data-v="now">Now</button><button data-v="A" class="on">A · column</button><button data-v="B">B · front larger</button></span></div>
+<div class="ctl">Continue <span class="seg" data-k="go"><button data-v="now">Now</button><button data-v="fixed" class="on">Fixed place</button></span></div>
+<div class="ctl">Commands <span class="seg" data-k="cmd"><button data-v="now">Now</button><button data-v="A" class="on">A · smaller, higher</button><button data-v="B">B · no circles</button></span></div>
+<div class="ctl">Captions <span class="seg" data-k="cap"><button data-v="now">Now</button><button data-v="A" class="on">A · two lines kept</button><button data-v="B">B · one line</button><button data-v="C">C · dots by the title</button></span></div>
+<div class="ctl">In progress <span class="seg" data-k="some"><button data-v="1" class="on">Some</button><button data-v="0">Nothing</button></span></div>
+<div class="ctl">Theme <span class="seg" data-k="theme"><button data-v="g" class="on">Graphite</button><button data-v="p">Paper</button></span></div>
+<div class="ctl">Speed <span class="seg" data-k="speed"><button data-v="1" class="on">Real</button><button data-v="8">Slow</button></span></div>
+<div class="ctl">Guides <span class="seg" data-k="guides"><button data-v="1">On</button><button data-v="0" class="on">Off</button></span></div>
+</header>
+<main>
+<div class="fit" id="fit"><div class="dev g" id="dev">
+  <div class="back" id="back"></div><div class="shade"></div>
+  <div class="band" id="band"></div><div class="status" id="status"><span>4:46</span><span>99%</span></div>
+  <div class="rail" id="rail"></div>
+  <div class="pane" id="pane">
+    <div class="full" id="full"></div>
+    <div class="strip" id="strip"></div>
+  </div>
+  <div class="sheet" id="sheet">
+    <div class="head" id="head"></div>
+    <div class="grid" id="grid"></div>
+    <div class="rule" id="r1"></div><div class="rule" id="r2"></div>
+    <div class="gl" id="g1"></div><div class="gl" id="g2"></div>
+  </div>
+  <div class="grip" id="grip"></div>
+  <div class="toast" id="toast"></div>
+</div></div>
+<p class="why" id="why"></p>
+</main>
+<script>
+const COVERS=/*COVERS*/{}
+const I={
+ lib:'<svg viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13 5l5 15"/></svg>',
+ folder:'<svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>',
+ plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+ lists:'<svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="1"/><path d="M9 9h6M9 13h6"/></svg>',
+ journal:'<svg viewBox="0 0 24 24"><path d="M4 6h7v13H4zM13 6h7v13h-7z"/></svg>',
+ gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/></svg>',
+ pane:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M10 5v14"/></svg>',
+ search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>',
+ filter:'<svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg>',
+ sort:'<svg viewBox="0 0 24 24"><path d="M4 7h12M4 12h8M4 17h5M18 8v10M15 15l3 3 3-3"/></svg>',
+ down:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
+ more:'<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></svg>',
+ book:'<svg viewBox="0 0 24 24"><path d="M4 6h7v13H4zM13 6h7v13h-7z"/></svg>',
+ arrow:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'}
+const READING=[
+ {c:3,t:'Evangelion',s:'Volume 2',p:11,at:'Page 21 of 190',col:'#8a2f1c'},
+ {c:7,t:'Beasts of Burden: Wise Dogs and Eldritch Men',s:'Issue 3',p:64,at:'Page 16 of 25',col:'#5b4a22'},
+ {c:12,t:'Berserk',s:'Volume 14',p:38,at:'Page 88 of 232',col:'#3a2a52'},
+ {c:16,t:'Before Watchmen: Minutemen',s:'Issue 5',p:80,at:'Page 20 of 25',col:'#1f5a6b'},
+ {c:20,t:'Billy Bat',s:'Volume 7',p:5,at:'Page 9 of 196',col:'#2e5136'},
+ {c:23,t:'Black Hammer Library Edition',s:'Volume 1',p:47,at:'Page 142 of 300',col:'#6b2440'},
+ {c:9,t:'Biomega',s:'Volume 2',p:92,at:'Page 200 of 218',col:'#44506a'}]
+const TITLES=['Batwoman Annual (2014)','Be Not Afraid (2025)','Beastars','Beasts of Burden: Animal Rites','Beasts of Burden: Neighborhood Watch','Beasts of Burden: Occupied Territory','Beasts of Burden: Wise Dogs','Before the Incal (2015)','Before Watchmen Comedian','Before Watchmen Minutemen','Before Watchmen Nite Owl','Before Watchmen Ozymandias','Below Ambition (2023)','Beneath the Trees Where Nobody Sees','Berserk','Best of Archie Americana','Beta Ray Bill (2021)','Betty & Veronica (2016)','Betty & Veronica (2018)','Betty & Veronica: Vixens','Billy Bat','Biomega','Bitch Planet (2014)','Bite Club (2004)','Bite Club Vampire Crime Unit','Black Gakkou ni Tsutometeshimatta Sensei','Black Hammer Library Edition','Black Hole','Black Science','Blacksad','Blame!','Blankets','Blue Giant','Bone','Building Stories','Chainsaw Man']
+const COUNTS=[2,6,16,1,1,1,1,6,1,1,1,1,1,6,42,3,5,3,3,8,20,6,10,6,5,3,4,12,43,7,10,1,10,55,1,18]
+const S={w:3,strip:'A',go:'fixed',cmd:'A',cap:'A',some:'1',theme:'g',speed:'1',guides:'0',front:0}
+const STOPS=[0,88,196,496]
+const $=id=>document.getElementById(id)
+const dev=$('dev')
+function rail(){
+ $('rail').innerHTML=[['lib','Kavita',1],['lib','Grimmory'],['folder','Local'],['gap'],['lists','Lists'],['journal','Journal'],['gear','Settings']]
+  .map(([i,t,on])=>i=='gap'?'<div class="gap"></div>':`<div class="it${on?' on':''}">${I[i]}${t}</div>`).join('')}
+function head(){
+ $('head').innerHTML=`<h3>All comics <small>1,477 ⌄</small></h3><div class="sp"></div>
+ <div class="cmd">${I.pane}</div><div class="cmd">${I.search}</div>
+ <div class="pillc"><span>${I.filter}Filter</span><span>${I.sort}Last read</span></div>
+ <div class="cmd">${I.down}</div><div class="cmd">${I.more}</div>`}
+function grid(){
+ $('grid').innerHTML=TITLES.map((t,i)=>`<div class="cell"><img src="${COVERS[(i*5)%26+1]}"><div class="cap"><b>${t}</b><div class="m"><span>${COUNTS[i]} issue${COUNTS[i]>1?'s':''}</span><em>···</em></div></div></div>`).join('')}
+function full(){
+ const n=READING.length,f=S.front
+ const imgs=READING.map((b,i)=>{const k=(i-f+n)%n;const x=k==0?0:k==1?70:k==n-1?-70:0;const sc=k==0?1:.84;const o=k==0?1:(k==1||k==n-1)?.55:0
+  return `<img src="${COVERS[b.c]}" data-i="${i}" style="transform:translateX(${x}px) scale(${sc});opacity:${o};z-index:${k==0?3:1}">`}).join('')
+ const b=READING[f]
+ $('full').innerHTML=`<div class="count">${n} in progress</div><div class="pile">${imgs}</div>
+ <div class="words"><h2 class="${b.t.length>24?'long':''}">${b.t}</h2><p>${b.s}</p></div>
+ <div class="lower"><div class="prog"><div class="bar"><b style="width:${b.p}%"></b></div><div class="nums"><span>${b.p}%</span><span>${b.at}</span></div></div>
+ <div class="go">${I.book}<span style="flex:1;margin-left:10px">Continue</span>${I.arrow}</div></div>
+ <div class="guide" style="top:513px"></div><div class="guide" style="top:567px"></div>`
+ $('full').querySelectorAll('img').forEach(e=>e.onclick=()=>{S.front=+e.dataset.i;draw()})
+ $('full').querySelector('.go').onclick=()=>toast('Continue reading '+b.t)}
+function strip(){
+ const list=S.strip=='now'?[READING[S.front]]:[READING[S.front],...READING.filter((_,i)=>i!=S.front)]
+ $('strip').className='strip s'+S.strip
+ $('strip').innerHTML=`<div class="col">${list.map((b,i)=>`<div class="sb${i==0&&S.strip!='now'?' front':''}" data-t="${b.t}"><img src="${COVERS[b.c]}"><i>${b.p}%</i><u><b style="width:${b.p}%"></b></u></div>`).join('')}</div>
+ <div class="fade" style="background:linear-gradient(180deg,#0000,${READING[S.front].col}cc)"></div>`
+ $('strip').querySelectorAll('.sb').forEach(e=>e.onclick=()=>toast('Continue reading '+e.dataset.t))}
+let tt
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)}
+function place(x){
+ const some=S.some=='1'
+ $('sheet').style.left=x+'px';$('grip').style.left=x+'px'
+ $('sheet').style.borderRadius=x<20?'0':'28px 0 0 0'
+ // In the full window no book's colour is in sight: the status bar is a band in the list's own colour. The list stays under it.
+ $('band').style.opacity=x<44?1:0;$('status').style.color=x<44?'var(--ink)':'#fff'
+ const railIn=Math.min(1,x/88)
+ $('rail').style.opacity=railIn;$('rail').style.transform=`translateX(${(railIn-1)*40}px)`
+ const t=Math.max(0,Math.min(1,(x-196)/300))
+ $('full').style.opacity=some?Math.max(0,(t-.35)/.65):0;$('full').style.pointerEvents=t>.9&&some?'auto':'none'
+ $('strip').style.opacity=some&&x>120?Math.max(0,1-t*2.4)*Math.min(1,(x-120)/76):0;$('strip').style.pointerEvents=t<.1&&x>150&&some?'auto':'none'}
+function draw(){
+ dev.className='dev '+(S.theme=='g'?'g ':'')+(S.guides=='1'?'guides ':'')
+ document.documentElement.style.setProperty('--d',380*S.speed+'ms')
+ const some=S.some=='1';if(!some&&S.w>1)S.w=1
+ $('back').style.background=some?READING[S.front].col:'#3a3d46'
+ $('sheet').className='sheet c'+S.cmd+' k'+S.cap
+ $('full').className='full '+(S.go=='fixed'?'fixed':'')
+ full();strip();place(STOPS[S.w])
+ document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>{
+  b.classList.toggle('on',String(S[s.dataset.k])==b.dataset.v)
+  b.style.opacity=(s.dataset.k=='w'&&!some&&+b.dataset.v>1)?.35:1}))
+ const top={now:10,A:8,B:8}[S.cmd],h={now:44,A:38,B:38}[S.cmd]
+ $('r1').style.top=top+'px';$('r2').style.top=top+h+'px'
+ $('g1').style.cssText=`left:300px;top:${top-1}px`;$('g1').textContent=top+' above'
+ $('g2').style.cssText=`left:300px;top:${top+h+2}px`;$('g2').textContent=(64-top-h)+' below, to the covers'
+ $('why').innerHTML=why()}
+function why(){
+ const w=['<b>Full window:</b> the list takes everything, the rail is gone, and the status bar is a band in the list\'s own colour; nothing slides under the clock. The handle stays at the left edge to bring the rail back.',
+  '<b>Rail:</b> the list beside the rail, no books in progress shown.','<b>Strip:</b> the rail and the narrow column of the books in progress.',
+  '<b>Pane:</b> the rail and the full pile.'][S.w]
+ return w+(S.some=='0'?' <b>Nothing in progress:</b> there is no pane and no strip, so the handle has two places only, and the back layer is plain.':'')+
+ ' One width for the whole app, kept over a restart. A tap on a small cover in the strip continues that book.'}
+document.querySelectorAll('.seg').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(!b)return
+ const k=s.dataset.k;S[k]=k=='w'?+b.dataset.v:b.dataset.v;draw()})
+// the handle
+let scale=1
+const grip=$('grip')
+grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);grip.classList.add('drag');$('sheet').classList.add('drag')
+ const box=$('fit').getBoundingClientRect(),max=S.some=='1'?496:88
+ const move=ev=>{const x=Math.max(0,Math.min(max,(ev.clientX-box.left)/scale));place(x);grip._x=x}
+ const up=()=>{grip.classList.remove('drag');$('sheet').classList.remove('drag');grip.onpointermove=grip.onpointerup=null
+  const x=grip._x??STOPS[S.w];let best=0;STOPS.forEach((s,i)=>{if(s<=max&&Math.abs(s-x)<Math.abs(STOPS[best]-x))best=i});S.w=best;draw()}
+ grip.onpointermove=move;grip.onpointerup=up}
+function fit(){const w=$('fit').parentElement.clientWidth-40;scale=Math.min(1,w/1280);dev.style.transform=`scale(${scale})`;$('fit').style.width=1280*scale+'px';$('fit').style.height=800*scale+'px'}
+addEventListener('resize',fit)
+rail();head();grid();fit();draw()
+</script>
+</html>

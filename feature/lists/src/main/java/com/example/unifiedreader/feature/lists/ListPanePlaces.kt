@@ -14,6 +14,9 @@ import com.example.unifiedreader.ui.components.AppFolderPlaces
 /** Read the real covers again on Back. Their ancestors include the pile's scale and its move into the strip. */
 internal class ListPanePlaces {
     var strip = false
+
+    /** The sheet with the books of the list, where it comes to rest. */
+    var sheet: LayoutCoordinates? = null
     private var turned = false
     private val covers = mutableMapOf<String, Landing>()
 

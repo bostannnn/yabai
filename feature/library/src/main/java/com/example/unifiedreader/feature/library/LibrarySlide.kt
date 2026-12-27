@@ -1,24 +1,16 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.animation.core.animate
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -26,140 +18,90 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.theme.AppMotion
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.job
-import kotlinx.coroutines.launch
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
+import com.example.unifiedreader.ui.components.pileRamp
 
 /**
- * The library's list on its way over the books beside it: [progress] is 0 beside the open pane and 1 beside the strip.
- * The list is one layer and only pushed. The grid is laid out again once, when [narrow] changes half way. From either
- * place its [cover] takes it over the books, with other rows, which are laid out for that place from the start.
+ * The library's list as one page draws it: as wide as the window and pushed to where [position] has its edge. The grid is
+ * laid out again once on the way between two widths. From the pane or the strip its [cover] takes it over the books, with
+ * other rows, which are laid out for that place from the start.
  *
- * [progress] and [edge] change with every frame: read them only in a layer block or while drawing.
+ * [x] and [edge] change with every frame: read them only in a layer block or while drawing.
  */
 @Stable
 internal class LibrarySlide(
     places: LibrarySlidePlaces,
-    strip: Boolean,
-    private val scope: CoroutineScope,
-    val cover: LibrarySheetCover = LibrarySheetCover(covers = false),
+    val position: LibraryListPosition,
+    val cover: LibrarySheetCover,
 ) {
     var places by mutableStateOf(places)
         internal set
 
-    var progress by mutableFloatStateOf(if (strip) 1f else 0f)
-        private set
-    private var speed = 0f
-    private var travel: Job? = null
-
-    /** The grid's columns are those beside the strip. */
-    var narrow by mutableStateOf(strip)
-        private set
-
-    /**
-     * The columns have changed on this way. The grid leaves its own animations out meanwhile. It changes together with
-     * [narrow] and after the list has stopped: every card reads it, and none has time for that when the list sets off.
-     */
-    var moves by mutableStateOf(false)
-        private set
-    private var onTheWay = false
+    val x: Dp get() = position.x(places)
 
     /** Where the list begins now. */
-    val edge: Dp get() = places.edge(progress, cover.share)
-    val sheet = LibraryListSheet(cover, 0.dp) { Offset(this@LibrarySlide.places.edge(progress).toPx(), 0f) }
+    val edge: Dp get() = places.edge(x, cover.share)
+    val sheet = LibraryListSheet(cover, 0.dp) { Offset(this@LibrarySlide.x.coerceAtLeast(0.dp).toPx(), 0f) }
 
-    /** Both sets of columns, as the grid was laid out last. */
-    var deal by mutableStateOf<LibraryDeal?>(null)
+    /** The sheet's round corner, from the page's start and top. Over the rail it leaves the window at the side: the top stays. */
+    fun sheetCorner(density: Density): Offset =
+        with(density) { Offset((edge - (LibraryListRadius + places.inset) * overRail).toPx(), 0f) }
+
+    /** From the open pane to the strip. */
+    val toStrip: Float get() = places.toStrip(x)
+    val overRail: Float get() = places.overRail(x)
+
+    /** The widths the grid goes between. Without books beside it, or with its sheet over them, those are only the widest two. */
+    val span: LibrarySpan
+        get() = position.span.let { span ->
+            if (cover.covers) LibrarySpan(minOf(span.laid, LibraryWidth.Rail), minOf(span.other, LibraryWidth.Rail)) else span
+        }
+    val laid: LibraryWidth by derivedStateOf { span.laid }
+    val moves: Boolean get() = position.moves
+
+    /** Nothing of the books beside the list is seen. */
+    val hidesBooks: Boolean by derivedStateOf { cover.isThere || x <= 0.dp }
+
+    /** How much of the band behind the clock has the list's colour: the book's own has nowhere else to show then. */
+    val clockBand: Float get() = pileRamp(overRail, BandComes, BandThere)
+
+    /** The columns at every width, and the width the grid was laid out for last. */
+    var columns by mutableStateOf<Map<LibraryWidth, LibrarySlideColumns>>(emptyMap())
         internal set
-
-    /** The first row is at the top of the list, so its covers go along instead of fading. */
-    var travels by mutableStateOf(true)
-        private set
-
-    /** Counts the times a finger let go, and how fast it was, in ways a second. */
-    var throws by mutableIntStateOf(0)
-        private set
-
-    /** Asked when the list sets off. */
-    internal var firstRowShows: () -> Boolean = { true }
-
-    /** The pane is what is seen, not the strip: it takes the touches. */
-    val showsPane: Boolean get() = !narrow
-
-    suspend fun go(strip: Boolean) {
-        val goal = if (strip) 1f else 0f
-        if (progress != goal) coroutineScope {
-            travel = coroutineContext.job
-            setOff()
-            animate(progress, goal, speed, AppMotion.listSlide()) { value, velocity ->
-                // A hard throw would run past its place and come back.
-                progress = value.coerceIn(0f, 1f)
-                speed = velocity
-                turnColumns()
-            }
-        }
-        // Not reached when a finger or the button takes over: then the list is still on its way.
-        speed = 0f
-        onTheWay = false
-        moves = false
-    }
-
-    fun grab() {
-        travel?.cancel()
-        setOff()
-    }
-
-    /** Moves the list by [by] dp towards the end edge. */
-    fun drag(by: Float) {
-        progress = (progress - by / way).coerceIn(0f, 1f)
-        turnColumns()
-    }
-
-    /** Lets go at [velocity] dp a second and says whether the list goes to the strip. */
-    fun letGo(velocity: Float): Boolean {
-        speed = (-velocity / way).coerceIn(-MostSpeed, MostSpeed)
-        throws++
-        return librarySlidesToStrip(progress, velocity)
-    }
-
-    private val way: Float get() = (places.pane - places.strip).value
-
-    private fun setOff() {
-        if (!onTheWay) travels = firstRowShows()
-        onTheWay = true
-    }
-
-    private fun turnColumns() {
-        val next = librarySlideNarrow(narrow, progress)
-        if (next == narrow) return
-        narrow = next
-        moves = true
-        val from = LibraryPerfLog.startNanos()
-        scope.launch {
-            // The frame that lays the new rows out, and the one after it.
-            repeat(2) { withFrameNanos { } }
-            LibraryPerfLog.logSince("columns for the ${if (next) "strip" else "pane"}, two frames", from)
-        }
+    var dealt by mutableStateOf<LibraryWidth?>(null)
+        internal set
+    val deal: LibraryDeal? by derivedStateOf {
+        val between = span
+        val tight = columns[between.tight]
+        val wide = columns[between.wide]
+        if (tight == null || wide == null || dealt != between.laid) null else LibraryDeal(tight, wide, isWide = dealt == between.wide)
     }
 
     private companion object {
-        const val MostSpeed = 9f
+        const val BandComes = 0.3f
+        const val BandThere = 0.7f
     }
 }
 
-/** The slide of a window, which stands at [strip]: a change sends the list there. */
+/** The list of one page. It tells the shared [position] what the page's places are. */
 @Composable
-internal fun rememberLibrarySlide(places: LibrarySlidePlaces, strip: Boolean, cover: LibrarySheetCover?): LibrarySlide {
-    val scope = rememberCoroutineScope()
-    val slide = remember(cover) { LibrarySlide(places, strip, scope, cover ?: LibrarySheetCover(covers = false)) }
-    SideEffect { slide.places = places }
-    LaunchedEffect(slide, strip, slide.throws) { slide.go(strip) }
+internal fun rememberLibrarySlide(
+    places: LibrarySlidePlaces,
+    position: LibraryListPosition,
+    cover: LibrarySheetCover,
+    reach: List<LibraryWidth> = places.reach(cover.covers),
+): LibrarySlide {
+    val slide = remember(position, cover) { LibrarySlide(places, position, cover) }
+    val leaving = LocalAppScreenLeaving.current
+    SideEffect {
+        slide.places = places
+        if (!leaving) position.page = LibraryListPlace(places, cover.covers, reach)
+    }
     return slide
 }
 
@@ -168,17 +110,27 @@ internal fun rememberLibrarySlide(places: LibrarySlidePlaces, strip: Boolean, co
  * columns change. The covers start after [leading] rows; [contextKey] names what the list shows.
  */
 @Composable
-internal fun LibrarySlideRows(slide: LibrarySlide, deal: LibraryDeal, grid: LazyGridState, leading: Int, contextKey: String) {
+internal fun LibrarySlideRows(
+    slide: LibrarySlide,
+    columns: Map<LibraryWidth, LibrarySlideColumns>,
+    grid: LazyGridState,
+    leading: Int,
+    contextKey: String,
+) {
     val slack = with(LocalDensity.current) { FirstRowSlack.roundToPx() }
     val anchor = remember(grid, contextKey) { LibrarySlideAnchor() }
-    val laid = remember(grid) { booleanArrayOf(deal.narrow) }
+    val laid = slide.laid
+    val last = remember(grid) { arrayOf(laid) }
     SideEffect {
-        slide.firstRowShows = { libraryFirstRowShows(grid.position(), leading, slack) }
-        slide.deal = deal
-        if (laid[0] != deal.narrow) {
-            laid[0] = deal.narrow
-            if (!slide.travels) {
-                val to = anchor.turn(grid.position(), leading, if (deal.narrow) deal.strip.count else deal.open.count)
+        slide.position.firstRowShows = { libraryFirstRowShows(grid.position(), leading, slack) }
+        if (slide.columns != columns) anchor.forget()
+        slide.columns = columns
+        slide.dealt = laid
+        if (last[0] != laid) {
+            val from = last[0]
+            last[0] = laid
+            if (slide.moves && !slide.position.travels) {
+                val to = anchor.turn(grid.position(), from, laid, leading, columns.getValue(laid).count)
                 grid.requestScrollToItem(to.index, to.offset)
             }
         }
@@ -190,7 +142,7 @@ internal fun LibrarySlideRows(slide: LibrarySlide, deal: LibraryDeal, grid: Lazy
 
 private fun LazyGridState.position() = LibraryScrollPosition(firstVisibleItemIndex, firstVisibleItemScrollOffset)
 
-/** The list, pushed as one layer. Its place without the push is over the books. */
+/** The list, pushed as one layer. Its place without the push is over the books and the rail. */
 @Composable
 internal fun Modifier.librarySlidWith(slide: LibrarySlide): Modifier = pushed(slide, 1f)
 
@@ -201,7 +153,7 @@ internal fun Modifier.librarySlideStays(slide: LibrarySlide?): Modifier = if (sl
 @Composable
 private fun Modifier.pushed(slide: LibrarySlide, way: Float): Modifier {
     val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) way else -way
-    return graphicsLayer { translationX = toEnd * slide.edge.toPx() }
+    return graphicsLayer { translationX = toEnd * (slide.edge + slide.places.rail).toPx() }
 }
 
 /** The card of [book] on its way from its place in one set of columns to that in the other. */
@@ -211,9 +163,8 @@ internal fun Modifier.librarySlideCard(slide: LibrarySlide?, book: Int): Modifie
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     return graphicsLayer {
         val deal = slide.deal
-        val progress = slide.progress
-        val travels = slide.travels
-        val card = deal?.takeUnless { slide.cover.covers }?.card(book, progress, travels) ?: LibrarySlidCard()
+        val progress = slide.span.progress(slide.places, slide.x)
+        val card = deal?.card(book, progress, slide.position.travels) ?: LibrarySlidCard()
         translationX = (if (ltr) card.x else -card.x).dp.toPx()
         scaleX = card.scale
         scaleY = card.scale
@@ -230,26 +181,8 @@ internal fun Modifier.librarySlideRow(slide: LibrarySlide?): Modifier {
     val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     return graphicsLayer {
         val places = slide.places
-        val seen = places.window - slide.edge
-        translationX = toEnd * ((seen - places.shown(slide.deal?.narrow ?: slide.narrow, slide.cover.covers)) / 2).toPx()
+        translationX = toEnd * ((places.window - slide.edge - places.shown(slide.laid)) / 2).toPx()
     }
-}
-
-@Composable
-internal fun LendListSlide(slide: LibrarySlide) {
-    LendWhileShown((LocalHeader.current ?: return)::listSlide, slide)
-}
-
-/**
- * What lies over the foot of the library, a bar or a message: in the middle of the list and never on the books beside it.
- * It is as wide as the list beside the open pane all the time, and moves with the list's middle while that slides.
- */
-@Composable
-fun Modifier.overLibraryList(): Modifier {
-    val slide = LocalHeader.current?.listSlide ?: return this
-    val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
-    return fillMaxWidth().wrapContentWidth(Alignment.End).width(slide.places.shown(narrow = false))
-        .graphicsLayer { translationX = -toEnd * slide.places.middleShift(slide.edge).toPx() }
 }
 
 /** With no more than this of the first row gone, its covers still go along. */

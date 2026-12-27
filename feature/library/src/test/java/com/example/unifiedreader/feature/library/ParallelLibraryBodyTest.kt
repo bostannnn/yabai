@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,5 +33,18 @@ class ParallelLibraryBodyTest {
         assertNull(readingPaneWidth(1192.dp, 800.dp, 1.5f))
         assertEquals(350.dp, readingPaneWidth(840.dp, 650.dp, 1f))
         assertEquals(420.dp, readingPaneWidth(1500.dp, 800.dp, 1f))
+    }
+
+    @Test
+    fun aLowWindowHasTheListOverTheBooksHoweverWideItIs() {
+        assertTrue(libraryListSlidesUp(1192.dp, 479.dp, 1f))
+        assertFalse(libraryListSlidesUp(1192.dp, 480.dp, 1f))
+    }
+
+    @Test
+    fun aSystemBarBeyondTheRailTakesNothingOfTheListsWay() {
+        val places = LibrarySlidePlaces(window = 1034.dp, pane = 350.dp, rail = 88.dp, inset = 48.dp)
+        assertEquals((-88).dp, places.edge(LibraryWidth.Full))
+        assertEquals(1122.dp, places.shown(LibraryWidth.Full))
     }
 }

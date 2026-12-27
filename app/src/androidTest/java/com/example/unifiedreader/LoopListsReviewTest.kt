@@ -10,6 +10,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -259,10 +260,13 @@ class LoopListsReviewTest {
         val order = rule.onNodeWithContentDescription("List order: ", substring = true)
         if (rule.onAllNodesWithContentDescription("Hide reading pane").fetchSemanticsNodes().isEmpty()) order.performScrollTo()
         order.performClick()
-        rule.onNode(isDialog()).captureLoop("listSort")
+        val done = rule.onAllNodesWithText("Done")
+        // A phone has a sheet; a tablet has a menu at the button, which closes with the pick.
+        val sheet = done.fetchSemanticsNodes().isNotEmpty()
+        if (sheet) rule.onNode(isDialog()).captureLoop("listSort")
         rule.onNodeWithText("Title").performClick()
         rule.runOnIdle { assertEquals(UserListOrder.Title, current.value.order) }
-        rule.onNodeWithText("Done").performClick()
+        if (sheet) done[0].performClick()
         val picks = SmartListFilter(SourceType.LOCAL, LibraryFilterState(formats = setOf(FormatType.PDF)))
         val spec = SmartListSpec(rules = picks.filters.toListRules(picks.sourceType), filter = picks)
         rule.runOnIdle {

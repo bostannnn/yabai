@@ -41,7 +41,10 @@ data class LibraryPile(
     /** When the order changes, keep a cover the reader looked for or follow the new first book. */
     val keepFront: Boolean = true,
     val description: String = "In progress",
-)
+) {
+    /** So many of them count as in progress: the reading order can put one in front that isn't begun. */
+    val inProgress: Int get() = books.count { !it.isAdded }
+}
 
 /** An entry with what is known of it now. */
 @Immutable
@@ -54,6 +57,8 @@ data class LibraryPileBook(
     val order: LibraryReadingOrderCard? = null,
     /** Mixed piles give the whole issue number or the writer, even for long series. */
     val fullByline: Boolean = false,
+    /** The reading order put it here, and it isn't in progress itself. */
+    val isAdded: Boolean = false,
 ) {
     val item: ReadableItem get() = entry.item
 }
@@ -71,7 +76,7 @@ fun libraryPileOf(
     val first = order?.let { card ->
         val known = entries.firstOrNull { it.item.id == card.item.id }
         val entry = known ?: LibraryPileEntry(card.item, card.progress, card.progress?.lastReadAtEpochMillis ?: 0L)
-        detail(entry).copy(order = card)
+        detail(entry).run { copy(order = card, isAdded = known == null && !isStarted) }
     }
     val others = entries.filter { it.item.id != first?.item?.id }.take(LibraryPileMost - listOfNotNull(first).size)
     return LibraryPile(books = listOfNotNull(first) + others.map(detail), isLoading = isLoading)

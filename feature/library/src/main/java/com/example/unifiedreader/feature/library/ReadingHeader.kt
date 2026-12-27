@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -32,7 +30,10 @@ internal class ReadingPaneAction(val hidden: Boolean, val toggle: () -> Unit) {
     val label get() = if (hidden) "Show reading pane" else "Hide reading pane"
 }
 
-internal class HeaderState(val strip: MutableState<Boolean> = mutableStateOf(false)) {
+internal class HeaderState(
+    /** Where the list's edge stands, for all pages of the library. */
+    val position: LibraryListPosition,
+) {
     var tools by mutableStateOf<TabletLibraryTools?>(null)
     val toolsHosts = TabletToolsHosts()
     var bookOrigin: BookJacket? = null
@@ -65,16 +66,15 @@ internal fun ReadingPaneButton(action: ReadingPaneAction, tint: Color, modifier:
         onClick = action.toggle,
         modifier = modifier,
         style = if (action.hidden) LoopIconStyle.Active else LoopIconStyle.Raised,
-        surfaceSize = 44.dp,
         tint = if (action.hidden) MaterialTheme.colorScheme.onPrimaryContainer else tint,
     )
 }
 
-/** Outside the grid clip and status inset, but inside the navigation rail. */
+/** Outside the grid clip and status inset. The width of the list is read from [widths] and kept there. */
 @Composable
-fun ReadingHeaderHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val strip = rememberSaveable { mutableStateOf(false) }
-    val state = remember { HeaderState(strip) }
+fun ReadingHeaderHost(modifier: Modifier = Modifier, widths: LibraryWidthStore? = null, content: @Composable () -> Unit) {
+    val position = rememberLibraryListPosition(widths)
+    val state = remember(position) { HeaderState(position) }
     CompositionLocalProvider(LocalHeader provides state) {
         Box(modifier.fillMaxSize()) { content() }
     }

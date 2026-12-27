@@ -1,12 +1,10 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +21,8 @@ import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.LoopIconButton
+import com.example.unifiedreader.ui.components.LoopIconButtonSize
+import com.example.unifiedreader.ui.components.loopCommandTrack
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -48,7 +48,7 @@ internal fun TabletSelection(tools: LibrarySelectionTools) {
     val colors = LocalLoopColors.current
     val adding = tools.addingTo
     Row(
-        Modifier.background(colors.wash, CircleShape).height(TabletCommandHeight),
+        Modifier.height(TabletCommandHeight).loopCommandTrack(colors.wash),
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -82,6 +82,8 @@ internal fun TabletDoneAdding(tools: LibrarySelectionTools) {
     AppButton(
         onClick = tools.onDoneAdding,
         colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
+        contentPadding = AppButtonDefaults.commandPadding,
+        minHeight = LoopIconButtonSize.Command.surface,
     ) {
         Text("Done", fontWeight = FontWeight.SemiBold)
     }

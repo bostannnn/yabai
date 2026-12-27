@@ -19,6 +19,7 @@ import com.example.unifiedreader.feature.library.LibraryPileBook
 import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.feature.library.libraryListSlidesUp
+import com.example.unifiedreader.feature.library.libraryPickingBar
 import com.example.unifiedreader.feature.library.libraryPileOf
 import com.example.unifiedreader.feature.library.sortedInCanonicalSeriesIssueOrder
 import kotlinx.coroutines.Dispatchers
@@ -27,12 +28,12 @@ import kotlinx.coroutines.withContext
 /**
  * One of the library's screens, below the status bar and beside a cutout; its colour may go on under both.
  * [content] is told whether the window is a phone's, where the list slides up over the books you are reading, or a
- * tablet's on its side, where they stand beside each other.
+ * tablet's on its side, where they stand beside each other. The bar for picked books doesn't change that.
  */
 @Composable
 internal fun LibraryPage(content: @Composable (listSlidesUp: Boolean) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(LocalLibraryEdges.current)) {
-        content(libraryListSlidesUp(maxWidth, maxHeight, LocalDensity.current.fontScale))
+        content(libraryListSlidesUp(maxWidth, maxHeight + libraryPickingBar(), LocalDensity.current.fontScale))
     }
 }
 

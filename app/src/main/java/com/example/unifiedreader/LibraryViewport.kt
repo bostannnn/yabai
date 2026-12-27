@@ -1,17 +1,21 @@
 package com.example.unifiedreader
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.feature.library.LocalLibraryDockInset
 import com.example.unifiedreader.feature.library.LocalLibraryDockScroll
 import com.example.unifiedreader.feature.library.rememberLibraryDockScroll
+import com.example.unifiedreader.ui.components.LocalAppRailRoom
 import com.example.unifiedreader.ui.components.appSystemBars
 
 /** Keep the scaffold's actual dock measurement, including labels and navigation insets.
@@ -23,11 +27,13 @@ internal fun LibraryViewport(
     content: @Composable (PaddingValues, Dp) -> Unit,
 ) {
     val scroll = if (floating) rememberLibraryDockScroll() else null
+    // The scaffold is as wide as the window, or it would keep the library's sheet from going over the rail.
+    val rail = LocalAppRailRoom.current
     CompositionLocalProvider(LocalLibraryDockScroll provides scroll) {
         Scaffold(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.appSystemBars,
-            bottomBar = bottomBar,
+            bottomBar = { Box(Modifier.padding(start = rail)) { bottomBar() } },
         ) { insets ->
             val bottom = if (floating) insets.calculateBottomPadding() else 0.dp
             val viewport = remember(insets, floating) {
@@ -36,7 +42,7 @@ internal fun LibraryViewport(
                 } else insets
             }
             CompositionLocalProvider(LocalLibraryDockInset provides bottom) {
-                content(viewport, bottom)
+                Box(Modifier.padding(start = rail)) { content(viewport, bottom) }
             }
         }
     }

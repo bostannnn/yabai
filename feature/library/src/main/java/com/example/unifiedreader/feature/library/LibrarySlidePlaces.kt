@@ -3,36 +3,59 @@ package com.example.unifiedreader.feature.library
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import com.example.unifiedreader.ui.components.pileRamp
 import kotlin.math.abs
 
 /*
- * Where the library's list and its covers are while it slides over the books beside it. Plain numbers: 0 is the open
- * pane, 1 the strip, and everything in between is drawn, never laid out.
+ * Where the library's list and its covers are while its edge goes from one width to another. Plain numbers, counted from
+ * the start edge of the page, which is the end edge of the rail: over the rail they are negative. What lies between two
+ * places is drawn, never laid out.
  */
 
-/** The list's places in a [window], from its start edge: beside the pane, beside the strip, or over both. */
+/**
+ * The places of the list's edge on a page [window] wide, with a [rail] before it that the list can go over. A system bar
+ * or a cutout beyond the rail takes [inset]: only the list's paper goes on under that, never what lies on it.
+ */
 @Immutable
-internal data class LibrarySlidePlaces(val window: Dp, val pane: Dp, val strip: Dp = LibraryStrip) {
-    /**
-     * Where the list begins, with [cover] of the way over the books gone. It is laid out as wide as the window and pushed
-     * so far, so beside the books its end hangs out.
-     */
-    fun edge(progress: Float, cover: Float = 0f): Dp = lerp(pane, strip, progress) * (1f - cover)
+internal data class LibrarySlidePlaces(
+    val window: Dp,
+    val pane: Dp,
+    val strip: Dp = LibraryStrip,
+    val rail: Dp = 0.dp,
+    val inset: Dp = 0.dp,
+) {
+    /** The list is laid out as wide as it can get and pushed, so in the other places its end hangs out of the window. */
+    val widest: Dp get() = window + rail
+
+    fun edge(width: LibraryWidth): Dp = when (width) {
+        LibraryWidth.Full -> -rail
+        LibraryWidth.Rail -> 0.dp
+        LibraryWidth.Strip -> strip
+        LibraryWidth.Pane -> pane
+    }
+
+    /** The edge of a list at [x] that has gone [cover] of the way over the books. Over the rail there are none. */
+    fun edge(x: Dp, cover: Float): Dp = if (x > 0.dp) x * (1f - cover) else x
+
+    /** How much of a list at [width] is in the window. */
+    fun shown(width: LibraryWidth): Dp = window - edge(width)
+
+    /** From the open pane (0) to the strip (1), for the pile that gets small on the way. */
+    fun toStrip(x: Dp): Float = ((pane - x) / (pane - strip)).coerceIn(0f, 1f)
+
+    /** How far the list has gone over the rail, from 0 to 1. */
+    fun overRail(x: Dp): Float = if (rail > 0.dp) (-x / rail).coerceIn(0f, 1f) else 0f
 
     /** How far the middle of what the window shows of the list lies before its middle beside the open pane. */
     fun middleShift(edge: Dp): Dp = (pane - edge) / 2
 
-    /** How much of the list is in the window. */
-    fun shown(narrow: Boolean, covers: Boolean = false): Dp = window - when {
-        covers -> 0.dp
-        narrow -> strip
-        else -> pane
+    /** The widths a finger can bring the list to. On a [bare] page no books lie beside it. */
+    fun reach(bare: Boolean): List<LibraryWidth> = LibraryWidth.entries.filter { width ->
+        (width != LibraryWidth.Full || rail > 0.dp) && (!bare || width <= LibraryWidth.Rail)
     }
 }
 
-/** The columns of the list beside the pane or the strip, in dp. */
+/** The columns of the list at one width, in dp from the list's own edge. */
 @Immutable
 internal data class LibrarySlideColumns(val count: Int, val start: Float, val cell: Float, val gap: Float) {
     fun x(book: Int): Float = start + (book % count) * (cell + gap)
@@ -45,25 +68,25 @@ internal fun librarySlideColumns(count: Int, start: Dp, room: Dp, gap: Dp) =
 @Immutable
 internal data class LibrarySlidCard(val x: Float = 0f, val scale: Float = 1f, val alpha: Float = 1f)
 
-/** Both sets of columns, and which the grid is laid out in. */
+/** The columns of the two widths the list goes between, the [tight] one and the [wide] one, and which of them the grid has. */
 @Immutable
-internal data class LibraryDeal(val open: LibrarySlideColumns, val strip: LibrarySlideColumns, val narrow: Boolean) {
+internal data class LibraryDeal(val tight: LibrarySlideColumns, val wide: LibrarySlideColumns, val isWide: Boolean) {
     /**
-     * The card of [book] with the list [progress] of the way. The first row [travels]: its covers go from their places
-     * in one set of columns to those in the other. All others leave here and arrive there, and are only faint shapes
-     * while the columns change.
+     * The card of [book] with the list [progress] of the way to the wide place. The first row [travels]: its covers go
+     * from their places in one set of columns to those in the other. All others leave here and arrive there, and are only
+     * faint shapes while the columns change.
      */
     fun card(book: Int, progress: Float, travels: Boolean): LibrarySlidCard {
-        if (progress == if (narrow) 1f else 0f) return LibrarySlidCard()
-        val laid = if (narrow) strip else open
-        val cell = open.cell + (strip.cell - open.cell) * progress
+        if (progress == if (isWide) 1f else 0f) return LibrarySlidCard()
+        val laid = if (isWide) wide else tight
+        val cell = tight.cell + (wide.cell - tight.cell) * progress
         return when {
-            travels && book < open.count -> {
-                val x = open.x(book) + (strip.x(book) - open.x(book)) * progress
+            travels && book < tight.count -> {
+                val x = tight.x(book) + (wide.x(book) - tight.x(book)) * progress
                 LibrarySlidCard(x - laid.x(book), cell / laid.cell)
             }
-            narrow -> {
-                val there = pileRamp(progress, SlideTurnBack + Faint, Arrived + book % strip.count * ArriveStep)
+            isWide -> {
+                val there = pileRamp(progress, SlideTurnBack + Faint, Arrived + book % wide.count * ArriveStep)
                 LibrarySlidCard(ArriveFrom * (1f - there), 1f, FaintAlpha + (1f - FaintAlpha) * there)
             }
             else -> LibrarySlidCard(0f, cell / laid.cell, 1f - (1f - FaintAlpha) * pileRamp(progress, LeaveAt, SlideTurn - Faint))
@@ -82,33 +105,71 @@ internal data class LibraryDeal(val open: LibrarySlideColumns, val strip: Librar
     }
 }
 
-/** Whether the columns are the strip's from here on. A finger that trembles in the middle doesn't deal them over and over. */
-internal fun librarySlideNarrow(narrow: Boolean, progress: Float): Boolean =
-    if (narrow) progress > SlideTurnBack else progress > SlideTurn
+/** The list goes from one of two neighbouring widths to the other. The grid has the columns of [laid]. */
+@Immutable
+internal data class LibrarySpan(val laid: LibraryWidth, val other: LibraryWidth) {
+    val wide: LibraryWidth get() = minOf(laid, other)
+    val tight: LibraryWidth get() = maxOf(laid, other)
 
-/** Where the list goes when a finger lets go of it: the way it was thrown, in dp a second, or to the nearer place. */
-internal fun librarySlidesToStrip(progress: Float, velocity: Float): Boolean =
-    if (abs(velocity) > ThrownAt) velocity < 0f else progress > HalfWay
-
-/**
- * Keeps the first visible book in the first row when the columns change, and brings the list back to exactly where it
- * was when they change back before anybody scrolled.
- */
-internal class LibrarySlideAnchor {
-    private var before: LibraryScrollPosition? = null
-
-    /** Somebody scrolled: the old place is no longer the way back. */
-    fun forget() {
-        before = null
+    /** How far a list at [x] is from the tight place to the wide one. */
+    fun progress(places: LibrarySlidePlaces, x: Dp): Float {
+        val way = places.edge(tight) - places.edge(wide)
+        return if (way > 0.dp) ((places.edge(tight) - x) / way).coerceIn(0f, 1f) else if (laid == wide) 1f else 0f
     }
 
-    /** The place in the new [columns] for a list that stands at [now]. The covers start after [leading] rows. */
-    fun turn(now: LibraryScrollPosition, leading: Int, columns: Int): LibraryScrollPosition {
-        val back = before
-        before = now
-        if (back != null) return back
-        val book = (now.index - leading).coerceAtLeast(0)
-        return LibraryScrollPosition(leading + book / columns * columns, now.offset)
+    /**
+     * The span for a list at [x], with the columns of the other place from a little past the middle on: a finger that
+     * trembles there doesn't deal them over and over. Beyond the place it has, the list goes on to the [next] one.
+     */
+    fun at(places: LibrarySlidePlaces, x: Dp, next: List<LibraryWidth>): LibrarySpan {
+        val here = places.edge(laid)
+        val towards = if (x < here) next.lastOrNull { it < laid } else next.firstOrNull { it > laid }
+        // On the way to a place further off the columns change once, not at every place between.
+        val goal = other.takeIf { it != laid && (it < laid) == (x < here) } ?: towards
+        return when {
+            x == here || goal == null -> this
+            abs((x - here) / (places.edge(goal) - here)) > SlideTurn -> LibrarySpan(laid = goal, other = laid)
+            else -> LibrarySpan(laid, goal)
+        }
+    }
+}
+
+/** Where a list at [x] goes when a finger lets go of it: on the way it was thrown, in dp a second, or to the nearest place. */
+internal fun librarySettles(places: LibrarySlidePlaces, x: Dp, velocity: Float, reach: List<LibraryWidth>): LibraryWidth {
+    val thrown = when {
+        velocity < -ThrownAt -> reach.lastOrNull { places.edge(it) <= x }
+        velocity > ThrownAt -> reach.firstOrNull { places.edge(it) >= x }
+        else -> null
+    }
+    return thrown ?: reach.minBy { abs((places.edge(it) - x).value) }
+}
+
+/**
+ * Keeps the first visible book in the first row through all widths until somebody scrolls, and brings the list back to
+ * exactly where it was in every width it has been to since then.
+ */
+internal class LibrarySlideAnchor {
+    private var first: LibraryScrollPosition? = null
+    private val places = mutableMapOf<LibraryWidth, LibraryScrollPosition>()
+
+    /** Somebody scrolled, or the columns are others: the old places are no longer the way back. */
+    fun forget() {
+        first = null
+        places.clear()
+    }
+
+    /**
+     * The place at the width [to], with so many [columns] there, for a list that stands at [now] with the width [from].
+     * The covers start after [leading] rows.
+     */
+    fun turn(now: LibraryScrollPosition, from: LibraryWidth, to: LibraryWidth, leading: Int, columns: Int): LibraryScrollPosition {
+        val start = first ?: now.also { first = it }
+        // Where it could go no further than the end of the list, it stands somewhere else than it was sent.
+        places.getOrPut(from) { now }
+        return places.getOrPut(to) {
+            val book = (start.index - leading).coerceAtLeast(0)
+            LibraryScrollPosition(leading + book / columns * columns, start.offset)
+        }
     }
 }
 
@@ -121,5 +182,4 @@ internal val SlideGripOutside = 20.dp
 
 private const val SlideTurn = 0.55f
 private const val SlideTurnBack = 0.45f
-private const val HalfWay = 0.5f
 private const val ThrownAt = 250f

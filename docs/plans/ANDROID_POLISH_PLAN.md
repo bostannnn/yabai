@@ -302,6 +302,102 @@ the owner is asked before `main` or a release.
 - **Released as 0.56.0 (versionCode 63) on the owner's word, 27 December 2026:** `main` was fast-forwarded to this branch, pushed
   and tagged. The iPhone project's version in `ios/` was not touched (it is the iPhone orchestrator's). Nothing was judged on
   the owner's tablet yet.
+- **On GitHub after the push:** the release job's first try failed in its tests because Robolectric could not download its
+  Android library on the runner (a network error, the same for all 698 failures); run again, it built and published
+  `yabai-0.56.0.apk` (85.6 MB). The release's notes were reworded by hand for readers. CI's unit tests failed the same way and
+  were started again.
+- **The iOS workflow is red on `main` because of this polish:** `ios/scripts/gen-tokens.py` refuses any top-level group of
+  `tokens.json` it does not know, so `appFrame`, `librarySheet` and `readPill` fail `test-gen-tokens.py`. "Only add keys" was not
+  enough. The iPhone orchestrator was told (27 December 2026); the fix is theirs, in `ios/`. **Next time: ask them to allow a new
+  group before it is merged into `main`.**
+
+## Round 2 · the owner's list after 0.56.0 on the tablet (27 December 2026)
+
+The owner: "I like it quite a bit. It feels pretty unique. But it still needs polishing, but this time I actually think that it
+is polishing, and not a complete do over." Design first again: mockups, the owner chooses, then code. Nothing is built yet.
+
+| # | What the owner sees | First reading (from the code, not yet looked at on the emulator) |
+|---|---|---|
+| R1 | In the pile's pane, Continue and the other words stand at a different height from book to book. | Not a loading fault. `PaneBooks` in `LibraryPane.kt` puts Continue 22 dp under the words, and the title is one or two lines (`LibraryPileWords.kt`), so a long title pushes Continue down. Fix: the words get a fixed room, Continue a fixed place. |
+| R2 | The handle should go further: hide the strip too, and further still the rail, so the books take the whole window. Four widths: full window; rail; rail and strip; rail and full pane. | New. Needs a way back from the full window (the handle stays at the edge) and the widths remembered. To mock up. |
+| R3 | The strip shows one book. It should show all books in progress, in a vertical column. | New. To mock up: small covers that scroll, the front one marked, what a tap does. |
+| R4 | The books lie too close under the row of commands (search, Filter, sort, download, more): the space above the row and below it differ. No more space below; make the icons smaller and move them a little up. | A layout fix in `TabletLibraryTools.kt` and `LibraryListCommands.kt`. To mock up with the real sizes. |
+| R5 | The three dots and the "N issues" line under a cover stand at a different height from book to book; it looks chaotic (the owner's picture, 27 December). | A title takes one or two lines and the line with the count and the dots follows it, so in one row it stands at two heights. To mock up: keep the room of two lines, one line only, or the dots beside the title. |
+| R6 | Local with nothing in progress still shows the strip. | Agreed: no books in progress, no pane and no strip, on every source. |
+| R7 | A list still has the pane (perhaps good). Its animation is broken: the pile's books are drawn over the list's books for a few seconds. | A fault to reproduce on the emulator. Whether a list keeps the pane is the owner's choice, after seeing it fixed. |
+| R8 | Sort opens in a sheet that slides in; the three dots open a plain menu. The plain menu is better for sort. | Agreed, to check in the code how sort opens today. |
+
+**The owner's answers (27 December 2026):** a tap on a small cover in the strip continues that book; the chosen width is "probably
+better" one for the whole app; "do mockups".
+
+**The mockup:** [round2-library.html](../design/loop-system/polish/round2-library.html) (build it with `build.py`): one tablet with
+switches. Width: full window, rail, strip, pane, also by dragging the handle. Strip: now, A a column of all books in progress,
+B the front one larger. Continue: now, or a fixed place. Commands: now, A smaller (38) and 2 higher, B without circles. Captions:
+now, A two lines kept, B one line, C dots beside the title. In progress: some or nothing. Recommended: strip A, Continue fixed,
+commands A, captions A. **The owner chooses.**
+
+**The owner chose (27 December 2026): "A", everything as recommended:** four widths with one setting for the whole app; the strip
+as a column of all books in progress (A); Continue at a fixed place; the commands smaller and higher (A); captions with the room
+of two lines kept (A). And: "why keep coloured status bar if colour comes from nothing visible? Maybe make it all the same colour
+as background of all comics/books?" So **in the full window the status bar is a band in the list's own background colour, with the clock in the theme's ink, and the
+list stays below it.** Nothing scrolls under the clock and battery. (The orchestrator first read this as "the list goes up under the
+status bar"; the owner corrected it the same day: that makes the clock slide over the app, which is why they asked for a colour.)
+
+**Round 2 is built and merged into the plan's branch** (27 December 2026): branch `claude/android-polish-round2-44b4aa`, twelve
+commits on top of `7d45e5a4`, last `24117f6d`. Pictures: `output/captures/android-polish/Round2.html` in the orchestrator's
+checkout (local). Its own run on the last commit: 2,627 unit tests, none failed, 46 skipped; detekt and lint pass; no baseline
+changed; the app tests compile and were not run (`LoopShelvesTest`, `LoopCatalogTest`, `LoopListsReviewTest`,
+`LoopJournalListsWalkthrough`, `LibraryBrowseOptionsSelectorTest` were changed).
+
+- **Widths (R2, R6):** full window, rail, strip, pane; the handle settles on the nearest, a throw faster than 250 goes one further;
+  one width for the app, kept over a restart. In the full window the band behind the clock has the list's colour and the list's
+  top does not move (`567712f2`, after the owner's correction). Back stays in the full window; the handle is the only way back,
+  TalkBack has actions for it. A series, a search and a filter follow the width between full and rail only; a list's page keeps
+  its own pane or strip; Lists, Journal and Settings keep the rail; an upright tablet keeps the fold. Nothing in progress: no
+  pane, no strip, no pane button, and the tablet's invitation is gone.
+- **Strip (R3):** every book in progress, 64 by 96, percent and bar, the front one outlined, the foot fades; the first 12, then
+  "+N" that opens In progress. A tap continues the book, a long press opens its details.
+- **Pane (R1):** the title always has the room of two lines (46) and the author's line its place, so Continue does not move.
+- **Commands (R4):** buttons 38, icons 18, 8 above and 18 below, touch 48; the same on a series and on a list.
+- **Captions (R5):** always the room of two title lines; on the phone too, which had the same fault.
+- **Sort (R8):** a menu at its button on a tablet; "Cover size and look" is its last row and opens a small sheet. The phone keeps
+  its sheet.
+- **A list opening (R7):** the flying covers stay under the list's sheet (`57da5fff`).
+- **Found while looking and fixed:** while books are picked the pile no longer ends at the rail; a long title over the Library ends
+  in three whole dots.
+- **Tokens:** new keys inside `librarySheet` only (`widths`, `strip`, `paneWords`, `commands`); no new group.
+- **Seen in the pictures and fixed on the owner's word ("Fix both, then merge"):** the pile's outer covers end where the pane
+  begins and fade over its first 28 dp, so nothing lies over the rail's Local and Add, and the pile takes touches only inside the
+  pane (`a5f122c8`, token `railFade` 28 in `librarySheet.paneWords`); the Sort menu hangs from its own button, 280 wide, and no
+  row is lit except the chosen one (`24117f6d`).
+- **Merged into `claude/musing-meitner-f9cbcb` (`2889c327`), not into `main`.** The sum on the PC passed: all unit tests, detekt,
+  lint, the debug app and its test package. The merged Android code is the session's own, so Gradle took most results from its
+  run (2,627 tests, none failed, 46 skipped). App tests and walks have not run on round 2.
+- **Not checked:** the owner's tablet (the drag, the strip's scrolling), a real server, Grimmory, right to left, TalkBack by ear.
+  Older and left alone: a thin arc at the top left of an opened list's sheet.
+
+## Before the next version: round 2 (27 December 2026)
+
+On the owner's word ("Prepare a version"). Nothing is on `main`, nothing is pushed.
+
+- **Review:** one fresh Codex session over everything since 0.56.0: 14 findings, two of them must-fix (a short wide window showed
+  the fold and an empty space for the pane; the full width swallowed a system bar at the side). The report is local:
+  `output/captures/android-polish/codex-review-round2.md`.
+- **One round of fixes, all 14:** `89555ca0` (the full window keeps clear of a system bar at the side; the handle goes while
+  books are picked; short wide windows), `ee97d148` (the list keeps its place through all four widths), `3c8448fd` (the strip's
+  "+N" counts only books it cannot show), `8fb5f739` (the clock's ink follows the band's real brightness), `8782a5b7` (in the
+  full window the handle is a 48 dp button with a name), `6007d49a` (Read and Done grow with large text), `3c3b42ec` (the strip
+  takes touches only once it is seen and draws its covers only when shown; the hidden rail takes none; Sort closes when the
+  window turns into a phone; an empty pile composes no pane; the jump test checks position too).
+- **On the final code (`3c3b42ec`), on the PC:** all unit tests (2,633, none failed, 46 skipped), detekt, lint, the debug app and
+  its test package pass. App tests of the twelve changed screens' classes: 68 of 68. The 16 walks with the pretend server: 11
+  passed in the long run; `seriesEnd`, `archive`, `stopping`, `transfer` and `catalog` stopped early (at sign-in or at the first
+  download, before any changed screen) and **all five passed when run again alone**. Why they stopped the first time is not
+  proven; the same happened to nothing in round 1.
+- **Known and left:** in the full window the handle's button lies over 24 dp of the first cover's edge for 48 dp of height: a
+  tap there brings the rail back and does not open the book. The owner judges it on the tablet. The "+N" case has only a unit
+  test. A cutout is not emulated. The design pages are not republished to the artifact.
+- **Not checked:** the owner's tablet (the drag, the strip's scrolling), a real server, Grimmory, right to left, TalkBack by ear.
 
 ## The three movements on trial
 

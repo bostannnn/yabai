@@ -555,7 +555,9 @@ comp("LoopMenu", "Surfaces", 440, """
 
 A small menu of choices, one of them picked, under the heading or button that opened it. The library's heading uses it: All books, In progress, Not started, On this device, then the server's own libraries. Loop's scene is [Books that lie on each other](../../../../loop-system/motion/index.html?idea=over) (tap the heading).
 
-- Kit: `LoopMenu(expanded, onDismissRequest)` with `LoopMenuChoice(text, count, selected, enabled)` and `LoopMenuDivider()`; sizes in `LoopMenuDefaults`.
+- Kit: `LoopMenu(expanded, onDismissRequest)` with `LoopMenuChoice(text, count, selected, enabled)` and `LoopMenuDivider()`; sizes in `LoopMenuDefaults`. After a divider `LoopMenuCheck` is something of its own that is on or off (Hide finished), and `LoopMenuMore` the way to a sheet with more (Cover size and look).
+- Sort on a tablet is this menu (decided 2026-12-27): the direction of the picked order stands where a count would ("Last read, Most recent first"), and a second pick turns it round. In a row of commands the menu ends where its button ends and goes on before it (`LoopCommandMenu`), so it never hangs under the next buttons; it is 280 wide for every choice.
+- With a keyboard the menu is entered at the picked choice. No other row may look picked when it opens.
 - 214 to 320 wide, radius 20, 8 around the rows, 4 under what opened it. The raised surface with a hair edge and a soft shadow; black and High Contrast use their raised ground, a stronger edge and no shadow.
 - A row is 48 high with radius 14 and 14 inside: the name at 15 (weight 680), how many it holds in 13 `on-surface-variant` after it, and a check at the end in the action colour for the picked one. The check keeps its place in every row. A long name wraps to two lines, larger text makes the row higher, and a long menu scrolls.
 - A choice that holds nothing is at 40% and can't be picked. The picked one always can.
@@ -606,6 +608,7 @@ comp("AppButton", "Actions", 220, """
 
 Use the [Loop actions example](../../../../loop-system/screens/Yabai.html?view=actionsKit&mode=graphite) for action hierarchy and spacing. A primary action has a 52-unit minimum height, pill ends, action fill and matching foreground. Set Manrope at 16 with weight 800. Allow the label and height to grow with text size.
 
+- Among the commands over a tablet's covers (Read, Done) it is as low as they are, 38, with no space of its own above and below the label, and 48 for a finger.
 - In a dialog, a panel or a form on a wide window an action is at most 360 wide (`appActionWidth()`) and starts on the text's edge. It fills the width only on Compact.
 - A text button under a column of text starts on the text's edge (`appTextButtonOnEdge()`): its words line up, its touch area hangs past them.
 - Use one primary action per surface. Place the quiet secondary action directly beneath it in a sheet footer, with a transparent background. A standalone secondary button uses a soft fill.

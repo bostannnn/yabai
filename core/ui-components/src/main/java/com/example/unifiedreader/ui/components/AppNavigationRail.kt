@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
@@ -31,12 +33,14 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -71,7 +75,7 @@ fun AppNavigationRail(
                 .windowInsetsPadding(
                     WindowInsets.appSystemBars.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
                 )
-                .width(railItemWidth() + (AppNavigationRailDefaults.width - AppNavigationRailDefaults.itemWidth))
+                .width(railWidth())
                 .appRailMark(mark)
                 .padding(vertical = AppNavigationRailDefaults.verticalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -172,6 +176,20 @@ private fun NavigationLabel(label: String, docked: Boolean, ink: Color, selected
 private fun railItemWidth(): Dp = with(LocalDensity.current) {
     maxOf(AppNavigationRailDefaults.itemWidth, 12.sp.toDp() * 5.75f)
 }
+
+@Composable
+private fun railWidth(): Dp = railItemWidth() + (AppNavigationRailDefaults.width - AppNavigationRailDefaults.itemWidth)
+
+/** What the rail takes of the window: itself, and the bars and the cutout at the start edge. */
+@Composable
+fun appNavigationRailRoom(): Dp =
+    railWidth() + WindowInsets.appSystemBars.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+
+/**
+ * The room of the rail at the window's start edge, zero without one. The screens are as large as the window and leave it
+ * free themselves, so that a sheet can go over the rail.
+ */
+val LocalAppRailRoom = staticCompositionLocalOf { 0.dp }
 
 object AppNavigationRailDefaults {
     val width: Dp = 88.dp

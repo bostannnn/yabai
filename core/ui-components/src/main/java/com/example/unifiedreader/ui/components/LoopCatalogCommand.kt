@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,18 +36,20 @@ fun LoopCatalogCommands(
 ) {
     val colors = LocalLoopColors.current
     Row(
-        modifier = modifier.clip(CircleShape).drawBehind {
-            val inset = 5.dp.toPx()
-            val height = size.height - inset * 2
-            drawRoundRect(colors.onBackground.copy(alpha = 0.07f), Offset(0f, inset),
-                Size(size.width, height), CornerRadius(height / 2))
-        },
+        modifier = modifier.clip(CircleShape).loopCommandTrack(colors.onBackground.copy(alpha = 0.07f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         filter?.invoke()
         if (filter != null && order != null) Box(Modifier.size(1.dp, 16.dp).background(colors.onBackground.copy(alpha = 0.14f)))
         order?.invoke()
     }
+}
+
+/** The pill behind the commands of the row over the covers: 38 high in their 48 of touch. */
+fun Modifier.loopCommandTrack(color: Color): Modifier = drawBehind {
+    val inset = 5.dp.toPx()
+    val height = size.height - inset * 2
+    drawRoundRect(color, Offset(0f, inset), Size(size.width, height), CornerRadius(height / 2))
 }
 
 @Composable

@@ -76,7 +76,6 @@ private fun CaptionTitle(
     details: @Composable () -> Unit,
 ) {
     val style = catalogTitleStyle(title, small)
-    val reserveTwoLines = !small && !isLibraryCompactWindow()
     Layout(
         modifier = Modifier.fillMaxWidth().padding(top = AppLayout.headingGap),
         content = {
@@ -97,13 +96,14 @@ private fun CaptionTitle(
         val besideMenu = room.copy(maxWidth = (room.maxWidth - (menu?.width ?: 0)).coerceAtLeast(0))
         val heading = children[0].measure(besideMenu)
         val menuHeight = menu?.height ?: 0
-        val lines = children[1].measure(if (heading.height < menuHeight) besideMenu else room)
-        // The spare line belongs below the author. A third line at large type still takes its full height.
-        val reserved = if (reserveTwoLines) style.lineHeight.roundToPx() * 2 else 0
-        val height = maxOf(menuHeight, maxOf(heading.height, reserved) + lines.height)
+        // The spare line lies under a short title, so what follows stands at one height in the whole row of covers. A third
+        // line at large type still takes its full height.
+        val title = maxOf(heading.height, style.lineHeight.roundToPx() * 2)
+        val lines = children[1].measure(if (title < menuHeight) besideMenu else room)
+        val height = maxOf(menuHeight, title + lines.height)
         layout(room.maxWidth, constraints.constrainHeight(height)) {
             heading.placeRelative(0, 0)
-            lines.placeRelative(0, heading.height)
+            lines.placeRelative(0, title)
             menu?.placeRelative(room.maxWidth - menu.width, 0)
         }
     }
@@ -163,7 +163,8 @@ private fun CaptionDetails(
         Row(
             Modifier.fillMaxWidth().padding(top = CaptionGap),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            // The dots bring their own room.
+            horizontalArrangement = Arrangement.spacedBy(if (stacked) 0.dp else 3.dp),
         ) {
             if (!stacked && byline != null) {
                 Text(
