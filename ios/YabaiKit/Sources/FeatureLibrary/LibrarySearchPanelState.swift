@@ -96,8 +96,14 @@ public let LibrarySearchPanelMaxRows = 50
     @ObservationIgnored private var listToOpen: String?
     public var placeholder: String { lists == nil ? model.placeholder : "Search lists and \(source.displayName())" }
     var fieldPrompt: String { lists == nil ? "Title, author or tag" : "List, title, author or tag" }
-    func openList(_ id: String) {
-        guard !isClosing, foundLists.contains(where: { textEquals($0.id, id) }) else { return }
+    /// The lists changed while their names are searched: one arrived, was renamed or deleted.
+    public func refreshLists() {
+        guard !isClosing, current, searching, let lists else { return }
+        foundLists = lists.find(trimmed(query))
+    }
+    // Like a book, an outgoing row can still receive a tap.
+    package func openList(_ id: String, forQuery displayed: String) {
+        guard !isClosing, current, textEquals(query, displayed), foundLists.contains(where: { textEquals($0.id, id) }) else { return }
         listToOpen = id
         leave(.Cancel)
     }
@@ -223,7 +229,7 @@ public let LibrarySearchPanelMaxRows = 50
     }
     public func submit() {
         guard searching, current else { return }
-        if let first = foundLists.first { openList(first.id) } else if let first = shown.first { leave(.Open(first)) }
+        if let first = foundLists.first { openList(first.id, forQuery: query) } else if let first = shown.first { leave(.Open(first)) }
     }
     /// Called by the kit after dismissal; one outcome and one set of host actions.
     public func finishClosing() {
@@ -237,8 +243,9 @@ public let LibrarySearchPanelMaxRows = 50
             if chip.filterPanel != nil { filters = result.filters; onFiltersChanged(result.filters) }
             query = result.query; onQueryChanged(result.query)
         }
+        // The host still knows this panel here, and refuses for one that was put aside.
         if let item = result.itemToOpen { onOpenItem(item) }
-        onClosed(outcome)
         if let listToOpen { lists?.open(listToOpen) }
+        onClosed(outcome)
     }
 }

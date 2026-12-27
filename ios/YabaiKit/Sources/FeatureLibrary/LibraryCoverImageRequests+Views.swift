@@ -80,13 +80,15 @@ public func libraryScreenSleep(_ milliseconds: Int64) async throws {
   public private(set) var image: CGImage?
   public private(set) var aspect: Float?
   private var identity: [UInt16]?
+  @ObservationIgnored private var drawnArtwork: [UInt16]?
   @ObservationIgnored private var revision = 0
   private static var aspects = ModelStringMap<Float>()
   public init() {}
   func matches(_ id: String) -> Bool { identity == textKey(id) }
+  /// `artwork` is the server's address of the picture. It tells a new cover from one that is only looked up again.
   public func load(
-    identity: String, request: LibraryCoverImageRequest?, loader: any LibraryCoverImageLoader,
-    waitingForFront: Bool = false
+    identity: String, artwork: String? = nil, request: LibraryCoverImageRequest?,
+    loader: any LibraryCoverImageLoader, waitingForFront: Bool = false
   ) async throws {
     revision += 1
     let ticket = revision
@@ -97,13 +99,17 @@ public func libraryScreenSleep(_ milliseconds: Int64) async throws {
     // The series fallback can fill an empty tile, but must never displace an issue.
     if waitingForFront && image != nil { return }
     aspect = request.flatMap { Self.aspects[$0.imageURL] }
-    // The address of a cover is unknown for a moment, after a sync for example. The book keeps the picture it has.
-    guard let request else { return }
+    // Where a cover is saved is unknown for a moment, after a sync for example. The book keeps the picture it has.
+    guard let request else {
+      if drawnArtwork != artwork.map(textKey) { image = nil }
+      return
+    }
     do {
       let loaded = try await loader.load(request)
       try Task.checkCancellation()
       guard ticket == revision, let loaded else { return }
       image = loaded
+      drawnArtwork = artwork.map(textKey)
       if loaded.width > 0, loaded.height > 0 {
         let ratio = min(1, max(0.5, Float(loaded.width) / Float(loaded.height)))
         aspect = ratio

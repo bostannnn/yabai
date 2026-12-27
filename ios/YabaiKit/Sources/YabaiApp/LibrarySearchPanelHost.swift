@@ -34,7 +34,7 @@ extension PhoneFrame {
       panels: ui.selectedLibraryFilterPanels,
       sorting: graph.tags.sortings?[ui.selectedSource] ?? .init(),
       progress: ui.displayProgressByItemId, localIDs: ui.locallyAvailableRemoteItemIds,
-      resultsReady: false, picks: picks, lists: origin == .Lists ? library.lists.search : nil,
+      resultsReady: false, picks: picks, lists: origin == .Lists ? library.lists.search(while: current) : nil,
       coverURL: owner.coverImageUrlFor, onCoverVisible: owner.ensureCoverCached, library: library.home,
       onQueryChanged: { [weak self] _ in
         if current() { self?.updateSearch(owner.uiState) }

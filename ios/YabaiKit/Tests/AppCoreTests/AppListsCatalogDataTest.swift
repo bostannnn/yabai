@@ -44,6 +44,34 @@ struct AppListsCatalogDataTest {
 }
 
 extension AppListsCatalogDataTest {
+  @MainActor @Test func theFirstDrawerWaitsForBooksShelvesAndTheirLists() async throws {
+    let h = try ListsHarness()
+    defer { h.stop() }
+    func waiting() -> Bool { if case .waiting = h.model.startDrawer(h.uiState) { true } else { false } }
+    #expect(waiting())
+    _ = try await h.store.createList(name: "Mine", items: [listIssue(1)])
+    try await h.observe()
+    try await h.model.refreshCatalog(h.model.catalogInputs(h.uiState))
+    #expect(waiting())
+    h.uiState.hydratedSources = ModelOrderedSet(SourceType.allCases)
+    guard case .ready(let drawer, let books) = h.model.startDrawer(h.uiState) else {
+      Issue.record("The drawer is not ready")
+      return
+    }
+    let shown = try drawer.overview()
+    #expect(shown.yours.contains { $0.name == "Mine" })
+    #expect(shown.servers.flatMap(\.lists).contains { $0.name == "Akira" })
+    #expect(books[listIssue(1).id] != nil)
+    // The books changed and the lists are not worked out again yet.
+    h.uiState.items = [listIssue(1)]
+    #expect(waiting())
+    h.uiState.topLevel = .Journal
+    guard case .elsewhere = h.model.startDrawer(h.uiState) else {
+      Issue.record("Somewhere else the drawer isn't needed")
+      return
+    }
+  }
+
   @Test func aFinishedComicSeriesIsFoundByItsId() throws {
     let issues = ["1", "2"].map { number in
       book.copy {

@@ -71,9 +71,33 @@ public struct ListsCatalogInputs: Sendable, Equatable {
   }
 }
 
+/// What the drawer of Lists shows first after a start.
+public enum ListsStartDrawer: Sendable {
+  case waiting
+  /// The reader opened a book, or went to another page.
+  case elsewhere
+  case ready(ListsCatalog, books: ModelStringMap<ReadableItem>)
+}
+
 extension AppListsViewModel {
   public func catalogInputs(_ state: AppUiState) -> ListsCatalogInputs {
     ListsCatalogInputs(stored: lists, storedShelves: shelves, uiState: state)
+  }
+
+  func drawer(_ data: ListsCatalogData, _ ui: AppUiState) -> ListsCatalog {
+    ListsCatalog(
+      own: orderedForScreen(data.stored, data.stalled, data.finished.list), server: data.shelves,
+      preferences: preferences, showing: choices.showing, progressByItemId: ui.progressByItemId,
+      sourceOrder: ui.sourceOrder)
+  }
+
+  /// Read it until it answers. It waits for the saved books, the saved shelves and the lists worked out from them.
+  public func startDrawer(_ ui: AppUiState) -> ListsStartDrawer {
+    guard ui.activeReader == nil, ui.topLevel == .Library || ui.topLevel == .Lists else { return .elsewhere }
+    guard shelves != nil, SourceType.allCases.allSatisfy(ui.hydratedSources.contains), let data = catalogData,
+      data.isFor(catalogInputs(ui))
+    else { return .waiting }
+    return .ready(drawer(data, ui), books: data.itemsById)
   }
 
   /// Lists needs a synchronous first result. Other hosts read catalogData and can start empty.

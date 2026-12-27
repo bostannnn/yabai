@@ -91,7 +91,12 @@ import Observation
   package func removeAll(keepingSaved: Bool = false, where matchesItemId: ([UInt16]) -> Bool) {
     entryOrder.removeAll { key in
       guard matchesItemId(key.itemId) else { return false }
-      if keepingSaved, entries[key]?.resolvedUri?.hasPrefix("file:") == true { return false }
+      if keepingSaved, let kept = entries[key], kept.resolvedUri?.hasPrefix("file:") == true {
+        // One that waits for the end of a scroll was found before the sync.
+        pending[kept.order] = nil
+        kept.pendingResolvedUri = nil
+        return false
+      }
       if let removed = entries.removeValue(forKey: key) {
         pending[removed.order] = nil
         removed.pendingResolvedUri = nil

@@ -63,6 +63,8 @@ public struct AppCardPile<ID: Hashable & Sendable, Card: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.loopColors) private var colors
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     @State private var heights: [ID: CGFloat] = [:]
     private let ids: [ID]
     private let spacing, radius, viewport: CGFloat
@@ -81,7 +83,9 @@ public struct AppCardPile<ID: Hashable & Sendable, Card: View>: View {
     }
 
     private var metrics: AppCardPileMetrics? {
-        guard space != nil, viewport > 0, ids.count > 1, !type.isAccessibilitySize else { return nil }
+        // Whoever goes from control to control would land on covered ones.
+        guard space != nil, viewport > 0, ids.count > 1, !type.isAccessibilitySize, !voiceOver, !switchControl
+        else { return nil }
         let known = ids.compactMap { heights[$0] }
         guard known.count == ids.count else { return nil }
         return .init(heights: known, spacing: spacing, viewport: viewport, edge: Folder.edge)
@@ -126,15 +130,17 @@ private struct PiledCard: ViewModifier {
             .background {
                 if let metrics {
                     ZStack {
-                        // The page itself, below a card that is shorter than one it lies on.
+                        // The page itself, below a card that is shorter than one it lies on. It takes the taps there:
+                        // what it hides must not answer.
                         if metrics.hangs[index] > 0 {
                             colors.background.padding(.top, radius).padding(.bottom, -metrics.hangs[index])
                         }
                         if !colors.highContrast {
                             shape.inset(by: Folder.castInset).fill(colors.raised)
                                 .shadow(color: Folder.cast, radius: Folder.castRadius, y: Folder.castOffset)
+                                .allowsHitTesting(false)
                         }
-                    }.allowsHitTesting(false).accessibilityHidden(true)
+                    }.accessibilityHidden(true)
                 }
             }
             .visualEffect { effect, proxy in

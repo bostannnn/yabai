@@ -82,6 +82,20 @@ struct DecodedCoverCacheTests {
     #expect(DecodedCoverCache.budget(physicalMemory: 64 * gigabyte) == 384 * megabyte)
   }
 
+  @Test func aDecodeUnderWayDoesNotUndoATrim() async throws {
+    let files = CoverTestFiles()
+    let file = files.files.appendingPathComponent("book.jpg")
+    try files.image(file)
+    let image = try coverImage(file)
+    let cache = DecodedCoverCache()
+    let result = try await cache.image(file: file, width: 50, height: 100, resolver: nil) {
+      cache.trim(toFraction: 0)
+      return image
+    }
+    #expect(result === image)
+    #expect(cache.hint(file: file, width: 50, height: 100) == nil)
+  }
+
   @Test func trimmingKeepsTheCoversSeenLast() async throws {
     let files = CoverTestFiles()
     let file = files.files.appendingPathComponent("book.jpg")

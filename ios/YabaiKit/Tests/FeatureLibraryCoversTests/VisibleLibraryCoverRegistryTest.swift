@@ -55,6 +55,16 @@ import Testing
     #expect(
       registry.presentedUriFor(itemId: "item-5", variant: .Grid) == "file:///cached/new-cover.jpg")
   }
+  @Test("a cover found before a sync does not replace a saved one after it") func syncDropsWaitingCovers() {
+    registry.promoteResolvedUriImmediately(itemId: "item-7", variant: .Grid, uri: "file:///cached/saved.jpg")
+    registry.onViewportScrollingChanged(isScrolling: true)
+    registry.promoteResolvedUriWhenViewportIdle(itemId: "item-7", variant: .Grid, uri: "file:///cached/before.jpg")
+    #expect(registry.pendingCount == 1)
+    registry.removeAll(keepingSaved: true) { _ in true }
+    #expect(registry.pendingCount == 0)
+    registry.onViewportScrollingChanged(isScrolling: false)
+    #expect(registry.presentedUriFor(itemId: "item-7", variant: .Grid) == "file:///cached/saved.jpg")
+  }
   @Test("new fallback does not override a resolved cover already being displayed") func fallback() {
     registry.promoteResolvedUriImmediately(
       itemId: "item-3", variant: .Detail, uri: "file:///cached/detail.jpg")

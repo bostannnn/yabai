@@ -66,7 +66,7 @@ public struct LibrarySearchPanelResults: View {
         if sections.contains(.lists) {
             AppSheetLabel("Lists", value: libraryIntegerLabel(state.foundLists.count, locale: .current))
             ForEach(state.foundLists) { list in
-                AppListRow(list.name, line: list.line, onClick: { state.openList(list.id) }, highlight: displayed) { list.cover() }
+                AppListRow(list.name, line: list.line, onClick: { state.openList(list.id, forQuery: displayed) }, highlight: displayed) { list.cover() }
                     .padding(.horizontal, AppSearchPanelDefaults.rowMargin)
             }
         }

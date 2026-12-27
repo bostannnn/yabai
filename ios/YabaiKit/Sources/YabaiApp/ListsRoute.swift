@@ -233,7 +233,7 @@ import YabaiUI
   }
 
   /// What the shared search finds here by name. A list opens on its own page.
-  var search: LibrarySearchPanelState.Lists {
+  func search(while current: @escaping () -> Bool) -> LibrarySearchPanelState.Lists {
     .init(find: { [weak self] query in
       guard let self, let screen else { return [] }
       return screen.catalog.named(query).map { list in
@@ -242,7 +242,7 @@ import YabaiUI
           AnyView(ListJackets(items: presentation?.coverItems ?? [], cover: self.cover))
         }
       }
-    }, open: { [weak self] in self?.open($0) })
+    }, open: { [weak self] in if current() { self?.open($0) } })
   }
 
   func importOrder(_ url: URL) async throws {

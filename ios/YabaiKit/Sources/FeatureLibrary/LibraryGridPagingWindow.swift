@@ -67,6 +67,8 @@ public final class LibraryGridPagingWindow {
   @ObservationIgnored private var demandedIndex: Int?
   @ObservationIgnored private var observer: LibraryGridPagingObservation?
 
+  /// The catalog changed and the pages on the screen are still those from before.
+  @ObservationIgnored private var outdated = false
   @ObservationIgnored private var failedRequest: (key: Int?, size: Int, refresh: Bool)?
   public init(
     config: LibraryGridPagingConfig,
@@ -112,6 +114,7 @@ public final class LibraryGridPagingWindow {
     if anchor != next { anchor = next }
   }
   public func refresh(invalidated: Bool = false) async throws {
+    if invalidated { outdated = true }
     let previousLoad = loadTask
     previousLoad?.cancel()
     generation += 1
@@ -152,7 +155,8 @@ public final class LibraryGridPagingWindow {
     lifetime.own(loadTask)
     do {
       try await withTaskCancellationHandler {
-        if source == nil || pages.isEmpty { try await refresh() }
+        // Leaving the grid stops a refresh halfway. It is made up for on the way back.
+        if outdated { try await refresh(invalidated: true) } else if source == nil || pages.isEmpty { try await refresh() }
         while !Task.isCancelled {
           if let source {
             // A stream is consumed only once. A retained window subscribes afresh on re-entry.
@@ -280,12 +284,18 @@ public final class LibraryGridPagingWindow {
       }
       try Task.checkCancellation()
       guard let source, ticket == generation else { return }
-      let page = try await source.load(key: key, loadSize: size)
+      var page = try await source.load(key: key, loadSize: size)
       try Task.checkCancellation()
+      // A library that became smaller can end before the place that was open.
+      if refresh, page.data.isEmpty, (key ?? 0) > 0 {
+        page = try await source.load(key: nil, loadSize: size)
+        try Task.checkCancellation()
+      }
       guard ticket == generation else { return }
       snapshot = nil
       if refresh {
         pages = [page]
+        outdated = false
       } else {
         pages.removeAll { $0.itemsBefore == page.itemsBefore }
         pages.append(page)

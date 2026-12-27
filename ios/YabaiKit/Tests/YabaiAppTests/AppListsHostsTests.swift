@@ -89,11 +89,39 @@ import Testing
       panel.setQuery("ЛУННАЯ")
       try await eventually { panel.foundLists.map(\.id) == [match.id] }
       #expect(panel.sections.first == .lists && !panel.sections.contains(.noMatches))
+      // A list that arrives while its name is on the screen is found as well.
+      let later = try await own(frame, name: "Лунная пыль")
+      try await frame.graph.lists.refreshCatalog(frame.graph.lists.catalogInputs(frame.graph.owner.uiState))
+      host.update()
+      panel.refreshLists()
+      #expect(panel.foundLists.map(\.id) == [match.id, later.id])
+      // The row of an earlier word no longer answers.
+      panel.openList(match.id, forQuery: "ЛУНА")
+      #expect(!panel.isClosing)
       panel.submit()
       panel.finishClosing()
       host.update()
       #expect(frame.tab == .lists && frame.search == nil && host.page?.list.id == match.id)
       #expect(host.state.searchQuery.isEmpty)
+    }
+  }
+
+  @Test func aSearchPutAsideOpensNoList() async throws {
+    try await withFrame { frame, _ in
+      let match = try await own(frame, name: "Voyages")
+      _ = try await showLists(frame)
+      let host = frame.library.lists
+      frame.select(.search)
+      let panel = try #require(frame.search)
+      panel.setQuery("voy")
+      try await eventually { panel.foundLists.map(\.id) == [match.id] }
+      panel.submit()
+      #expect(panel.isClosing)
+      // Another place was chosen before the panel was gone.
+      frame.cancelSearch()
+      panel.finishClosing()
+      host.update()
+      #expect(host.state.openListId == nil && frame.search == nil)
     }
   }
 

@@ -47,7 +47,11 @@ package final class DecodedCoverCache: Sendable {
   /// Gives memory back and keeps the covers that were on screen last.
   package func trim(toFraction fraction: Double) {
     let target = Int(Double(budget) * min(1, max(0, fraction)))
-    state.withLock { Self.evict(&$0, downTo: target) }
+    state.withLock {
+      // A decode that is still running must not fill the room again.
+      $0.generation &+= 1
+      Self.evict(&$0, downTo: target)
+    }
   }
 
   private static func evict(_ state: inout State, downTo target: Int) {
