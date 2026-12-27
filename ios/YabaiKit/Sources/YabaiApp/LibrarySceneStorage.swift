@@ -1,6 +1,5 @@
 import CoreModel
 import FeatureLibrary
-import FeatureLibraryShelves
 import SwiftUI
 
 // Store IDs and the features' saved forms only. The new catalog supplies the
@@ -9,8 +8,6 @@ struct LibraryScene: Codable, Equatable {
   let context: [UInt16]
   let filters: LibraryScreenSavedState?
   let selection: [[UInt16]]?
-  let homeShelf: LibraryShelvesSavedState?
-  let shelf: LibraryShelfItemsSavedState?
   let book: LibraryBookPageSavedState?
   let pending: [UInt16]?
   let adding: [[UInt16]]?
@@ -26,8 +23,6 @@ struct LibraryScene: Codable, Equatable {
     adding = add?.items.map { textKey($0.id) }
     fromBook = add.map { $0.book != nil }
     newInAdd = add?.host.isNewListOpen
-    homeShelf = route.shelves.zone.saved
-    shelf = route.browser?.saved
     book = route.book.isPresented ? route.book.saved : nil
     pending = route.pendingBook.flatMap {
       !$0.downloads && $0.matches(route.ui) ? textKey($0.id) : nil
@@ -37,16 +32,11 @@ struct LibraryScene: Codable, Equatable {
   @MainActor func restore(_ route: LibraryRoute) {
     let ui = route.ui
     guard context == textKey(ui.libraryBrowseContextKey) else { return }
-    if let homeShelf { route.shelves.zone.saved = homeShelf }
     guard ui.topLevel == .Library, ui.activeReader == nil else { return }
     let screen = route.series?.screen ?? route.home
     if let filters { screen?.saved = filters }
     if let selection {
       screen?.restoreSelection(selection.map { String(decoding: $0, as: UTF16.self) })
-    }
-    if let shelf, let kind = LibraryShelfBrowserKind(rawValue: shelf.kind), route.browser == nil {
-      route.savedBrowser = shelf
-      route.showShelf(kind)
     }
     guard route.pendingBook == nil, !route.book.isPresented, !route.downloadBook.isPresented,
       !route.graph.owner.isDownloadsSheetVisible

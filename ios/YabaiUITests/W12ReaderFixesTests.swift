@@ -32,20 +32,11 @@ final class W12ReaderFixesTests: XCTestCase {
     case "comic": "comic-bceb809c"
     default: "document-f60b1a8c"
     }
-    var cover = readerElement("library-shelf-card-" + item)
-    if !cover.waitForExistence(timeout: 5) {
-      // On repeat runs, returning to page 1 leaves a real PAGE bookmark and the library moves "Just started"
-      // books out of the In progress strip; the strip is also lazy, so a card past its edge is not in the tree.
-      // All books always has every card.
-      cover = readerElement("library-grid-card-" + item)
-      for _ in 0..<3 {
-        if cover.exists && cover.isHittable { break }
-        app.scrollViews.firstMatch.swipeUp(velocity: .slow)
-      }
-    } else if cover.waitForExistence(timeout: 15), !cover.isHittable {
-      let cards = app.descendants(matching: .any).matching(
-        NSPredicate(format: "identifier BEGINSWITH 'library-shelf-card-'"))
-      cards.allElementsBoundByIndex.first(where: { $0.isHittable })?.swipeLeft()
+    foldLibraryList()
+    let cover = readerElement("library-grid-card-" + item)
+    for _ in 0..<3 {
+      if cover.exists && cover.isHittable { break }
+      app.scrollViews.firstMatch.swipeUp(velocity: .slow)
     }
     XCTAssertTrue(cover.waitForExistence(timeout: 15), "Erase the simulator app to seed all three local files")
     XCTAssertTrue(cover.wait(for: \.isHittable, toEqual: true, timeout: 45))

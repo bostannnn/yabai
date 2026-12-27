@@ -7,11 +7,6 @@ extension EnvironmentValues {
 }
 
 enum LoopJacketDepth {
-    // Limit travel to the space beneath the jacket, including during rubber-banding.
-    static func drift(top: CGFloat, reduced: Bool) -> CGFloat {
-        reduced ? 0 : min(12, max(-5, -top * 0.105))
-    }
-
     static func lift(featured: Bool, pressed: Bool) -> CGFloat {
         pressed ? 1 : (featured ? 10 : 4)
     }
@@ -53,23 +48,6 @@ package struct LoopJacket: ViewModifier {
                         .shadow(color: shade.opacity(featured ? 0.31 : 0.23),
                                 radius: lift * 1.15, x: lift * 0.32, y: lift)
                 }
-            }
-    }
-}
-
-/// The title stays in the scroll plane. Only the raised jacket follows a little later.
-package struct LoopReadingJacket: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduced
-    @Environment(\.loopReadingPane) private var pane
-    @Environment(\.jacketPressed) private var pressed
-    package init() {}
-    package func body(content: Content) -> some View {
-        let still = reduced || pane
-        content.environment(\.featuredJacket, true)
-            .scaleEffect(pressed ? 0.975 : 1)
-            .visualEffect { view, proxy in
-                view.offset(y: LoopJacketDepth.drift(top: proxy.frame(in: .scrollView(axis: .vertical)).minY,
-                                                    reduced: still))
             }
     }
 }

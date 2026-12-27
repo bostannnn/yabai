@@ -73,12 +73,12 @@ import Testing
 }
 
 @Suite struct LibraryScreenTransitionTest {
-  private func screen(_ source: SourceType, series: String? = nil, shelves: Bool = false)
+  private func screen(_ source: SourceType, series: String? = nil)
     -> LibraryScreenKey
   {
     var ui = AppUiState(selectedSource: source)
     ui.selectedSeriesKeys[source] = series
-    return libraryScreenKey(ui, shelvesOpen: shelves)
+    return libraryScreenKey(ui)
   }
 
   @Test func openingASeriesSlidesForwardAndLeavingItSlidesBack() {
@@ -86,13 +86,6 @@ import Testing
     let series = screen(.KAVITA, series: "series-1")
     #expect(libraryScreenTransition(root, series) == .forward)
     #expect(libraryScreenTransition(series, root) == .backward)
-  }
-  @Test func aShelfBrowserIsOneLevelBelowTheLibrary() {
-    let root = screen(.LOCAL)
-    let shelf = screen(.LOCAL, shelves: true)
-    #expect(shelf.depth == 1)
-    #expect(libraryScreenTransition(root, shelf) == .forward)
-    #expect(libraryScreenTransition(shelf, root) == .backward)
   }
   @Test func switchingBetweenPeersFadesThrough() {
     let first = screen(.KAVITA, series: "lib::1")
@@ -107,7 +100,7 @@ import Testing
   }
   @Test func aSeriesKeyFromAnotherSourceDoesNotCount() {
     let ui = AppUiState(selectedSource: .LOCAL, selectedSeriesKeys: [.KAVITA: "series-1"])
-    #expect(libraryScreenKey(ui, shelvesOpen: false).depth == 0)
+    #expect(libraryScreenKey(ui).depth == 0)
   }
   @Test func seriesIdentityIsLiteral() {
     #expect(screen(.KAVITA, series: "é") != screen(.KAVITA, series: "e\u{301}"))

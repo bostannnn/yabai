@@ -165,8 +165,12 @@ def generate(data, source_bytes=None):
     if source_bytes is None:
         source_bytes = json.dumps(data, ensure_ascii=False).encode('utf-8')
     # `coverTones` stays out of the Swift: the colours behind a pile are computed per cover (LIBRARY_BUILD.md, slice 2)
-    # and compared with Android by the fixture LoopCoverTones.json.
-    fields(data, ('name', 'version', 'meta', 'color', 'type', 'spacing', 'radius'), optional=('coverTones',))
+    # and compared with Android by the fixture LoopCoverTones.json. `libraryFold` stays out too: LibraryFoldMetrics.swift
+    # computes the header from the window, as LibraryFoldMetrics.kt does.
+    # `coverPile`, `librarySlide` and `listFolder` likewise: the pile's values stand in AppCoverPileTurns.swift, the slide
+    # and the folders are Android's so far.
+    fields(data, ('name', 'version', 'meta', 'color', 'type', 'spacing', 'radius'), optional=(
+        'coverTones', 'libraryFold', 'coverPile', 'librarySlide', 'listFolder'))
     require(data['name'] == 'yabai' and type(data['version']) is int and data['version'] == 1,
             'Unknown token document name/version')
     fields(data['type'], ('fonts', 'families', 'groups'))

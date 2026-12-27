@@ -7,7 +7,8 @@ final class W13ContinuousReaderTests: XCTestCase {
 
   @MainActor private func openBook() {
     XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 120))
-    tapReaderControl("library-shelf-card-document-f60b1a8c")
+    foldLibraryList()
+    tapReaderControl("library-grid-card-document-f60b1a8c")
     XCTAssertTrue(readerElement(ReaderWalkBook.epub.viewport).waitForExistence(timeout: 60))
     XCTAssertTrue(readerElement("reader-opening").waitForNonExistence(timeout: 60))
     setReaderBars(visible: true)

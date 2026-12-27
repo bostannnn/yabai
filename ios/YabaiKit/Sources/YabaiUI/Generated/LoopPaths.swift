@@ -54,6 +54,7 @@ enum LoopPaths {
         "pause": "M8 5v14M16 5v14",
         "pauseY": "M8 6v12M16 6v12",
         "pencil": "M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4",
+        "pileN": "M8 4.5h8v15H8ZM4.5 7.5v9M1.8 9.5v5M19.5 7.5v9M22.2 9.5v5",
         "pinN": "M9 3h6l-1 7 4 4H6l4-4ZM12 14v7",
         "play": "M6 4l13 8-13 8Z",
         "plus": "M4 12h16M12 4v16",

@@ -136,6 +136,6 @@ extension LibraryRoute {
     try Task.checkCancellation()
     guard ui.selectedSource == state.selectedSource else { return }
     lists.readingOrder = card
-    updateShelves(itemActions())
+    piles.update(ui, actions: itemActions(), read: graph.owner.onItemSelected)
   }
 }

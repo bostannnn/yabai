@@ -66,14 +66,15 @@ private struct CountedCover: View {
         let bodies = probe.bodies.withLock { $0 }
         let placements = probe.placements.withLock { $0 }
         #expect(bodies >= 7 && placements >= 7)
-        for _ in 0..<10 {
-            pile.drag(0.04)
+        pile.take()
+        for step in 1...10 {
+            pile.pull(Float(step) * 0.042)
             frame()
         }
         #expect(pile.position > 0.39 && pile.front == 0)
         let dragged = try picture()
         #expect(rest != dragged)
-        pile.release(speed: 0, flick: 2)
+        pile.letGo(speed: 0, landing: .init(flick: 2, gentle: 5))
         for step in 1...12 {
             clock.frame?(Double(step) / 60)
             frame()

@@ -328,9 +328,8 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
     try XCTSkipUnless(name.hasPrefix("Loop QA Catalog "), "Requires the disposable Local comic")
     start("library")
-    if button("Show shelves").exists { open("Show shelves") }
-    let cover = readerElement("library-shelf-card-comic-bceb809c")
-    if !cover.waitForExistence(timeout: 3), named("Finished").exists { open("Finished") }
+    foldLibraryList()
+    let cover = readerElement("library-grid-card-comic-bceb809c")
     XCTAssertTrue(cover.waitForExistence(timeout: 10))
     cover.tap()
     XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 30))
@@ -392,7 +391,7 @@ extension LoopJournalListsWalkthrough {
 
   @MainActor func testZZWalkDailyPages() throws {
     try startIsolatedCatalog()
-    if button("Hide shelves").exists { open("Hide shelves") }
+    foldLibraryList()
     let comic = app.descendants(matching: .any).matching(
       NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Signal Flags'")
     ).firstMatch

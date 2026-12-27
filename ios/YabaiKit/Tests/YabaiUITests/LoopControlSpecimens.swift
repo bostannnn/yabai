@@ -176,16 +176,6 @@ private struct ControlGallery: View {
                 sample(0, "Loading")
             }.padding(.top, 24)
             HStack {
-                LoopShelfSegments {
-                    LoopShelfSegment("In progress", count: "7", selected: active) { active = true }
-                    LoopShelfSegment("Finished", count: "1", selected: !active) { active = false }
-                }
-                Spacer()
-                AppCoverButton("See all", action: {}) {
-                    Text("See all").loopText(LoopReadingLayout.shelfTab).foregroundStyle(colors.muted)
-                }
-            }.frame(height: 45).padding(.top, 26)
-            HStack {
                 Text("All titles").loopText(LoopReadingLayout.catalogHeading)
                 Text("36").loopText(LoopType.caption).foregroundStyle(colors.muted)
                 Spacer()

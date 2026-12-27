@@ -2,7 +2,7 @@
 import XCTest
 
 /// Use a clean simulator. The reading card can change after any visit, so target each
-/// imported file's In progress tile, which stays in the strip even when it leads the card.
+/// imported file's grid tile, independent of which book leads the pile.
 final class W10SimulatorReaderTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -16,9 +16,11 @@ final class W10SimulatorReaderTests: XCTestCase {
     app.launchArguments = ["-YabaiSeedSyntheticLibrary", "20000"]
     app.launch()
     let tabs = app.tabBars.firstMatch
-    let comic = readerElement("library-shelf-card-comic-bceb809c")
-    let epub = readerElement("library-shelf-card-document-f60b1a8c")
-    guard tabs.waitForExistence(timeout: 120), comic.waitForExistence(timeout: 15),
+    let comic = readerElement("library-grid-card-comic-bceb809c")
+    let epub = readerElement("library-grid-card-document-f60b1a8c")
+    XCTAssertTrue(tabs.waitForExistence(timeout: 120))
+    foldLibraryList()
+    guard comic.waitForExistence(timeout: 15),
       epub.waitForExistence(timeout: 15) else {
       XCTFail("the seeded books are missing: erase the app on the simulator and launch again")
       return

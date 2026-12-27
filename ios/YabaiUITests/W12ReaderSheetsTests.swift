@@ -29,7 +29,8 @@ final class W12ReaderSheetsTests: XCTestCase {
 
   @MainActor private func sheets(_ book: ReaderWalkBook) {
     launchSeeded()
-    let cover = readerElement(book == .comic ? "library-shelf-card-comic-bceb809c" : "library-shelf-card-document-f60b1a8c")
+    foldLibraryList()
+    let cover = readerElement(book == .comic ? "library-grid-card-comic-bceb809c" : "library-grid-card-document-f60b1a8c")
     XCTAssertTrue(cover.wait(for: \.isHittable, toEqual: true, timeout: 120))
     cover.tap()
     XCTAssertTrue(readerElement(book.viewport).waitForExistence(timeout: 60))

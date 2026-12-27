@@ -10,11 +10,10 @@ extension LibraryRoute {
     let owner = graph.owner
     let current = owner.routeState
     guard current.topLevel == .Library, current.activeReader == nil, current.selectedItemId == nil,
-      libraryScreenKey(current, shelvesOpen: browser != nil) == origin
+      libraryScreenKey(current) == origin
     else { return }
     pendingBook = nil
     book.close()
-    closeShelf()
     if current.isSeriesBrowseActive { owner.openLibrarySource(current.selectedSource) }
   }
 }

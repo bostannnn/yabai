@@ -74,7 +74,7 @@ final class W1LibraryTests: XCTestCase {
   @MainActor func test6BookPage() {
     ready()
     toTop()
-    tapIf(button("Details"), "reading card Details")
+    pressFrontBook()
     sleep(1)
     look("w1-details-menu")
     let bookPage = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'book page'")).firstMatch

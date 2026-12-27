@@ -268,8 +268,9 @@ import YabaiUI
         selectedSource: .KAVITA, items: [item],
         librarySortsBySource: [.KAVITA: .DATE_ADDED], visibleItems: [item],
         libraryBrowseContextKey: "home")
-      ui.libraryShelvesState.continueReading = [
-        .init(item: item, progress: .init(label: "Half", fraction: 0.5))
+      ui.sourceItems = [item]
+      ui.libraryShelvesState.pile = [
+        .init(item: item, progress: .init(label: "Half", fraction: 0.5), lastReadAtEpochMillis: 10)
       ]
       route.update(ui)
       let home = try #require(route.home)
@@ -317,7 +318,7 @@ import YabaiUI
     }
   }
 
-  @Test func selectFromShelfBeyondLoadedPage() async throws {
+  @Test func selectFromPileBeyondLoadedPage() async throws {
     try await withFrame { frame, _ in
       let books = (0..<220).map { book("Book \($0)") }
       try await install(books, in: frame, source: .KAVITA)
@@ -333,19 +334,21 @@ import YabaiUI
       #expect(home.renderedItems.count == 180)
       let loaded = ModelStringSet(home.renderedItems.map(\.id))
       let offPage = try #require(books.first { !loaded.contains($0.id) })
-      ui.libraryShelvesState.recentlyFinished = [
-        .init(item: offPage, progress: .init(label: "Done", fraction: 1))
+      ui.sourceItems = books
+      ui.libraryShelvesState.pile = [
+        .init(item: offPage, progress: .init(label: "Half", fraction: 0.5), lastReadAtEpochMillis: 5)
       ]
       route.update(ui)
-      let zone = route.shelves.zone
+      let page = try #require(home.input.foldPage)
+      #expect(page.front?.item == offPage)
       let action = try #require(
-        zone.contextActions(for: offPage).first { $0.title == "Select" && $0.enabled })
+        home.pileActions(for: offPage, details: page.showDetails).first { $0.title == "Select" && $0.enabled })
       action.action()
       #expect(home.selectionMode && home.selectedIds == [offPage.id])
       home.closeSelection()
       ui.visibleItems.removeAll { $0.id == offPage.id }
       route.update(ui)
-      #expect(!zone.contextActions(for: offPage).contains { $0.title == "Select" && $0.enabled })
+      #expect(!home.pileActions(for: offPage, details: page.showDetails).contains { $0.title == "Select" && $0.enabled })
     }
   }
 
@@ -405,35 +408,36 @@ import YabaiUI
     }
   }
 
-  @Test func homeShelfRestoresIndependentlyOfBrowser() async throws {
+  @Test func previousSceneIgnoresBothShelvesAndRestoresTheMatchingHome() async throws {
     try await withFrame { frame, _ in
       let route = frame.library
-      var ui = AppUiState(libraryBrowseContextKey: "home")
-      ui.libraryShelvesState.continueReading = ["A", "B"].map {
-        .init(item: book($0), progress: .init(label: "Half", fraction: 0.5))
-      }
-      ui.libraryShelvesState.recentlyFinished = [
-        .init(item: book("C"), progress: .init(label: "Done", fraction: 1))
+      let item = book("A", source: .LOCAL)
+      var ui = AppUiState(selectedSource: .LOCAL, items: [item], sourceItems: [item],
+                          visibleItems: [item], libraryBrowseContextKey: "home")
+      ui.libraryShelvesState.pile = [
+        .init(item: item, progress: .init(label: "Half", fraction: 0.5), lastReadAtEpochMillis: 9)
       ]
-      route.update(ui)
-      let zone = route.shelves.zone
-      zone.select(.RecentlyFinished)
-      zone.seeAll()
-      let browser = try #require(route.browser)
-      try browser.selectKind(.ContinueReading)
-      #expect(zone.selectedShelf == .RecentlyFinished)
-      let data = try JSONEncoder().encode(LibraryScene(route))
-      route.closeShelf()
-      #expect(zone.selectedShelf == .RecentlyFinished)
-      let restored = PhoneFrame(graph: frame.graph, start: SourceStartRoute(preferences: nil))
-        .library
-      restored.update(ui)
-      try JSONDecoder().decode(LibraryScene.self, from: data).restore(restored)
-      #expect(restored.browser?.kind == .ContinueReading)
-      #expect(restored.shelves.zone.selectedShelf == .RecentlyFinished)
+      let data = Data("""
+        {"context":[104,111,109,101],"filters":{"openFilterPanel":"tags","isFilterSheetOpen":true},
+         "homeShelf":{"selectedTabName":"RecentlyFinished"},
+         "shelf":{"kind":"ContinueReading","search":{"query":"A"},
+                  "view":["ContinueReading","Progress","true","NextInSeries","Series","false",
+                          "RecentlyFinished","ShelfOrder","false"]},"pending":[65]}
+        """.utf8)
+      let scene = try JSONDecoder().decode(LibraryScene.self, from: data)
       ui.libraryBrowseContextKey = "other"
-      restored.update(ui)
-      #expect(restored.shelves.zone.selectedShelf == .ContinueReading)
+      route.update(ui)
+      scene.restore(route)
+      #expect(route.home?.saved.isFilterSheetOpen == false && !route.book.isPresented)
+      ui.libraryBrowseContextKey = "home"
+      route.update(ui)
+      scene.restore(route)
+      #expect(route.home?.saved == LibraryScreenSavedState(openFilterPanel: "tags", isFilterSheetOpen: true))
+      #expect(route.book.item?.id == item.id && route.pendingBook == nil)
+      #expect(route.home?.input.foldPage?.front?.item == item)
+      let encoded = try JSONEncoder().encode(LibraryScene(route))
+      let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+      #expect(object["homeShelf"] == nil && object["shelf"] == nil)
     }
   }
 }

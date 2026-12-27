@@ -12,7 +12,7 @@ package struct LoopReadingControl: ViewModifier {
 
     package func body(content: Content) -> some View {
         let strong = colors.highContrast || contrast == .increased
-        let face = active ? colors.action : overArt ? Color.white : colors.surfaceContainer
+        let face = active ? colors.action : overArt ? colors.background : colors.surfaceContainer
         content.modifier(AppForegroundColor(color: active ? colors.onAction : nil))
             .background {
                 Circle().fill(
@@ -21,8 +21,8 @@ package struct LoopReadingControl: ViewModifier {
                                                    startPoint: .topLeading, endPoint: .bottomTrailing))
                     : AnyShapeStyle(face))
                     .overlay {
-                        if strong {
-                            Circle().strokeBorder(overArt ? LoopLight.ink : colors.onBackground, lineWidth: 1)
+                        if strong || (opaque && overArt) {
+                            Circle().strokeBorder(overArt ? colors.coverInk : colors.onBackground, lineWidth: 1)
                         } else if !active && overArt && !opaque {
                             Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.08)],
                                                                  startPoint: .top, endPoint: .bottom), lineWidth: 1)

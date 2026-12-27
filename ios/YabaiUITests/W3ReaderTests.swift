@@ -59,7 +59,7 @@ final class W3ReaderTests: XCTestCase {
     ready()
     toTop()
     let start = Date()
-    tapIf(button("Continue"), "reading card Continue (EPUB)")
+    tapIf(libraryPileElement, "reading card Continue (EPUB)")
     _ = app.otherElements["epub-reader-viewport"].waitForExistence(timeout: 30)
     mark(String(format: "TIME epub open (viewport exists) %.0f ms", Date().timeIntervalSince(start) * 1000))
     readerVisit(.epub)
@@ -73,7 +73,7 @@ final class W3ReaderTests: XCTestCase {
     look("w3-kavita-home")
     // The reading card is the comic read last.
     let cardStart = Date()
-    tapIf(button("Continue"), "reading card Continue (Kavita)")
+    tapIf(libraryPileElement, "reading card Continue (Kavita)")
     let gone = NSPredicate(format: "exists == false")
     expectation(for: gone, evaluatedWith: app.tabBars.firstMatch)
     waitForExpectations(timeout: 30)

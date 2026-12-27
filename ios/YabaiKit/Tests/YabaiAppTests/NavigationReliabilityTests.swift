@@ -2,7 +2,6 @@ import AppCore
 import CoreDatabase
 import CoreModel
 import FeatureLibrary
-import FeatureLibraryShelves
 import SwiftUI
 import Testing
 import YabaiUI
@@ -85,27 +84,44 @@ import YabaiUI
     }
   }
 
-  @Test func shelfSearchClearsAndIgnoresLateNativeFieldEvents() async throws {
+  @Test func librarySearchClearsAndIgnoresLateEventsAfterReopening() async throws {
     try await withFrame { frame, _ in
-      frame.library.showShelf(.ContinueReading)
-      let browser = try #require(frame.library.browser)
+      try await install([book("Salt"), book("Mountain")], in: frame)
+      let home = try #require(frame.library.home)
+      frame.select(.search)
+      let old = try #require(frame.search)
+      old.setQuery("mountain")
+      #expect(old.query == "mountain")
+      frame.select(.library)
+      #expect(frame.library.home === home && old.query.isEmpty && !old.controller.isOpen)
+      old.setQuery("stale")
+      #expect(old.query.isEmpty)
+      frame.select(.search)
+      let current = try #require(frame.search)
+      old.setQuery("stale")
+      #expect(current !== old && current.query.isEmpty)
+      frame.select(.library)
+      frame.select(.search)
+      current.setQuery("stale")
+      #expect(frame.search?.query == "")
+      frame.select(.library)
+      #expect(home.input.foldPage != nil)
+    }
+  }
+
+  @Test func nativeListSearchAlsoRejectsLateFieldEvents() async throws {
+    try await withFrame { frame, _ in
+      frame.select(.lists)
       frame.select(.search)
       let field = frame.nativeSearchQuery
       field.wrappedValue = "mountain"
-      #expect(browser.search.query == "mountain")
-      frame.select(.library)
-      #expect(frame.library.browser === browser && browser.search.query.isEmpty)
-      field.wrappedValue = "stale"
-      #expect(browser.search.query.isEmpty)
+      #expect(frame.library.lists.state.searchQuery == "mountain")
+      frame.select(.lists)
+      field.wrappedValue = "late"
+      #expect(frame.library.lists.state.searchQuery.isEmpty)
       frame.select(.search)
       field.wrappedValue = "stale"
-      #expect(browser.search.query.isEmpty)
-      frame.select(.library)
-      frame.library.closeShelf()
-      frame.library.showShelf(.ContinueReading)
-      frame.select(.search)
-      field.wrappedValue = "stale"
-      #expect(frame.library.browser?.search.query == "")
+      #expect(frame.nativeSearchQuery.wrappedValue.isEmpty)
     }
   }
 

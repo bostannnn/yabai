@@ -95,7 +95,8 @@ struct KitPileSamples: View {
 
     init() {
         halfway = AppCoverPileState(count: tones.count)
-        halfway.drag(0.5)
+        halfway.take()
+        halfway.pull(0.5 * pileStep)
         issues = tones.dropFirst().prefix(2).map { tone in
             let art = Self.art(tone).frame(width: 96, height: 144)
             return ImageRenderer(content: art).cgImage.map { Image(decorative: $0, scale: 1) }

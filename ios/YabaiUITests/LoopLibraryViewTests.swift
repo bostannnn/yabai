@@ -42,7 +42,7 @@ final class LoopLibraryViewTests: XCTestCase {
     let tab = large ? self.tab("Library") : button("loop-dock-library")
     visible(tab)
     if !tab.isSelected { tab.tap() }
-    if button("Hide shelves").waitForExistence(timeout: 3) { tap(button("Hide shelves")) }
+    foldLibraryList()
   }
 
   @MainActor private func view(_ key: String) -> XCUIElement {

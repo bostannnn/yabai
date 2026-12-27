@@ -37,6 +37,9 @@ import Testing
 
   @Test func addBooksSelection() async throws {
     var input = LibraryScreenInput(source: .LOCAL, browseContextKey: "list", items: titles)
+    let foldPage = LibraryFoldPage()
+    foldPage.update(items: titles, progressByItemId: [:])
+    input.foldPage = foldPage
     input.addingToList = "Voyages"
     input.selectAnyItem = true
     input.gridCellSizeDp = 140
@@ -46,10 +49,62 @@ import Testing
     screen.tap(try #require(titles.last))
     #expect(screen.selectedIds.count == 2)
     // The Done bar lives in YabaiApp. This mounts the production Library controls and grid.
-    try await mount(VStack(spacing: .zero) {
-      LibrarySelectionTopBar(state: screen).padding(.horizontal, AppLayout.inset)
-      LibraryScreen(state: screen)
-    }, "add")
+    var slots = LibraryScreenSlots()
+    slots.foldTools = { state, pane in
+      AnyView(LibraryFoldTools(state: state, pane: pane, downloads: AnyView(EmptyView())) { EmptyView() })
+    }
+    try await mount(LibraryScreen(state: screen, slots: slots), "add")
+    #expect(foldPage.fold.held && screen.selectedIds.count == 2)
+  }
+
+  @Test func aListCanFoldAndOpenWithItsOwnHeadingAndRows() async throws {
+    let books = (1...12).map { number in
+      ReadableItem(id: String(number), sourceType: .LOCAL, libraryId: "test",
+                   title: "Voyage \(number)", format: .PDF)
+    }
+    let page = LibraryFoldPage()
+    let progress = ItemProgressSummary(label: "Half", fraction: 0.5, lastReadAtEpochMillis: 100)
+    page.update(items: books, progressByItemId: ["1": progress])
+    page.measure(size: CGSize(width: 393, height: 852), statusBar: 0, fontScale: 1)
+    page.fold.reduceMotion = true
+    #expect(page.books.map(\.item) == books && page.books.allSatisfy { $0.entry.series == nil })
+    #expect(page.front?.progress == progress && page.words.first?.action == "Continue")
+    let art = LibraryPileArt()
+    let touch = LibraryPileTouch()
+    var measured: CGFloat = 0
+    var sawRow = false
+    let content = ZStack(alignment: .top) {
+      LibraryPileLayer(page: page, touch: touch, art: art)
+      VStack(spacing: 0) {
+        LibraryFoldBar(page: page)
+        FoldList(page: page, art: art, touch: touch, range: page.fold.range,
+                 headingHeight: Binding(get: { measured }, set: { measured = $0 }),
+                 height: 852 - libraryFoldBar, bottom: 0) {
+          Text("Voyages")
+        } rows: {
+          VStack {
+            ForEach(books, id: \.id) { book in
+              Text(book.title).frame(height: 72).onAppear { sawRow = true }
+            }
+          }
+        }
+      }
+    }
+    try await mount(content, "voyages") {
+      #expect(measured > 0 && sawRow && !page.fold.isUp)
+      page.fold.bringUp()
+      for _ in 0..<200 {
+        if abs(page.fold.offset - page.fold.range) < 1 { break }
+        try await Task.sleep(for: .milliseconds(10))
+      }
+      #expect(page.fold.isUp && abs(page.fold.offset - page.fold.range) < 1)
+      page.fold.open()
+      for _ in 0..<200 {
+        if abs(page.fold.offset) < 1 { break }
+        try await Task.sleep(for: .milliseconds(10))
+      }
+      #expect(!page.fold.isUp && abs(page.fold.offset) < 1)
+    }
   }
 
   @Test func shelfFailureLeavesDraftVisible() async throws {
@@ -162,7 +217,7 @@ import Testing
     try await mount(page, "saved")
   }
 
-  private func mount<V: View>(_ view: V, _ name: String) async throws {
+  private func mount<V: View>(_ view: V, _ name: String, check: () async throws -> Void = {}) async throws {
     let frame = CGRect(x: 0, y: 0, width: 393, height: 852)
     let content = view.frame(width: frame.width, height: frame.height)
       .background(DesignTokens.graphite.colors.background.color)
@@ -175,6 +230,7 @@ import Testing
     host.layoutSubtreeIfNeeded()
     try await Task.sleep(for: .milliseconds(100))
     host.layoutSubtreeIfNeeded()
+    try await check()
     let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
     host.cacheDisplay(in: host.bounds, to: image)
     let data = try #require(image.representation(using: .png, properties: [:]))

@@ -58,6 +58,17 @@ public func libraryItemMenuEntries(
   return result
 }
 extension LibraryScreenState {
+  package func pileActions(for item: ReadableItem, details: @escaping () -> Void) -> [AppContextAction] {
+    let entries = libraryItemMenuEntries(
+      item: item, context: effectiveContext.withWindowBadges(pileBadges),
+      canSelect: canSelect(item), canDeleteImported: callbacks.onDeleteImported != nil)
+    let quick = AppContextAction(id: "book-actions", title: "Book actions") { [weak self] in self?.quickBook = item }
+    return [quick] + libraryContextActions(entries) { [weak self] action in
+      if action == .bookPage { details() }
+      else { self?.perform(action, item: item) }
+    }
+  }
+
   public func menuEntries(for item: ReadableItem) -> [LibraryItemMenuEntry] {
     libraryItemMenuEntries(
       item: item, context: effectiveContext,

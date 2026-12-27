@@ -136,6 +136,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
                 HStack(spacing: .zero) {
                     if dockVisible && wide { LoopRail(selection: tabSelection, sources: railSources) }
                     tabs.toolbar(.hidden, for: .tabBar)
+                        .environment(\.loopRailVisible, dockVisible && wide)
                         .safeAreaInset(edge: .bottom, spacing: .zero) {
                             if dockVisible && !wide { LoopDock(selection: tabSelection) }
                         }

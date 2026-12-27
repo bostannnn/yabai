@@ -605,12 +605,13 @@ import Testing
       var ui = frame.graph.owner.uiState
       ui.selectedSource = .LOCAL
       ui.items = [a, b]
+      ui.sourceItems = [a, b]
       ui.progressByItemId = [
         a.id: .init(label: "Finished", fraction: 1, lastReadAtEpochMillis: 1, isFinished: true)
       ]
       frame.library.update(ui)
       try await frame.library.refreshHomeOrder(ui)
-      let card = try #require(frame.library.shelves.zone.actionContext.readingOrderCard)
+      let card = try #require(frame.library.piles.current?.front?.order)
       #expect(card.item.id == b.id && card.readLabel == "Read")
       card.onOpenList()
       try await eventually {

@@ -4,8 +4,7 @@ import XCTest
 /// Line 76's measurements on the simulator with the seeded library (`-YabaiSeedSyntheticLibrary 20000`):
 /// app CPU and retired instructions for reader page turns. Read the metrics from the result bundle
 /// (`xcrun xcresulttool get test-results metrics`), as for W9; compare instructions, since CPU time moves with
-/// the Mac's load. The scroll is W9's `testScrollAllBooks`. The simulator draws no shelf-title text on the
-/// app's CPU, so the Kavita marquee (walkthrough 2, finding 8) is checked on the phone, not here.
+/// the Mac's load. The scroll is W9's `testScrollAllBooks`.
 final class W12SimulatorSpeedTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -27,9 +26,10 @@ final class W12SimulatorSpeedTests: XCTestCase {
     let tabs = app.tabBars.firstMatch
     leaveRestoredReader()
     let cover = readerElement(
-      book == .comic ? "library-shelf-card-comic-bceb809c" : "library-shelf-card-document-f60b1a8c")
+      book == .comic ? "library-grid-card-comic-bceb809c" : "library-grid-card-document-f60b1a8c")
     XCTAssertTrue(tabs.waitForExistence(timeout: 120))
     showSource("Local")
+    foldLibraryList()
     guard cover.waitForExistence(timeout: 30) else {
       XCTFail("the seeded books are missing: erase the app on the simulator and launch again")
       return

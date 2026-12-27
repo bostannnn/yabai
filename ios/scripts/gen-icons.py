@@ -36,6 +36,10 @@ def generate(root=ROOT):
                            r'val (\w+) by loopVector\((\w+Path), (\d+(?:\.\d+)?)f'
                            r'(?:, fill = (\w+Path|"[^"]+"))?\)')
 
+    # LibraryFoldBar.kt uses this Loop glyph directly, outside Android's AppIcons.
+    if 'PileN' in vectors:
+        names.setdefault('PileN', ('PileN',))
+
     def path(reference):
         if reference.startswith('"'):
             return reference[1:-1]

@@ -20,19 +20,26 @@ final class W9SimulatorMeasureTests: XCTestCase {
     XCTAssertTrue(library.waitForExistence(timeout: 120))
     // The active route survives a relaunch, including the Journal test.
     if !library.isSelected { library.tap() }
-    let resume = app.buttons["Continue"].firstMatch
+    let resume = app.descendants(matching: .any)["library-pile"].firstMatch
     XCTAssertTrue(resume.waitForExistence(timeout: max(0, deadline.timeIntervalSinceNow)))
-    let shelf = app.buttons.matching(NSPredicate(
-      format: "label BEGINSWITH %@ AND NOT (identifier BEGINSWITH %@)",
-      "A Natural History of the Islands Beyond", "library-grid-card-")).firstMatch
-    XCTAssertTrue(shelf.wait(for: \.isHittable, toEqual: true, timeout: max(0, deadline.timeIntervalSinceNow)))
+    func front(_ title: String) {
+      let predicate = NSPredicate(format: "value CONTAINS %@", title)
+      wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: resume)],
+           timeout: max(0, deadline.timeIntervalSinceNow))
+    }
+    front("The Lighthouse at the Far End")
+    let center = resume.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.28))
+    let offset = min(150, resume.frame.width * 0.3)
+    center.withOffset(.init(dx: offset, dy: 0)).tap()
+    front("A Natural History of the Islands Beyond")
+    center.withOffset(.init(dx: -offset, dy: 0)).tap()
+    front("The Lighthouse at the Far End")
     return app
   }
 
   @MainActor func testIdleLibrary() {
     let app = launchHome()
-    // Let the launch recompute of the 20,000-item catalog settle (line 66); the long shelf title's pass
-    // (about 30 s at 30 points a second) is still running after this.
+    // Let the launch recompute of the 20,000-item catalog settle.
     sleep(20)
     measure(metrics: [XCTCPUMetric(application: app)],
             options: measureOptions) {
@@ -56,11 +63,11 @@ final class W9SimulatorMeasureTests: XCTestCase {
     app.descendants(matching: .any)["library-grid-card-kavita:item:synthetic-\(number)"].firstMatch
   }
 
-  // All books is a section of the same vertical scroll view, below the shelf strips.
+  // All books is a section of the same vertical scroll view, below the pile.
   @MainActor private func showGrid(_ app: XCUIApplication, scroll: XCUIElement) {
     let first = firstTile(app, number: 1)
     let second = firstTile(app, number: 2)
-    let resume = app.buttons["Continue"].firstMatch
+    let resume = app.descendants(matching: .any)["library-pile"].firstMatch
     for _ in 0..<4 {
       if first.exists && first.isHittable && second.exists && second.isHittable { return }
       if resume.exists && resume.isHittable {
@@ -91,7 +98,7 @@ final class W9SimulatorMeasureTests: XCTestCase {
   @MainActor func testReselectLibrary() throws {
     let app = launchHome()
     let scroll = app.scrollViews.firstMatch
-    let resume = app.buttons["Continue"].firstMatch
+    let resume = app.descendants(matching: .any)["library-pile"].firstMatch
     XCTAssertTrue(resume.wait(for: \.isHittable, toEqual: true, timeout: 5))
     let initialY = resume.frame.midY
     showGrid(app, scroll: scroll)
