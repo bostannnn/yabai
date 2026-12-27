@@ -70,7 +70,8 @@ fun LibraryFilterSheet(
     val saved = listMode?.takeIf { it.countBefore != null }
     var editing by rememberSaveable(saved?.title) { mutableStateOf(initialPanel != null) }
     var name by rememberSaveable(saved?.title) { mutableStateOf(saved?.title.orEmpty()) }
-    LoopDetailSheet(onDismissRequest = saved?.onCancel ?: onDismiss) {
+    // The library was opened for the list alone. Closed in any way, the sheet takes that with it, as its Cancel does.
+    LoopDetailSheet(onDismissRequest = listMode?.onCancel ?: onDismiss) {
         if (saved != null && !editing) {
             SavedFilterSummary(
                 mode = saved, name = name, onName = { name = it }, shownCount = shownCount,
