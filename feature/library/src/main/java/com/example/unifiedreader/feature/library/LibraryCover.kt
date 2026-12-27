@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -174,23 +175,27 @@ fun ResolvedLibraryCover(
     jacketOverlay: (@Composable BoxScope.() -> Unit)? = null,
     emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
-    val frontUrl = stack?.let { it.frontCoverUrl(item, imageVariant, coverImageUrlProvider, onCoverVisible) }
-    LibraryCover(
-        item = item,
-        coverUrl = frontUrl ?: coverImageUrlProvider(item, imageVariant),
-        isDownloaded = isDownloaded,
-        isRead = isRead,
-        fadeRead = fadeRead,
-        downloadBadgeBottomInset = downloadBadgeBottomInset,
-        imageVariant = imageVariant,
-        modifier = modifier,
-        showReadBadge = showReadBadge,
-        pile = pile,
-        pileToStart = pileToStart,
-        pileIssues = stack?.issuePainters(coverImageUrlProvider).orEmpty(),
-        jacketOverlay = jacketOverlay,
-        emptyCoverContent = emptyCoverContent,
-    )
+    // The address and Coil's last picture belong to one issue: the next one never shows the cover of the one before.
+    val jacket = remember(item.id) { LibraryJacketIdentity(item.id) }
+    key(jacket.of(stack?.front?.id)) {
+        val frontUrl = stack?.let { it.frontCoverUrl(item, imageVariant, coverImageUrlProvider, onCoverVisible) }
+        LibraryCover(
+            item = item,
+            coverUrl = frontUrl ?: coverImageUrlProvider(item, imageVariant),
+            isDownloaded = isDownloaded,
+            isRead = isRead,
+            fadeRead = fadeRead,
+            downloadBadgeBottomInset = downloadBadgeBottomInset,
+            imageVariant = imageVariant,
+            modifier = modifier,
+            showReadBadge = showReadBadge,
+            pile = pile,
+            pileToStart = pileToStart,
+            pileIssues = stack?.issuePainters(coverImageUrlProvider).orEmpty(),
+            jacketOverlay = jacketOverlay,
+            emptyCoverContent = emptyCoverContent,
+        )
+    }
 }
 
 /** A comic (CBZ, CBR) rather than a book: no spine, its title in the app's face, a series as a pile. */

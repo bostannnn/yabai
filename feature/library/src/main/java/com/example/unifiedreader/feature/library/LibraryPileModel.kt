@@ -122,7 +122,7 @@ private fun LibraryPileBook.facts(series: LibraryPileSeries?): List<String> {
     val left = when {
         !fullByline && series != null && series.count > MostParts -> series.position()
         isStarted && timeLeftMillis != null -> libraryReadingTimeLeftLabel(timeLeftMillis)
-        else -> series?.waitingLabel()
+        else -> series?.waitingLabel(if (item.comicMetadata?.volumeNumber() != null) "volume" else "issue")
     }
     return when {
         progress?.isComplete == true -> listOfNotNull("Read", pageCount?.pagesLabel(), left)
@@ -141,7 +141,7 @@ private fun ReadableItem.placeLine(series: LibraryPileSeries?, fullByline: Boole
         !fullByline && series.count > MostParts -> issue?.label ?: librarySecondaryText()
         issue == null -> librarySecondaryText() ?: series.position()
         // A series that starts at number 100 has no "Issue 104 of 11".
-        issue.number > series.count -> issue.label
+        issue.number > series.count || series.count == 1 -> issue.label
         else -> "${issue.label} of ${series.count}"
     }
 }
@@ -162,7 +162,8 @@ private fun ReadableItem.issueLabel(): IssueLabel? {
 
 private fun LibraryPileSeries.position() = "${formatCount(index + 1)} of ${formatCount(count)}"
 
-private fun LibraryPileSeries.waitingLabel(): String = when {
+private fun LibraryPileSeries.waitingLabel(kind: String): String = when {
+    count == 1 -> "The only $kind"
     unreadAfter > 0 -> "$unreadAfter more after it"
     index == count - 1 -> "The last one"
     read.all { it == 1f } -> "All $count read"

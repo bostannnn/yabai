@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.reader.epub
 
+import com.example.unifiedreader.feature.reader.core.readerDockProgress
 import kotlin.math.roundToInt
 
 internal fun buildEpubPercentLabel(
@@ -15,14 +16,7 @@ internal fun epubDockProgress(
     progress: Double,
     position: Int,
     pageCount: Int,
-): Double {
-    val clamped = progress.coerceIn(0.0, 1.0)
-    if (position <= 0 || pageCount <= 0) return clamped
-    return if (position >= pageCount) 1.0 else clamped.coerceAtMost(BeforeLastPageMaxProgress)
-}
-
-/** The most a page before the last can show: rounds to 99%. */
-private const val BeforeLastPageMaxProgress = 0.994
+): Double = readerDockProgress(progress, position, pageCount)
 
 /** Repeated positions are normal when two columns share one Readium position. */
 internal fun buildEpubDockPositionLabel(

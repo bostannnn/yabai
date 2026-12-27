@@ -79,8 +79,8 @@ internal fun BoxWithConstraintsScope.ListPagePhone(
             val tools = @Composable { heading(line) }
             if (sticky) stickyHeader(key = "books-heading") { tools() }
             else wholeLine("books-heading", tools)
-            if (keep != null) wholeLine("keep-downloaded") { keep(rises) }
         }
+        if (keep != null) wholeLine("keep-downloaded") { keep(rises) }
         tiles(rises)
         if (room != null) wholeLine("tail") { LibraryFoldTail(room) }
     }

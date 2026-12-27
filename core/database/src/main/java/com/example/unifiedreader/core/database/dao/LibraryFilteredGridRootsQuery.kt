@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteQuery
 import com.example.unifiedreader.core.model.LibraryFacetDimension
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibrarySortMode
+import com.example.unifiedreader.core.model.holdsName
 
 /**
  * Builds the paging query for a content-filtered library view: grid roots of [sourceType] that match
@@ -17,7 +18,7 @@ import com.example.unifiedreader.core.model.LibrarySortMode
  * they are. Filter values are passed as bound arguments; only the constant dimension names are
  * interpolated.
  */
-fun buildFilteredGridRootsQuery(
+fun RemoteCatalogDao.buildFilteredGridRootsQuery(
     sourceType: String,
     sortMode: LibrarySortMode,
     filters: LibraryFilterState,
@@ -37,12 +38,18 @@ fun buildFilteredGridRootsQuery(
 
     sql.appendDimension(args, LibraryFacetDimension.FORMAT, filters.formats.map { format -> format.name })
     sql.appendDimension(args, LibraryFacetDimension.LIBRARY, filters.libraries.toList())
-    sql.appendDimension(args, LibraryFacetDimension.AUTHOR, filters.authors.toList())
-    sql.appendDimension(args, LibraryFacetDimension.SERIES, filters.series.toList())
-    sql.appendDimension(args, LibraryFacetDimension.PUBLISHER, filters.publishers.toList())
-    sql.appendDimension(args, LibraryFacetDimension.GENRE, filters.genres.toList())
-    sql.appendDimension(args, LibraryFacetDimension.TAG, filters.tags.toList())
-    sql.appendDimension(args, LibraryFacetDimension.LANGUAGE, filters.languages.toList())
+    // SQLite NOCASE folds ASCII only. Match the stored spellings just as Select all does, once per paging source.
+    fun appendNames(dimension: LibraryFacetDimension, picked: Set<String>) {
+        if (picked.isEmpty()) return
+        val names = getDistinctFacetValues(sourceType, dimension.name).filter(picked::holdsName)
+        if (names.isEmpty()) sql.append(" AND 0") else sql.appendDimension(args, dimension, names)
+    }
+    appendNames(LibraryFacetDimension.AUTHOR, filters.authors)
+    appendNames(LibraryFacetDimension.SERIES, filters.series)
+    appendNames(LibraryFacetDimension.PUBLISHER, filters.publishers)
+    appendNames(LibraryFacetDimension.GENRE, filters.genres)
+    appendNames(LibraryFacetDimension.TAG, filters.tags)
+    appendNames(LibraryFacetDimension.LANGUAGE, filters.languages)
 
     sql.append(
         when (sortMode) {
@@ -60,17 +67,10 @@ private fun StringBuilder.appendDimension(
     values: List<String>,
 ) {
     if (values.isEmpty()) return
-    val spellings = values.flatMapTo(LinkedHashSet(), ::spellingsOf)
-    val placeholders = spellings.joinToString(separator = ",") { "?" }
+    val placeholders = values.joinToString(separator = ",") { "?" }
     append(
         " AND EXISTS (SELECT 1 FROM library_root_facets f WHERE f.rootId = r.id " +
-            "AND f.dimension = '${dimension.name}' AND f.value COLLATE NOCASE IN ($placeholders))",
+            "AND f.dimension = '${dimension.name}' AND f.value IN ($placeholders))",
     )
-    args.addAll(spellings)
-}
-
-/** A pick means its name however a book spells it. NOCASE knows only the English letters, so the usual other spellings go along. */
-private fun spellingsOf(value: String): List<String> {
-    val lower = value.lowercase()
-    return listOf(value, lower, lower.replaceFirstChar(Char::titlecase), value.uppercase())
+    args.addAll(values)
 }

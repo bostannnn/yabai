@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.unifiedreader.ui.components.AppBookPlace
@@ -14,12 +15,15 @@ internal val LocalBookJacket = staticCompositionLocalOf<BookJacket?> { null }
 internal class BookJacket(val id: String, kind: String) {
     val place = AppBookPlace(id, kind)
     val modifier get() = place.modifier
-    fun bounds() = place.bounds()
+
+    /** A comic series: the issues its pile shows, so its page can show the same ones. */
+    var stack: LibrarySeriesStack? = null
 }
 
 @Composable
-internal fun rememberBookJacket(id: String, kind: String): BookJacket {
+internal fun rememberBookJacket(id: String, kind: String, stack: LibrarySeriesStack? = null): BookJacket {
     val jacket = remember(id, kind) { BookJacket(id, kind) }
+    SideEffect { jacket.stack = stack }
     LocalAppBookPlaces.current?.Register(jacket.place)
     return jacket
 }

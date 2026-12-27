@@ -89,6 +89,7 @@ internal fun PiledBooks(
 ) {
     val size = if (touch.pressed) AppMotion.pressedScale else 1f
     val press by animateFloatAsState(size, AppMotion.spatial(), label = "pilePress")
+    val spread = LocalLibrarySpread.current
     AppCoverPile(
         reading.pile, place.cover,
         modifier.graphicsLayer {
@@ -98,6 +99,8 @@ internal fun PiledBooks(
         },
         gathered = { folded() * 2 },
         isAway = { index -> index == reading.pile.settled && touch.jacket?.place?.isLifted == true },
+        // A book that just left still has its place until the pile is laid out again.
+        coverAlpha = { index -> reading.books.getOrNull(index)?.let { spread?.pileAlpha(it.item.id) } ?: 1f },
     ) { index -> PiledBook(reading, index, touch, coverImageUrlProvider, onCoverVisible) }
 }
 

@@ -284,7 +284,7 @@ data class LibraryRefreshTopBarState(
 internal fun SourceConnectivityBadge(
     sourceType: SourceType,
     state: SourceConnectivityState,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     ink: Color? = null,
     wide: Boolean = false,
 ) {
@@ -306,7 +306,7 @@ internal fun SourceConnectivityBadge(
         ink = ink,
         modifier = Modifier
             .padding(start = if (ink == null) 0.dp else AppLayout.headingGap, end = AppLayout.headingGap)
-            .then(if (offline) Modifier.clickable(onClickLabel = "Retry connection", onClick = onClick) else Modifier)
+            .then(if (offline && onClick != null) Modifier.clickable(onClickLabel = "Retry connection", onClick = onClick) else Modifier)
             .semantics {
                 contentDescription = if (offline) {
                     "${sourceType.displayName()} connection is offline. Downloaded and cached content only. Retry connection."

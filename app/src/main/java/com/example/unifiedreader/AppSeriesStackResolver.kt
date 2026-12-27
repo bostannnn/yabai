@@ -1,10 +1,9 @@
 package com.example.unifiedreader
 
-import android.util.Log
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.deriveSeriesGrouping
-import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.library.LibrarySeriesStack
 import com.example.unifiedreader.feature.library.isComicSeries
 import com.example.unifiedreader.feature.library.librarySeriesStack
@@ -22,7 +21,7 @@ class AppSeriesStackResolver @Inject constructor(
     private val appDispatchers: AppDispatchers = AppDispatchers(),
 ) {
     suspend fun resolve(roots: List<ReadableItem>): Map<String, LibrarySeriesStack> = withContext(appDispatchers.default) {
-        val start = System.nanoTime()
+        val start = LibraryPerfLog.startNanos()
         var memberCount = 0
         val stacks = mutableMapOf<String, LibrarySeriesStack>()
         for ((source, batch) in roots.filter { it.isComicSeries }.groupBy(ReadableItem::sourceType)) {
@@ -45,10 +44,7 @@ class AppSeriesStackResolver @Inject constructor(
                     ?: LibrarySeriesStack(issues.single(), emptyList())
             }
         }
-        val millis = (System.nanoTime() - start) / NANOS_PER_MILLISECOND
-        runSuspendCatching { Log.d("LibraryPerf", "seriesStacks [roots=${roots.size} members=$memberCount] total=$millis ms") }
+        LibraryPerfLog.logSince("seriesStacks [roots=${roots.size} members=$memberCount]", start)
         stacks
     }
 }
-
-private const val NANOS_PER_MILLISECOND = 1_000_000L

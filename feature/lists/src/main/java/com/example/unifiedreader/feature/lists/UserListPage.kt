@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,6 +77,7 @@ fun UserListPage(
     val narrowing = rememberListNarrowing(list, books, onDeviceItemIds)
     if (narrowing.isOpen) ListNarrowingSheet(narrowing, libraryTitlesById, tagKindOf)
     val picking = ListPicking(canSelect, selection, onSelectionChange)
+    ReportSelectableBooks(row, narrowing, selection != null)
     val mixesSources = remember(books) { books.any { it.entry.sourceType != books.first().entry.sourceType } }
     val brought = remember(books) { books.take(AppListFolderDefaults.Covers).map { it.entry.itemId } }
     val keep: (@Composable (Modifier) -> Unit)? = keepDownloadedLine?.let { line ->
@@ -124,6 +127,12 @@ fun UserListPage(
             )
         }
     }
+}
+
+@Composable
+private fun ReportSelectableBooks(row: ListPageRow, narrowing: ListNarrowing, selecting: Boolean) {
+    val ids = if (selecting) narrowing.selectableIds else emptySet()
+    SideEffect { row.onSelectableBooks(ids) }
 }
 
 private fun LazyGridItemScope.movesToItsPlace() = Modifier.animateItem(
@@ -176,6 +185,7 @@ private fun KeepDownloadedRow(list: UserList, line: String, onChange: (Boolean) 
 private fun folderCover(frame: LibraryBesideFrame?, itemId: String, brought: List<String>): Modifier {
     val flight = LocalListFlight.current
     if (flight == null || frame != null || itemId !in brought) return Modifier
+    DisposableEffect(flight, itemId) { onDispose { flight.page.covers.remove(itemId) } }
     return Modifier.onPlaced { flight.page.covers[itemId] = it }.graphicsLayer { alpha = if (flight.hidesCover(itemId)) 0f else 1f }
 }
 

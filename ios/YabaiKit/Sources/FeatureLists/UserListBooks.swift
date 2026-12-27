@@ -161,11 +161,11 @@ public func readingOrderUnderWay(
   }
   return nil
 }
-public func orderedForScreen(_ stored: [UserList], _ stalled: UserList, _ finished: UserList) -> [UserList] {
+public func orderedForScreen(_ stored: [UserList], _ stalled: UserList, _ finished: UserList,
+                             recency: ListsRecency = .init()) -> [UserList] {
   stored.filter { $0.kind == .WantToRead } + [stalled]
     + stored.filter { $0.kind == .User || $0.kind == .Smart }.sorted {
-      max($0.lastOpenedAtEpochMillis, $0.updatedAtEpochMillis)
-        > max($1.lastOpenedAtEpochMillis, $1.updatedAtEpochMillis)
+      recency.touchedAt($0, nil) > recency.touchedAt($1, nil)
     } + [finished]
 }
 public func bookCountLabel(_ count: Int) -> String {

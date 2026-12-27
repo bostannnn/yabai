@@ -134,8 +134,8 @@ internal fun LibraryPileBar(
         },
         name = {
             // The buttons keep their room: the status loses its word first, then the name shortens.
-            if (contextTitle == null) ReadingSource(source, ink, onOpenSources.takeUnless { fold.isUp })
-            SourceConnectivityBadge(source, connectivity, onRetry, ink)
+            if (contextTitle == null) ReadingSource(source, ink, visibleNameAction(fold.isUp, onOpenSources))
+            SourceConnectivityBadge(source, connectivity, visibleNameAction(fold.isUp, onRetry), ink)
         },
         searchButton = {
             LoopIconButton(
@@ -147,6 +147,8 @@ internal fun LibraryPileBar(
         actions = actions,
     )
 }
+
+internal fun visibleNameAction(folded: Boolean, action: (() -> Unit)?): (() -> Unit)? = action.takeUnless { folded }
 
 @Composable
 internal fun ReadingSource(source: SourceType, ink: Color, open: (() -> Unit)?) {

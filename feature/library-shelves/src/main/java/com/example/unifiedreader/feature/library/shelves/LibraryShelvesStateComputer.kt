@@ -7,7 +7,6 @@ import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.library.ItemProgressSummary
-import com.example.unifiedreader.feature.library.LibraryPileEntry
 import com.example.unifiedreader.feature.library.LibrarySeriesContinuationResolver
 import com.example.unifiedreader.feature.library.readingStatus
 import javax.inject.Inject
@@ -54,7 +53,10 @@ class LibraryShelvesStateComputer @Inject constructor(
         return LibraryShelvesState(
             continueReading = continueReading,
             nextInSeries = nextInSeries,
-            pile = buildPile(continueReading, nextInSeries, sourceItems, input.progressByItemId),
+            pile = libraryPileEntries(
+                continueReading, input.progressByItemId,
+                seriesContinuationResolver.seriesOf(input.progressByItemId.keys, sourceItems),
+            ),
         ).also { shelvesState ->
             stateCache[cacheKey] = shelvesState
             LibraryShelvesPerfLog.logSince(
@@ -62,18 +64,6 @@ class LibraryShelvesStateComputer @Inject constructor(
                 computeStart,
             )
         }
-    }
-
-    private fun buildPile(
-        continueReading: List<ContinueReadingShelfItem>,
-        nextInSeries: List<NextInSeriesShelfItem>,
-        items: List<ReadableItem>,
-        progressByItemId: Map<String, ItemProgressSummary>,
-    ): List<LibraryPileEntry> {
-        val shown = HashSet<String>()
-        continueReading.mapTo(shown) { it.item.id }
-        nextInSeries.mapTo(shown) { it.item.id }
-        return libraryPileEntries(continueReading, nextInSeries, progressByItemId, seriesContinuationResolver.seriesOf(shown, items))
     }
 
     private fun buildContinueReadingShelf(

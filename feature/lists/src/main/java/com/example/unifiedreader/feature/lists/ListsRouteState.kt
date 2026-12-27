@@ -89,8 +89,11 @@ class ListsRouteState(
     val isBarOnColour: Boolean
         get() = !isEditing && !saving && flight.shown?.entries?.isNotEmpty() == true && flight.isUnderBar
 
-    /** The clock and the battery stand higher than the buttons, so the colour reaches them later; a raised bar covers it. */
-    val isClockOnColour: Boolean get() = isBarOnColour && flight.isUnderClock && (pageHasRow || !isBarRaised)
+    /** The raised bar also covers what is behind the clock. While books are picked on a list's colour, the colour stays. */
+    val isBarScrimmed: Boolean get() = isBarRaised && !(bookSelection != null && isBarOnColour)
+
+    /** The clock and the battery stand higher than the buttons, so the colour reaches them later. */
+    val isClockOnColour: Boolean get() = isBarOnColour && flight.isUnderClock && (pageHasRow || !isBarScrimmed)
 
     private var naming by mutableStateOf(false)
     var isNewListOpen: Boolean
@@ -126,6 +129,19 @@ class ListsRouteState(
     /** The books picked on the open list's page while selecting; null while not selecting. */
     var bookSelection: Set<String>? by mutableStateOf(null)
 
+    var selectableBookIds: Set<String> by mutableStateOf(emptySet())
+        private set
+
+    val canSelectAllBooks: Boolean get() = !bookSelection.orEmpty().containsAll(selectableBookIds)
+
+    /** A filter can hide a picked book while the selection bar is still open. */
+    fun updateSelectableBooks(listId: String, ids: Set<String>) {
+        if (listId != openListId) return
+        selectableBookIds = ids
+        val picked = bookSelection ?: return
+        if (!ids.containsAll(picked)) bookSelection = picked.intersect(ids)
+    }
+
     /** The open list as the page last drew it, for the bar's menu and selection actions. */
     var openListSnapshot: UserList? by mutableStateOf(null)
 
@@ -147,6 +163,7 @@ class ListsRouteState(
         smartDraft = null
         selection = null
         bookSelection = null
+        selectableBookIds = emptySet()
         isPageScrolled = false
     }
 

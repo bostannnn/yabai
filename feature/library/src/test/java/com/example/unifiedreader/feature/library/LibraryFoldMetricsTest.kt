@@ -61,7 +61,9 @@ class LibraryFoldMetricsTest {
     private fun checkWindow(width: Int, height: Int, scale: Float) {
         val header = libraryFoldMetrics(width.dp, height.dp, 24.dp, scale)
         val name = "$width x $height at $scale: $header"
-        assertTrue(name, header.cover.height >= 96.dp)
+        assertTrue(name, header.cover.height > 0.dp)
+        if (!header.compactWords) assertTrue(name, header.cover.height >= 96.dp)
+        assertTrue(name, header.height + 24.dp <= height.dp)
         assertTrue(name, header.range > 0.dp)
         if (height >= 640 && scale <= 1.3f) assertTrue(name, header.height + 24.dp <= height.dp * 0.7f)
         assertEquals(name, height < 480, header.startsUp)
@@ -114,6 +116,17 @@ class LibraryFoldMetricsTest {
     }
 
     @Test
+    fun `a throw is at the top once the header is open, or at the first row while the list has to stay up`() {
+        assertTrue(libraryFoldAtTop(row = 0, offset = 0, held = false))
+        assertFalse("the header is half open", libraryFoldAtTop(0, 400, held = false))
+        assertFalse(libraryFoldAtTop(1, 0, held = false))
+        assertTrue(libraryFoldAtTop(1, 0, held = true))
+        assertTrue("the header can't come out", libraryFoldAtTop(0, 400, held = true))
+        assertFalse(libraryFoldAtTop(1, 30, held = true))
+        assertFalse(libraryFoldAtTop(8, 0, held = true))
+    }
+
+    @Test
     fun `a touch finds the cover it lands on`() {
         val phone = libraryFoldMetrics(390.dp, 844.dp, 47.dp, 1f)
         val cover = phone.cover
@@ -124,6 +137,18 @@ class LibraryFoldMetricsTest {
         assertNull("beside the pile", at(1.2f, middle))
         assertNull("above it", at(0f, LibraryFoldMetrics.CoverTop - 1.dp))
         assertEquals("the words belong to the front one", 0, at(1f, LibraryFoldMetrics.CoverTop + cover.height + 20.dp))
+    }
+
+    @Test
+    fun `a short window at double size fits a title the progress bar and all three facts`() {
+        for (width in listOf(320.dp, 740.dp)) {
+            val header = libraryFoldMetrics(width, 360.dp, 24.dp, 2f)
+            assertTrue(header.compactWords)
+            val facts = 34.dp * if (header.stacked) 3 else 1
+            val wordsEnd = header.wordsTop + header.titleLine + header.progressGap + 5.dp + 7.dp + facts
+            assertTrue(wordsEnd <= header.height)
+            assertTrue(header.height <= 336.dp)
+        }
     }
 
     private fun near(expected: Dp, actual: Dp) = assertEquals(expected.value, actual.value, 0.6f)

@@ -20,6 +20,33 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, Lists as folders in a drawer (iPhone and iPad, for the next version)**
+
+- Branch `claude/loop-lists-ios`. It follows the prototype the owner chose on 26 December and Android's finished drawer. What is different and why:
+  [`STATUS.md`](docs/design/loop-system/implementation/STATUS.md#lists-as-folders). Pictures: `output/captures/loop-lists-ios/Compare.html`.
+- For the reader: every list is a folder in the colour of its first book, with three covers; the folders slide over each other. The one you touch
+  grows into its page and goes back into its place, also with the swipe from the edge.
+- **How it is built.** `AppFolderDrawerMetrics` and `AppListFolder` (`YabaiUI`) hold the numbers and the look. `ListsPile` keeps only the folders on the
+  screen and the edges under them, and moves them with `visualEffect`, without state while scrolling. `ListFlight` holds what is open, `ListFlightPose`
+  the pure numbers of the way, `ListFlightStage` the drawer with the page over it. The drawer stays alive under the page; nothing is pushed.
+  `ListsRecency` keeps an opened list in its place until Lists is left.
+- Codex wrote it from three briefs ([drawer](ios/reviews/loop-lists-1-brief.md), [page](ios/reviews/loop-lists-2-brief.md),
+  [opening](ios/reviews/loop-lists-3-brief.md)). No second review: it comes before the version.
+- **Found on the simulator and fixed:** the swipe from the edge did nothing (below), and the title sat on the search field because the scroll view came to
+  rest past the padding around its stack. The space is now the stack's first item.
+- Checked: all Swift unit tests (4,244 in 28 targets, no failures, the 9 known theme issues) on the code merged with the new Library, and `LoopListsLookTests` on an iPhone 17 and an iPad simulator (iOS 27.2): nine lists and 209, Graphite and Paper,
+  the iPad both ways up. The iPhone turns only in a reader.
+- **Next: the Library's two layers for the page of a list,** as Android has them (`f1b11b6d`). Nothing more has to be made public: `LibraryFoldPage`, `LibraryPileLayer`,
+  `LibraryFoldBar`, `FoldList` and `LibraryFoldScroll` are `package` and work without the Library's state ([notes](docs/design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-iphone)).
+  `UserListPageLayers` is the only file to replace. `ListFlight` needs from it: the frames of the name, the first covers and the sheet's top, whether the page is
+  scrolled, and whether the colour is at the top (`colorAtTop`, for the white clock).
+- Not checked: a real iPhone (above all how the opening and the swipe feel), VoiceOver by ear, Reduce Motion and High Contrast in the running app, a
+  server's lists and a list that holds series in the running app.
+- App tests to run before the version: `LoopListsLookTests` (`testListsLook`), `LoopJournalListsWalkthrough`, `W2TabsTests`, the Lists ones of
+  `LoopAcceptanceTests` and `LoopTabletWalkthrough`, and the walk `testRejectedListWrite`. Two of them open More before Edit now.
+- **Lesson:** a gesture recognizer put on the superview of a `background { UIViewRepresentable }` never sees a touch, because SwiftUI lays that view beside the
+  content. Put it on the view of the nearest view controller, as `appInteractiveBack` does. The older `appInternalBackAction` is built the
+  same way, so its swipe probably does nothing either (not tried); the Library, a book's page, the shelves and the first launch use it.
 **2026-12-27, the new Library on iPhone and iPad (slice 3 of the Library plan, for 0.55.0)**
 
 - Branch `claude/loop-pile-ios-44936f`: `7b759700`, `1537fbd7`, `aefa8dc3`, `49a50042`, and `main` merged in after them. Codex wrote it from four briefs. What was
@@ -31,7 +58,7 @@ change, and the reviewer applies it.
 - Not checked: a real iPhone. How the list and the swipe feel has to be judged on the owner's.
 - Seen on the way, older than this slice: the EPUB reader has no clock while its bars are shown, comics and PDF have one; a comic series says
   "4 issues" three times on its tile (Android's slice 5 fixed that there).
-- **Next on iPhone:** Lists as folders (session `comics-and-pdf`) with the Library's layers on a list's page, then slice 5, Kavita's stacks and the page of a series.
+- **Next on iPhone:** the Library's layers on the page of a list (above) and slice 5, Kavita's stacks and the page of a series.
 
 **2026-12-27, comics and PDF in Loop's look (iPhone, for the next version)**
 
@@ -41,7 +68,7 @@ change, and the reviewer applies it.
   a grid of pages; the comic settings show the page live; zoomed in, a pill with a small map says "Whole page".
 - One set of controls for three readers, in `FeatureReaderCore`: `ReaderControlsFrame`, `ReaderLoopDock`, `ReaderPageStrip`,
   `ReaderPagesPanel`, `ReaderSettingsPanel`, `ReaderZoomPill`. The older dock, frame and panel footer are gone; `ReaderTopBar` stays for a
-  reader without its own bars. `AppReaderProgressTrack` and `AppReaderThumbnail` in `YabaiUI` have no user any more and can go.
+  reader without its own bars. `AppReaderProgressTrack` and `AppReaderThumbnail` had no user any more and are gone.
 - Codex wrote it from three briefs ([shared controls](ios/reviews/loop-comics-pdf-1-brief.md), [comics](ios/reviews/loop-comics-pdf-2-brief.md),
   [PDF](ios/reviews/loop-comics-pdf-3-brief.md)). No second review: it comes before the version, over everything since the last one.
 - Checked: all Swift unit tests (4,203 in 28 targets, no failures, the 9 known theme issues), and `LoopReaderLookTests` on an iPhone 17 simulator (iOS 27.2):

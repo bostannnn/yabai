@@ -585,6 +585,8 @@ final class LoopOfflineServerTests: XCTestCase {
     let reading = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Harbor crossing'")).firstMatch
     XCTAssertTrue(reading.waitForExistence(timeout: 15))
     reading.tap()
+    wait("More for this list")
+    button("More for this list").tap()
     wait("Edit")
     button("Edit").tap()
     let name = app.textFields.firstMatch

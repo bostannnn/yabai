@@ -352,6 +352,9 @@ class ComicsReaderState internal constructor(
     )
         private set
 
+    internal var explicitlyFinished by mutableStateOf(false)
+        private set
+
     private var hasUserNavigated by mutableStateOf(false)
     private var hasExplicitReaderMode by mutableStateOf(false)
     private var hasExplicitReadingDirection by mutableStateOf(false)
@@ -373,6 +376,17 @@ class ComicsReaderState internal constructor(
     val progressLabel: String
         get() = "${currentPage + 1} / $pageCount"
 
+    internal fun finishBook() {
+        val last = completedComicPageIndex(pageCount)
+        if (readerMode == ComicReaderMode.VerticalScroll) {
+            onContinuousPositionSettled(last, ContinuousStripEndOffsetRatio)
+        } else {
+            onPageSettled(last, resumeAnchorPage)
+        }
+        hasUserNavigated = true
+        explicitlyFinished = true
+    }
+
     fun onPageSettled(
         pageIndex: Int,
         resumeAnchorPage: Int = pageIndex,
@@ -380,6 +394,7 @@ class ComicsReaderState internal constructor(
     ) {
         val sanitizedSegment = sanitizeComicResumeSegment(segment)
         if (pageIndex != currentPage) {
+            explicitlyFinished = false
             hasUserNavigated = true
         }
         currentPage = pageIndex
@@ -437,6 +452,7 @@ class ComicsReaderState internal constructor(
         offsetRatio: Float?,
     ) {
         val safePageIndex = pageIndex.coerceIn(0, pageCount - 1)
+        if (safePageIndex != currentPage) explicitlyFinished = false
         if (safePageIndex != currentPage || resumeScrollOffsetRatio != offsetRatio) {
             hasUserNavigated = true
         }
@@ -454,6 +470,7 @@ class ComicsReaderState internal constructor(
         pageIndex: Int,
         offsetRatio: Float?,
     ) {
+        if (explicitlyFinished) return
         currentPage = pageIndex.coerceIn(0, pageCount - 1)
         resumeAnchorPage = currentPage
         resumeSegment = null
@@ -550,6 +567,8 @@ class ComicsReaderState internal constructor(
     }
 
     companion object {
+        private const val FinishedIndex = 21
+
         fun saver(pageCount: Int): Saver<ComicsReaderState, *> = listSaver(
             save = {
                 listOf(
@@ -574,6 +593,7 @@ class ComicsReaderState internal constructor(
                     if (it.hasRestoredResumeScrollOffsetRatio) 1 else 0,
                     it.pageTurnStyle.name,
                     if (it.hasExplicitPageTurnStyle) 1 else 0,
+                    it.explicitlyFinished,
                 )
             },
             restore = { restored ->
@@ -611,6 +631,7 @@ class ComicsReaderState internal constructor(
                     state.hasRestoredResumeSegment = (restored.getOrNull(17) as? Int) == 1
                     state.hasRestoredResumeScrollOffsetRatio = (restored.getOrNull(18) as? Int) == 1
                     state.hasExplicitPageTurnStyle = (restored.getOrNull(20) as? Int) == 1
+                    state.explicitlyFinished = restored.getOrNull(FinishedIndex) == true
                 }
             },
         )

@@ -13,6 +13,7 @@ import com.example.unifiedreader.core.model.normalizedAuthors
 import com.example.unifiedreader.core.model.ownIssueTitle
 import com.example.unifiedreader.core.model.shortDayLabel
 import com.example.unifiedreader.core.model.supportsManualReadStatusAction
+import com.example.unifiedreader.core.model.seriesCountLabel
 import com.example.unifiedreader.core.model.volumeNumber
 import java.time.Instant
 import java.time.ZoneId
@@ -84,7 +85,7 @@ internal fun libraryBookPageText(
         ?.takeUnless { title -> title.equals(series, ignoreCase = true) }
     val title = item.libraryBookTitle()
     val seriesLine = when {
-        item.isSeriesContainer -> item.issueCount?.let { count -> if (count == 1) "1 issue" else "$count issues" }
+        item.isSeriesContainer -> item.seriesCountLabel()
         series == null -> null
         else -> listOfNotNull(
             when {

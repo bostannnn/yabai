@@ -36,6 +36,15 @@ class PdfDockPositionTest {
     }
 
     @Test
+    fun `the dock and picker reserve 100 percent for the last page`() {
+        val before = PdfDockPosition(198, 200)
+        assertEquals("99%", before.percentLabel)
+        assertEquals("Page 199 of 200 · 99%", before.footer)
+        assertFalse(before.canFinish)
+        assertEquals("100%", PdfDockPosition(199, 200).percentLabel)
+    }
+
+    @Test
     fun `a single page can finish and an unopened book cannot`() {
         val only = PdfDockPosition(0, 1)
         assertTrue(only.canFinish)

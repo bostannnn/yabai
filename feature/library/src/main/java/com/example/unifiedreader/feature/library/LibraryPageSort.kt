@@ -15,12 +15,11 @@ internal fun Map<String, Int>.pageCountOf(item: ReadableItem): Int? = this[item.
  */
 internal fun libraryLengthLabel(
     pageCount: Int?,
-    seriesIssueCount: Int?,
+    seriesCount: String?,
 ): String? {
     pageCount ?: return null
     val pages = if (pageCount == 1) "1 page" else "${"%,d".format(pageCount)} pages"
-    val issues = seriesIssueCount?.let { count -> if (count == 1) "1 issue" else "$count issues" }
-    return listOfNotNull(pages, issues).joinToString(" · ")
+    return listOfNotNull(pages, seriesCount).joinToString(" · ")
 }
 
 /** The sorts [items] can take: by issues or pages only where some have them, or while that is the pick. */

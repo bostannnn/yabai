@@ -10,6 +10,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -107,13 +109,19 @@ internal fun rememberLibraryPiledBooks(
     onRead: (ReadableItem) -> Unit,
     onDetails: (ReadableItem) -> Unit,
 ): LibraryPiledBooks {
-    val shown = remember { ShownPile(pile.books) }
+    val shown = rememberSaveable(
+        saver = Saver<ShownPile, String>(
+            save = { it.frontId() },
+            restore = { ShownPile(pile.books, it) },
+        ),
+    ) { ShownPile(pile.books) }
     val books = rememberAppCoverPileState(shown.books.size)
+    shown.settled = { books.settled }
     // The books keep their places while a finger is on them. After that the front one stays in front if it was
     // looked for; the first one makes room for whatever was read since.
     LaunchedEffect(pile.books, pile.keepFront) {
         snapshotFlow { books.isMoving }.first { moving -> !moving }
-        shown.replace(pile.books, books, pile.keepFront)
+        shown.replace(pile.books, pile.keepFront)?.let { books.restock(pile.books.size, it) }
     }
     val read by rememberUpdatedState(onRead)
     val details by rememberUpdatedState(onDetails)
@@ -127,19 +135,31 @@ internal fun rememberLibraryPiledBooks(
 
 /** The books as they lie there, which can be a moment behind the library's. */
 @Stable
-private class ShownPile(books: List<LibraryPileBook>) {
+internal class ShownPile(books: List<LibraryPileBook>, private var restored: String? = null) {
     var books by mutableStateOf(books)
         private set
+    var settled: () -> Int = { 0 }
 
-    fun replace(next: List<LibraryPileBook>, pile: AppCoverPileState, keepFront: Boolean) {
+    /** The book that was looked for. The first one was not: it makes room for whatever is read meanwhile. */
+    fun frontId(): String? = restored ?: books.getOrNull(settled())?.item?.id?.takeIf { settled() > 0 }
+
+    /** A rotation can show an empty loading pile first. Only the first populated pile takes the saved issue. */
+    fun replace(next: List<LibraryPileBook>, keepFront: Boolean): Int? {
         val ids = next.map { it.item.id }
-        val frontBook = books.getOrNull(pile.settled)
-        val finished = !keepFront && frontBook?.progress?.isComplete != true &&
-            next.getOrNull(pile.settled)?.progress?.isComplete == true
-        if (finished || ids != books.map { it.item.id }) {
-            val front = frontBook?.item?.id?.takeIf { keepFront && pile.settled > 0 }
-            pile.restock(next.size, front = ids.indexOf(front).coerceAtLeast(0))
+        val index = settled()
+        val frontBook = books.getOrNull(index)
+        val finished = !keepFront && frontBook?.progress?.isComplete != true && next.getOrNull(index)?.progress?.isComplete == true
+        val saved = restored?.takeIf { next.isNotEmpty() }
+        val target = when {
+            saved != null -> ids.indexOf(saved).coerceAtLeast(0)
+            finished || ids != books.map { it.item.id } -> {
+                val front = frontBook?.item?.id?.takeIf { keepFront && index > 0 }
+                ids.indexOf(front).coerceAtLeast(0)
+            }
+            else -> null
         }
+        if (saved != null) restored = null
         books = next
+        return target
     }
 }

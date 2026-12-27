@@ -74,7 +74,7 @@ internal fun AppBottomSheet(
             .graphicsLayer { alpha = exit.opacity }
             .fadesWith(ride.fade)
             .then(zoom?.motion(ride.state) ?: Modifier)
-            .sheetShadow(AppSheetDefaults.shape, colors, readerBottom = options.immersive),
+            .sheetShadow(AppSheetDefaults.shape, colors, readerBottom = options.immersive, slide = ride.rise::offset),
         onDismissRequest = { if (dismissEnabled) exit.complete() },
         sheetState = ride.state,
         containerColor = colors.sheetBase(options.containerColor),

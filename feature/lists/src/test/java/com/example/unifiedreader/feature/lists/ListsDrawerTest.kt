@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.lists
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.library.ItemProgressSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,6 +54,26 @@ class ListsDrawerTest {
         assertEquals(9, drawer.count { it is ListsCell.Folder })
         assertTrue(drawer.takeLast(3).filterIsInstance<ListsCell.Folder>().all(ListsCell.Folder::last))
         assertEquals(cells.size, cells.map(ListsCell::key).toSet().size)
+    }
+
+    @Test
+    fun `building the drawer reads no subtitle progress and showing a folder twice reads it once`() {
+        val reads = mutableListOf<String>()
+        val progress = object : Map<String, ItemProgressSummary> by emptyMap() {
+            override fun get(key: String): ItemProgressSummary? {
+                reads += key
+                return if (key == "a-0") ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true) else null
+            }
+        }
+        val showing = ListsShowing(finished = ListsFinished.WithTheRest)
+        val catalog = ListsCatalog(listOf(list("a", books = 2), list("b")), emptyList(), emptyMap(), showing, progress)
+        val cells = buildListsCells(catalog, ListsFilter.All, null, null, "", null, columns = 1, rowColumns = 1)
+        val folders = cells.map { it.cell }.filterIsInstance<ListsCell.Folder>()
+
+        assertEquals(2, folders.size)
+        assertTrue(reads.isEmpty())
+        repeat(2) { assertEquals("1 of 2 read · Your lists", folders.first().line) }
+        assertEquals(listOf("a-0", "a-1"), reads)
     }
 
     @Test

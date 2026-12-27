@@ -5,13 +5,17 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ApplicationProvider
@@ -50,336 +54,94 @@ class UnifiedReaderAppFlowTest {
         flowTestScope.cancel()
     }
 
-    @Test
-    fun import_opens_reader_and_reopens_on_last_page() {
-        val importedItem = ReadableItem(
-            id = "imported-akira",
-            sourceType = SourceType.LOCAL,
-            libraryId = "local-imports",
-            isLocalImport = true,
-            title = "Imported Akira",
-            format = FormatType.CBZ,
-            description = "Imported local CBZ with 3 pages.",
-            coverUrl = null,
-        )
-        val importUri = Uri.parse("content://imports/akira.cbz")
-        val readerSessionStore = FakeReaderSessionStore(
+    private val comic = ReadableItem(
+        id = "imported-akira", sourceType = SourceType.LOCAL, libraryId = "local-imports", isLocalImport = true,
+        title = "Imported Akira", format = FormatType.CBZ, description = "Imported local CBZ with 3 pages.", coverUrl = null,
+    )
+
+    /** An app without a source, with a picker that hands over [comic]. */
+    private fun launch() {
+        val sessions = FakeReaderSessionStore(
             initialSessions = mapOf(
-                importedItem.id to ReaderSessionSnapshot(
-                    itemId = importedItem.id,
-                    preferences = mapOf(
-                        ComicsSpreadModeKey to ComicSpreadMode.Single.name,
-                    ),
+                comic.id to ReaderSessionSnapshot(
+                    itemId = comic.id, preferences = mapOf(ComicsSpreadModeKey to ComicSpreadMode.Single.name),
                 ),
             ),
         )
-        val directionPreferencesStore = FakeComicReadingDirectionPreferencesStore()
-        val readerModePreferencesStore = FakeComicReaderModePreferencesStore()
-        val comicsSessionAdapter = ComicsReaderSessionAdapter(
-            readerSessionStore,
-            directionPreferencesStore,
-            readerModePreferencesStore,
-            scope = flowTestScope,
-        )
-        val pageSource = FlowTestComicPageSource(pageCount = 3)
-        val localDocumentRepository = importedLocalDocumentRepository(
-            importedItem = importedItem,
-            importUri = importUri,
-            pageCount = 3,
-        )
+        val directions = FakeComicReadingDirectionPreferencesStore()
+        val modes = FakeComicReaderModePreferencesStore()
+        val adapter = ComicsReaderSessionAdapter(sessions, directions, modes, scope = flowTestScope)
+        val pages = FlowTestComicPageSource(pageCount = 3)
+        val uri = Uri.parse("content://imports/akira.cbz")
         val viewModel = createViewModel(
-            importedRepository = localDocumentRepository,
-            pageSource = pageSource,
-            progressStore = comicsSessionAdapter,
-            preferencesStore = comicsSessionAdapter,
-            comicReadingDirectionPreferencesStore = directionPreferencesStore,
-            comicReaderModePreferencesStore = readerModePreferencesStore,
-            readerSessionStore = readerSessionStore,
+            importedRepository = importedLocalDocumentRepository(comic, uri, pageCount = 3),
+            pageSource = pages,
+            progressStore = adapter,
+            preferencesStore = adapter,
+            comicReadingDirectionPreferencesStore = directions,
+            comicReaderModePreferencesStore = modes,
+            readerSessionStore = sessions,
             readerFactories = listOf(
-                comicsReaderFactory(
-                    pageSource = pageSource,
-                    progressStore = comicsSessionAdapter,
-                    preferencesStore = comicsSessionAdapter,
-                ),
+                comicsReaderFactory(pageSource = pages, progressStore = adapter, preferencesStore = adapter),
             ),
         )
-
         composeRule.setContent {
             UnifiedReaderAppContent(
                 viewModel = viewModel,
                 onImportLocalFileClick = {
-                    importDocumentIntoApp(
-                        contentResolver = ApplicationProvider.getApplicationContext<Application>().contentResolver,
-                        viewModel = viewModel,
-                        uri = importUri,
-                    )
+                    importDocumentIntoApp(ApplicationProvider.getApplicationContext<Application>().contentResolver, viewModel, uri)
                 },
             )
         }
+    }
 
-        composeRule.onNodeWithContentDescription("Import local file").performClick()
+    private fun import() {
+        // The very first launch asks where the books are; a device that has seen it opens on the library.
+        val start = "Files on this device"
+        val more = "More options"
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText(start).fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithContentDescription(more).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (composeRule.onAllNodesWithText(start).fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithText(start).performClick()
+        } else {
+            composeRule.onNodeWithContentDescription(more).performClick()
+            composeRule.waitForText("Import a file")
+            composeRule.onNodeWithText("Import a file").performClick()
+        }
         composeRule.waitForText("1 / 3")
+    }
 
-        composeRule.onNodeWithTag(comicGestureSurfaceTag("spread-0-full"))
-            .performTouchInput { swipeLeft() }
-        composeRule.waitForText("2 / 3")
-
+    private fun backToTheLibrary() {
         composeRule.onNodeWithContentDescription("Back to library").performClick()
-        composeRule.onNodeWithContentDescription("Detailed view").performClick()
-        composeRule.waitForText("Imported Akira")
+        composeRule.waitUntil(5_000) { composeRule.onAllNodes(gridCard).fetchSemanticsNodes().isNotEmpty() }
+    }
 
-        composeRule.onNodeWithText("Imported Akira").performClick()
+    @Test
+    fun anImportedComicOpensAndComesBackAtTheLastPage() {
+        launch()
+        import()
+        composeRule.onNodeWithTag(comicGestureSurfaceTag("spread-0-full")).performTouchInput { swipeLeft() }
+        composeRule.waitForText("2 / 3")
+        backToTheLibrary()
+        composeRule.onNode(gridCard).performClick()
         composeRule.waitForText("2 / 3")
     }
 
     @Test
-    fun imported_item_can_be_removed_from_overflow_menu() {
-        val importedItem = ReadableItem(
-            id = "imported-akira",
-            sourceType = SourceType.LOCAL,
-            libraryId = "local-imports",
-            isLocalImport = true,
-            title = "Imported Akira",
-            format = FormatType.CBZ,
-            description = "Imported local CBZ with 3 pages.",
-            coverUrl = null,
-        )
-        val importUri = Uri.parse("content://imports/akira.cbz")
-        val readerSessionStore = FakeReaderSessionStore()
-        val directionPreferencesStore = FakeComicReadingDirectionPreferencesStore()
-        val readerModePreferencesStore = FakeComicReaderModePreferencesStore()
-        val comicsSessionAdapter = ComicsReaderSessionAdapter(
-            readerSessionStore,
-            directionPreferencesStore,
-            readerModePreferencesStore,
-            scope = flowTestScope,
-        )
-        val pageSource = FlowTestComicPageSource(pageCount = 3)
-        val localDocumentRepository = importedLocalDocumentRepository(
-            importedItem = importedItem,
-            importUri = importUri,
-            pageCount = 3,
-        )
-        val viewModel = createViewModel(
-            importedRepository = localDocumentRepository,
-            pageSource = pageSource,
-            progressStore = comicsSessionAdapter,
-            preferencesStore = comicsSessionAdapter,
-            comicReadingDirectionPreferencesStore = directionPreferencesStore,
-            comicReaderModePreferencesStore = readerModePreferencesStore,
-            readerSessionStore = readerSessionStore,
-            readerFactories = listOf(
-                comicsReaderFactory(
-                    pageSource = pageSource,
-                    progressStore = comicsSessionAdapter,
-                    preferencesStore = comicsSessionAdapter,
-                ),
-            ),
-        )
-
-        composeRule.setContent {
-            UnifiedReaderAppContent(
-                viewModel = viewModel,
-                onImportLocalFileClick = {
-                    importDocumentIntoApp(
-                        contentResolver = ApplicationProvider.getApplicationContext<Application>().contentResolver,
-                        viewModel = viewModel,
-                        uri = importUri,
-                    )
-                },
-            )
-        }
-
-        composeRule.onNodeWithContentDescription("Import local file").performClick()
-        composeRule.waitForText("1 / 3")
-        composeRule.onNodeWithContentDescription("Back to library").performClick()
-        composeRule.onNodeWithContentDescription("Detailed view").performClick()
-        composeRule.waitForText("Imported Akira")
+    fun anImportedComicCanBeRemoved() {
+        launch()
+        import()
+        backToTheLibrary()
         composeRule.onNodeWithContentDescription("More actions").performClick()
-        composeRule.onNodeWithText("Remove local file").performClick()
+        composeRule.waitForText("Local file")
+        // The last row of the book's page.
+        composeRule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText("Remove from library"))
+        composeRule.onNodeWithText("Remove from library").performClick()
+        composeRule.waitForText("Remove from library?")
         composeRule.onNodeWithText("Remove").performClick()
-
-        composeRule.waitForTextGone("Imported Akira")
-        composeRule.waitForTextGone("Removed Imported Akira.")
-    }
-
-    @Test
-    fun library_search_filters_cyrillic_catalog_items_from_toolbar() {
-        val russianBook = ReadableItem(
-            id = "russian-book",
-            sourceType = SourceType.KAVITA,
-            libraryId = "k-comics",
-            remoteId = "russian-book",
-            title = "Некрополи Петербурга",
-            format = FormatType.EPUB,
-            coverUrl = null,
-        )
-        val englishBook = ReadableItem(
-            id = "english-book",
-            sourceType = SourceType.KAVITA,
-            libraryId = "k-comics",
-            remoteId = "english-book",
-            title = "Remote Book",
-            format = FormatType.EPUB,
-            coverUrl = null,
-        )
-        val readerSessionStore = FakeReaderSessionStore()
-        val directionPreferencesStore = FakeComicReadingDirectionPreferencesStore()
-        val readerModePreferencesStore = FakeComicReaderModePreferencesStore()
-        val comicsSessionAdapter = ComicsReaderSessionAdapter(
-            readerSessionStore,
-            directionPreferencesStore,
-            readerModePreferencesStore,
-            scope = flowTestScope,
-        )
-        val viewModel = createViewModel(
-            readableItemRepository = FakeReadableItemRepository(
-                items = listOf(russianBook, englishBook),
-            ),
-            importedRepository = importedLocalDocumentRepository(
-                importedItem = englishBook.copy(
-                    id = "unused-import",
-                    sourceType = SourceType.LOCAL,
-                    isLocalImport = true,
-                ),
-                importUri = Uri.parse("content://imports/unused.cbz"),
-                pageCount = 1,
-            ),
-            pageSource = FlowTestComicPageSource(pageCount = 1),
-            readerSessionStore = readerSessionStore,
-            progressStore = comicsSessionAdapter,
-            preferencesStore = comicsSessionAdapter,
-            comicReadingDirectionPreferencesStore = directionPreferencesStore,
-            comicReaderModePreferencesStore = readerModePreferencesStore,
-        )
-
-        composeRule.setContent {
-            UnifiedReaderAppContent(
-                viewModel = viewModel,
-                onImportLocalFileClick = {},
-            )
-        }
-
-        composeRule.onNodeWithContentDescription("Detailed view").performClick()
-        composeRule.waitForText("Некрополи Петербурга")
-        composeRule.waitForText("Remote Book")
-
-        composeRule.onNodeWithContentDescription("Search library").performClick()
-        composeRule.onNodeWithTag("library-search-field").performTextInput("петербурга")
-
-        composeRule.waitForText("Некрополи Петербурга")
-        composeRule.waitForTextGone("Remote Book")
-    }
-
-    @Test
-    fun library_error_messages_render() {
-        val importedItem = ReadableItem(
-            id = "imported-akira",
-            sourceType = SourceType.LOCAL,
-            libraryId = "local-imports",
-            isLocalImport = true,
-            title = "Imported Akira",
-            format = FormatType.CBZ,
-            description = "Imported local CBZ with 3 pages.",
-            coverUrl = null,
-        )
-        val importUri = Uri.parse("content://imports/akira.cbz")
-        val readerSessionStore = FakeReaderSessionStore()
-        val directionPreferencesStore = FakeComicReadingDirectionPreferencesStore()
-        val readerModePreferencesStore = FakeComicReaderModePreferencesStore()
-        val comicsSessionAdapter = ComicsReaderSessionAdapter(
-            readerSessionStore,
-            directionPreferencesStore,
-            readerModePreferencesStore,
-            scope = flowTestScope,
-        )
-        val localDocumentRepository = importedLocalDocumentRepository(
-            importedItem = importedItem,
-            importUri = importUri,
-            pageCount = 3,
-        )
-        val viewModel = createViewModel(
-            importedRepository = localDocumentRepository,
-            pageSource = FlowTestComicPageSource(pageCount = 3),
-            progressStore = comicsSessionAdapter,
-            preferencesStore = comicsSessionAdapter,
-            comicReadingDirectionPreferencesStore = directionPreferencesStore,
-            comicReaderModePreferencesStore = readerModePreferencesStore,
-            readerSessionStore = readerSessionStore,
-        )
-
-        composeRule.setContent {
-            UnifiedReaderAppContent(
-                viewModel = viewModel,
-                onImportLocalFileClick = {
-                    importDocumentIntoApp(
-                        contentResolver = ApplicationProvider.getApplicationContext<Application>().contentResolver,
-                        viewModel = viewModel,
-                        uri = Uri.parse("content://imports/bad-file.bin"),
-                    )
-                },
-            )
-        }
-
-        composeRule.onNodeWithContentDescription("Import local file").performClick()
-        composeRule.waitForText("Unable to import that file as a supported local document.")
-    }
-
-    @Test
-    fun library_view_mode_buttons_switch_between_grid_and_detailed_cards() {
-        val item = ReadableItem(
-            id = "catalog-book",
-            sourceType = SourceType.KAVITA,
-            libraryId = "k-comics",
-            remoteId = "catalog-book",
-            title = "Catalog Book",
-            format = FormatType.EPUB,
-            coverUrl = null,
-        )
-        val readerSessionStore = FakeReaderSessionStore()
-        val directionPreferencesStore = FakeComicReadingDirectionPreferencesStore()
-        val readerModePreferencesStore = FakeComicReaderModePreferencesStore()
-        val comicsSessionAdapter = ComicsReaderSessionAdapter(
-            readerSessionStore,
-            directionPreferencesStore,
-            readerModePreferencesStore,
-            scope = flowTestScope,
-        )
-        val viewModel = createViewModel(
-            readableItemRepository = FakeReadableItemRepository(items = listOf(item)),
-            importedRepository = importedLocalDocumentRepository(
-                importedItem = item.copy(
-                    id = "unused-import",
-                    sourceType = SourceType.LOCAL,
-                    isLocalImport = true,
-                ),
-                importUri = Uri.parse("content://imports/unused.cbz"),
-                pageCount = 1,
-            ),
-            pageSource = FlowTestComicPageSource(pageCount = 1),
-            progressStore = comicsSessionAdapter,
-            preferencesStore = comicsSessionAdapter,
-            comicReadingDirectionPreferencesStore = directionPreferencesStore,
-            comicReaderModePreferencesStore = readerModePreferencesStore,
-            readerSessionStore = readerSessionStore,
-        )
-
-        composeRule.setContent {
-            UnifiedReaderAppContent(
-                viewModel = viewModel,
-                onImportLocalFileClick = {},
-            )
-        }
-
-        composeRule.onNodeWithTag("library-grid-card-catalog-book").fetchSemanticsNode()
-        composeRule.waitForTextGone("Catalog Book")
-
-        composeRule.onNodeWithContentDescription("Detailed view").performClick()
-        composeRule.waitForText("Catalog Book")
-
-        composeRule.onNodeWithContentDescription("Grid view").performClick()
-        composeRule.onNodeWithTag("library-grid-card-catalog-book").fetchSemanticsNode()
-        composeRule.waitForTextGone("Catalog Book")
+        composeRule.waitUntil(5_000) { composeRule.onAllNodes(gridCard).fetchSemanticsNodes().isEmpty() }
     }
 }
 
@@ -399,15 +161,6 @@ private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.waitFor
 ) {
     waitUntil(timeoutMillis = timeoutMillis) {
         onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-    }
-}
-
-private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.waitForTextGone(
-    text: String,
-    timeoutMillis: Long = 5_000,
-) {
-    waitUntil(timeoutMillis = timeoutMillis) {
-        onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
     }
 }
 

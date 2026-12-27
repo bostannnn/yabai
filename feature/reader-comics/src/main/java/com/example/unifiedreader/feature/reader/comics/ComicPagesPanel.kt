@@ -12,7 +12,6 @@ import com.example.unifiedreader.feature.reader.core.ReaderPanelSlot
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import kotlin.math.roundToInt
 
 internal const val ComicPagesPanelTag = "comic-pages-panel"
 internal const val ComicPagesCurrentTag = "comic-pages-current"
@@ -76,5 +75,3 @@ internal fun comicDockPositionLabel(pageIndexes: Set<Int>, pageCount: Int): Stri
         else -> "${sorted.first() + 1}–${sorted.last() + 1} / $pageCount"
     }
 }
-
-internal fun comicPercentLabel(progress: Float): String = "${(progress.coerceIn(0f, 1f) * 100f).roundToInt()}%"

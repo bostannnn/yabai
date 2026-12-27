@@ -6,8 +6,12 @@ import YabaiUI
 public struct ListsScreen: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.displayScale) private var scale
-  private let cellSizeDp: Int
+  #if os(macOS)
+  @Environment(\.phonePreviewScale) private var textScale
+  #else
+  @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
+  #endif
+  private let art: ListFolderArt
   private let state: ListsScreenState
   private let cover: ListCover
   private let contentTopInset: CGFloat
@@ -15,19 +19,14 @@ public struct ListsScreen: View {
   private let searchQuery: Binding<String>?
   private let onScrolledChanged: (Bool) -> Void
   @State private var position = ScrollPosition(edge: .top)
-  @State private var frames: [Int: CGRect] = [:]
-  @State private var restored = false
-  @State private var restoreOffset: Int?
-  @State private var scrollY: CGFloat = 0
-  @State private var scrollInset: CGFloat = 0
-  @State private var coordinateSpace = UUID()
+  @State private var scroll = ListsScroll()
   public init(
     state: ListsScreenState, contentTopInset: CGFloat,
-    cover: @escaping ListCover = libraryListCover, cellSizeDp: Int = defaultLibraryGridCellSizeDp,
+    cover: @escaping ListCover = libraryListCover, art: ListFolderArt? = nil,
     searchQuery: Binding<String>? = nil,
     onScrolledChanged: @escaping (Bool) -> Void = { _ in }
   ) {
-    self.cellSizeDp = cellSizeDp
+    self.art = art ?? ListFolderArt(cover: cover)
     self.searchQuery = searchQuery
     self.state = state
     self.contentTopInset = contentTopInset
@@ -43,13 +42,13 @@ public struct ListsScreen: View {
   }
   private var catalogue: some View {
     GeometryReader { geometry in
-      let space = coordinateSpace
-      let available = max(.zero, geometry.size.width - appGutter() * 2)
-      let tileSize = state.shown == .All && available < 600 ? min(cellSizeDp, LibraryCoverSize.Small.cellSizeDp) : cellSizeDp
-      let count = (try? libraryGridColumns(availableWidth: Float(available),
-        metrics: .init(cellSizeDp: tileSize), pixelsPerPoint: Float(scale)))?.count ?? state.columns
+      let columns = drawerColumns(width: geometry.size.width)
+      let size = folderSize(columns: columns, height: geometry.size.height)
+      let width = max(0, geometry.size.width - 2 * appGutter() - AppListFolderDefaults.gap * CGFloat(columns - 1)) / CGFloat(columns)
       ScrollView {
         LazyVStack(alignment: .leading, spacing: .zero) {
+          // Part of the content: the scroll view comes to rest on its first item, past any padding around the stack.
+          Spacer(minLength: .zero).frame(height: contentTopInset + AppLayout.contentTop)
           if let searchQuery, state.route.selection == nil {
             AppSearchField(
               query: searchQuery, placeholder: "Search lists and books", height: AppLayout.iconTouchSize
@@ -57,64 +56,44 @@ public struct ListsScreen: View {
             .padding(.horizontal, appGutter()).padding(.bottom, AppLayout.gridGap)
           }
           ForEach(state.rows) { row in
-            drawingRow(row, width: max(.zero, (available - AppLayout.gridGap * CGFloat(count - 1)) / CGFloat(count)))
-            // Keep the gutter inside each scroll target, including Search rows.
-            .padding(.horizontal, appGutter())
-            .id(row.firstCellIndex)
-            .onGeometryChange(for: CGRect.self) {
-              $0.frame(in: .named(space))
-            } action: { frame in
-              frames[row.firstCellIndex] = frame
-              if let restoreOffset,
-                row.firstCellIndex == state.route.gridState.firstVisibleItemIndex
-              {
-                position.scrollTo(y: max(.zero, frame.minY + CGFloat(restoreOffset) - scrollInset))
-                self.restoreOffset = nil
+            drawingRow(row, width: width, size: size, viewport: geometry.size.height)
+              .padding(.horizontal, appGutter())
+              .id(row.firstCellIndex)
+              .onGeometryChange(for: CGRect.self) { [space = scroll.content] proxy in
+                proxy.frame(in: .named(space))
+              } action: { frame in
+                scroll.measure(frame, row: row, position: $position)
               }
-            }
+              .onDisappear { scroll.forget(row) }
           }
           if !trimmed(state.route.searchQuery).isEmpty {
             let count = state.catalog.listsOf(.All).filter { state.catalog.preference($0).hidden }.count
             AppSettingsRow("What Lists shows", supporting: "\(count) hidden", onClick: state.actions.onShowWhatListsShows)
           }
         }.animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision).scrollTargetLayout()
-          .padding(.top, contentTopInset + AppLayout.contentTop).padding(
-            .bottom, AppLayout.contentBottom
-          )
-          .coordinateSpace(name: coordinateSpace)
-      }.scrollDismissesKeyboard(.interactively).scrollPosition($position)
-        .onScrollGeometryChange(for: ListsScrollGeometry.self) {
-          .init(y: $0.contentOffset.y, inset: $0.contentInsets.top)
-        } action: { _, value in
-          scrollY = value.y
-          scrollInset = value.inset
-          guard restored, restoreOffset == nil else { return }
-          let top = value.y + value.inset
-          if let row = frames.filter({ $0.value.maxY > top }).min(by: { $0.key < $1.key }) {
-            state.reportScroll(index: row.key, offset: Int(max(.zero, top - row.value.minY)))
-          }
+          .padding(.bottom, bottomSpace(size: size, viewport: geometry.size.height))
+          .coordinateSpace(name: scroll.content)
+      }
+        .frame(width: geometry.size.width, height: geometry.size.height)
+        .coordinateSpace(name: scroll.viewport)
+        .scrollDismissesKeyboard(.interactively).scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
+          scroll.scroll(y, state: state, size: size)
         }
-        .onChange(of: count, initial: true) { _, value in
-          guard available > 0, value != state.columns else { return }
-          frames.removeAll()
+        .onScrollPhaseChange { _, phase in scroll.phase(phase, state: state, size: size) }
+        .onDisappear { scroll.save(state, size: size) }
+        .onChange(of: DrawerLayout(columns: columns, size: size), initial: true) { _, layout in
           var transaction = Transaction()
           transaction.disablesAnimations = true
-          withTransaction(transaction) { try? state.resizeGrid(columns: value) }
-        }
-        .task(id: state.columns) {
-          guard !restored || state.route.scrolled else { return }
-          let saved = state.route.gridState
-          restored = true
-          if saved.firstVisibleItemIndex > 0 || saved.firstVisibleItemScrollOffset > 0 {
-            restoreOffset = saved.firstVisibleItemScrollOffset
-            position.scrollTo(id: saved.firstVisibleItemIndex, anchor: .top)
+          withTransaction(transaction) {
+            try? state.resizeGrid(columns: layout.columns, overlaps: layout.size.overlaps)
           }
         }
-        .onChange(of: state.scrollReset) { _, _ in
-          restoreOffset = nil
-          frames = [:]
-          position.scrollTo(edge: .top)
+        .task(id: DrawerLayout(columns: state.columns, size: size, packed: state.overlaps)) {
+          guard columns == state.columns, size.overlaps == state.overlaps else { return }
+          scroll.restore(state, size: size, position: $position)
         }
+        .onChange(of: state.scrollReset) { _, _ in scroll.reset($position) }
         .onChange(of: state.route.scrolled) { _, value in onScrolledChanged(value) }
         .onChange(of: state.route.filter) { _, _ in try? state.synchronize() }
         .onChange(of: state.route.searchQuery) { _, _ in try? state.synchronize() }
@@ -125,51 +104,76 @@ public struct ListsScreen: View {
             let fitted = max(.zero, (geometry.size.height - top - AppLayout.contentBottom) / CGFloat(max(1, state.letterStrip.count)))
             AppLetterStrip(letters: state.letterStrip, present: letters, current: state.currentLetter,
               letterHeight: min(AppLetterStripDefaults.letterHeightCompact, fitted)) { letter in
-              if let index = state.letterTargets[letter] { position.scrollTo(id: index, anchor: .top) }
+              if let index = state.letterTargets[letter],
+                 let row = state.rows.last(where: { $0.firstCellIndex <= index }) {
+                scroll.seek(row, distance: row.jump(index: index, size: size), position: $position)
+              }
             }.padding(.top, top).padding(.trailing, stripEnd)
           }
         }
     }
   }
-  @ViewBuilder func drawingRow(_ row: ListsDrawingRow, width: CGFloat) -> some View {
-    if let first = row.cells.first, case .Tile = first.cell {
-      HStack(alignment: .top, spacing: AppLayout.gridGap) {
-        ForEach(Array(row.cells.enumerated()), id: \.offset) { _, placed in
-          cell(placed, width: width).frame(width: width)
+  private struct DrawerLayout: Equatable {
+    let columns: Int
+    let size: AppListFolderSize
+    var packed: Bool = true
+  }
+
+  private func folderSize(columns: Int, height: CGFloat) -> AppListFolderSize {
+    if columns > 1 && height >= AppListFolderDefaults.landscapeHeight {
+      return AppListFolderDefaults.tablet(textScale: textScale)
+    }
+    return AppListFolderDefaults.phone(textScale: textScale, accessibility: typeSize.isAccessibilitySize)
+  }
+
+  private func bottomSpace(size: AppListFolderSize, viewport: CGFloat) -> CGFloat {
+    // Let even the final letter come to the front.
+    guard !state.letterTargets.isEmpty else { return AppLayout.contentBottom }
+    return max(AppLayout.contentBottom, viewport - size.height)
+  }
+
+  @ViewBuilder func drawingRow(_ row: ListsDrawingRow, width: CGFloat,
+                               size: AppListFolderSize = AppListFolderDefaults.phone(),
+                               viewport: CGFloat = .zero) -> some View {
+    if let first = row.cells.first {
+      Group {
+        if row.isDrawer && size.overlaps {
+          ListsPile(row: row, size: size, width: width, viewport: viewport,
+                    space: scroll.viewport, state: state, art: art)
+        } else if row.isDrawer || first.cell.isHeading {
+          HStack(alignment: .top, spacing: AppListFolderDefaults.gap) {
+            ForEach(row.cells.indices, id: \.self) { i in
+              let placed = row.cells[i]
+              if case .Heading(_, let title, let count, let span, _) = placed.cell {
+                let n = CGFloat(span ?? row.columns)
+                AppSectionHeading(title, count: count.map(String.init), countBelow: typeSize.isAccessibilitySize)
+                  .frame(width: width * n + AppListFolderDefaults.gap * (n - 1), alignment: .leading)
+              } else if case .Folder(let section, let list, let line, _, _, _, _) = placed.cell,
+                        let value = state.presentations[list.id] {
+                let key = ListFolderKey(list.id, section)
+                ListFolder(key: key, presentation: value, line: line, size: size, art: art, state: state)
+                  .frame(width: width).modifier(FlightOrigin(key: key, size: size))
+              } else {
+                Spacer().frame(width: width)
+              }
+            }
+          }.padding(.bottom, row.isDrawer ? AppLayout.gridGap : .zero)
+        } else {
+          cell(first)
         }
       }.padding(.top, first.top).padding(.bottom, first.bottom)
-    } else if let placed = row.cells.first {
-      cell(placed, width: width).padding(.top, placed.top).padding(.bottom, placed.bottom)
     }
   }
-  @ViewBuilder private func cell(_ placed: ListsCellPresentation, width: CGFloat) -> some View {
+
+  @ViewBuilder private func cell(_ placed: ListsCellPresentation) -> some View {
     switch placed.cell {
     case .Places(let places):
       ScrollView(.horizontal) { ListsPlacesRow(state: state, places: places) }.scrollIndicators(
         .hidden)
     case .Tools(let page): ListsToolRow(page: page) { try? state.setChoice($0) }
     case .Card(let underWay):
-      ListUnderWayCard(
-        underWay: underWay, cover: cover, onContinue: { state.actions.onContinue(underWay) },
-        onOpen: { state.actions.onOpenList(underWay.list) })
-    case .Heading(_, let title, let count, let seeAll, let seeAllCount):
-      let layout = typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.smallGap))
-        : AnyLayout(HStackLayout())
-      layout {
-        AppSectionHeading(title, count: count.map(String.init), countBelow: typeSize.isAccessibilitySize)
-        if !typeSize.isAccessibilitySize { Spacer(minLength: .zero) }
-        if let seeAll { AppTextButton("See all \(seeAllCount)") { try? state.setFilter(seeAll) } }
-      }
-    case .Tile(_, let list, let caption): tile(list, caption: caption)
-    case .Strip(let row):
-      ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: AppLayout.gridGap) {
-          ForEach(row.lists, id: \.self) { list in
-            stripTile(list, width: width)
-          }
-        }.padding(.trailing, appGutter())
-      }.padding(.trailing, -appGutter()).scrollIndicators(.hidden)
+      ListUnderWayRow(underWay: underWay, cover: cover) { state.actions.onContinue(underWay) }
+    case .Heading, .Folder, .Blank: EmptyView()
     case .Rows(_, let lists, let top, let bottom, _, _, _, let highlight):
       VStack(spacing: .zero) {
         if !top { AppListRowDivider() }
@@ -205,7 +209,6 @@ public struct ListsScreen: View {
             .foregroundStyle(colors.onBackground)
         }
       }
-    case .Letter(let letter): AppGroupLabel(letter)
     case .Folds(let finished, let hidden):
       ListsFolds(finished: finished, hidden: hidden, openFold: state.openFold) {
         try? state.toggleFold($0)
@@ -221,22 +224,6 @@ public struct ListsScreen: View {
         .loopText(DesignTokens.Typography.bodyMedium).foregroundStyle(colors.muted)
     }
   }
-  func stripTile(_ list: UserList, width: CGFloat) -> some View {
-    tile(list, caption: state.presentations[list.id]?.tileCaption ?? "")
-      .frame(width: width)
-  }
-  @ViewBuilder private func tile(_ list: UserList, caption: String) -> some View {
-    if let presentation = state.presentations[list.id] {
-      ListTile(
-        presentation: presentation, caption: caption,
-        selected: state.route.selection.map { $0.contains(list.id) }, cover: cover,
-        onClick: { state.tap(list) }, menu: state.menu(list))
-    }
-  }
-}
-private struct ListsScrollGeometry: Equatable {
-  let y: CGFloat
-  let inset: CGFloat
 }
 struct ListsPanelSegment: ViewModifier {
   @Environment(\.loopColors) private var colors

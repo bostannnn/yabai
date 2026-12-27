@@ -7,13 +7,17 @@ import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.ReadingProgressEntity
+import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryAlphabetSection
 import com.example.unifiedreader.core.model.LibraryContentType
+import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.applyLibraryFilters
 import com.example.unifiedreader.core.model.assembleLibraryAlphabetSections
+import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -170,7 +174,7 @@ class RemoteCatalogGridPagingTest {
 
         val paged = dao.pagingGridRootsByLastRead(SourceType.KAVITA.name).load(loadParams)
         val filtered = dao.pagingGridRootsFiltered(
-            buildFilteredGridRootsQuery(
+            dao.buildFilteredGridRootsQuery(
                 sourceType = SourceType.KAVITA.name,
                 sortMode = LibrarySortMode.LAST_READ,
                 filters = LibraryFilterState(formats = setOf(FormatType.EPUB)),
@@ -350,7 +354,7 @@ class RemoteCatalogGridPagingTest {
             ),
         )
 
-        val query = buildFilteredGridRootsQuery(
+        val query = dao.buildFilteredGridRootsQuery(
             sourceType = SourceType.KAVITA.name,
             sortMode = LibrarySortMode.TITLE,
             filters = LibraryFilterState(formats = setOf(FormatType.PDF)),
@@ -366,7 +370,10 @@ class RemoteCatalogGridPagingTest {
 
     @Test
     fun `filtered paging finds a genre however a book spells it`() = runBlocking {
-        val spellings = listOf("Fantasy", "fantasy", "Фэнтези", "фэнтези", "Humour")
+        val spellings = listOf(
+            "Fantasy", "fantasy", "Фэнтези", "фэнтези", "Humour",
+            "Научная фантастика", "Научная Фантастика", "Straße", "Strasse",
+        )
         dao.replaceSourceCatalog(
             sourceType = SourceType.KAVITA.name,
             libraries = listOf(kavitaLibrary()),
@@ -375,17 +382,26 @@ class RemoteCatalogGridPagingTest {
             },
         )
 
+        val books = dao.getItems().map { checkNotNull(it.toDomainOrNull()) }
+        val counts = buildContextualLibraryFilterFacets(books, LibraryFilterState()).counts
         suspend fun found(genre: String): List<String> {
             val filters = LibraryFilterState(genres = setOf(genre))
-            val query = buildFilteredGridRootsQuery(SourceType.KAVITA.name, LibrarySortMode.TITLE, filters)
+            val query = dao.buildFilteredGridRootsQuery(SourceType.KAVITA.name, LibrarySortMode.LAST_READ, filters)
             val page = dao.pagingGridRootsFiltered(query).load(
                 PagingSource.LoadParams.Refresh(key = null, loadSize = 10, placeholdersEnabled = false),
             )
-            return (page as PagingSource.LoadResult.Page).data.map { it.title }
+            val roots = (page as PagingSource.LoadResult.Page).data
+            assertEquals(counts.countOf(LibraryFilterPanel.Genre, genre), roots.size)
+            assertEquals(applyLibraryFilters(books, filters).map { it.id }.toSet(), roots.map { it.id }.toSet())
+            return roots.map { it.title }
         }
 
         assertEquals(listOf("0", "1"), found("fantasy"))
         assertEquals(listOf("2", "3"), found("Фэнтези"))
+        assertEquals(listOf("5", "6"), found("Научная фантастика"))
+        assertEquals(listOf("7"), found("Straße"))
+        assertEquals(listOf("8"), found("Strasse"))
+        assertTrue(found("Unknown").isEmpty())
     }
 }
 
