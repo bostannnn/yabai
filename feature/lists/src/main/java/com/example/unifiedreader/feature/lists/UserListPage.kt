@@ -68,7 +68,7 @@ fun UserListPage(
     contentBottomInset: Dp = Dp.Hairline,
     library: ListPageLibrary = remember { ListPageLibrary() },
     onBack: () -> Unit = {},
-    menu: @Composable () -> Unit = {},
+    row: ListPageRow = remember { ListPageRow() },
 ) {
     val grid = rememberLazyGridState()
     val next = remember(books) { books.nextToRead() }
@@ -105,7 +105,8 @@ fun UserListPage(
         }
         if (pane == null) {
             ListPagePhone(
-                grid, list, books.isEmpty(), narrowing.shown.size, books.firstOrNull()?.let { tones(it.item ?: it.entry.asReadableItem()) },
+                grid, list, books.isEmpty(), hasPlaces = books.isEmpty() && onAddBooks != null, narrowing.shown.size,
+                books.firstOrNull()?.let { tones(it.item ?: it.entry.asReadableItem()) },
                 contentTopInset, contentBottomInset, cellSizeDp, onScrolledChanged,
                 header = { UserListHeader(list, books, next, cover, onOpenBook, onEdit, onAddBooks, it) },
                 heading = { ListBooksHeading(list, narrowing, picking, onEdit, onSetOrder, onSetHideFinished, it) },
@@ -113,9 +114,8 @@ fun UserListPage(
             )
         } else {
             ListPageWide(
-                grid, pane, cellSizeDp, list, narrowing, library, selection != null, contentTopInset,
-                onOpenBook, onBack, menu, select = { SelectBooks(picking, narrowing.shown.size) },
-                chips = { BooksChips(list, narrowing, onEdit, onSetOrder, onSetHideFinished) },
+                grid, pane, cellSizeDp, list, narrowing, library, selection != null,
+                onOpenBook, onBack, row, commands = { BooksCommands(list, narrowing, onEdit, onSetOrder, onSetHideFinished) },
                 introduction = {
                     ListIntroduction(list, books, onEdit, onAddBooks)
                     keep?.invoke(Modifier)
@@ -197,6 +197,13 @@ internal fun List<UserListBook>.seriesSummaryLine(): String {
     val series = if (size == 1) "1 series" else "$size series"
     val issues = sumOf { it.item?.issueCount ?: 0 }
     return if (issues > 0) "$series · $issues issues" else series
+}
+
+/** "48 books · 24 read". */
+internal fun UserList.countLine(books: List<UserListBook>): String = when (kind) {
+    UserListKind.ServerCollection -> books.seriesSummaryLine()
+    UserListKind.Finished -> books.finishedSummaryLine()
+    else -> books.summaryLine()
 }
 
 /** "Your list · Kavita and Local", "Built in", "Smart list · updates itself", "Grimmory shelf · on the server". */

@@ -69,11 +69,14 @@ internal class ListPageSheet(
             return sheetBelow(flight.progress) * ((grid.layoutInfo.viewportSize.height + (if (empty) 0f else bar) - edge).coerceAtLeast(0f))
         }
 
+    /** The colour has come up to the edges of the window: from there it goes on over the rail. */
+    val coversWindow: Boolean get() = flight == null || !flight.isFlying || flight.isUnderClock
+
     /** What the colour fills: the folder on its way to the whole page. */
     fun colour(size: Size): Rect {
         val page = Rect(Offset.Zero, size)
         val plan = flight?.plan ?: return page
-        return if (flight.isFlying) between(plan.folder, page, flight.progress) else page
+        return if (flight.isFlying) flightWindow(plan.folder, page, flight.progress) else page
     }
 }
 
@@ -91,7 +94,7 @@ internal fun rememberListPageSheet(grid: LazyGridState, topPadding: Dp, empty: B
 internal fun ListPageGround(sheet: ListPageSheet, tones: LoopCoverTones?, modifier: Modifier = Modifier) {
     val colors = LocalLoopColors.current
     val ground = if (tones == null) null else rememberLoopCoverGround(rememberAppCoverPileState(count = 1), listOf(tones))
-    if (ground != null) LendLibraryGround(ground)
+    if (ground != null) LendLibraryGround(ground) { sheet.coversWindow }
     Spacer(
         modifier.drawBehind {
             val corner = SheetCorner.toPx()

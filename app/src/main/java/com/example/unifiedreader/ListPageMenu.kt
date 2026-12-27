@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,24 +15,29 @@ import com.example.unifiedreader.feature.lists.ListPreference
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.UserListKind
-import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppMenu
 import com.example.unifiedreader.ui.components.AppMenuItem
+import com.example.unifiedreader.ui.components.LoopIconButton
+import com.example.unifiedreader.ui.components.LoopIconStyle
 
 /**
  * ⋯ on a list's page: Change filters (a smart list), Add books and Select books (a list you pick),
  * Rename, Pin to the top (or Unpin), Hide from Lists (or Show again), then Delete list.
  */
 @Composable
-internal fun ListPageMoreButton(listId: String, state: ListsRouteState, preference: ListPreference?, actions: ListsBarActions) {
+internal fun ListPageMoreButton(
+    listId: String,
+    state: ListsRouteState,
+    preference: ListPreference?,
+    actions: ListsBarActions,
+    style: LoopIconStyle = LoopIconStyle.Plain,
+) {
     val list = state.openListSnapshot?.takeIf { it.id == listId }
     var open by remember { mutableStateOf(false) }
     val close = { open = false }
     Box {
-        AppIconButton(onClick = { open = true }) {
-            Icon(imageVector = AppIcons.MoreVert, contentDescription = "More for this list")
-        }
+        LoopIconButton(AppIcons.MoreVert, "More for this list", { open = true }, style = style, tint = LocalContentColor.current)
         AppMenu(expanded = open, onDismissRequest = close) {
             if (list != null) BooksItems(list, state, close)
             if (list != null && list.isEditable && list.kind != UserListKind.WantToRead) {

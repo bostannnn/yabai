@@ -19,6 +19,7 @@ internal class LibraryPaneContent(
     val invitation get() = if (host == null) "Open any book to start" else "No books available"
 
     fun presence(): Float = host?.presence?.invoke() ?: 1f
+    fun coversWindow(): Boolean = host?.coversWindow?.invoke() ?: true
     fun hasDetails(item: ReadableItem): Boolean = host?.hasDetails?.invoke(item) ?: true
 }
 
@@ -29,4 +30,6 @@ internal class LibraryPaneHost(
     val sheet: Modifier = Modifier,
     val hasDetails: (ReadableItem) -> Boolean = { true },
     val presence: () -> Float = { 1f },
+    /** The page has come up to the edges of the window. */
+    val coversWindow: () -> Boolean = { true },
 )

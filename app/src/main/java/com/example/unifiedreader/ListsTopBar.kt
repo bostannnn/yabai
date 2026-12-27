@@ -63,8 +63,8 @@ internal fun ListsTopBar(
     catalog: List<ReadableItem> = emptyList(),
 ) {
     val onColour = state.isBarOnColour
-    StatusIconsOver(colour = onColour)
-    if (state.pageHasRow && state.bookSelection == null) return
+    StatusIconsOver(colour = state.isClockOnColour)
+    if (state.pageHasRow) return
     val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
     val actions = listsBarActions(listsViewModel, catalog)
     val colors = LocalLoopColors.current
@@ -113,7 +113,7 @@ private fun RowScope.ListsBar(
             title = draft.barTitle(), icon = AppIcons.ArrowBack, iconLabel = "Cancel editing",
             leaveLabel = "Cancel", canLeave = !state.saving,
         ) { state.editDraft = null }
-        state.openListId != null && state.bookSelection != null -> ListBooksSelectionBar(state, actions.onChangeBooks)
+        state.openListId != null && state.bookSelection != null -> ListBooksSelection(state, actions.onChangeBooks)
         else -> Crossfade(state.openListId, Modifier.fillMaxWidth(), AppMotion.effects(), label = "listsBar") { listId ->
             if (listId == null) ListsHeader(state, onDrawerClick) else ListPageHeader(listId, state, preferences[listId], actions)
         }
@@ -192,11 +192,11 @@ private fun ListPageHeader(listId: String, state: ListsRouteState, preference: L
 }
 
 /**
- * The bar while books are picked on a list's page: Close, how many, Move to the top (a list with
- * an order of its own) and Remove, each saved at once.
+ * While books are picked on a list's page, in the bar or over the books of a wide window: Close, how many, Move to the
+ * top (a list with an order of its own) and Remove, each saved at once.
  */
 @Composable
-private fun RowScope.ListBooksSelectionBar(
+internal fun ListBooksSelection(
     state: ListsRouteState,
     onChangeBooks: (list: UserList, picked: Set<String>, remove: Boolean) -> () -> Unit,
 ) {
@@ -218,28 +218,30 @@ private fun RowScope.ListBooksSelectionBar(
             ),
         )
     }
-    AppIconButton(onClick = { state.bookSelection = null }) {
-        Icon(imageVector = AppIcons.Close, contentDescription = "Stop selecting")
-    }
-    Text(
-        text = "${picked.size} selected",
-        style = MaterialTheme.typography.titleMedium,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
-    if (list != null && picked.size < list.entries.size) {
-        AppIconButton(onClick = { state.bookSelection = list.entries.mapTo(LinkedHashSet()) { entry -> entry.itemId } }) {
-            Icon(AppIcons.SelectAll, "Select all")
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(BarGap), Alignment.CenterVertically) {
+        AppIconButton(onClick = { state.bookSelection = null }) {
+            Icon(imageVector = AppIcons.Close, contentDescription = "Stop selecting")
         }
-    }
-    if (list != null && list.kind != UserListKind.ServerShelf && list.kind != UserListKind.ServerCollection) {
-        AppIconButton(onClick = { change(remove = false) }, enabled = picked.isNotEmpty()) {
-            Icon(AppIcons.VerticalAlignTop, "Move to the top")
+        Text(
+            text = "${picked.size} selected",
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (list != null && picked.size < list.entries.size) {
+            AppIconButton(onClick = { state.bookSelection = list.entries.mapTo(LinkedHashSet()) { entry -> entry.itemId } }) {
+                Icon(AppIcons.SelectAll, "Select all")
+            }
         }
-    }
-    AppButton(onClick = { change(remove = true) }, enabled = list != null && picked.isNotEmpty()) {
-        Text(text = "Remove", fontWeight = FontWeight.SemiBold)
+        if (list != null && list.kind != UserListKind.ServerShelf && list.kind != UserListKind.ServerCollection) {
+            AppIconButton(onClick = { change(remove = false) }, enabled = picked.isNotEmpty()) {
+                Icon(AppIcons.VerticalAlignTop, "Move to the top")
+            }
+        }
+        AppButton(onClick = { change(remove = true) }, enabled = list != null && picked.isNotEmpty()) {
+            Text(text = "Remove", fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

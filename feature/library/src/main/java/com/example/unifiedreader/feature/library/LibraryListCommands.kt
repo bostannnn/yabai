@@ -22,8 +22,8 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * The row over the covers of a wide tablet: what the list shows at its start, and at its end the app's own tools with
- * Filter and Sort. A search under way takes the heading's place, which then names the results in a row of its own; a
- * list with less room than [TabletCommandWidth] gives Filter and Sort theirs.
+ * Filter and Sort. A search under way takes the heading's place, which then names the results in a row of its own; so
+ * does the list that books are picked for. Covers with less room than [TabletCommandWidth] give Filter and Sort a row.
  */
 @Composable
 internal fun LibraryListCommands(
@@ -42,7 +42,10 @@ internal fun LibraryListCommands(
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         LibraryCommandLine(
             frame, fill = searching,
-            start = { if (searching) tools.field() else title() },
+            start = {
+                val adding = tools.adding
+                if (searching) tools.field() else if (adding != null) TabletSelection(adding) else title()
+            },
         ) {
             tools.search(showConnectionStatus)
             if (!searching && !frame.stacked) filterAndSort()

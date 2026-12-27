@@ -37,6 +37,7 @@ internal fun BoxWithConstraintsScope.ListPagePhone(
     grid: LazyGridState,
     list: UserList,
     empty: Boolean,
+    hasPlaces: Boolean,
     shown: Int,
     tones: LoopCoverTones?,
     bar: Dp,
@@ -60,6 +61,7 @@ internal fun BoxWithConstraintsScope.ListPagePhone(
     val rises = remember(sheet) { Modifier.graphicsLayer { translationY = sheet.lift } }
     val paper = LocalLoopColors.current.background
     ListPageGround(sheet, tones, Modifier.matchParentSize())
+    if (hasPlaces) ListEmptyPlaces(sheet, cellSizeDp, Modifier.matchParentSize().padding(listPagePadding(Dp.Hairline, Dp.Hairline)))
     LazyVerticalGrid(
         columns = LibraryGridMetrics(cellSizeDp),
         state = grid,

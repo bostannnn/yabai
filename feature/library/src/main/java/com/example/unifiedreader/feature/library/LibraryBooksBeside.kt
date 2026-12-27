@@ -1,9 +1,10 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -41,13 +42,14 @@ fun BoxWithConstraintsScope.LibraryBooksBeside(
     contextKey: String,
     modifier: Modifier = Modifier,
     presence: () -> Float = { 1f },
+    coversWindow: () -> Boolean = { true },
     landing: (@Composable (item: ReadableItem, rank: Int, turned: Boolean) -> Modifier)? = null,
     content: @Composable (LibraryBesideFrame) -> Unit,
 ) {
     val reading = rememberLibraryPiledBooks(pile, onRead) { onDetails?.invoke(it) }
     val pane = LibraryPaneContent(
         reading, null, picking, coverImageUrlProvider, onCoverVisible,
-        LibraryPaneHost(hidden, onHiddenChange, modifier, { onDetails != null && !it.isSeriesContainer() }, presence),
+        LibraryPaneHost(hidden, onHiddenChange, modifier, { onDetails != null && !it.isSeriesContainer() }, presence, coversWindow),
     )
     CompositionLocalProvider(LocalPileLanding provides landing) {
         LibraryListBesidePane(LibrarySlidePlaces(maxWidth, paneWidth), maxHeight, pane, NoFilters, false) { frame ->
@@ -76,31 +78,30 @@ class LibraryBesideFrame internal constructor(
     @Composable
     fun Commands(
         title: @Composable () -> Unit,
-        select: @Composable () -> Unit,
-        chips: @Composable () -> Unit,
+        filterAndSort: @Composable () -> Unit,
         menu: @Composable () -> Unit,
         modifier: Modifier = Modifier,
     ) {
-        val currentChips by rememberUpdatedState(chips)
-        val filters = remember {
-            movableContentOf {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) { currentChips() }
-            }
-        }
+        val current by rememberUpdatedState(filterAndSort)
+        val filters = remember { movableContentOf { current() } }
         Column(
             modifier.padding(horizontal = appGutter(), vertical = AppLayout.headingGap),
             verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         ) {
             LibraryCommandLine(frame, start = title, fill = true) {
                 ReadingPaneButton(toggle, LocalLoopColors.current.onBackground)
-                select()
                 if (!frame.stacked) filters()
                 menu()
             }
             if (frame.stacked) LibraryCommandLine(frame, start = filters) {}
+        }
+    }
+
+    /** What is picked among the books, in the place of [Commands]. */
+    @Composable
+    fun Selection(tools: @Composable () -> Unit, modifier: Modifier = Modifier) {
+        Box(modifier.padding(horizontal = appGutter(), vertical = AppLayout.headingGap).height(TabletCommandHeight), Alignment.Center) {
+            LibraryCommandLine(frame, start = tools, fill = true) {}
         }
     }
 }

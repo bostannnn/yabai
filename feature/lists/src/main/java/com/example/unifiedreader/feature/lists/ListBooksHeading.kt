@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -20,15 +21,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.availableLibraryFilterPanels
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.LibraryFiltersChip
 import com.example.unifiedreader.feature.library.libraryAppliedFilterCount
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonDefaults
-import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -38,10 +42,11 @@ import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSwitch
-import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopCatalogCommand
+import com.example.unifiedreader.ui.components.LoopCatalogCommands
 import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.appCount
-import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** What stands above the books on the sheet: how many show, Select, and the chips that order and narrow them. */
@@ -55,94 +60,110 @@ internal fun ListBooksHeading(
     onSetHideFinished: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        // A phone has no room for the heading and three chips on one line: the chips go under it.
-        if (currentAppWindowWidth() == AppWindowWidth.Compact) {
-            BooksCount(list, narrowing, picking)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-            ) { BooksChips(list, narrowing, onEdit, onSetOrder, onSetHideFinished) }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-                BooksCount(list, narrowing, picking, Modifier.weight(1f))
-                BooksChips(list, narrowing, onEdit, onSetOrder, onSetHideFinished)
+    // Side by side while there is room for both, else the commands go under the count.
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        BooksCount(list, narrowing, picking)
+        BooksCommands(list, narrowing, onEdit, onSetOrder, onSetHideFinished)
+    }
+}
+
+@Composable
+private fun BooksCount(list: UserList, narrowing: ListNarrowing, picking: ListPicking) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AppSectionHeading(
+            text = if (list.kind == UserListKind.ServerCollection) "Series" else "Books",
+            count = narrowing.count(),
+        )
+        if (picking.offersStart && narrowing.shown.isNotEmpty()) {
+            AppIconButton(onClick = picking::start) {
+                Icon(AppIcons.Check, "Select books", tint = LocalLoopColors.current.action)
             }
         }
     }
 }
 
-@Composable
-private fun BooksCount(list: UserList, narrowing: ListNarrowing, picking: ListPicking, modifier: Modifier = Modifier) {
-    val shown = narrowing.shown.size
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        AppSectionHeading(
-            text = if (list.kind == UserListKind.ServerCollection) "Series" else "Books",
-            count = if (narrowing.narrows) "${appCount(shown)} of ${appCount(narrowing.books.size)}" else appCount(shown),
-            modifier = Modifier.weight(1f),
-        )
-        SelectBooks(picking, shown)
-    }
-}
+/** "48", or "3 of 48" while filters or Hide finished leave some out. */
+internal fun ListNarrowing.count(): String =
+    if (narrows) "${appCount(shown.size)} of ${appCount(books.size)}" else appCount(shown.size)
 
+/**
+ * The library's own pair: Filters, then the order (with Hide finished inside), or Hide finished alone where the order
+ * isn't yours to choose.
+ */
 @Composable
-internal fun SelectBooks(picking: ListPicking, shown: Int) {
-    if (picking.offersStart && shown > 0) {
-        AppIconButton(onClick = picking::start) {
-            Icon(AppIcons.Check, "Select books", tint = LocalLoopColors.current.action)
-        }
-    }
-}
-
-/** Filters, then the order (with Hide finished inside), or Hide finished alone where the order isn't yours to choose. */
-@Composable
-internal fun BooksChips(
+internal fun BooksCommands(
     list: UserList,
     narrowing: ListNarrowing,
     onEdit: () -> Unit,
     onSetOrder: (UserListOrder) -> Unit,
     onSetHideFinished: (Boolean) -> Unit,
 ) {
-    // A smart list saved from Filters is its picks: its chip opens them (Change filters).
+    // A smart list saved from Filters is its picks: its command opens them (Change filters).
     val savedPicks = list.smart?.filter?.takeIf { list.server == null && list.isEditable }
-    if (savedPicks != null) {
-        val panels = availableLibraryFilterPanels(savedPicks.sourceType)
-        LibraryFiltersChip(appliedCount = libraryAppliedFilterCount(savedPicks.filters, panels), enabled = true, onClick = onEdit)
-    } else if (narrowing.isOffered) {
-        LibraryFiltersChip(
-            appliedCount = libraryAppliedFilterCount(narrowing.filters, narrowing.panels),
-            enabled = true,
-            selected = narrowing.isOpen,
-            onClick = { narrowing.isOpen = true },
-        )
+    val filter: (@Composable () -> Unit)? = when {
+        savedPicks != null -> {
+            {
+                val panels = availableLibraryFilterPanels(savedPicks.sourceType)
+                LibraryFiltersChip(appliedCount = libraryAppliedFilterCount(savedPicks.filters, panels), enabled = true, onClick = onEdit)
+            }
+        }
+        narrowing.isOffered -> {
+            {
+                LibraryFiltersChip(
+                    appliedCount = libraryAppliedFilterCount(narrowing.filters, narrowing.panels),
+                    enabled = true, selected = narrowing.isOpen, onClick = { narrowing.isOpen = true },
+                )
+            }
+        }
+        else -> null
     }
-    if (list.isEditable && list.orders.size > 1) {
-        UserListOrderChip(list, onSetOrder, onSetHideFinished)
-    } else if (list.kind != UserListKind.Finished) {
-        AppChip(
-            selected = list.hideFinished,
-            onClick = { onSetHideFinished(!list.hideFinished) },
-            label = { Text("Hide finished") },
-        )
+    val order: (@Composable () -> Unit)? = when {
+        list.isEditable && list.orders.size > 1 -> { { ListOrderCommand(list, onSetOrder, onSetHideFinished) } }
+        list.kind != UserListKind.Finished -> { { HideFinishedCommand(list.hideFinished, onSetHideFinished) } }
+        else -> null
+    }
+    if (filter != null || order != null) LoopCatalogCommands(filter = filter, order = order)
+}
+
+@Composable
+private fun HideFinishedCommand(hides: Boolean, onChange: (Boolean) -> Unit) {
+    LoopCatalogCommand(onClick = { onChange(!hides) }, modifier = Modifier.semantics { selected = hides }, active = hides) {
+        CommandLabel("Hide finished")
     }
 }
 
 @Composable
-private fun UserListOrderChip(
+private fun CommandLabel(text: String) {
+    Text(
+        text, color = LocalLoopColors.current.onBackground, maxLines = 1,
+        fontSize = 14.sp, letterSpacing = (-0.25).sp, fontWeight = FontWeight(680),
+    )
+}
+
+@Composable
+private fun ListOrderCommand(
     list: UserList,
     onSetOrder: (UserListOrder) -> Unit,
     onSetHideFinished: (Boolean) -> Unit,
 ) {
     var expanded by remember(list.id) { mutableStateOf(false) }
-    AppChip(
-        selected = list.hideFinished,
-        onClick = { expanded = true },
-        label = { Text(list.order.label) },
-        leadingIcon = { Icon(AppIcons.SwapVert, "List order") },
-    )
+    val colors = LocalLoopColors.current
+    LoopCatalogCommand(
+        onClick = { expanded = true }, active = list.hideFinished, onClickLabel = "Open the list's order",
+        modifier = Modifier.semantics {
+            contentDescription = "List order: ${list.order.label}" + if (list.hideFinished) ", finished books hidden" else ""
+        },
+    ) {
+        Icon(LoopIcons.CatalogSort, null, Modifier.size(18.dp), tint = colors.spot)
+        CommandLabel(list.order.label)
+    }
     if (expanded) {
         LoopDetailSheet(onDismissRequest = { expanded = false }) {
-            val colors = LocalLoopColors.current
             AppPanelHeader("List order", onClose = { dismiss() })
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 list.orders.forEach { option ->

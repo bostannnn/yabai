@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -25,6 +27,7 @@ import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.feature.lists.ListCover
 import com.example.unifiedreader.feature.lists.ListFlightStage
 import com.example.unifiedreader.feature.lists.ListFolderArt
+import com.example.unifiedreader.feature.lists.ListPageRow
 import com.example.unifiedreader.feature.lists.ListsCatalog
 import com.example.unifiedreader.feature.lists.ListsChoices
 import com.example.unifiedreader.feature.lists.ListsFilter
@@ -35,6 +38,7 @@ import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.UserListBook
 import com.example.unifiedreader.feature.lists.UserListUnderWay
 import com.example.unifiedreader.feature.lists.readingOrderUnderWay
+import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppToastMessage
 import com.example.unifiedreader.ui.components.AppTonalButton
@@ -86,6 +90,9 @@ internal fun ListsDestination.Browse(
         )
     }
     val art = rememberListFolderArt(viewModel)
+    val focus = LocalFocusManager.current
+    // The search that found the list leaves its keyboard behind.
+    LaunchedEffect(openList?.id) { if (openList != null) focus.clearFocus() }
     ListFlightStage(
         flight = state.flight, open = openList, itemsById = itemsById, art = art,
         backEnabled = backClosesPage, onBack = { state.back() }, modifier = modifier,
@@ -95,7 +102,10 @@ internal fun ListsDestination.Browse(
                 list = list, state = state, uiState = uiState, catalogData = catalogData,
                 cover = cover, art = art, tagKindOf = tagKindOf,
                 library = rememberListPageLibrary(uiState, viewModel, onOpenBookPage),
-                menu = { ListPageMoreButton(list.id, state, catalog.preference(list), listsBarActions(listsViewModel, uiState.items)) },
+                row = ListPageRow(
+                    menu = { ListPageMoreButton(list.id, state, catalog.preference(list), rowActions(), LoopIconStyle.Raised) },
+                    selection = { ListBooksSelection(state, rowActions().onChangeBooks) },
+                ),
                 actions = ListPageActions(
                     onOpenBook = ::openBook, onEdit = this@Browse::editList, onAddBooks = this@Browse::addBooks,
                     onSetOrder = listsViewModel::setOrder, onSetHideFinished = listsViewModel::setHideFinished,
@@ -106,6 +116,9 @@ internal fun ListsDestination.Browse(
         },
     )
 }
+
+@Composable
+private fun ListsDestination.rowActions() = listsBarActions(listsViewModel, uiState.items)
 
 @Composable
 private fun ListsDestination.Drawer(

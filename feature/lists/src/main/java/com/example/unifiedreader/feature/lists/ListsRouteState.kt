@@ -89,6 +89,9 @@ class ListsRouteState(
     val isBarOnColour: Boolean
         get() = !isEditing && !saving && flight.shown?.entries?.isNotEmpty() == true && flight.isUnderBar
 
+    /** The clock and the battery stand higher than the buttons, so the colour reaches them later; a raised bar covers it. */
+    val isClockOnColour: Boolean get() = isBarOnColour && flight.isUnderClock && (pageHasRow || !isBarRaised)
+
     private var naming by mutableStateOf(false)
     var isNewListOpen: Boolean
         get() = naming

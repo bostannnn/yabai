@@ -53,8 +53,18 @@ class ListFlight {
     internal fun folderShows(listId: String): Float =
         if (isFlying && plan != null && shown?.id == listId) 1f - flightRamp(progress, 0f, FolderHandsOver) else 1f
 
-    /** The page has come so far that its colour is behind the bar. */
-    val isUnderBar: Boolean by derivedStateOf { progress > UnderBar }
+    /** From the stage's upper edge to the middle of the clock, and to the middle of the bar's buttons. */
+    internal var clock = 0f
+    internal var buttons = 0f
+
+    /** The page has come up so far that its colour is behind the clock, or behind the bar's buttons. */
+    val isUnderClock: Boolean by derivedStateOf { reaches(clock) }
+    val isUnderBar: Boolean by derivedStateOf { reaches(buttons) }
+
+    private fun reaches(y: Float): Boolean {
+        val plan = plan ?: return progress > Half
+        return progress > FolderHandsOver && flightWindow(plan.folder, Rect.Zero, progress).top <= y
+    }
 
     internal fun settle(list: UserList?) {
         shown = list
@@ -78,7 +88,7 @@ class ListFlight {
         // Both are composed in the next frame and in their places the one after; a long page can take longer.
         withFrameNanos {}
         var waits = 0
-        do withFrameNanos {} while ((page.name == null || page.pane?.ready == false) && ++waits < LongestWait)
+        do withFrameNanos {} while (!page.isReady && ++waits < LongestWait)
         plan = measure()
         // The flying covers lie exactly over the ones they replace for one frame, so none blinks.
         withFrameNanos {}
@@ -112,7 +122,7 @@ class ListFlight {
     private companion object {
         const val Landed = 0.0005f
         const val LongestWait = 8
-        const val UnderBar = 0.6f
+        const val Half = 0.5f
     }
 }
 
@@ -125,6 +135,8 @@ internal class ListPagePlaces {
     var name: LayoutCoordinates? = null
     val covers = HashMap<String, LayoutCoordinates>()
 
+    val isReady: Boolean get() = pane?.ready ?: (name != null)
+
     /** The list has gone up so far that its first covers are no longer where the folder's would go. */
     var hasScrolled: () -> Boolean = { false }
 
@@ -133,8 +145,9 @@ internal class ListPagePlaces {
         !hasScrolled() && folder.intersect(inside).height >= folder.height * SeenShare
 
     fun plan(list: UserList?, folder: AppFolderPlaces, from: Rect, stage: LayoutCoordinates): ListFlightPlan {
+        // Beside the pile the name comes with the sheet: on its way there it would cross from the colour to the paper.
+        pane?.let { return ListFlightPlan(from, it.flying(folder, stage), name = null) }
         val words = folder.name?.on(stage)?.let { start -> name?.on(stage)?.let { end -> start to end } }
-        pane?.let { return ListFlightPlan(from, it.flying(folder, stage), words, wide = true) }
         val entries = list?.sortedEntries().orEmpty().take(folder.covers.size)
         val flying = entries.mapIndexedNotNull { index, entry ->
             val start = folder.covers[index]?.on(stage)
@@ -155,7 +168,7 @@ internal class ListFlightCover(
 )
 
 /** All places on the stage, which is as large as the page. */
-internal class ListFlightPlan(val folder: Rect, val covers: List<ListFlightCover>, val name: Pair<Rect, Rect>?, val wide: Boolean = false)
+internal class ListFlightPlan(val folder: Rect, val covers: List<ListFlightCover>, val name: Pair<Rect, Rect>?)
 
 /** The page's parts ask it where they are on the way; null where a page is shown by itself. */
 internal val LocalListFlight = compositionLocalOf<ListFlight?> { null }

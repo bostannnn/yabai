@@ -13,6 +13,7 @@ import com.example.unifiedreader.feature.library.rememberLibraryCoverTones
 import com.example.unifiedreader.feature.lists.ListCover
 import com.example.unifiedreader.feature.lists.ListFolderArt
 import com.example.unifiedreader.feature.lists.ListPageLibrary
+import com.example.unifiedreader.feature.lists.ListPageRow
 import com.example.unifiedreader.feature.lists.ListPileFacts
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.UserList
@@ -35,7 +36,7 @@ internal fun ListPageRoute(
     cover: ListCover,
     art: ListFolderArt,
     library: ListPageLibrary,
-    menu: @Composable () -> Unit,
+    row: ListPageRow,
     actions: ListPageActions,
     insets: ListPageInsets,
     tagKindOf: (String) -> LibraryTagKind,
@@ -80,7 +81,7 @@ internal fun ListPageRoute(
         onSetKeepDownloaded = { keep -> actions.onSetKeepDownloaded(list, keep) },
         library = library,
         onBack = { state.back() },
-        menu = menu,
+        row = row,
         tones = art.tones,
         contentBottomInset = insets.bottom,
     )

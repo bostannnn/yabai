@@ -79,7 +79,7 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
     Box(Modifier.fillMaxSize()) {
         val tones = pileTones(content.reading.books, content.coverImageUrlProvider)
         val ground = Modifier.fillMaxSize().libraryPushedGround { Offset(slide.places.edge(slide.progress).toPx(), 0f) }
-        LibraryGround(content.reading.pile, tones, ground) {
+        LibraryGround(content.reading.pile, tones, ground, content::coversWindow) {
             if (content.presence() < 1f) size else Size((slide.places.edge(slide.progress) + LibraryListRadius).toPx(), size.height)
         }
         // As one picture: covers that fade one by one show through each other.

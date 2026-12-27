@@ -16,6 +16,10 @@ internal fun between(from: Rect, to: Rect, share: Float) = Rect(
     lerp(from.right, to.right, share), lerp(from.bottom, to.bottom, share),
 )
 
+/** What the page is seen through: its folder until the page has taken over from it, then more, up to the whole [page]. */
+internal fun flightWindow(folder: Rect, page: Rect, progress: Float): Rect =
+    between(folder, page, ((progress - FolderHandsOver) / (1f - FolderHandsOver)).coerceAtLeast(0f))
+
 /** The covers leave 5 % after one another and rise in an arc on the way; [arc] is the height of the first one's. */
 internal fun flightCover(cover: ListFlightCover, progress: Float, arc: Float): Rect {
     val late = cover.index * CoverDelay

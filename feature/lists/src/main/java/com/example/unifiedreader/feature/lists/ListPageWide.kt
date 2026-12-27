@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -21,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,14 +31,14 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.feature.library.LibraryBesideFrame
 import com.example.unifiedreader.feature.library.LibraryBooksBeside
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
-import com.example.unifiedreader.ui.components.AppIconButton
-import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppListFolderDefaults
-import com.example.unifiedreader.ui.components.appCount
+import com.example.unifiedreader.ui.components.LoopIconButton
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-internal val WideNameStyle = ListPageNameStyle.copy(fontSize = 24.sp, letterSpacing = (-0.8).sp)
+/** As large as the name of a series in the library. */
+internal const val WideNameSize = 26
 
 @Composable
 internal fun ListPageWide(
@@ -50,12 +49,10 @@ internal fun ListPageWide(
     narrowing: ListNarrowing,
     library: ListPageLibrary,
     picking: Boolean,
-    bar: Dp,
     onOpenBook: (UserListBook) -> Unit,
     onBack: () -> Unit,
-    menu: @Composable () -> Unit,
-    select: @Composable () -> Unit,
-    chips: @Composable () -> Unit,
+    row: ListPageRow,
+    commands: @Composable () -> Unit,
     introduction: @Composable () -> Unit,
     tiles: LazyGridScope.(LibraryBesideFrame) -> Unit,
 ) {
@@ -82,15 +79,14 @@ internal fun ListPageWide(
                 val slide = if (flight?.plan != null) sheetBelow(flight.progress) else 0f
                 translationX = direction * slide * size.width
             },
+            coversWindow = { flight?.isFlying != true || flight.isUnderClock },
             presence = { if (flight?.plan != null) 1f - sheetBelow(flight.progress) else 1f },
             landing = { item, rank, turned -> places.cover(item, rank, turned, flight) },
         ) { frame ->
             Column(Modifier.fillMaxSize()) {
-                if (!picking) {
-                    frame.Commands(title = { WideName(list.name, narrowing, onBack, flight) }, select, chips, menu)
-                }
-                val top = if (picking) (bar - edges.calculateTopPadding()).coerceAtLeast(Dp.Hairline) else Dp.Hairline
-                WideGrid(frame, grid, top, introduction, tiles)
+                if (picking) frame.Selection(row.selection)
+                else frame.Commands(title = { WideName(list.name, narrowing, onBack) }, commands, row.menu)
+                WideGrid(frame, grid, introduction, tiles)
             }
         }
     }
@@ -100,12 +96,11 @@ internal fun ListPageWide(
 private fun WideGrid(
     frame: LibraryBesideFrame,
     grid: LazyGridState,
-    top: Dp,
     introduction: @Composable () -> Unit,
     tiles: LazyGridScope.(LibraryBesideFrame) -> Unit,
 ) {
     LazyVerticalGrid(
-        columns = frame.columns, state = grid, modifier = Modifier.fillMaxSize().padding(top = top),
+        columns = frame.columns, state = grid, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = frame.start, end = frame.end, bottom = AppLayout.contentBottom),
         horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
         verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
@@ -118,17 +113,18 @@ private fun WideGrid(
 }
 
 @Composable
-private fun WideName(name: String, narrowing: ListNarrowing, onBack: () -> Unit, flight: ListFlight?) {
+private fun WideName(name: String, narrowing: ListNarrowing, onBack: () -> Unit) {
     val colors = LocalLoopColors.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        AppIconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, "Back to lists", tint = colors.onBackground) }
+        LoopIconButton(LoopIcons.Left, "Back to lists", onBack)
         Text(
-            name, Modifier.weight(1f, fill = false).semantics { heading() }.onPlaced { flight?.page?.name = it }
-                .graphicsLayer { alpha = if (flight?.hidesName == true) 0f else 1f },
-            color = colors.onBackground, style = WideNameStyle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            name, Modifier.weight(1f, fill = false).semantics { heading() },
+            color = colors.onBackground, style = AppListFolderDefaults.nameStyle(WideNameSize),
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        val shown = appCount(narrowing.shown.size)
-        val count = if (narrowing.narrows) "$shown of ${appCount(narrowing.books.size)}" else shown
-        Text(count, color = colors.muted, maxLines = 1)
+        Text(
+            narrowing.count(), color = colors.muted, maxLines = 1,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp, fontFeatureSettings = "tnum"),
+        )
     }
 }
