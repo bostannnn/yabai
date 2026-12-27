@@ -20,6 +20,17 @@ extension AppUiState {
 
   public var isSelectedSourceHydrated: Bool { hydratedSources.contains(selectedSource) }
 
+  public var seriesFilesKnown: Bool {
+    guard let first = sourceItems.first, isSelectedSourceHydrated,
+      !selectedSource.profile.downloadFormats.isEmpty else { return false }
+    return isRemoteItemLocalStateKnown
+      || remoteItemLocalStateKnownSourceLibraryScopeIds.contains(first.remoteItemLocalStateSourceLibraryScopeId())
+  }
+
+  public var libraryScrollContextKey: String {
+    isSeriesBrowseActive ? "\(libraryBrowseContextKey)|unreadFirst=\(librarySeriesUnreadFirst)" : libraryBrowseContextKey
+  }
+
   public var isSelectedLibraryLocalAvailabilityPending: Bool {
     selectedSource != .LOCAL && selectedLibraryFilters.fileLocations.contains(.LOCAL)
       && !isSelectedLibraryRemoteItemLocalStateKnown
@@ -67,7 +78,12 @@ extension AppUiState {
   }
 
   public var selectedSeriesTitle: String? { selectedSeriesTitle(sourceType: selectedSource) }
-  public var selectedLibraryContextTitle: String? { selectedSeriesTitle }
+  public var selectedLibraryContextTitle: String? {
+    guard isSeriesBrowseActive else { return nil }
+    let first = sourceItems.first
+    return nonblank(first?.comicMetadata?.series) ?? nonblank(first?.bookMetadata?.seriesName)
+      ?? selectedSeriesTitle ?? "Series"
+  }
 
   public var shouldShowLibraryShelves: Bool {
     shouldReserveLibraryShelvesSlot && (libraryShelvesState.hasContent || libraryShelvesState.isLoading)

@@ -116,6 +116,9 @@ final class FakeLibraryBrowsePreferencesStore: LibraryBrowsePreferencesStore {
       $0.gridCellSizeDp = sanitizeLibraryGridCellSizeDp(value: gridCellSizeDp)
     }
   }
+  func setSeriesUnreadFirst(_ unreadFirst: Bool) async throws {
+    preferencesFlow.update { $0.seriesUnreadFirst = unreadFirst }
+  }
   func setFadeReadItems(fadeReadItems: Bool) async throws {
     preferencesFlow.update { $0.fadeReadItems = fadeReadItems }
   }

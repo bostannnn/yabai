@@ -35,7 +35,7 @@ import YabaiUI
   ) -> Task<Void, Error> {
     scope.launch { @MainActor [self] in
       try Task.checkCancellation()
-      let members = try await lookup.getSeriesMemberItems(item: item)
+      let members = item.isSeriesContainer() ? try await lookup.getSeriesMemberItems(item: item) : []
       try Task.checkCancellation()
       let result = try await queue.enqueue(item: item, items: members, canScheduleSource: canScheduleSource)
       try Task.checkCancellation()
@@ -56,14 +56,10 @@ import YabaiUI
       }
     }
     return scope.launch { @MainActor [self] in
-      var pool: [ReadableItem] = []
-      for item in items {
-        try Task.checkCancellation()
-        pool += try await lookup.getSeriesMemberItems(item: item)
-      }
+      let pool = try await downloadSeriesMembers(items) { try await self.lookup.getSeriesMemberItems(item: $0) }
       try Task.checkCancellation()
       let result = try await queue.enqueueBatch(
-        selectedItems: items, allItems: distinctBy(pool) { textKey($0.id) },
+        selectedItems: items, allItems: pool,
         canScheduleSource: canScheduleSource)
       try Task.checkCancellation()
       onResult(result)
@@ -242,4 +238,16 @@ import YabaiUI
       try await then()
     }
   }
+}
+
+@MainActor func downloadSeriesMembers(
+  _ items: [ReadableItem], members: (ReadableItem) async throws -> [ReadableItem]
+) async throws -> [ReadableItem] {
+  var pool: [ReadableItem] = []
+  for item in distinctBy(items.filter { $0.isSeriesContainer() }, { textKey($0.id) }) {
+    try Task.checkCancellation()
+    pool += try await members(item)
+  }
+  try Task.checkCancellation()
+  return distinctBy(pool) { textKey($0.id) }
 }

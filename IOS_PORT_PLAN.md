@@ -20,6 +20,20 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, Kavita: stacks, the page of a series, another library (slice 5 of the Library plan, for the next version)**
+
+- In `main` since 27 December. What was built, what differs from Android and why, what was found and which app tests to run:
+  [`LIBRARY_BUILD.md`](docs/design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-iphone). Pictures: `output/captures/loop-library-kavita-ios/Compare.html`.
+- For the reader: a comic series is a stack of its real covers with the next issue on top. Its page opens like the Library, with the issues as a pile and
+  the unread ones first. One button downloads what is left and says how large it is. Another library pushes its books in from the side.
+- Also: covers that weren't on the iPhone yet stayed blank after a cold start (`ec05f8b0`); a genre finds its books however they spell it.
+- **Fixtures:** the older ones for `CoreModel` were made again with `IosFixtureWriterTest`, because Android's rules for names and volumes had changed.
+- **The EPUB reader's clock stays hidden while its bars are shown.** It is not a small change: with the clock the safe area changes on iPads and on
+  iPhones with a home button, and the book is laid out again each time the bars come. It needs a reader whose page doesn't follow that area.
+- Not checked: a real iPhone or iPad and a real Kavita, VoiceOver by ear.
+- **Lesson:** SwiftUI on a Mac never scales text (`ScaledMetric`, `dynamicTypeSize`), so a package test can't check large text. Look at it on the simulator.
+- **Next on iPhone:** part 1 of the [review round](ios/reviews/iphone-review-round.md).
+
 **2026-12-27, the page of a list in the Library's two layers (iPhone and iPad, for the next version)**
 
 - Branch `claude/loop-list-page-ios`, with `main` merged in. The [brief](ios/reviews/iphone-lists-page.md); what differs from Android and why is in
@@ -37,8 +51,7 @@ change, and the reviewer applies it.
 - **The older swipe back works again** (`579d5716`): the edge swipe of a selection, a search, a related book and Add a source did nothing. `LoopEdgeSwipeTests`
   failed before and passes now. `appInternalBackAction` is a thin cover over `appInteractiveBack`.
 - **The dark clock on a landscape iPad in Paper** is right as it is: beside the rail the colour begins under the clock.
-- **For whoever merges second, this or slice 5:** `LibraryPile` gets `description` and `keepFront` there, a book `fullByline`. The list's pile wants
-  `LibraryPile(description: name, keepFront: false)` and `fullByline: true` in `listPagePile`. Until then VoiceOver says "In progress" for it.
+- **The pile's words** came with slice 5: VoiceOver says the list's name, the next book lies in front again when the list changes, and a comic keeps its number.
 - Checked: all Swift unit tests on the code merged with `main` (4,264 in 28 targets, no failures, the 9 known theme issues); after the last line, the fade as one
   picture, `FeatureListsTests` and `YabaiUITests` again. `testListsLook` on an iPhone 17 (before that line) and an iPad Air simulator, Graphite and Paper, the iPad both ways up, and
   the opening and the way back frame by frame from a film. The walk now also asks that every button beside the pile can be reached and that no cover moves
@@ -88,8 +101,7 @@ change, and the reviewer applies it.
 - **Ready for the page of a list:** the pile, the fold and the list are used without the Library's state.
 - Not checked: a real iPhone. How the list and the swipe feel has to be judged on the owner's.
 - Seen on the way, older than this slice: the EPUB reader has no clock while its bars are shown, comics and PDF have one; a comic series says
-  "4 issues" three times on its tile (Android's slice 5 fixed that there).
-- **Next on iPhone:** the Library's layers on the page of a list (above) and slice 5, Kavita's stacks and the page of a series.
+  "4 issues" three times on its tile (fixed with slice 5, above).
 
 **2026-12-27, comics and PDF in Loop's look (iPhone, for the next version)**
 

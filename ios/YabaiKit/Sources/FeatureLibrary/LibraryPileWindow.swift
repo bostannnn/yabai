@@ -5,6 +5,7 @@ import YabaiUI
 /// Row zero owns all input. The field behind the scroll view never participates in hit testing.
 package struct LibraryPileWindow: View {
   @Environment(\.layoutDirection) private var direction
+  @Environment(\.isEnabled) private var enabled
   @Environment(\.bookOrigin) private var origin
   @Environment(\.loopColors) private var colors
   @FocusState private var focused: Bool
@@ -27,7 +28,9 @@ package struct LibraryPileWindow: View {
   package var body: some View {
     let held = page.fold.held
     Group {
-      if let front = page.front, page.words.indices.contains(page.pile.settled) {
+      if !enabled {
+        Rectangle().opacity(0)
+      } else if let front = page.front, page.words.indices.contains(page.pile.settled) {
         controls(front.item, words: page.words[page.pile.settled])
       } else {
         Rectangle().fill(colors.coverInk.opacity(0))
@@ -90,7 +93,7 @@ package struct LibraryPileWindow: View {
     .appCoverPileAccessibility(page.pile) { index in
       page.words.indices.contains(index) ? page.words[index].spoken : ""
     }
-    .accessibilityLabel("In progress")
+    .accessibilityLabel(page.description)
     .accessibilityAddTraits(.isButton)
     .accessibilityAction(.default, page.readFront)
     .accessibilityAction(named: Text(verbatim: words.action), page.readFront)

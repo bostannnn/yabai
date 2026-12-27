@@ -21,11 +21,17 @@ public struct LibraryPileEntry: Hashable, Sendable, ModelCopying {
 public struct LibraryPileSeries: Hashable, Sendable {
   public let read: [Float]
   public let index: Int
-  public init(read: [Float], index: Int) {
+  private let total: Float
+  public init(read: [Float], index: Int, total: Float? = nil) {
+    self.total = total ?? read.reduce(0, +)
     self.read = read
     self.index = index
   }
   public var count: Int { read.count }
+  public func overallShare(current: Float) -> Float {
+    guard read.indices.contains(index) else { return current }
+    return clamped((total - read[index] + current) / Float(count), 0, 1)
+  }
   public var unreadAfter: Int {
     read.dropFirst(clamped(index, -1, count) + 1).count { $0 < 1 }
   }
@@ -34,7 +40,12 @@ public struct LibraryPileSeries: Hashable, Sendable {
 public struct LibraryPile: Sendable {
   public let books: [LibraryPileBook]
   public let isLoading: Bool
-  public init(books: [LibraryPileBook] = [], isLoading: Bool = false) {
+  public let keepFront: Bool
+  public let description: String
+  public init(books: [LibraryPileBook] = [], isLoading: Bool = false,
+              keepFront: Bool = true, description: String = "In progress") {
+    self.keepFront = keepFront
+    self.description = description
     self.books = books
     self.isLoading = isLoading
   }
@@ -46,24 +57,26 @@ public struct LibraryPileBook: Sendable, ModelCopying {
   public var pageCount: Int?
   public var timeLeftMillis: Int64?
   public var order: LibraryReadingOrderCard?
+  public var fullByline: Bool
   public var item: ReadableItem { entry.item }
 
   public init(
     entry: LibraryPileEntry, pageCount: Int? = nil, timeLeftMillis: Int64? = nil,
-    order: LibraryReadingOrderCard? = nil
+    order: LibraryReadingOrderCard? = nil, fullByline: Bool = false
   ) {
     self.init(entry: entry, progress: entry.progress, pageCount: pageCount,
-              timeLeftMillis: timeLeftMillis, order: order)
+              timeLeftMillis: timeLeftMillis, order: order, fullByline: fullByline)
   }
 
   public init(
     entry: LibraryPileEntry, progress: ItemProgressSummary?, pageCount: Int? = nil,
-    timeLeftMillis: Int64? = nil, order: LibraryReadingOrderCard? = nil
+    timeLeftMillis: Int64? = nil, order: LibraryReadingOrderCard? = nil, fullByline: Bool = false
   ) {
     self.entry = entry
     self.progress = progress
     self.pageCount = pageCount
     self.timeLeftMillis = timeLeftMillis
+    self.fullByline = fullByline
     self.order = order
   }
 }
@@ -107,51 +120,81 @@ public struct LibraryPileWords: Equatable, Sendable {
   }
 }
 
+private let mostParts = 24
+
 public func libraryPileWords(_ book: LibraryPileBook) -> LibraryPileWords {
-  let series = book.entry.series.flatMap { $0.count > 1 ? $0 : nil }
+  libraryPileWords(book, locale: .current)
+}
+
+func libraryPileWords(_ book: LibraryPileBook, locale: Locale) -> LibraryPileWords {
+  let series = book.entry.series.flatMap { $0.read.indices.contains($0.index) ? $0 : nil }
   let title = book.item.libraryPrimaryText()
-  let line = book.order?.overline ?? book.item.placeLine(series)
-  let share = clamped(book.progress?.fraction ?? 0, 0, 1)
-  let facts = book.facts(series: series, started: share > 0)
+  let line = book.order?.overline ?? book.item.placeLine(series, fullByline: book.fullByline, locale: locale)
+  let current = book.progress?.isComplete == true ? 1 : clamped(book.progress?.fraction ?? 0, 0, 1)
+  let long = (series?.count ?? 0) > mostParts
+  let facts = book.facts(series: series, locale: locale)
   return LibraryPileWords(
-    title: title, line: line, share: share, series: series.flatMap { $0.count <= 24 ? $0 : nil },
-    facts: facts, action: book.order?.readLabel ?? (share > 0 ? "Continue" : "Read"),
+    title: title, line: line, share: long ? series?.overallShare(current: current) ?? current : current,
+    series: long ? nil : series, facts: facts, action: book.action,
     spoken: ([title, line].compactMap { $0 } + facts).joined(separator: ", "))
 }
 
+private extension LibraryPileSeries {
+  func position(_ locale: Locale) -> String {
+    "\(libraryIntegerLabel(index + 1, locale: locale)) of \(libraryIntegerLabel(count, locale: locale))"
+  }
+  func waitingLabel(_ kind: String) -> String {
+    if count == 1 { return "The only \(kind)" }
+    let waiting = unreadAfter
+    if waiting > 0 { return "\(waiting) more after it" }
+    if index == count - 1 { return "The last one" }
+    return read.allSatisfy { $0 == 1 } ? "All \(count) read" : "The last unread"
+  }
+}
+
 private extension LibraryPileBook {
-  func facts(series: LibraryPileSeries?, started: Bool) -> [String] {
-    let left = (started ? timeLeftMillis.map(libraryReadingTimeLeftLabel) : nil)
-      ?? series.map { series in
-        let waiting = series.unreadAfter
-        return waiting == 0 ? "The last one" : "\(waiting) more after it"
-      }
-    if started, let progress {
-      // percentLabel only throws on NaN, which never passes the positive share check.
+  var started: Bool { progress.readingStatus() == .IN_PROGRESS }
+
+  var action: String {
+    if let order { return order.readLabel }
+    if item.isSeriesContainer() { return "Open" }
+    if progress?.isComplete == true { return "Read again" }
+    return started ? "Continue" : "Read"
+  }
+
+  func facts(series: LibraryPileSeries?, locale: Locale) -> [String] {
+    let left: String?
+    if !fullByline, let series, series.count > mostParts { left = series.position(locale) }
+    else if started, let timeLeftMillis { left = libraryReadingTimeLeftLabel(timeLeftMillis) }
+    else { left = series?.waitingLabel(item.comicMetadata?.volumeNumber() == nil ? "issue" : "volume") }
+    let complete = progress?.isComplete == true
+    if !complete, started, let progress {
       return [try? progress.percentLabel, progress.shortPlace(), left].compactMap { $0 }
     }
-    if let then = order?.thenLine { return [then] }
+    if !complete, let then = order?.thenLine { return [then] }
     let pages = pageCount.flatMap { count -> String? in
       guard count > 0 else { return nil }
-      return count == 1 ? "1 page" : "\(count) pages"
+      return count == 1 ? "1 page" : "\(libraryIntegerLabel(count, locale: locale)) pages"
     }
-    return [series == nil ? "Not started" : "Up next", pages, left].compactMap { $0 }
+    let status = complete ? "Read" : (series == nil ? "Not started" : "Up next")
+    return [status, pages, left].compactMap { $0 }
   }
 }
 
 private extension ReadableItem {
-  func placeLine(_ series: LibraryPileSeries?) -> String? {
+  func placeLine(_ series: LibraryPileSeries?, fullByline: Bool, locale: Locale) -> String? {
+    let issue = issueLabel(locale)
+    if fullByline, kind == .COMIC, series == nil || issue == nil { return comicMetadata?.writers.first }
     guard let series else { return librarySecondaryText() }
-    guard let issue = issueLabel() else {
-      return librarySecondaryText() ?? "\(series.index &+ 1) of \(series.count)"
-    }
-    return issue.number > series.count ? issue.label : "\(issue.label) of \(series.count)"
+    if !fullByline && series.count > mostParts { return issue?.label ?? librarySecondaryText() }
+    guard let issue else { return librarySecondaryText() ?? series.position(locale) }
+    return issue.number > series.count || series.count == 1 ? issue.label : "\(issue.label) of \(series.count)"
   }
 
-  func issueLabel() -> (label: String, number: Int)? {
+  func issueLabel(_ locale: Locale) -> (label: String, number: Int)? {
     guard kind == .COMIC, let metadata = comicMetadata else { return nil }
     if let volume = metadata.volumeNumber() {
-      return kotlinIntOrNull(volume).map { (comicVolumeLabel(volume), $0) }
+      return kotlinIntOrNull(volume).map { (comicVolumeLabel(libraryIntegerLabel($0, locale: locale)), $0) }
     }
     guard var raw = metadata.issueNumber.map(trimmed) else { return nil }
     // Kotlin's toFloatOrNull accepts JVM floating-point suffixes.
@@ -159,6 +202,28 @@ private extension ReadableItem {
     guard let value = Float(raw), value > 0, value.truncatingRemainder(dividingBy: 1) == 0
     else { return nil }
     let number = kotlinInt(Double(value))
-    return ("Issue \(number)", number)
+    return ("Issue \(libraryIntegerLabel(number, locale: locale))", number)
   }
+}
+
+internal func libraryReadingTimeLeftLabel(_ millis: Int64) -> String {
+  let minutes = (millis &+ 30_000) / 60_000
+  if minutes < 1 { return "Under a minute left" }
+  if minutes < 60 { return "\(minutes) min left" }
+  let hours = minutes / 60
+  let rest = minutes % 60
+  return rest == 0 || hours >= 10 ? "\((minutes &+ 30) / 60) h left" : "\(hours) h \(rest) min left"
+}
+extension ItemProgressSummary {
+  fileprivate func chapterLabel() -> String? {
+    guard let chapter, let count = chapterCount, count > 0 else { return nil }
+    return "Chapter \(chapter) of \(count)"
+  }
+  fileprivate func pageLabel() -> String? {
+    guard let count = pageCount, count > 0 else { return nil }
+    let page = clamped(
+      currentPage ?? max(1, kotlinInt(Double(clamped(fraction, 0, 1) * Float(count)))), 1, count)
+    return "Page \(page) of \(count)"
+  }
+  func shortPlace() -> String? { chapterLabel() ?? pageLabel() }
 }

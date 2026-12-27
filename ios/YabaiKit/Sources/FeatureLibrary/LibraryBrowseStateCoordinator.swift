@@ -8,6 +8,7 @@ public struct LibraryBrowseState: Hashable, Sendable, ModelCopying {
   public var filterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]>
   public var gridCellSizeDp: Int
   public var fadeReadItems: Bool
+  public var seriesUnreadFirst: Bool
   public var coverAsPrinted: Bool
   public init(
     filtersBySource: ModelOrderedMap<SourceType, LibraryFilterState> = [:],
@@ -16,6 +17,7 @@ public struct LibraryBrowseState: Hashable, Sendable, ModelCopying {
     sortReversedBySource: ModelOrderedMap<SourceType, Bool> = [:],
     filterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]> = [:],
     gridCellSizeDp: Int = defaultLibraryGridCellSizeDp, fadeReadItems: Bool = false,
+    seriesUnreadFirst: Bool = true,
     coverAsPrinted: Bool = false
   ) {
     self.filtersBySource = filtersBySource
@@ -25,6 +27,7 @@ public struct LibraryBrowseState: Hashable, Sendable, ModelCopying {
     self.filterPanelsBySource = filterPanelsBySource
     self.gridCellSizeDp = gridCellSizeDp
     self.fadeReadItems = fadeReadItems
+    self.seriesUnreadFirst = seriesUnreadFirst
     self.coverAsPrinted = coverAsPrinted
   }
   public static func == (lhs: Self, rhs: Self) -> Bool {
@@ -35,6 +38,7 @@ public struct LibraryBrowseState: Hashable, Sendable, ModelCopying {
       && lhs.sortReversedBySource == rhs.sortReversedBySource
       && lhs.filterPanelsBySource == rhs.filterPanelsBySource
       && lhs.gridCellSizeDp == rhs.gridCellSizeDp && lhs.fadeReadItems == rhs.fadeReadItems
+      && lhs.seriesUnreadFirst == rhs.seriesUnreadFirst
       && lhs.coverAsPrinted == rhs.coverAsPrinted
   }
   public func hash(into hasher: inout Hasher) {
@@ -45,6 +49,7 @@ public struct LibraryBrowseState: Hashable, Sendable, ModelCopying {
     hasher.combine(filterPanelsBySource)
     hasher.combine(gridCellSizeDp)
     hasher.combine(fadeReadItems)
+    hasher.combine(seriesUnreadFirst)
     hasher.combine(coverAsPrinted)
   }
 }
@@ -63,7 +68,7 @@ public final class LibraryBrowseStateCoordinator: Sendable {
       sortsBySource: p.sortsBySource, sortReversedBySource: p.sortReversedBySource,
       filterPanelsBySource: p.filterPanelsBySource,
       gridCellSizeDp: p.gridCellSizeDp, fadeReadItems: p.fadeReadItems,
-      coverAsPrinted: p.coverAsPrinted)
+      seriesUnreadFirst: p.seriesUnreadFirst, coverAsPrinted: p.coverAsPrinted)
   }
   public func clearFilters(currentState: LibraryBrowseState, selectedSource: SourceType)
     -> LibraryBrowseState
@@ -117,6 +122,12 @@ public final class LibraryBrowseStateCoordinator: Sendable {
   public func updateGridCellSizeDp(currentState: LibraryBrowseState, gridCellSizeDp: Int)
     -> LibraryBrowseState
   { currentState.copy { $0.gridCellSizeDp = sanitizeLibraryGridCellSizeDp(value: gridCellSizeDp) } }
+  public func updateSeriesUnreadFirst(currentState: LibraryBrowseState, unreadFirst: Bool) -> LibraryBrowseState {
+    currentState.copy { $0.seriesUnreadFirst = unreadFirst }
+  }
+  public func persistSeriesUnreadFirst(_ unreadFirst: Bool) async throws {
+    try await preferencesStore.setSeriesUnreadFirst(unreadFirst)
+  }
   public func updateFadeReadItems(currentState: LibraryBrowseState, fadeReadItems: Bool)
     -> LibraryBrowseState
   { currentState.copy { $0.fadeReadItems = fadeReadItems } }

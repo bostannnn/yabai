@@ -74,19 +74,6 @@ import YabaiUI
     }
   }
 
-  @Test func added_series_header_description_and_up_next_render() throws {
-    let issue = ReadableItem(id: "issue", sourceType: .KAVITA, libraryId: "lib", title: "The first night", format: .CBZ,
-      comicMetadata: .init(series: "Neon Ronin", issueNumber: "1"))
-    let series = issue.copy { $0.id = "kavita:series:42"; $0.title = "Neon Ronin"; $0.description = "A city at night."; $0.issueCount = 3 }
-    let screen = LibraryScreenState(input: .init(source: .KAVITA, browseContextKey: "render-series", items: [issue]))
-    let state = LibrarySeriesPageState(series: series, issues: [issue], screen: screen)
-    let view = VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-      LibraryHeaderBlock(header: state.header)
-      LibrarySeriesPageTopContent(state: state)
-      Spacer()
-    }.padding(AppLayout.gutter)
-    try render56(view, "series-header", height: 500)
-  }
 }
 @MainActor private func render56<V: View>(_ view: V, _ name: String, height: CGFloat, theme: AppTheme = DesignTokens.graphite) throws {
   let content = view.frame(width: 393, height: height).appTheme(theme)

@@ -42,6 +42,18 @@ struct LibraryPileEntriesTest {
     #expect(pile([book("novel")], ["novel": progress(1, at: 1)]).isEmpty)
   }
 
+  @Test func onlyOpenedIsStillNextAndAloneAddsNoSeries() {
+    let issues = (1...3).map { issue("ronin", $0) }
+    let opened = progress(0.02, at: 300).copy { $0.currentPage = 1; $0.pageCount = 50 }
+    let activity = ["ronin1": progress(1, at: 100), "ronin2": opened] as ModelStringMap<ItemProgressSummary>
+    #expect(pile(issues, activity).map(\.item.id) == ["ronin2"])
+    #expect(pile(issues, ["ronin1": opened]).isEmpty)
+    let books = (1...12).map { book(String($0)) }
+    var all = ModelStringMap(books.map { ($0.id, progress(0.5, at: 200)) })
+    all["ronin1"] = opened
+    #expect(pile(issues + books, all).map(\.item) == books)
+  }
+
   @Test func equalTimesKeepInsertionOrderAcrossShelvesAndAtTheCutoff() {
     let ids = ["z", "a", "é", "e\u{301}", "d", "b", "c", "g", "f", "e", "h"]
     var activity = ModelStringMap(ids.map { ($0, progress(0.5, at: 20)) })
@@ -59,6 +71,30 @@ struct LibraryPileEntriesTest {
     ])
     #expect(result.map(\.item.id) == ["a1", "b"])
     #expect(result.first?.lastReadAtEpochMillis == 30)
+  }
+
+  @Test func lastIssueOnPageOneKeepsActivityEvenWithEmptyShelves() {
+    let issues = [issue("ronin", 1), issue("ronin", 2)]
+    let opened = progress(0.02, at: 300).copy { $0.currentPage = 1; $0.pageCount = 50 }
+    let state = LibraryShelvesStateComputer(seriesContinuationResolver: LibrarySeriesContinuationResolver())
+      .compute(.init(selectedSource: .KAVITA, items: issues,
+        progressByItemId: ["ronin1": progress(1, at: 100), "ronin2": opened]))
+    #expect(state.hasContent)
+    #expect(state.allItems() == [issues[1]])
+    #expect(state.pile.map(\.item) == [issues[1]])
+    #expect(state.pile.first?.lastReadAtEpochMillis == 300)
+  }
+
+  @Test func finishingLastLeavesAnEarlierGapOffThePile() {
+    let items = (1...3).map { issue("ronin", $0) }
+    #expect(pile(items, ["ronin1": progress(1, at: 100), "ronin3": progress(1, at: 200)]).isEmpty)
+  }
+
+  @Test func readingStaysEvenWhenLastIsFinished() {
+    let items = (1...3).map { issue("ronin", $0) }
+    let result = pile(items, ["ronin2": progress(0.4, at: 100), "ronin3": progress(1, at: 200)])
+    #expect(result.map(\.item.id) == ["ronin2"])
+    #expect(result.first?.lastReadAtEpochMillis == 200)
   }
 
   private func pile(

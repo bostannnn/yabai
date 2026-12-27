@@ -426,7 +426,9 @@ final class FakeRemoteCatalogDao: RemoteCatalogStore {
   func pagingGridRootsByLastRead(sourceType: String) async throws -> LibraryGridPagingSource {
     throw TestError("paging not used in FakeRemoteCatalogDao")
   }
-  func pagingGridRootsFiltered(query: DatabaseQuery) async throws -> LibraryGridPagingSource {
+  func pagingGridRootsFiltered(
+    sourceType: String, sortMode: LibrarySortMode, filters: LibraryFilterState
+  ) async throws -> LibraryGridPagingSource {
     throw TestError("paging not used in FakeRemoteCatalogDao")
   }
   func observeTitleAlphabetBuckets(sourceType: String) -> ModelFlow<[LibraryAlphabetBucket]> {

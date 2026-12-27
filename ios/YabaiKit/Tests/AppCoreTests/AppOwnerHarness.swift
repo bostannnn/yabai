@@ -161,6 +161,7 @@ import YabaiUI
       coldStart: .init(orderStore: grid, coldStartCatalogSeeder: grid, libraryGridPager: grid),
       pager: grid, pagingCache: .init(scope: scope, pager: grid),
       badges: .init(readableItemLookup: lookup, libraryStateAssembler: assembler, readerSessionStore: sessions),
+      seriesStacks: .init(readableItemLookup: lookup, libraryStateAssembler: assembler, readerSessionStore: sessions),
       autoRefresh: .init(sourceSyncTimes: times), toasts: AppToastState())
     owner = try AppViewModel(services: services, scope: scope)
     events.set([])

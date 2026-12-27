@@ -92,7 +92,7 @@ struct LibraryScrollTracking: ViewModifier {
       }
       .onDisappear {
         viewport.dockTravel.begin(at: nil)
-        hiddenDock?.wrappedValue = false
+        if !state.isLeaving { hiddenDock?.wrappedValue = false }
         viewport.detach(state)
       }
       .onChange(of: rows) { previous, next in
@@ -127,10 +127,6 @@ struct LibraryScrollTracking: ViewModifier {
         viewport.schedule(state, inset: contentTopInset, scale: scale)
       }
       .onChange(of: state.scrollCommand) { _, command in if let command { execute(command) } }
-      .onChange(of: state.selectionMode) { _, selecting in
-        if !folding, selecting, state.input.header == nil, state.input.hasTopContent,
-          state.scrollPosition.index < state.leadingCount { restAtTop() }
-      }
   }
 
   private func attach() {
@@ -160,8 +156,7 @@ struct LibraryScrollTracking: ViewModifier {
   }
 
   private func rowID(_ index: Int) -> LibraryRowID {
-    if index == 0 && state.input.header != nil { return .header }
-    if state.input.hasTopContent && index == (state.input.header == nil ? 0 : 1) { return .top }
+    if index == 0 && state.input.foldPage != nil { return .top }
     if index < state.leadingCount { return .heading }
     if let item = state.item(at: index - state.leadingCount) { return .tile(textKey(item.id)) }
     return .placeholder(index - state.leadingCount)

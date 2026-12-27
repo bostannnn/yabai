@@ -54,9 +54,9 @@ extension LibraryRoute {
     let context = ui.libraryBrowseContextKey
     var input = LibraryScreenInput(
       source: source, browseContextKey: context, items: ui.visibleItems)
-    input.header = ui.libraryHeader()
     input.gridIdentityKey = source.rawValue + ":" + (ui.selectedSeriesKeys[source] ?? "")
     input.actionContext = actions
+    input.seriesProgressIdentity = ui.seriesProgressIdentity
     input.ratings = ui.displayRatingByItemId
     input.pageCounts = ui.displayPageCountByItemId
     input.readingStatusByItemId = ui.displayReadingStatusByItemId
@@ -80,12 +80,12 @@ extension LibraryRoute {
     input.gridCellSizeDp = ui.libraryGridCellSizeDp
     input.showSortControl = !ui.isSeriesBrowseActive
     input.preferIssueLabels = ui.isSeriesBrowseActive
-    input.hasTopContent = ui.shouldShowLibraryShelves
-    input.initialScrollPosition = owner.libraryScrollPositionFor(context)
+    input.scrollContextKey = ui.libraryScrollContextKey
+    input.initialScrollPosition = owner.libraryScrollPositionFor(ui.libraryScrollContextKey)
     input.scrollToTopRequest = ui.libraryScrollToTopRequest
     input.resolveWindowBadgesForVisibleItems = ui.isSeriesBrowseActive
     input.windowBadgesNeeded = !ui.libraryHasAllBadges
-    input.viewSelectableItems = ui.visibleItems.filter {
+    input.viewSelectableItems = ui.isSeriesBrowseActive ? [] : ui.visibleItems.filter {
       actions.downloadableItemIds.contains($0.id) && !actions.downloadingItemIds.contains($0.id)
     }
     if let server = ui.remoteConnection(source) {
@@ -118,13 +118,14 @@ extension LibraryRoute {
   ) -> LibraryScreenState {
     let owner = graph.owner
     let screen = LibraryScreenState(input: input, paging: paging)
+    screen.shelves = shelves
     graph.bindLibraryProviders(to: screen)
     var callbacks = LibraryScreenCallbacks()
     callbacks.onItemSelected = owner.onItemSelected
     callbacks.onCoverViewportScrollingChanged = owner.onLibraryViewportScrollingChanged
     callbacks.onScrollPositionChanged = { [weak screen] position in
       if let screen {
-        owner.onLibraryScrollPositionChanged(screen.input.browseContextKey, position: position)
+        owner.onLibraryScrollPositionChanged(screen.input.scrollContextKey ?? screen.input.browseContextKey, position: position)
       }
     }
     callbacks.onSelectionModeChanged = { [tip] in if $0 { tip.markSelected() } }

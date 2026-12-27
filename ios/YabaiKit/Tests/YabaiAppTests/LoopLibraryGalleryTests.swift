@@ -107,7 +107,9 @@ import YabaiUI
       case .issues:
         #expect(front.line == "Issue 4 of 12" && front.series?.count == 12)
         #expect(front.facts.last == "8 more after it")
-      case .manyIssues: #expect(front.line == "Issue 4 of 30" && front.series == nil)
+      case .manyIssues:
+        #expect(front.line == "Issue 4" && front.series == nil)
+        #expect(front.facts.last == "4 of 30")
       case .order:
         #expect(front.line == "Next in Orbit · 2 of 5" && front.action == "Read next")
         #expect(front.facts == ["Then The Salt Orchard"])

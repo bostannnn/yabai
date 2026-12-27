@@ -136,7 +136,7 @@ struct SQLiteParityTests {
     try await dao.replaceSourceCatalog(
       sourceType: "KAVITA", libraries: [], items: [book(id: "1", title: "Alpha")])
     let source = try await dao.pagingGridRootsFiltered(
-      query: buildFilteredGridRootsQuery(
+      query: dao.buildFilteredGridRootsQuery(
         sourceType: "KAVITA", sortMode: .TITLE, filters: LibraryFilterState()))
     var changes = source.invalidations().makeAsyncIterator()
     #expect(try await changes.next() != nil)

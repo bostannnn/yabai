@@ -141,6 +141,7 @@ import YabaiUI
       panel.setQuery("salt")
       try await eventually { panel.shown.map(\.id) == [issue.id] }
       #expect(panel.model.tagPool.isEmpty)
+      #expect(panel.model.placeholder == "Title or number" && panel.showAllLabel == "Show all 1")
       panel.leave(.ShowAll)
       panel.finishClosing()
       try await eventually { owner.uiState.visibleItems.map(\.id) == [issue.id] }
@@ -392,19 +393,18 @@ import YabaiUI
         visibleItems: [issue], sourceConnectivityBySource: [.KAVITA: .Offline])
       route.update(ui)
       let series = try #require(route.series)
-      #expect(route.seriesPage(series).connectivity != nil)
+      #expect(series.screen.input.foldPage === series.page)
       #expect(route.connectionBadge?.retry != nil)
       ui.sourceConnectivityBySource[.KAVITA] = .Checking
       route.update(ui)
-      #expect(route.seriesPage(series).connectivity != nil)
-      #expect(route.connectionBadge?.retry == nil)
+      #expect(route.connectionBadge == nil)
       ui.librarySearchQueriesBySource[.KAVITA] = "salt"
       route.update(ui)
-      #expect(route.seriesPage(series).connectivity == nil)
+      #expect(route.connectionBadge == nil)
       ui.librarySearchQueriesBySource[.KAVITA] = nil
       ui.sourceConnectivityBySource[.KAVITA] = .Online
       route.update(ui)
-      #expect(route.seriesPage(series).connectivity == nil)
+      #expect(route.connectionBadge == nil)
     }
   }
 

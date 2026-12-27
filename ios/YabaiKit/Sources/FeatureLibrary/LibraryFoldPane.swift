@@ -16,6 +16,7 @@ struct LibraryFoldWindow: Equatable {
   @MainActor func measure(_ page: LibraryFoldPage, hidden: Bool) {
     let width = hidden ? size.width : pane ?? size.width
     page.measure(size: CGSize(width: width, height: size.height), statusBar: status, fontScale: scale)
+    page.fold.apart = pane != nil
     if pane != nil { page.fold.move(to: hidden ? page.fold.range : 0) }
   }
 }
@@ -33,8 +34,8 @@ struct LibraryFoldPane: View {
   @State private var heading: CGFloat = 0
   @State private var bar = libraryFoldBar
 
-  private static let sheet = UnevenRoundedRectangle(topLeadingRadius: DesignTokens.Radius.radiusSheet,
-                                                    topTrailingRadius: DesignTokens.Radius.radiusSheet)
+  static let sheet = UnevenRoundedRectangle(topLeadingRadius: DesignTokens.Radius.radiusSheet,
+                                             topTrailingRadius: DesignTokens.Radius.radiusSheet)
 
   private var state: LibraryScreenState { screen.state }
 
@@ -45,27 +46,36 @@ struct LibraryFoldPane: View {
     let hidden = window.pane != nil && state.shelvesHidden
     let docked = window.pane != nil && state.saved.isFilterSheetOpen && screen.slots.dockedPanel != nil
     let width = hidden && !docked ? nil : window.pane
+    let push = screen.slots.push
+    let height = push == nil ? bar : screen.slots.barHeight
     let art = LibraryPileArt(provider: state.coverURL, visible: state.onCoverVisible)
     ZStack(alignment: .top) {
-      colors.background.ignoresSafeArea()
+      if push == nil { colors.background.ignoresSafeArea() }
       if page.metrics.width > 0 {
         if window.pane != nil && !hidden {
-          PileField(pile: page.pile, items: page.books.map(\.item), art: art).modifier(PileGround())
+          if push == nil {
+            PileField(pile: page.pile, items: page.books.map(\.item), art: art).modifier(PileGround())
+          }
         } else {
-          LibraryPileLayer(page: page, touch: touch, art: art, bar: bar)
+          LibraryPileLayer(page: page, touch: touch, art: art, bar: height, staged: push != nil)
+            .modifier(LibraryPushedBooks(push: push, size: size, vertical: window.pane != nil,
+                                         fold: page.fold, otherFolds: screen.slots.otherFolds, bar: height))
         }
         VStack(spacing: .zero) {
           ZStack(alignment: .leading) {
             LibraryFoldBar(page: page)
+              .modifier(LibraryPushedBooks(push: push, size: size, vertical: window.pane != nil))
               .padding(.trailing, window.pane == nil ? .zero : AppLayout.iconTouchSize)
             screen.slots.foldTools?(state, window.pane != nil)
           }
+          .frame(minHeight: push == nil ? nil : height)
           .onGeometryChange(for: CGFloat.self) { max(libraryFoldBar, $0.size.height) } action: { bar = $0 }
           HStack(alignment: .top, spacing: .zero) {
             if let width {
               ZStack {
                 if !hidden {
                   books(art: art, bottom: bottom)
+                    .modifier(LibraryPushedBooks(push: push, size: size, vertical: true))
                     .opacity(docked ? 0 : 1)
                     .allowsHitTesting(!docked)
                     .accessibilityHidden(docked)
@@ -122,6 +132,8 @@ struct LibraryFoldPane: View {
       }
       .clipShape(Self.sheet)
       .overlay { LibraryFoldOverlays(state: state, rows: rows, bottom: bottom) }
+      .modifier(LibraryPushedList(push: screen.slots.push, fold: page.fold,
+                                 otherFolds: screen.slots.otherFolds, beside: beside))
     }
     .onChange(of: columns, initial: true) { state.setGridColumns(columns) }
   }

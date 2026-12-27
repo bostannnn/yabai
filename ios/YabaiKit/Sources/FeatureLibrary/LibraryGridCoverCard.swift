@@ -1,13 +1,53 @@
 import CoreModel
+import FeatureReaderPreferences
 import SwiftUI
 import YabaiUI
+
+struct GridLabels {
+  let metadata: String?
+  let spokenProgress: String?
+  let countOnCover: String?
+}
+
+func gridLabels(
+  coverSize: LibraryCoverSize, progress: ItemProgressSummary?, lengthLabel: String?,
+  seriesCount: String?, rating: LibraryRatingBadgeState?
+) -> GridLabels {
+  let label = try? progress?.tileLabel
+  let barOnly = (coverSize == .Small || coverSize == .Tiny) && label?.hasSuffix("%") == true
+    && (try? progress?.tileBarFraction) != nil
+  let parts = [seriesCount, barOnly ? nil : label,
+               progress?.isComplete == true ? rating?.mark : nil]
+  return GridLabels(
+    metadata: lengthLabel ?? nonblank(parts.compactMap { $0 }.joined(separator: " · ")),
+    spokenProgress: barOnly ? label : nil, countOnCover: coverSize.showsTitle ? nil : seriesCount)
+}
+
+extension ReadableItem {
+  func repeatsNumber(title: String, issueTitle: String) -> Bool {
+    guard !textEquals(title, itemPrimaryText(item: self)), let metadata = comicMetadata else { return false }
+    let rest = withoutSeriesPrefix(issueTitle, metadata.series.map(trimmed))
+    return nonblank(withoutIssueNumberPrefix(rest, metadata.volumeNumber() ?? metadata.issueNumber)) == nil
+  }
+
+  func gridByline(variant: LibraryCoverImageVariant, title: String) -> String? {
+    guard variant == .GridLarge || variant == .GridExtraLarge,
+      let line = librarySecondaryText(), !textEquals(line, title),
+      !textEquals(line, seriesCountLabel() ?? ""),
+      !repeatsNumber(title: title, issueTitle: line) else { return nil }
+    return line
+  }
+}
 
 /// The jacket also draws a generated placeholder while the image loads. Keep its
 /// inputs in the comparison, even when the title below the cover is hidden.
 struct LibraryGridCellModel: Equatable {
   let id: String
   let title: String
-  let metaLabel: String?
+  let labels: GridLabels
+  var metaLabel: String? { labels.metadata ?? labels.spokenProgress }
+  let comicSeries: Bool
+  let pileToStart: Bool
   let coverURL: String?
   let variant: LibraryCoverImageVariant
   private let placeholder: JacketInputs
@@ -37,13 +77,13 @@ struct LibraryGridCellModel: Equatable {
       title = itemPrimaryText(item: item)
     }
     let summary = context.progressByItemId[item.id]
-    if input.sortMode == .PAGES && input.showSortControl {
-      metaLabel = state.lengthLabel(for: item)
-    } else {
-      let issues = item.issueCount.map { $0 == 1 ? "1 issue" : "\($0) issues" }
-      let label = try? summary?.tileLabel
-      metaLabel = nonblank([issues, label].compactMap { $0 }.joined(separator: " · "))
-    }
+    size = LibraryCoverSize.of(gridCellSizeDp: input.gridCellSizeDp)
+    rating = input.ratings[item.id] ?? state.badges.value.displayRatingByItemId[item.id]
+    let length = input.sortMode == .PAGES && input.showSortControl ? state.lengthLabel(for: item) : nil
+    labels = gridLabels(coverSize: size, progress: summary, lengthLabel: length,
+                        seriesCount: item.seriesCountLabel(), rating: rating)
+    comicSeries = item.isComicSeries
+    pileToStart = item.isComicSeries && context.seriesReadingDirectionFor(item) == .rtl
     variant = libraryGridCoverImageVariant(gridCellSizeDp: input.gridCellSizeDp)
     coverURL = state.coverURL(item, variant)
     placeholder = JacketInputs(item)
@@ -53,9 +93,7 @@ struct LibraryGridCellModel: Equatable {
     downloaded = context.isDownloaded(item: item)
     read = summary?.isComplete == true
     fadeRead = input.fadeReadItems
-    size = LibraryCoverSize.of(gridCellSizeDp: input.gridCellSizeDp)
     progress = try? summary?.tileBarFraction
-    rating = input.ratings[item.id] ?? state.badges.value.displayRatingByItemId[item.id]
     selection = state.selectionMode ? state.selectedIds.contains { textEquals($0, item.id) } : nil
     selectionUnavailable = state.selectionMode && !state.isSelectable(item)
     menu = state.selectionMode ? [] : libraryItemMenuEntries(
@@ -92,7 +130,10 @@ struct LibraryGridCellModel: Equatable {
 
   static func == (lhs: Self, rhs: Self) -> Bool {
     textEquals(lhs.id, rhs.id) && textEquals(lhs.title, rhs.title)
-      && lhs.metaLabel.map(textKey) == rhs.metaLabel.map(textKey)
+      && lhs.labels.metadata.map(textKey) == rhs.labels.metadata.map(textKey)
+      && lhs.labels.spokenProgress == rhs.labels.spokenProgress
+      && lhs.labels.countOnCover == rhs.labels.countOnCover
+      && lhs.comicSeries == rhs.comicSeries && lhs.pileToStart == rhs.pileToStart
       && lhs.coverURL.map(textKey) == rhs.coverURL.map(textKey)
       && lhs.variant == rhs.variant && lhs.placeholder == rhs.placeholder
       && lhs.comic == rhs.comic && lhs.series == rhs.series && lhs.downloaded == rhs.downloaded
@@ -102,9 +143,19 @@ struct LibraryGridCellModel: Equatable {
   }
 }
 
+#if DEBUG
+extension EnvironmentValues {
+  @Entry var seriesTileBody: PileBodyProbe? = nil
+}
+#endif
+
 public struct LibraryGridCoverCard: View, Equatable {
   @Environment(\.bookOrigin) private var origin
   @Environment(\.gridNamespace) private var grid
+  #if DEBUG
+  @Environment(\.seriesTileBody) private var bodyRan
+  #endif
+  private let entry: LibrarySeriesStackEntry?
   let model: LibraryGridCellModel
   let state: LibraryScreenState
   // Borrow the page's storage for the existing cover renderer. Neither the page nor
@@ -118,6 +169,7 @@ public struct LibraryGridCoverCard: View, Equatable {
   }
 
   init(model: LibraryGridCellModel, state: LibraryScreenState, source: ArraySlice<ReadableItem>, index: Int?) {
+    entry = model.comicSeries ? state.seriesStacks.entry(for: model.id) : nil
     self.model = model
     self.state = state
     self.source = source
@@ -154,13 +206,21 @@ public struct LibraryGridCoverCard: View, Equatable {
 
   public var body: some View {
     if let item = source.first {
+      #if DEBUG
+      let _ = bodyRan?.record("tile-" + model.id)
+      #endif
+      let stack = entry?.stack
       LibraryCoverActionCard(
-        item: item, title: title, coverImageUrlProvider: { _, _ in model.coverURL },
+        item: item, title: title, coverImageUrlProvider: { jacket, variant in
+          textEquals(jacket.id, model.id) ? model.coverURL : state.coverURL(jacket, variant)
+        },
         imageVariant: model.variant, isDownloaded: model.downloaded, isRead: model.read,
         fadeRead: model.fadeRead, outOfReach: model.outOfReach, showReadBadge: model.selection == nil,
         showTitle: model.showTitle, supportingText: model.size.byline(for: item, title: title),
-        trailingText: metaLabel, reserveTrailingLine: true, gridSize: model.size,
-        coverPile: model.series && model.comic, progress: model.progress, rating: model.rating,
+        trailingText: model.labels.metadata, reserveTrailingLine: true, gridSize: model.size,
+        coverPile: model.series && model.comicSeries, stack: stack, pileToStart: model.pileToStart,
+        onCoverVisible: state.onCoverVisible, countOnCover: model.labels.countOnCover,
+        spokenProgress: model.labels.spokenProgress, progress: model.progress, rating: model.rating,
         selection: model.selection, reserveAction: !model.menu.isEmpty,
         contextActions: gridActions
       ) {

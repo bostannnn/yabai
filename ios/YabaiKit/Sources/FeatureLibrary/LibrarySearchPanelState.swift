@@ -18,6 +18,7 @@ public let LibrarySearchPanelMaxRows = 50
     public let presentation = AppSearchPanelState()
     public private(set) var query: String
     public private(set) var source: SourceType
+    private(set) var preferIssueLabels: Bool
     public private(set) var model: LibrarySearchPanelHostModel
     public private(set) var filters: LibraryFilterState
     public private(set) var panels: [LibraryFilterPanel]
@@ -52,6 +53,7 @@ public let LibrarySearchPanelMaxRows = 50
         self.controller = controller; self.query = query; self.source = source; self.filters = filters; self.panels = panels; self.sorting = sorting
         self.progress = progress; self.localIDs = localIDs; self.coverURL = coverURL
         self.onQueryChanged = onQueryChanged; self.onFiltersChanged = onFiltersChanged; self.onOpenItem = onOpenItem; self.onClosed = onClosed
+        preferIssueLabels = isSeriesBrowseActive
         model = librarySearchPanelHostModel(sourceItems: sourceItems, visibleItems: results, isSeriesBrowseActive: isSeriesBrowseActive, query: query, contextTitle: contextTitle, source: source)
         self.picks = picks
         self.onCoverVisible = onCoverVisible
@@ -108,7 +110,11 @@ public let LibrarySearchPanelMaxRows = 50
         if textEquals(displayed, query), sections.contains(.noMatches) { setQuery("") }
     }
     public var note: String { "Titles, authors, series, tags and the words of a description" }
-    public var showAllLabel: String { "Show all \(appCount(Int32(clamping: model.results.count))) in All books" }
+    var resultsHeading: String { preferIssueLabels ? librarySeriesKind(issues: model.results).plural : "Books" }
+    public var showAllLabel: String {
+        let all = "Show all \(libraryIntegerLabel(model.results.count, locale: .current))"
+        return preferIssueLabels ? all : all + " in All books"
+    }
     public func requestFocus() { if !isClosing { focusRequested = true } }
     public func setQuery(_ value: String) {
         guard !isClosing, !textEquals(query, value) else { return }
@@ -132,6 +138,7 @@ public let LibrarySearchPanelMaxRows = 50
         beginResultsUpdate()
         let previousPool = model.tagPool
         self.filters = filters; self.panels = panels; self.sorting = sorting; self.progress = progress; self.localIDs = localIDs
+        preferIssueLabels = isSeriesBrowseActive
         model = librarySearchPanelHostModel(sourceItems: sourceItems, visibleItems: results, isSeriesBrowseActive: isSeriesBrowseActive, query: query, contextTitle: contextTitle, source: source)
         if covers != nil && previousPool != model.tagPool { covers = nil }
         refreshRecent(results, prepared: recentBooks)

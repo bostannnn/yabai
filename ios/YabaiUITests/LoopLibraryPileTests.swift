@@ -208,15 +208,19 @@ final class LoopLibraryPileTests: XCTestCase {
     XCTAssertLessThan(heading.frame.minY, full * 0.35)
   }
 
-  @MainActor func testWithoutAnythingToLieOnThePageHasNoHeader() {
+  @MainActor func testSeriesHasItsOwnPileAndBackInPlaceOfTheSource() {
     launch()
     tap(button("library-view-heading"))
     tap(button("library-view-library-kavita:library:night"))
     tap(element("library-grid-card-kavita:series:kavita:library:night::6"))
-    XCTAssertTrue(heading.waitForNonExistence(timeout: 10))
-    XCTAssertFalse(pile.exists)
-    XCTAssertFalse(small.exists)
+    visible(button("Back to source library"))
+    visible(pile)
+    visible(heading)
     XCTAssertFalse(number.exists)
+    fold()
+    visible(small)
+    tap(button("Back to source library"))
+    visible(button("library-view-heading"))
   }
 
   @MainActor func testResultsAndPickingBringTheListUp() {

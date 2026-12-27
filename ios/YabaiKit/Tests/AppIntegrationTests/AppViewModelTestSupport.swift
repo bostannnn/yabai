@@ -203,6 +203,7 @@ func onlineRemoteSourceConnectivityPolicy() -> RemoteSourceConnectivityPolicy {
       coldStart: .init(orderStore: grid, coldStartCatalogSeeder: grid, libraryGridPager: grid),
       pager: grid, pagingCache: .init(scope: scope, pager: grid),
       badges: .init(readableItemLookup: catalog, libraryStateAssembler: assembler, readerSessionStore: sessions),
+      seriesStacks: .init(readableItemLookup: catalog, libraryStateAssembler: assembler, readerSessionStore: sessions),
       autoRefresh: .init(sourceSyncTimes: times), toasts: AppToastState())
     let owner = try AppViewModel(services: services, scope: scope)
     owners.append(owner)

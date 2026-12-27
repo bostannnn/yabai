@@ -126,7 +126,7 @@ struct RemoteCatalogGridPagingTest {
     let paged = try await dao.pagingGridRootsByLastRead(sourceType: SourceType.KAVITA.rawValue)
       .load(key: nil, loadSize: 10)
     let filtered = try await dao.pagingGridRootsFiltered(
-      query: buildFilteredGridRootsQuery(
+      query: dao.buildFilteredGridRootsQuery(
         sourceType: SourceType.KAVITA.rawValue, sortMode: LibrarySortMode.LAST_READ,
         filters: LibraryFilterState(formats: [FormatType.EPUB]))
     ).load(key: nil, loadSize: 10)
@@ -275,6 +275,28 @@ struct RemoteCatalogGridPagingTest {
     #expect(try await emissions.next()?.map { $0.firstChar ?? "" } == ["a", "b", "c"])
 
   }
+  @Test func filteredPagingFindsTheSameGenresAsCountsAndSelectAll() async throws {
+    let dao = RemoteCatalogDao(database: try UnifiedReaderDatabaseFactory.inMemory())
+    let genres = ["Fantasy", "fantasy", "Фэнтези", "фэнтези", "Humour",
+                  "Научная фантастика", "Научная Фантастика", "Straße", "Strasse"]
+    let rows = genres.enumerated().map { index, genre in
+      book(id: "kavita:item:\(index)", title: "\(index)").copy { $0.bookGenresJson = genre }
+    }
+    try await dao.replaceSourceCatalog(sourceType: "KAVITA", libraries: [pagingLibrary()], items: rows)
+    let books = rows.compactMap { $0.toDomainOrNull() }
+    let counts = buildContextualLibraryFilterFacets(items: books, filters: .init()).counts
+    for (name, expected) in [("fantasy", ["0","1"]), ("Фэнтези", ["2","3"]),
+                            ("Научная фантастика", ["5","6"]), ("Straße", ["7"]),
+                            ("Strasse", ["8"]), ("Unknown", [])] {
+      let filters = LibraryFilterState(genres: [name])
+      let query = try await dao.buildFilteredGridRootsQuery(sourceType: "KAVITA", sortMode: .LAST_READ, filters: filters)
+      let roots = try await dao.pagingGridRootsFiltered(query: query).load(key: nil, loadSize: 10).data
+      #expect(roots.map(\.title) == expected)
+      #expect(roots.count == counts.countOf(.Genre, name))
+      #expect(Set(roots.map(\.id)) == Set(applyLibraryFilters(items: books, filters: filters).map(\.id)))
+    }
+  }
+
   @Test("filtered paging returns only roots matching the content filter, sorted")
   func test11() async throws {
     let database = try UnifiedReaderDatabaseFactory.inMemory()
@@ -288,7 +310,7 @@ struct RemoteCatalogGridPagingTest {
         book(id: "kavita:item:pdf-a", title: "Alpha Pdf").copy { $0.format = "PDF" },
       ])
 
-    let query = buildFilteredGridRootsQuery(
+    let query = try await dao.buildFilteredGridRootsQuery(
       sourceType: SourceType.KAVITA.rawValue, sortMode: LibrarySortMode.TITLE,
       filters: LibraryFilterState(formats: [FormatType.PDF]))
     let page = try await dao.pagingGridRootsFiltered(query: query).load(key: nil, loadSize: 10)

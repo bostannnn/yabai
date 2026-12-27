@@ -28,6 +28,8 @@ extension RemoteSourceContributions {
     comicPages[.KAVITA] = KavitaPageSource(
       kavitaApiFactory: factory, kavitaCredentialStore: store, remoteSourceConnectivityPolicy: input.policy,
       scope: input.scope, previewStore: input.previews, readerWorkCoordinator: input.work)
+    let sizes = KavitaSeriesDownloadSize(factory: factory, store: store)
+    seriesSizes[.KAVITA] = { try await sizes.of($0) }
     downloads[.KAVITA] = KavitaContentRepository(
       filesDirectory: input.config.applicationSupport, kavitaApiFactory: factory,
       kavitaCredentialStore: store, cacheInvalidationDispatcher: input.invalidations)

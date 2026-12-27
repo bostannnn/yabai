@@ -1,9 +1,24 @@
 import CoreModel
 import GRDB
 
-public func buildFilteredGridRootsQuery(
-  sourceType: String, sortMode: LibrarySortMode, filters: LibraryFilterState
-) -> DatabaseQuery {
+extension RemoteCatalogDao {
+  public func buildFilteredGridRootsQuery(
+    sourceType: String, sortMode: LibrarySortMode, filters: LibraryFilterState
+  ) async throws -> DatabaseQuery {
+    // Resolve the stored spellings once per paging source. SQLite NOCASE only folds ASCII.
+    try await database.read { db in
+      try filteredGridRootsSQL(sourceType: sourceType, sortMode: sortMode, filters: filters) { dimension, picked in
+        try Self.getDistinctFacetValues(db, sourceType: sourceType, dimension: dimension.rawValue)
+          .filter(picked.holdsName)
+      }
+    }
+  }
+}
+
+func filteredGridRootsSQL(
+  sourceType: String, sortMode: LibrarySortMode, filters: LibraryFilterState,
+  spellings: (LibraryFacetDimension, ModelStringSet) throws -> [String]
+) rethrows -> DatabaseQuery {
   var args: [String] = []
   var sql = "SELECT r.* FROM library_grid_roots r"
   if sortMode == .LAST_READ {
@@ -25,12 +40,18 @@ public func buildFilteredGridRootsQuery(
   }
   appendDimension(.FORMAT, filters.formats.map(\.rawValue))
   appendDimension(.LIBRARY, Array(filters.libraries))
-  appendDimension(.AUTHOR, Array(filters.authors))
-  appendDimension(.SERIES, Array(filters.series))
-  appendDimension(.PUBLISHER, Array(filters.publishers))
-  appendDimension(.GENRE, Array(filters.genres))
-  appendDimension(.TAG, Array(filters.tags))
-  appendDimension(.LANGUAGE, Array(filters.languages))
+  func appendNames(_ dimension: LibraryFacetDimension, _ picked: ModelStringSet) throws {
+    guard !picked.isEmpty else { return }
+    let names = try spellings(dimension, picked)
+    if names.isEmpty { sql += " AND 0" }
+    else { appendDimension(dimension, names) }
+  }
+  try appendNames(.AUTHOR, filters.authors)
+  try appendNames(.SERIES, filters.series)
+  try appendNames(.PUBLISHER, filters.publishers)
+  try appendNames(.GENRE, filters.genres)
+  try appendNames(.TAG, filters.tags)
+  try appendNames(.LANGUAGE, filters.languages)
   switch sortMode {
   case .DATE_ADDED: sql += " ORDER BY r.addedAtEpochMillis DESC, r.title COLLATE NOCASE ASC"
   case .LAST_READ:

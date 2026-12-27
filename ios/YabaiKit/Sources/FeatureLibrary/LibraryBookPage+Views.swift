@@ -187,7 +187,8 @@ public struct LibraryBookPageTop: View {
                           state.heroTitleAboveViewport = above
                         }) {
           LibraryCover(item: item, coverURL: state.coverURL(item, .GridLarge),
-                       pile: item.isSeriesContainer, imageVariant: .GridLarge)
+                       pile: item.isSeriesContainer, imageVariant: .GridLarge,
+                       pileToStart: item.isComicSeries && state.actionContext.seriesReadingDirectionFor(item) == .rtl)
         }
         if let partial { Text(partial).loopText(LoopControlType.hint).foregroundStyle(colors.muted) }
         if !item.isSeriesContainer, let line = text.progressLine, let progress = state.progress,

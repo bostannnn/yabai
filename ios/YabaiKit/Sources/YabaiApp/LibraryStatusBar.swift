@@ -5,10 +5,11 @@ import YabaiUI
 
 /// A hidden navigation bar cannot supply the ink over the cover field.
 struct LibraryStatusBar: View {
+  @Environment(\.loopRailVisible) private var railed
   @Environment(\.appSheetBackdrop) private var backdrop
 
   var body: some View {
-    if backdrop?.owner == nil {
+    if !railed && backdrop?.owner == nil {
       LibraryStatusMarker().allowsHitTesting(false).accessibilityHidden(true)
     }
   }

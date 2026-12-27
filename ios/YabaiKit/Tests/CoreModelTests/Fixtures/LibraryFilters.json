@@ -11898,6 +11898,73 @@
               "name": "LOCAL"
             },
             "title": "東京 2"
+          },
+          {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Иван Тургенев",
+              "authors": [],
+              "genres": [],
+              "languages": [
+                "ru"
+              ],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": [
+                "Moscow",
+                "19th century"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Moscow",
+                "Paris"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Batman",
+              "tags": [
+                "TOKYO",
+                "War",
+                "World War II"
+              ],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=9&apiKey=fixture-key&size=small",
+            "description": "",
+            "format": {
+              "type": "FormatType",
+              "name": "CBR"
+            },
+            "id": "item:9",
+            "isLocalImport": true,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:books",
+            "pageCount": 200,
+            "publishedYear": 2021,
+            "remoteFileId": null,
+            "remoteFileType": null,
+            "remoteId": "9",
+            "seriesCoverUrl": " ",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "1984"
           }
         ]
       },
@@ -16271,7 +16338,213 @@
             }
           }
         },
-        "output": []
+        "output": [
+          {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796515200000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [],
+              "genres": [],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [],
+              "publishers": [],
+              "seriesName": "Dune",
+              "shelves": [],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage",
+                "TOKYO"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [
+                "ja"
+              ],
+              "locations": [],
+              "pencillers": [
+                "藤本タツキ"
+              ],
+              "publishers": [
+                "集英社"
+              ],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=7&apiKey=fixture-key&size=small",
+            "description": "Москва. Ёжик в тумане.",
+            "format": {
+              "type": "FormatType",
+              "name": "EPUB"
+            },
+            "id": "item:7",
+            "isLocalImport": false,
+            "issueCount": 1,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:books",
+            "pageCount": 1500,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": null,
+            "remoteId": "7",
+            "seriesCoverUrl": " ",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "進撃の巨人"
+          },
+          {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [
+                "tense",
+                "Tense",
+                "reflective"
+              ],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [
+                "Read next",
+                "Favorites"
+              ],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Gotham"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Batman",
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=8&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:8",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": 200,
+            "publishedYear": 2021,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "8",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "東京 2"
+          },
+          {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Иван Тургенев",
+              "authors": [],
+              "genres": [],
+              "languages": [
+                "ru"
+              ],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": [
+                "Moscow",
+                "19th century"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Moscow",
+                "Paris"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Batman",
+              "tags": [
+                "TOKYO",
+                "War",
+                "World War II"
+              ],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=9&apiKey=fixture-key&size=small",
+            "description": "",
+            "format": {
+              "type": "FormatType",
+              "name": "CBR"
+            },
+            "id": "item:9",
+            "isLocalImport": true,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:books",
+            "pageCount": 200,
+            "publishedYear": 2021,
+            "remoteFileId": null,
+            "remoteFileType": null,
+            "remoteId": "9",
+            "seriesCoverUrl": " ",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "1984"
+          }
+        ]
       },
       {
         "name": "filters-17",
@@ -30848,11 +31121,18 @@
         },
         "output": {
           "type": "LibraryFilterFacets",
-          "authors": [],
+          "authors": [
+            "Иван Тургенев"
+          ],
           "counts": {
             "type": "LibraryFilterFacetCounts",
             "authors": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                }
+              ]
             },
             "fileLocations": {
               "entries": [
@@ -30868,7 +31148,7 @@
                     "type": "LibraryFileLocation",
                     "name": "LOCAL"
                   },
-                  "value": 1
+                  "value": 2
                 }
               ]
             },
@@ -30886,7 +31166,7 @@
                     "type": "FormatType",
                     "name": "CBR"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
@@ -30916,6 +31196,10 @@
                 {
                   "key": "ja",
                   "value": 1
+                },
+                {
+                  "key": "ru",
+                  "value": 1
                 }
               ]
             },
@@ -30923,7 +31207,7 @@
               "entries": [
                 {
                   "key": "lib:books",
-                  "value": 1
+                  "value": 2
                 },
                 {
                   "key": "lib:comics",
@@ -30946,16 +31230,32 @@
             "places": {
               "entries": [
                 {
+                  "key": "france",
+                  "value": 1
+                },
+                {
                   "key": "gotham",
                   "value": 1
                 },
                 {
                   "key": "japan",
-                  "value": 2
+                  "value": 3
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
                 },
                 {
                   "key": "tokyo",
-                  "value": 2
+                  "value": 3
                 }
               ]
             },
@@ -30981,7 +31281,7 @@
                     "type": "LibraryReadingStatus",
                     "name": "IN_PROGRESS"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
@@ -30996,7 +31296,7 @@
               "entries": [
                 {
                   "key": "batman",
-                  "value": 1
+                  "value": 2
                 },
                 {
                   "key": "dune",
@@ -31027,8 +31327,16 @@
             "times": {
               "entries": [
                 {
+                  "key": "1800s",
+                  "value": 1
+                },
+                {
                   "key": "1930s",
                   "value": 2
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
                 }
               ]
             },
@@ -31092,13 +31400,18 @@
             },
             {
               "type": "FormatType",
+              "name": "CBR"
+            },
+            {
+              "type": "FormatType",
               "name": "EPUB"
             }
           ],
           "genres": [],
           "languages": [
             "en",
-            "ja"
+            "ja",
+            "ru"
           ],
           "libraries": [
             "lib:books",
@@ -31120,7 +31433,7 @@
               0,
               0,
               0,
-              1,
+              2,
               0,
               0,
               0,
@@ -31130,8 +31443,12 @@
             "unknown": 0
           },
           "places": [
+            "France",
             "Gotham",
             "Japan",
+            "Moscow",
+            "Paris",
+            "Russia",
             "Tokyo"
           ],
           "publishers": [
@@ -31148,7 +31465,9 @@
             "War"
           ],
           "times": [
-            "1930s"
+            "1800s",
+            "1930s",
+            "World War II"
           ]
         }
       },
@@ -36239,11 +36558,18 @@
         },
         "output": {
           "type": "LibraryFilterFacets",
-          "authors": [],
+          "authors": [
+            "Иван Тургенев"
+          ],
           "counts": {
             "type": "LibraryFilterFacetCounts",
             "authors": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                }
+              ]
             },
             "fileLocations": {
               "entries": [
@@ -36252,14 +36578,14 @@
                     "type": "LibraryFileLocation",
                     "name": "SERVER"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
                     "type": "LibraryFileLocation",
                     "name": "LOCAL"
                   },
-                  "value": 0
+                  "value": 2
                 }
               ]
             },
@@ -36270,14 +36596,14 @@
                     "type": "FormatType",
                     "name": "CBZ"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
                     "type": "FormatType",
                     "name": "CBR"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
@@ -36291,7 +36617,7 @@
                     "type": "FormatType",
                     "name": "EPUB"
                   },
-                  "value": 0
+                  "value": 1
                 }
               ]
             },
@@ -36299,19 +36625,84 @@
               "entries": []
             },
             "languages": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "en",
+                  "value": 1
+                },
+                {
+                  "key": "ja",
+                  "value": 1
+                },
+                {
+                  "key": "ru",
+                  "value": 1
+                }
+              ]
             },
             "libraries": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 2
+                },
+                {
+                  "key": "lib:comics",
+                  "value": 1
+                }
+              ]
             },
             "moods": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
             },
             "places": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "france",
+                  "value": 1
+                },
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 1
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
             },
             "publishers": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "集英社",
+                  "value": 1
+                }
+              ]
             },
             "readingStatuses": {
               "entries": [
@@ -36320,14 +36711,14 @@
                     "type": "LibraryReadingStatus",
                     "name": "NOT_STARTED"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
                     "type": "LibraryReadingStatus",
                     "name": "IN_PROGRESS"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
@@ -36339,7 +36730,20 @@
               ]
             },
             "series": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 2
+                },
+                {
+                  "key": "dune",
+                  "value": 1
+                },
+                {
+                  "key": "東京",
+                  "value": 1
+                }
+              ]
             },
             "tags": {
               "entries": [
@@ -36419,12 +36823,44 @@
               ]
             }
           },
-          "fileLocations": [],
-          "formats": [],
+          "fileLocations": [
+            {
+              "type": "LibraryFileLocation",
+              "name": "SERVER"
+            },
+            {
+              "type": "LibraryFileLocation",
+              "name": "LOCAL"
+            }
+          ],
+          "formats": [
+            {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            {
+              "type": "FormatType",
+              "name": "CBR"
+            },
+            {
+              "type": "FormatType",
+              "name": "EPUB"
+            }
+          ],
           "genres": [],
-          "languages": [],
-          "libraries": [],
-          "moods": [],
+          "languages": [
+            "en",
+            "ja",
+            "ru"
+          ],
+          "libraries": [
+            "lib:books",
+            "lib:comics"
+          ],
+          "moods": [
+            "reflective",
+            "tense"
+          ],
           "pages": {
             "type": "LibraryPageHistogram",
             "bars": [
@@ -36437,18 +36873,32 @@
               0,
               0,
               0,
+              2,
               0,
               0,
               0,
               0,
-              0,
-              0
+              1
             ],
             "unknown": 0
           },
-          "places": [],
-          "publishers": [],
-          "series": [],
+          "places": [
+            "France",
+            "Gotham",
+            "Japan",
+            "Moscow",
+            "Paris",
+            "Russia",
+            "Tokyo"
+          ],
+          "publishers": [
+            "集英社"
+          ],
+          "series": [
+            "Batman",
+            "Dune",
+            "東京"
+          ],
           "tags": [
             "1930s",
             "19th century",
@@ -49525,16 +49975,32 @@
             "places": {
               "entries": [
                 {
+                  "key": "france",
+                  "value": 1
+                },
+                {
                   "key": "gotham",
                   "value": 1
                 },
                 {
                   "key": "japan",
-                  "value": 2
+                  "value": 3
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
                 },
                 {
                   "key": "tokyo",
-                  "value": 2
+                  "value": 3
                 }
               ]
             },
@@ -49566,8 +50032,16 @@
             "times": {
               "entries": [
                 {
+                  "key": "1800s",
+                  "value": 1
+                },
+                {
                   "key": "1930s",
                   "value": 2
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
                 }
               ]
             },
@@ -49590,8 +50064,12 @@
             "unknown": 0
           },
           "places": [
+            "France",
             "Gotham",
             "Japan",
+            "Moscow",
+            "Paris",
+            "Russia",
             "Tokyo"
           ],
           "publishers": [],
@@ -49602,7 +50080,9 @@
             "War"
           ],
           "times": [
-            "1930s"
+            "1800s",
+            "1930s",
+            "World War II"
           ]
         }
       },
@@ -54034,10 +54514,48 @@
               "entries": []
             },
             "moods": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
             },
             "places": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "france",
+                  "value": 1
+                },
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 1
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
             },
             "publishers": {
               "entries": []
@@ -54092,13 +54610,24 @@
           "genres": [],
           "languages": [],
           "libraries": [],
-          "moods": [],
+          "moods": [
+            "reflective",
+            "tense"
+          ],
           "pages": {
             "type": "LibraryPageHistogram",
             "bars": [],
             "unknown": 0
           },
-          "places": [],
+          "places": [
+            "France",
+            "Gotham",
+            "Japan",
+            "Moscow",
+            "Paris",
+            "Russia",
+            "Tokyo"
+          ],
           "publishers": [],
           "series": [],
           "tags": [
@@ -75288,16 +75817,32 @@
               "places": {
                 "entries": [
                   {
+                    "key": "france",
+                    "value": 1
+                  },
+                  {
                     "key": "gotham",
                     "value": 1
                   },
                   {
                     "key": "japan",
-                    "value": 2
+                    "value": 3
+                  },
+                  {
+                    "key": "moscow",
+                    "value": 1
+                  },
+                  {
+                    "key": "paris",
+                    "value": 1
+                  },
+                  {
+                    "key": "russia",
+                    "value": 1
                   },
                   {
                     "key": "tokyo",
-                    "value": 2
+                    "value": 3
                   }
                 ]
               },
@@ -75329,8 +75874,16 @@
               "times": {
                 "entries": [
                   {
+                    "key": "1800s",
+                    "value": 1
+                  },
+                  {
                     "key": "1930s",
                     "value": 2
+                  },
+                  {
+                    "key": "world war ii",
+                    "value": 1
                   }
                 ]
               },
@@ -75353,8 +75906,12 @@
               "unknown": 0
             },
             "places": [
+              "France",
               "Gotham",
               "Japan",
+              "Moscow",
+              "Paris",
+              "Russia",
               "Tokyo"
             ],
             "publishers": [],
@@ -75365,7 +75922,9 @@
               "War"
             ],
             "times": [
-              "1930s"
+              "1800s",
+              "1930s",
+              "World War II"
             ]
           }
         },
@@ -75415,16 +75974,32 @@
             "places": {
               "entries": [
                 {
+                  "key": "france",
+                  "value": 1
+                },
+                {
                   "key": "gotham",
                   "value": 1
                 },
                 {
                   "key": "japan",
-                  "value": 2
+                  "value": 3
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
                 },
                 {
                   "key": "tokyo",
-                  "value": 2
+                  "value": 3
                 }
               ]
             },
@@ -75456,8 +76031,16 @@
             "times": {
               "entries": [
                 {
+                  "key": "1800s",
+                  "value": 1
+                },
+                {
                   "key": "1930s",
                   "value": 2
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
                 }
               ]
             },
@@ -75515,8 +76098,12 @@
             "unknown": 0
           },
           "places": [
+            "France",
             "Gotham",
             "Japan",
+            "Moscow",
+            "Paris",
+            "Russia",
             "Tokyo"
           ],
           "publishers": [
@@ -75538,7 +76125,9 @@
             "War"
           ],
           "times": [
-            "1930s"
+            "1800s",
+            "1930s",
+            "World War II"
           ]
         }
       },
@@ -77344,10 +77933,48 @@
                 "entries": []
               },
               "moods": {
-                "entries": []
+                "entries": [
+                  {
+                    "key": "reflective",
+                    "value": 1
+                  },
+                  {
+                    "key": "tense",
+                    "value": 1
+                  }
+                ]
               },
               "places": {
-                "entries": []
+                "entries": [
+                  {
+                    "key": "france",
+                    "value": 1
+                  },
+                  {
+                    "key": "gotham",
+                    "value": 1
+                  },
+                  {
+                    "key": "japan",
+                    "value": 1
+                  },
+                  {
+                    "key": "moscow",
+                    "value": 1
+                  },
+                  {
+                    "key": "paris",
+                    "value": 1
+                  },
+                  {
+                    "key": "russia",
+                    "value": 1
+                  },
+                  {
+                    "key": "tokyo",
+                    "value": 1
+                  }
+                ]
               },
               "publishers": {
                 "entries": []
@@ -77402,13 +78029,24 @@
             "genres": [],
             "languages": [],
             "libraries": [],
-            "moods": [],
+            "moods": [
+              "reflective",
+              "tense"
+            ],
             "pages": {
               "type": "LibraryPageHistogram",
               "bars": [],
               "unknown": 0
             },
-            "places": [],
+            "places": [
+              "France",
+              "Gotham",
+              "Japan",
+              "Moscow",
+              "Paris",
+              "Russia",
+              "Tokyo"
+            ],
             "publishers": [],
             "series": [],
             "tags": [
@@ -77455,10 +78093,48 @@
               "entries": []
             },
             "moods": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
             },
             "places": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "france",
+                  "value": 1
+                },
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 1
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
             },
             "publishers": {
               "entries": []
@@ -77548,13 +78224,24 @@
             "lib:books",
             "lib:comics"
           ],
-          "moods": [],
+          "moods": [
+            "reflective",
+            "tense"
+          ],
           "pages": {
             "type": "LibraryPageHistogram",
             "bars": [],
             "unknown": 0
           },
-          "places": [],
+          "places": [
+            "France",
+            "Gotham",
+            "Japan",
+            "Moscow",
+            "Paris",
+            "Russia",
+            "Tokyo"
+          ],
           "publishers": [
             "Vintage",
             "集英社"
@@ -79693,16 +80380,32 @@
               "places": {
                 "entries": [
                   {
+                    "key": "france",
+                    "value": 1
+                  },
+                  {
                     "key": "gotham",
                     "value": 1
                   },
                   {
                     "key": "japan",
-                    "value": 2
+                    "value": 3
+                  },
+                  {
+                    "key": "moscow",
+                    "value": 1
+                  },
+                  {
+                    "key": "paris",
+                    "value": 1
+                  },
+                  {
+                    "key": "russia",
+                    "value": 1
                   },
                   {
                     "key": "tokyo",
-                    "value": 2
+                    "value": 3
                   }
                 ]
               },
@@ -79734,8 +80437,16 @@
               "times": {
                 "entries": [
                   {
+                    "key": "1800s",
+                    "value": 1
+                  },
+                  {
                     "key": "1930s",
                     "value": 2
+                  },
+                  {
+                    "key": "world war ii",
+                    "value": 1
                   }
                 ]
               },
@@ -79758,8 +80469,12 @@
               "unknown": 0
             },
             "places": [
+              "France",
               "Gotham",
               "Japan",
+              "Moscow",
+              "Paris",
+              "Russia",
               "Tokyo"
             ],
             "publishers": [],
@@ -79770,7 +80485,9 @@
               "War"
             ],
             "times": [
-              "1930s"
+              "1800s",
+              "1930s",
+              "World War II"
             ]
           }
         },
@@ -80279,10 +80996,48 @@
                 "entries": []
               },
               "moods": {
-                "entries": []
+                "entries": [
+                  {
+                    "key": "reflective",
+                    "value": 1
+                  },
+                  {
+                    "key": "tense",
+                    "value": 1
+                  }
+                ]
               },
               "places": {
-                "entries": []
+                "entries": [
+                  {
+                    "key": "france",
+                    "value": 1
+                  },
+                  {
+                    "key": "gotham",
+                    "value": 1
+                  },
+                  {
+                    "key": "japan",
+                    "value": 1
+                  },
+                  {
+                    "key": "moscow",
+                    "value": 1
+                  },
+                  {
+                    "key": "paris",
+                    "value": 1
+                  },
+                  {
+                    "key": "russia",
+                    "value": 1
+                  },
+                  {
+                    "key": "tokyo",
+                    "value": 1
+                  }
+                ]
               },
               "publishers": {
                 "entries": []
@@ -80337,13 +81092,24 @@
             "genres": [],
             "languages": [],
             "libraries": [],
-            "moods": [],
+            "moods": [
+              "reflective",
+              "tense"
+            ],
             "pages": {
               "type": "LibraryPageHistogram",
               "bars": [],
               "unknown": 0
             },
-            "places": [],
+            "places": [
+              "France",
+              "Gotham",
+              "Japan",
+              "Moscow",
+              "Paris",
+              "Russia",
+              "Tokyo"
+            ],
             "publishers": [],
             "series": [],
             "tags": [

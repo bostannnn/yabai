@@ -58,6 +58,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     @State private var searchFrom = AppTab.library
     @Environment(\.appTheme) private var theme
     let onLibraryReselected: (() -> Void)?
+    private let libraryBackground: AnyView?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.loopColors) private var colors
@@ -65,6 +66,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     let search: (AppTab) -> Search; let searchPrompt: String; let usesNativeSearchField: Bool
     public init(selection: Binding<AppTab>, query: Binding<String>, searchPrompt: String = "Search library", usesNativeSearchField: Bool = true,
                 dockVisible: Bool = true, railStays: Bool = false, railSources: [AppRailSource] = [], onLibraryReselected: (() -> Void)? = nil,
+                libraryBackground: AnyView? = nil,
                 @ViewBuilder library: () -> Library, @ViewBuilder lists: () -> Lists,
                 @ViewBuilder journal: () -> Journal, @ViewBuilder settings: () -> Settings,
                 @ViewBuilder search: @escaping (AppTab) -> Search) {
@@ -72,6 +74,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
         self.railStays = railStays
         self.railSources = railSources
         self.onLibraryReselected = onLibraryReselected
+        self.libraryBackground = libraryBackground
         _selection = selection; _query = query; self.searchPrompt = searchPrompt; self.usesNativeSearchField = usesNativeSearchField
         self.library = library(); self.lists = lists(); self.journal = journal(); self.settings = settings(); self.search = search
     }
@@ -101,6 +104,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
         TabView(selection: tabSelection) {
             Tab(value: AppTab.library) {
                 destination { library }
+                    .background { libraryBackground }
                     #if os(iOS)
                     .environment(\.libraryScrollHidesDock, allowsScrollHiding ? $hiddenByScroll : nil)
                     .background {

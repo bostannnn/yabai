@@ -217,23 +217,6 @@ extension LibraryViewportTests {
     try await mount.settle { saved?.index == 41 && screen.visibleIndices.contains(43) }
   }
 
-  @Test func selectingFromTheResultsHeadingStartsAtTheTopOfTheGrid() async throws {
-    var input = LibraryScreenInput(
-      source: .KAVITA, browseContextKey: "results", items: (1...90).map { screenItem(String($0)) })
-    input.hasTopContent = true
-    input.selectAnyItem = true
-    input.initialScrollPosition = .init(index: 1, offset: 2)
-    let screen = LibraryScreenState(input: input)
-    var slots = LibraryScreenSlots()
-    slots.topContent = { _ in AnyView(Color.clear.frame(height: 560)) }
-    let mount = ScreenTestMount(LibraryScreen(state: screen, slots: slots, contentTopInset: 100))
-    defer { mount.close() }
-    try await mount.settle { screen.visibleIndices.first == 1 }
-    screen.restoreSelection(["1"])
-    #expect(screen.selectionMode)
-    try await mount.settle { screen.scrollPosition == .init() && screen.visibleIndices.contains(2) }
-  }
-
   @Test func movingStripDoesNotBuildTextOnEveryDisplayUpdate() async throws {
     let probe = StripProbe()
     let book = screenItem("title", title: String(repeating: "A long title ", count: 4))

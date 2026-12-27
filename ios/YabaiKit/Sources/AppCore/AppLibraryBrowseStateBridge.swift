@@ -7,7 +7,8 @@ extension AppUiState {
       sortsBySource: librarySortsBySource, sortReversedBySource: librarySortReversedBySource,
       filterPanelsBySource: libraryFilterPanelsBySource,
       gridCellSizeDp: libraryGridCellSizeDp,
-      fadeReadItems: libraryFadeReadItems, coverAsPrinted: libraryCoverAsPrinted)
+      fadeReadItems: libraryFadeReadItems, seriesUnreadFirst: librarySeriesUnreadFirst,
+      coverAsPrinted: libraryCoverAsPrinted)
   }
   public func withLibraryBrowseState(_ browse: LibraryBrowseState) -> Self {
     var state = self
@@ -18,6 +19,7 @@ extension AppUiState {
     state.libraryFilterPanelsBySource = browse.filterPanelsBySource
     state.libraryGridCellSizeDp = browse.gridCellSizeDp
     state.libraryFadeReadItems = browse.fadeReadItems
+    state.librarySeriesUnreadFirst = browse.seriesUnreadFirst
     state.libraryCoverAsPrinted = browse.coverAsPrinted
     return state
   }

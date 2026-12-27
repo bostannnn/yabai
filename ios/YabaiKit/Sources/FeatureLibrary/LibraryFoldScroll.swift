@@ -56,12 +56,18 @@ package struct LibraryFoldScroll: ViewModifier {
     self.held = held
   }
 
+  private struct Place: Equatable {
+    let y: CGFloat
+    let beside: Bool
+  }
+
   package func body(content: Content) -> some View {
     content
       .scrollPosition(fold.scrollBinding)
-      .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
-        guard !beside else { return }
-        fold.move(to: y)
+      // The layout is part of the value: back in one column the list reports its place even if it didn't move.
+      .onScrollGeometryChange(for: Place.self) { [beside] in Place(y: $0.contentOffset.y, beside: beside) } action: { _, place in
+        guard !place.beside, !fold.apart else { return }
+        fold.move(to: place.y)
         if fold.phase == .idle { rest() }
       }
       .onScrollPhaseChange { old, phase in

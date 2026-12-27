@@ -125,44 +125,6 @@ import YabaiUI
     #expect(restored.stack == [second])
     remount.cancel(); await remount.value
   }
-  @Test func added_series_summary_card_scroll_name_and_search_context() throws {
-    let issues = (1...3).map { n in ReadableItem(id: "kavita:item:\(n)", sourceType: .KAVITA, libraryId: "lib", title: "Issue \(n)", format: .CBZ, comicMetadata: .init(series: "Neon Ronin", issueNumber: String(n))) }
-    let series = ReadableItem(id: "kavita:series:42", sourceType: .KAVITA, libraryId: "lib", title: "Neon Ronin", format: .CBZ,
-      description: "A city at night.", issueCount: 3)
-    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "series", items: issues)
-    input.actionContext = .init(progressByItemId: [issues[0].id: .init(label: "", fraction: 1), issues[1].id: .init(label: "", fraction: 0.5)])
-    let screen = LibraryScreenState(input: input)
-    let state = LibrarySeriesPageState(series: series, issues: issues, screen: screen)
-    #expect(state.header.title == "Neon Ronin" && state.header.summary == "3 issues · 1 read · 1 in progress")
-    #expect(state.next?.item == issues[1] && state.next?.inProgress == true)
-    #expect(state.description.text == "A city at night." && screen.input.hasTopContent)
-    #expect(!screen.input.showSortControl && screen.input.catalogKind == nil)
-    #expect(state.navigationTitle == nil)
-    // Same viewport report as LibraryScreen, even while the summary is still visible.
-    screen.reportViewport(position: .init(index: 0, offset: 60), visible: [0, 1], scrolling: true, headerTitleVisible: false)
-    #expect(state.navigationTitle == "Neon Ronin")
-    screen.reportViewport(position: .init(), visible: [0], scrolling: false, headerTitleVisible: true)
-    #expect(state.navigationTitle == nil)
-    #expect(state.searchContext.placeholder == "Search Neon Ronin" && state.searchContext.tagPool.isEmpty)
-    let search = state.makeSearchPanel(onQueryChanged: { _ in })
-    #expect(search.model.placeholder == "Search Neon Ronin" && search.model.tagPool.isEmpty)
-    input.items = [issues[2]]
-    state.update(series: series, issues: issues, input: input)
-    #expect(state.header.summary == "1 issue" && state.next?.item == issues[2])
-    #expect(state.issues.count == 3) // Filtering does not narrow the series search pool.
-    #expect(!screen.input.hasTopContent) // An unstarted issue opens directly on the grid.
-    input.items = [issues[1]]
-    input.searchQuery = "2"
-    state.update(series: series, issues: issues, input: input)
-    #expect(!screen.input.hasTopContent && screen.input.header == nil)
-    #expect(state.searchContext.results == [issues[1]])
-    input.searchQuery = ""
-    state.update(series: series, issues: issues, input: input)
-    #expect(screen.input.hasTopContent && screen.input.header != nil)
-    input.initialScrollPosition = .init(index: 8, offset: 0)
-    let restored = LibraryScreenState(input: input)
-    #expect(!restored.headerTitleVisible)
-  }
   @Test func added_series_see_all_and_list_callbacks_close_entire_sheet() {
     let book = slice56Book(); var series: ReadableItem?; let lists = Mutex<[String]>([])
     let state = LibraryBookPageState(actionContext: .init(onOpenList: { id in lists.withLock { $0.append(id) } }),

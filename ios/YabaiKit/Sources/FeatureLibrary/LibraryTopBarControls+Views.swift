@@ -4,7 +4,19 @@ import Observation
 import SwiftUI
 import YabaiUI
 
+public struct LibraryMenuAction {
+  let label: String
+  let icon: String
+  let action: () -> Void
+  public init(_ label: String, icon: String, action: @escaping () -> Void) {
+    self.label = label
+    self.icon = icon
+    self.action = action
+  }
+}
+
 public struct LibraryTopBarMoreMenu: View {
+  let firstOption: LibraryMenuAction?
   let onImportFile: () -> Void
   let refresh: LibraryRefreshAction?
   let onSelect: () -> Void
@@ -14,12 +26,13 @@ public struct LibraryTopBarMoreMenu: View {
   @State private var pending: (() -> Void)?
   public init(
     onImportFile: @escaping () -> Void, refresh: LibraryRefreshAction? = nil,
-    browse: LibraryBrowseControlsState? = nil,
+    browse: LibraryBrowseControlsState? = nil, firstOption: LibraryMenuAction? = nil,
     onSelect: @escaping () -> Void
   ) {
     self.onImportFile = onImportFile
     self.refresh = refresh
     self.browse = browse
+    self.firstOption = firstOption
     self.onSelect = onSelect
   }
   public var body: some View {
@@ -46,7 +59,7 @@ public struct LibraryTopBarMoreMenu: View {
       } else {
         AppSheetLayout(title: "Library options", height: .content) {
           LibraryOptionRows(refresh: refresh, onImportFile: onImportFile, onSelect: onSelect,
-            browse: browse, showSort: { sorting = $0 }) { action in
+            firstOption: firstOption, browse: browse, showSort: { sorting = $0 }) { action in
               pending = action
               expanded = false
             }
@@ -64,12 +77,17 @@ struct LibraryOptionRows: View {
   let refresh: LibraryRefreshAction?
   let onImportFile: () -> Void
   let onSelect: () -> Void
+  var firstOption: LibraryMenuAction? = nil
   var browse: LibraryBrowseControlsState? = nil
   var showSort: ((LibraryBrowseControlsState) -> Void)? = nil
   let choose: (@escaping () -> Void) -> Void
 
   var body: some View {
     VStack(spacing: .zero) {
+      if let firstOption {
+        LoopMenuLink(firstOption.label, key: firstOption.icon) { choose(firstOption.action) }
+        AppDivider()
+      }
       if let browse, let showSort {
         LoopMenuLink("Sort and display", key: "sequenceY", supporting: "\(browse.label) · \(browse.coverSize.label) covers") {
           showSort(browse)
