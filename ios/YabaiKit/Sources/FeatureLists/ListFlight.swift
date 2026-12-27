@@ -50,7 +50,12 @@ extension EnvironmentValues {
   private(set) var spring: Spring?
 
   func layoutChanged() {
-    if measuring, page.name != nil, page.sheetTop != nil, !ready { ready = true }
+    guard measuring, !ready else { return }
+    if let pane = page.pane {
+      if pane.pane.applied != nil { ready = true }
+    } else if page.name != nil, page.sheetTop != nil {
+      ready = true
+    }
   }
 
   @ObservationIgnored var clock: CGFloat = 0

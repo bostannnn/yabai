@@ -83,3 +83,33 @@ func paneTargets(folder: [String], visible: [String], front: String, turned: Boo
     return ListsPair(index, id)
   }
 }
+
+/// The journal's pace calculation reads only sessions. Keep the task key independent of the app route.
+public struct ListPileLibrary: Equatable, Sendable {
+  let items: [ReadableItem]
+  let progress: ModelStringMap<ItemProgressSummary>
+  let pages: ModelStringMap<Int>
+  let sessions: [JournalReadingSession]
+
+  public init(items: [ReadableItem] = [], progress: ModelStringMap<ItemProgressSummary> = [:],
+              pages: ModelStringMap<Int> = [:], sessions: [JournalReadingSession] = []) {
+    self.items = items
+    self.progress = progress
+    self.pages = pages
+    self.sessions = sessions
+  }
+}
+
+struct ListPileRequest: Equatable, Sendable {
+  let name: [UInt16]
+  let books: [UserListBook]
+  let library: ListPileLibrary
+
+  @concurrent func build() async -> LibraryPile {
+    let journal = JournalSnapshot(sessions: library.sessions)
+    let facts = ListPileFacts(items: library.items, progress: library.progress, pages: library.pages) { item, saved in
+      try? journal.readingTimeLeftMillis(item.id, fraction: saved.fraction)
+    }
+    return listPagePile(name: String(decoding: name, as: UTF16.self), books: books, library: facts)
+  }
+}

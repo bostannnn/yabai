@@ -6,7 +6,7 @@ import YabaiUI
 /// including during a drag. Neither scroll view observes it.
 struct FlightPart: ViewModifier {
   enum Role {
-    case page, field(height: CGFloat), flyers, sheet, rest, words, folder(ListFolderKey), cover(ListFlightCover, finished: Bool), name
+    case page, field(height: CGFloat), flyers, sheet, beside, rest, words, folder(ListFolderKey), cover(ListFlightCover, finished: Bool), name
   }
   let role: Role
   @Environment(\.listFlight) private var flight
@@ -61,28 +61,30 @@ struct FlightPart: ViewModifier {
         content.opacity(plan?.origin == key ? 1 - transfer : 1)
       case .sheet:
         content.offset(y: (plan?.sheetTravel ?? 0) * ListFlightPose.sheetBelow(p))
+      case .beside:
+        content.offset(x: (plan?.sheetTravel ?? 0) * ListFlightPose.sheetBelow(p))
       case .rest:
         content.opacity(Double(ListFlightPose.rest(p)))
       case .words:
         // They travel with the name above them, so it never lies on them.
         content.opacity(Double(ListFlightPose.rest(p)))
-          .offset(y: plan.map { ListFlightPose.nameTop($0, p) - $0.name.to.minY } ?? 0)
+          .offset(y: plan.map { ListFlightPose.nameTop($0, p) - ($0.name?.to.minY ?? 0) } ?? 0)
       case .cover(let cover, let finished):
         let at = ListFlightPose.cover(cover, p)
         let shade = CGFloat(AppListFolderDefaults.shade(cover.index))
         content.overlay {
           if !colors.highContrast {
             RoundedRectangle(cornerRadius: FlightPart.jacketRadius)
-              .fill(AppBookType.coverShadow.opacity(Double(ListFlightPose.shade(cover.index, p, shade))))
+              .fill(AppBookType.coverShadow.opacity(Double(ListFlightPose.shade(cover.index, p, shade, to: cover.shade))))
           }
         }
         .opacity(finished ? 1 - 0.3 * Double(ListFlightPose.rest(p)) : 1)
         .scaleEffect(at.width / max(1, cover.to.width), anchor: .topLeading)
         .offset(x: at.minX, y: at.minY)
       case .name:
-        if let plan {
+        if let plan, let name = plan.name {
           let share = ListFlightPose.name(p)
-          let at = ListFlightPose.between(plan.name.from, plan.name.to, share)
+          let at = ListFlightPose.between(name.from, name.to, share)
           content.scaleEffect(plan.nameScale + (1 - plan.nameScale) * share, anchor: .topLeading)
             .offset(x: at.minX, y: ListFlightPose.nameTop(plan, p))
         }

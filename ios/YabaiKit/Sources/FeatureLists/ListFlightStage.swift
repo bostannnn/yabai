@@ -107,22 +107,24 @@ private struct FlightFlyers: View {
   var body: some View {
     ZStack(alignment: .topLeading) {
       ForEach(plan.covers.reversed(), id: \.index) { cover in
-        if let item = shown.coverItems.first(where: { textEquals($0.id, cover.itemID) }) {
-          let row = shown.shown.first { textEquals($0.book.entry.itemId, cover.itemID) }
+        if let item = cover.item ?? shown.coverItems.first(where: { textEquals($0.id, cover.itemID) }) {
+          let row = cover.item == nil ? shown.shown.first { textEquals($0.book.entry.itemId, cover.itemID) } : nil
           let finished = row?.book.isFinished == true && shown.list.kind != .Finished
           FlightJacket(item: item, art: art, loaded: images?.image(index: cover.index, id: item.id),
-                       marked: row?.number != nil || finished)
+                       marked: row?.number != nil || finished, inPile: cover.item != nil)
             .frame(width: cover.to.width, height: cover.to.height)
             .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover))
             .modifier(ListBookMarks(number: row?.number, selection: nil, finished: finished))
             .modifier(FlightPart(.cover(cover, finished: finished)))
         }
       }
-      Text(shown.list.name).loopText(LoopListPageStyle.name)
-        .lineLimit(type.isAccessibilitySize ? nil : 3)
-        .foregroundStyle(shown.books.isEmpty ? colors.onBackground : colors.coverInk)
-        .frame(width: plan.name.to.width, alignment: .leading)
-        .modifier(FlightPart(.name))
+      if let name = plan.name {
+        Text(shown.list.name).loopText(LoopListPageStyle.name)
+          .lineLimit(type.isAccessibilitySize ? nil : 3)
+          .foregroundStyle(shown.books.isEmpty ? colors.onBackground : colors.coverInk)
+          .frame(width: name.to.width, alignment: .leading)
+          .modifier(FlightPart(.name))
+      }
     }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .appDynamicType()
   }
@@ -135,6 +137,7 @@ private struct FlightJacket: View {
   let art: ListFolderArt
   let loaded: CGImage?
   let marked: Bool
+  let inPile: Bool
   @Environment(\.libraryCoverImageLoader) private var loader
   @Environment(\.displayScale) private var scale
 
@@ -155,7 +158,8 @@ private struct FlightJacket: View {
   }
 
   private var cached: CGImage? {
-    for variant in [ListFolderArt.variant, .Grid] {
+    let variants: [LibraryCoverImageVariant] = inPile ? [.GridLarge, ListFolderArt.variant, .Grid] : [ListFolderArt.variant, .Grid]
+    for variant in variants {
       if let url = art.tones(item, variant),
          let image = loader.cachedImage(.init(imageURL: url, variant: variant, density: Float(scale))) {
         return image

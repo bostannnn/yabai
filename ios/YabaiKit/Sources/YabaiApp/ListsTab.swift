@@ -147,6 +147,8 @@ private struct ListPageHost: View {
     AppBackground {
       UserListPage(
         state: page, contentTopInset: .zero, cellSizeDp: library.ui.libraryGridCellSizeDp, cover: host.cover, art: host.folderArt,
+        pileLibrary: ListPileLibrary(items: library.ui.items, progress: library.ui.displayProgressByItemId,
+          pages: library.ui.displayPageCountByItemId, sessions: library.ui.journalSnapshot.sessions),
         onBack: back, preference: model.preferences[page.list.id] ?? .init(),
         onPin: { model.setPinned([page.list.id], pinned: $0) },
         onHide: { model.setHidden([page.list.id], hidden: $0) },

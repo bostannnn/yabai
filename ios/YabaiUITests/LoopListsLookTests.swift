@@ -30,10 +30,46 @@ extension LoopAcceptanceTests {
       folder("Across the meridian").tap()
       settle(2)
       attachScreen("list" + name + suffix)
+      if name == "wide" { besideThePile() } else { over() }
       app.buttons["Back"].firstMatch.tap()
       settle(1.5)
       XCTAssertTrue(folder("Across the meridian").isHittable)
     }
+  }
+
+  @MainActor private func besideThePile() {
+    let pile = app.descendants(matching: .any).matching(identifier: "library-pile").firstMatch
+    let first = pile.value as? String
+    pile.swipeLeft()
+    settle(1.5)
+    XCTAssertNotEqual(pile.value as? String, first)
+    attachScreen("listturned" + suffix)
+    app.buttons["Hide the books in front"].firstMatch.tap()
+    settle(1.5)
+    attachScreen("listhidden" + suffix)
+    app.buttons["Show the books in front"].firstMatch.tap()
+    settle(1.5)
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More for this list'")).firstMatch.tap()
+    settle(0.8)
+    app.buttons["Select books"].firstMatch.tap()
+    settle(1)
+    app.coordinate(withNormalizedOffset: .init(dx: 0.55, dy: 0.45)).tap()
+    settle(1)
+    attachScreen("listpicked" + suffix)
+    app.buttons["Stop selecting"].firstMatch.tap()
+    settle(1)
+    app.coordinate(withNormalizedOffset: .init(dx: 0.7, dy: 0.8))
+      .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.7, dy: 0.3)))
+    settle(1)
+    attachScreen("listscrolled" + suffix)
+  }
+
+  @MainActor private func over() {
+    app.swipeUp(velocity: .slow)
+    settle(1)
+    attachScreen("listover" + suffix)
+    for _ in 0..<3 { app.swipeDown() }
+    settle(0.6)
   }
 
   @MainActor private func drawerOfHundreds() {
@@ -57,6 +93,10 @@ extension LoopAcceptanceTests {
     card.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.25)).tap()
     settle(2)
     attachScreen(picture + suffix)
+    if picture == "list" {
+      drag(from: 0.7, to: 0.56)
+      attachScreen("listhalf" + suffix)
+    }
     app.swipeUp(velocity: .slow)
     settle(1)
     attachScreen(picture + "scrolled" + suffix)

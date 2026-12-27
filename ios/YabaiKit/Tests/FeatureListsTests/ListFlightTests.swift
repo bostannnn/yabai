@@ -37,7 +37,7 @@ import YabaiUI
     #expect(full.folder == CGRect(x: 16, y: 240, width: 361, height: 196))
     #expect(full.covers.map(\.index) == [0, 1])
     #expect(full.covers.first?.from == CGRect(x: 283, y: 260, width: 76, height: 114))
-    #expect(full.name.from.minX == 16 + AppLayout.inset)
+    #expect(full.name?.from.minX == 16 + AppLayout.inset)
     #expect(full.sheetTravel == 430)
     let covered = try #require(try plan(-52))
     #expect(covered.folder.minY == 52)

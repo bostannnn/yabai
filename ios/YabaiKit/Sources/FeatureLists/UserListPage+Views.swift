@@ -24,6 +24,7 @@ public struct UserListPage: View {
   private let cover: ListCover, onSetOrder: (UserListOrder) -> Void,
     onSetHideFinished: (Bool) -> Void
   private let art: ListFolderArt
+  private let pileLibrary: ListPileLibrary
   private let badgedCover: ListCover
   private let onBack: () -> Void
   private let preference: ListPreference
@@ -52,6 +53,7 @@ public struct UserListPage: View {
   public init(
     state: UserListPageState, contentTopInset: CGFloat, cellSizeDp: Int = defaultLibraryGridCellSizeDp,
     cover: ListCover? = nil, art: ListFolderArt? = nil,
+    pileLibrary: ListPileLibrary = .init(),
     onBack: @escaping () -> Void = {}, preference: ListPreference = .init(),
     onPin: @escaping (Bool) -> Void = { _ in }, onHide: @escaping (Bool) -> Void = { _ in },
     onSetOrder: @escaping (UserListOrder) -> Void, onSetHideFinished: @escaping (Bool) -> Void,
@@ -62,6 +64,7 @@ public struct UserListPage: View {
     onRename: @escaping (String, String) -> Void, onDelete: @escaping () -> Void,
     selectionActions: UserListBookSelectionActions? = nil
   ) {
+    self.pileLibrary = pileLibrary
     self.cellSizeDp = cellSizeDp
     self.state = state
     self.contentTopInset = contentTopInset
@@ -92,9 +95,26 @@ public struct UserListPage: View {
     #if DEBUG
     let _ = bodyProbe?.record()
     #endif
-    ListFolderTones(first: state.coverItems.first, art: art) { tones in
-      layers(tones)
+    GeometryReader { proxy in
+      let size = CGSize(width: proxy.size.width - insets.leading - insets.trailing, height: proxy.size.height)
+      if fontScale < listLargeText, let width = listPaneWidth(size: size, scale: fontScale, empty: state.books.isEmpty) {
+        ListPageWide(state: state, size: size, paneWidth: width, scale: fontScale, library: pileLibrary,
+          art: art, context: context, onDeleteImported: onDeleteImported, onBack: onBack,
+          actions: menu, selection: selectionActions, controls: booksControls) { width in
+            let columns = UserListPageDefaults.columns(width: width, cellSizeDp: cellSizeDp, scale: scale)
+            bookRows(columns: columns, beside: true)
+              .animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision)
+          }
+          .onAppear { onScrolledChanged(false) }
+      } else {
+        ListFolderTones(first: state.coverItems.first, art: art) { tones in
+          layers(tones)
+        }
+      }
     }
+    .modifier(AppSideSheet(isPresented: $orderOpen, title: "List order", height: .content, loop: true) {
+      UserListOrderChoices(list: state.list, onSetOrder: onSetOrder, onSetHideFinished: onSetHideFinished)
+    } primaryAction: { LoopDoneButton { orderOpen = false } })
     .appDialog(
       isPresented: Binding(
         get: { state.deleteImportedItem != nil },
@@ -135,14 +155,17 @@ public struct UserListPage: View {
       }
     }
   }
+  private var menu: [AppContextAction] {
+    state.menu(preference: preference, keepDownloadedLine: keepDownloadedLine,
+      onSetKeepDownloaded: onSetKeepDownloaded, onPin: onPin, onHide: onHide)
+  }
+
   private func layers(_ tones: LoopCoverTones?) -> UserListPageLayers<some View, some View> {
     UserListPageLayers(tones: tones, onScrolledChanged: onScrolledChanged) { showName, overArt in
       UserListBar(name: showName ? state.list.name : nil, overArt: overArt,
         back: { if state.selection != nil { state.select(nil) } else { onBack() } },
         add: state.selection == nil ? state.onAddBooks : nil,
-        actions: state.selection == nil ? state.menu(
-          preference: preference, keepDownloadedLine: keepDownloadedLine,
-          onSetKeepDownloaded: onSetKeepDownloaded, onPin: onPin, onHide: onHide) : [])
+        actions: state.selection == nil ? menu : [])
     } header: { hidden in
       UserListHeader(state: state, cover: art.cover, onNameHidden: hidden)
         .padding(.top, contentTopInset + AppLayout.contentTop)
@@ -202,12 +225,12 @@ public struct UserListPage: View {
     .padding(.vertical, AppLayout.headingGap)
     .background(colors.background, in: UnevenRoundedRectangle(
       topLeadingRadius: DesignTokens.Radius.radiusSheet, topTrailingRadius: DesignTokens.Radius.radiusSheet))
-    .modifier(AppSideSheet(isPresented: $orderOpen, title: "List order", height: .content, loop: true) {
-      UserListOrderChoices(list: state.list, onSetOrder: onSetOrder, onSetHideFinished: onSetHideFinished)
-    } primaryAction: { LoopDoneButton { orderOpen = false } })
   }
 
-  @ViewBuilder private func bookRows(columns: Int) -> some View {
+  @ViewBuilder private func bookRows(columns: Int, beside: Bool = false) -> some View {
+    #if DEBUG
+    let _ = bodyProbe?.recordGrid()
+    #endif
     if state.shown.isEmpty {
       emptyBooks
     } else if state.list.kind == .ServerCollection {
@@ -227,7 +250,7 @@ public struct UserListPage: View {
         columns: Array(repeating: GridItem(.flexible(), spacing: gap, alignment: .top), count: columns),
         spacing: gap
       ) {
-        ForEach(state.shown) { row in book(row) }
+        ForEach(state.shown) { row in book(row, beside: beside) }
       }
     }
   }
@@ -292,10 +315,10 @@ public struct UserListPage: View {
       "Filters", selected: state.filtersCount > 0, badgeCount: state.filtersCount,
       leadingIcon: .FilterList, onClick: state.openFilters)
   }
-  private func book(_ row: UserListPageState.Book) -> some View {
+  private func book(_ row: UserListPageState.Book, beside: Bool) -> some View {
     let id = row.book.entry.itemId
     let selected = state.selection.map { $0.contains(id) }
-    let travels = state.coverItems.prefix(AppListFolderDefaults.covers).contains { textEquals($0.id, id) }
+    let travels = !beside && state.coverItems.prefix(AppListFolderDefaults.covers).contains { textEquals($0.id, id) }
     return AppCoverButton(row.title, action: { state.tap(row.book) }) {
       VStack(alignment: .leading, spacing: UserListPageDefaults.titleGap) {
         ListBookCoverFace(

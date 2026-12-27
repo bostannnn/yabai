@@ -11,7 +11,6 @@ struct UserListHeader: View {
   let onNameHidden: (Bool) -> Void
   @Environment(\.loopColors) private var colors
   @Environment(\.dynamicTypeSize) private var type
-  @State private var expanded = false
 
   private var ink: Color { state.books.isEmpty ? colors.onBackground : colors.coverInk }
   private var secondary: Color { state.books.isEmpty ? colors.muted : colors.coverSecondInk }
@@ -29,12 +28,7 @@ struct UserListHeader: View {
         Text(state.caption).loopText(Style.caption).foregroundStyle(secondary).modifier(FlightPart(.words))
       }
       Group {
-        if state.list.kind != .Stalled, let description = nonblank(state.list.description) {
-          AppCoverButton(description, action: { expanded.toggle() }) {
-            Text(description).loopText(LoopControlType.hint).foregroundStyle(secondary)
-              .multilineTextAlignment(.leading).lineLimit(expanded ? nil : 3)
-          }.accessibilityHint(expanded ? "Collapse description" : "Show full description")
-        }
+        ListDescription(state: state, secondary: secondary)
         if let add = state.firstBooksAction {
           if let message = state.headerSummary { Text(message).loopText(LoopType.body) }
           LoopPrimaryAction("Add books", icon: .Add, action: add)
@@ -49,7 +43,7 @@ struct UserListHeader: View {
               }
             }.accessibilityElement(children: .combine)
           }
-          rules
+          ListRulePills(state: state, ink: ink, secondary: secondary)
           if let next = state.next, let item = next.item, state.list.kind != .ServerCollection {
             resume(next, item).padding(.top, Style.resumeGap - AppLayout.headingGap)
           }
@@ -60,31 +54,6 @@ struct UserListHeader: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, Style.nameInset)
     .padding(.bottom, AppLayout.sectionGap)
-  }
-
-  @ViewBuilder private var rules: some View {
-    if !state.pills.isEmpty {
-      ScrollView(.horizontal) {
-        HStack(spacing: AppLayout.headingGap) {
-          ForEach(Array(state.pills.enumerated()), id: \.offset) { _, pill in
-            AppCoverButton(pill, action: state.onEdit) {
-              Text(pill).loopText(Style.fact).foregroundStyle(secondary)
-                .padding(.horizontal, AppLayout.controlInset).padding(.vertical, AppLayout.headingGap)
-                .background(ink.opacity(0.08), in: Capsule())
-                .frame(minHeight: AppLayout.minimumTouch)
-            }.disabled(!state.list.isEditable)
-          }
-        }
-      }.scrollIndicators(.hidden)
-    }
-    if state.list.kind == .Stalled {
-      Text("Started, then left for \(StalledAfterMillis / 86_400_000) days.")
-        .loopText(Style.caption).foregroundStyle(secondary)
-    } else if state.list.kind == .ServerMagicShelf && state.list.smart == nil,
-              let source = state.list.server?.sourceType {
-      Text("Change these rules in \(source.displayName())'s web app.")
-        .loopText(Style.caption).foregroundStyle(secondary)
-    }
   }
 
   private func resume(_ book: UserListBook, _ item: ReadableItem) -> some View {
@@ -146,5 +115,50 @@ struct UserListBar: View {
     .environment(\.loopOverReadingArt, overArt)
     .padding(.horizontal, AppLayout.controlInset)
     .frame(height: Style.barHeight)
+  }
+}
+
+struct ListDescription: View {
+  let state: UserListPageState
+  let secondary: Color
+  @State private var expanded = false
+
+  @ViewBuilder var body: some View {
+    if state.list.kind != .Stalled, let description = nonblank(state.list.description) {
+      AppCoverButton(description, action: { expanded.toggle() }) {
+        Text(description).loopText(LoopControlType.hint).foregroundStyle(secondary)
+          .multilineTextAlignment(.leading).lineLimit(expanded ? nil : 3)
+      }.accessibilityHint(expanded ? "Collapse description" : "Show full description")
+    }
+  }
+}
+
+struct ListRulePills: View {
+  let state: UserListPageState
+  let ink, secondary: Color
+
+  @ViewBuilder var body: some View {
+    if !state.pills.isEmpty {
+      ScrollView(.horizontal) {
+        HStack(spacing: AppLayout.headingGap) {
+          ForEach(Array(state.pills.enumerated()), id: \.offset) { _, pill in
+            AppCoverButton(pill, action: state.onEdit) {
+              Text(pill).loopText(Style.fact).foregroundStyle(secondary)
+                .padding(.horizontal, AppLayout.controlInset).padding(.vertical, AppLayout.headingGap)
+                .background(ink.opacity(0.08), in: Capsule())
+                .frame(minHeight: AppLayout.minimumTouch)
+            }.disabled(!state.list.isEditable)
+          }
+        }
+      }.scrollIndicators(.hidden)
+    }
+    if state.list.kind == .Stalled {
+      Text("Started, then left for \(StalledAfterMillis / 86_400_000) days.")
+        .loopText(Style.caption).foregroundStyle(secondary)
+    } else if state.list.kind == .ServerMagicShelf && state.list.smart == nil,
+              let source = state.list.server?.sourceType {
+      Text("Change these rules in \(source.displayName())'s web app.")
+        .loopText(Style.caption).foregroundStyle(secondary)
+    }
   }
 }

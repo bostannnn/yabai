@@ -5,6 +5,8 @@ import YabaiUI
 #if DEBUG
 @MainActor final class ListPageBodyProbe {
   private(set) var evaluations = 0
+  private(set) var gridEvaluations = 0
+  func recordGrid() { gridEvaluations += 1 }
   func record() { evaluations += 1 }
 }
 
@@ -64,7 +66,8 @@ struct UserListPageLayers<Header: View, Sheet: View>: View {
         (colors.highContrast ? colors.background : colors.raised).ignoresSafeArea()
       }
     }
-    .onChange(of: overArt, initial: true) { _, value in
+    .onAppear { places?.pane = nil; places?.scrolled = title.covered }
+    .onChange(of: overArt && !railed, initial: true) { _, value in
       if flight?.colorAtTop != value { flight?.colorAtTop = value }
     }
   }

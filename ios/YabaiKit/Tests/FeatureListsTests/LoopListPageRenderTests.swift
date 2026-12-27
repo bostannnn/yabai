@@ -8,7 +8,7 @@ import YabaiUI
 @testable import FeatureLists
 
 @MainActor struct LoopListPageRenderTests {
-  private func page(_ kind: UserListKind, count: Int = 12, selecting: Bool = false,
+  func page(_ kind: UserListKind, count: Int = 12, selecting: Bool = false,
                     prepared: (UserListPageState) -> Void = { _ in },
                     cover: ListCover? = nil, scrolled: @escaping (Bool) -> Void = { _ in }) throws -> UserListPage {
     let names = ["The Lantern", "Night Crossing", "Juniper", "Copper Hill", "The Last Train", "Star Courier",
