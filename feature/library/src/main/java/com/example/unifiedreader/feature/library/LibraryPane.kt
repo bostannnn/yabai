@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -38,22 +39,18 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
-import com.example.unifiedreader.ui.components.LocalAppRailRoom
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.components.loopReadingGlass
@@ -85,13 +82,12 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
             }
         }
         // As one picture: covers that fade one by one show through each other.
-        val rail = LocalAppRailRoom.current
-        Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).reachingUnder(rail).graphicsLayer {
+        Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer {
             alpha = if (slide.hidesBooks) 0f else there * content.presence()
-        }.padding(start = rail)) {
+        }) {
             val books = Modifier.fillMaxSize().libraryPushedBooks { slide.edge.toPx() }
             val column = rememberScrollState()
-            Box(books.clearAndSetSemantics {}.graphicsLayer {
+            Box(Modifier.endsSoftlyAtRail().then(books).clearAndSetSemantics {}.graphicsLayer {
                 alpha = pileAsColumn(slide.toStrip, column.value > 0)
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }) { PaneBooks(slide, metrics, content, touch) }
@@ -101,12 +97,18 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
     }
 }
 
-/** A faded picture ends at its own edge, and the outer covers lie under the rail: it is as much wider. */
-private fun Modifier.reachingUnder(rail: Dp): Modifier = layout { measurable, constraints ->
-    val more = rail.roundToPx()
-    val picture = measurable.measure(constraints.offset(horizontal = more))
-    layout(picture.width - more, picture.height) { picture.placeRelative(-more, 0) }
-}
+/** The outer covers fade out before the rail: they never lie behind its words. The layer ends there with the pane. */
+private fun Modifier.endsSoftlyAtRail(): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+        val fade = RailFade.toPx()
+        val ltr = layoutDirection == LayoutDirection.Ltr
+        val (from, to) = if (ltr) 0f to fade else size.width to size.width - fade
+        val brush = Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = from, endX = to)
+        onDrawWithContent {
+            drawContent()
+            drawRect(brush, Offset(minOf(from, to), 0f), Size(fade, size.height), blendMode = BlendMode.DstIn)
+        }
+    }
 
 @Composable
 private fun BoxScope.PaneBooks(slide: LibrarySlide, metrics: LibraryPaneMetrics, content: LibraryPaneContent, touch: LibraryPileTouch) {
@@ -256,6 +258,7 @@ private val ContinueHeight = 54.dp
 private val ContinueSpace = 10.dp
 private val ContinueIcon = 20.dp
 
+private val RailFade = 28.dp
 private val PaneToolsTop = 14.dp
 private const val ToolsLeave = 0.05f
 private const val ToolsGone = 0.5f
