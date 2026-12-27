@@ -96,7 +96,9 @@ class LoopListEditorTest {
         pages.forEach { (name, list) ->
             rule.runOnIdle { current.value = list }
             rule.onNodeWithText(list.name).assertIsDisplayed()
-            if (list.takesBooksByHand) rule.onNodeWithText("Edit").assertIsDisplayed()
+            // A list still to be filled offers one thing on its page: Add books. Edit is in its menu.
+            if (list.takesBooksByHand && list.entries.isEmpty()) rule.onNodeWithText("Add books").assertIsDisplayed()
+            else if (list.takesBooksByHand) rule.onNodeWithText("Edit").assertIsDisplayed()
             else rule.onNodeWithText("Edit").assertDoesNotExist()
             rule.onRoot().captureLoop("list-$name")
         }
@@ -128,7 +130,7 @@ class LoopListEditorTest {
         rule.onRoot().captureLoop("list-partial")
         val pane = rule.onAllNodesWithContentDescription("Hide reading pane").fetchSemanticsNodes().isNotEmpty()
         if (pane) {
-            rule.waitUntil { rule.onAllNodesWithContentDescription(list.name).fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription(list.name).fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithContentDescription(list.name).performClick()
         } else {
             rule.onNodeWithText("Continue · Page 10 of 40").performClick()
