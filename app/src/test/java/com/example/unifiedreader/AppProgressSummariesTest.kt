@@ -1,9 +1,14 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.library.librarySeriesFront
+import com.example.unifiedreader.feature.library.librarySeriesMissing
+import com.example.unifiedreader.feature.library.librarySeriesNextIssue
+import com.example.unifiedreader.feature.library.readingStatus
 import com.example.unifiedreader.feature.reader.core.ReaderChapterPosition
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
@@ -40,6 +45,48 @@ class AppProgressSummariesTest {
         assertEquals(6, summary.chapterCount)
         assertEquals(chapterStarts, summary.chapterStarts)
     }
+
+    @Test
+    fun `the open last page of a comic is in progress until finished`() {
+        for (format in listOf(FormatType.CBZ, FormatType.CBR)) {
+            val comic = book.copy(format = format, pageCount = 10)
+            val last = ReaderProgressSnapshot(comic.id, LocatorType.PAGE, page = 9)
+            val open = summary(comic, last)
+            assertEquals(LibraryReadingStatus.IN_PROGRESS, open.readingStatus())
+            assertEquals(10, open.currentPage)
+            assertEquals("99%", open.tileLabel)
+            assertEquals(LibraryReadingStatus.FINISHED, summary(comic, last.copy(isFinished = true)).readingStatus())
+        }
+    }
+
+    @Test
+    fun `a server comic can finish by percentage with or without a page`() {
+        val comic = book.copy(format = FormatType.CBZ, sourceType = SourceType.GRIMMORY, pageCount = 10)
+        val page = ReaderProgressSnapshot(comic.id, LocatorType.PAGE, page = 9)
+        assertEquals(LibraryReadingStatus.IN_PROGRESS, summary(comic, page).readingStatus())
+        val full = page.copy(percent = 1.0)
+        assertEquals(LibraryReadingStatus.FINISHED, summary(comic, full).readingStatus())
+        assertEquals(LibraryReadingStatus.FINISHED, summary(comic, full.copy(locatorType = LocatorType.PERCENT)).readingStatus())
+    }
+
+    @Test
+    fun `the pile and unread downloads keep the unfinished issue until Finish`() {
+        val first = book.copy(format = FormatType.CBZ, pageCount = 10)
+        val second = first.copy(id = "next")
+        val issues = listOf(first, second)
+        val last = ReaderProgressSnapshot(first.id, LocatorType.PAGE, page = 9)
+        val reading = mapOf(first.id to summary(first, last))
+        assertEquals(first, librarySeriesFront(issues, reading))
+        assertEquals(first, librarySeriesNextIssue(issues, reading)?.item)
+        assertEquals(issues, librarySeriesMissing(issues, reading, emptySet()))
+
+        val finished = mapOf(first.id to summary(first, last.copy(isFinished = true)))
+        assertEquals(second, librarySeriesFront(issues, finished))
+        assertEquals(listOf(second), librarySeriesMissing(issues, finished, emptySet()))
+    }
+
+    private fun summary(item: ReadableItem, progress: ReaderProgressSnapshot) =
+        buildProgressSummaries(listOf(item), mapOf(item.id to progress), emptyMap()) { 0 }.getValue(item.id)
 
     private val chapterStarts = listOf(0f, 0.1f, 0.24f, 0.38f, 0.61f, 0.8f)
 

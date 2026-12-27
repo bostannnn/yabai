@@ -66,7 +66,6 @@ internal fun ListPageWide(
         flight?.page?.pane = places
         flight?.page?.hasScrolled = { false }
         places.strip = strip
-        places.folder = books.take(AppListFolderDefaults.Covers).map { it.item?.id ?: it.entry.itemId }
     }
     val edges = LocalLibraryEdges.current
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f

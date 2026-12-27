@@ -6,8 +6,10 @@ import com.example.unifiedreader.ui.components.AppFolderPlaces
 internal data class ListFolderSpot(val section: String, val listId: String)
 
 /** The folders that are in the drawer now, and the one that was touched. */
-internal class ListFlightFolders {
-    private val places = LinkedHashMap<ListFolderSpot, AppFolderPlaces>()
+internal class ListFlightFolders(private val onChange: (ListFolderSpot, List<String>) -> Unit = { _, _ -> }) {
+    private class Folder(val places: AppFolderPlaces, val ids: List<String>)
+
+    private val places = LinkedHashMap<ListFolderSpot, Folder>()
     private var touched: ListFolderSpot? = null
 
     fun touch(spot: ListFolderSpot) {
@@ -15,14 +17,18 @@ internal class ListFlightFolders {
     }
 
     /** The returned function takes it out again, unless another folder has its spot by then. */
-    fun add(spot: ListFolderSpot, folder: AppFolderPlaces): () -> Unit {
-        places[spot] = folder
-        return { if (places[spot] === folder) places.remove(spot) }
+    fun add(spot: ListFolderSpot, folder: AppFolderPlaces, ids: List<String> = emptyList()): () -> Unit {
+        val added = Folder(folder, ids)
+        places[spot] = added
+        onChange(spot, ids)
+        return { if (places[spot] === added) places.remove(spot) }
     }
 
     /** Where [listId] comes from and goes back to: the folder that was touched, or its other one when that is gone. */
     fun spotOf(listId: String): ListFolderSpot? =
         touched?.takeIf { it.listId == listId && it in places } ?: places.keys.firstOrNull { it.listId == listId }
 
-    operator fun get(spot: ListFolderSpot): AppFolderPlaces? = places[spot]
+    fun matching(spot: ListFolderSpot, ids: List<String>): AppFolderPlaces? = places[spot]?.takeIf { it.ids == ids }?.places
+
+    operator fun get(spot: ListFolderSpot): AppFolderPlaces? = places[spot]?.places
 }

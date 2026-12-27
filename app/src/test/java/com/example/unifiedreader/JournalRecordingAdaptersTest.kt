@@ -42,6 +42,22 @@ class JournalRecordingAdaptersTest {
     }
 
     @Test
+    fun `finishing a saved last page records once even after reopening and settling again`() = runTest {
+        val delegate = RecordingAdaptersFakeComicReaderProgressStore(initialPage = 9)
+        val recorder = FakeJournalEventRecorder()
+        val store = JournalRecordingComicReaderProgressStore(delegate, recorder, scope = this)
+
+        store.savePage(testComic, 9, 10, isFinished = false)
+        store.savePage(testComic, 9, 10, isFinished = true)
+        store.savePage(testComic, 9, 10, isFinished = false)
+        store.savePage(testComic, 9, 10, isFinished = true)
+        advanceUntilIdle()
+
+        assertTrue(recorder.inputs.single().isFinished)
+        assertEquals(10, recorder.inputs.single().page)
+    }
+
+    @Test
     fun `comic forward page save records journal progress`() = runTest {
         val delegate = RecordingAdaptersFakeComicReaderProgressStore(initialPage = 5)
         val recorder = FakeJournalEventRecorder()
@@ -161,6 +177,9 @@ private class RecordingAdaptersFakeComicReaderProgressStore(
     override val isHydratedFlow = MutableStateFlow(true)
     override val savedPagesFlow = savedPages
 
+    private var finished = false
+    override fun isFinished(item: ReadableItem) = finished
+
     override fun loadPage(item: ReadableItem): Int? = savedPages.value[item.id]
 
     override fun savePage(
@@ -170,6 +189,7 @@ private class RecordingAdaptersFakeComicReaderProgressStore(
         isFinished: Boolean,
     ) {
         val safePageIndex = pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+        if (safePageIndex != loadPage(item) || isFinished) finished = isFinished
         savedPages.value = savedPages.value + (item.id to safePageIndex)
     }
 }

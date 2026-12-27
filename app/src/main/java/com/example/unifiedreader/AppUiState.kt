@@ -77,7 +77,7 @@ data class AppUiState(
     val items: List<ReadableItem> = emptyList(),
     val selectedReaderItem: ReadableItem? = null,
     val libraryFiltersBySource: Map<SourceType, LibraryFilterState> = emptyMap(),
-    /** A source's own filters, held back while a series opened from a list shows every issue. */
+    /** A library's own filters and search, held back while one of its series is open. */
     val libraryFiltersAside: LibraryFiltersAside? = null,
     val librarySearchQueriesBySource: Map<SourceType, String> = emptyMap(),
     val librarySortsBySource: Map<SourceType, LibrarySortMode> = emptyMap(),

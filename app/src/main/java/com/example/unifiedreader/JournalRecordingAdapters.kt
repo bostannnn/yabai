@@ -88,33 +88,26 @@ class JournalRecordingComicReaderProgressStore(
             null
         }
         val previousPageIndex = delegate.loadPage(item)
+        val wasFinished = delegate.isFinished(item)
         delegate.savePage(
             item = item,
             pageIndex = pageIndex,
             pageCount = pageCount,
             isFinished = isFinished,
         )
-        // Back as well as forward: turning back from the last page takes back a finish, and going
-        // back to the start of a finished comic reads it again (the journal decides which).
-        val shouldRecordJournalProgress = if (safePageIndex != null && previousPageIndex != null) {
-            safePageIndex != previousPageIndex
-        } else {
-            false
-        }
-        if (!shouldRecordJournalProgress) return
-        val displayPage = safePageIndex?.plus(1)
+        // A tall last page can already be saved when Finish is accepted.
+        val finishedNow = isFinished && !wasFinished && delegate.isFinished(item)
+        val moved = previousPageIndex != null && previousPageIndex != safePageIndex
+        if (safePageIndex == null || !(moved || finishedNow)) return
+        val displayPage = safePageIndex + 1
         val visitStartedAt = visitStartedAt(item.id)
         scope.launch {
             journalEventRecorder.recordReaderProgress(
                 JournalProgressInput(
                     item = item,
                     page = displayPage,
-                    percent = if (displayPage != null && safePageCount > 0) {
-                        displayPage.toDouble() / safePageCount.toDouble()
-                    } else {
-                        null
-                    },
-                    pageCount = safePageCount.takeIf { it > 0 },
+                    percent = displayPage.toDouble() / safePageCount,
+                    pageCount = safePageCount,
                     isFinished = isFinished,
                     occurredAtEpochMillis = System.currentTimeMillis(),
                     visitStartedAtEpochMillis = visitStartedAt,

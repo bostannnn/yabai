@@ -1,9 +1,10 @@
 package com.example.unifiedreader
 
 import androidx.annotation.VisibleForTesting
-import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.isComicReaderFormat
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.reader.core.ReaderChapterPosition
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
@@ -20,23 +21,21 @@ internal fun buildProgressSummaries(
     val progress = progressByItemId[item.id] ?: return@associateNotNull null
     if (progress.isExplicitUnreadReset) return@associateNotNull null
     val sessionPageCount = sessionByItemId[item.id]?.pageCount?.takeIf { it > 0 }
+    val comic = item.format.isComicReaderFormat()
+    val finished = progress.isFinished || item.serverComicComplete(progress)
     val summary = when (progress.locatorType) {
         LocatorType.PAGE -> {
-            val pageCount = sessionPageCount ?: item.pageCount ?: when (item.format) {
-                FormatType.CBZ,
-                FormatType.CBR -> localPageCountProvider(item)
-                FormatType.EPUB -> 0
-                FormatType.PDF -> 0
-            }
-            val pageIndex = progress.page ?: if (progress.isFinished) {
+            val pageCount = sessionPageCount ?: item.pageCount ?: if (comic) localPageCountProvider(item) else 0
+            val pageIndex = progress.page ?: if (finished) {
                 (pageCount - 1).coerceAtLeast(0)
             } else {
                 return@associateNotNull null
             }
             buildItemProgressSummary(
                 pageIndex = pageIndex,
+                comic = comic,
                 pageCount = pageCount,
-                isFinished = progress.isFinished,
+                isFinished = finished,
                 lastReadAtEpochMillis = progress.updatedAtEpochMillis,
             )
         }
@@ -44,19 +43,22 @@ internal fun buildProgressSummaries(
         LocatorType.PERCENT -> buildPercentProgressSummary(
             percent = progress.percent,
             pageCount = sessionPageCount,
-            isFinished = progress.isFinished,
+            isFinished = finished,
             lastReadAtEpochMillis = progress.updatedAtEpochMillis,
         )
         LocatorType.CFI -> buildSavedLocationProgressSummary(
             percent = progress.percent,
             page = progress.page,
             pageCount = sessionPageCount,
-            isFinished = progress.isFinished,
+            isFinished = finished,
             lastReadAtEpochMillis = progress.updatedAtEpochMillis,
         )
     } ?: return@associateNotNull null
     item.id to summary.withChapter(sessionByItemId[item.id]?.chapterPosition)
 }
+
+private fun ReadableItem.serverComicComplete(progress: ReaderProgressSnapshot): Boolean =
+    sourceType != SourceType.LOCAL && progress.percent == 1.0 && format.isComicReaderFormat()
 
 /** The chapter the reader saved (number and title), while the book is not finished; how many it has and where they start, always. */
 private fun ItemProgressSummary.withChapter(position: ReaderChapterPosition?): ItemProgressSummary =
@@ -71,10 +73,14 @@ private fun ItemProgressSummary.withChapter(position: ReaderChapterPosition?): I
         )
     }
 
+// The top of a tall page and the first half of a split page are still in progress, even in the last slot.
+private const val UnfinishedComicMaximum = 0.99f
+
 private fun buildItemProgressSummary(
     pageIndex: Int,
     pageCount: Int,
     isFinished: Boolean = false,
+    comic: Boolean = false,
     lastReadAtEpochMillis: Long = 0L,
 ): ItemProgressSummary? {
     if (pageCount <= 0) {
@@ -90,9 +96,14 @@ private fun buildItemProgressSummary(
         }
     }
     val clampedPageIndex = pageIndex.coerceIn(0, pageCount - 1)
+    val fraction = (clampedPageIndex + 1) / pageCount.toFloat()
     return ItemProgressSummary(
         label = if (isFinished) "Finished" else "Resume on page ${clampedPageIndex + 1} of $pageCount",
-        fraction = if (isFinished) 1f else (clampedPageIndex + 1) / pageCount.toFloat(),
+        fraction = when {
+            isFinished -> 1f
+            comic -> fraction.coerceAtMost(UnfinishedComicMaximum)
+            else -> fraction
+        },
         currentPage = if (isFinished) pageCount else clampedPageIndex + 1,
         pageCount = pageCount,
         lastReadAtEpochMillis = lastReadAtEpochMillis,

@@ -12,7 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
+import com.example.unifiedreader.feature.lists.ListFlightStage
+import com.example.unifiedreader.feature.lists.ListFolderArt
+import com.example.unifiedreader.feature.lists.ListsRouteState
+import com.example.unifiedreader.feature.lists.UserList
+import com.example.unifiedreader.feature.lists.UserListKind
+import com.example.unifiedreader.feature.lists.UserListOrder
 import com.example.unifiedreader.ui.components.LocalAppGlassState
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.components.rememberAppGlassState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,6 +89,35 @@ class TopLevelBackTest {
         back()
         assertFalse(seriesOpen)
         assertFalse(composeRule.activity.isFinishing)
+    }
+
+    @Test
+    fun `neither the leaving list nor its selection takes Back from the next tab`() {
+        val list = UserList("id", "Club", null, UserListKind.User, UserListOrder.Custom, false, 1, 1, 0, emptyList())
+        val state = ListsRouteState(openListId = list.id)
+        var leaving by mutableStateOf(false)
+        var backs = 0
+        composeRule.setContent {
+            BackHandler { backs++ }
+            CompositionLocalProvider(LocalAppScreenLeaving provides leaving) {
+                val closesPage = rememberListsBackHandler(state, list)
+                ListFlightStage(
+                    state.flight, list, emptyMap(), ListFolderArt(cover = { _, _ -> }),
+                    closesPage, { state.back() }, drawer = {}, page = {},
+                )
+            }
+        }
+        composeRule.runOnIdle { leaving = true }
+        back()
+        composeRule.runOnIdle { state.bookSelection = setOf("book") }
+        back()
+        assertEquals(2, backs)
+        assertEquals(list.id, state.openListId)
+        assertEquals(setOf("book"), state.bookSelection)
+        composeRule.runOnIdle { leaving = false }
+        back()
+        assertEquals(null, state.bookSelection)
+        assertEquals(2, backs)
     }
 
     private fun show() = composeRule.setContent {

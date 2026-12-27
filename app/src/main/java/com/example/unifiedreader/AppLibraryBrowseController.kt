@@ -19,21 +19,23 @@ class AppLibraryBrowseController @Inject constructor(
         updateState: AppUiStateUpdater,
     ) {
         val initialState = libraryBrowseStateCoordinator.restoreState()
-        updateState { state -> state.withLibraryBrowseState(initialState) }
+        updateState { state -> state.copy(libraryFiltersAside = null).withLibraryBrowseState(initialState) }
     }
 
+    /** Filters picked on the open page, or the library's own of [ofLibrary]: a list's library mode sets those and puts them back. */
     fun onLibraryFiltersChanged(
         currentState: AppUiState,
         updateState: AppUiStateUpdater,
-        scope: CoroutineScope,
         filters: LibraryFilterState,
-        // A list's library mode puts a source's own filters back after leaving it.
-        sourceType: SourceType = currentState.selectedSource,
-        // A list's library mode doesn't keep its picks: the library's own come back after it.
-        persist: Boolean = true,
+        ofLibrary: SourceType? = null,
+        // Null for a list's library mode, which doesn't keep its picks: the library's own come back after it.
+        saveIn: CoroutineScope?,
     ) {
+        val sourceType = ofLibrary ?: currentState.selectedSource
+        // What is picked on a series' page stays with that visit (see LibraryFiltersAside).
+        val inSeries = ofLibrary == null && currentState.isSeriesBrowseActive
         updateLibraryBrowseState(
-            updateState = { transform -> updateState { state -> transform(state).withoutFiltersAside(sourceType) } },
+            updateState = if (inSeries) updateState else updateState.ofLibraries(),
         ) { state ->
             libraryBrowseStateCoordinator.updateFilters(
                 currentState = state,
@@ -41,8 +43,8 @@ class AppLibraryBrowseController @Inject constructor(
                 filters = filters,
             )
         }
-        if (!persist) return
-        scope.launch {
+        if (inSeries) return
+        saveIn?.launch {
             libraryBrowseStateCoordinator.persistFilters(
                 sourceType = sourceType,
                 filters = filters,
@@ -71,23 +73,7 @@ class AppLibraryBrowseController @Inject constructor(
         currentState: AppUiState,
         updateState: AppUiStateUpdater,
         scope: CoroutineScope,
-    ) {
-        val sourceType = currentState.selectedSource
-        updateLibraryBrowseState(
-            updateState = updateState,
-        ) { state ->
-            libraryBrowseStateCoordinator.clearFilters(
-                currentState = state,
-                selectedSource = sourceType,
-            )
-        }
-        scope.launch {
-            libraryBrowseStateCoordinator.persistFilters(
-                sourceType = sourceType,
-                filters = LibraryFilterState(),
-            )
-        }
-    }
+    ) = onLibraryFiltersChanged(currentState, updateState, LibraryFilterState(), saveIn = scope)
 
     /** Another sort starts in its own order; the current one picked again turns round. */
     fun onLibrarySortModeChanged(
@@ -133,12 +119,12 @@ class AppLibraryBrowseController @Inject constructor(
         panels: List<LibraryFilterPanel>,
     ) {
         val nextBrowseState = libraryBrowseStateCoordinator.updateFilterPanels(
-            currentState = currentState.toLibraryBrowseState(),
+            currentState = currentState.withFiltersBack().toLibraryBrowseState(),
             selectedSource = sourceType,
             panels = panels,
         )
         updateLibraryBrowseState(
-            updateState = updateState,
+            updateState = updateState.ofLibraries(),
         ) {
             nextBrowseState
         }
@@ -220,3 +206,6 @@ class AppLibraryBrowseController @Inject constructor(
         }
     }
 }
+
+/** Changes the libraries' own filters: what an open series had picked for itself goes. */
+private fun AppUiStateUpdater.ofLibraries(): AppUiStateUpdater = { transform -> invoke { state -> transform(state.withFiltersBack()) } }
