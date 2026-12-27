@@ -96,8 +96,9 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   that are shown. The count says "24 of 48" as soon as anything is left out. Download names only what nobody has asked for yet. Only
   the issue you looked for is remembered over a rotation; the first one makes room for what was read since. A series' own cover
   stays until its issue's has loaded, but no issue's cover stands in for the next one.
-- **Open on Android, seen on 27 December 2026:** after three hard downward flings on the pile, the next tap does nothing (seen on the
-  emulator; older than the book that opens).
+- **A tap got lost after a hard throw to the top** (Android at a phone's size, seen and fixed on 27 December 2026): the list stood still
+  but counted as moving for as long as the throw would have gone on, and Android takes the next touch for the one that stops it.
+  A throw now ends at the top (`libraryFoldAtTop`); `LoopLibraryPileTest.aThrowThatReachedTheTopLeavesTheNextTapToTheBook` fails without it.
 - Small things seen on the way. **Fixed on Android (27 December 2026):** "All 1 read" for an unread book with Format filtered (a
   series now says how many are read only while all its books are in view); a genre, author, tag or language spelled with other
   capitals is one name, in the count and in the books it finds; Short and Very long together, and all four lengths, show their pick;
