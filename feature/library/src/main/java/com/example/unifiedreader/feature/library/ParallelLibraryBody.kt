@@ -18,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -37,7 +36,7 @@ private const val PaneFontLimit = 1.3f
 // The width bounds still protect narrow panes and keep wide screens adaptive.
 private const val PaneShare = 0.336f
 
-internal fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
+fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
     if (width < AppWindowWidth.ExpandedMinDp.dp || width <= height || fontScale > PaneFontLimit) return null
     return (width * PaneShare).coerceIn(350.dp, 420.dp)
 }
@@ -112,7 +111,7 @@ private fun LibraryListAlone(
 
 /** The books on their colour, and the list as a sheet that slides over them. */
 @Composable
-private fun LibraryListBesidePane(
+internal fun LibraryListBesidePane(
     places: LibrarySlidePlaces,
     height: Dp,
     pane: LibraryPaneContent,
@@ -120,25 +119,28 @@ private fun LibraryListBesidePane(
     joinTools: Boolean,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
+    val host = pane.host
     val preference = LocalHeader.current?.strip ?: rememberSaveable { mutableStateOf(false) }
-    var strip by preference
+    val strip = host?.hidden ?: preference.value
+    val change = host?.onHiddenChange ?: { hidden: Boolean -> preference.value = hidden }
     val slide = rememberLibrarySlide(places, strip = strip && !filters.open)
     val fontScale = LocalDensity.current.fontScale
     val metrics = remember(places, height, fontScale, pane.reading.content) {
         libraryPaneMetrics(places.pane, height, fontScale, pane.reading.content)
     }
-    BindPaneButton(hidden = strip && !filters.open) {
+    if (host == null) BindPaneButton(hidden = strip && !filters.open) {
         // The filters lie in the pane's place, so hiding it puts them away too.
-        strip = filters.open || !strip
+        change(filters.open || !strip)
         if (filters.open) filters.close()
     }
     val margins = appGutter() * 2
     val tools = joinedPaneTools(joinTools)
-    Box(Modifier.fillMaxSize().librarySlideDrag(slide, enabled = !filters.open && !pane.setAside) { strip = it }) {
+    Box(Modifier.fillMaxSize().librarySlideDrag(slide, enabled = !filters.open && !pane.setAside, onLetGo = change)) {
         LibraryPane(slide, metrics, pane, covered = filters.open)
         filters.Panel(Modifier.width(places.pane).fillMaxHeight().padding(TabletFilterInset))
         BoxWithConstraints(
-            Modifier.align(Alignment.TopEnd).width(places.listWidth).fillMaxHeight().librarySlidWith(slide).libraryListSheet(),
+            Modifier.align(Alignment.TopEnd).width(places.listWidth).fillMaxHeight()
+                .librarySlidWith(slide).then(host?.sheet ?: Modifier).libraryListSheet(),
         ) {
             content(
                 LibraryListFrame(

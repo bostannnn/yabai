@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Modifier
 import com.example.unifiedreader.core.model.ReadableItem
 
 /** What the pane needs of the library around it. */
@@ -12,4 +13,20 @@ internal class LibraryPaneContent(
     val setAside: Boolean,
     val coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     val onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
+    val host: LibraryPaneHost? = null,
+) {
+    val emptyTitle get() = if (host == null) NothingInProgress else reading.description
+    val invitation get() = if (host == null) "Open any book to start" else "No books available"
+
+    fun presence(): Float = host?.presence?.invoke() ?: 1f
+    fun hasDetails(item: ReadableItem): Boolean = host?.hasDetails?.invoke(item) ?: true
+}
+
+/** A page with its own pane preference and entrance motion. */
+internal class LibraryPaneHost(
+    val hidden: Boolean,
+    val onHiddenChange: (Boolean) -> Unit,
+    val sheet: Modifier = Modifier,
+    val hasDetails: (ReadableItem) -> Boolean = { true },
+    val presence: () -> Float = { 1f },
 )

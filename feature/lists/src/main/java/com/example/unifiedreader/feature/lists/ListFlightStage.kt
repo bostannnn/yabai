@@ -165,7 +165,7 @@ private fun FlyingParts(
     ) {
         val books = remember(list, itemsById) { list.folderBooks(itemsById) }
         plan.covers.asReversed().forEach { cover ->
-            books.getOrNull(cover.index)?.let { book -> FlyingCover(flight, cover, book, art) }
+            (cover.item ?: books.getOrNull(cover.index))?.let { book -> FlyingCover(flight, cover, book, art) }
         }
         plan.name?.let { (from, to) ->
             Text(
@@ -173,15 +173,16 @@ private fun FlyingParts(
                 Modifier.width(with(LocalDensity.current) { to.width.toDp() }).graphicsLayer {
                     val share = flightName(flight.progress)
                     // The folder's name is the page's, only smaller.
-                    val size = lerp(FolderNameShare, 1f, share)
+                    val size = lerp(if (plan.wide) WideNameShare else FolderNameShare, 1f, share)
                     translationX = lerp(from.left, to.left, share)
                     translationY = lerp(from.top, to.top, share)
                     scaleX = size
                     scaleY = size
                     transformOrigin = TransformOrigin(0f, 0f)
                 },
-                color = LocalLoopColors.current.coverInk, style = ListPageNameStyle,
-                maxLines = ListPageNameLines, overflow = TextOverflow.Ellipsis,
+                color = if (plan.wide && flight.isUnderBar) LocalLoopColors.current.onBackground else LocalLoopColors.current.coverInk,
+                style = if (plan.wide) WideNameStyle else ListPageNameStyle,
+                maxLines = if (plan.wide) 1 else ListPageNameLines, overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -223,6 +224,7 @@ private const val FingerShare = 0.6f
 /** Until here the folder is still there under the page, so its line fades instead of blinking. */
 internal const val FolderHandsOver = 0.12f
 private const val CornerOpens = 0.55f
+private const val WideNameShare = 20f / 24f
 private const val FolderNameShare = 22f / 32f
 private val FolderCorner = 26.dp
 private val CoverCorner = 5.dp

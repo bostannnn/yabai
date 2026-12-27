@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -123,10 +124,18 @@ class LoopListEditorTest {
             }
         }
         rule.onRoot().captureLoop("list-partial")
-        rule.onNodeWithText("Continue · Page 10 of 40").performClick()
+        val pane = rule.onAllNodesWithContentDescription("Hide reading pane").fetchSemanticsNodes().isNotEmpty()
+        if (pane) {
+            rule.waitUntil { rule.onAllNodesWithContentDescription(list.name).fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithContentDescription(list.name).performClick()
+        } else {
+            rule.onNodeWithText("Continue · Page 10 of 40").performClick()
+        }
         rule.onNodeWithText("Add books").performClick()
         rule.onNodeWithText("Edit").performClick()
-        rule.onNodeWithContentDescription("Select books").performScrollTo().performClick()
+        val select = rule.onNodeWithContentDescription("Select books")
+        if (!pane) select.performScrollTo()
+        select.performClick()
         rule.runOnIdle {
             assertEquals(listOf("Juniper", "add", "edit"), actions)
             assertEquals(emptySet<String>(), selected.value)

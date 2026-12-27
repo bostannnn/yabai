@@ -96,14 +96,29 @@ internal fun UserListHeader(
                     FirstBooksButton(invite, Modifier.padding(top = AppLayout.headingGap))
                 } else {
                     if (!beside) upNext?.invoke(Modifier.padding(top = AppLayout.headingGap).appActionWidth())
-                    ListRules(list, ink, onEdit)
-                    list.howItFills()?.let { Text(it, color = ink.second) }
-                    if (list.isEditable) ListActions(list, ink, onEdit, onAddBooks)
+                    ListOptions(list, ink, onEdit, onAddBooks)
                 }
             }
         }
         if (beside) upNext?.invoke(Modifier.comesWithPage(flight).width(AppLayout.actionMaxWidth))
     }
+}
+
+/** On the wide sheet the pile already offers the next book, and the command row has the name. */
+@Composable
+internal fun ListIntroduction(list: UserList, books: List<UserListBook>, onEdit: () -> Unit, onAddBooks: (() -> Unit)?) {
+    val ink = listPageInk(empty = true)
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        ListFacts(list, books, ink, invited = false)
+        ListOptions(list, ink, onEdit, onAddBooks)
+    }
+}
+
+@Composable
+private fun ListOptions(list: UserList, ink: ListPageInk, onEdit: () -> Unit, onAddBooks: (() -> Unit)?) {
+    ListRules(list, ink, onEdit)
+    list.howItFills()?.let { Text(it, color = ink.second) }
+    if (list.isEditable) ListActions(list, ink, onEdit, onAddBooks)
 }
 
 @Composable

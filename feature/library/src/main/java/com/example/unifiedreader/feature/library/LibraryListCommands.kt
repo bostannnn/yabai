@@ -68,7 +68,7 @@ internal fun Modifier.libraryCommandGround(frame: LibraryListFrame): Modifier = 
  * is what [start] gets; with [fill], all of it.
  */
 @Composable
-private fun LibraryCommandLine(
+internal fun LibraryCommandLine(
     frame: LibraryListFrame,
     start: @Composable () -> Unit,
     fill: Boolean = false,

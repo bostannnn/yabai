@@ -32,7 +32,7 @@ internal fun LibraryGround(
     shown: DrawScope.() -> Size,
 ) {
     val ground = rememberLoopCoverGround(pile, tones)
-    LocalRailStatusGround.current?.let { overRail -> LendWhileShown(overRail::draw, ground) }
+    LendLibraryGround(ground)
     val edges = LocalLibraryEdges.current
     val window = LocalWindowInfo.current
     // What stands beside the library in the window: the rail. Set by the layout, which comes before the drawing.
@@ -61,4 +61,9 @@ internal fun LibraryGround(
             clipRect(left = from, top = bar, right = to, bottom = bar + part.height) { ground() }
         },
     )
+}
+
+@Composable
+fun LendLibraryGround(ground: DrawScope.() -> Unit) {
+    LocalRailStatusGround.current?.let { overRail -> LendWhileShown(overRail::draw, ground) }
 }

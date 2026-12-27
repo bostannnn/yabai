@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -255,7 +256,9 @@ class LoopListsReviewTest {
             }
         }
 
-        rule.onNodeWithContentDescription("List order").performScrollTo().performClick()
+        val order = rule.onNodeWithContentDescription("List order")
+        if (rule.onAllNodesWithContentDescription("Hide reading pane").fetchSemanticsNodes().isEmpty()) order.performScrollTo()
+        order.performClick()
         rule.onNode(isDialog()).captureLoop("listSort")
         rule.onNodeWithText("Title").performClick()
         rule.runOnIdle { assertEquals(UserListOrder.Title, current.value.order) }

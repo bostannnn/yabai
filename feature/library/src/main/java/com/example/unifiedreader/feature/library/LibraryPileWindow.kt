@@ -63,10 +63,12 @@ internal fun LibraryPileTouches(
     invitation: String,
     modifier: Modifier = Modifier,
     top: Dp = 0.dp,
+    hasDetails: Boolean = true,
+    emptyTitle: String = NothingInProgress,
 ) {
     val window = modifier.testTag(LibraryPileTag)
     if (reading.books.isEmpty()) {
-        val says = if (reading.isLoading) "Loading the books you are reading" else "$NothingInProgress. $invitation"
+        val says = if (reading.isLoading) "Loading the books you are reading" else "$emptyTitle. $invitation"
         Spacer(window.semantics { contentDescription = says })
         return
     }
@@ -79,17 +81,17 @@ internal fun LibraryPileTouches(
         Box(
             Modifier.fillMaxSize()
                 .appCoverPileSwipe(reading.pile, place.cover.width)
-                .pileTaps(reading, place, top, touch, openDetails)
+                .pileTaps(reading, place, top, touch, openDetails.takeIf { hasDetails })
                 .onKeyEvent { event -> reading.key(event) }
                 .focusable(interactionSource = interaction)
                 .appCoverPileSemantics(reading.pile) { index -> reading.words.getOrNull(index)?.spoken.orEmpty() }
                 .semantics {
                     contentDescription = reading.description
                     onClick(reading.words.getOrNull(reading.pile.settled)?.action) { reading.readFront(); true }
-                    onLongClick("Details") { openDetails(); true }
+                    if (hasDetails) onLongClick("Details") { openDetails(); true }
                 },
         )
-        AppIconButton(
+        if (hasDetails) AppIconButton(
             onClick = openDetails,
             modifier = Modifier.align(Alignment.TopCenter).pileMorePlace(place, top).size(MoreTouch)
                 .semantics { contentDescription = "Details" },
@@ -114,7 +116,7 @@ private fun Modifier.pileTaps(
     place: LibraryPilePlace,
     top: Dp,
     touch: LibraryPileTouch,
-    openDetails: () -> Unit,
+    openDetails: (() -> Unit)?,
 ): Modifier {
     val haptics = LocalHapticFeedback.current
     val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
@@ -130,9 +132,9 @@ private fun Modifier.pileTaps(
                 touch.pressed = false
             },
             onLongPress = { at ->
-                if (booksAside(at) == 0) {
+                if (details != null && booksAside(at) == 0) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    details()
+                    details?.invoke()
                 }
             },
             onTap = { at ->

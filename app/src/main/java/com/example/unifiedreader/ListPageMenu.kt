@@ -9,11 +9,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.lists.ListPreference
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.UserListKind
-import com.example.unifiedreader.feature.lists.books
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppMenu
@@ -100,3 +100,15 @@ private fun PlaceItems(listId: String, preference: ListPreference, actions: List
 
 private val UserList.canBeDeleted: Boolean
     get() = isEditable && (kind == UserListKind.User || kind == UserListKind.Smart || server != null)
+
+@Composable
+internal fun listsBarActions(listsViewModel: AppListsViewModel, catalog: List<ReadableItem>): ListsBarActions {
+    val onShelfFailure = rememberShelfFailureToast()
+    return ListsBarActions(
+        onPin = { listId, pinned -> listsViewModel.setPinned(listOf(listId), pinned) },
+        onHide = { listId, hidden -> listsViewModel.setHidden(listOf(listId), hidden) },
+        onChangeBooks = { list, picked, remove ->
+            changeListBooks(list, picked, remove = remove, listsViewModel = listsViewModel, catalog = catalog, onFailure = onShelfFailure)
+        },
+    )
+}

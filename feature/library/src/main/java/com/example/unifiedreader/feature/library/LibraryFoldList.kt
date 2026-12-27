@@ -109,9 +109,9 @@ internal fun rememberLibraryFoldSheet(
 ): LibraryFoldSheet {
     val density = LocalDensity.current
     val touch = remember { LibraryPileTouch() }
-    val room = if (last > FewBooks) null else {
-        val view = with(density) { (height - LibraryFoldBar).roundToPx() }
-        rememberLibraryFoldRoom(grid, contextKey, last, view, with(density) { AppLayout.gridGap.roundToPx() })
+    val room = with(density) {
+        val view = (height - LibraryFoldBar).roundToPx()
+        rememberLibraryFoldRoom(grid, contextKey, last, view, AppLayout.gridGap.roundToPx())
     }
     val stays = sticky && !page.metrics.startsUp && density.fontScale < LargeFoldText
     return remember(stays, room, density) { LibraryFoldSheet(stays, room, touch, density) }
@@ -215,7 +215,7 @@ internal fun LibraryFoldHeading(
 
 /** Below a few books: as much room as the list needs to come all the way up. */
 @Composable
-internal fun LibraryFoldTail(room: () -> Int, modifier: Modifier = Modifier) {
+fun LibraryFoldTail(room: () -> Int, modifier: Modifier = Modifier) {
     Spacer(
         modifier.layout { measurable, constraints ->
             val height = max(0, room())
@@ -230,7 +230,8 @@ internal fun LibraryFoldTail(room: () -> Int, modifier: Modifier = Modifier) {
  * has been laid out it is as high as the view, so a list that gets short while it is up stays up.
  */
 @Composable
-private fun rememberLibraryFoldRoom(grid: LazyGridState, contextKey: String, last: Int, view: Int, gap: Int): () -> Int {
+fun rememberLibraryFoldRoom(grid: LazyGridState, contextKey: String, last: Int, view: Int, gap: Int): (() -> Int)? {
+    if (last > FewBooks) return null
     val room = remember(grid, contextKey, last, view) { mutableIntStateOf(view) }
     LaunchedEffect(room, gap) {
         snapshotFlow { grid.layoutInfo.roomBelow(last, gap) }.filterNotNull().collect { room.intValue = it }

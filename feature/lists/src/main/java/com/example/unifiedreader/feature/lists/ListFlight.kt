@@ -12,6 +12,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
+import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppFolderPlaces
 import com.example.unifiedreader.ui.theme.AppMotion
 
@@ -63,6 +64,7 @@ class ListFlight {
 
     internal fun begin(list: UserList) {
         settle(null)
+        page.pane = null
         page.name = null
         page.covers.clear()
         page.hasScrolled = { false }
@@ -76,7 +78,7 @@ class ListFlight {
         // Both are composed in the next frame and in their places the one after; a long page can take longer.
         withFrameNanos {}
         var waits = 0
-        do withFrameNanos {} while (page.name == null && ++waits < LongestWait)
+        do withFrameNanos {} while ((page.name == null || page.pane?.ready == false) && ++waits < LongestWait)
         plan = measure()
         // The flying covers lie exactly over the ones they replace for one frame, so none blinks.
         withFrameNanos {}
@@ -114,11 +116,12 @@ class ListFlight {
     }
 }
 
-private fun LayoutCoordinates.on(stage: LayoutCoordinates): Rect? =
+internal fun LayoutCoordinates.on(stage: LayoutCoordinates): Rect? =
     if (isAttached) stage.localBoundingBoxOf(this, clipBounds = false).takeIf { it.width > 0f } else null
 
 /** Where the page has its name and the covers that a folder can bring. */
 internal class ListPagePlaces {
+    var pane by mutableStateOf<ListPanePlaces?>(null)
     var name: LayoutCoordinates? = null
     val covers = HashMap<String, LayoutCoordinates>()
 
@@ -130,13 +133,14 @@ internal class ListPagePlaces {
         !hasScrolled() && folder.intersect(inside).height >= folder.height * SeenShare
 
     fun plan(list: UserList?, folder: AppFolderPlaces, from: Rect, stage: LayoutCoordinates): ListFlightPlan {
+        val words = folder.name?.on(stage)?.let { start -> name?.on(stage)?.let { end -> start to end } }
+        pane?.let { return ListFlightPlan(from, it.flying(folder, stage), words, wide = true) }
         val entries = list?.sortedEntries().orEmpty().take(folder.covers.size)
         val flying = entries.mapIndexedNotNull { index, entry ->
             val start = folder.covers[index]?.on(stage)
             val end = covers[entry.itemId]?.on(stage)
             if (start == null || end == null || end.top > stage.size.height) null else ListFlightCover(entry.itemId, index, start, end)
         }
-        val words = folder.name?.on(stage)?.let { start -> name?.on(stage)?.let { end -> start to end } }
         return ListFlightPlan(from, flying, words)
     }
 
@@ -145,10 +149,13 @@ internal class ListPagePlaces {
     }
 }
 
-internal class ListFlightCover(val itemId: String, val index: Int, val from: Rect, val to: Rect)
+internal class ListFlightCover(
+    val itemId: String, val index: Int, val from: Rect, val to: Rect,
+    val item: ReadableItem? = null, val rank: Int = 0,
+)
 
 /** All places on the stage, which is as large as the page. */
-internal class ListFlightPlan(val folder: Rect, val covers: List<ListFlightCover>, val name: Pair<Rect, Rect>?)
+internal class ListFlightPlan(val folder: Rect, val covers: List<ListFlightCover>, val name: Pair<Rect, Rect>?, val wide: Boolean = false)
 
 /** The page's parts ask it where they are on the way; null where a page is shown by itself. */
 internal val LocalListFlight = compositionLocalOf<ListFlight?> { null }

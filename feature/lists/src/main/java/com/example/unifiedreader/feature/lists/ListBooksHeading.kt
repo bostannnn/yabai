@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -70,7 +69,6 @@ internal fun ListBooksHeading(
                 BooksChips(list, narrowing, onEdit, onSetOrder, onSetHideFinished)
             }
         }
-        if (narrowing.shown.isEmpty()) UserListEmpty(list, narrowing.books, narrowed = narrowing.narrows)
     }
 }
 
@@ -83,17 +81,22 @@ private fun BooksCount(list: UserList, narrowing: ListNarrowing, picking: ListPi
             count = if (narrowing.narrows) "${appCount(shown)} of ${appCount(narrowing.books.size)}" else appCount(shown),
             modifier = Modifier.weight(1f),
         )
-        if (picking.offersStart && shown > 0) {
-            AppIconButton(onClick = picking::start) {
-                Icon(AppIcons.Check, "Select books", tint = LocalLoopColors.current.action)
-            }
+        SelectBooks(picking, shown)
+    }
+}
+
+@Composable
+internal fun SelectBooks(picking: ListPicking, shown: Int) {
+    if (picking.offersStart && shown > 0) {
+        AppIconButton(onClick = picking::start) {
+            Icon(AppIcons.Check, "Select books", tint = LocalLoopColors.current.action)
         }
     }
 }
 
 /** Filters, then the order (with Hide finished inside), or Hide finished alone where the order isn't yours to choose. */
 @Composable
-private fun BooksChips(
+internal fun BooksChips(
     list: UserList,
     narrowing: ListNarrowing,
     onEdit: () -> Unit,

@@ -33,7 +33,6 @@ import com.example.unifiedreader.feature.lists.SmartListDraft
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.UserListDraft
 import com.example.unifiedreader.feature.lists.UserListKind
-import com.example.unifiedreader.feature.lists.books
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
@@ -64,23 +63,18 @@ internal fun ListsTopBar(
     // The library's books, for Undo after Remove.
     catalog: List<ReadableItem> = emptyList(),
 ) {
-    val onShelfFailure = rememberShelfFailureToast()
-    val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
-    val actions = ListsBarActions(
-        onPin = { listId, pinned -> listsViewModel.setPinned(listOf(listId), pinned) },
-        onHide = { listId, hidden -> listsViewModel.setHidden(listOf(listId), hidden) },
-        onChangeBooks = { list, picked, remove ->
-            changeListBooks(list, picked, remove = remove, listsViewModel = listsViewModel, catalog = catalog, onFailure = onShelfFailure)
-        },
-    )
     val onColour = state.isBarOnColour
     val lightStatusIcons = LocalLightStatusIcons.current
     DisposableEffect(lightStatusIcons, onColour) {
         lightStatusIcons?.value = onColour
         onDispose { lightStatusIcons?.value = false }
     }
+    if (state.pageHasRow && state.bookSelection == null) return
+    val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
+    val actions = listsBarActions(listsViewModel, catalog)
     val colors = LocalLoopColors.current
-    val ink by animateColorAsState(if (onColour) colors.coverInk else colors.onBackground, AppMotion.effects(), label = "listsBarInk")
+    val tone = if (onColour && !state.isBarRaised) colors.coverInk else colors.onBackground
+    val ink by animateColorAsState(tone, AppMotion.effects(), label = "listsBarInk")
     ThemedTopBarContainer(surfaceVisible = state.isBarRaised) {
         CompositionLocalProvider(LocalContentColor provides ink) {
             Row(
@@ -192,7 +186,7 @@ private fun ListPageHeader(listId: String, state: ListsRouteState, preference: L
         AppIconButton(onClick = { state.back() }) {
             Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Back to lists")
         }
-        Crossfade(if (state.isBarRaised) name else "", Modifier.weight(1f), AppMotion.effects(), label = "listsBarName") { shown ->
+        Crossfade(if (state.isPageScrolled) name else "", Modifier.weight(1f), AppMotion.effects(), label = "listsBarName") { shown ->
             Text(
                 shown, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
