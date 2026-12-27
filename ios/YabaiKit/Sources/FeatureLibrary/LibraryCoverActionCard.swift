@@ -371,12 +371,12 @@ public struct LibraryCoverActionCard: View {
       waitingForFront: stack != nil && front == nil,
       jacketID: item.isComicSeries ? jacket.of(rootID: item.id, frontID: stack?.front.id) : nil)
     if item.isComicSeries {
-      face.task(id: stack.map { StackVisibility(stack: $0, variant: variant, generation: generation) }) {
+      face.task(latest: stack.map { StackVisibility(stack: $0, variant: variant, generation: generation) }) {
         guard let stack else { return }
         onCoverVisible(stack.front, variant)
         for issue in previews { onCoverVisible(issue, .ShelfPreview) }
       }
-      .onChange(of: online) { previous, current in
+      .onLatest(of: online) { previous, current in
         guard let stack else { return }
         @MainActor func retry(_ issue: ReadableItem, _ size: LibraryCoverImageVariant) {
           guard current.contains(issue.sourceType), !previous.contains(issue.sourceType),

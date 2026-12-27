@@ -44,7 +44,7 @@ public struct SmartListEditor: View {
         }
       }.padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop)
         .padding(.bottom, AppLayout.contentBottom)
-    }.task(id: state.analysisRevision) { try? await state.evaluateRules() }
+    }.task(latest: state.analysisRevision) { try? await state.evaluateRules() }
       .modifier(
         AppSideSheet(
           isPresented: Binding(

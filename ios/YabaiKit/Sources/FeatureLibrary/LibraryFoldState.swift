@@ -2,8 +2,8 @@ import SwiftUI
 import YabaiUI
 
 @MainActor @Observable public final class LibraryFoldState {
-  // SwiftUI writes the position back during layout. Publishing that write rebuilds the
-  // heading and can start the same layout again. Only commands invalidate the modifier.
+  // Holds commands only. While the list moves SwiftUI writes down which row is on top. Kept here, that row would be
+  // read back as a command to scroll to it when the page updates in the middle of a drag.
   @ObservationIgnored private var position = ScrollPosition(idType: LibraryRowID.self)
 
   var scroll: ScrollPosition {
@@ -13,13 +13,14 @@ import YabaiUI
 
   var scrollBinding: Binding<ScrollPosition> {
     access(keyPath: \.scroll)
-    return Binding(get: { self.position }, set: { self.position = $0 })
+    return Binding(get: { self.position }, set: { _ in })
   }
 
   @ObservationIgnored var started = false
   @ObservationIgnored var cameUp = false
   @ObservationIgnored var phase = ScrollPhase.idle
   @ObservationIgnored var trip = 0
+  @ObservationIgnored weak var mount: LibraryListMount?
   /// The books lie beside the list, and the list's own place says nothing about them. Set before a new layout, so that
   /// a last report of the old one can't close the header.
   @ObservationIgnored var apart = false

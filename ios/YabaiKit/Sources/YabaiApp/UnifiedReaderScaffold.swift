@@ -47,7 +47,9 @@ extension TopLevelDestination {
   @ObservationIgnored private(set) var searchSession = 0
   var search: LibrarySearchPanelState?
   var searchingLists: Bool { library.lists.searching }
-  private var closingReader = false
+  private var closingReader: Task<Void, any Error>?
+  /// The page that slid off under a finger, until the app has closed it as well.
+  private var slidOff: PhonePage?
   private var shownNotice: Int64?
 
   init(graph: YabaiAppGraph, start: SourceStartRoute = .init()) {
@@ -112,13 +114,54 @@ extension TopLevelDestination {
     graph.owner.onTopLevelSelected(destination)
   }
 
-  func closeReader() {
-    guard !closingReader, graph.owner.routeState.isReading else { return }
-    closingReader = true
-    graph.applicationScope.launch { @MainActor [weak self] in
+  func closeReader() { leaveReader() }
+
+  @discardableResult private func leaveReader() -> Task<Void, any Error>? {
+    if let closingReader { return closingReader }
+    guard graph.owner.routeState.isReading else { return nil }
+    closingReader = graph.applicationScope.launch { @MainActor [weak self] in
       guard let self else { return }
-      defer { self.closingReader = false }
+      defer { self.closingReader = nil }
       try await self.graph.owner.onBackPressed()
+    }
+    return closingReader
+  }
+
+  func openSourceOrder() {
+    select(.settings)
+    page = .drawerOrder
+  }
+
+  /// From the bottom up. A new series waits for its page to be made.
+  func pages(_ tab: AppTab) -> [PhonePage] {
+    let ui = graph.owner.routeState
+    var pages: [PhonePage] = []
+    switch tab {
+    case .library: if ui.isSeriesBrowseActive && library.ui.isSeriesBrowseActive { pages = [.series] }
+    case .lists: if library.lists.editing { pages = [.listEditor] }
+    case .settings: pages = SettingsStep.open(for: page).map(PhonePage.settings)
+    case .journal, .search: break
+    }
+    if ui.isReading && ui.topLevel.tab == tab { pages.append(.reader) }
+    if let slidOff, pages.last == slidOff { pages.removeLast() }
+    return pages
+  }
+
+  /// The stack has taken a page away. The app closes it too, and until then the list goes without it: a page still
+  /// in the list would come back.
+  func keep(_ count: Int, in tab: AppTab) {
+    let open = pages(tab)
+    guard count < open.count, let top = open.last else { return }
+    switch top {
+    case .settings: page = count == 0 ? nil : page?.parent
+    case .listEditor: library.lists.route.bar.cancelEditing()
+    case .series, .reader:
+      slidOff = top
+      let closing = top == .series ? library.leaveSeries() : leaveReader()
+      graph.applicationScope.launch { @MainActor [weak self] in
+        defer { self?.slidOff = nil }
+        try await closing?.value
+      }
     }
   }
 
@@ -214,24 +257,22 @@ struct UnifiedReaderScaffold: View {
       // Choosing books of a list happens in the row over them, so the covers keep their places beside the rail.
       railStays: frame.tab == .lists && lists.state.bookSelection != nil && !lists.editing
         && !library.ui.isReading && frame.search == nil,
-      railSources: railSources, onLibraryReselected: frame.reselectLibrary, libraryBackground: libraryBackground
+      railSources: railSources, onLibraryReselected: frame.reselectLibrary, libraryBackground: libraryBackground,
+      path: frame.path
     ) {
-      LibraryHost(frame: frame, showAddSource: frame.showAddSource) {
-        frame.select(.settings)
-        frame.page = .drawerOrder
-      }
+      LibraryHost(frame: frame)
         // The native tab bar owns this transition. Do not animate the
         // returning Library's safe-area and lazy grid layout a second time.
         .transaction(value: frame.tab) { $0.disablesAnimations = true }
         .environment(\.libraryMarqueesEnabled, frame.libraryMarqueesEnabled)
         .environment(\.libraryFrontScreen, frame.libraryPage.map(ObjectIdentifier.init))
-        .modifier(ReaderDestination(frame: frame, tab: .library))
+        .modifier(PhonePages(frame: frame))
     } lists: {
-      ListsTab(library: library, isFront: frame.tab == .lists).modifier(ReaderDestination(frame: frame, tab: .lists))
+      ListsTab(library: library, isFront: frame.tab == .lists).modifier(PhonePages(frame: frame))
     } journal: {
-      JournalHost(frame: frame).modifier(ReaderDestination(frame: frame, tab: .journal))
+      JournalHost(frame: frame).modifier(PhonePages(frame: frame))
     } settings: {
-      SettingsHost(frame: frame).modifier(ReaderDestination(frame: frame, tab: .settings))
+      SettingsHost(frame: frame).modifier(PhonePages(frame: frame))
     } search: { _ in
       if let panel = frame.search {
         LibrarySearchPanel(state: panel)
@@ -242,7 +283,7 @@ struct UnifiedReaderScaffold: View {
         ListsSearchResults(state: screen, contentTopInset: .zero, cover: lists.cover)
       }
     }
-    .onChange(of: library.shelves.hidden, initial: true) { _, value in
+    .onLatest(of: library.shelves.hidden, initial: true) { _, value in
       if !restoredShelves {
         restoredShelves = true
         library.shelves.hidden = shelvesHidden
@@ -271,19 +312,19 @@ struct UnifiedReaderScaffold: View {
     .background { LibraryBookPageHost(route: library, page: library.book) }
     .modifier(LibraryBookZoom())
     .modifier(DownloadsHost(route: library))
-    .task(id: shelfItems) {
+    .task(latest: shelfItems) {
       do { try await library.resolveShelfBadges(shelfItems) } catch { frame.showFailure(error) }
     }
-    .onChange(of: frame.graph.tags.sortings) { frame.updateSearch(frame.graph.owner.routeState) }
+    .onLatest(of: frame.graph.tags.sortings) { frame.updateSearch(frame.graph.owner.routeState) }
     .onAppear {
       if frame.page == nil { frame.page = SettingsPage.fromKey(pageKey) }
       if let tagKey, let source = SourceType(rawValue: tagKey) { frame.tagSource = source }
     }
-    .onChange(of: frame.page) { pageKey = frame.page?.key }
+    .onLatest(of: frame.page) { pageKey = frame.page?.key }
     .modifier(RestoreAccountOnLeave(page: frame.page, inSettings: frame.tab == .settings) {
       frame.servers(settings: false)
     })
-    .onChange(of: frame.tagSource) { tagKey = frame.tagSource.rawValue }
+    .onLatest(of: frame.tagSource) { tagKey = frame.tagSource.rawValue }
     .environment(\.libraryTagSorting, frame.sorting)
     .environment(\.libraryCoverAsPrinted, frame.graph.owner.routeState.libraryCoverAsPrinted)
     .environment(\.libraryCoverGeneration, frame.generation)

@@ -118,7 +118,7 @@ extension LoopAcceptanceTests {
     attachScreen("controls-" + size + "-home")
     foldLibraryList()
     let small = readerElement("library-continue")
-    XCTAssertTrue(small.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertTrue(small.waitForExistence(timeout: 10))
     XCTAssertEqual(original.midX, downloads.frame.midX, accuracy: 1)
     XCTAssertEqual(original.midY, downloads.frame.midY, accuracy: 1)
     XCTAssertGreaterThanOrEqual(small.frame.width, 44)

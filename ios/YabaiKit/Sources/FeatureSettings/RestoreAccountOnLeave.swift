@@ -1,5 +1,6 @@
 import CoreModel
 import SwiftUI
+import YabaiUI
 
 /// Watches for Edit account being left, so that a half-typed address never stays on as the server's own.
 @MainActor final class RestoreAccountOwner {
@@ -35,7 +36,7 @@ public struct RestoreAccountOnLeave: ViewModifier {
   }
 
   public func body(content: Content) -> some View {
-    content.onChange(of: Place(page: page, inSettings: inSettings), initial: true) { _, place in
+    content.onLatest(of: Place(page: page, inSettings: inSettings), initial: true) { _, place in
       owner.update(page: place.page, inSettings: place.inSettings, sources: sources)
     }
   }

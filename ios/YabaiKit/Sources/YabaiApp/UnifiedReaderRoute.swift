@@ -59,7 +59,7 @@ struct UnifiedReaderRoute: View {
         frame = PhoneFrame(graph: graph, start: SourceStartRoute(preferences: preferences, saved: savedStart))
       }
     }
-    .onChange(of: frame?.start.request) { savedStart = frame?.start.request?.saved }
+    .onLatest(of: frame?.start.request) { savedStart = frame?.start.request?.saved }
   }
 
   private func content(_ frame: PhoneFrame) -> some View {
@@ -125,8 +125,8 @@ struct UnifiedReaderRoute: View {
     let refresh = ui.refreshSource(
       active: phase == .active, downloads: owner.isDownloadsSheetVisible)
     return content(frame)
-    .onChange(of: ui, initial: true) { _, value in frame.update(value, savedReview: $savedReview) }
-    .onChange(of: known, initial: true) { _, sources in
+    .onLatest(of: ui, initial: true) { _, value in frame.update(value, savedReview: $savedReview) }
+    .onLatest(of: known, initial: true) { _, sources in
       if let sources { owner.recordConnectedSources(sources) }
     }
     .onChange(of: phase, initial: true) { _, current in
@@ -141,11 +141,11 @@ struct UnifiedReaderRoute: View {
       ) { _ in
         graph.applicationScope.launch { try await owner.onTrimMemory(.memoryWarning) }
       }
-      .onChange(of: ui.isReading, initial: true) { _, reading in
+      .onLatest(of: ui.isReading, initial: true) { _, reading in
         YabaiOrientationDelegate.readerChanged(reading)
       }
     #endif
-    .task(id: refresh) {
+    .task(latest: refresh) {
       guard refresh != nil else { return }
       do {
         try await Task.sleep(for: .seconds(2))

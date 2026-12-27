@@ -128,7 +128,7 @@ public struct DeepLKeyDialog: View {
     .interactiveDismissDisabled(state.checking)
     .appSheetDismissDisabled(state.checking)
     .task { await state.observe() }
-    .task(id: state.checking) {
+    .task(latest: state.checking) {
       if state.checking { await state.save(onDismiss: onDismissRequest) }
     }
   }

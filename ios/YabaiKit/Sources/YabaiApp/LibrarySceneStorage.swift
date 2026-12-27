@@ -1,6 +1,7 @@
 import CoreModel
 import FeatureLibrary
 import SwiftUI
+import YabaiUI
 
 // Store IDs and the features' saved forms only. The new catalog supplies the
 // books, actions and cover providers once the matching source has hydrated.
@@ -71,12 +72,12 @@ struct LibrarySceneStorage: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .onChange(of: route.ui.isSelectedSourceHydrated, initial: true) { _, hydrated in
+      .onLatest(of: route.ui.isSelectedSourceHydrated, initial: true) { _, hydrated in
         guard hydrated, !restored else { return }
         restored = true
         if let saved { (try? JSONDecoder().decode(LibraryScene.self, from: saved))?.restore(route) }
       }
-      .onChange(of: LibraryScene(route)) { _, scene in
+      .onLatest(of: LibraryScene(route)) { _, scene in
         if restored { saved = try? JSONEncoder().encode(scene) }
       }
   }

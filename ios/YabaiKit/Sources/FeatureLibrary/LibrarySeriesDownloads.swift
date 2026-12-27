@@ -147,7 +147,7 @@ package struct LibrarySeriesDownloadCommand: View {
           state.press(offline: offline, sizeOf: sizeOf, openQueue: openQueue)
         }
         .disabled(!batch.active && (offline || state.submitted))
-        .onChange(of: offline) { _, off in if off { state.dismiss() } }
+        .onLatest(of: offline) { _, off in if off { state.dismiss() } }
         .appDialog(isPresented: Binding(get: { state.confirming }, set: { if !$0 { state.dismiss() } })) {
           AppDialogCard(batch.question, subtitle: state.sizeLine) {
             EmptyView()

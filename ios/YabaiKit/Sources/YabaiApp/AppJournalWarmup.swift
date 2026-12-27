@@ -24,13 +24,13 @@ struct JournalSubscription: ViewModifier {
     let loaded = shell && !owner.routeState.hydratedSources.isEmpty
     let collect = shell && journal.shouldCollect(owner.routeState, foreground: foreground)
     content
-      .onChange(of: shell, initial: true) { _, visible in
+      .onLatest(of: shell, initial: true) { _, visible in
         if !visible {
           journal.warm = false
           journal.snapshot = nil
         }
       }
-      .task(id: loaded) {
+      .task(latest: loaded) {
         guard loaded, !journal.warm else { return }
         do {
           try await Task.sleep(for: .milliseconds(1500))
@@ -38,7 +38,7 @@ struct JournalSubscription: ViewModifier {
           journal.warm = true
         } catch { frame.showFailure(error) }
       }
-      .task(id: collect) {
+      .task(latest: collect) {
         guard collect else { return }
         do {
           for try await snapshot in owner.journalFullSnapshotFlow {
@@ -70,7 +70,7 @@ struct JournalHost: View {
         )
         .environment(\.journalCoverImageUrlProvider, owner.coverImageUrlFor)
         .environment(\.journalOnCoverVisible, owner.ensureCoverCached)
-        .onChange(of: state.saved) { saved = try? JSONEncoder().encode(state.saved) }
+        .onLatest(of: state.saved) { saved = try? JSONEncoder().encode(state.saved) }
       } else {
         Rectangle().opacity(.zero)
       }
@@ -83,7 +83,7 @@ struct JournalHost: View {
         )
       }
     }
-    .onChange(of: snapshot) { state?.update(snapshot) }
-    .onChange(of: order) { state?.sourceOrder = order }
+    .onLatest(of: snapshot) { state?.update(snapshot) }
+    .onLatest(of: order) { state?.sourceOrder = order }
   }
 }

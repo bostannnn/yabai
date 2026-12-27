@@ -5,7 +5,7 @@ import FeatureTranslation
 import SwiftUI
 import YabaiUI
 
-/// Mount inside the Settings tab's existing NavigationStack.
+/// Mount inside the Settings tab's existing NavigationStack, with `SettingsStep.open(for:)` in its path.
 public struct SettingsScreen: View {
   @State private var state: SettingsScreenState
   @State private var live = LiveServers()
@@ -79,9 +79,11 @@ public struct SettingsScreen: View {
         sync: syncSettings, tags: tagsPage?.summary, version: versionName,
         service: translationService, open: route.open)
     }
-    .navigationDestination(isPresented: route.presentsPage) {
-      destination(route.first)
-        .navigationDestination(isPresented: route.presentsChild) { destination(route.child) }
+    .navigationDestination(for: SettingsStep.self) { step in
+      switch step {
+      case .page: destination(route.first)
+      case .child: destination(route.child)
+      }
     }
     .feeds(live, sources)
     .onChange(of: route.page, initial: true) { previous, current in

@@ -93,7 +93,8 @@ extension LoopAcceptanceTests {
     XCTAssertEqual(sameBook.frame.minY, original.minY, accuracy: 1)
     catalogTab("Library").tap()
     tapReaderControl("library-in-progress")
-    XCTAssertTrue(button("library-view-heading").wait(for: \.label, toEqual: "All titles", timeout: 10))
+    // This catalog has no series, so the whole library is called "All books".
+    XCTAssertTrue(button("library-view-heading").wait(for: \.label, toEqual: "All books", timeout: 10))
   }
 
   @MainActor func testCatalogDirectBookPageReturnsToTheSameCover() throws {

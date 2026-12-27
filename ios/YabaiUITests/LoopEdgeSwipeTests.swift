@@ -26,12 +26,6 @@ final class LoopEdgeSwipeTests: XCTestCase {
     item.tap()
   }
 
-  private func swipeBack(_ height: CGFloat = 0.6) {
-    let edge = app.coordinate(withNormalizedOffset: .init(dx: 0, dy: height))
-    edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.8, dy: height)),
-               withVelocity: .fast, thenHoldForDuration: 0)
-  }
-
   func testLeavesASelection() {
     launch()
     tap(button("More options"))
@@ -44,7 +38,7 @@ final class LoopEdgeSwipeTests: XCTestCase {
 
   func testLeavesTheResultsOfASearch() {
     launch()
-    tap(button("loop-dock-search"))
+    tap(tab("Search"))
     let field = app.textFields["library-search-field"].firstMatch
     tap(field)
     field.typeText("Lighthouse")

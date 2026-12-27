@@ -75,6 +75,7 @@ struct LibraryScrollTracking: ViewModifier {
   let contentTopInset: CGFloat
   var rows: LibraryFoldRows? = nil
   @Binding var scroll: ScrollPosition
+  @State private var mount = LibraryListMount()
   private var fold: LibraryFoldState? { state.input.foldPage?.fold }
 
   func body(content: Content) -> some View {
@@ -93,16 +94,18 @@ struct LibraryScrollTracking: ViewModifier {
         }
       }
       .onChange(of: viewportID) {
+        guard !mount.replaced else { return }
         viewport.dockTravel.begin(at: nil)
         hiddenDock?.wrappedValue = false
         attach()
       }
       .onDisappear {
+        guard !mount.replaced else { return }
         viewport.dockTravel.begin(at: nil)
         if !state.isLeaving { hiddenDock?.wrappedValue = false }
         viewport.detach(state)
       }
-      .onChange(of: rows) { previous, next in
+      .onLatest(of: rows) { previous, next in
         viewport.foldRows = next
         viewport.schedule(state, inset: contentTopInset, scale: scale)
         guard let previous, let next, previous.range != next.range || previous.beside != next.beside else { return }
@@ -118,12 +121,13 @@ struct LibraryScrollTracking: ViewModifier {
       .onScrollGeometryChange(for: LibraryViewport.self) { geometry in
         .init(id: viewportID, geometry: geometry, folding: folding)
       } action: { _, value in
-        guard value.id == state.viewportID else { return }
+        guard value.id == state.viewportID, !mount.replaced else { return }
         viewport.pendingDock = hiddenDock
         viewport.geometry = value
         viewport.schedule(state, inset: contentTopInset, scale: scale)
       }
       .onScrollPhaseChange { old, phase in
+        guard !mount.replaced else { return }
         if phase == .tracking || (phase == .interacting && old != .tracking) {
           viewport.pendingRestore = nil
           viewport.dockTravel.begin(at: viewport.geometry?.offset)
@@ -133,12 +137,12 @@ struct LibraryScrollTracking: ViewModifier {
         viewport.moving = phase == .interacting || phase == .decelerating
         viewport.schedule(state, inset: contentTopInset, scale: scale)
       }
-      .onChange(of: state.scrollCommand) { _, command in if let command { execute(command) } }
+      .onLatest(of: state.scrollCommand) { _, command in if let command { execute(command) } }
   }
 
   private func attach() {
     viewport.foldRows = rows
-    viewport.attach(state, inset: contentTopInset, scale: scale)
+    viewport.attach(state, by: mount, inset: contentTopInset, scale: scale)
   }
 
   private func travel(to y: CGFloat, animated: Bool = true) {

@@ -140,8 +140,8 @@ struct ComicsContinuousReaderSurface: View {
           if state.pull(samples) { screen.navigatePastEnd() }
           return false
         }, onCancel: state.cancelPull))
-        .task(id: RestoreKey(page: screen.reader?.resumeAnchorPage ?? 0, ratio: screen.reader?.resumeScrollOffsetRatio, width: width)) { try? await state.restore() }
-        .onChange(of: PrefetchKey(page: state.settledPageIndexForPrefetch, loaded: screen.loadedVisiblePageIndexes)) { _, _ in state.prefetch(screen: screen) }
+        .task(latest: RestoreKey(page: screen.reader?.resumeAnchorPage ?? 0, ratio: screen.reader?.resumeScrollOffsetRatio, width: width)) { try? await state.restore() }
+        .onLatest(of: PrefetchKey(page: state.settledPageIndexForPrefetch, loaded: screen.loadedVisiblePageIndexes)) { _, _ in state.prefetch(screen: screen) }
     }
   }
   private struct RestoreKey: Hashable { let page: Int; let ratio: Float?; let width: Float }

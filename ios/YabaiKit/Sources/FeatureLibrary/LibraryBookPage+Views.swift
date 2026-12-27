@@ -102,8 +102,8 @@ public struct LibraryBookPageContent: View {
     }.appSheetScrollContent()
       .modifier(BookScrollRestoration(state: state))
       .id(state.item.map { textKey($0.id) })
-      .task(id: state.revision) { try? await state.resolveRelated() }
-      .task(id: state.item.map { textKey($0.id) }) {
+      .task(latest: state.revision) { try? await state.resolveRelated() }
+      .task(latest: state.item.map { textKey($0.id) }) {
         guard let item = state.item, let description = state.description else { return }
         do { try await description.load(item: item, loader: loader) }
         catch { /* The loader owns ordinary server fallback; cancellation cannot publish a stale result. */ }
@@ -111,7 +111,7 @@ public struct LibraryBookPageContent: View {
       .overlay {
         if let sheet = state.tagSheet {
           LibraryTagSortSheet(state: sheet, items: sorting.items, coverImageUrlProvider: state.coverURL)
-            .onChange(of: sorting.sortingFor(source: sheet.target.source)) { _, value in sheet.updateSorting(value ?? .init()) }
+            .onLatest(of: sorting.sortingFor(source: sheet.target.source)) { _, value in sheet.updateSorting(value ?? .init()) }
         }
       }
       .appDialog(isPresented: Binding(get: { state.confirmRemove }, set: { state.confirmRemove = $0 })) {

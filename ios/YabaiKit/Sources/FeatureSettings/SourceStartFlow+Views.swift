@@ -318,7 +318,7 @@ private struct StartServer<Content: View>: View {
       if let entry = owner.live.entry(owner.page ?? last, handed: handed) {
         content(entry, owner.connectPage(entry, servers: owner.live.all(handed)))
       }
-    }.onChange(of: owner.page, initial: true) { _, page in if let page { last = page } }
+    }.onLatest(of: owner.page, initial: true) { _, page in if let page { last = page } }
   }
 }
 

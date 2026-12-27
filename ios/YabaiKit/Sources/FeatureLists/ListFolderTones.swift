@@ -108,7 +108,7 @@ struct ListFolderTones<Content: View>: View {
       return url == nil ? folderJacketTones(book) : loopCoverTones(nil)
     }
     content(tones)
-      .task(id: key) {
+      .task(latest: key) {
         guard known == nil, let url, let palettes, let book = first else { return }
         let swatches = await palettes.swatches(url)
         guard !Task.isCancelled else { return }

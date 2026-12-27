@@ -88,6 +88,6 @@ public struct SourceNavigationFrame<
     } search: { from in
       search(from, tabs.librarySource)
     }
-    .onChange(of: selectedDestination) { _, destination in tabs.receive(destination) }
+    .onLatest(of: selectedDestination) { _, destination in tabs.receive(destination) }
   }
 }

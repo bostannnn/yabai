@@ -2,44 +2,68 @@ import AppCore
 import CoreModel
 import FeatureLibrary
 import FeatureReaderCore
+import FeatureSettings
 import SwiftUI
 import YabaiUI
 
-struct ReaderDestination: ViewModifier {
-  let frame: PhoneFrame
-  let tab: AppTab
-  var inSeries = false
+/// A page over a tab's first one. Each tab's stack takes one list of them. A page that declares the next one with
+/// `navigationDestination(isPresented:)` can redraw for a minute: each redraw declares it again, and declaring it redraws.
+enum PhonePage: Hashable {
+  case series, listEditor, settings(SettingsStep), reader
+}
 
-  // Only the visible parent can push or dismiss the reader. A sibling push
-  // from the library root would try to replace the still-active series page.
-  var ownsReader: Bool {
-    let route = frame.graph.owner.routeState
-    return route.topLevel.tab == tab && (tab != .library || route.isSeriesBrowseActive == inSeries)
+extension PhoneFrame {
+  func path(_ tab: AppTab) -> Binding<NavigationPath> {
+    Binding(
+      get: {
+        var path = NavigationPath()
+        for page in self.pages(tab) {
+          if case .settings(let step) = page { path.append(step) } else { path.append(page) }
+        }
+        return path
+      },
+      set: { self.keep($0.count, in: tab) })
   }
+}
+
+/// What each page of the list shows. `SettingsScreen` says it for its own.
+struct PhonePages: ViewModifier {
+  let frame: PhoneFrame
 
   func body(content: Content) -> some View {
-    let owner = frame.graph.owner
-    content.navigationDestination(
-      isPresented: Binding(
-        get: { ownsReader && owner.routeState.isReading },
-        set: { if !$0 && ownsReader { frame.closeReader() } }
-      )
-    ) {
-      if let item = owner.routeState.selectedItem {
-        ReaderPage(frame: frame, item: item)
+    content.navigationDestination(for: PhonePage.self) { page in
+      switch page {
+      case .series: LibrarySeriesHost(frame: frame)
+      case .listEditor: ListEditorHost(host: frame.library.lists)
+      case .reader: ReaderPage(frame: frame)
+      case .settings: EmptyView()
       }
     }
   }
 }
 
+/// A page keeps what it showed while it slides away: by then the app has already let go of it.
+@MainActor final class HeldPage<Value> {
+  private var value: Value?
+  func latest(_ next: Value?) -> Value? {
+    if let next { value = next }
+    return value
+  }
+}
+
 private struct ReaderPage: View {
   let frame: PhoneFrame
-  let item: ReadableItem
+  @State private var held = HeldPage<ReadableItem>()
 
   var body: some View {
+    let ui = frame.graph.owner.routeState
+    if let item = held.latest(ui.isReading ? ui.selectedItem : nil) { reader(item) }
+  }
+
+  private func reader(_ item: ReadableItem) -> some View {
     let graph = frame.graph
     let owner = graph.owner
-    ReaderHost(
+    return ReaderHost(
       item: item, factories: graph.readerFactories, onBack: frame.closeReader,
       navigationActions: .init(
         onRequestNextInSeries: owner.onReaderNextRequested,
@@ -87,7 +111,7 @@ struct ReaderRecoveryPage: View {
         frame.start.request = .init(mode: .reconnect, server: issue.item.sourceType)
       },
       onBack: { owner.dismissReaderIssue(issue) }
-    ).task(id: checking) {
+    ).task(latest: checking) {
       guard checking else { return }
       defer { checking = false }
       do { try await owner.retryReaderIssue(issue) }

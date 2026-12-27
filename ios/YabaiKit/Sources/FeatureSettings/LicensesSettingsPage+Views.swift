@@ -62,6 +62,6 @@ struct LicenseNoticePage: View {
           }
         }.textSelection(.enabled)
       }
-    }.task(id: textKey(name)) { await owner.load(name: name) }
+    }.task(latest: textKey(name)) { await owner.load(name: name) }
   }
 }

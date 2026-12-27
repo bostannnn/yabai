@@ -55,15 +55,16 @@ import YabaiUI
     state.update(input)
   }
 
-  func move(_ y: CGFloat) throws {
-    func scrollView(_ view: NSView) -> NSScrollView? {
-      if let scroll = view as? NSScrollView { return scroll }
-      for child in view.subviews {
-        if let scroll = scrollView(child) { return scroll }
-      }
-      return nil
+  var lists: [NSScrollView] {
+    func found(_ view: NSView) -> [NSScrollView] {
+      if let scroll = view as? NSScrollView { return [scroll] }
+      return view.subviews.flatMap(found)
     }
-    let scroll = try #require(scrollView(mount.host))
+    return found(mount.host)
+  }
+
+  func move(_ y: CGFloat) throws {
+    let scroll = try #require(lists.first)
     let clip = scroll.contentView
     clip.scroll(to: .init(x: 0, y: y))
     scroll.reflectScrolledClipView(clip)
@@ -73,6 +74,42 @@ import YabaiUI
 
 @MainActor struct LibraryFoldViewportTests {
   let up = LibraryScrollPosition(index: 1)
+
+  /// The dock goes away under the finger and the page updates with it.
+  @Test func aPageUpdateLeavesTheListUnderTheFinger() async throws {
+    let visit = FoldVisit()
+    defer { visit.close() }
+    try await visit.at(.init())
+    let place = visit.fold.range + 300
+    try visit.move(place)
+    try await visit.settle { visit.state.scrollPosition.index > 1 }
+    let seen = visit.state.scrollPosition
+    visit.fold.scroll = visit.fold.scroll
+    for _ in 0..<10 { try await Task.sleep(for: .milliseconds(20)) }
+    #expect(visit.state.scrollPosition == seen)
+    #expect(visit.fold.scroll.viewID(type: LibraryRowID.self) == nil, "The row SwiftUI reports became a command")
+  }
+
+  /// The list is built anew when it can be pulled to refresh, and the old one may leave seconds after the new one came.
+  @Test func aListThatLeavesLateTakesNothingFromTheOneThatReplacedIt() async throws {
+    let visit = FoldVisit()
+    defer { visit.close() }
+    try await visit.at(.init())
+    let old = try #require(visit.lists.first)
+    withAnimation(.linear(duration: 0.5)) {
+      visit.change { $0.refreshAction = .init(enabled: true, refreshing: false, onRefresh: {}) }
+    }
+    try await visit.settle { visit.lists.contains { $0 !== old } }
+    #expect(visit.lists.contains { $0 === old }, "The old list left at once, so this proves nothing")
+    visit.fold.phase = .interacting
+    try await visit.settle { !visit.lists.contains { $0 === old } }
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(visit.fold.phase == .interacting, "The old list let go of the finger on the new one")
+    visit.fold.phase = .idle
+    try visit.move(visit.fold.range + 300)
+    try await visit.settle { visit.state.scrollPosition.index > 1 }
+    #expect(!visit.state.visibleIndices.contains(0))
+  }
 
   @Test func refreshUsesTheRestingInsetAndTheHeadingHasNoMovingFrame() async throws {
     let visit = FoldVisit()

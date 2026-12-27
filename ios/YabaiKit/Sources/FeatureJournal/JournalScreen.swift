@@ -28,7 +28,7 @@ public struct JournalScreen: View {
       #endif
       .onAppear { onScrolledChanged(false) }
       .task { do { try await state.time.run() } catch { } }
-      .onChange(of: state.time.now) { _, _ in state.clampSelection() }
+      .onLatest(of: state.time.now) { _, _ in state.clampSelection() }
       .appSheet(isPresented: Binding(get: { !state.pages.isEmpty }, set: { if !$0 { state.closeSheet() } }), title: nil, height: sheetHeight,
         scrollsContent: false, onBack: state.pages.count > 1 ? { state.back() } : nil,
         onDismiss: state.sheetDismissed) {

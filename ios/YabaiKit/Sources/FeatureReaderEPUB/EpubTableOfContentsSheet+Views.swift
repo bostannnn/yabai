@@ -54,7 +54,7 @@ struct EpubTableOfContentsSheet: View {
             }
             .appSheetScrollContent()
             .scrollIndicators(.hidden)
-            .task(id: active?.id) {
+            .task(latest: active?.id) {
                 guard let active else { return }
                 // Scroll just enough to expose the selected chapter, preserving the
                 // cover and the start of the list whenever they already fit.

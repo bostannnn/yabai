@@ -59,6 +59,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     @Environment(\.appTheme) private var theme
     let onLibraryReselected: (() -> Void)?
     private let libraryBackground: AnyView?
+    private let path: ((AppTab) -> Binding<NavigationPath>)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.loopColors) private var colors
@@ -66,7 +67,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     let search: (AppTab) -> Search; let searchPrompt: String; let usesNativeSearchField: Bool
     public init(selection: Binding<AppTab>, query: Binding<String>, searchPrompt: String = "Search library", usesNativeSearchField: Bool = true,
                 dockVisible: Bool = true, railStays: Bool = false, railSources: [AppRailSource] = [], onLibraryReselected: (() -> Void)? = nil,
-                libraryBackground: AnyView? = nil,
+                libraryBackground: AnyView? = nil, path: ((AppTab) -> Binding<NavigationPath>)? = nil,
                 @ViewBuilder library: () -> Library, @ViewBuilder lists: () -> Lists,
                 @ViewBuilder journal: () -> Journal, @ViewBuilder settings: () -> Settings,
                 @ViewBuilder search: @escaping (AppTab) -> Search) {
@@ -75,6 +76,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
         self.railSources = railSources
         self.onLibraryReselected = onLibraryReselected
         self.libraryBackground = libraryBackground
+        self.path = path
         _selection = selection; _query = query; self.searchPrompt = searchPrompt; self.usesNativeSearchField = usesNativeSearchField
         self.library = library(); self.lists = lists(); self.journal = journal(); self.settings = settings(); self.search = search
     }
@@ -89,21 +91,25 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
             if next == .library && previous == .library { onLibraryReselected?() }
         })
     }
-    private func destination<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        NavigationStack {
-            #if os(iOS)
-            content()
-                .toolbar(phone && dockVisible && !(allowsScrollHiding && hiddenByScroll) ? .automatic : .hidden, for: .tabBar)
-                .toolbarBackground(reduceTransparency || colors.highContrast ? .visible : .automatic, for: .tabBar)
-            #else
-            content()
-            #endif
+    private func destination<Content: View>(_ tab: AppTab, @ViewBuilder _ content: () -> Content) -> some View {
+        Group {
+            if let path { NavigationStack(path: path(tab)) { root(content()) } }
+            else { NavigationStack { root(content()) } }
         }.tint(colors.action)
+    }
+    private func root<Content: View>(_ content: Content) -> some View {
+        #if os(iOS)
+        content
+            .toolbar(phone && dockVisible && !(allowsScrollHiding && hiddenByScroll) ? .automatic : .hidden, for: .tabBar)
+            .toolbarBackground(reduceTransparency || colors.highContrast ? .visible : .automatic, for: .tabBar)
+        #else
+        content
+        #endif
     }
     private var tabs: some View {
         TabView(selection: tabSelection) {
             Tab(value: AppTab.library) {
-                destination { library }
+                destination(.library) { library }
                     .background { libraryBackground }
                     #if os(iOS)
                     .environment(\.libraryScrollHidesDock, allowsScrollHiding ? $hiddenByScroll : nil)
@@ -115,16 +121,16 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
                     #endif
             } label: { Label { Text("Library") } icon: { AppTab.library.dockIcon.templateImage() } }
             .accessibilityIdentifier("loop-dock-library")
-            Tab(value: AppTab.lists) { destination { lists } } label: { Label { Text("Lists") } icon: { AppTab.lists.dockIcon.templateImage() } }
+            Tab(value: AppTab.lists) { destination(.lists) { lists } } label: { Label { Text("Lists") } icon: { AppTab.lists.dockIcon.templateImage() } }
                 .accessibilityIdentifier("loop-dock-lists")
-            Tab(value: AppTab.journal) { destination { journal } } label: { Label { Text("Journal") } icon: { AppTab.journal.dockIcon.templateImage() } }
+            Tab(value: AppTab.journal) { destination(.journal) { journal } } label: { Label { Text("Journal") } icon: { AppTab.journal.dockIcon.templateImage() } }
                 .accessibilityIdentifier("loop-dock-journal")
-            Tab(value: AppTab.settings) { destination { settings } } label: { Label { Text("Settings") } icon: { AppTab.settings.dockIcon.templateImage() } }
+            Tab(value: AppTab.settings) { destination(.settings) { settings } } label: { Label { Text("Settings") } icon: { AppTab.settings.dockIcon.templateImage() } }
                 .accessibilityIdentifier("loop-dock-settings")
             // On iPhone the search role puts the round button beside the glass bar.
             // The tablet rail still owns selection and uses a regular destination.
             Tab(value: AppTab.search, role: phone ? .search : nil) {
-                destination {
+                destination(.search) {
                     if usesNativeSearchField { search(searchFrom).searchable(text: $query, prompt: searchPrompt) }
                     else { search(searchFrom) }
                 }

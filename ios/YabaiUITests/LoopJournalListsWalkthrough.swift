@@ -15,16 +15,7 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-YabaiSeedSyntheticLibrary", "48"]
     app.launch()
-    let destination = app.buttons["loop-dock-" + tab].firstMatch
-    // The test before us may have exited in a reader. A reader restores on launch.
-    let restored = app.descendants(matching: .any).matching(
-      NSPredicate(format: "identifier IN %@", ["reader-back", "loop-dock-" + tab])
-    ).firstMatch
-    if restored.waitForExistence(timeout: 15), restored.identifier == "reader-back" {
-      tapReaderControl("reader-back")
-    }
-    XCTAssertTrue(destination.wait(for: \.isHittable, toEqual: true, timeout: 45))
-    destination.tap()
+    openTabAfterLaunch(tab.capitalized)
   }
 
   @MainActor private func named(_ name: String) -> XCUIElement {
@@ -157,11 +148,16 @@ final class LoopJournalListsWalkthrough: XCTestCase {
 
   @MainActor func testListActions() {
     start("lists")
-    open("List actions for Want to read")
-    capture("manage", showing: "List actions")
-    open("Close")
-    open("Stalled")
-    capture("stalled", showing: "More for this list")
+    let folder = named("Want to read")
+    XCTAssertTrue(folder.wait(for: \.isHittable, toEqual: true, timeout: 12))
+    folder.press(forDuration: 0.8)
+    capture("manage", showing: "Select several")
+    // Between the menu and the dock.
+    app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.85)).tap()
+    XCTAssertTrue(named("Select several").waitForNonExistence(timeout: 10))
+    XCTAssertTrue(folder.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    folder.tap()
+    capture("want", showing: "More for this list")
   }
 
   @MainActor func testManualList() throws {
@@ -345,7 +341,7 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     RunLoop.current.run(until: Date().addingTimeInterval(6))
     setReaderBars(visible: true)
     tapReaderControl("reader-back")
-    let journal = button("loop-dock-journal")
+    let journal = tab("Journal")
     XCTAssertTrue(journal.waitForExistence(timeout: 20))
     journal.tap()
     open("Month")
@@ -410,7 +406,7 @@ extension LoopJournalListsWalkthrough {
     RunLoop.current.run(until: Date().addingTimeInterval(6))
     setReaderBars(visible: true)
     tapReaderControl("reader-back")
-    let journal = button("loop-dock-journal")
+    let journal = tab("Journal")
     XCTAssertTrue(journal.waitForExistence(timeout: 20))
     journal.tap()
     open("Month")
@@ -428,12 +424,12 @@ extension LoopJournalListsWalkthrough {
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-YabaiSeedSyntheticLibrary", "16"]
     app.launch()
     wait(for: [ready], timeout: 45)
-    XCTAssertTrue(button("loop-dock-library").waitForExistence(timeout: 20))
+    XCTAssertTrue(tab("Library").waitForExistence(timeout: 20))
   }
 
   @MainActor func testZZWalkJournalPeriods() throws {
     try startIsolatedCatalog()
-    let journal = button("loop-dock-journal")
+    let journal = tab("Journal")
     XCTAssertTrue(journal.waitForExistence(timeout: 20))
     journal.tap()
     open("Year")
@@ -489,7 +485,7 @@ extension LoopJournalListsWalkthrough {
     capture("completedComic", showing: "Your rating")
     if named("Read next").exists { capture("orderend", showing: "Read next") }
     open("Back to the list")
-    let journal = button("loop-dock-journal")
+    let journal = tab("Journal")
     XCTAssertTrue(journal.waitForExistence(timeout: 20))
     journal.tap()
     open("Month")
@@ -501,7 +497,7 @@ extension LoopJournalListsWalkthrough {
 
   @MainActor func testZZWalkNextInList() throws {
     try startIsolatedCatalog()
-    button("loop-dock-lists").tap()
+    tab("Lists").tap()
     open("New list")
     open("List")
     let field = app.textFields["Name"].firstMatch
@@ -555,7 +551,7 @@ extension LoopJournalListsWalkthrough {
       button("Open").tap()
     } else {
       XCTAssertTrue(named("Saved to Lists").waitForNonExistence(timeout: 10))
-      button("loop-dock-lists").tap()
+      tab("Lists").tap()
       let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your lists,'")).firstMatch
       if place.waitForExistence(timeout: 4) && !place.isSelected { place.tap() }
       open("Local books")

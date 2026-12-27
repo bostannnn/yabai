@@ -92,7 +92,7 @@ struct SyncBar: View {
   }
   var body: some View {
     AppProgressBar(fraction: owner.fill.map(Double.init))
-      .onChange(of: fraction) { _, reported in owner.receive(reported) }
+      .onLatest(of: fraction) { _, reported in owner.receive(reported) }
   }
 }
 

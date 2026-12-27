@@ -33,23 +33,13 @@ struct SettingsPageTest {
     }
     #expect(SettingsPage.source(.GRIMMORY).parent == nil)
   }
-  @Test("a page that slides off closes only what is still open")
-  @MainActor func test4() {
-    let account = SettingsPage.sourceDetail(.KAVITA, .account)
-    var live: SettingsPage? = account
-    // The bindings of a page that is no longer refreshed: they keep the page they were made with.
-    let stale = SettingsRoute(page: account, onPageChanged: { live = $0 }, current: { live })
-    stale.presentsChild.wrappedValue = false
-    #expect(live == .source(.KAVITA))
-    stale.presentsPage.wrappedValue = false
-    #expect(live == nil)
-    // The Settings tab has closed everything, and then the pages report that they are gone.
-    stale.presentsChild.wrappedValue = false
-    stale.presentsPage.wrappedValue = false
-    #expect(live == nil)
-    live = .theme
-    stale.presentsChild.wrappedValue = false
-    #expect(live == .theme)
+  @Test("a page and what it opens are two steps of the tab's path")
+  func test4() {
+    #expect(SettingsStep.open(for: nil).isEmpty)
+    #expect(SettingsStep.open(for: .theme) == [.page])
+    #expect(SettingsStep.open(for: .source(.KAVITA)) == [.page])
+    #expect(SettingsStep.open(for: .sourceDetail(.KAVITA, .account)) == [.page, .child])
+    #expect(SettingsStep.open(for: .license("Manrope")) == [.page, .child])
   }
 }
 private func save(_ page: SettingsPage?) -> String { page?.key ?? "" }

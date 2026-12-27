@@ -1,4 +1,5 @@
 import SwiftUI
+import YabaiUI
 
 /// The text in a server field, a step ahead of the app. What you type reaches the app a turn later, so a field
 /// bound straight to the app's value takes the older text back between two quick keys and loses letters.
@@ -41,6 +42,6 @@ struct DraftedField<Content: View>: View {
 
   var body: some View {
     content(Binding(get: { draft.text }, set: { draft.type($0) { value.wrappedValue = $0 } }))
-      .onChange(of: value.wrappedValue) { _, new in draft.receive(new) }
+      .onLatest(of: value.wrappedValue) { _, new in draft.receive(new) }
   }
 }

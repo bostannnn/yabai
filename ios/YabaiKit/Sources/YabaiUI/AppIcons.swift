@@ -20,7 +20,8 @@ public extension AppIcons {
         // Preserve sharp curves on Retina displays. This is raster density, not layout geometry.
         renderer.scale = 3
         guard let cgImage = renderer.cgImage else { return Image(decorative: "", bundle: .module) }
-        let image = Image(decorative: cgImage, scale: renderer.scale).renderingMode(.template)
+        // A decorative image takes the whole row of a context menu away from VoiceOver. The words beside it are its name.
+        let image = Image(cgImage, scale: renderer.scale, label: Text(verbatim: "")).renderingMode(.template)
         IconCache.images[self] = image
         return image
     }

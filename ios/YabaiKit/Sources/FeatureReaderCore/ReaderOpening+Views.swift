@@ -27,7 +27,7 @@ public struct ReportReaderOpening: View {
   public var body: some View {
     // A new report value must also refresh the callback when status and colors stay equal.
     // Publish after evaluation, as Compose's SideEffect does, rather than mutating in body.
-    EmptyView().onChange(of: revision, initial: true) { _, _ in report() }
+    EmptyView().onLatest(of: revision, initial: true) { _, _ in report() }
   }
   private func report() {
     opening?.status = status

@@ -67,6 +67,6 @@ struct ServerProblemText: View {
         if open { SettingsPageLine(details, style: DesignTokens.Typography.bodySmall) }
         AppButton(open ? "Hide details" : "Details", kind: .text, horizontalPadding: .zero) { open.toggle() }.minimumTouchTarget()
       }
-    }.onChange(of: problem) { open = false }
+    }.onLatest(of: problem) { open = false }
   }
 }

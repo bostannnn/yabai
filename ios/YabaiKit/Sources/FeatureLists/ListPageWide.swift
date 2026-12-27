@@ -88,7 +88,7 @@ struct ListPageWide<Controls: View, Grid: View>: View {
     .onChange(of: overArt, initial: true) { _, value in
       if flight?.colorAtTop != value { flight?.colorAtTop = value }
     }
-    .task(id: request) {
+    .task(latest: request) {
       pane.connect(state, context: context)
       await pane.load(request)
       if !Task.isCancelled { flight?.layoutChanged() }

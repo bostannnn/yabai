@@ -145,12 +145,13 @@ final class LoopLibraryViewTests: XCTestCase {
     visible(series)
     XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Star Courier'")).count, 1)
     XCTAssertEqual(series.value as? String, "4 issues")
-    XCTAssertTrue(named("2 books · 1 series").exists)
+    for fact in ["3 titles", "2 books", "1 series"] { XCTAssertTrue(named(fact).exists, fact) }
     XCTAssertFalse(named("Hide finished").exists)
+    // The two rated books fill the first row and the series starts the second.
     for mark in ["4.5 ★", "4 ★"] {
       let rated = app.buttons.matching(NSPredicate(format: "value BEGINSWITH %@", mark)).firstMatch
       XCTAssertTrue(rated.waitForExistence(timeout: 10), mark)
-      XCTAssertEqual(rated.frame.minY, series.frame.minY, accuracy: 1, mark)
+      XCTAssertLessThanOrEqual(rated.frame.maxY, series.frame.minY, mark)
     }
     capture("finished")
     series.tap()

@@ -43,6 +43,17 @@ struct LibraryMeasure: ViewModifier {
   }
 }
 
+/// One life of the list's scroll view. The list is built anew when it can be pulled to refresh, and SwiftUI may take the
+/// old one away seconds after the new one came. What leaves late has no say any more over what the two share.
+@MainActor final class LibraryListMount {
+  private(set) var replaced = false
+
+  func takeOver(from other: LibraryListMount?) {
+    if other !== self { other?.replaced = true }
+    replaced = false
+  }
+}
+
 /// A layout can deliver the offset before the rows or vice versa. Publish both
 /// together, reusing the ordered frames on offset-only changes.
 @MainActor final class LibraryViewportTracker {
@@ -54,6 +65,7 @@ struct LibraryMeasure: ViewModifier {
   private var attachment = 0
   private var viewportID: UUID?
   private weak var screen: LibraryScreenState?
+  private weak var mount: LibraryListMount?
   private var inset: CGFloat = 0
   private var scale: CGFloat = 1
   var pendingRestore: (LibraryScrollPosition, LibraryRowID, Binding<ScrollPosition>)?
@@ -63,7 +75,9 @@ struct LibraryMeasure: ViewModifier {
   var dockTravel = LibraryDockTravel()
   var pendingDock: Binding<Bool>?
 
-  func attach(_ state: LibraryScreenState, inset: CGFloat, scale: CGFloat) {
+  func attach(_ state: LibraryScreenState, by list: LibraryListMount? = nil, inset: CGFloat, scale: CGFloat) {
+    list?.takeOver(from: mount)
+    mount = list
     attachment &+= 1
     scheduled = false
     pendingRestore = nil

@@ -1,6 +1,7 @@
 import CoreModel
 import Foundation
 import SwiftUI
+import YabaiUI
 
 /// Slot adapter: the host still owns coherent catalog/filter recomputes and persistence.
 package struct LibraryFilterSheetHost: View {
@@ -22,8 +23,8 @@ package struct LibraryFilterSheetHost: View {
         LibraryFilterSheet(state: owner, covers: screen.filterCovers, dialog: dialog, docked: docked,
                            headingView: screen.gridHeading()?.view ?? .All, presenter: presenter)
             .onAppear { owner.presenter = presenter }
-            .onChange(of: screen.revision) { _, _ in synchronize() }
-            .task(id: FacetTaskKey(revision: screen.revision, sorting: tagSorting.sortingFor(source: screen.input.source))) {
+            .onLatest(of: screen.revision) { _, _ in synchronize() }
+            .task(latest: FacetTaskKey(revision: screen.revision, sorting: tagSorting.sortingFor(source: screen.input.source))) {
                 let context = screen.effectiveContext
                 do {
                     try await tagged.resolve(pool: screen.input.filterPool, filters: screen.input.filters,

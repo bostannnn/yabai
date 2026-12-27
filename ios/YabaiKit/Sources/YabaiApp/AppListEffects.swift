@@ -3,6 +3,7 @@ import CoreModel
 import FeatureLibrary
 import FeatureLists
 import SwiftUI
+import YabaiUI
 
 /// Observe independent store publications even when AppUiState has not changed.
 /// Never key the catalog worker on its own output or on the search text.
@@ -88,35 +89,35 @@ struct AppListEffects: ViewModifier {
         lists.updateReader(ui)
         savedReader = lists.readerData
       }
-      .onChange(of: ui) {
+      .onLatest(of: ui) {
         lists.updateReader(ui)
         savedReader = lists.readerData
         lists.updateAdd()
         if ui.readerCompletionState == nil { dismissed = nil }
       }
-      .onChange(of: changes, initial: true) {
+      .onLatest(of: changes, initial: true) {
         lists.update()
         lists.updateAdd()
         lists.updateFinished(ui)
         lists.downloads.update(ui, onQueue: graph.owner.onKeepDownloaded)
       }
-      .onChange(of: model.finishedLists) { lists.updateFinished(ui) }
-      .onChange(of: lists.finished?.dismissed) {
+      .onLatest(of: model.finishedLists) { lists.updateFinished(ui) }
+      .onLatest(of: lists.finished?.dismissed) {
         dismissed = lists.finished?.dismissed == true ? ui.readerCompletionState?.itemId : nil
       }
-      .onChange(of: model.routeState.libraryMode) { frame.library.update(graph.owner.uiState) }
+      .onLatest(of: model.routeState.libraryMode) { frame.library.update(graph.owner.uiState) }
     return
       observed
-      .onChange(of: scene) { savedLists = lists.sceneData }
-      .onChange(of: graph.tags.sortings) { lists.update() }
-      .onChange(of: shell) {
+      .onLatest(of: scene) { savedLists = lists.sceneData }
+      .onLatest(of: graph.tags.sortings) { lists.update() }
+      .onLatest(of: shell) {
         if shell { lists.update() } else { lists.route.disappear() }
       }
-      .task(id: catalog) {
+      .task(latest: catalog) {
         guard let catalog else { return }
         do { try await model.refreshCatalog(catalog) } catch { frame.showFailure(error) }
       }
-      .task(id: home) {
+      .task(latest: home) {
         guard home != nil else { return }
         do { try await frame.library.refreshHomeOrder(ui) } catch { frame.showFailure(error) }
       }

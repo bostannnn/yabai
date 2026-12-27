@@ -16,11 +16,24 @@ extension View {
 struct KitMenuContent<Rows: View>: View {
     let width: CGFloat?
     let rows: Rows
+    @State private var more = false
 
     var body: some View {
         ViewThatFits(in: .vertical) {
             rows.fixedSize(horizontal: false, vertical: true)
             ScrollView { rows }
+                .scrollIndicatorsFlash(onAppear: true)
+                .onScrollGeometryChange(for: Bool.self) {
+                    $0.contentOffset.y + $0.containerSize.height < $0.contentSize.height - 1
+                } action: { _, below in more = below }
+                // A menu cut off between two rows looks complete. The last one fades while there are more under it.
+                .mask {
+                    VStack(spacing: .zero) {
+                        Rectangle()
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: more ? AppLayout.iconTouchSize : .zero)
+                    }
+                }
         }
         .frame(idealWidth: width, maxWidth: width)
         .fixedSize(horizontal: width == nil, vertical: false)

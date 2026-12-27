@@ -21,22 +21,16 @@ extension LibraryFoldState {
   package func open(range: CGFloat? = nil, beside: Bool = false, far: Bool = false) {
     trip &+= 1
     let edge = range ?? self.range
-    guard !reduceMotion, !beside, !held, offset > edge else {
+    guard far, !reduceMotion, !beside, !held, offset > edge else {
       travel(to: held ? edge : 0, animated: !(held && far))
       return
     }
+    // From afar the list jumps to its stop first. Two animated commands in a row can lose the second.
     let ticket = trip
-    let finish: @MainActor @Sendable () -> Void = { [weak self] in
+    travel(to: edge, animated: false)
+    DispatchQueue.main.async { [weak self] in
       guard let self, trip == ticket, !held else { return }
       travel(to: 0)
-    }
-    if far {
-      travel(to: edge, animated: false)
-      DispatchQueue.main.async { finish() }
-    } else {
-      withAnimation(AppMotion.listFold, completionCriteria: .removed) {
-        scroll.scrollTo(y: edge)
-      } completion: { Task { @MainActor in finish() } }
     }
   }
 }
@@ -48,6 +42,7 @@ package struct LibraryFoldScroll: ViewModifier {
   let range: CGFloat
   let beside: Bool
   let held: Bool
+  @State private var mount = LibraryListMount()
 
   package init(fold: LibraryFoldState, range: CGFloat, beside: Bool, held: Bool) {
     self.fold = fold
@@ -66,17 +61,22 @@ package struct LibraryFoldScroll: ViewModifier {
       .scrollPosition(fold.scrollBinding)
       // The layout is part of the value: back in one column the list reports its place even if it didn't move.
       .onScrollGeometryChange(for: Place.self) { [beside] in Place(y: $0.contentOffset.y, beside: beside) } action: { _, place in
-        guard !place.beside, !fold.apart else { return }
+        guard !place.beside, !fold.apart, !mount.replaced else { return }
         fold.move(to: place.y)
         if fold.phase == .idle { rest() }
       }
       .onScrollPhaseChange { old, phase in
+        guard !mount.replaced else { return }
         if phase == .tracking || (phase == .interacting && old != .tracking) { fold.stop() }
         fold.phase = phase
         if phase == .idle { rest() }
       }
       .onChange(of: held, initial: true) { hold() }
-      .onDisappear { fold.stop() }
+      .onAppear {
+        mount.takeOver(from: fold.mount)
+        fold.mount = mount
+      }
+      .onDisappear { if !mount.replaced { fold.stop() } }
   }
 
   private func hold() {

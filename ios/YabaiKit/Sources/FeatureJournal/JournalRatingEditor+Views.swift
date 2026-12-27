@@ -97,7 +97,7 @@ public struct JournalRatingEditor: View {
           .frame(maxWidth: .infinity)
       }.frame(height: JournalRatingViewDefaults.rowHeight)
       if layout == .Stacked { Text(hint).appTextStyle(AppBookRowDefaults.lineStyle).monospacedDigit().foregroundStyle((coverColors?.content ?? theme.colors.onSurface).color.opacity(0.74)) }
-    }.task(id: reduceMotion) { do { try await state.appear(animate: animateIn, reduceMotion: reduceMotion, sleep: sleep) } catch { } }
+    }.task(latest: reduceMotion) { do { try await state.appear(animate: animateIn, reduceMotion: reduceMotion, sleep: sleep) } catch { } }
       .onDisappear { state.cancelPreview() }
   }
   private var hint: String { journalFinishedRatingHint(selectedRating: state.selectedRating, previewRating: state.previewRating) }

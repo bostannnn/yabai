@@ -100,21 +100,21 @@ func screenServer(
     var page: SettingsPage?
     func route() -> SettingsRoute { .init(page: page, onPageChanged: { page = $0 }) }
     route().open(.theme)
-    #expect(route().presentsPage.wrappedValue && route().first == .theme)
-    route().presentsPage.wrappedValue = false
+    #expect(route().first == .theme && route().child == nil)
+    route().back()
     #expect(page == nil)
     route().open(.licenses)
     let notice = SettingsPage.license("Manrope")
     route().open(notice)
     #expect(route().first == .licenses && route().child == notice)
-    route().presentsChild.wrappedValue = false
+    route().back()
     #expect(page == .licenses)
     route().back()
     #expect(page == nil)
     route().open(.sourceDetail(.KAVITA, .covers))
     #expect(route().first == .source(.KAVITA) && route().child == .sourceDetail(.KAVITA, .covers))
-    route().presentsChild.wrappedValue = false
-    #expect(page == .source(.KAVITA) && !route().presentsChild.wrappedValue)
+    route().back()
+    #expect(page == .source(.KAVITA) && route().child == nil)
     page = nil
     #expect(SettingsTransition.between(nil, .theme) == .forward)
     #expect(SettingsTransition.between(.theme, nil) == .backward)

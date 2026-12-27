@@ -227,6 +227,6 @@ struct SettingsHub: View {
           }
         }
       }
-    }.task(id: service.map(ObjectIdentifier.init)) { await state.observe(service) }
+    }.task(latest: service.map(ObjectIdentifier.init)) { await state.observe(service) }
   }
 }

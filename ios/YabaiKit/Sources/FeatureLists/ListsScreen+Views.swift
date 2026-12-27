@@ -91,14 +91,14 @@ public struct ListsScreen: View {
             try? state.resizeGrid(columns: layout.columns, overlaps: layout.size.overlaps)
           }
         }
-        .task(id: DrawerLayout(columns: state.columns, size: size, packed: state.overlaps)) {
+        .task(latest: DrawerLayout(columns: state.columns, size: size, packed: state.overlaps)) {
           guard columns == state.columns, size.overlaps == state.overlaps else { return }
           scroll.restore(state, size: size, position: $position)
         }
-        .onChange(of: state.scrollReset) { _, _ in scroll.reset($position) }
-        .onChange(of: state.route.scrolled) { _, value in onScrolledChanged(value) }
-        .onChange(of: state.route.filter) { _, _ in try? state.synchronize() }
-        .onChange(of: state.route.searchQuery) { _, _ in try? state.synchronize() }
+        .onLatest(of: state.scrollReset) { _, _ in scroll.reset($position) }
+        .onLatest(of: state.route.scrolled) { _, value in onScrolledChanged(value) }
+        .onLatest(of: state.route.filter) { _, _ in try? state.synchronize() }
+        .onLatest(of: state.route.searchQuery) { _, _ in try? state.synchronize() }
         .overlay(alignment: .topTrailing) {
           if trimmed(state.route.searchQuery).isEmpty, let letters = state.page?.letters {
             let top = contentTopInset + AppLayout.contentTop

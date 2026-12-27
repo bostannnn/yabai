@@ -1,6 +1,7 @@
 import CoreModel
 import FeatureReaderCore
 import SwiftUI
+import YabaiUI
 
 struct ComicPagesPanel: View {
   let screen: ComicsReaderScreenState
@@ -37,7 +38,7 @@ private struct ComicPickerPicture: View {
       resumePageIndex: page.pageIndex, progressLabel: "")
     ComicPreviewPicture(page: page, result: state.results[page.id])
       .task { try? await state.observe(item: screen.item, spread: spread, source: screen.source) }
-      .task(id: state.version) {
+      .task(latest: state.version) {
         try? await state.load(item: screen.item, spread: spread, source: screen.source,
           enabled: true, retryUnavailable: false, coordinator: screen.coordinator)
       }

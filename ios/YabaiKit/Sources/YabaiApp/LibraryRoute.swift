@@ -175,13 +175,9 @@ extension AppUiState {
   }
 }
 
-struct LibraryHost: View {
-  let frame: PhoneFrame
-  private var route: LibraryRoute { frame.library }
-  let showAddSource: Bool
-  let onSourceOrder: () -> Void
-
-  private var slots: LibraryScreenSlots {
+extension PhoneFrame {
+  fileprivate var librarySlots: LibraryScreenSlots {
+    let route = library
     var slots = LibraryScreenSlots()
     slots.filterSheet = { screen in
       AnyView(LibraryFilterSheetHost(screen: screen,
@@ -192,18 +188,23 @@ struct LibraryHost: View {
         dialog: AnyView(SaveFiltersDialog(lists: route.lists, inFilters: true)), docked: true))
     }
     slots.foldTools = { screen, pane in
-      LibraryTopBar(route: route, screen: screen, showAddSource: showAddSource,
-                    onSourceOrder: onSourceOrder).tools(pane: pane)
+      LibraryTopBar(route: route, screen: screen, showAddSource: self.showAddSource,
+                    onSourceOrder: self.openSourceOrder).tools(pane: pane)
     }
     return slots
   }
+}
+
+struct LibraryHost: View {
+  let frame: PhoneFrame
+  private var route: LibraryRoute { frame.library }
 
   var body: some View {
     AppBackground {
       if let home = route.home {
-        LibraryStageView(stage: route.stage, slots: slots) { screen, pane in
-          LibraryTopBar(route: route, screen: screen, showAddSource: showAddSource,
-                        onSourceOrder: onSourceOrder).homeBar(pane: pane)
+        LibraryStageView(stage: route.stage, slots: frame.librarySlots) { screen, pane in
+          LibraryTopBar(route: route, screen: screen, showAddSource: frame.showAddSource,
+                        onSourceOrder: frame.openSourceOrder).homeBar(pane: pane)
         }
         .modifier(SelectionBar(route: route, screen: home, clearSearch: route.clearSearch))
       } else {
@@ -212,24 +213,25 @@ struct LibraryHost: View {
     }
     .onChange(of: frame.tab) { _, tab in if tab != .library { route.stage.finish() } }
     .onChange(of: route.book.isPresented) { _, open in if open { route.stage.finish() } }
-    .navigationDestination(
-      isPresented: Binding(
-        get: { route.ui.isSeriesBrowseActive }, set: { if !$0 { route.leaveSeries() } })
-    ) {
-      Group {
-        if let series = route.series {
-          LibraryScreen(state: series.screen, slots: slots)
-            .modifier(LibraryTopBar(route: route, screen: series.screen, showAddSource: showAddSource,
-                                    onSourceOrder: onSourceOrder))
-            .modifier(SelectionBar(route: route, screen: series.screen, clearSearch: route.clearSearch,
-                                   back: { route.leaveSeries() }))
-            .id(ObjectIdentifier(series))
-        }
-      }
-      .modifier(ReaderDestination(frame: frame, tab: .library, inSeries: true))
-    }
-    .task(id: route.ui.selectedSource) {
+    .task(latest: route.ui.selectedSource) {
       route.graph.owner.prepareCoverSource(route.ui.selectedSource)
+    }
+  }
+}
+
+struct LibrarySeriesHost: View {
+  let frame: PhoneFrame
+  @State private var held = HeldPage<LibrarySeriesPageState>()
+
+  var body: some View {
+    let route = frame.library
+    if let series = held.latest(route.series) {
+      LibraryScreen(state: series.screen, slots: frame.librarySlots)
+        .modifier(LibraryTopBar(route: route, screen: series.screen, showAddSource: frame.showAddSource,
+                                onSourceOrder: frame.openSourceOrder))
+        .modifier(SelectionBar(route: route, screen: series.screen, clearSearch: route.clearSearch,
+                               back: { route.leaveSeries() }))
+        .id(ObjectIdentifier(series))
     }
   }
 }

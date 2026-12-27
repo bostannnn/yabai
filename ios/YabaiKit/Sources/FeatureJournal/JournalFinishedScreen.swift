@@ -133,7 +133,7 @@ public struct JournalFinishedScreen: View {
       actions.padding(.top, state.next == nil ? .zero : AppLayout.headingGap)
     }.padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.inset)
       .appContentColor(loop.onBackground)
-      .task(id: reduceMotion) { do { try await state.appear(reduceMotion: reduceMotion, sleep: sleep) } catch { } }
+      .task(latest: reduceMotion) { do { try await state.appear(reduceMotion: reduceMotion, sleep: sleep) } catch { } }
       .onChange(of: state.review.selectedRating) { _, value in rating.updateSelected(value) }
   }
   private func nextStrip(_ next: JournalFinishedNext) -> some View {
