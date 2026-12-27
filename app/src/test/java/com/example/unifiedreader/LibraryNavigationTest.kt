@@ -5,6 +5,8 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryPileEntry
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
+import com.example.unifiedreader.feature.lists.ListsFilter
+import com.example.unifiedreader.feature.lists.ListsRouteState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -14,6 +16,39 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryNavigationTest {
+    @Test
+    fun `dock search returns to the lists field without changing tab or query`() {
+        val lists = ListsRouteState(openListId = "weekend", searchQuery = "Travel", filter = ListsFilter.Yours)
+        TopLevelDestination.Lists.searchFromDock(
+            onSelect = { error("Unexpected navigation to $it") },
+            onSearch = { error("Unexpected library search") },
+            onListsSearch = lists::requestSearch,
+        )
+
+        assertNull(lists.openListId)
+        assertTrue(lists.shouldFocusSearch)
+        assertEquals("Travel", lists.searchQuery)
+        assertEquals(ListsFilter.Yours, lists.filter)
+    }
+
+    @Test
+    fun `no selected id skips catalog lookup and an open reader prefers the catalog`() {
+        val item = sampleItem(format = FormatType.CBZ)
+        var reads = 0
+        val catalog = object : AbstractList<ReadableItem>() {
+            override val size = 1
+            override fun get(index: Int): ReadableItem = item.also { reads++ }
+        }
+        val state = AppUiState(items = catalog, selectedReaderItem = item.copy(title = "Fallback"))
+        assertNull(state.selectedItem)
+        assertEquals(0, reads)
+
+        val open = state.copy(selectedItemId = item.id, activeReader = item.format)
+        assertSame(item, open.selectedItem)
+        assertEquals(1, reads)
+        assertSame(state.selectedReaderItem, open.copy(items = emptyList()).selectedItem)
+    }
+
     @Test
     fun `returning to a series in another order uses a different scroll position but the root keeps its own`() {
         val root = AppUiState(selectedSource = SourceType.KAVITA, libraryBrowseContextKey = "root")

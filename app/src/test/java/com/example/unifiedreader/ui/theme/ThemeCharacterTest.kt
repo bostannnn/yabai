@@ -12,6 +12,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,6 +30,21 @@ class ThemeCharacterTest {
         ThemeMode.Blueprint,
         ThemeMode.DetectiveFile,
     )
+
+    @Test
+    fun `only wallpaper requests dynamic colours and it falls back when unavailable`() {
+        var requests = 0
+        ThemeMode.entries.forEach { mode ->
+            val colors = unifiedReaderColorScheme(mode, systemDarkTheme = true) {
+                requests++
+                null
+            }
+            assertSame(staticUnifiedReaderColorScheme(mode, systemDarkTheme = true), colors)
+        }
+        assertEquals(1, requests)
+        val wallpaper = scheme(ThemeMode.SepiaReading)
+        assertSame(wallpaper, unifiedReaderColorScheme(ThemeMode.Wallpaper, systemDarkTheme = false) { wallpaper })
+    }
 
     @Test
     fun `exactly the five character themes have a character`() {

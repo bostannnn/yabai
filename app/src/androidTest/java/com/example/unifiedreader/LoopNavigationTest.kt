@@ -27,7 +27,6 @@ import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
 import java.io.File
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -71,9 +70,10 @@ class LoopNavigationTest {
         assumeTrue(config.screenWidthDp < 600 && config.screenHeightDp >= 480)
         val destination = mutableStateOf(TopLevelDestination.Library)
         var searched = false
+        var listsSearched = false
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
-                LibraryDock(destination.value, { destination.value = it }, { searched = true }, true, null)
+                LibraryDock(destination.value, { destination.value = it }, { searched = true }, true, null, { listsSearched = true })
             }
         }
         rule.onRoot().captureLoop("dock")
@@ -81,9 +81,12 @@ class LoopNavigationTest {
             rule.onNode(hasText(tab) or hasContentDescription(tab)).performClick().assertIsSelected()
             rule.onNode(hasText("Search") or hasContentDescription("Search")).performClick()
             rule.runOnIdle {
-                assertTrue(searched)
-                assertTrue(destination.value == TopLevelDestination.Library)
+                val lists = tab == "Lists"
+                assertEquals(lists, listsSearched)
+                assertEquals(!lists, searched)
+                assertEquals(if (lists) TopLevelDestination.Lists else TopLevelDestination.Library, destination.value)
                 searched = false
+                listsSearched = false
             }
         }
     }

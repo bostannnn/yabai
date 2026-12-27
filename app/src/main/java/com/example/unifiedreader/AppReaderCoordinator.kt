@@ -11,6 +11,8 @@ import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -352,13 +354,10 @@ class AppReaderCoordinator @Inject constructor(
         refreshProgress()
         val state = stateProvider()
         val currentItem = state.selectedItem ?: return
-        val orderedItemIds = state.readerCompletionOrder(currentItem.id)
+        val requestId = ++readerSelectionRequestId
         scope.launch {
-            val nextItem = nextItemResolver.nextUnreadAfter(
-                currentItem = currentItem,
-                items = nextItemCandidates(currentItem, orderedItemIds, fallbackItems = state.items),
-                orderedItemIds = orderedItemIds,
-            ) ?: return@launch
+            val nextItem = nextUnread(state, currentItem) ?: return@launch
+            if (!stillReading(requestId, currentItem.id, stateProvider())) return@launch
             onItemSelected(
                 item = nextItem,
                 updateState = updateState,
@@ -380,47 +379,37 @@ class AppReaderCoordinator @Inject constructor(
         val state = stateProvider()
         if (state.readerCompletionState != null) return
         val currentItem = state.selectedItem ?: return
-        val orderedItemIds = state.readerCompletionOrder(currentItem.id)
+        val requestId = ++readerSelectionRequestId
         scope.launch {
-            val nextItem = nextItemResolver.nextUnreadAfter(
-                currentItem = currentItem,
-                items = nextItemCandidates(currentItem, orderedItemIds, fallbackItems = state.items),
-                orderedItemIds = orderedItemIds,
-            )
+            val nextItem = nextUnread(state, currentItem)
+            if (!stillReading(requestId, currentItem.id, stateProvider())) return@launch
             updateState {
-                if (it.readerCompletionState != null) {
-                    it
-                } else {
-                    it.copy(
-                        readerCompletionState = AppReaderCompletionState(
-                            itemId = currentItem.id,
-                            nextItemId = nextItem?.id,
-                        ),
-                    )
-                }
+                if (it.readerCompletionState != null) it
+                else it.copy(readerCompletionState = AppReaderCompletionState(currentItem.id, nextItem?.id))
             }
         }
     }
 
-    /**
-     * The bounded set of items the next-item resolver needs: the list's items when the book came
-     * from a list (one of the user's, or a Kavita reading list), otherwise the current item's series
-     * issues. Resolved from SQL; imported files are not in the catalog tables, so a list's local
-     * files come from [fallbackItems].
-     */
-    private suspend fun nextItemCandidates(
-        currentItem: ReadableItem,
-        orderedItemIds: List<String>,
-        fallbackItems: List<ReadableItem>,
-    ): List<ReadableItem> = if (orderedItemIds.isNotEmpty()) {
-        listCompletionCandidates(readableItemLookup.getItemsByIds(orderedItemIds), fallbackItems, orderedItemIds)
-    } else {
-        readableItemLookup.getSeriesMemberItems(currentItem)
+    private suspend fun stillReading(requestId: Int, itemId: String, state: AppUiState): Boolean {
+        currentCoroutineContext().ensureActive()
+        return requestId == readerSelectionRequestId && state.activeReader != null && state.selectedItemId == itemId
+    }
+
+    /** Bound the lookup to the list or series. Imported list entries only exist in the fallback catalog. */
+    private suspend fun nextUnread(state: AppUiState, current: ReadableItem): ReadableItem? {
+        val order = state.readerCompletionOrder(current.id)
+        val candidates = if (order.isNotEmpty()) {
+            listCompletionCandidates(readableItemLookup.getItemsByIds(order), state.items, order)
+        } else {
+            readableItemLookup.getSeriesMemberItems(current)
+        }
+        return nextItemResolver.nextUnreadAfter(current, candidates, order)
     }
 
     fun dismissReaderCompletion(
         updateState: AppUiStateUpdater,
     ) {
+        readerSelectionRequestId++
         updateState { it.copy(readerCompletionState = null) }
     }
 
@@ -432,11 +421,15 @@ class AppReaderCoordinator @Inject constructor(
         onSyncFailures: (List<SourceProgressSyncFailure>) -> Unit,
     ) {
         val state = stateProvider()
-        val nextItemId = state.readerCompletionState?.nextItemId ?: return
+        val completion = state.readerCompletionState ?: return
+        val nextItemId = completion.nextItemId ?: return
+        val requestId = ++readerSelectionRequestId
         scope.launch {
             val nextItem = readableItemLookup.getItemById(nextItemId)
                 ?: state.items.firstOrNull { item -> item.id == nextItemId }
                 ?: return@launch
+            val latest = stateProvider()
+            if (!stillReading(requestId, completion.itemId, latest) || latest.readerCompletionState != completion) return@launch
             updateState { it.copy(readerCompletionState = null) }
             onItemSelected(
                 item = nextItem,

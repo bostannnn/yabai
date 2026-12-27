@@ -170,6 +170,13 @@ internal val LibraryReadingStatus.label: String
         LibraryReadingStatus.FINISHED -> "Finished"
     }
 
+internal fun libraryAlphabetItems(
+    items: List<ReadableItem>,
+    sortMode: LibrarySortMode,
+    showSortControl: Boolean,
+    isPaged: Boolean,
+): List<ReadableItem> = if (!isPaged && showSortControl && sortMode.usesAlphabetRail) items else emptyList()
+
 internal fun ReadableItem.sortFilterLetter(
     sortMode: LibrarySortMode,
 ): String? = libraryAlphabetKey(sortMode)?.filterLetter { it }

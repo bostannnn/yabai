@@ -165,7 +165,7 @@ fun UnifiedReaderAppContent(
         // The start flow: the first launch, "Add a server", Connect on an empty library.
         var sourceStartRequest by rememberSourceStartRequest()
         val bookFilm = rememberReaderBookFilm(viewModel)
-        val selected = uiState.selectedItem?.takeIf { uiState.activeReader != null } ?: bookFilm.reopening
+        val selected = uiState.activeReader?.let { uiState.selectedItem } ?: bookFilm.reopening
         val isReaderMode = selected != null
         // Leaving the reader is handled by the screen host below, with the predictive gesture.
         BackHandler(
