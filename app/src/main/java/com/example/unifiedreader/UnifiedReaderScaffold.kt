@@ -398,7 +398,7 @@ fun UnifiedReaderScaffold(
         StatusIconsOver(colour = usesRail)
         ReadingHeaderHost(widths = rememberLibraryWidthStore()) {
         LibraryViewport(
-            floating = showDock && uiState.topLevel.reachesEdges,
+            floating = showDock,
             bottomBar = {
                 if (isLibraryDownloadSelectionMode && uiState.topLevel == TopLevelDestination.Library && listMode == null) {
                     LibrarySelectionBottomBar(
