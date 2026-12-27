@@ -80,7 +80,9 @@ The values are in `docs/design/system/project/tokens.json` (`appFrame`, `library
   password, after which the app rightly said "Can't reach Kavita". It now lets the first try run
   out and measures after Try again, and closes that question until the first book can be tapped (passed twice in a row on one simulator). A walk also says its name to the server again when the answer was lost, which happened on a simulator that had just started.
 - **The Mac:** two simulators side by side brought its load to 250-400 and made tests fail on time; one at a time it stayed under 10. The walks use one now and take half an hour.
-- **Not checked:** a real iPhone or iPad, a real server, VoiceOver by ear.
+- **Installed on the owner's iPhone** as build 33 (version 0.55.0) from `6adeff2e` on 27 December, 18:37, in place over build 32. Its signing ends on 2 January 2027, 22:47, like build 32's: `ios/scripts/install.sh --renew` works
+  from 31 December, 22:47. Nothing is pushed or tagged for it.
+- **Not checked before that:** a real iPhone or iPad, a real server, VoiceOver by ear. The owner's phone is the first; their verdict is still to come.
 - **For later, GitHub's iPhone checks are red for two other reasons.** (a) The design values of Android 0.56.0: fixed here, green after the next push. (b) Its slow Mac: on `83c474e8` five Swift tests that wait only a few seconds gave
   up (`PdfPageThumbnailsTest`, `ReaderLoopControlsTests`, `ListFlightRenderTests`, `LibraryFoldViewportTests`), and on `83c474e8` and `71a74d2e` Apple's test runner crashed while it started "First launch and tabs", before the app was opened. The tests should
   wait for what they check, as `AppLatestTests` now does, and the smoke job should try a second time.

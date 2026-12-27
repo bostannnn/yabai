@@ -88,7 +88,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - **0.55.0 is out for Android** (27 December 2026, the owner's word after looking at the pictures: "All looks correct, it is hard to judge like this"). They judge it on their own
   devices: speed, the feel of the swipe, and which of the three movements on trial stay (the pile that spreads, the book that opens, the cover that slips into its details).
   The iPhone's build follows when what the Android reviews changed is in.
-- **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
+- **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32; build 33 with the iPhone's fixes since 27 December, signed until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
 - Every walk with the pretend server ran on it. They found two faults: on Android, covers stayed blank after a server's first
   sync until you left the page (old, also in 0.53.0; `8803ba03`); on the iPhone, books came 4 points lower than their
