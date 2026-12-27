@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -134,7 +135,8 @@ internal fun LibrarySheetRow(
     name: @Composable () -> Unit,
 ) {
     Row(modifier.fillMaxWidth().heightIn(min = TabletCommandHeight), verticalAlignment = Alignment.CenterVertically) {
-        leading()
+        // The bar for picked books is a little lower than its circle.
+        Box(Modifier.graphicsLayer { alpha = if (tools.isPicking) 0f else 1f }) { leading() }
         Box(Modifier.weight(1f).padding(end = AppLayout.headingGap)) { if (tools.isSearching) tools.field() else name() }
         // While books are picked, the bar for them lies over this.
         if (tools.isPicking) return@Row

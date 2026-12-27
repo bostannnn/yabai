@@ -814,7 +814,8 @@ fun LibraryScreen(
                     item(key = "room", contentType = "room", span = { GridItemSpan(maxLineSpan) }) { LibraryFoldTail(room) }
                 }
             }
-            if (page != null) LibraryFoldBar(page)
+            // Over a list alone it would take the touches of the row there.
+            if (page != null && !page.sheet.cover.isThere) LibraryFoldBar(page)
             if (tools != null) {
                 Box(
                     Modifier.fillMaxWidth().libraryCommandGround(frame)
