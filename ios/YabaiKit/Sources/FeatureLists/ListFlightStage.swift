@@ -28,6 +28,8 @@ package struct ListFlightStage<Drawer: View, Page: View>: View {
     self.page = page
   }
 
+  private var selecting: Bool { open?.selection != nil }
+
   package var body: some View {
     GeometryReader { proxy in
       layers(proxy.safeAreaInsets)
@@ -39,9 +41,10 @@ package struct ListFlightStage<Drawer: View, Page: View>: View {
     }
     .environment(\.listFlight, flight)
     .appInteractiveBack(enabled: backEnabled, onChange: { share, _ in
-      flight.swipe(share, reduced: reduced)
+      if !selecting { flight.swipe(share, reduced: reduced) }
     }, onEnd: { commit, velocity in
-      flight.release(commit: commit, velocity: velocity, reduced: reduced, back: back)
+      // The swipe ends selecting first and leaves the page where it is.
+      if selecting { if commit { back() } } else { flight.release(commit: commit, velocity: velocity, reduced: reduced, back: back) }
     })
     .onAppear { flight.settle(open) }
     .onDisappear { flight.settle(open) }

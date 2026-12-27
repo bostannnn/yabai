@@ -32,28 +32,46 @@ private struct InteractiveBackEdge: UIViewRepresentable {
   }
   static func dismantleUIView(_ view: EdgeView, coordinator: ()) { view.detach() }
 
-  final class EdgeView: UIView {
+  final class EdgeView: UIView, UIGestureRecognizerDelegate {
     var callbacks: InteractiveBackEdge?
     private weak var installedOn: UIView?
     private lazy var edge: UIScreenEdgePanGestureRecognizer = {
       let pan = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(swiped(_:)))
       pan.edges = .left
+      pan.delegate = self
       return pan
     }()
 
-    override func didMoveToSuperview() { super.didMoveToSuperview(); attach() }
+    override func didMoveToWindow() { super.didMoveToWindow(); attach() }
+
+    // SwiftUI lays this view beside the content, so a touch on the content never passes through it or its superview.
+    // The screen's own view holds both.
+    private var screen: UIView? {
+      var responder: UIResponder? = window == nil ? nil : self
+      while let current = responder {
+        if let controller = current as? UIViewController { return controller.view }
+        responder = current.next
+      }
+      return nil
+    }
+
     func attach() {
       isUserInteractionEnabled = false
-      if installedOn !== superview {
+      let screen = screen
+      if installedOn !== screen {
         detach()
-        superview?.addGestureRecognizer(edge)
-        installedOn = superview
+        screen?.addGestureRecognizer(edge)
+        installedOn = screen
       }
       edge.isEnabled = callbacks?.enabled == true
     }
     func detach() {
       installedOn?.removeGestureRecognizer(edge)
       installedOn = nil
+    }
+    // A row that scrolls sideways waits for the edge, as it does under a navigation bar.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+      other is UIPanGestureRecognizer && other.view is UIScrollView
     }
     @objc private func swiped(_ pan: UIScreenEdgePanGestureRecognizer) {
       guard let view = installedOn, let callbacks else { return }

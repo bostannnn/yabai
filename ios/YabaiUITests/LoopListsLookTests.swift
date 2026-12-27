@@ -8,6 +8,7 @@ extension LoopAcceptanceTests {
     begin()
     let many = ProcessInfo.processInfo.environment["LOOP_LISTS"] == "many"
     if many { return drawerOfHundreds() }
+    if UIDevice.current.userInterfaceIdiom == .pad { return bothWaysUp() }
     attachScreen("lists" + suffix)
     drag(from: 0.62, to: 0.42)
     attachScreen("listsmid" + suffix)
@@ -18,16 +19,21 @@ extension LoopAcceptanceTests {
     page("Lanterns", "listown")
     page("Read this winter", "listempty")
     page("Finished", "listfinished")
-    XCUIDevice.shared.orientation = .landscapeLeft
-    settle(2)
-    attachScreen("listswide" + suffix)
-    folder("Across the meridian").tap()
-    settle(2)
-    attachScreen("listwide" + suffix)
-    app.buttons["Back"].firstMatch.tap()
-    settle(1.5)
-    XCUIDevice.shared.orientation = .portrait
-    settle(1)
+  }
+
+  /// Only an iPad turns outside the readers.
+  @MainActor private func bothWaysUp() {
+    for (name, side) in [("wide", UIDeviceOrientation.landscapeLeft), ("tall", .portrait)] {
+      XCUIDevice.shared.orientation = side
+      settle(2)
+      attachScreen("lists" + name + suffix)
+      folder("Across the meridian").tap()
+      settle(2)
+      attachScreen("list" + name + suffix)
+      app.buttons["Back"].firstMatch.tap()
+      settle(1.5)
+      XCTAssertTrue(folder("Across the meridian").isHittable)
+    }
   }
 
   @MainActor private func drawerOfHundreds() {
@@ -75,7 +81,7 @@ extension LoopAcceptanceTests {
   }
 
   @MainActor private func begin() {
-    launch()
+    launch(returnToLibrary: false)
     let dock = tab("settings", "Settings")
     for _ in 0..<30 where !(dock.exists || button("Not now").exists) { settle(1) }
     if button("Not now").exists { open("Not now"); settle(2) }
@@ -89,13 +95,15 @@ extension LoopAcceptanceTests {
     backOrClose()
     tab("lists", "Lists").tap()
     settle(2.5)
+    // The last run may have left a list open, and it comes back with the app.
+    if app.buttons["Back"].firstMatch.exists { app.buttons["Back"].firstMatch.tap(); settle(1.5) }
   }
 
   @MainActor private func tab(_ id: String, _ label: String) -> XCUIElement {
     app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "loop-dock-" + id, label)).firstMatch
   }
   private var theme: String { ProcessInfo.processInfo.environment["LOOP_THEME"] ?? "Graphite" }
-  private var suffix: String { "-phone-" + theme.lowercased() }
+  private var suffix: String { (UIDevice.current.userInterfaceIdiom == .pad ? "-pad-" : "-phone-") + theme.lowercased() }
   private func settle(_ seconds: Double) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
 }
 #endif

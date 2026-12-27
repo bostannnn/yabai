@@ -26,7 +26,7 @@ struct UserListHeader: View {
           .onGeometryChange(for: Bool.self) { proxy in
             proxy.frame(in: .scrollView(axis: .vertical)).maxY <= 0
           } action: { onNameHidden($0) }
-        Text(state.caption).loopText(Style.caption).foregroundStyle(secondary).modifier(FlightPart(.rest))
+        Text(state.caption).loopText(Style.caption).foregroundStyle(secondary).modifier(FlightPart(.words))
       }
       Group {
         if state.list.kind != .Stalled, let description = nonblank(state.list.description) {
@@ -53,7 +53,7 @@ struct UserListHeader: View {
             resume(next, item).padding(.top, Style.resumeGap - AppLayout.headingGap)
           }
         }
-      }.modifier(FlightPart(.rest))
+      }.modifier(FlightPart(.words))
     }
     .foregroundStyle(ink)
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -17,7 +17,7 @@ struct ListsTab: View {
     @Bindable var picker = host.picker
     let bar = host.route.bar
     ListFlightStage(flight: flight, open: host.pagePushed ? host.page : nil, art: host.folderArt,
-      backEnabled: host.pagePushed && !host.editing && state.bookSelection == nil,
+      backEnabled: host.pagePushed && !host.editing,
       back: { state.back() }) {
       drawer
     } page: { page in
@@ -87,7 +87,7 @@ struct ListsTab: View {
     return AppBackground {
       if let screen = host.screen {
         ListsScreen(
-          state: screen, contentTopInset: .zero, cover: host.cover, art: host.folderArt,
+          state: screen, contentTopInset: AppLayout.gridGap, cover: host.cover, art: host.folderArt,
           searchQuery: Binding(get: { state.searchQuery }, set: host.query),
           onScrolledChanged: { state.scrolled = $0 }
         )
@@ -121,8 +121,8 @@ struct ListsTab: View {
           .background(colors.background.ignoresSafeArea(edges: .top))
       }
     }
-    .appInternalBackAction(enabled: !selecting && state.filter != .All && !host.pagePushed) {
-      state.back()
+    .appInteractiveBack(enabled: !selecting && state.filter != .All && !host.pagePushed, onChange: { _, _ in }) { commit, _ in
+      if commit { state.back() }
     }
   }
 }
@@ -160,7 +160,6 @@ private struct ListPageHost: View {
           onRemove: { bar.changeBooks($0, remove: true, catalog: library.ui.items) })
       )
     }
-    .appInternalBackAction(enabled: host.state.bookSelection != nil, action: back)
   }
 }
 

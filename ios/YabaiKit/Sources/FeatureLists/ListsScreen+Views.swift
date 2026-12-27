@@ -47,6 +47,8 @@ public struct ListsScreen: View {
       let width = max(0, geometry.size.width - 2 * appGutter() - AppListFolderDefaults.gap * CGFloat(columns - 1)) / CGFloat(columns)
       ScrollView {
         LazyVStack(alignment: .leading, spacing: .zero) {
+          // Part of the content: the scroll view comes to rest on its first item, past any padding around the stack.
+          Spacer(minLength: .zero).frame(height: contentTopInset + AppLayout.contentTop)
           if let searchQuery, state.route.selection == nil {
             AppSearchField(
               query: searchQuery, placeholder: "Search lists and books", height: AppLayout.iconTouchSize
@@ -69,7 +71,6 @@ public struct ListsScreen: View {
             AppSettingsRow("What Lists shows", supporting: "\(count) hidden", onClick: state.actions.onShowWhatListsShows)
           }
         }.animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision).scrollTargetLayout()
-          .padding(.top, contentTopInset + AppLayout.contentTop)
           .padding(.bottom, bottomSpace(size: size, viewport: geometry.size.height))
           .coordinateSpace(name: scroll.content)
       }

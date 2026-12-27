@@ -51,6 +51,10 @@ enum ListFlightPose: Sendable {
     return windowTop + inset + (above + sqrt(above * above + bend * bend)) / 2
   }
 
+  static func nameTop(_ plan: ListFlightPlan, _ progress: CGFloat) -> CGFloat {
+    nameTop(between(plan.name.from, plan.name.to, name(progress)).minY, windowTop: plan.folder.minY * (1 - progress), progress)
+  }
+
   static func sheetBelow(_ progress: CGFloat) -> CGFloat { 1 - ramp(progress, 0.12, 1) }
   static func rest(_ progress: CGFloat) -> CGFloat { ramp(progress, 0.55, 0.95) }
 }
