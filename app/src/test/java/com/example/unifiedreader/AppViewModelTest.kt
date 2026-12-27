@@ -3063,7 +3063,7 @@ class AppViewModelTest {
     }
 
     @Test
-    fun `refresh grimmory library uses stored session and keeps source on grimmory`() {
+    fun `sync now in settings uses the stored session and opens grimmory`() {
         val credentialStore = FakeGrimmoryCredentialStore(
             GrimmoryStoredSession(
                 displayName = "Home Grimmory",
@@ -3106,6 +3106,7 @@ class AppViewModelTest {
             "file:///tmp/grimmory-cover.png",
             viewModel.coverImageUrlFor(grimmoryItem, LibraryCoverImageVariant.Grid),
         )
+        viewModel.onTopLevelSelected(TopLevelDestination.Settings)
         viewModel.refreshServerLibrary(SourceType.GRIMMORY)
         shadowOf(Looper.getMainLooper()).idle()
 

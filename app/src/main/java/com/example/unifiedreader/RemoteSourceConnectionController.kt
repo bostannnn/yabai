@@ -133,7 +133,7 @@ class RemoteSourceConnectionController(
         }
     }
 
-    /** Settings' full sync opens the library; the library's refresh keeps its current context. */
+    /** Settings' full sync opens the library for a reader who is still there; the library's refresh keeps its current context. */
     fun refresh(
         stateProvider: AppUiStateProvider,
         updateState: AppUiStateUpdater,

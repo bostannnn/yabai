@@ -53,12 +53,17 @@ class RemoteSourceConnectionForm(private val remoteSource: RemoteSource) {
         }
     }
 
+    /**
+     * A full sync can take minutes. It opens the library for a reader who is still in Settings, and never takes
+     * one out of a book, a series or a list opened in the meantime.
+     */
     internal fun afterSync(
         state: AppUiState,
         connection: RemoteSourceConnectionUiState,
         stayInPlace: Boolean,
     ): AppUiState {
-        if (stayInPlace) return state.withConnection(source, connection)
+        val waitsForIt = state.topLevel == TopLevelDestination.Settings && state.activeReader == null
+        if (stayInPlace || !waitsForIt) return state.withConnection(source, connection)
         val seriesToClose = remoteSource.seriesToCloseOnSync
         return state.copy(
             topLevel = TopLevelDestination.Library,

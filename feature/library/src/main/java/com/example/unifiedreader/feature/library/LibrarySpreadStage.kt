@@ -8,16 +8,10 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,19 +28,12 @@ import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.libraryView
 import com.example.unifiedreader.ui.components.AppCoverPace
 import com.example.unifiedreader.ui.components.FlyingCover
 import com.example.unifiedreader.ui.components.LocalAppBookPlaces
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 
 internal val LocalLibrarySpread = compositionLocalOf<LibrarySpread?> { null }
-
-/**
- * The library whose In progress was opened by its pile's button, so Back goes to the pile again. The app keeps it above
- * its screens: a library's page is gone while a series, a book or another tab is open.
- */
-val LocalLibraryOpenedFromPile = staticCompositionLocalOf<MutableState<SourceType?>?> { null }
 
 @Composable
 internal fun rememberLibrarySpread(source: SourceType, enabled: Boolean): LibrarySpread? {
@@ -65,6 +52,7 @@ internal fun rememberSpreadChange(
     key: String,
     filters: LibraryFilterState,
     covered: Boolean,
+    start: LibraryScrollPosition,
 ): SpreadChange? {
     if (spread == null) return null
     val leaving = LocalAppScreenLeaving.current
@@ -72,7 +60,7 @@ internal fun rememberSpreadChange(
     SideEffect {
         spread.grid = grid
         spread.covered = covered
-        spread.commit(key, change)
+        spread.commit(key, change, start)
         if (leaving || covered) spread.stop()
     }
     return change
@@ -85,29 +73,37 @@ internal fun librarySpreadCommand(
     filters: LibraryFilterState,
     views: Map<LibraryView, Int>,
     count: Int,
-    change: SpreadChange?,
     busy: Boolean,
     pick: (LibraryFilterState) -> Unit,
 ): LibraryPileCommand? {
     if (spread == null) return null
-    val shown = filters.libraryView(source) == LibraryView.InProgress
-    val command = libraryInProgress(source, filters, views, count) { spread.press(SpreadChange(it, !shown), pick) }
-    SpreadBack(source, shown, change, busy, command)
-    return command
+    val back = LocalLibraryPileReturn.current ?: rememberLibraryPileReturn()
+    SpreadBack(spread, back.before(source, filters), shown = filters.showsInProgress(source), busy, pick)
+    return libraryInProgress(source, filters, views, count) {
+        val out = !filters.showsInProgress(source)
+        if (out) back.opened(source, filters)
+        spread.press(SpreadChange(it, out), pick)
+    }
 }
 
+/** Back from In progress to where the pile's button was pressed, from the press on. */
 @Composable
-private fun SpreadBack(source: SourceType, shown: Boolean, change: SpreadChange?, busy: Boolean, command: LibraryPileCommand?) {
-    var openedFromPile by LocalLibraryOpenedFromPile.current ?: rememberSaveable { mutableStateOf<SourceType?>(null) }
-    val leaving = LocalAppScreenLeaving.current
-    SideEffect {
-        if (leaving) return@SideEffect
-        if (!shown || openedFromPile != source) openedFromPile = null
-        if (shown && change?.out == true) openedFromPile = source
-    }
+private fun SpreadBack(
+    spread: LibrarySpread,
+    from: LibraryFilterState?,
+    shown: Boolean,
+    busy: Boolean,
+    pick: (LibraryFilterState) -> Unit,
+) {
     val searching = LocalHeader.current?.tools?.isSearching == true
-    val available = !busy && !searching && !leaving
-    BackHandler(enabled = openedFromPile == source && shown && available) { command?.press?.invoke() }
+    val available = !busy && !searching && !LocalAppScreenLeaving.current
+    BackHandler(enabled = from != null && (shown || spread.opening) && available) {
+        when {
+            from == null -> Unit
+            !spread.opening -> spread.press(SpreadChange(from, out = false), pick)
+            spread.callOff() -> pick(from)
+        }
+    }
 }
 
 @Composable
@@ -177,7 +173,9 @@ private fun LibrarySpreadCovers(
 }
 
 internal fun Modifier.librarySpreadCard(spread: LibrarySpread?, contextKey: String): Modifier =
-    if (spread == null) this else graphicsLayer { alpha = spread.cardAlpha(contextKey) }
+    if (spread == null) this else {
+        graphicsLayer { alpha = spread.cardAlpha(contextKey) }.touchedOnceShown { spread.cardAlpha(contextKey) }
+    }
 
 @Composable
 internal fun Modifier.librarySpreadGrid(
@@ -189,10 +187,9 @@ internal fun Modifier.librarySpreadGrid(
 ): Modifier {
     if (spread == null) return this
     val direction = LocalLayoutDirection.current
-    val ids = remember(items) { lazy(LazyThreadSafetyMode.NONE) { items.map(ReadableItem::id) } }
     SideEffect {
         spread.places.direction = direction
-        spread.places.ids = ids
+        spread.places.items = items
         spread.places.fold = fold
         spread.places.slide = slide
         if (slide?.moves == true && spread.active) spread.stop()

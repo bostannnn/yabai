@@ -168,7 +168,6 @@ class LoopOfflineServerTest {
             val state = ViewModelProvider(rule.activity)[AppViewModel::class.java].uiState
             check(state.selectedSource == SourceType.KAVITA && !state.isSeriesBrowseActive)
         }
-        capture("browse-library")
         rule.verifyCompactSheets(islandNotesCard(), ::capture)
     }
 

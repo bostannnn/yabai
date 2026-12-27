@@ -16,7 +16,7 @@ extension UserListBook {
     if isMissing { return "Not in your library" }
     let issues = item?.seriesCountLabel()
     let reading: String? =
-      try everyBookIsRead ? nil : isFinished ? "Finished" : (progress?.fraction ?? 0) > 0 ? progress?.percentLabel : nil
+      try everyBookIsRead ? nil : isFinished ? "Finished" : begun ? progress?.percentLabel : nil
     let line = [issues, reading].compactMap { $0 }.joined(separator: " · ")
     return line.isEmpty ? "Series" : line
   }
@@ -29,7 +29,7 @@ extension UserListBook {
     let reading: String? =
       try everyBookIsRead ? nil : isFinished
       ? "Finished"
-      : (progress?.fraction ?? 0) > 0 ? progress?.pageLine() ?? progress?.percentLabel : nil
+      : begun ? progress?.pageLine() ?? progress?.percentLabel : nil
     let line = [context, reading, showSource ? book.sourceType.displayName() : nil].compactMap {
       $0
     }.joined(separator: " · ")
@@ -83,8 +83,10 @@ extension ItemProgressSummary {
   }
 }
 extension UserListBook {
+  var begun: Bool { progress.readingStatus() == .IN_PROGRESS }
+
   var resumeLabel: String {
-    guard let progress, progress.fraction > 0 else { return "Read next" }
+    guard begun, let progress else { return "Read next" }
     let page = (try? progress.pageNumber()) ?? progress.currentPage
     guard let page, page > 0 else { return "Continue" }
     return "Continue · page \(page)"

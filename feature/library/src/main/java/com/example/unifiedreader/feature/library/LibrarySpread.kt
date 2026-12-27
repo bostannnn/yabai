@@ -82,15 +82,20 @@ internal class LibrarySpread(private val scope: CoroutineScope, jackets: AppBook
     private var key by mutableStateOf("")
     var pending: SpreadChange? = null
         private set
+    /** From the press until the grid of In progress is there: Back calls it off. */
+    var opening by mutableStateOf(false)
+        private set
     // The spring can still be moving while the next change waits for its grid.
     private var changeJob: Job? = null
     private var spring: Job? = null
 
-    fun commit(context: String, change: SpreadChange?) {
+    /** The grid of [context] opens at [start]. Covers can't fly to a first row that isn't on the screen. */
+    fun commit(context: String, change: SpreadChange?, start: LibraryScrollPosition) {
         if (context == key) return
         key = context
         pending = null
-        if (change == null) stop()
+        opening = false
+        if (change == null || (change.out && start.index > firstRow)) stop()
         // The same jacket can appear in both grids. Only In progress lends it to the flight.
         if (change?.out == false) places.release()
     }
@@ -102,8 +107,10 @@ internal class LibrarySpread(private val scope: CoroutineScope, jackets: AppBook
         if (!prepare(books, change.out)) {
             stop()
             pending = change
+            opening = change.out
             pick(change.filters)
         } else {
+            opening = change.out
             val before = key
             leaving = cardAlpha(before)
             phase = SpreadPhase.Leaving
@@ -119,6 +126,16 @@ internal class LibrarySpread(private val scope: CoroutineScope, jackets: AppBook
         }
     }
 
+    /** Back before In progress is there. Returns whether its filters were already picked, and have to be taken back. */
+    fun callOff(): Boolean {
+        val picked = pending != null
+        stop()
+        pending = null
+        return picked
+    }
+
+    val firstRow get() = if (places.fold == null) 1 else 2
+
     private fun prepare(books: List<SpreadBook>, out: Boolean): Boolean {
         val ready = places.available && allowed(out) && books.isNotEmpty()
         if (!ready || (active && copies.isEmpty())) return false
@@ -133,26 +150,14 @@ internal class LibrarySpread(private val scope: CoroutineScope, jackets: AppBook
         return out || copies.isNotEmpty()
     }
 
-    private fun allowed(out: Boolean): Boolean {
-        val slide = places.slide
-        val fold = places.fold
-        val first = if (fold == null) 1 else 2
-        val position = LibraryScrollPosition(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset)
-        return canSpread(
-            out, PileSpreadEnabled && ValueAnimator.areAnimatorsEnabled(),
-            covered || slide?.showsPane == false || slide?.moves == true,
-            fold?.isUp == true && copies.isEmpty(), libraryFirstRowShows(position, first, 0),
-        )
-    }
-
     private suspend fun awaitGrid(before: String, books: List<SpreadBook>, out: Boolean): Boolean =
         withTimeoutOrNull(GridTimeout) {
             snapshotFlow { key != before && places.laidOut == key }.first { it }
             if (out) {
+                // None of the pile's books may be there, with other filters on: then there is nothing to wait for.
                 snapshotFlow {
-                    val ids = places.ids.value
-                    val first = grid.layoutInfo.visibleItemsInfo.any { it.key == ids.firstOrNull() }
-                    first && books.any { spreadCardId(it.item, ids) != null }
+                    val first = places.items.firstOrNull()?.id
+                    grid.layoutInfo.visibleItemsInfo.any { it.key == first }
                 }.first { it }
             }
             repeat(2) { withFrameNanos {} }
@@ -201,10 +206,22 @@ internal class LibrarySpread(private val scope: CoroutineScope, jackets: AppBook
         changeJob = null
         spring = null
         phase = SpreadPhase.Idle
+        opening = false
         speed = 0f
         copies = emptyList()
         places.release()
     }
+}
+
+private fun LibrarySpread.allowed(out: Boolean): Boolean {
+    val slide = places.slide
+    val fold = places.fold
+    val position = LibraryScrollPosition(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset)
+    return canSpread(
+        out, PileSpreadEnabled && ValueAnimator.areAnimatorsEnabled(),
+        covered || slide?.showsPane == false || slide?.moves == true,
+        fold?.isUp == true && copies.isEmpty(), libraryFirstRowShows(position, firstRow, 0),
+    )
 }
 
 private const val Landed = 0.0005f

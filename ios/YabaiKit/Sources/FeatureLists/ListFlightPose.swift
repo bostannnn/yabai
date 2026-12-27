@@ -1,9 +1,13 @@
+import CoreModel
 import Foundation
 
 struct ListFlightCover: Sendable, Equatable {
   let itemID: String
   let index: Int
   let from, to: CGRect
+  var pileIndex: Int?
+  var item: ReadableItem?
+  var shade: CGFloat = 0
 }
 
 enum ListFlightPose: Sendable {
@@ -22,6 +26,13 @@ enum ListFlightPose: Sendable {
            width: from.width + (to.width - from.width) * share, height: from.height + (to.height - from.height) * share)
   }
 
+  /// The colour fills the window it travels in. Beside the rail it ends under the clock, but only once the window is up there.
+  static func field(from folder: CGRect?, to page: CGRect, clock: CGFloat, _ share: CGFloat) -> CGRect {
+    let window = folder.map { between($0, page, share) } ?? page
+    let top = max(window.minY, clock)
+    return CGRect(x: window.minX, y: top, width: window.width, height: max(0, window.maxY - top))
+  }
+
   static func corner(_ progress: CGFloat) -> CGFloat {
     26 + 20 * min(1, max(0, progress * 2))
   }
@@ -37,8 +48,8 @@ enum ListFlightPose: Sendable {
     return between(cover.from, cover.to, share).offsetBy(dx: 0, dy: -rise)
   }
 
-  static func shade(_ index: Int, _ progress: CGFloat, _ shade: CGFloat) -> CGFloat {
-    shade * (1 - travel(index, progress))
+  static func shade(_ index: Int, _ progress: CGFloat, _ shade: CGFloat, to end: CGFloat = 0) -> CGFloat {
+    shade + (end - shade) * travel(index, progress)
   }
 
   static func name(_ progress: CGFloat) -> CGFloat { ramp(progress, 0, 0.85) }
@@ -52,7 +63,8 @@ enum ListFlightPose: Sendable {
   }
 
   static func nameTop(_ plan: ListFlightPlan, _ progress: CGFloat) -> CGFloat {
-    nameTop(between(plan.name.from, plan.name.to, name(progress)).minY, windowTop: plan.folder.minY * (1 - progress), progress)
+    guard let frames = plan.name else { return 0 }
+    return nameTop(between(frames.from, frames.to, name(progress)).minY, windowTop: plan.folder.minY * (1 - progress), progress)
   }
 
   static func sheetBelow(_ progress: CGFloat) -> CGFloat { 1 - ramp(progress, 0.12, 1) }

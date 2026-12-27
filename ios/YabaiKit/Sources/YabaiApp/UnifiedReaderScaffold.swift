@@ -211,6 +211,9 @@ struct UnifiedReaderScaffold: View {
       usesNativeSearchField: lists.searching,
       dockVisible: !library.ui.isReading && frame.search == nil && !(frame.tab == .library && frame.libraryPage?.hideTabBar == true)
         && !(frame.tab == .lists && (lists.editing || lists.state.selection != nil || lists.state.bookSelection != nil)),
+      // Choosing books of a list happens in the row over them, so the covers keep their places beside the rail.
+      railStays: frame.tab == .lists && lists.state.bookSelection != nil && !lists.editing
+        && !library.ui.isReading && frame.search == nil,
       railSources: railSources, onLibraryReselected: frame.reselectLibrary, libraryBackground: libraryBackground
     ) {
       LibraryHost(frame: frame, showAddSource: frame.showAddSource) {

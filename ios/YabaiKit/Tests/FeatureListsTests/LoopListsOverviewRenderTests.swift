@@ -109,12 +109,12 @@ import YabaiUI
     try snapshot(host, name)
   }
 
-  func snapshot(_ host: NSView, _ name: String) throws {
+  func snapshot(_ host: NSView, _ name: String, directory: String = "loop-lists-overview") throws {
     let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
     host.cacheDisplay(in: host.bounds, to: image)
     let data = try #require(image.representation(using: .png, properties: [:]))
     let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-      .deletingLastPathComponent().appendingPathComponent(".build/loop-lists-overview")
+      .deletingLastPathComponent().appendingPathComponent(".build").appendingPathComponent(directory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     try data.write(to: folder.appendingPathComponent(name + ".png"))
   }

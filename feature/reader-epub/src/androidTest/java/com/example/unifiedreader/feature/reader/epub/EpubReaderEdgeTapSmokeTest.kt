@@ -473,19 +473,24 @@ class EpubReaderEdgeTapSmokeTest {
         composeRule.onNodeWithText("Opening").assertIsSelected()
         composeRule.onNodeWithContentDescription("Close").performClick()
         composeRule.runOnIdle { assertEquals(0, finishes) }
-        // Only the book's end offers it, so no page in the middle finishes a book by accident.
-        composeRule.onNodeWithContentDescription("Finish book").assertDoesNotExist()
-        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithContentDescription("Finish book").fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNodeWithContentDescription("Finish book").performClick()
+        finishAtTheEnd()
         composeRule.runOnIdle {
             assertEquals(1, finishes)
             val finished = requireNotNull(store.getProgress(item))
             assertTrue(finished.isFinished)
             assertEquals(1.0, finished.percent)
         }
+    }
+
+    /** Only the book's end offers it, so no page in the middle finishes a book by accident. */
+    private fun finishAtTheEnd() {
+        composeRule.onNodeWithContentDescription("Finish book").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Reading position")
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Finish book").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Finish book").performClick()
     }
 
     private fun waitForReaderReady(expectControls: Boolean = true) {

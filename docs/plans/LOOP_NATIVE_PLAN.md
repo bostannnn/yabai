@@ -73,13 +73,13 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; in `main`, awaits the owner's look | Slice 2 is in `main`; the owner tried slice 3's movement and picked Throw |
 | Built, 26 and 27 December | Loop's look for comics and PDF, from stage 5; in `main` | The same, see [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf); in `main`, awaits the owner's look |
 | Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-iphone), the new Library on iPhone and iPad, with Throw; in `main`, awaits the owner's look |
-| Built, 27 December | [Lists as folders](../design/loop-system/implementation/STATUS.md#lists-as-folders) in a drawer, from stage 4; in `main`, awaits the owner's look. The page of a list has the Library's two layers since the same night | The drawer, the folder that opens and the page of a list; in `main`, awaits the owner's look. The Library's two layers on that page follow (session `comics-and-pdf`) |
+| Built, 27 December | [Lists as folders](../design/loop-system/implementation/STATUS.md#lists-as-folders) in a drawer, from stage 4; in `main`, awaits the owner's look. The page of a list has the Library's two layers since the same night | The drawer, the folder that opens and the page of a list; in `main`, awaits the owner's look. The page of a list has the Library's two layers since the same day |
 | Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | Being built (session `iphone-pile`) |
 | Built, 27 December | [The book opens](../design/loop-system/implementation/STATUS.md#the-book-opens), from stage 5: on trial, `BookFilmEnabled` switches it off; in `main`, awaits the owner's look | Later, from `bookFilm` in tokens.json, once the owner has judged it on the tablet |
 | Built, 27 December | [A cover slips into its details](../design/loop-system/implementation/STATUS.md#a-cover-slips-into-its-details) on the tablet, from stage 5; in `main`, awaits the owner's look | Later: the iPhone's own zoom opens the details; the iPad's panel can follow this |
 | Built, 27 December | The fixes after the review of everything since 0.54.0 (below); in `main` | The same rules still have to be looked at there |
 | Built, 27 December | [Slice 6](../design/loop-system/implementation/STATUS.md#covers-that-travel), the covers that travel, with the review's last three findings: on trial, `PileSpreadEnabled` switches the spreading pile off; in `main`, awaits the owner's look | Later, from `coverTravel` in tokens.json, once the owner has judged it on the tablet. "4 volumes" in the grid and "The only issue" (`comicCountLabel`, `LibraryPileModel.kt`) |
-| Now | The Library's six slices are built. Before 0.55.0: one review of what came after `911ae3ae`, its fixes, then the app tests and walks | Slice 5 (session `iphone-pile`); a list's page in two layers (session `comics-and-pdf`) |
+| Now | The Library's six slices are built. Before 0.55.0: one review of what came after `911ae3ae`, its fixes, then the app tests and walks | Slice 5 (session `iphone-pile`); then [what the Android reviews changed](../../ios/reviews/iphone-review-round.md) |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
@@ -100,7 +100,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - **The review of what came after it on Android** (night of 27 December 2026, two fresh Codex sessions over `911ae3ae..` slice 6 and the
   change of library: 20 findings, 10 important). In `main`: the second session's eleven (Lists, readers, Journal) and two of the first
   session's nine. The other seven (the pile that spreads: Back in the first moment, taps on covers that aren't there yet, a jump by
-  letter, the cost of planning) are with session `android-throw`. What changed for the reader, and what the iPhone has to be compared with:
+  letter, the cost of planning) are fixed too, see "The review of the covers that travel". What changed for the reader, and what the iPhone has to be compared with:
   - **The Library closed when a book left the pile** while In progress stood behind it (new with slice 6, never on a device). The app
     test `LoopLibraryPileTest` found it, not the review.
   - Undo in a list puts back the entries as they were, with their dates and places, also books whose server is off
@@ -111,6 +111,13 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   - Reading on in a PDF after closing its finish page counts as reading time again.
   - A list flies out of its folder only while both show the same books, and right to left too. An empty list keeps its dark name.
   - Right-to-left series lie the same way on their details as in the grid.
+- **A finished sync closed what you had opened meanwhile** (Android, old, found by the walk `compact` while the PC was busy, fixed on
+  27 December 2026). "Sync now" in Settings and the first sync after signing in end by opening the Library. They did so wherever you
+  were by then: an open series closed, and so did an open book, minutes later with a big library. Now only a reader who is still in
+  Settings is taken there (`RemoteSourceConnectionForm.afterSync`). The iPhone has the old rule.
+- **Every walk with the pretend server passes at the tablet's size on the merged code** (16, 27 December 2026), and at a phone's size
+  `compact`, `catalog`, `recovery`, `pending`, `seriesEnd` and `reader`. A walk needs the app installed anew each time: the first-launch
+  page doesn't come after an update or after emptying the app's data. The Library's own ones are repeated after its last fixes.
 - **Seven classes of app tests still looked for the app of 0.53.0** (its search bar, its "view" buttons, its first launch) and were brought up to
   date in the same night. App tests that wait for work in the background need `junit4.v2.createComposeRule`: with the old rule a
   value set off the main thread is never seen, and the test waits for ever.
@@ -131,11 +138,33 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
     already on, so In progress hid the rest of the series. It now replaces them and ends the search. They don't come back by
     themselves: one tap in the heading's menu does it.
   - **Back to the pile** was forgotten as soon as a series, a book or another tab had been open over In progress (since the pile's
-    button exists): Back then left the app. The app now remembers it above its screens (`LocalLibraryOpenedFromPile`). Left: after
-    a search with Show all, In progress comes back, but Back doesn't go to the pile.
+    button exists): Back then left the app. The app now remembers it above its screens (`LibraryPileReturn`), see the next point.
   - **The iPhone needs the same.** Only a series opened from a list is whole there (`AppViewModel.openListSeries`); from the Library, the filter and
-    the search go on inside, by its code. It also needs: picks in a series that are not saved, "See all" for Local and Grimmory, and
-    a check that Back finds the pile after a series.
+    the search go on inside, by its code. It also needs: picks in a series that are not saved, and "See all" for Local and Grimmory. The
+    way back from In progress is in the next point.
+- **The review of the covers that travel** (a fresh Codex session, 27 December 2026): seven findings about the Library's grid and the pile's button. All
+  seven were real and are fixed on Android.
+  - **Back from In progress** goes to the view the button was pressed in, not always to all books: its reading status, "On this
+    device" and library come back, other filters stay as they are now. It is kept for each library, also through a search with Show all.
+    Pressing the button again still goes to all books. Back works from the press on: before the grid is there it calls the opening off.
+  - **Opening In progress far down** (tablet) left the grid blank for up to a second. It shows at once now, and so it does when none
+    of the pile's books are in it, because of another filter.
+  - **A cover that doesn't show yet** opened its book when touched. It takes a finger once it is half visible (`touchedOnceShown`).
+  - **A letter on the rail, or the button back to the top,** ends the flight. The flight plans only for the rows a screen can hold.
+  - **Found on the way, older than this:** Show all from In progress, scrolled down, left its covers standing under the results. The
+    grid now moves before the new list is laid out (`rememberLibraryScrollRestore`).
+  - **What the iPhone needs of it** (its code was read, nothing was run there):
+    - **Now, without a flight: the way back from In progress (3, 4).** The Library has no Back there; besides the heading's menu the pile's button is the only way out, and it always
+      goes to all books (`libraryInProgress`, `LibraryFoldList.swift`). So the button itself should return to the view it was pressed in: status,
+      "On this device" and library as they were, the other filters as they are now. Android's button goes to all books because Back does this.
+      Keep what was left for each library in the app's state, not in `LibraryScreenState`, so that a series, a book, a search or another tab
+      doesn't lose it, and forget it when In progress is picked in the heading's menu. The rules are in `LibraryPileReturn.kt`, the cases in
+      `LibraryPileReturnTest.kt`.
+    - **With the flight (`coverTravel`), not before:** In progress opened below its first row shows at once (1); a cover takes a tap, a long press and
+      its menu only once it is half visible, while the list scrolls (2); the button calls off an opening that is still under way (5); a letter
+      on the rail and the way to the top end the flight (6); plan only for the rows a screen can hold (9).
+    - **Not needed, by its code:** the covers left standing after Show all. That came from the way Android's grid fades out what leaves it, and the
+      iPhone's grid has no such fade. One look is enough: In progress, scrolled down, search, Show all.
 - Small things seen on the way. **Fixed on Android (27 December 2026):** "All 1 read" for an unread book with Format filtered (a
   series now says how many are read only while all its books are in view); a genre, author, tag or language spelled with other
   capitals is one name, in the count and in the books it finds; Short and Very long together, and all four lengths, show their pick;

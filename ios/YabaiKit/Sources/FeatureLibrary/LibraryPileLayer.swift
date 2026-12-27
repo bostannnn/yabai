@@ -129,15 +129,16 @@ package struct LibraryPileLayer: View {
 }
 
 /// Beside the rail the clock keeps the page's own ground, so one ink suits all of it.
-struct PileGround: ViewModifier {
+package struct PileGround: ViewModifier {
+  package init() {}
   @Environment(\.loopRailVisible) private var railed
-  func body(content: Content) -> some View {
+  package func body(content: Content) -> some View {
     content.clipShape(UnevenRoundedRectangle(topLeadingRadius: railed ? DesignTokens.Radius.radiusSheet : .zero))
       .ignoresSafeArea(edges: railed ? [.horizontal, .bottom] : .all)
   }
 }
 
-struct PileField: View {
+package struct PileField: View {
   @Environment(\.libraryCoverPalettes) private var palettes
   @Environment(\.libraryCoverGeneration) private var generation
   @Environment(\.loopColors) private var colors
@@ -151,7 +152,13 @@ struct PileField: View {
   }
   @State private var resolved: [Key: LoopCoverTones] = [:]
 
-  var body: some View {
+  package init(pile: AppCoverPileState, items: [ReadableItem], art: LibraryPileArt) {
+    self.pile = pile
+    self.items = items
+    self.art = art
+  }
+
+  package var body: some View {
     var keys: [Key] = []
     let tones = items.map { item -> LoopCoverTones in
       if let tones = art.tones { return tones(item) }

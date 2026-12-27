@@ -37,6 +37,8 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     @Binding var selection: AppTab
     @Binding var query: String
     private var dockVisible: Bool
+    /// The rail may outlive the bar: it takes no room from what replaces the bar at the bottom.
+    private var railStays: Bool
     private var railSources: [AppRailSource]
     #if os(iOS)
     @State private var libraryTap = LibraryTabTap()
@@ -63,12 +65,13 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     let library: Library; let lists: Lists; let journal: Journal; let settings: Settings
     let search: (AppTab) -> Search; let searchPrompt: String; let usesNativeSearchField: Bool
     public init(selection: Binding<AppTab>, query: Binding<String>, searchPrompt: String = "Search library", usesNativeSearchField: Bool = true,
-                dockVisible: Bool = true, railSources: [AppRailSource] = [], onLibraryReselected: (() -> Void)? = nil,
+                dockVisible: Bool = true, railStays: Bool = false, railSources: [AppRailSource] = [], onLibraryReselected: (() -> Void)? = nil,
                 libraryBackground: AnyView? = nil,
                 @ViewBuilder library: () -> Library, @ViewBuilder lists: () -> Lists,
                 @ViewBuilder journal: () -> Journal, @ViewBuilder settings: () -> Settings,
                 @ViewBuilder search: @escaping (AppTab) -> Search) {
         self.dockVisible = dockVisible
+        self.railStays = railStays
         self.railSources = railSources
         self.onLibraryReselected = onLibraryReselected
         self.libraryBackground = libraryBackground
@@ -137,10 +140,11 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
         } else {
             GeometryReader { proxy in
                 let wide = proxy.size.width >= 840 && typeSize < .xxxLarge
+                let railed = wide && (dockVisible || railStays)
                 HStack(spacing: .zero) {
-                    if dockVisible && wide { LoopRail(selection: tabSelection, sources: railSources) }
+                    if railed { LoopRail(selection: tabSelection, sources: railSources) }
                     tabs.toolbar(.hidden, for: .tabBar)
-                        .environment(\.loopRailVisible, dockVisible && wide)
+                        .environment(\.loopRailVisible, railed)
                         .safeAreaInset(edge: .bottom, spacing: .zero) {
                             if dockVisible && !wide { LoopDock(selection: tabSelection) }
                         }

@@ -19,6 +19,7 @@ import com.example.unifiedreader.core.model.LibraryBrowseChip
 import com.example.unifiedreader.core.model.filterPanel
 import com.example.unifiedreader.core.model.filteringBy
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.feature.library.LocalLibraryPileReturn
 import com.example.unifiedreader.feature.library.LibraryFilterListMode
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
@@ -114,6 +115,15 @@ internal fun LibraryRoute(
     modifier: Modifier = Modifier,
     onOpenDownloads: (() -> Unit)? = null,
 ) {
+    val pileReturn = LocalLibraryPileReturn.current
+    // A series has filters of its own, which are no view of the library.
+    val leavesView = { filters: LibraryFilterState ->
+        if (!uiState.isSeriesBrowseActive) pileReturn?.picked(uiState.selectedSource, uiState.selectedLibraryFilters, filters)
+    }
+    val pickFilters = { filters: LibraryFilterState ->
+        leavesView(filters)
+        onFilterStateChanged(filters)
+    }
     LaunchedEffect(uiState.selectedSource) {
         onPrepareCoverSource(uiState.selectedSource)
     }
@@ -230,8 +240,11 @@ internal fun LibraryRoute(
                 onCoverViewportScrollingChanged = onCoverViewportScrollingChanged,
                 pile = pile,
                 pileBeside = !listSlidesUp,
-                onFilterStateChanged = onFilterStateChanged,
-                onClearFilters = onClearFilters,
+                onFilterStateChanged = pickFilters,
+                onClearFilters = {
+                    leavesView(LibraryFilterState())
+                    onClearFilters()
+                },
                 onClearSearch = { onLibrarySearchQueryChanged("") },
                 onSaveFiltersAsList = onSaveFiltersAsList,
                 filterListMode = filterListMode,
@@ -266,7 +279,7 @@ internal fun LibraryRoute(
                 // A tag the search names becomes a filter on the library, and the search makes way.
                 onFilterByTag = { chip: LibraryBrowseChip ->
                     if (chip.filterPanel in frame.uiState.selectedLibraryFilterPanels) {
-                        onFilterStateChanged(frame.uiState.selectedLibraryFilters.filteringBy(chip))
+                        pickFilters(frame.uiState.selectedLibraryFilters.filteringBy(chip))
                         onLibrarySearchQueryChanged("")
                     }
                 }.takeUnless { frame.uiState.isSeriesBrowseActive },
@@ -295,9 +308,9 @@ internal fun LibraryRoute(
             onShowItem = { item -> bookPageStack = bookPageStack + item.id },
             onBack = { bookPageStack = bookPageStack.dropLast(1) }.takeIf { bookPageStack.size > 1 },
             onDeleteImportedItem = onDeleteImportedItem,
-            onFilterStateChanged = onFilterStateChanged,
+            onFilterStateChanged = pickFilters,
             onShowWholeSeries = { series ->
-                onFilterStateChanged(series)
+                pickFilters(series)
                 onLibrarySearchQueryChanged("")
             },
             onDismiss = { bookPageStack = emptyList() },

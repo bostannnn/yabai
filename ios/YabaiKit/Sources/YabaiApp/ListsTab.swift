@@ -124,6 +124,7 @@ struct ListsTab: View {
             onImport: bar.requestImport, onWhatShows: bar.whatShows, onSelect: bar.selectSeveral)
         }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
           .background(colors.background.ignoresSafeArea(edges: .top))
+          .modifier(HiddenUnderPage())
       }
     }
     .appInteractiveBack(enabled: !selecting && state.filter != .All && !host.pagePushed, onChange: { _, _ in }) { commit, _ in
@@ -147,6 +148,8 @@ private struct ListPageHost: View {
     AppBackground {
       UserListPage(
         state: page, contentTopInset: .zero, cellSizeDp: library.ui.libraryGridCellSizeDp, cover: host.cover, art: host.folderArt,
+        pileLibrary: ListPileLibrary(items: library.ui.items, progress: library.ui.displayProgressByItemId,
+          pages: library.ui.displayPageCountByItemId, sessions: library.ui.journalSnapshot.sessions),
         onBack: back, preference: model.preferences[page.list.id] ?? .init(),
         onPin: { model.setPinned([page.list.id], pinned: $0) },
         onHide: { model.setHidden([page.list.id], hidden: $0) },

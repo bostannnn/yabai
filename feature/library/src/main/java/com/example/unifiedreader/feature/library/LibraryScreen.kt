@@ -399,7 +399,7 @@ fun LibraryScreen(
         foldStart.record(gridState)
     }
     val held = isDownloadSelectionMode || searchQuery.isNotBlank() || filterListMode != null
-    val change = rememberSpreadChange(spread, gridState, browseContextKey, filterState, filtersDocked || held)
+    val change = rememberSpreadChange(spread, gridState, browseContextKey, filterState, filtersDocked || held, startPosition)
     val deal = rememberLibraryGridDeal(gridState, browseContextKey, isPaged, change != null, startPosition)
     val gridItemCount = if (isPaged) pagedItems!!.itemCount else visibleItems.size
     val pendingScrollRestore = rememberLibraryScrollRestore(
@@ -546,7 +546,7 @@ fun LibraryScreen(
     val libraryPage = catalogKind != null || series != null
     val command = series?.downloadCommand() ?: librarySpreadCommand(
         spread, selectedSource, filterState, filterFacets.counts.views, reading?.books?.size ?: 0,
-        change, held || isFilterSheetOpen || filtersDocked, onFilterStateChanged,
+        held || isFilterSheetOpen || filtersDocked, onFilterStateChanged,
     )
     LibrarySpreadStage(
         spread, coverImageUrlProvider, onCoverVisible,
