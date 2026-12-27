@@ -46,12 +46,12 @@ import YabaiUI
         #expect(state.covers?.books(.Tag, "Italy") == [next])
     }
 
-    @Test func hiddenGenreAppliesOnlyFromCurrentOrderAndShelvesTakeNoSlots() async throws {
+    @Test func onlyVisibleGenresApplyFromCurrentOrderAndShelvesTakeNoSlots() async throws {
         let book = ReadableItem(id: "1", sourceType: .GRIMMORY, libraryId: "1", title: "Test", format: .EPUB,
             bookMetadata: .init(genres: ["Adventure", "Adventure two", "Adventure three"], shelves: ["Ad"]))
         var applied = LibraryFilterState()
         let panel = LibrarySearchPanelState(query: "Ad", source: .GRIMMORY, sourceItems: [book], results: [],
-            panels: [.Format], onFiltersChanged: { applied = $0 })
+            panels: [.Genre], onFiltersChanged: { applied = $0 })
         try await panel.resolveSuggestions()
         #expect(panel.suggestions.count == 3 && panel.suggestions.allSatisfy { $0.chip.row == .GENRE })
         let chip = try #require(panel.suggestions.first?.chip)
@@ -59,6 +59,11 @@ import YabaiUI
         panel.update(sourceItems: [book], results: [], filters: .init(), panels: [.Format],
                      sorting: .init(tags: ["new": .init(kind: .ERA)]), progress: [:], localIDs: [])
         try await panel.resolveSuggestions()
+        #expect(panel.suggestions.isEmpty)
+        panel.update(sourceItems: [book], results: [], filters: .init(), panels: [.Genre],
+                     sorting: .init(tags: ["new": .init(kind: .ERA)]), progress: [:], localIDs: [])
+        try await panel.resolveSuggestions()
+        #expect(panel.suggestions.count == 3)
         panel.choose(.FilterByTag(chip), forQuery: "Ad", suggestionVersion: version)
         #expect(!panel.isClosing)
         panel.choose(.FilterByTag(chip), forQuery: "Ad", suggestionVersion: panel.revision)
@@ -93,7 +98,7 @@ import YabaiUI
         let original = try #require(panel.covers)
         #expect(original === library.filterCovers)
         panel.setQuery("Japa")
-        panel.update(sourceItems: pool, results: results, filters: .init(), panels: [], sorting: .init(),
+        panel.update(sourceItems: pool, results: results, filters: .init(), panels: [.Tag], sorting: .init(),
                      progress: [:], localIDs: [])
         try await mount.settle { panel.suggestions.count == 1 }
         #expect(panel.covers === original)

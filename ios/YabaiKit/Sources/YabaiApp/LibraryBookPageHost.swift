@@ -88,7 +88,9 @@ extension LibraryRoute {
         switch action {
         case .open(let series):
           owner.onItemSelected(series)
-        case .filter(let filters): self?.applyFilters(filters)
+        case .filter(let filters):
+          self?.applyFilters(filters)
+          owner.onLibrarySearchQueryChanged("")
         }
       }
     }

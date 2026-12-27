@@ -64,3 +64,23 @@ import FeatureReaderCore
     ModelStringSet(a.lazy.map(\.id)) == ModelStringSet(b.lazy.map(\.id))
   }
 }
+
+/// The catalog can arrive before a sync has saved the last book's progress, or after it.
+/// Compare only connection flags and the catalog token off the main actor.
+func refreshAfterSyncs<States: AsyncSequence & Sendable>(
+  states: States, refresh: @MainActor @Sendable () -> Void
+) async throws where States.Element == AppUiState {
+  var hasSynced = false
+  var wasSyncing = false
+  var previous: CatalogListIdentity?
+  for try await state in states {
+    try Task.checkCancellation()
+    let syncing = state.connections.contains { $0.value.isConnecting }
+    guard syncing != wasSyncing || previous !== state.itemsIdentity else { continue }
+    previous = state.itemsIdentity
+    wasSyncing = syncing
+    if syncing { hasSynced = true }
+    else if hasSynced { await refresh() }
+  }
+  try Task.checkCancellation()
+}

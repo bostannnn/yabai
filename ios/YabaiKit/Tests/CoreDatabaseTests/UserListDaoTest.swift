@@ -38,6 +38,30 @@ struct UserListDaoTest {
     expectEqual([0, 1, 2], try await dao.getEntries(listId: "list:a").map { $0.position })
 
   }
+  @Test func undoRestoresMissingBooksWithExactPositionsAndDatesAfterRenumbering() async throws {
+    let dao = UserListDao(database: try UnifiedReaderDatabaseFactory.inMemory())
+    let id = "list:a"
+    try await dao.upsertList(list: list(id: id))
+    let missing = entry(itemId: "gone").copy {
+      $0.listId = id; $0.position = 2; $0.addedAtEpochMillis = 17; $0.itemTitle = "Old title"
+    }
+    let kept = entry(itemId: "kept").copy { $0.listId = id; $0.position = 5 }
+    let available = entry(itemId: "book").copy { $0.listId = id; $0.position = 8; $0.addedAtEpochMillis = 23 }
+    let before = [missing, kept, available]
+    let positions = ModelStringMap(before.map { ($0.itemId, $0.position) })
+    try await dao.upsertEntries(entries: before)
+    try await dao.deleteEntries(listId: id, itemIds: ["gone", "book"])
+    try await dao.reorder(listId: id, orderedItemIds: ["kept"], atEpochMillis: 30)
+    try await dao.addEntries(listId: id, entries: [entry(itemId: "new")], atEpochMillis: 31)
+    try await dao.restoreEntries(listId: id, removed: [missing, available], positions: positions, atEpochMillis: 32)
+    let rows = try await dao.getEntries(listId: id)
+    #expect(Array(rows.prefix(3)) == before)
+    #expect(rows.last?.itemId == "new" && rows.last?.position == 9)
+    try await dao.deleteList(listId: id)
+    try await dao.restoreEntries(listId: id, removed: [missing], positions: positions, atEpochMillis: 33)
+    #expect(try await dao.getEntries(listId: id).isEmpty)
+  }
+
   @Test("deleting a list deletes its books and leaves other lists alone")
   func test3() async throws {
     let database = try UnifiedReaderDatabaseFactory.inMemory()

@@ -41,6 +41,56 @@ private final class MissingPixels: LibraryCoverPixelSource {
     return page
   }
 
+  @Test(arguments: [false, true])
+  func removingFrontLastAndAllBooksBetweenFramesAndMidTurn(reduceMotion: Bool) async throws {
+    for turning in [false, true] {
+      let page = page(8)
+      var books = page.books
+      var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "reading", items: books.map(\.item))
+      input.filters = .init(readingStatuses: [.IN_PROGRESS])
+      input.foldPage = page
+      let screen = LibraryScreenState(input: input)
+      let probe = FoldProbe()
+      let mount = ScreenTestMount(LibraryScreen(state: screen)
+        .environment(\._accessibilityReduceMotion, reduceMotion)
+        .environment(\.pileBody, PileBodyProbe(probe.record)))
+      defer { mount.close() }
+      try await mount.settle { probe.titles["layer"] != nil && page.metrics.width > 0 }
+      let initial = try mount.pixels()
+      for step in 0..<3 {
+        if turning {
+          page.pile.take()
+          page.pile.pull(0.42)
+          #expect(page.pile.isMoving)
+          _ = try mount.pixels()
+        }
+        switch step {
+        case 0: books.remove(at: page.pile.front)
+        case 1: books.removeLast()
+        default: books.removeAll()
+        }
+        page.update(.init(books: books))
+        input.items = books.map(\.item)
+        screen.update(input)
+        _ = try mount.pixels()
+        if turning {
+          #expect(page.books.count > books.count)
+          page.pile.turnBy(1)
+        }
+        try await mount.settle { !page.pile.isMoving && page.books.count == books.count }
+        #expect(page.books.map(\.item) == input.items && page.pile.count == books.count)
+        if books.isEmpty { #expect(page.front == nil) }
+        else {
+          let front = try #require(page.front)
+          #expect(books.contains { $0.item.id == front.item.id })
+        }
+        #expect(screen.input.filters.libraryView(.KAVITA) == .InProgress)
+        #expect(try !mount.pixels().isEmpty)
+      }
+      #expect(try mount.pixels() != initial)
+    }
+  }
+
   @Test func thirtyScrollAndSwipeFramesKeepTheSameBodies() throws {
     let page = page(8)
     let probe = FoldProbe()

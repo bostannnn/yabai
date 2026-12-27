@@ -14,7 +14,7 @@ private final class StackPictures: LibraryCoverImageLoader {
 
   @MainActor init() throws {
     var images: [String: CGImage] = [:]
-    for (number, color) in [NSColor.red, .green, .blue, .orange].enumerated() {
+    for (number, color) in [NSColor.red, .green, .blue, .orange, .purple].enumerated() {
       let context = try #require(CGContext(
         data: nil, width: 120, height: 180, bitsPerComponent: 8, bytesPerRow: 0,
         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
@@ -105,6 +105,53 @@ private final class StackPictures: LibraryCoverImageLoader {
     try await install(.init(front: stackIssues()[3], behind: stack.behind), for: root, on: state, generation: 3)
     try await mount.settle { pictures.requests.withLock { $0.contains { $0.imageURL == "cover-4" } } }
     #expect(pictures.requests.withLock { $0.count } == 5)
+  }
+
+  @Test func reconnectRetriesOnlyMissingStackAndPileCoversOfThatSource() async throws {
+    let root = try stackRoot(3)
+    let state = screen([root])
+    let issues = stackIssues(5)
+    let stack = try #require(librarySeriesStack(issues: issues, progressByItemId: [:]))
+    try await install(stack, for: root, on: state)
+    let resolved = Mutex<ModelStringSet>(["2", "5"])
+    var requests: [String: [LibraryCoverImageVariant]] = [:]
+    state.coverURL = { item, _ in
+      resolved.withLock { $0.contains(item.id) } ? item.coverUrl : nil
+    }
+    state.onCoverVisible = { item, variant in requests[item.id, default: []].append(variant) }
+    let pictures = try StackPictures()
+    let content = VStack {
+      LibraryGridCoverCard(item: root, state: state).equatable()
+      ForEach(issues.suffix(2), id: \.id) { issue in
+        VisibleResolvedLibraryCover(item: issue, coverImageUrlProvider: state.coverURL,
+          onCoverVisible: state.onCoverVisible, imageVariant: .GridLarge)
+      }
+    }.frame(width: 120).environment(\.libraryCoverImageLoader, pictures).appTheme(DesignTokens.graphite)
+    let mount = ScreenTestMount(content.environment(\.libraryOnlineCoverSources, []))
+    defer { mount.close() }
+    try await mount.settle { requests.count == 5 && pictures.requests.withLock { $0.count >= 2 } }
+    func connect(_ sources: Set<SourceType>) {
+      mount.host.rootView = content.environment(\.libraryOnlineCoverSources, sources)
+      mount.host.layoutSubtreeIfNeeded()
+    }
+    connect([.GRIMMORY])
+    connect([.GRIMMORY, .KAVITA])
+    try await mount.settle { requests["4"]?.count == 2 && requests["3"]?.count == 2 }
+    #expect(requests == ["1": [.GridLarge, .GridLarge], "2": [.ShelfPreview],
+      "3": [.ShelfPreview, .ShelfPreview], "4": [.GridLarge, .GridLarge], "5": [.GridLarge]])
+    resolved.withLock {
+      $0.insert("1")
+      $0.insert("4")
+    }
+    connect([.KAVITA])
+    connect([])
+    connect([.KAVITA])
+    try await mount.settle { requests["3"]?.count == 3 }
+    #expect(requests["1"]?.count == 2 && requests["4"]?.count == 2)
+    #expect(requests["2"]?.count == 1 && requests["5"]?.count == 1)
+    let loads = pictures.requests.withLock { $0.map(\.imageURL) }
+    #expect(loads.filter { $0 == "cover-2" }.count == 1)
+    #expect(loads.filter { $0 == "cover-5" }.count == 1)
   }
 
   @Test func pendingFrontUsesSeriesFallbackOnlyOnAnEmptyTile() async throws {

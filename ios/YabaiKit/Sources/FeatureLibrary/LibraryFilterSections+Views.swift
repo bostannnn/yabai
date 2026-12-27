@@ -25,7 +25,7 @@ struct LibraryFilterValueRow: View {
 
     private var supporting: String? {
         if found == nil, panel == .Series, let covers {
-            return libraryFilterSeriesLine(value.count, covers.readCount(value.label))
+            return libraryFilterSeriesLine(value.count, covers.readCount(value.label, shown: value.count))
         }
         return value.count.map(bookCountLabel)
     }

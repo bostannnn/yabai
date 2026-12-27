@@ -111,21 +111,29 @@ import FeatureLists
     else { try await server.reorder(listId: draft.listId, orderedItemIds: draft.itemIds) }
   }
 
-  func restoreDraft(
-    _ list: UserList, before: UserListDraft, readded: [ReadableItem], onFailure: @escaping ListCallback
-  ) {
-    if let server = servers.serverLists.forList(list) {
-      servers.changeServer(server, onFailure) {
-        if !readded.isEmpty { try await server.setInShelf(listId: list.id, items: readded, inShelf: true) }
-        try await Self.saveOrder(before, server)
+  func changeBooks(
+    change: ListBookChange, onFailure: @escaping ListCallback
+  ) -> @MainActor @Sendable () -> Void {
+    let list = change.list
+    if change.before.isOnServer {
+      guard let shelf = shelf(list.id), let server = servers.serverLists.forKind(shelf.sourceType, shelf.kind) else {
+        onFailure(shelf(list.id) == nil ? "This list is unavailable" : "Server unavailable")
+        return {}
       }
-      return
+      applyDraft(change.after, onServerSaved: { _ in }, onFailure: onFailure)
+      return { [servers, originalIds = shelf.itemIds] in
+        servers.changeServer(server, onFailure) {
+          try await change.undo(store: server, originalIds: originalIds)
+        }
+      }
     }
-    writer.enqueue(on: scope) { [store] in
-      if !readded.isEmpty { try await store.addItems(listId: list.id, items: readded) }
-      try await store.setOrder(listId: before.listId, order: before.order)
-      try await store.reorder(listId: before.listId, orderedItemIds: before.itemIds)
+    let mirrored = list.kind == .WantToRead ? change.removed.compactMap { catalog[$0.itemId] } : []
+    applyDraft(change.after, onServerSaved: { _ in }, onFailure: onFailure)
+    return { [writer, scope, store, servers, catalog] in
+      writer.enqueue(on: scope) { try await change.undo(store: store) }
+      if !mirrored.isEmpty {
+        servers.mirrorWantToRead(list, mirrored, catalog: catalog, added: true, onFailure)
+      }
     }
-    if list.kind == .WantToRead && !readded.isEmpty { servers.mirrorWantToRead(list, readded, catalog: catalog, added: true, onFailure) }
   }
 }

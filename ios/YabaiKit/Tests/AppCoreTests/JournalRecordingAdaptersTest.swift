@@ -2,6 +2,8 @@ import CoreCommon
 import CoreModel
 import FeatureReaderComics
 import FeatureReaderCore
+import Foundation
+import FeatureReaderPreferences
 import Testing
 
 @testable import AppCore
@@ -10,6 +12,68 @@ private let journalComic = persistenceItem("local:comic", source: .LOCAL)
 private let journalPdf = persistenceItem("local:pdf", source: .LOCAL, format: .PDF, kind: .BOOK)
 struct JournalRecordingAdaptersTest {
   // Every runTest/advanceUntilIdle uses a test-owned TaskScope drained before assertions.
+  @Test func finishingASavedLastPageRecordsOnceEvenAfterReopeningAndSettlingAgain() async throws {
+    let h = try ReaderPersistenceHarness()
+    let scope = TaskScope()
+    defer { scope.cancel(); h.scope.cancel() }
+    try await h.store.hydrate()
+    let delegate = ComicsReaderSessionAdapter(sessionStore: h.store, directionPreferencesStore: TestDirectionPreferences(),
+      readerModePreferencesStore: TestModePreferences(), scope: scope)
+    delegate.savePage(item: journalComic, pageIndex: 9, pageCount: 10, isFinished: false)
+    let recorder = RecordingJournalEvents()
+    let store = JournalRecordingComicReaderProgressStore(
+      delegate: delegate, journalEventRecorder: recorder, scope: h.scope)
+    for flag in [false, true, false, true] {
+      store.savePage(item: journalComic, pageIndex: 9, pageCount: 10, isFinished: flag)
+    }
+    try await h.drain()
+    let input = try persistenceSingle(recorder.inputs.withLock { $0 })
+    #expect(input.isFinished && input.page == 10)
+  }
+
+  @MainActor @Test func tallLastPageStaysFinishedAcrossLeaveAndReopen() async throws {
+    let h = try ReaderPersistenceHarness()
+    let scope = TaskScope()
+    defer { scope.cancel(); h.scope.cancel() }
+    try await h.store.hydrate()
+    let mode = TestModePreferences()
+    try await mode.setLibraryMode(libraryId: journalComic.libraryId, mode: .verticalScroll)
+    let recorder = RecordingJournalEvents()
+    var completions = 0
+    for reopening in [false, true] {
+      let adapter = ComicsReaderSessionAdapter(sessionStore: h.store, directionPreferencesStore: TestDirectionPreferences(),
+        readerModePreferencesStore: mode, scope: scope)
+      if !reopening { adapter.savePage(item: journalComic, pageIndex: 9, pageCount: 10, isFinished: false) }
+      let journal = JournalRecordingComicReaderProgressStore(
+        delegate: adapter, journalEventRecorder: recorder, scope: h.scope)
+      let screen = ComicsReaderScreenState(item: journalComic, pageSource: OwnerPages(), progressStore: journal,
+        preferencesStore: adapter, scope: scope, onBack: {}, onCompletion: {
+          #expect(journal.isFinished(item: journalComic))
+          #expect(adapter.loadResumeScrollOffsetRatio(item: journalComic) == ContinuousStripEndOffsetRatio)
+          completions += 1
+        })
+      try screen.installPages()
+      let stores = Task { try await screen.observeStores() }
+      defer { stores.cancel() }
+      try await pendingUntil { screen.canPersist }
+      let reader = try #require(screen.reader)
+      #expect(reader.currentPage == 9 && reader.readerMode == .verticalScroll)
+      #expect(screen.finished == reopening)
+      let strip = ComicsContinuousSurfaceState(reader: reader, pageCount: 10, clock: screen.clock)
+      try strip.updateGeometry(.init(offset: 9000, contentHeight: 11000, viewportHeight: 800))
+      try strip.updateFrames([9: CGRect(x: 0, y: 0, width: 400, height: 2000)])
+      if !reopening { screen.navigatePastEnd() }
+      try reader.onContinuousPositionSettled(pageIndex: 9, offsetRatio: 0.3)
+      screen.leave(.Close)
+      try await h.store.flushPendingWrites()
+      #expect(journal.isFinished(item: journalComic))
+    }
+    try await h.drain()
+    #expect(completions == 1)
+    let finish = try persistenceSingle(recorder.inputs.withLock { $0 })
+    #expect(finish.isFinished && finish.page == 10)
+  }
+
   @Test("comic save at restored page does not record journal progress")
   func comicSaveAtRestoredPageDoesNotRecordJournalProgress() async throws {
     let delegate = RecordingComicProgress(item: journalComic, page: 5)

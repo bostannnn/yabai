@@ -118,6 +118,7 @@ struct ComicReaderSpreadLayout {
   let window: CGSize
   let double: Bool
   let spreads: [ComicPageSpread]
+  let spreadIndex: ComicSpreadIndex
   let position: ComicDockPosition
   let current: ComicPageSpread?
   var landscape: Bool { window.width > window.height }
@@ -137,8 +138,9 @@ struct ComicReaderSpreadLayout {
       maxWidthDp: Float(window.width), maxHeightDp: Float(window.height), pageCount: screen.pages.count)
     spreads = buildComicPageSpreads(pages: screen.pages, readingDirection: reader.readingDirection,
       useDoublePageSpreads: double, pageMetadataById: screen.plan.state.metadataByPageId)
+    spreadIndex = ComicSpreadIndex(spreads: spreads, double: double, pageCount: screen.pages.count)
     if reader.readerMode == .paged {
-      let index = spreads.indexOfPage(pageIndex: reader.pagedResumePage, segment: reader.resumeSegment)
+      let index = spreadIndex[reader.pagedResumePage]
       current = spreads.indices.contains(index) ? spreads[index] : nil
       position = spreads.comicDockPosition(spreadIndex: index, pageCount: screen.pages.count)
     } else {

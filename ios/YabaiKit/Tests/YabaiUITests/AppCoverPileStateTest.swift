@@ -78,6 +78,24 @@ import Testing
         #expect(pile.position == 0 && pile.front == 0 && !pile.isMoving)
     }
 
+    @Test func aSecondFingerKeepsThePileMovingWhenTheFirstFadeEnds() {
+        let clock = ManualPileClock()
+        let pile = AppCoverPileState(count: 4, clock: clock)
+        pile.reduceMotion = true
+        for target in 1...2 {
+            pile.take()
+            pile.pull(0.7)
+            if target == 2 {
+                clock.frame?(1)
+                #expect(pile.isMoving && pile.front == 1 && clock.frame == nil)
+            }
+            pile.letGo(speed: 0, landing: .init(flick: 2, gentle: 5))
+            #expect(pile.settled == target && pile.isMoving)
+        }
+        clock.frame?(1)
+        #expect(!pile.isMoving && pile.front == 2)
+    }
+
     @Test func reduceMotionCountsTheDragAndChangesOnlyAtBlackout() throws {
         let clock = ManualPileClock()
         let pile = AppCoverPileState(count: 4, clock: clock)

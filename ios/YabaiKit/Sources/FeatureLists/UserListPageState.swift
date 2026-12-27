@@ -8,6 +8,7 @@ import YabaiUI
   public private(set) var list: UserList
   public private(set) var books: [UserListBook]
   public private(set) var next: UserListBook?
+  @ObservationIgnored weak var flight: ListFlight?
   public private(set) var coverItems: [ReadableItem] = []
   public private(set) var caption = ""
   public private(set) var summary = ""
@@ -42,7 +43,13 @@ import YabaiUI
     let narrowing: LibraryFilterState
     let onDevice: ModelStringSet
   }
-  public var selection: ModelStringSet?
+  public private(set) var selection: ModelStringSet?
+  private var selectableIds = ModelStringSet()
+  public var canSelectAll: Bool {
+    guard let selection else { return false }
+    return selectableIds.contains { !selection.contains($0) }
+  }
+  @ObservationIgnored package var selectionIsCurrent: () -> Bool = { true }
   public var renameOpen = false
   public var deleteOpen = false
   private var pendingRemoval: (item: ReadableItem, delete: (ReadableItem) -> Void)?
@@ -60,7 +67,7 @@ import YabaiUI
   public var renameDescription: String
   private let selectionEnabled: Bool
   private let allowsBookChanges: (UserList) -> Bool
-  public var canSelect: Bool { selectionEnabled && allowsBookChanges(list) }
+  public var canSelect: Bool { selectionEnabled && allowsBookChanges(list) && !shown.isEmpty }
   public var onSelectionChange: (ModelStringSet?) -> Void
   public var onOpenBook: (UserListBook) -> Void
   public var onEdit: () -> Void
@@ -129,11 +136,12 @@ import YabaiUI
     try rebuild()
   }
   public func select(_ selection: ModelStringSet?) {
-    guard selection == nil || canSelect else { return }
-    self.selection = selection
-    onSelectionChange(selection)
+    guard selectionIsCurrent(), selection == nil || canSelect else { return }
+    let visible = selection.map { ModelStringSet($0.filter(selectableIds.contains)) }
+    self.selection = visible
+    onSelectionChange(visible)
   }
-  public func selectAll() { select(ModelStringSet(list.entries.map(\.itemId))) }
+  public func selectAll() { select(selectableIds) }
   public func tap(_ book: UserListBook) {
     if var selected = selection {
       if selected.contains(book.entry.itemId) {
@@ -168,7 +176,7 @@ import YabaiUI
     onSetKeepDownloaded: ((Bool) -> Void)? = nil, onPin: @escaping (Bool) -> Void, onHide: @escaping (Bool) -> Void
   ) -> [AppContextAction] {
     listPageMenu(list: list, preference: preference, onEdit: onEdit, onAddBooks: onAddBooks,
-                 onSelect: { self.select([]) }, onRename: startRename,
+                 canSelect: canSelect, onSelect: { self.select([]) }, onRename: startRename,
                  onEditOrder: onEdit, keepDownloadedLine: keepDownloadedLine,
                  onSetKeepDownloaded: onSetKeepDownloaded, onPin: onPin, onHide: onHide,
                  onDelete: { self.deleteOpen = true })
@@ -216,6 +224,7 @@ import YabaiUI
     if booksKey != books {
       next = books.nextToRead()
       coverItems = books.prefix(4).map { $0.item ?? $0.entry.asReadableItem() }
+      flight?.checkBooks(flightIDs)
       filterPanels = listFilterPanels(books)
       listItems = books.compactMap(\.item)
       booksKey = books
@@ -271,8 +280,13 @@ import YabaiUI
         title: book.item?.libraryBookTitle() ?? book.entry.title,
         line: [isNext ? "Next" : nil, ratings[book.entry.itemId]?.mark, line].compactMap { $0 }.joined(separator: " · "))
     }
+    selectableIds = ModelStringSet(shown.map { $0.book.entry.itemId })
+    if let selection {
+      if !canSelect { select(nil) }
+      else if !selection.allSatisfy(selectableIds.contains) { select(selection) }
+    }
     let count = appCount(Int32(clamping: shown.count))
-    headingCount = narrowed != nil ? "\(count) of \(appCount(Int32(clamping: books.count)))" : count
+    headingCount = narrowed != nil || shown.count < books.count ? "\(count) of \(appCount(Int32(clamping: books.count)))" : count
     emptyTitle =
       narrowed != nil
       ? "No book here fits these filters"

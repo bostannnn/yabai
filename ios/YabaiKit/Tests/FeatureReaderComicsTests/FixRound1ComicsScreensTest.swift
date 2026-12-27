@@ -15,6 +15,29 @@ private final class FixRound1Recorder: JournalReadingSessionRecorder, Sendable {
 }
 
 @MainActor struct FixRound1ComicsScreensTest {
+  @Test func finishThenTurnBackTimesOneVisitUntilLeave() async throws {
+    let scope = TaskScope(), recorder = FixRound1Recorder()
+    defer { scope.cancel() }
+    var finished = false
+    let screen = ComicsReaderScreenState(item: screenItem(count: 4), pageSource: try ScreensPageSource(count: 4),
+      progressStore: ScreensProgress(), preferencesStore: ScreensPreferences(spread: .Single), scope: scope,
+      journalReadingSessionRecorder: recorder, onBack: {}, onCompletion: { finished = true })
+    try screen.installPages()
+    screen.lifecycle.appear()
+    try screen.selectPage(3)
+    try await Task.sleep(for: .milliseconds(5))
+    screen.navigatePastEnd()
+    #expect(finished)
+    try screen.selectPage(2)
+    try await Task.sleep(for: .milliseconds(5))
+    #expect(recorder.records.isEmpty)
+    screen.lifecycle.disappear()
+    try await comicEventually { recorder.records.count == 1 }
+    let record = try #require(recorder.records.first)
+    #expect(record.fromPage == 1 && record.toPage == 3)
+    #expect(record.endedAtEpochMillis - record.startedAtEpochMillis >= 10)
+  }
+
   @Test func fixRound1EmptyOpeningDoesNotRecordSession() async throws {
     let scope = TaskScope(), recorder = FixRound1Recorder(), source = try ScreensPageSource(count: 0)
     defer { scope.cancel() }

@@ -49,8 +49,8 @@ public enum AppListFolderDefaults {
         .init(height: 196, pitch: 112, cover: 76, title: 22, scale: textScale, overlaps: !accessibility)
     }
 
-    public static func tablet(textScale: CGFloat = 1) -> AppListFolderSize {
-        .init(height: 236, pitch: 132, cover: 80, title: 20, scale: textScale, overlaps: true)
+    public static func tablet(textScale: CGFloat = 1, accessibility: Bool = false) -> AppListFolderSize {
+        .init(height: 236, pitch: 132, cover: 80, title: 20, scale: textScale, overlaps: !accessibility)
     }
 }
 

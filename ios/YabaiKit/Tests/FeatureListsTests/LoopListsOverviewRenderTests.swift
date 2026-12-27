@@ -38,6 +38,12 @@ import YabaiUI
     let revision = state.revision
     try state.resizeGrid(columns: state.columns)
     #expect(revision == state.revision)
+    #expect(state.overlaps)
+    let largest = DynamicTypeSize.accessibility5
+    try await capture(screen.environment(\.phonePreviewScale, largest.phoneBodyPoints / 17)
+      .dynamicTypeSize(largest), "lists-wide-largest", size: CGSize(width: 1080, height: 730))
+    #expect(state.columns == 3 && !state.overlaps)
+    #expect(AppListFolderDefaults.tablet(accessibility: true).nameLines == nil)
   }
 
   @Test func drawers() async throws {

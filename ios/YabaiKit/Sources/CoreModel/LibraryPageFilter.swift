@@ -5,6 +5,7 @@ public struct LibraryPageRange: Hashable, Sendable, ModelCopying {
   public var min: Int?
   public var max: Int?
   public var includeUnknown: Bool
+  public var keepsEverything: Bool { min == nil && max == nil && includeUnknown }
 
   public init(
     min: Int? = nil,

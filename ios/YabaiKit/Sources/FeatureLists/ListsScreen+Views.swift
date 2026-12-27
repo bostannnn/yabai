@@ -123,7 +123,7 @@ public struct ListsScreen: View {
 
   private func folderSize(columns: Int, height: CGFloat) -> AppListFolderSize {
     if columns > 1 && height >= AppListFolderDefaults.landscapeHeight {
-      return AppListFolderDefaults.tablet(textScale: textScale)
+      return AppListFolderDefaults.tablet(textScale: textScale, accessibility: typeSize.isAccessibilitySize)
     }
     return AppListFolderDefaults.phone(textScale: textScale, accessibility: typeSize.isAccessibilitySize)
   }
@@ -154,7 +154,7 @@ public struct ListsScreen: View {
                         let value = state.presentations[list.id] {
                 let key = ListFolderKey(list.id, section)
                 ListFolder(key: key, presentation: value, line: line, size: size, art: art, state: state)
-                  .frame(width: width).modifier(FlightOrigin(key: key, size: size))
+                  .frame(width: width).modifier(FlightOrigin(key: key, size: size, ids: value.folderBooks.map(\.id)))
               } else {
                 Spacer().frame(width: width)
               }

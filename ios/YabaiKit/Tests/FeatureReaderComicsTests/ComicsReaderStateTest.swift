@@ -9,6 +9,30 @@ import Testing
 @testable import FeatureReaderComics
 
 @MainActor struct ComicsReaderStateTest {
+  @Test func finishSurvivesSavesAndScrollingOnTheLastPageUntilTheReaderChangesPages() throws {
+    let state = comicsReaderState(initialReaderMode: .verticalScroll)
+    try state.onContinuousPositionSettled(pageIndex: 5, offsetRatio: 0)
+    #expect(!state.isFinished(pageCount: 6))
+    try state.finishBook()
+    #expect(state.isFinished(pageCount: 6))
+    #expect(state.resumeScrollOffsetRatio == ContinuousStripEndOffsetRatio)
+    try state.onContinuousPositionSettled(pageIndex: 5, offsetRatio: 0.3)
+    let saved = state.save()
+    #expect(saved.values.count == 22)
+    let old = try ComicsReaderState.restore(.init(values: Array(saved.values.dropLast())), pageCount: 6)
+    #expect(!old.explicitlyFinished)
+    let restored = try ComicsReaderState.restore(saved, pageCount: 6)
+    try restored.onContinuousRestoreLanded(pageIndex: 4, offsetRatio: 0)
+    #expect(restored.currentPage == 5 && restored.isFinished(pageCount: 6))
+    #expect(restored.savedScrollOffsetRatio == ContinuousStripEndOffsetRatio)
+    #expect(try !restored.restorePageIfUnchanged(pageIndex: 2))
+    try restored.onContinuousPositionSettled(pageIndex: 4, offsetRatio: 0.9)
+    #expect(!restored.isFinished(pageCount: 6))
+    try restored.onContinuousPositionSettled(pageIndex: 5, offsetRatio: 0)
+    #expect(!restored.isFinished(pageCount: 6))
+    #expect(restored.savedScrollOffsetRatio == 0)
+  }
+
   @Test("page turn style defaults to slide") func test0() throws {
 
     let state = comicsReaderState()
@@ -191,7 +215,7 @@ import Testing
     assertEquals(PageTurnStyle.Curl, restored.pageTurnStyle)
 
     let restoredOldPayload = try restoreState(
-      ComicsReaderSavedState(values: Array(saved.values.dropLast(2))))
+      ComicsReaderSavedState(values: Array(saved.values.prefix(19))))
     assertEquals(PageTurnStyle.Slide, restoredOldPayload.pageTurnStyle)
 
   }

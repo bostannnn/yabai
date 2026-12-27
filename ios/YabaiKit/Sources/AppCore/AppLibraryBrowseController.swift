@@ -5,26 +5,32 @@ import FeatureLibrary
 @MainActor public final class AppLibraryBrowseController {
   private let browse: LibraryBrowseStateCoordinator
   private let writer = SerialWriter()
-  // Show all is temporary, just like the query. Leave the persisted preferences intact.
-  private var suspendedFilters: [SourceType: LibraryFilterState] = [:]
 
   public func showAllSearchResults(currentState: AppUiState, updateState: AppUiStateUpdater, query: String) {
     guard nonblank(query) != nil else { return }
-    let source = currentState.selectedSource
-    if !currentState.selectedLibraryFilters.isEmpty {
-      suspendedFilters[source] = currentState.selectedLibraryFilters
-    }
-    updateLibraryBrowseState(updateState) { [browse] state in
-      let cleared = browse.clearFilters(currentState: state, selectedSource: source)
-      return browse.updateSearchQuery(currentState: cleared, selectedSource: source, query: query)
+    updateState { [browse] current in
+      let source = current.selectedSource
+      var next = current
+      if !current.selectedLibraryFilters.isEmpty {
+        next.suspendedFilters[source] = current.selectedLibraryFilters
+      }
+      let cleared = browse.clearFilters(currentState: current.toLibraryBrowseState(), selectedSource: source)
+      return next.withLibraryBrowseState(
+        browse.updateSearchQuery(currentState: cleared, selectedSource: source, query: query))
     }
   }
+
   public init(libraryBrowseStateCoordinator: LibraryBrowseStateCoordinator) {
     browse = libraryBrowseStateCoordinator
   }
   public func restoreState(updateState: AppUiStateUpdater) {
     let initial = browse.restoreState()
-    updateState { $0.withLibraryBrowseState(initial) }
+    updateState {
+      var next = $0.withLibraryBrowseState(initial)
+      next.libraryFiltersAside = nil
+      next.suspendedFilters = [:]
+      return next
+    }
   }
 
   private func updateLibraryBrowseState(
@@ -39,38 +45,45 @@ import FeatureLibrary
     filters: LibraryFilterState,
     sourceType: SourceType? = nil, persist: Bool = true
   ) {
-    let source = sourceType ?? currentState.selectedSource
-    if !filters.isEmpty { suspendedFilters[source] = nil }
-    updateLibraryBrowseState(updateState) { [browse] state in
-      browse.updateFilters(currentState: state, selectedSource: source, filters: filters)
-    }
-    guard persist else { return }
-    writer.enqueue(on: scope) { [browse] in
-      try await browse.persistFilters(sourceType: source, filters: filters)
+    // Resolve the page inside the reducer. A cross-tab search can already have
+    // left the series while the root grid is still being computed.
+    updateState { [browse, writer] current in
+      let source = sourceType ?? current.selectedSource
+      let inSeries = sourceType == nil && current.isSeriesBrowseActive
+      var next = inSeries ? current : current.withFiltersBack()
+      next.suspendedFilters[source] = nil
+      if persist && !inSeries {
+        writer.enqueue(on: scope) {
+          try await browse.persistFilters(sourceType: source, filters: filters)
+        }
+      }
+      return next.withLibraryBrowseState(browse.updateFilters(
+        currentState: next.toLibraryBrowseState(), selectedSource: source, filters: filters))
     }
   }
+
   public func onLibrarySearchQueryChanged(
     currentState: AppUiState, updateState: AppUiStateUpdater, query: String
   ) {
-    let source = currentState.selectedSource
-    let restore = nonblank(query) == nil ? suspendedFilters.removeValue(forKey: source) : nil
-    updateLibraryBrowseState(updateState) { [browse] state in
-      let next = browse.updateSearchQuery(currentState: state, selectedSource: source, query: query)
-      guard let restore, next.filtersBySource[source]?.isEmpty != false else { return next }
-      return browse.updateFilters(currentState: next, selectedSource: source, filters: restore)
+    updateState { [browse] current in
+      let source = current.selectedSource
+      var next = current
+      if nonblank(query) == nil, let restore = current.suspendedFilters[source] {
+        next.suspendedFilters[source] = nil
+        if current.selectedLibraryFilters.isEmpty { next.libraryFiltersBySource[source] = restore }
+      }
+      return next.withLibraryBrowseState(browse.updateSearchQuery(
+        currentState: next.toLibraryBrowseState(), selectedSource: source, query: query))
     }
   }
+
   public func clearLibraryFilters(
     currentState: AppUiState, updateState: AppUiStateUpdater, scope: TaskScope
   ) {
-    let source = currentState.selectedSource
-    updateLibraryBrowseState(updateState) { [browse] state in
-      browse.clearFilters(currentState: state, selectedSource: source)
-    }
-    writer.enqueue(on: scope) { [browse] in
-      try await browse.persistFilters(sourceType: source, filters: .init())
-    }
+    onLibraryFiltersChanged(
+      currentState: currentState, updateState: updateState, scope: scope, filters: .init())
   }
+
   public func onLibrarySortModeChanged(
     currentState: AppUiState, updateState: AppUiStateUpdater, scope: TaskScope,
     sortMode: LibrarySortMode
@@ -85,25 +98,41 @@ import FeatureLibrary
       writer.enqueue(on: scope) { [browse] in try await browse.persistSeriesUnreadFirst(unreadFirst) }
       return
     }
-    let next = browse.updateSortMode(
-      currentState: currentState.toLibraryBrowseState(), selectedSource: source, sortMode: sortMode)
-    updateLibraryBrowseState(updateState) { _ in next }
-    let reversed = next.sortReversedBySource[source] == true
-    writer.enqueue(on: scope) { [browse] in
-      try await browse.persistSortMode(sourceType: source, sortMode: sortMode, reversed: reversed)
+    updateLibraryBrowseState(updateState) { [browse, writer] current in
+      let next = browse.updateSortMode(currentState: current, selectedSource: source, sortMode: sortMode)
+      let reversed = next.sortReversedBySource[source] == true
+      writer.enqueue(on: scope) {
+        try await browse.persistSortMode(sourceType: source, sortMode: sortMode, reversed: reversed)
+      }
+      return next
     }
   }
   public func onLibraryFilterPanelsChanged(
     currentState: AppUiState, updateState: AppUiStateUpdater, scope: TaskScope,
     sourceType: SourceType, panels: [LibraryFilterPanel]
   ) {
-    let next = browse.updateFilterPanels(
-      currentState: currentState.toLibraryBrowseState(), selectedSource: sourceType, panels: panels)
-    updateLibraryBrowseState(updateState) { _ in next }
-    writer.enqueue(on: scope) { [browse] in
-      try await browse.persistFilters(
-        sourceType: sourceType, filters: next.filtersBySource[sourceType] ?? .init())
-      try await browse.persistFilterPanels(sourceType: sourceType, panels: panels)
+    updateState { [browse, writer] current in
+      let root = current.withFiltersBack()
+      var state = root.toLibraryBrowseState()
+      let suspended = root.suspendedFilters[sourceType]
+      if let suspended { state.filtersBySource[sourceType] = suspended }
+      let next = browse.updateFilterPanels(
+        currentState: state, selectedSource: sourceType, panels: panels)
+      writer.enqueue(on: scope) {
+        try await browse.persistFilters(
+          sourceType: sourceType, filters: next.filtersBySource[sourceType] ?? .init())
+        try await browse.persistFilterPanels(sourceType: sourceType, panels: panels)
+      }
+      guard suspended != nil else { return root.withLibraryBrowseState(next) }
+      // Only the saved picks change. Keep the current search and any series visit intact.
+      var result = current
+      result.libraryFilterPanelsBySource = next.filterPanelsBySource
+      if result.libraryFiltersAside?.source == sourceType {
+        result.libraryFiltersAside?.suspendedFilters = next.filtersBySource[sourceType]
+      } else {
+        result.suspendedFilters[sourceType] = next.filtersBySource[sourceType]
+      }
+      return result
     }
   }
   public func onLibraryGridCellSizeChanged(

@@ -48,7 +48,7 @@ import Testing
     let cases: [(UserList, [String])] = [
       (f.mine, ["add", "edit", "select", "keep", "rename", "pin", "hide", "delete"]),
       (f.wantToRead, ["add", "edit", "select", "keep", "pin", "hide"]),
-      (f.mine.copy { $0.entries = [] }, hand),
+      (f.mine.copy { $0.entries = [] }, ["add", "edit", "rename", "pin", "hide", "delete"]),
       (smart, rules), (f.magic.copy { $0.smart = smart.smart }, rules),
       (f.magic, ["rename", "pin", "hide", "delete"]),
       (f.shelf, hand), (f.readingList, hand),

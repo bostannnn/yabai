@@ -11,28 +11,41 @@ Two parts, for two sessions at the same time. They write different files; ask th
 
 1. **A series shows all its issues, however you got there** (`LibraryFiltersAside.kt`, `AppSeriesFiltersTest.kt`). The Library's view, filters and search wait
    outside and come back with Back, another library or a restart. On the iPhone only `openListSeries` does this.
+   **Was wrong, fixed:** `LibraryFiltersAside.swift`; every change of the app's state passes through it.
 2. Filters and a search picked on the series' page are for that visit: never saved, gone when you leave. The heading and Select all follow them; the
    pile and "Download 14" are always the whole series. No list's Save there while Filters is open for a smart list.
+   **Was wrong, fixed:** picks were saved for the whole Library, and a list's Save stood there. The heading, Select all, the pile and Download: same.
 3. "See all" on a book's page, for Local and Grimmory: the Library with that series as its only filter, and the search ended.
+   **Was wrong, fixed** (`LibraryBookPageHost.swift`).
 4. **The pile's button returns to the view it was pressed in:** reading status, "On this device" and library as they were, the other filters as they are now. Kept
    for each library in the app's state, so a series, a book, a search or another tab doesn't lose it; forgotten when In progress is picked in the heading's
    menu. The rules are in `LibraryPileReturn.kt`, the cases in `LibraryPileReturnTest.kt`; what Android does with Back the iPhone does with the button
    (plan, "The review of the covers that travel", "What the iPhone needs of it").
+   **Was wrong, fixed:** `LibraryPileReturn.swift`, kept in `LibraryRoute` and saved with the window.
 5. A series lies on the pile while an issue is being read or one follows the last finished one; an earlier gap alone doesn't bring it back.
+   **Same** (`LibraryPileEntries.swift`, since slice 5).
 6. Select all and Remove mean the books that are shown. The count says "24 of 48" as soon as anything is left out.
-7. Download names only what nobody has asked for yet.
+   **Same** in the Library (`LibraryGridHeading.swift`, `LibraryScreenState.swift`). The lists are checked with part 2.
+7. Download names only what nobody has asked for yet. **Same** (`LibrarySeriesDownloads.swift`, since slice 5).
 8. After a rotation only the issue you looked for is remembered; the first one makes room for what was read since.
+   **Same:** the page and its pile stay alive while the iPhone turns (`LibraryFoldPage.update`).
 9. A series' own cover stays until its issue's has loaded, but no issue's cover stands in for the next one.
+   **Same** (`LibraryCoverActionCard.swift`, since slice 5).
 10. "All 1 read" only while all books of the series are in view; a genre, author, tag or language spelled with other capitals is one name, in the count
     and in the books it finds; Short and Very long together, and all four lengths, show their pick; Search offers no tag, genre or author whose
     Filters section is hidden.
+    **Partly wrong, fixed:** finding books by a name in other capitals was right already; the rest was not.
 11. The progress of a server's first sync shows at once, not after the next start.
+    **Was wrong, fixed:** the iPhone had the same gap (`refreshAfterSyncs`, `AppOwnerStartup.swift`).
 12. **A full sync that ends takes nobody out of what they opened meanwhile** (`RemoteSourceConnectionForm.afterSync`, two tests in
     `RemoteSourceConnectionControllerTest`): it opens the Library only for a reader who is still in Settings. Before, it closed the open series and the
     open book, minutes after "Sync now" or the first sign-in. `RemoteSourceConnectionForm.swift` has the old rule.
+    **Was wrong, fixed,** with Android's two tests.
 13. The Library doesn't close when a book leaves the pile while its covers are drawn (Android: an index past the end in `PiledBooks`). Take the book out while
     In progress stands behind the pile, with reduced motion too.
+    **Same:** it doesn't close. A new test takes the first, the last and all books out between two frames (`LibraryFoldHeaderTest`).
 14. Right-to-left comic series lie the same way in the grid, on the pile and in the details.
+    **Same** (`LibraryGridCoverCard.swift`, `LibraryBookPage+Views.swift`).
 
 ## Part 2 · Lists, the readers and the Journal (`FeatureLists`, `FeatureReader*`, `FeatureJournal`, the lists files of `YabaiApp`)
 

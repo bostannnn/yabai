@@ -13,7 +13,7 @@ struct PdfDockPosition: Equatable, Sendable {
   }
 
   var fraction: Float { readerPagePosition(index, count) }
-  var percentLabel: String { "\(Int((readerPagePercent(index, count) * 100).rounded()))%" }
+  var percentLabel: String { readerPagePercentLabel(index, count) }
   var label: String { count > 0 ? "\(index + 1) / \(count)" : "" }
   var accessibilityValue: String { pdfProgressLabel(currentPageIndex: index, pageCount: count) }
   var footer: String { "\(accessibilityValue) · \(percentLabel)" }

@@ -12,13 +12,15 @@ public struct LibraryInProgress: Hashable, Sendable {
 
 public func libraryInProgress(
   source: SourceType, filters: LibraryFilterState,
-  viewCounts: ModelOrderedMap<LibraryView, Int>, onPile: Int
+  viewCounts: ModelOrderedMap<LibraryView, Int>, onPile: Int, pileReturn: LibraryPileReturn = .init()
 ) -> LibraryInProgress? {
   let shown = filters.libraryView(source) == .InProgress
   let count = viewCounts[.InProgress] ?? onPile
   guard shown || count >= 2 else { return nil }
-  return LibraryInProgress(
-    count: count, shown: shown, filters: filters.withView(shown ? .All : .InProgress, source: source))
+  let next = shown
+    ? pileReturn.before(source: source, now: filters) ?? filters.withView(.All, source: source)
+    : filters.withView(.InProgress, source: source)
+  return LibraryInProgress(count: count, shown: shown, filters: next)
 }
 
 let libraryFoldListRow = 1
@@ -84,7 +86,8 @@ struct LibraryFoldList: View {
   var body: some View {
     @Bindable var fold = page.fold
     FoldList(page: page, art: art, touch: touch, range: rows.range, beside: rows.beside,
-             held: screen.state.holdsFold, sticky: rows.sticky, headingHeight: $heading,
+             held: rows.beside ? screen.state.pickingBooks : screen.state.holdsFold,
+             sticky: rows.sticky, headingHeight: $heading,
              height: height, bottom: bottom, bookActions: screen.state.pileActions) {
       screen.catalogHeading
     } rows: {

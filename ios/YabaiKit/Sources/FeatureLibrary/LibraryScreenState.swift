@@ -17,6 +17,7 @@ public struct LibraryScreenInput {
   public var isLoadingSource = false
   public var refreshAction: LibraryRefreshAction?
   public var sourceUnreachable = false
+  package var onlineCoverSources: Set<SourceType> = []
   public var sourceNotConnected = false
   package var catalogRefreshFailed = false
   public var filters = LibraryFilterState()
@@ -112,6 +113,8 @@ public struct LibraryScrollCommand: Equatable {
 @MainActor @Observable public final class LibraryScreenState {
   // The plain loading view can report row zero before the first books arrive.
   @ObservationIgnored package var waitingForFold: LibraryScrollPosition?
+  /// The filters the pile's button goes back to, until the list shows them.
+  @ObservationIgnored package var backToPile: LibraryFilterState?
   package var isLeaving = false {
     didSet {
       guard isLeaving else { return }
@@ -290,19 +293,23 @@ public struct LibraryScrollCommand: Equatable {
     return label
   }
 
-  public var renderedItems: [ReadableItem] { paging?.loadedItems ?? input.items }
+  public var renderedItems: [ReadableItem] {
+    paging?.loadedItems ?? input.seriesGrid?.selection ?? input.items
+  }
   var gridItems: [ReadableItem] {
     guard let series = input.seriesGrid else { return input.items }
     return series.items ?? []
   }
   private(set) var gridMove = 0
-  func showGrid(_ items: [ReadableItem], kind: LibrarySeriesKind) {
+  func showGrid(_ items: [ReadableItem], selection: [ReadableItem], kind: LibrarySeriesKind) {
     guard var series = input.seriesGrid else { return }
     if series.items != nil { gridMove &+= 1 }
     series.kind = kind
     series.items = items
+    series.selection = selection
     input.seriesGrid = series
     revision &+= 1
+    sanitizeSelection()
   }
   public var itemCount: Int { paging?.itemCount ?? gridItems.count }
   public var loading: Bool {
@@ -311,7 +318,8 @@ public struct LibraryScrollCommand: Equatable {
       || (input.refreshAction?.refreshing == true && showsEmptyCatalog)
   }
   public var leadingCount: Int { input.foldPage == nil ? 1 : 2 }
-  public var hideTabBar: Bool { selectionMode && input.addingToList == nil }
+  var pickingBooks: Bool { selectionMode && input.addingToList == nil }
+  public var hideTabBar: Bool { pickingBooks }
   public var effectiveContext: LibraryItemActionContext {
     input.actionContext.withWindowBadges(badges.value)
   }
@@ -413,8 +421,11 @@ public struct LibraryScrollCommand: Equatable {
       let start = startPosition(before: scrollPosition, picks: picks)
       scrollPosition = start
       callbacks.onCoverViewportScrollingChanged(false)
-      pendingScrollRestore = start.index > 0 ? start : nil
-      if start.index == 0 { requestScroll(start) }
+      // The pile and its heading exist before any page loads. A viewport report must
+      // not cancel their move while the new browse context is being attached.
+      let immediate = start.index == .zero || (next.foldPage != nil && start == .init(index: libraryFoldListRow))
+      pendingScrollRestore = immediate ? nil : start
+      if immediate { requestScroll(start) }
       prefetch.reset(context: next.browseContextKey)
     }
     picks.record(contextKey: next.browseContextKey, filters: next.filters)
@@ -476,7 +487,7 @@ public struct LibraryScrollCommand: Equatable {
     // Same union as allSelectableItems, without materializing the full catalog for a pile book.
     guard isSelectable(item) || paging != nil else { return false }
     let matches: (ReadableItem) -> Bool = { textEquals($0.id, item.id) }
-    guard let paging else { return input.items.contains(where: matches) }
+    guard let paging else { return renderedItems.contains(where: matches) }
     return (isSelectable(item) && paging.pages.contains { $0.data.contains(where: matches) })
       || input.viewSelectableItems.contains(where: matches)
   }
@@ -682,14 +693,14 @@ public struct LibraryScrollCommand: Equatable {
     }
     tagSuggestions = []
     let version = revision
-    let suggestions = try await Self.suggestions(input.searchPool, input.searchQuery, sorting)
+    let suggestions = try await Self.suggestions(input.searchPool, input.searchQuery, sorting, input.filterPanels)
     try Task.checkCancellation()
     if ticket == tagRevision && version == revision { tagSuggestions = suggestions }
   }
   @concurrent private static func suggestions(
-    _ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting
+    _ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting, _ panels: [LibraryFilterPanel]
   ) async throws -> [LibrarySearchTagSuggestion] {
-    try librarySearchTagSuggestions(items, query, sorting, filtersOnly: true)
+    try librarySearchTagSuggestions(items, query, sorting, panels: panels)
   }
   public func dispose() {
     if !isLeaving { callbacks.onCoverViewportScrollingChanged(false) }

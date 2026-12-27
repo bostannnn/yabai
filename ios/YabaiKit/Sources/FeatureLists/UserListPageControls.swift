@@ -17,13 +17,11 @@ public struct UserListPageToolbarItems: View {
 public struct UserListBookSelectionActions: View {
   let state: UserListPageState
   let onMoveToTop: (ModelStringSet) -> Void, onRemove: (ModelStringSet) -> Void
-  let canSelectAll: Bool
   public init(
-    state: UserListPageState, canSelectAll: Bool = true, onMoveToTop: @escaping (ModelStringSet) -> Void,
+    state: UserListPageState, onMoveToTop: @escaping (ModelStringSet) -> Void,
     onRemove: @escaping (ModelStringSet) -> Void
   ) {
     self.state = state
-    self.canSelectAll = canSelectAll
     self.onMoveToTop = onMoveToTop
     self.onRemove = onRemove
   }
@@ -50,7 +48,7 @@ public struct UserListBookSelectionActions: View {
   }
   private var commands: some View {
     HStack(spacing: AppLayout.smallGap) {
-      if canSelectAll {
+      if state.canSelectAll {
         AppIconButton(.SelectAll, label: "Select all", action: state.selectAll)
       }
       if state.list.kind != .ServerShelf && state.list.kind != .ServerCollection {

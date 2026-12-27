@@ -89,9 +89,11 @@ struct LibraryCoverIndex: Sendable {
         index?.books(panel, value, limit: limit) ?? []
     }
 
-    func readCount(_ series: String) -> Int {
+    func readCount(_ series: String, shown: Int?) -> Int {
+        let issues = books(.Series, series)
+        guard issues.count == shown else { return 0 }
         let summaries = progress()
-        return books(.Series, series).count { summaries[$0.id]?.isComplete == true }
+        return issues.count { summaries[$0.id]?.isComplete == true }
     }
 
     func cover(_ book: ReadableItem) -> some View {

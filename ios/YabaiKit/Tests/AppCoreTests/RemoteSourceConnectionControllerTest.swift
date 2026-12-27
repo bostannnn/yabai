@@ -41,6 +41,33 @@ import Testing
     #expect(f.pages.clearedSourceTypes == [.KAVITA])
   }
 
+  @Test func aFullSyncThatEndsWhileASeriesIsOpenLeavesItOpen() async throws {
+    let f = RemoteSourceTestFixture()
+    f.state.activeReader = nil
+    f.factory.create(f.kavita).refresh(stateProvider: f.stateProvider, updateState: f.updateState, scope: f.scope)
+    f.state.topLevel = .Library
+    try await f.drain()
+    #expect(f.kavita.requests(.sync).last != nil)
+    #expect(f.state.selectedSeriesKeys[.KAVITA] == "kavita-series")
+    #expect(f.state.topLevel == .Library)
+    #expect(!f.state.connection(.KAVITA).isConnecting)
+  }
+
+  @Test func aFullSyncThatEndsWhileABookIsOpenLeavesItOpen() async throws {
+    let f = RemoteSourceTestFixture()
+    for place in [TopLevelDestination.Settings, .Library, .Lists] {
+      f.factory.create(f.kavita).refresh(stateProvider: f.stateProvider, updateState: f.updateState, scope: f.scope)
+      f.state.topLevel = place
+      f.state.activeReader = .CBZ
+      f.state.selectedItemId = "open-item"
+      try await f.drain()
+      #expect(f.state.topLevel == place)
+      #expect(f.state.activeReader == .CBZ)
+      #expect(f.state.selectedItemId == "open-item")
+      #expect(!f.state.connection(.KAVITA).isConnecting)
+    }
+  }
+
   @Test("Kavita fast sync from settings closes its series and keeps unchanged pages")
   func kavitaFastSyncFromSettingsClosesItsSeriesAndKeepsUnchangedPages() async throws {
     let f = RemoteSourceTestFixture()

@@ -27,7 +27,7 @@ import Testing
     input.browseContextKey = "title"
     state.update(input)
     #expect(state.visibleIndices.isEmpty && state.scrollPosition == .init(index: 1))
-    #expect(state.pendingScrollRestore == .init(index: 1))
+    #expect(state.pendingScrollRestore == nil && state.scrollCommand?.position == .init(index: 1))
   }
 
   @Test func reselectingCurrentLayoutKeepsTheGridPosition() {
@@ -41,7 +41,7 @@ import Testing
     input.gridCellSizeDp = 240
     state.update(input)
     #expect(state.visibleIndices.isEmpty && state.scrollPosition == .init(index: 1))
-    #expect(state.pendingScrollRestore == .init(index: 1))
+    #expect(state.pendingScrollRestore == nil && state.scrollCommand?.position == .init(index: 1))
   }
 
   @Test func closingReopenedSearchClearsBothQueries() {

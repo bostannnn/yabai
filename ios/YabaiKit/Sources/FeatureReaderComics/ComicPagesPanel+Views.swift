@@ -6,13 +6,14 @@ struct ComicPagesPanel: View {
   let screen: ComicsReaderScreenState
   let position: ComicDockPosition
   let slot: ReaderPanelSlot
+  var spreads: [ComicPageSpread]? = nil
 
   var body: some View {
     let pages = screen.pages
     ReaderPagesPanel(isOpen: screen.panel == .pages, ids: pages.map { textKey($0.id) },
       selectedPages: position.indexes, rightToLeft: screen.reader?.readingDirection == .rtl,
       slot: slot, footer: position.footer, identifier: ComicPagesPanelTag, currentIdentifier: ComicPagesCurrentTag,
-      onDismiss: { screen.panel = .none }, onSelect: { try? screen.selectPage($0) }) { index in
+      onDismiss: { screen.panel = .none }, onSelect: { try? screen.selectPage($0, spreads: spreads) }) { index in
         if pages.indices.contains(index) {
           ComicPickerPicture(screen: screen, page: pages[index])
         }

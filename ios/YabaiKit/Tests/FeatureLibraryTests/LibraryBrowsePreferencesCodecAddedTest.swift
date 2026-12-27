@@ -6,6 +6,27 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryBrowsePreferencesCodecAddedTest {
+  @Test func knownLengthsSurviveBothSavedCopies() async throws {
+    let known = LibraryFilterState(pages: .init(includeUnknown: false))
+    let key = "library_filter_pages_kavita"
+    try await withLibraryStore { fixture in
+      let store = try await fixture.readyStore()
+      try await store.setFilters(sourceType: .KAVITA, filters: known)
+      let saved = try await librarySnapshot(fixture.dataStore)
+      _ = try await libraryFirst(store.preferencesFlow) { $0.filtersBySource[.KAVITA] == known }
+      #expect(saved.string(key) == "::0")
+      #expect(saved.toLibraryBrowsePreferences().filtersBySource[.KAVITA] == known)
+      #expect(fixture.startup.getString(key) == "::0")
+      #expect(loadStartupLibraryBrowsePreferences(startupPreferences: fixture.startup).filtersBySource[.KAVITA] == known)
+      try await store.setFilters(sourceType: .KAVITA, filters: .init(pages: .init(includeUnknown: true)))
+      let cleared = try await librarySnapshot(fixture.dataStore)
+      #expect(cleared.string(key) == nil && fixture.startup.getString(key) == nil)
+    }
+    for bad in ["::1", "::", "::00", "x::0", ":-1:0", "::0 "] {
+      #expect(decodeLibraryPageRange(value: bad) == nil)
+    }
+  }
+
   @Test func reversedSortRoundTripsAndOldKeyStaysNatural() async throws {
     try await withLibraryStore { fixture in
       let store = try await fixture.readyStore()

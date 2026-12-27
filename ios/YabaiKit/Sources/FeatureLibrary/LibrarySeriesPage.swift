@@ -2,11 +2,12 @@ import CoreCommon
 import CoreModel
 import Observation
 
-/// Only the grid reads this projection. The original items still drive selection and the reader.
+/// Publish the grid and its selection order together. The reader keeps the original order.
 struct LibrarySeriesGrid {
   var kind: LibrarySeriesKind?
   var unreadFirst: Bool
   var items: [ReadableItem]?
+  var selection: [ReadableItem]
 }
 
 private struct SeriesMembership: Sendable {
@@ -64,17 +65,18 @@ private actor SeriesCatalog {
     let visible = input.items
     let searching = nonblank(input.searchQuery) != nil
     let pending = issues.isEmpty && input.isLoadingSource
-    let sameList = textEquals(previous.browseContextKey, input.browseContextKey)
+    let keepGrid = !pending && textEquals(previous.browseContextKey, input.browseContextKey)
       && previous.filters == input.filters && textEquals(previous.searchQuery, input.searchQuery)
-      && previous.items.count == visible.count
     var next = input
     next.foldPage = page
     next.catalogKind = nil
     next.searchPool = []
     next.showSortControl = false
     next.preferIssueLabels = true
+    // Until issues are drawn there is nothing to disagree with, and restored picks need the new list.
+    let kept = keepGrid ? previous.seriesGrid.flatMap { grid in grid.items.map { (items: $0, selection: grid.selection) } } : nil
     next.seriesGrid = .init(kind: previous.seriesGrid?.kind, unreadFirst: unreadFirst,
-                            items: sameList && !pending ? previous.seriesGrid?.items : nil)
+                            items: kept?.items, selection: kept?.selection ?? visible)
     page.read = screen.callbacks.onItemSelected
     page.details = input.actionContext.onOpenItemPage
     screen.update(next)
@@ -90,6 +92,7 @@ private actor SeriesCatalog {
     let local = input.actionContext.locallyAvailableItemIds
     let active = input.actionContext.downloadingItemIds
     let displayed = next.seriesGrid?.items
+    let selection = next.seriesGrid?.selection
     let displayedKind = next.seriesGrid?.kind
     let progress = input.actionContext.progressByItemId
     let pages = input.pageCounts
@@ -109,7 +112,7 @@ private actor SeriesCatalog {
         return SeriesDownloadBatch(items: result.items, active: result.active, kind: membership.kind)
       }
       let batchChanged = batch != previousBatch
-      let gridChanged = displayedKind != membership.kind || displayed != grid
+      let gridChanged = displayedKind != membership.kind || displayed != grid || selection != visible
       try await MainActor.run {
         try Task.checkCancellation()
         guard let self else { return }
@@ -117,7 +120,7 @@ private actor SeriesCatalog {
         self.series = membership.container
         self.issues = membership.canonical
         self.page.update(pile)
-        if gridChanged { self.screen.showGrid(grid, kind: membership.kind) }
+        if gridChanged { self.screen.showGrid(grid, selection: visible, kind: membership.kind) }
       }
     }
     work = task

@@ -9,6 +9,36 @@ import YabaiUI
 @testable import FeatureReaderComics
 
 @MainActor struct ComicsReaderControlsTest {
+  @Test func sliderUsesTheDisplayedSpreadInBothDirectionsAndScroll() throws {
+    let scope = TaskScope()
+    defer { scope.cancel() }
+    let screen = try controlsScreen(scope)
+    let reader = try #require(screen.reader)
+    func check(_ expected: [Int]) {
+      let layout = ComicReaderSpreadLayout(screen: screen, reader: reader, window: phone)
+      let dock = ComicDock(screen: screen, layout: layout)
+      for (page, index) in expected.enumerated() {
+        let preview = dock.shown(at: Float(page) / 4)
+        #expect(preview.spreadIndex == index)
+        #expect(preview.indexes.contains(page))
+      }
+    }
+    for direction in ComicReadingDirection.allCases {
+      reader.onReadingDirectionChanged(direction: direction)
+      check([0, 1, 1, 2, 2])
+      let wide = try #require(screen.pages.dropFirst(2).first)
+      let spreads = buildComicPageSpreads(pages: screen.pages, readingDirection: direction,
+        useDoublePageSpreads: true, pageMetadataById: [wide.id: .init(width: 1200, height: 600)])
+      let index = ComicSpreadIndex(spreads: spreads, double: true, pageCount: screen.pages.count)
+      #expect(screen.pages.indices.map { index[$0] } == [0, 1, 2, 3, 3])
+    }
+    reader.onSpreadModeChanged(spreadMode: .Single)
+    check([0, 1, 2, 3, 4])
+    reader.onSpreadModeChanged(spreadMode: .Double)
+    try reader.onReaderModeChanged(mode: .verticalScroll)
+    check([0, 1, 2, 3, 4])
+  }
+
   @Test("a preview of the last pair cannot finish the issue before release")
   func previewAndFinish() throws {
     let scope = TaskScope(), progress = ScreensProgress()
@@ -69,6 +99,10 @@ import YabaiUI
     }
     try reader.onReaderModeChanged(mode: .verticalScroll)
     #expect(!ComicDock(screen: screen, layout: layout()).reversed)
+    // The pair settles on its final page. A mode change keeps that progress.
+    #expect(layout().position.indexes == [4])
+    #expect(layout().position.atEnd)
+    try screen.selectPage(3)
     #expect(layout().position.indexes == [3])
     #expect(!layout().position.atEnd)
     try screen.selectPage(4)

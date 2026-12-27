@@ -186,11 +186,13 @@ import Observation
   public var canPersist: Bool { progressRestoreCompleted && preferencesRestoreCompleted }
   public func persistPosition() {
     guard canPersist, let reader, !pages.isEmpty else { return }
+    savePosition(reader)
+  }
+  private func savePosition(_ reader: ComicsReaderState) {
     progress.savePage(item: item, pageIndex: reader.currentPage, pageCount: pages.count, isFinished: finished)
     preferences.saveResumeAnchorPage(item: item, pageIndex: reader.resumeAnchorPage, progressPage: reader.currentPage)
     preferences.saveResumeSegment(item: item, segment: sanitizeComicResumeSegment(segment: reader.resumeSegment))
-    preferences.saveResumeScrollOffsetRatio(item: item, ratio: reader.readerMode == .verticalScroll
-      ? sanitizeComicResumeScrollOffsetRatio(ratio: reader.resumeScrollOffsetRatio) : nil)
+    preferences.saveResumeScrollOffsetRatio(item: item, ratio: reader.savedScrollOffsetRatio)
   }
   public func saveDebounced() async throws {
     guard canPersist else { return }
@@ -207,18 +209,31 @@ import Observation
       preferences.savePageTurnStyle(item: item, pageTurnStyle: r.pageTurnStyle)
     }
   }
-  public var finished: Bool { guard let r = reader else { return false }; return isComicProgressFinished(
-    pageIndex: r.currentPage, pageCount: pages.count, segment: r.resumeSegment,
-    readingDirection: r.readingDirection, readerMode: r.readerMode, scrollOffsetRatio: r.resumeScrollOffsetRatio) }
+  public var finished: Bool { reader?.isFinished(pageCount: pages.count) == true }
+
   public func navigatePastEnd() {
-    progress.savePage(item: item, pageIndex: completedComicPageIndex(pageCount: pages.count), pageCount: pages.count, isFinished: true)
+    guard let reader, !pages.isEmpty else { return }
+    do { try reader.finishBook() } catch { return }
+    // Finish is an explicit action, even before the initial store observations arrive.
+    savePosition(reader)
     onCompletion()
   }
-  public func selectPage(_ index: Int) throws {
-    guard let r = reader, !pages.isEmpty else { return }
+
+  public func selectPage(_ index: Int, spreads: [ComicPageSpread]? = nil) throws {
+    guard let reader, !pages.isEmpty else { return }
     let page = clamped(index, 0, pages.count - 1)
-    if r.readerMode == .paged { try r.onPageSettled(pageIndex: page) }
-    else { try r.onContinuousPositionSettled(pageIndex: page, offsetRatio: 0) }
+    if reader.readerMode == .verticalScroll {
+      try reader.onContinuousPositionSettled(pageIndex: page, offsetRatio: 0)
+      return
+    }
+    let displayed = spreads ?? buildComicPageSpreads(
+      pages: pages, readingDirection: reader.readingDirection, useDoublePageSpreads: reader.spreadMode == .Double,
+      pageMetadataById: plan.state.metadataByPageId)
+    let index = displayed.indexOfPage(pageIndex: page)
+    guard displayed.indices.contains(index) else { return }
+    let position = displayed[index].settledReadingPosition(currentPage: page, pageCount: pages.count)
+    try reader.onPageSettled(pageIndex: position.pageIndex, resumeAnchorPage: position.resumeAnchorPage,
+                             segment: position.segment)
   }
   private func start() {
     guard let reader, !pages.isEmpty else { return }

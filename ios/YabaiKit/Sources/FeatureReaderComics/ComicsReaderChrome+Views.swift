@@ -19,7 +19,7 @@ struct ComicsReaderChrome: View {
     } dock: {
       ComicDock(screen: screen, layout: layout)
     } panels: { slot in
-      ComicPagesPanel(screen: screen, position: layout.position, slot: slot)
+      ComicPagesPanel(screen: screen, position: layout.position, slot: slot, spreads: layout.spreads)
       ComicsReaderPreferencesSheet(reader: reader, pageNumbersVisible: screen.pageNumbersVisible,
         isOpen: screen.panel == .settings, slot: slot, onDismiss: { screen.panel = .none },
         onPageNumbersVisibleChanged: { screen.pageNumbers.setVisible(visible: $0) })
@@ -67,7 +67,7 @@ struct ComicDock: View {
   func shown(at fraction: Float?) -> ComicDockPosition {
     guard let fraction else { return layout.position }
     let count = layout.position.pageCount
-    let index = layout.spreads.indexOfPage(pageIndex: readerSeekPage(fraction, count))
+    let index = layout.spreadIndex[readerSeekPage(fraction, count)]
     return layout.spreads.comicDockPosition(spreadIndex: index, pageCount: count)
   }
 
@@ -90,7 +90,10 @@ struct ComicDock: View {
   }
 
   func seek(_ fraction: Float) {
-    try? screen.selectPage(readerSeekPage(fraction, layout.position.pageCount))
+    let page = readerSeekPage(fraction, layout.position.pageCount)
+    let index = layout.spreadIndex[page]
+    guard layout.spreads.indices.contains(index) else { return }
+    try? screen.selectPage(page, spreads: [layout.spreads[index]])
   }
 
   func adjust(_ direction: AccessibilityAdjustmentDirection) {
@@ -107,7 +110,7 @@ struct ComicDock: View {
       try? screen.selectPage(next)
       return
     }
-    let current = layout.spreads.indexOfPage(pageIndex: reader.pagedResumePage, segment: reader.resumeSegment)
+    let current = layout.spreadIndex[reader.pagedResumePage]
     let next = current + step
     guard layout.spreads.indices.contains(next) else { return }
     let position = layout.spreads[next].settledReadingPosition(currentPage: reader.currentPage, pageCount: screen.pages.count)

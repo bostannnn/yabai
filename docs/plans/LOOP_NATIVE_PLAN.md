@@ -77,7 +77,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | [Built, 27 December](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-iphone); in `main`, awaits the owner's look |
 | Built, 27 December | [The book opens](../design/loop-system/implementation/STATUS.md#the-book-opens), from stage 5: on trial, `BookFilmEnabled` switches it off; in `main`, awaits the owner's look | Later, from `bookFilm` in tokens.json, once the owner has judged it on the tablet |
 | Built, 27 December | [A cover slips into its details](../design/loop-system/implementation/STATUS.md#a-cover-slips-into-its-details) on the tablet, from stage 5; in `main`, awaits the owner's look | Later: the iPhone's own zoom opens the details; the iPad's panel can follow this |
-| Built, 27 December | The fixes after the review of everything since 0.54.0 (below); in `main` | The same rules still have to be looked at there |
+| Built, 27 December | The fixes after the review of everything since 0.54.0 (below); in `main` | The Library and series: [compared and fixed](../../ios/reviews/iphone-review-round.md) on 27 December. Lists, the readers and the Journal are part 2 |
 | Built, 27 December | [Slice 6](../design/loop-system/implementation/STATUS.md#covers-that-travel), the covers that travel, with the review's last three findings: on trial, `PileSpreadEnabled` switches the spreading pile off; in `main`, awaits the owner's look | Later, from `coverTravel` in tokens.json, once the owner has judged it on the tablet. "4 volumes" in the grid and "The only issue" (`comicCountLabel`, `LibraryPileModel.kt`) |
 | Now | The Library's six slices are built, reviewed and tested ("Checked for 0.55.0 on Android", below). Out as 0.55.0 since 27 December; the owner tries it on their devices | [What the Android reviews changed](../../ios/reviews/iphone-review-round.md): Lists, readers and Journal with session `comics-and-pdf`, the Library and series with session `iphone-pile`. Then one review, its fixes, the app tests and walks |
 
@@ -95,7 +95,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
 - **The review of everything since 0.54.0 on Android** (27 December 2026, two fresh Codex sessions, 22 findings, none a blocker).
   Nineteen are fixed in `main` (`f556b89b`); three concerned the covers that travel to a list's page and were fixed with slice 6. What was
-  decided on the way, for the iPhone too, where none of it has been looked at yet: a series lies on the pile while there is an
+  decided on the way, for the iPhone too, where only the lists' part is done (Select all, Remove and the count, 27 December): a series lies on the pile while there is an
   issue being read or one after the last finished; an earlier gap alone doesn't bring it back. Select all and Remove mean the books
   that are shown. The count says "24 of 48" as soon as anything is left out. Download names only what nobody has asked for yet. Only
   the issue you looked for is remembered over a rotation; the first one makes room for what was read since. A series' own cover
@@ -103,7 +103,8 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - **The review of what came after it on Android** (night of 27 December 2026, two fresh Codex sessions over `911ae3ae..` slice 6 and the
   change of library: 20 findings, 10 important). In `main`: the second session's eleven (Lists, readers, Journal) and two of the first
   session's nine. The other seven (the pile that spreads: Back in the first moment, taps on covers that aren't there yet, a jump by
-  letter, the cost of planning) are fixed too, see "The review of the covers that travel". What changed for the reader, and what the iPhone has to be compared with:
+  letter, the cost of planning) are fixed too, see "The review of the covers that travel". What changed for the reader follows. **On the iPhone, Lists, the readers and the
+  Journal have been compared with it and corrected** (27 December, [`IOS_PORT_PLAN.md`](../../IOS_PORT_PLAN.md#status)); the points about the Library and series are still open there.
   - **The Library closed when a book left the pile** while In progress stood behind it (new with slice 6, never on a device). The app
     test `LoopLibraryPileTest` found it, not the review.
   - Undo in a list puts back the entries as they were, with their dates and places, also books whose server is off
@@ -117,7 +118,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - **A finished sync closed what you had opened meanwhile** (Android, old, found by the walk `compact` while the PC was busy, fixed on
   27 December 2026). "Sync now" in Settings and the first sync after signing in end by opening the Library. They did so wherever you
   were by then: an open series closed, and so did an open book, minutes later with a big library. Now only a reader who is still in
-  Settings is taken there (`RemoteSourceConnectionForm.afterSync`). The iPhone has the old rule.
+  Settings is taken there (`RemoteSourceConnectionForm.afterSync`). The iPhone has the same rule since the same day.
 - **Every walk with the pretend server passes at the tablet's size on the merged code** (16, 27 December 2026), and at a phone's size
   `compact`, `catalog`, `recovery`, `pending`, `seriesEnd` and `reader`. A walk needs the app installed anew each time: the first-launch
   page doesn't come after an update or after emptying the app's data. The Library's own ones are repeated after its last fixes.
@@ -142,9 +143,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
     themselves: one tap in the heading's menu does it.
   - **Back to the pile** was forgotten as soon as a series, a book or another tab had been open over In progress (since the pile's
     button exists): Back then left the app. The app now remembers it above its screens (`LibraryPileReturn`), see the next point.
-  - **The iPhone needs the same.** Only a series opened from a list is whole there (`AppViewModel.openListSeries`); from the Library, the filter and
-    the search go on inside, by its code. It also needs: picks in a series that are not saved, and "See all" for Local and Grimmory. The
-    way back from In progress is in the next point.
+  - **The iPhone does the same** since 27 December, "See all" for Local and Grimmory included (`LibraryFiltersAside.swift`).
 - **Checked for 0.55.0 on Android** (27 December 2026, 09:20, `d0719e92`): all unit tests, detekt and lint; on the emulator the app tests of every changed screen at a
   phone's and a tablet's size, the app tests of the modules, and the walks with the pretend server. All 16 walks passed at the tablet's size before the last merge;
   `catalog`, `recovery`, `compact`, `grid` and `seriesEnd` again after it. Not checked: a real device, so neither speed nor how a swipe feels; TalkBack by ear.
@@ -160,12 +159,10 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   - **Found on the way, older than this:** Show all from In progress, scrolled down, left its covers standing under the results. The
     grid now moves before the new list is laid out (`rememberLibraryScrollRestore`).
   - **What the iPhone needs of it** (its code was read, nothing was run there):
-    - **Now, without a flight: the way back from In progress (3, 4).** The Library has no Back there; besides the heading's menu the pile's button is the only way out, and it always
-      goes to all books (`libraryInProgress`, `LibraryFoldList.swift`). So the button itself should return to the view it was pressed in: status,
-      "On this device" and library as they were, the other filters as they are now. Android's button goes to all books because Back does this.
-      Keep what was left for each library in the app's state, not in `LibraryScreenState`, so that a series, a book, a search or another tab
-      doesn't lose it, and forget it when In progress is picked in the heading's menu. The rules are in `LibraryPileReturn.kt`, the cases in
-      `LibraryPileReturnTest.kt`.
+    - **Built on 27 December, without a flight: the way back from In progress (3, 4).** The Library has no Back there, so the pile's button itself
+      returns to the view it was pressed in: status, "On this device" and library as they were, the other filters as they are now. Android's
+      button goes to all books because Back does this. A series, a book, a search, another tab or a restart doesn't lose it; picking In
+      progress in the heading's menu forgets it (`LibraryPileReturn.swift`, kept in `LibraryRoute`).
     - **With the flight (`coverTravel`), not before:** In progress opened below its first row shows at once (1); a cover takes a tap, a long press and
       its menu only once it is half visible, while the list scrolls (2); the button calls off an opening that is still under way (5); a letter
       on the rail and the way to the top end the flight (6); plan only for the rows a screen can hold (9).
@@ -176,8 +173,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   capitals is one name, in the count and in the books it finds; Short and Very long together, and all four lengths, show their pick;
   Search no longer offers a tag, genre or author whose Filters section is hidden; and the progress of a server's first sync shows
   at once. The library was read while the sync was still saving the progress, book by book, and not again until the next start.
-  **Still open on the iPhone:** the first three, there since its [search review](../../ios/reviews/loop-search-4-review.md); whether
-  a first sync has the same gap there was not looked at.
+  **On the iPhone** all of them were there too, the first sync's gap as well, and are fixed since the same day.
 - **Covers that weren't stored yet stayed blank after a cold start** within 15 minutes of the last sync. Fixed on Android on
   27 December: a cover on the screen asks a server nobody has talked to yet, once (`checkForScreen`); the start itself still asks no
   server. The iPhone had the same fault and has the same fix since slice 5 (`ec05f8b0`).

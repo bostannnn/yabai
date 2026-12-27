@@ -11,6 +11,15 @@ struct LibraryFiltersTest {
       format: .EPUB)
   }
 
+  @Test func aPickedGenreTakesTheBooksThatSpellItWithOtherCapitals() {
+    let upper = item("upper", "Upper").copy { $0.bookMetadata = .init(genres: ["Фэнтези", "Fantasy"]) }
+    let lower = item("lower", "Lower").copy { $0.bookMetadata = .init(genres: ["фэнтези", "fantasy"]) }
+    let other = item("other", "Other").copy { $0.bookMetadata = .init(genres: ["Humour"]) }
+    for genre in ["Fantasy", "фэнтези"] {
+      #expect(applyLibraryFilters(items: [upper, lower, other], filters: .init(genres: [genre])) == [upper, lower])
+    }
+  }
+
   @Test(arguments: LibrarySortMode.allCases)
   func primaryDirection(_ mode: LibrarySortMode) {
     let a = item("a", "Alpha").copy {

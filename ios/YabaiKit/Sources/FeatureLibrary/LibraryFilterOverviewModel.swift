@@ -143,7 +143,7 @@ internal enum LibraryLengthBucket: CaseIterable, Hashable, Sendable {
 internal func libraryLengthBuckets(range: LibraryPageRange?) -> ModelOrderedSet<
   LibraryLengthBucket
 >? {
-  guard let range, range.min != nil || range.max != nil else { return [] }
+  guard let range else { return [] }
   let entries = LibraryLengthBucket.allCases
   guard let first = entries.firstIndex(where: { $0.min == (range.min ?? 0) }),
     let last = entries.firstIndex(where: { $0.max == range.max }), last >= first
@@ -156,9 +156,10 @@ internal func libraryLengthRangeToggling(range: LibraryPageRange?, bucket: Libra
   let next = (libraryLengthBuckets(range: range) ?? []).toggle(bucket)
   let ordered = LibraryLengthBucket.allCases.filter { next.contains($0) }
   guard let first = ordered.first, let last = ordered.last else { return nil }
-  return LibraryPageRange(
+  let result = LibraryPageRange(
     min: first.min > 0 ? first.min : nil, max: last.max,
     includeUnknown: range?.includeUnknown ?? false)
+  return result.keepsEverything ? nil : result
 }
 
 private let NamedPeriodStartYears: ModelStringMap<Int> = [

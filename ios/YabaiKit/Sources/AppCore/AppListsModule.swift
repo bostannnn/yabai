@@ -164,10 +164,10 @@ public typealias ListCallback = @MainActor @Sendable (String) -> Void
     AppListDrafts(self).applyDraft(draft, onServerSaved: onServerSaved, onFailure: onFailure)
   }
 
-  public func restoreDraft(
-    _ list: UserList, before: UserListDraft, readded: [ReadableItem], onFailure: @escaping ListCallback = { _ in }
-  ) {
-    AppListDrafts(self).restoreDraft(list, before: before, readded: readded, onFailure: onFailure)
+  public func changeBooks(
+    change: ListBookChange, onFailure: @escaping ListCallback = { _ in }
+  ) -> @MainActor @Sendable () -> Void {
+    AppListDrafts(self).changeBooks(change: change, onFailure: onFailure)
   }
 }
 

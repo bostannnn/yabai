@@ -19,14 +19,13 @@ import FeatureSettings
       currentState: state.uiState, updateState: state.update, scope: state.scope, sourceOrder: sources)
   }
 
-  func filters(_ filters: LibraryFilterState, source: SourceType, persist: Bool) {
+  func filters(_ filters: LibraryFilterState, source: SourceType?, persist: Bool) {
     services.browse.onLibraryFiltersChanged(
       currentState: state.uiState, updateState: state.update, scope: state.scope,
       filters: filters, sourceType: source, persist: persist)
   }
 
   func clearFilters() {
-    guard !state.uiState.selectedLibraryFilters.isEmpty else { return }
     services.browse.clearLibraryFilters(
       currentState: state.uiState, updateState: state.update, scope: state.scope)
   }

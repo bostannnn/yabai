@@ -92,7 +92,8 @@ import Testing
     another.remoteId = "other"
     owner.onItemSelected(another)
     try await eventually { owner.uiState.selectedSeriesKeys[source] == "other" }
-    #expect(owner.uiState.libraryFiltersBySource[source] == home)
+    #expect(owner.uiState.selectedLibraryFilters.isEmpty)
+    #expect(owner.uiState.ownLibraryFilters(source) == home)
 
     page.tap(series)
     try await eventually { owner.uiState.selectedSeriesKeys[source] == item.remoteId }
@@ -101,10 +102,11 @@ import Testing
     try await eventually { owner.uiState.selectedLibraryFilters == changed }
     try await owner.onBackPressed()
     try await eventually { !owner.uiState.isSeriesBrowseActive }
-    #expect(owner.uiState.selectedLibraryFilters == changed)
+    #expect(owner.uiState.selectedLibraryFilters == home)
+    #expect(saved.value.filtersBySource[source] == home)
     owner.onItemSelected(item)
     try await eventually { owner.uiState.isSeriesBrowseActive }
-    #expect(owner.uiState.selectedLibraryFilters == changed)
+    #expect(owner.uiState.selectedLibraryFilters.isEmpty)
     try await stop(graph)
   }
 }

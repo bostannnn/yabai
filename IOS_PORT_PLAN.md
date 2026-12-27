@@ -20,6 +20,60 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, what Android's reviews changed in the Library and in series (part 1 of the review round, for the next version)**
+
+- Branch `claude/iphone-review-1`. All 14 points with their answers: [the round](ios/reviews/iphone-review-round.md). Six were wrong on the iPhone, one partly, seven
+  were the same. Codex fixed them in one round ([brief](ios/reviews/iphone-review-1-brief.md), [report](ios/reviews/iphone-review-1-swift.md)).
+- For the reader: a series shows all its issues, however you got there; what you filter or search in it ends with the visit. The button with the number of books
+  in progress goes back to the view it was pressed in. A finished sync no longer closes the series or book you opened meanwhile.
+- **Decided: the button's way back stays at the pile.** Every other pick brings the list up; this one leaves it where the button was pressed, as on Android
+  (`LibraryScreenState.backToPile`). VoiceOver still calls the button "In progress", on or off.
+- **How it is built.** `LibraryFiltersAside` runs in `AppStatePublication`, so every way in and out of a series passes it. A filter is saved from inside the change of
+  the state, because a search from another tab can leave the series before the Library's own books are computed.
+- **Left as on Android:** Filters inside a series offers "Save as list", and the list then holds the filter for the whole library, not for the series.
+- **Checked** on an iPhone simulator, with a series of 25 issues: opened from In progress and from a search, a filter picked in it, Back; the button from All titles and from
+  Not started, also after Lists and after a series; In progress scrolled down, search, Show all (no covers stay behind).
+- **After `main` with part 2 was merged in:** the callers of `AppProgressSummaries` need no change, "finished" is decided in one place (`isComplete`). All Swift unit tests once
+  (4,406, the 9 known theme issues) and a build of `YabaiUITests`. Four failed: three counted the app's startup observers, one more since the first sync's fix (corrected, the suite
+  passes), and part 2's `graphiteStageFromDrawerToGrid`, by 0.0005 at the start of the flight on a busy Mac; it passed four times after that. Its check could allow such a jitter.
+- **Not checked:** a real iPhone and a real server's sync, VoiceOver by ear, an iPad, "See all" in the running app (the test library has no such series; a package test covers it).
+- **Seen once, not explained:** in one of ten presses the list stayed down when the button opened In progress. It should come up, and did in all the others.
+- **App tests to run before the version** (none ran): `testLibraryViewsAndFinished`, `testSeriesHasItsOwnPileAndBackInPlaceOfTheSource`, `testTheNumberShowsTheBooksInProgress`,
+  `testLibraryPileAndGrid`, `testCatalogFoldStaysPut`, `testCatalogBookDetails`, `testCatalogFacets`, `testCatalogZZPageRange`, `testCatalogTags`, `testZZWalkSaveFilters`,
+  `testBrowseLibraryFromSeries`, `testConnectRetryDownloadAndAccount`, `testFirstSyncInterrupted`.
+- **Next on iPhone:** both parts of the round are done; now one review of everything since the last version, its fixes, the app tests and the walks.
+
+**2026-12-27, Lists, the readers and the Journal compared with Android's two reviews (part 2 of the iPhone's review round, for the next version)**
+
+- In `main` since 27 December (it was `claude/iphone-review-2`). [The round](ios/reviews/iphone-review-round.md), [the brief](ios/reviews/iphone-review-2-brief.md),
+  [Codex's report](ios/reviews/iphone-review-2-swift.md). Part 1, the Library and series, is another session's.
+- **The eight points:**
+  1. Undo in a list: **was wrong, fixed.** It rebuilt the entries from the books it could find. Now the same records, dates and places come back
+     (`ListBookChange`, `UserListDao.restoreEntries`); a server's Undo reads the list again and names what is missing.
+  2. A comic on its last page stands at 99%: **was wrong, fixed** in the summaries, so the pile, Up next, read counts, filters and downloads follow. In
+     Paged the reader calls a comic finished as soon as its last page is shown, as on Android; 99% is for a tall last page seen half, or a place that
+     came from elsewhere.
+  3. The Journal counts a finished book when the reader says so, once: **was wrong, fixed.** A comic finished on a tall last page was also saved as unfinished again on leaving.
+  4. The next issue from a finish page: **same.** Each book has a reader of its own (`ReaderHost.VisitKey`); `ReaderBookSessionTest` proves it now.
+  5. Reading on after the finish page: **was wrong in PDF, fixed;** comics and EPUB were right. The reading clock also took its first page too late, fixed.
+  6. A list flies only while folder and page show the same books: **was wrong in all three parts, fixed.**
+  7. The slider of a two-page book with one VoiceOver swipe: **same,** with tests now.
+  8. The page's own order is used for the flight: **same.**
+- **Also done,** from the same reviews: Select all and Remove mean the books that are shown; the count says "2 of 3" as soon as anything is left out; only the
+  last page says 100%; an empty list that keeps books downloaded still has the switch to turn that off.
+- **Found on the simulator, fixed:** with "2 of 3" the chips move to a second line on a phone and then lay almost on the covers.
+- Codex wrote it in one round. After it, one fault was found by a test in a real window: a list reopened from its other folder went on from where the old window was.
+- Checked: all Swift unit tests once (4,292 in 28 targets, the 9 known theme issues). One failed, the new test of the reopened flight, because it went by
+  time; rewritten, it passed three times with all of `FeatureListsTests` and fails without the fix. By eye on an iPhone 17 simulator: a comic and a PDF to the last page, Finish, reading
+  on, and a list with Remove, Undo, Hide finished and Select all; the list on an iPad Air too. `YabaiUITests` compiles.
+  After `main` with Kavita and 0.55.0 was merged in: all Swift unit tests again (4,368 in 28 targets, no failures) and a build of the app with `YabaiUITests`.
+- Not checked: a real iPhone or iPad; VoiceOver by ear; Undo and the 100% of a real server; the reopened flight by eye (the test follows its values).
+- App tests to run before the version: `LoopListsLookTests`, `LoopEdgeSwipeTests`, `LoopJournalListsWalkthrough`, `LoopReaderLookTests`, `W3ReaderTests`,
+  `LoopFormatTests.test8ComicEndsOnTheNextTurn`, `LoopAcceptanceTests.test9ZFinishedComic`, and the walk `testRejectedListWrite`.
+- For Part 1: the Library's `readingStatus()` counts 99.9% as read, as Kotlin does; a finished sync closing what you opened is its point 12.
+- **Lesson:** a value set without animation and then with one, before a frame was drawn, is one change for SwiftUI: a running animation goes on from where it
+  is. `ListFlight` waits until the window has reported the first value (`restarting`) before it springs. `Task.yield()` is not enough.
+
 **2026-12-27, Kavita: stacks, the page of a series, another library (slice 5 of the Library plan, for the next version)**
 
 - In `main` since 27 December. What was built, what differs from Android and why, what was found and which app tests to run:
@@ -32,7 +86,6 @@ change, and the reviewer applies it.
   iPhones with a home button, and the book is laid out again each time the bars come. It needs a reader whose page doesn't follow that area.
 - Not checked: a real iPhone or iPad and a real Kavita, VoiceOver by ear.
 - **Lesson:** SwiftUI on a Mac never scales text (`ScaledMetric`, `dynamicTypeSize`), so a package test can't check large text. Look at it on the simulator.
-- **Next on iPhone:** part 1 of the [review round](ios/reviews/iphone-review-round.md).
 
 **2026-12-27, the page of a list in the Library's two layers (iPhone and iPad, for the next version)**
 

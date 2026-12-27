@@ -50,6 +50,9 @@ public struct AppUiState: Hashable, Sendable {
     if itemsIdentity === previous { itemsIdentity = CatalogListIdentity() }
   }
   public var selectedReaderItem: ReadableItem?
+  public var libraryFiltersAside: LibraryFiltersAside?
+  // Show all suspends the current page's picks. The root's suspension travels with its query.
+  var suspendedFilters: ModelOrderedMap<SourceType, LibraryFilterState> = [:]
   public var libraryFiltersBySource: ModelOrderedMap<SourceType, LibraryFilterState>
   public var librarySearchQueriesBySource: ModelOrderedMap<SourceType, String>
   public var librarySortsBySource: ModelOrderedMap<SourceType, LibrarySortMode>
@@ -113,6 +116,7 @@ public struct AppUiState: Hashable, Sendable {
     libraries: [Library] = [],
     items: [ReadableItem] = [],
     selectedReaderItem: ReadableItem? = nil,
+    libraryFiltersAside: LibraryFiltersAside? = nil,
     libraryFiltersBySource: ModelOrderedMap<SourceType, LibraryFilterState> = [:],
     librarySearchQueriesBySource: ModelOrderedMap<SourceType, String> = [:],
     librarySortsBySource: ModelOrderedMap<SourceType, LibrarySortMode> = [:],
@@ -170,6 +174,7 @@ public struct AppUiState: Hashable, Sendable {
     self.libraries = libraries
     self.items = items
     self.selectedReaderItem = selectedReaderItem
+    self.libraryFiltersAside = libraryFiltersAside
     self.libraryFiltersBySource = libraryFiltersBySource
     self.librarySearchQueriesBySource = librarySearchQueriesBySource
     self.librarySortsBySource = librarySortsBySource
@@ -247,6 +252,8 @@ public struct AppUiState: Hashable, Sendable {
       && (lhs.librariesIdentity === rhs.librariesIdentity || lhs.libraries == rhs.libraries)
       && (lhs.itemsIdentity === rhs.itemsIdentity || lhs.items == rhs.items)
       && lhs.selectedReaderItem == rhs.selectedReaderItem
+      && lhs.libraryFiltersAside == rhs.libraryFiltersAside
+      && lhs.suspendedFilters == rhs.suspendedFilters
       && lhs.libraryFiltersBySource == rhs.libraryFiltersBySource
       && lhs.librarySearchQueriesBySource.count == rhs.librarySearchQueriesBySource.count
       && lhs.librarySearchQueriesBySource.allSatisfy { key, value in
@@ -308,6 +315,8 @@ public struct AppUiState: Hashable, Sendable {
     hasher.combine(libraries)
     hasher.combine(items)
     hasher.combine(selectedReaderItem)
+    hasher.combine(libraryFiltersAside)
+    hasher.combine(suspendedFilters)
     hasher.combine(libraryFiltersBySource)
     hasher.combine(
       ModelOrderedMap(librarySearchQueriesBySource.map { ($0.key, textKey($0.value)) }))

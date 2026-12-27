@@ -1,7 +1,12 @@
 import CoreModel
 import SwiftUI
 
+extension EnvironmentValues {
+  @Entry var libraryOnlineCoverSources: Set<SourceType> = []
+}
+
 public struct VisibleResolvedLibraryCover: View {
+  @Environment(\.libraryOnlineCoverSources) private var online
   @Environment(\.libraryCoverGeneration) private var generation
   let item: ReadableItem
   let provider: LibraryCoverURLProvider
@@ -33,6 +38,9 @@ public struct VisibleResolvedLibraryCover: View {
     )
     .task(id: VisibilityKey(item: item, variant: variant, generation: generation, enabled: enabled))
     { if enabled { visible(item, variant) } }
+    .onChange(of: online.contains(item.sourceType)) { _, reachable in
+      if reachable && enabled && nonblank(provider(item, variant)) == nil { visible(item, variant) }
+    }
   }
   private struct VisibilityKey: Hashable {
     let item: ReadableItem

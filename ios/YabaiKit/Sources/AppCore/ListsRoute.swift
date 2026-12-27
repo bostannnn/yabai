@@ -125,7 +125,7 @@ public func smartListSources(_ uiState: AppUiState) -> [SourceType] {
         closeJob = scope.launch { @MainActor [state] in
           try await Task.sleep(for: .milliseconds(500))
           try Task.checkCancellation()
-          if state.openListId.map(textKey) == absent && state.openListSnapshot == nil { state.back() }
+          state.closeMissingList(absent)
         }
       }
     }

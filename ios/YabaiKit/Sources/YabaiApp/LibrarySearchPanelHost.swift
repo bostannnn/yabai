@@ -22,6 +22,7 @@ extension PhoneFrame {
     let ui = owner.uiState
     let source = ui.selectedSource
     let crossTab = ui.topLevel == .Journal || ui.topLevel == .Settings
+    let page = crossTab ? ui.withFiltersBack() : ui
     sourceSearch = SourceSearch()
     let origin = ui.topLevel
     searchOrigin = origin
@@ -38,11 +39,11 @@ extension PhoneFrame {
       } : nil
     search = LibrarySearchPanelState(
       controller: controller,
-      query: ui.selectedLibrarySearchQuery, source: ui.selectedSource,
+      query: page.selectedLibrarySearchQuery, source: ui.selectedSource,
       sourceItems: [], results: [],
       contextTitle: crossTab ? nil : ui.selectedLibraryContextTitle,
       isSeriesBrowseActive: !crossTab && ui.isSeriesBrowseActive,
-      filters: ui.selectedLibraryFilters,
+      filters: page.selectedLibraryFilters,
       panels: ui.selectedLibraryFilterPanels,
       sorting: graph.tags.sortings?[ui.selectedSource] ?? .init(),
       progress: ui.displayProgressByItemId, localIDs: ui.locallyAvailableRemoteItemIds,
@@ -51,7 +52,6 @@ extension PhoneFrame {
       onQueryChanged: { [weak self] _ in
         if current() { self?.updateSearch(owner.uiState) }
       },
-      onFiltersChanged: { [weak library] in if current() { library?.applyFilters($0) } },
       onOpenItem: { item in
         guard current() else { return }
         if crossTab { owner.openLibrarySource(source) }
@@ -64,11 +64,12 @@ extension PhoneFrame {
         guard canNavigate else { return }
         switch outcome {
         case .ShowAll:
+          if crossTab { owner.openLibrarySource(source) }
           owner.showAllSearchResults(panel.query)
+        case .FilterByTag(let chip):
           if crossTab { owner.openLibrarySource(source) }
-        case .FilterByTag:
+          if chip.filterPanel != nil { library.applyFilters(panel.filters, ofLibrary: crossTab ? source : nil) }
           owner.onLibrarySearchQueryChanged("")
-          if crossTab { owner.openLibrarySource(source) }
         case .Open, .Cancel: break
         }
       })
@@ -147,7 +148,8 @@ extension PhoneFrame {
         let current = frame.graph.owner.uiState
         panel.update(
           sourceItems: result.sourceItems, results: result.visibleItems, contextTitle: title,
-          isSeriesBrowseActive: series, filters: current.selectedLibraryFilters,
+          isSeriesBrowseActive: series,
+          filters: series ? current.selectedLibraryFilters : current.ownLibraryFilters(current.selectedSource),
           panels: current.selectedLibraryFilterPanels, sorting: sorting,
           progress: result.displayProgressByItemId, localIDs: current.locallyAvailableRemoteItemIds,
           recentBooks: recent)

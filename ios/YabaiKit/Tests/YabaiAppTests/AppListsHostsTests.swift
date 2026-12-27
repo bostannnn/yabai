@@ -325,7 +325,7 @@ import Testing
       let opened = try #require(host.page)
       opened.selectAll()
       host.route.bar.changeBooks(
-        try #require(opened.selection), remove: true, catalog: graph.owner.uiState.items)
+        try #require(opened.selection), remove: true)
       try await eventually { graph.lists.lists.contains { $0.id == list.id && $0.entries.isEmpty } }
       let toast = try #require(graph.toasts.current)
       #expect(toast.message.text == "1 book removed" && toast.message.actionLabel == "Undo")

@@ -74,9 +74,9 @@ func downloadSizeLabel(_ bytes: Int64) -> String {
   }
 
   func press(offline: Bool, sizeOf: SeriesSizeRequest?, openQueue: () -> Void) {
-    guard !offline, let batch, !batch.items.isEmpty else { return }
+    guard let batch, !batch.items.isEmpty else { return }
     if batch.active { openQueue() }
-    else { ask(sizeOf: sizeOf) }
+    else if !offline { ask(sizeOf: sizeOf) }
   }
 
   @discardableResult
@@ -146,7 +146,7 @@ package struct LibrarySeriesDownloadCommand: View {
         LibraryPileCommand(icon: .Download, label: batch.label, count: batch.items.count) {
           state.press(offline: offline, sizeOf: sizeOf, openQueue: openQueue)
         }
-        .disabled(offline || state.submitted)
+        .disabled(!batch.active && (offline || state.submitted))
         .onChange(of: offline) { _, off in if off { state.dismiss() } }
         .appDialog(isPresented: Binding(get: { state.confirming }, set: { if !$0 { state.dismiss() } })) {
           AppDialogCard(batch.question, subtitle: state.sizeLine) {

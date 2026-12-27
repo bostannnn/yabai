@@ -8,7 +8,7 @@ import YabaiUI
 
 struct ListsTab: View {
   @Environment(\.loopColors) private var colors
-  @State private var flight = ListFlight()
+  private var flight: ListFlight { host.flight }
   let library: LibraryRoute
   let isFront: Bool
   @Environment(\.loopRailVisible) private var railed
@@ -163,9 +163,9 @@ private struct ListPageHost: View {
         onRename: { host.route.rename(page.list, name: $0, description: $1) },
         onDelete: { host.route.delete(page.list) },
         selectionActions: UserListBookSelectionActions(
-          state: page, canSelectAll: bar.canSelectAllBooks,
-          onMoveToTop: { bar.changeBooks($0, remove: false, catalog: library.ui.items) },
-          onRemove: { bar.changeBooks($0, remove: true, catalog: library.ui.items) })
+          state: page,
+          onMoveToTop: { bar.changeBooks($0, remove: false) },
+          onRemove: { bar.changeBooks($0, remove: true) })
       )
     }
   }

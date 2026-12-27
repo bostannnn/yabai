@@ -75,6 +75,20 @@ import Observation
     selection = nil
     bookSelection = nil
   }
+  /// A vanished list has no page to return to after dismissing its editor or selection.
+  package func closeMissingList(_ id: [UInt16]) {
+    guard openListId.map(textKey) == id, openListSnapshot == nil else { return }
+    bookSelection = nil
+    if editDraft.map({ textKey($0.listId) }) == id { editDraft = nil }
+    if smartDraft?.listId.map(textKey) == id { smartDraft = nil }
+    isRenameOpen = false
+    isDeleteOpen = false
+    isAddBooksRequested = false
+    isChangeFiltersRequested = false
+    openListId = nil
+    scrolled = false
+  }
+
   public var canGoBack: Bool {
     selection != nil || bookSelection != nil || isEditing || openListId != nil || filter != .All
   }

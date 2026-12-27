@@ -155,6 +155,26 @@ public func buildComicPageSpreads(
   }
   return result
 }
+/// Single-page layouts (including Scroll) already use the page as their index.
+/// In a double layout the cover and wide pages break the pairing pattern.
+struct ComicSpreadIndex {
+  private let byPage: [Int]?
+
+  init(spreads: [ComicPageSpread], double: Bool, pageCount: Int) {
+    guard double else { byPage = nil; return }
+    var indexes = Array(repeating: Int.zero, count: pageCount)
+    for (index, spread) in spreads.enumerated() {
+      for page in spread.pageIndexes where indexes.indices.contains(page) { indexes[page] = index }
+    }
+    byPage = indexes
+  }
+
+  subscript(page: Int) -> Int {
+    guard let byPage else { return page }
+    return byPage.indices.contains(page) ? byPage[page] : .zero
+  }
+}
+
 extension Array where Element == ComicPageSpread {
   public func indexOfPage(pageIndex: Int, segment: ComicPageSegment? = nil) -> Int {
     if let segment,

@@ -2,11 +2,13 @@ import CoreModel
 import Foundation
 
 struct ListFlightCover: Sendable, Equatable {
-  let itemID: String
+  let item: ReadableItem
+  var itemID: String { item.id }
   let index: Int
   let from, to: CGRect
   var pileIndex: Int?
-  var item: ReadableItem?
+  var number: Int?
+  var finished = false
   var shade: CGFloat = 0
 }
 

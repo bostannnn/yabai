@@ -118,7 +118,7 @@ extension LibraryRoute {
     if case .AddBooks(_, let name, _, _, _) = mode {
       input.selectAnyItem = true
       input.addingToList = name
-    } else {
+    } else if !ui.isSeriesBrowseActive {
       input.filterPanelRequest = 1
       input.filterListMode = lists.route.modes.listFilterMode { [weak lists] in lists?.askToSave($0)
       }
@@ -142,8 +142,19 @@ extension LibraryRoute {
     } catch { lists.showError(error) }
   }
 
-  func applyFilters(_ filters: LibraryFilterState) {
-    graph.owner.onLibraryFiltersChanged(filters, persist: lists.state.libraryMode == nil)
+  func applyFilters(_ filters: LibraryFilterState, ofLibrary source: SourceType? = nil) {
+    let owner = graph.owner
+    let current = owner.uiState
+    let persist = lists.state.libraryMode == nil
+    if let source {
+      pileReturn.picked(source: source, before: current.ownLibraryFilters(source), now: filters)
+      owner.onLibraryFiltersChanged(filters, source: source, persist: persist)
+    } else {
+      if !current.isSeriesBrowseActive {
+        pileReturn.picked(source: current.selectedSource, before: current.selectedLibraryFilters, now: filters)
+      }
+      owner.onLibraryFiltersChanged(filters, persist: persist)
+    }
   }
 }
 
