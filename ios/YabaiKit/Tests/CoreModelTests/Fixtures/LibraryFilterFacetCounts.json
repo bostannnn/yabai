@@ -2656,7 +2656,12 @@
           "counts": {
             "type": "LibraryFilterFacetCounts",
             "authors": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                }
+              ]
             },
             "fileLocations": {
               "entries": [
@@ -2672,7 +2677,7 @@
                     "type": "LibraryFileLocation",
                     "name": "LOCAL"
                   },
-                  "value": 1
+                  "value": 2
                 }
               ]
             },
@@ -2690,7 +2695,7 @@
                     "type": "FormatType",
                     "name": "CBR"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
@@ -2720,6 +2725,10 @@
                 {
                   "key": "ja",
                   "value": 1
+                },
+                {
+                  "key": "ru",
+                  "value": 1
                 }
               ]
             },
@@ -2727,7 +2736,7 @@
               "entries": [
                 {
                   "key": "lib:books",
-                  "value": 1
+                  "value": 2
                 },
                 {
                   "key": "lib:comics",
@@ -2750,16 +2759,32 @@
             "places": {
               "entries": [
                 {
+                  "key": "france",
+                  "value": 1
+                },
+                {
                   "key": "gotham",
                   "value": 1
                 },
                 {
                   "key": "japan",
-                  "value": 2
+                  "value": 3
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
                 },
                 {
                   "key": "tokyo",
-                  "value": 2
+                  "value": 3
                 }
               ]
             },
@@ -2785,7 +2810,7 @@
                     "type": "LibraryReadingStatus",
                     "name": "IN_PROGRESS"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
@@ -2800,7 +2825,7 @@
               "entries": [
                 {
                   "key": "batman",
-                  "value": 1
+                  "value": 2
                 },
                 {
                   "key": "dune",
@@ -2831,8 +2856,16 @@
             "times": {
               "entries": [
                 {
+                  "key": "1800s",
+                  "value": 1
+                },
+                {
                   "key": "1930s",
                   "value": 2
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
                 }
               ]
             },
@@ -3766,7 +3799,12 @@
           "counts": {
             "type": "LibraryFilterFacetCounts",
             "authors": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                }
+              ]
             },
             "fileLocations": {
               "entries": [
@@ -3775,14 +3813,14 @@
                     "type": "LibraryFileLocation",
                     "name": "SERVER"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
                     "type": "LibraryFileLocation",
                     "name": "LOCAL"
                   },
-                  "value": 0
+                  "value": 2
                 }
               ]
             },
@@ -3793,14 +3831,14 @@
                     "type": "FormatType",
                     "name": "CBZ"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
                     "type": "FormatType",
                     "name": "CBR"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
@@ -3814,7 +3852,7 @@
                     "type": "FormatType",
                     "name": "EPUB"
                   },
-                  "value": 0
+                  "value": 1
                 }
               ]
             },
@@ -3822,19 +3860,84 @@
               "entries": []
             },
             "languages": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "en",
+                  "value": 1
+                },
+                {
+                  "key": "ja",
+                  "value": 1
+                },
+                {
+                  "key": "ru",
+                  "value": 1
+                }
+              ]
             },
             "libraries": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 2
+                },
+                {
+                  "key": "lib:comics",
+                  "value": 1
+                }
+              ]
             },
             "moods": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
             },
             "places": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "france",
+                  "value": 1
+                },
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 1
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
             },
             "publishers": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "集英社",
+                  "value": 1
+                }
+              ]
             },
             "readingStatuses": {
               "entries": [
@@ -3843,14 +3946,14 @@
                     "type": "LibraryReadingStatus",
                     "name": "NOT_STARTED"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
                     "type": "LibraryReadingStatus",
                     "name": "IN_PROGRESS"
                   },
-                  "value": 0
+                  "value": 1
                 },
                 {
                   "key": {
@@ -3862,7 +3965,20 @@
               ]
             },
             "series": {
-              "entries": []
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 2
+                },
+                {
+                  "key": "dune",
+                  "value": 1
+                },
+                {
+                  "key": "東京",
+                  "value": 1
+                }
+              ]
             },
             "tags": {
               "entries": [
