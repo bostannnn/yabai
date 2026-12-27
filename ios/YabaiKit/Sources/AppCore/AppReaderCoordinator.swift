@@ -85,7 +85,9 @@ import FeatureReaderCore
     skipProgressSyncBeforeOpen: Bool = false
   ) -> Task<Void, Error>? {
     completionRequest &+= 1
-    // Count the open itself, including a delayed remote open or reopening the same book.
+    // An older import must yield to the tap even while a remote book is opening.
+    if !item.isSeriesContainer() { readerOpenCount &+= 1 }
+    // Also protect the reader from imports started between the tap and the open.
     let publish: AppUiStateUpdater = { [self] change in
       updateState { state in
         let next = change(state)

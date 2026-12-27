@@ -331,6 +331,30 @@ import YabaiUI
     }
   }
 
+  @Test(arguments: [false, true])
+  func leavingReaderInvalidatesReadNextSynchronously(swipe: Bool) async throws {
+    try await withFrame { frame, directory in
+      let owner = frame.graph.owner
+      let first = try await UnifiedReaderAppFlowTest().importBook(frame, directory)
+      let url = directory.appendingPathComponent("Second.cbz")
+      try FileManager.default.copyItem(at: directory.appendingPathComponent("Imported Akira.cbz"), to: url)
+      let imported = try await owner.importDocument(url)
+      let next = try #require(imported)
+      owner.onListItemSelected(first, listContext: .init(
+        listId: "list", title: "Reading", itemIds: [first.id, next.id]))
+      owner.onReaderCompletionRequested()
+      try await eventually { owner.uiState.readerCompletionState?.nextItemId == next.id }
+
+      owner.startReaderCompletionNextItem()
+      if swipe { frame.keep(0, in: .library) } else { frame.closeReader() }
+      // Check before the queued lookup or the cache-trimming task gets a turn.
+      #expect(owner.uiState.readerCompletionState == nil)
+      #expect(owner.uiState.selectedItemId == first.id)
+      try await eventually { !owner.uiState.isReading }
+      #expect(owner.uiState.selectedItemId == nil)
+    }
+  }
+
   @Test func finishedRefreshesNextWithoutLosingDraft() async throws {
     try await withFrame { frame, _ in
       let current = book("A")

@@ -71,6 +71,30 @@ private struct ReaderPull: SourceProgressSync {
 }
 
 @MainActor struct AppReaderCoordinatorAddedTest {
+  @Test func lateImportDuringRemoteOpenKeepsTappedBook() async throws {
+    let started = ReaderTestGate(), resume = ReaderTestGate()
+    let pull = ReaderPull(sourceType: .KAVITA) {
+      started.open()
+      try await resume.wait()
+    }
+    let h = try AppOwnerHarness(readerSyncs: [pull])
+    defer { h.stop() }
+    let app = h.owner
+    let tapped = akiraIssue(1)
+    let importing = app.importFromSetup(URL(fileURLWithPath: "/imports/akira.cbz")) { opened in
+      #expect(!opened)
+    }
+    app.onItemSelected(tapped)
+    try await importing.value
+    try await libraryWait { started.opened.value }
+    #expect(h.documents.getImportedItems() == [ownerCBZ])
+    try #require(app.uiState.selectedItemId == nil)
+    resume.open()
+    try await libraryWait { app.uiState.selectedItemId == tapped.id }
+    #expect(app.uiState.activeReader == tapped.format)
+    #expect(app.uiState.items.contains(ownerCBZ))
+  }
+
   @Test func backBeforeReadNextResolvesLeavesReaderClosed() async throws {
     let first = akiraIssue(1), next = akiraIssue(2)
     let r = ReaderActions(first, items: [first, next])

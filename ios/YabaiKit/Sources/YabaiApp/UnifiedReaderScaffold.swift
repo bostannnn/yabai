@@ -111,6 +111,8 @@ extension TopLevelDestination {
   @discardableResult private func leaveReader() -> Task<Void, any Error>? {
     if let closingReader { return closingReader }
     guard graph.owner.routeState.isReading else { return nil }
+    // A queued Read next lookup can resume before the close task starts.
+    graph.owner.dismissReaderCompletion()
     closingReader = graph.applicationScope.launch { @MainActor [weak self] in
       guard let self else { return }
       defer { self.closingReader = nil }
