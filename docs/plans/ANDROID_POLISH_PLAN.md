@@ -339,8 +339,9 @@ commands A, captions A. **The owner chooses.**
 **The owner chose (27 December 2026): "A", everything as recommended:** four widths with one setting for the whole app; the strip
 as a column of all books in progress (A); Continue at a fixed place; the commands smaller and higher (A); captions with the room
 of two lines kept (A). And: "why keep coloured status bar if colour comes from nothing visible? Maybe make it all the same colour
-as background of all comics/books?" So **in the full window the list goes up under the status bar and the clock takes the theme's
-ink;** no band of a book's colour is left. The mockup shows it.
+as background of all comics/books?" So **in the full window the status bar is a band in the list's own background colour, with the clock in the theme's ink, and the
+list stays below it.** Nothing scrolls under the clock and battery. (The orchestrator first read this as "the list goes up under the
+status bar"; the owner corrected it the same day: that makes the clock slide over the app, which is why they asked for a colour.)
 
 ## The three movements on trial
 
