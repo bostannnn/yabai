@@ -129,13 +129,17 @@ struct FlightName: ViewModifier {
 }
 
 struct FlightTarget: ViewModifier {
-  let id: String
+  let id: String?
   @Environment(\.listFlight) private var flight
   @Environment(\.listPagePlaces) private var places
 
-  func body(content: Content) -> some View {
+  @ViewBuilder func body(content: Content) -> some View {
+    if let id { target(content, id: id) } else { content }
+  }
+
+  private func target(_ content: Content, id: String) -> some View {
     let space = flight?.space
-    content.onGeometryChange(for: CGRect.self) { proxy in
+    return content.onGeometryChange(for: CGRect.self) { proxy in
       space.map { proxy.frame(in: .named($0)) } ?? .zero
     } action: { frame in
       if flight?.plan == nil { places?.covers[textKey(id)] = frame }

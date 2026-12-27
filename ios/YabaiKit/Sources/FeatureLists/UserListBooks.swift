@@ -111,7 +111,8 @@ extension UserList {
   }
 }
 extension Array where Element == UserListBook {
-  public func nextToRead() -> UserListBook? { first { !$0.isMissing && !$0.isFinished } }
+  var nextToReadIndex: Index? { firstIndex { !$0.isMissing && !$0.isFinished } }
+  public func nextToRead() -> UserListBook? { nextToReadIndex.map { self[$0] } }
   public func summaryLine() -> String {
     let read = filter(\.isFinished).count
     let missing = filter { $0.isMissing && $0.entry.itemId.hasPrefix("cbl:") }.count

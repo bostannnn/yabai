@@ -53,9 +53,21 @@ extension EnvironmentValues {
     if measuring, page.name != nil, page.sheetTop != nil, !ready { ready = true }
   }
 
-  /// The open page lies still with its list's colour at the top.
-  package var colorUnderClock: Bool { shown != nil && !isFlying && colorAtTop }
+  @ObservationIgnored var clock: CGFloat = 0
+  private var reachesClock = false
   var colorAtTop = false
+  package var colorUnderClock: Bool { shown != nil && colorAtTop && (!isFlying || reachesClock) }
+
+  /// Only publish crossings. The animated target can be far ahead of the actual window.
+  private func observeClock(at value: CGFloat) {
+    let reached: Bool
+    if let plan {
+      reached = value > ListFlightPose.handover && plan.folder.minY * (1 - value) <= clock
+    } else {
+      reached = value > 0.5
+    }
+    if reached != reachesClock { reachesClock = reached }
+  }
 
   package var waitingForLink: Bool { shown == nil && tapped == nil }
 
@@ -85,6 +97,7 @@ extension EnvironmentValues {
     measuring = false
     ready = false
     isFlying = false
+    if reachesClock { reachesClock = false }
     plan = nil
     start = nil
     presentedProgress = nil
@@ -150,6 +163,7 @@ extension EnvironmentValues {
     focus = nil
     isFlying = true
     plan = measure(source.flatMap { folders[$0] })
+    observeClock(at: progress)
   }
 
   func swipe(_ share: CGFloat, reduced: Bool) {
@@ -158,6 +172,7 @@ extension EnvironmentValues {
     spring = nil
     if dragStart == nil { dragStart = presentedProgress ?? progress }
     progress = max(0, (dragStart ?? 1) - ListFlightPose.swipeBackShare * share)
+    observeClock(at: progress)
   }
 
   func release(commit: Bool, velocity: CGFloat, reduced: Bool, back: () -> Void) {
@@ -191,6 +206,7 @@ extension EnvironmentValues {
   func presented(_ value: CGFloat, during move: Spring?) {
     guard isFlying, move == spring else { return }
     presentedProgress = value
+    observeClock(at: value)
     guard let move, progress == (move.opening ? 1 : 0), abs(value - progress) <= 0.0005 else { return }
     land(move)
   }
@@ -218,5 +234,6 @@ extension EnvironmentValues {
   func standStill(at value: CGFloat) {
     spring = nil
     progress = value
+    observeClock(at: value)
   }
 }

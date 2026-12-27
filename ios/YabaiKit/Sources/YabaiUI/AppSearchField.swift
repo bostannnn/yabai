@@ -13,6 +13,7 @@ public struct AppSearchField<Trailing: View>: View {
     let onClick: (() -> Void)?; let onSearch: (() -> Void)?; let trailing: Trailing
     @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
+    @Environment(\.isEnabled) private var enabled
     @FocusState private var focused: Bool
     public init(query: Binding<String>, placeholder: String, compactPlaceholder: String? = nil, height: CGFloat = AppSearchFieldDefaults.height,
                 containerColor: AppColorToken = AppSearchFieldDefaults.containerColor, autoFocus: Bool = false,
@@ -62,7 +63,9 @@ public struct AppSearchField<Trailing: View>: View {
                         .allowsHitTesting(false)
                 }
             }
-            .onAppear { focused = autoFocus && onClick == nil }.onChange(of: autoFocus) { _, value in focused = value && onClick == nil }
+            .onAppear { focused = enabled && autoFocus && onClick == nil }
+            .onChange(of: autoFocus) { _, value in focused = enabled && value && onClick == nil }
+            .onChange(of: enabled) { _, value in if !value { focused = false } }
     }
 }
 #Preview { KitPreview { AppSearchField(query: .constant(""), placeholder: "Search library"); AppSearchField(query: .constant("lantern"), placeholder: "Search library"); AppSearchField(query: .constant(""), placeholder: "Open search", onClick: {}) } }

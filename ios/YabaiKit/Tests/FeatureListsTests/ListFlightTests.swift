@@ -187,3 +187,46 @@ import YabaiUI
     #expect(flight.focus == .folder(key))
   }
 }
+
+extension ListFlightTests {
+  @Test func clockFollowsThePresentedWindowBothWays() throws {
+    let flight = try opening()
+    flight.clock = 24
+    flight.colorAtTop = true
+    let spring = try #require(flight.spring)
+    flight.target(spring)
+    #expect(!flight.colorUnderClock)
+    flight.presented(0.89, during: spring)
+    #expect(!flight.colorUnderClock)
+    flight.presented(0.91, during: spring)
+    #expect(flight.colorUnderClock && flight.isFlying)
+    try landed(flight, open: true)
+    flight.swipe(0.05, reduced: false)
+    #expect(flight.colorUnderClock)
+    flight.swipe(0.2, reduced: false)
+    #expect(!flight.colorUnderClock)
+    flight.swipe(0, reduced: false)
+    #expect(flight.colorUnderClock)
+    flight.release(commit: true, velocity: 0, reduced: false) { flight.request(nil) }
+    let closing = try #require(flight.spring)
+    flight.target(closing)
+    #expect(flight.colorUnderClock)
+    flight.presented(0.9, during: closing)
+    #expect(!flight.colorUnderClock)
+  }
+
+  @Test func fadingPageChangesTheClockOnlyPastHalfway() throws {
+    let flight = ListFlight()
+    flight.request(try page())
+    layout(flight.page)
+    flight.measured()
+    flight.colorAtTop = true
+    let move = try #require(flight.spring)
+    flight.presented(0.5, during: move)
+    #expect(!flight.colorUnderClock)
+    flight.presented(0.51, during: move)
+    #expect(flight.colorUnderClock)
+    flight.colorAtTop = false
+    #expect(!flight.colorUnderClock)
+  }
+}

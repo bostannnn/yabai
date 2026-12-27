@@ -34,6 +34,7 @@ package struct ListFlightStage<Drawer: View, Page: View>: View {
     GeometryReader { proxy in
       layers(proxy.safeAreaInsets)
         .coordinateSpace(name: flight.space)
+        .onChange(of: proxy.safeAreaInsets.top, initial: true) { _, top in flight.clock = top / 2 }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
           flight.bounds = CGRect(origin: .zero, size: size)
         }

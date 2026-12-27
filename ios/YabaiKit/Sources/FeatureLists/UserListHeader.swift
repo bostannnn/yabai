@@ -38,6 +38,7 @@ struct UserListHeader: View {
         if let add = state.firstBooksAction {
           if let message = state.headerSummary { Text(message).loopText(LoopType.body) }
           LoopPrimaryAction("Add books", icon: .Add, action: add)
+            .frame(maxWidth: AppLayout.actionMaxWidth)
             .accessibilityIdentifier("empty-list-add-books").padding(.top, AppLayout.headingGap)
         } else {
           if !state.facts.count.isEmpty {
