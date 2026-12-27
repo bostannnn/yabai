@@ -26,11 +26,12 @@ class AppBookPlace(val bookId: String, val kind: String) {
     internal val isInOtherWindow get() = kind == BookPagePlace
     private var coordinates: LayoutCoordinates? = null
     internal var picture by mutableStateOf<GraphicsLayer?>(null)
-    var isLifted by mutableStateOf(false)
-        internal set
 
-    // A spread can hand a jacket straight to the reader film. Each releases only its own hold.
+    // The reader's film, the sheet with the details and a spread hand a jacket on to each other. Each lets go of its own hold only.
+    internal var isInFilm by mutableStateOf(false)
+    internal var isInSheet by mutableStateOf(false)
     var isAway by mutableStateOf(false)
+    val isLifted get() = isInFilm || isInSheet
 
     internal val drawsJacket get() = !isLifted && !isAway
     internal val attached get() = coordinates?.isAttached == true
