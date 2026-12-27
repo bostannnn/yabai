@@ -74,12 +74,12 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Built, 26 and 27 December | Loop's look for comics and PDF, from stage 5; in `main` | The same, see [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf); in `main`, awaits the owner's look |
 | Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-iphone), the new Library on iPhone and iPad, with Throw; in `main`, awaits the owner's look |
 | Built, 27 December | [Lists as folders](../design/loop-system/implementation/STATUS.md#lists-as-folders) in a drawer, from stage 4; in `main`, awaits the owner's look. The page of a list has the Library's two layers since the same night | The drawer, the folder that opens and the page of a list; in `main`, awaits the owner's look. The page of a list has the Library's two layers since the same day |
-| Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | Being built (session `iphone-pile`) |
+| Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | [Built, 27 December](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-iphone) on `claude/loop-kavita-ios`; awaits the owner's look |
 | Built, 27 December | [The book opens](../design/loop-system/implementation/STATUS.md#the-book-opens), from stage 5: on trial, `BookFilmEnabled` switches it off; in `main`, awaits the owner's look | Later, from `bookFilm` in tokens.json, once the owner has judged it on the tablet |
 | Built, 27 December | [A cover slips into its details](../design/loop-system/implementation/STATUS.md#a-cover-slips-into-its-details) on the tablet, from stage 5; in `main`, awaits the owner's look | Later: the iPhone's own zoom opens the details; the iPad's panel can follow this |
 | Built, 27 December | The fixes after the review of everything since 0.54.0 (below); in `main` | The same rules still have to be looked at there |
 | Built, 27 December | [Slice 6](../design/loop-system/implementation/STATUS.md#covers-that-travel), the covers that travel, with the review's last three findings: on trial, `PileSpreadEnabled` switches the spreading pile off; in `main`, awaits the owner's look | Later, from `coverTravel` in tokens.json, once the owner has judged it on the tablet. "4 volumes" in the grid and "The only issue" (`comicCountLabel`, `LibraryPileModel.kt`) |
-| Now | The Library's six slices are built. Before 0.55.0: one review of what came after `911ae3ae`, its fixes, then the app tests and walks | Slice 5 (session `iphone-pile`); then [what the Android reviews changed](../../ios/reviews/iphone-review-round.md) |
+| Now | The Library's six slices are built. Before 0.55.0: one review of what came after `911ae3ae`, its fixes, then the app tests and walks | Slice 5 is built (`claude/loop-kavita-ios`). Next: [what the Android reviews changed](../../ios/reviews/iphone-review-round.md) |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
@@ -174,7 +174,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   a first sync has the same gap there was not looked at.
 - **Covers that weren't stored yet stayed blank after a cold start** within 15 minutes of the last sync. Fixed on Android on
   27 December: a cover on the screen asks a server nobody has talked to yet, once (`checkForScreen`); the start itself still asks no
-  server. The iPhone has the same rule (`RemoteCoverController.swift`) and needs the same fix.
+  server. The iPhone had the same fault and has the same fix since slice 5 (`ec05f8b0`).
 - **The clock went dark on a book's colour** when one coloured page gave way to another (Android): the leaving page switched it off for the
   new one. Fixed on 27 December, `StatusIconsOver`; the page that came last decides.
 - The owner looked at the pictures of search and filters (Android) and of the Library menu (iPhone) on 26 December: "they look

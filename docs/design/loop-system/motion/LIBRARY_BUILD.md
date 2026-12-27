@@ -538,7 +538,7 @@ Built on 27 December 2026 by Codex in four parts, against Android's finished one
   nobody sees, counts as lying still. VoiceOver and the keyboard don't ask.
 
 **What was removed.** The reading card and its header, the shelf tabs and the strip, See all with its pages, "Hide Continue reading", the trial, the two
-other swipes. `LibrarySeriesReadingCard` stays on the page of a series until slice 5. A scene saved by the version before still opens.
+other swipes. `LibrarySeriesReadingCard` stayed on the page of a series and went with slice 5. A scene saved by the version before still opens.
 
 **What the next pieces should know**
 
@@ -548,7 +548,7 @@ other swipes. `LibrarySeriesReadingCard` stays on the page of a series until sli
 - **One position.** `LibraryFoldState` owns the scroll view's position. SwiftUI writes it back during layout; that write must not be observed,
   or the page builds itself again and again. Only commands are.
 - Read `fold.offset` and the pile's `position` in a small modifier, never in the body of a page. A test counts the bodies.
-- Android's new rules for a series (slice 5: `librarySeriesFront`, the numbers of volumes, Unread first) are not here yet.
+- Android's new rules for a series came with [slice 5](#slice-5-on-iphone).
 
 **Checked** (27 December 2026)
 
@@ -624,7 +624,7 @@ the first row, and sliding back returns to exactly the line you left.
 **What was removed.** The old reading card, the tabs, the strip of covers with its placeholders and preloading, the pages behind See all
 with their search and options, `recentlyFinished` and `LoopAmbientField`: 21 files, about 3,900 lines. The enum
 `LibraryShelfBrowserKind` stays, because an app that is updated while it was open can still get it back from Android; without it that
-start would fail. No other saved choice named the shelves. `LibrarySeriesReadingCard` stays until slice 5: it is a row of its own above
+start would fail. No other saved choice named the shelves. `LibrarySeriesReadingCard` stayed until slice 5: it was a row of its own above
 a series' issues.
 
 **What slice 5 should know**
@@ -746,6 +746,59 @@ lines "seriesStacks").
 
 **Not done:** the owner's look and the numbers from their tablet; High Contrast and the largest text on a series' page were not looked at. When a
 change is turned round on its way, the colour of the returning library is there at once instead of fading. The published design system is not updated.
+
+### Slice 5 on iPhone
+
+Built on 27 December 2026 by Codex in four parts, against Android's finished one: [stacks](../../../../ios/reviews/loop-library-kavita-1-stacks-brief.md),
+[the page of a series](../../../../ios/reviews/loop-library-kavita-2-series-brief.md), [another library, and the downloads](../../../../ios/reviews/loop-library-kavita-3-change-brief.md),
+each with its report beside it. The files have Android's names in `FeatureLibrary`. Pictures: `output/captures/loop-library-kavita-ios/Compare.html` (local).
+
+| Piece | Where (`FeatureLibrary` unless said) | What it does |
+| --- | --- | --- |
+| The page of a series | `LibrarySeriesPage.swift` | One `LibraryScreenState` and one `LibraryFoldPage` for the whole visit; the order, the pile and the counts are made off the main actor |
+| Another library | `LibraryStage.swift` in `YabaiApp`, `LibraryPush.swift` | The stage holds the pages that can be seen and four targets for each: `side`, `ground`, `paper`, `content`. Small modifiers read them, so no page is built again per frame |
+| Download what is left | `LibrarySeriesDownloads.swift`, `KavitaSeriesDownloadSize.swift` in `AppKavita` | The button, the question and the size, with Android's numbers |
+
+**What differs from Android, and why**
+
+- **A series is pushed by the system,** with its swipe from the edge, instead of Android's own transition. Leaving a series for another library ends at once.
+- **Search stays in the dock,** also in a series. The heading there says "Issues 25" on an iPad too, because the name stands in the pile beside it.
+- **The change of library is a stage of its own,** not SwiftUI's transitions: with those, turning round half way builds a third page and loses the first one's place.
+- **A library without books** is only paper, so it changes as a whole; one with books and nothing in progress keeps its short header.
+
+**What was removed.** The series' old page with its header and reading card, and the search field in it.
+
+**What the next pieces should know**
+
+- `LibraryPile` takes `description` (what VoiceOver calls the pile) and `keepFront`, a book `fullByline`. The page of a list sets all three.
+- `LibraryPileCommand` is the button with a number in the bar. `LibraryFoldTools` takes one as `command`, and a first line for More.
+- A page that leaves the stage has `isLeaving`: it reports no viewport, asks for no covers and takes no touches.
+
+**Found while looking, and fixed**
+
+- A sheet that closed left a copy of itself standing for about 0.2 seconds when a library changed behind it: the app was busy before the presentation was really gone.
+- From one column to two with the list scrolled up, the pile beside the list stayed closed.
+- The order said "Sort" instead of "Unread first", and at the largest text a divider stood beside a command that lies below the other.
+
+**Known and left**
+
+- **The Library's filter and search follow you into a series.** Android stopped that on 27 December (`6f8ef9d3`); it is point 1 of the
+  [review round](../../../../ios/reviews/iphone-review-round.md).
+- Turning an iPad upright shows the list closed over the books, since slice 3.
+
+**Checked** (27 December 2026)
+
+- The whole Swift package on the final code, with `main` merged in: 4,340 tests in 28 targets pass, the 9 known theme issues stay.
+- In the running app, in Paper: series of 1, 2, 4 (volumes) and 25 issues, their stacks, order and way back by button and by the edge; the change
+  of library from a film, on an iPhone and on an iPad on its side; the largest text; the download with its question, its size and the check at the end, against the pretend server.
+- As rendered pictures only: right to left, High Contrast and the change with bright test colours. By tests only: turning round half way, Reduce Motion, 24 and several hundred issues.
+
+**Not checked:** a real iPhone or iPad and a real Kavita, above all how the change and scrolling with stacks feel; VoiceOver by ear; the change of library in
+High Contrast and with Reduce Motion in the running app.
+
+**App tests to run before the version:** `LoopLibraryPileTests` (first `testSeriesHasItsOwnPileAndBackInPlaceOfTheSource`),
+`LoopLibraryViewTests/testLibraryViewsAndFinished`, `LoopEdgeSwipeTests`, `LoopListsLookTests`, and with the pretend server `LoopOfflineServerTests`:
+`testSeriesCompletion`, `testBrowseLibraryFromSeries`, `testConnectRetryDownloadAndAccount`. None of them has run on this branch.
 
 ## Slice 6 · Covers that travel
 
