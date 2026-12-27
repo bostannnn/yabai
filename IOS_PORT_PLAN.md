@@ -20,10 +20,30 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-28: the owner chose the fixes (as the review session reports), two writers are at work; what Android fixed that the iPhone should follow**
+
+The review session below runs the iPhone's fixes and merges them; its log is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md). Until it is done, this plan's session writes no code in `ios/`. All iPhone files were free when it started.
+
+Android's first round of fixes is on local `main` since `56a9bcc8` ([ANDROID_REVIEW_PLAN.md](docs/plans/ANDROID_REVIEW_PLAN.md), "Phase 2 log"; the ids here are that list's). Not in a released version yet. Port from these commits:
+
+| Android | What it does | On the iPhone |
+|---|---|---|
+| R1 `53571303` | A book that returns to the catalog loses its "gone" mark (`ProgressSyncStore.restoreItem`) | Same fault; being fixed |
+| R3 `53571303`, `a8ea7a54` | `settleJournalEntryIfCurrent` replaces `markJournalEntrySyncState` + `updateJournalEntryRemoteReviewNoteId`. If the entry changed during the upload, it stays unsent **but keeps the server's new note id**; the first version lost that id | Same fault; being fixed |
+| P1 `10efc842` | One lock per cover file; the folder lock only for index, repair and reset | Same fault; being fixed |
+| R16 `9f1af160` | Back during "Read next" opens nothing | Same fault (R18 there) |
+| E4 `148ae3f3` | "Keep the next 3 downloaded" works when a list mixes servers | Same fault (E9 there) |
+| V12 `729cf67e` | The Downloads ring counts the whole batch | Same fault (V23 there) |
+| P2 `b8fd9261` | Filters are counted in one pass (`ContextualFacetTally`), results unchanged | Not compared yet; fixtures should not move |
+| R8, E2, S7, S9, V5, V13 | A cancelled cover preload ends; a failed cache write is caught; loading rows keep their height; no chevron on rows that act at once; two smaller visual ones | Likely, by Android's writers; not checked in the Swift |
+
+**Not to be ported: Android's V1.** There the dock's Search on Lists opens the search of Lists. On the iPhone the owner reported nearly the same thing as a fault ("looped to the same list menu"), and build 34 has one search page for the whole app that finds lists first.
+**A warning from Android:** moving every recompute of the Library off the main thread was written and thrown away. Two quick taps on filters lost the first one, and a chip didn't react until the result was there.
+
 **2026-12-27, late evening: a review of the whole iPhone app; nothing is changed, the owner chooses what is fixed**
 
 The owner asked another session for it: speed, races, errors, visual differences and refactor candidates, read from local `main` at `4903bc01` (the code of build 34). Seven Codex readers by area and three Opus readers (races, the
-hottest paths, pictures from the simulator). **Nothing was measured.** The list is `docs/plans/IOS_REVIEW_PLAN.md`, written by that session and not yet in `main` on this evening; its ids (P2, R1, V1 ...) are used here. That
+hottest paths, pictures from the simulator). **Nothing was measured.** The list is [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md); its ids (P2, R1, V1 ...) are used here. That
 session starts no writer in `ios/` before it has asked this plan's session which files are free.
 
 - **Candidates for "Still loads at start"** (P2 to P4; read again in the code for this entry, all three hold):
