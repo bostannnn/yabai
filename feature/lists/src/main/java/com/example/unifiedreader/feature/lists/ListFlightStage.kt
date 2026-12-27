@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -167,7 +168,8 @@ private fun FlyingParts(
     list: UserList,
     art: ListFolderArt,
 ) {
-    // Covers may rise over the folder's upper edge, but never hang out below it.
+    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    // Covers may rise over the folder's upper edge, but never hang out below it, nor lie on the list's own books.
     Box(
         Modifier.fillMaxSize().clearAndSetSemantics {}.graphicsLayer {
             val progress = flight.progress
@@ -175,7 +177,8 @@ private fun FlyingParts(
             val corner = flightCorner(progress).toPx()
             clip = true
             alpha = flightRamp(progress, 0f, FolderHandsOver)
-            shape = FlightWindow(window.copy(top = window.top - AboveFolder.toPx()), corner)
+            val seen = besideSheet(window, plan.sheet, size.width, progress, ltr)
+            shape = FlightWindow(seen.copy(top = seen.top - AboveFolder.toPx()), corner)
         },
         contentAlignment = FlightOrigin,
     ) {

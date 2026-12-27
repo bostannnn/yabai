@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -74,7 +75,7 @@ internal fun ListPageWide(
             pile, width, strip, { hidden.value = it }, picking, library.coverUrl, library.onVisible,
             onRead = { item -> books.firstOrNull { it.item?.id == item.id }?.let(onOpenBook) },
             onDetails = library.onDetails, grid = grid, cellSizeDp = cellSizeDp, contextKey = list.id,
-            modifier = Modifier.graphicsLayer {
+            modifier = Modifier.onPlaced { places.sheet = it }.graphicsLayer {
                 val slide = if (flight?.plan != null) sheetBelow(flight.progress) else 0f
                 translationX = direction * slide * size.width
             },

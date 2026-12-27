@@ -202,7 +202,7 @@ internal class ListPagePlaces(private val onBooksChanged: () -> Unit) {
 
     private fun plan(folder: AppFolderPlaces, from: Rect, stage: LayoutCoordinates): ListFlightPlan {
         // Beside the pile the name comes with the sheet: on its way there it would cross from the colour to the paper.
-        pane?.let { return ListFlightPlan(from, it.flying(folder, stage, bookIds), name = null) }
+        pane?.let { return ListFlightPlan(from, it.flying(folder, stage, bookIds), name = null, sheet = it.sheet?.on(stage)) }
         val words = folder.name?.on(stage)?.let { start -> name?.on(stage)?.let { end -> start to end } }
         val flying = entries.mapIndexedNotNull { index, entry ->
             val start = folder.covers[index]?.on(stage)
@@ -225,8 +225,10 @@ internal class ListFlightCover(
     val item: ReadableItem, val rank: Int = 0,
 )
 
-/** All places on the stage, which is as large as the page. */
-internal class ListFlightPlan(val folder: Rect, val covers: List<ListFlightCover>, val name: Pair<Rect, Rect>?)
+/** All places on the stage, which is as large as the page. [sheet] is what the covers of a pile beside it stay under. */
+internal class ListFlightPlan(
+    val folder: Rect, val covers: List<ListFlightCover>, val name: Pair<Rect, Rect>?, val sheet: Rect? = null,
+)
 
 /** The page's parts ask it where they are on the way; null where a page is shown by itself. */
 internal val LocalListFlight = compositionLocalOf<ListFlight?> { null }
