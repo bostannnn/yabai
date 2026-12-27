@@ -238,9 +238,13 @@ tests, detekt and lint pass; `LoopShelvesTest` and `LoopCatalogTest` were change
 
 Neither session republished the design system's artifact.
 
-## Built, waits for the owner's look: piece 2, the pile only on the Library
+## Built and merged into the plan's branch: piece 2, the pile only on the Library
 
-Branch `claude/elastic-clarke-af3c77`, on top of `98beeadf`, last commit `32370d77` (27 December 2026). **Not merged.** Pictures:
+**The owner looked at the pictures on 27 December 2026 and said: "Merge it".** It is in `claude/musing-meitner-f9cbcb` (`217ee217`), not
+in `main`. The sum on the PC passed: all unit tests, detekt, lint and the debug app. The merged code is the session's own code (only
+this plan differs), so Gradle took most results from that run. Not accepted yet: only the owner's tablet says how it feels.
+
+Branch `claude/elastic-clarke-af3c77`, on top of `98beeadf`, last commit `32370d77` (27 December 2026). Pictures:
 `output/captures/android-polish/Pile.html` in the orchestrator's checkout (local). Its own run: 2,617 unit tests, none failed, 46
 skipped; detekt and lint pass; no baseline changed. `LoopIssuesTest`, `LoopLibraryPileTest`, `LoopShelvesTest` and `LibraryFoldTest`
 were changed to compile and not run.
