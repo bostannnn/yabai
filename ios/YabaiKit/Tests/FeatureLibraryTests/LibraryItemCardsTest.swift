@@ -169,3 +169,23 @@ private func kavitaIssue(
     remoteId: id, remoteFileType: seriesKey, title: title, format: FormatType.CBZ,
     comicMetadata: ComicMetadata(series: "Akira", issueTitle: title))
 }
+
+extension LibraryItemCardsTest {
+  @MainActor @Test func titleThatIsOnlySeriesAndNumberIsSaidOnce() {
+    func issue(_ number: String, _ title: String) -> ReadableItem {
+      .init(id: "chapter-" + number, sourceType: .KAVITA, libraryId: "library",
+            title: title, format: .CBZ,
+            comicMetadata: .init(series: "Kite Season", issueTitle: title, issueNumber: number))
+    }
+    let volume = issue("v2", "Kite Season 2")
+    #expect(itemSeriesBrowsePrimaryText(item: volume) == "Volume 2")
+    #expect(volume.gridByline(variant: .GridLarge, title: "Volume 2") == nil)
+    #expect(volume.gridByline(variant: .GridLarge, title: "Kite Season") == "Kite Season 2")
+    #expect(itemSeriesBrowsePrimaryText(item: issue("12", "Issue #12")) == "Issue 12")
+    #expect(issue("12", "The Wind").gridByline(variant: .GridLarge, title: "Issue 12") == "The Wind")
+    let row = LibrarySearchResultRow(item: volume, query: "2", preferIssueLabels: true) {}
+    #expect(row.title == "Volume 2" && row.byline == nil)
+    let named = LibrarySearchResultRow(item: issue("12", "The Wind"), query: "12", preferIssueLabels: true) {}
+    #expect(named.title == "Issue 12 - The Wind" && named.byline == "The Wind")
+  }
+}

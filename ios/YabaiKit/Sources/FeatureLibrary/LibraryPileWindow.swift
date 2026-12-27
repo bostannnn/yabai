@@ -90,7 +90,7 @@ package struct LibraryPileWindow: View {
     .appCoverPileAccessibility(page.pile) { index in
       page.words.indices.contains(index) ? page.words[index].spoken : ""
     }
-    .accessibilityLabel("In progress")
+    .accessibilityLabel(page.description)
     .accessibilityAddTraits(.isButton)
     .accessibilityAction(.default, page.readFront)
     .accessibilityAction(named: Text(verbatim: words.action), page.readFront)

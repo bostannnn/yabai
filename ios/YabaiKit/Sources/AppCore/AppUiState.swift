@@ -58,6 +58,7 @@ public struct AppUiState: Hashable, Sendable {
   public var libraryGridCellSizeDp: Int
   public var libraryFadeReadItems: Bool
   public var libraryCoverAsPrinted: Bool
+  package var seriesProgressIdentity: AnyObject { progressIdentity }
   private(set) var progressIdentity = CatalogListIdentity()
   public var progressByItemId: ModelStringMap<ItemProgressSummary> {
     didSet { progressIdentity = CatalogListIdentity() }

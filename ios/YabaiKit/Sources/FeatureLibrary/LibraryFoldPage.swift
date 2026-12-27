@@ -9,6 +9,7 @@ import YabaiUI
   public private(set) var metrics: LibraryFoldMetrics
   public private(set) var books: [LibraryPileBook] = []
   public private(set) var words: [LibraryPileWords] = []
+  public private(set) var description = "In progress"
   public private(set) var isLoading = false
   @ObservationIgnored public var read: (ReadableItem) -> Void
   @ObservationIgnored public var details: (ReadableItem) -> Void
@@ -73,8 +74,11 @@ import YabaiUI
     }
     pending = nil
     let incoming = next.books
-    if !books.elementsEqual(incoming, by: { textEquals($0.item.id, $1.item.id) }) {
-      let keep = pile.settled > 0 ? front?.item.id : nil
+    if !textEquals(description, next.description) { description = next.description }
+    let finished = !next.keepFront && front?.progress?.isComplete != true
+      && incoming.indices.contains(pile.settled) && incoming[pile.settled].progress?.isComplete == true
+    if finished || !books.elementsEqual(incoming, by: { textEquals($0.item.id, $1.item.id) }) {
+      let keep = next.keepFront && pile.settled > 0 ? front?.item.id : nil
       let index = keep.flatMap { id in incoming.firstIndex { textEquals($0.item.id, id) } }
       pile.restock(books: incoming.count, front: index ?? 0)
     }

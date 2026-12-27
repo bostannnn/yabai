@@ -4,6 +4,8 @@ import YabaiUI
 
 public struct LibraryInProgress: Hashable, Sendable {
   public let count: Int
+  public var compact: String { libraryIntegerLabel(count, locale: .current) }
+  public var label: String { compact + " in progress" }
   public let shown: Bool
   public let filters: LibraryFilterState
 }

@@ -91,7 +91,7 @@ public struct LibrarySearchPanelResults: View {
                 ForEach(state.shown.enumerated(), id: \.element.id) { index, item in
                     VStack(spacing: .zero) {
                         if index > 0 { AppSheetDivider() }
-                        LibrarySearchResultRow(item: item, query: displayed, progress: state.progress[item.id],
+                        LibrarySearchResultRow(item: item, query: displayed, preferIssueLabels: state.preferIssueLabels, progress: state.progress[item.id],
                             isDownloaded: state.localIDs.contains(item.id), sorting: state.sorting,
                             picked: state.picks?.contains(item.id), coverImageUrlProvider: state.coverURL,
                             onCoverVisible: state.onCoverVisible) {

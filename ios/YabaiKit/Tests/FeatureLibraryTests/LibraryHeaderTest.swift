@@ -45,12 +45,36 @@ struct LibraryHeaderTest {
       LibrarySeriesNext(item: issues[2], inProgress: false),
       librarySeriesNextIssue(
         issues: issues, progressByItemId: ModelStringMap([("1", finished()), ("2", finished())])))
-    libraryAssertEqual(
-      LibrarySeriesNext(item: issues[0], inProgress: false),
-      librarySeriesNextIssue(issues: issues, progressByItemId: [:]))
+    libraryAssertNil(librarySeriesNextIssue(issues: issues, progressByItemId: [:]))
+    libraryAssertNil(librarySeriesNextIssue(
+      issues: issues, progressByItemId: ["1": started(fraction: 0, lastRead: 10), "other": finished()]))
     libraryAssertNil(
       librarySeriesNextIssue(
         issues: issues, progressByItemId: ModelStringMap(issues.map { ($0.id, finished()) })))
+  }
+
+  @Test func phoneCountsIssuesOrVolumesWhilePaneNamesSeries() {
+    let issues = librarySeriesKind(issues: [item(id: "1", format: .CBZ)])
+    let volumes = librarySeriesKind(issues: [item(id: "v1", format: .CBZ)])
+    let books = librarySeriesKind(issues: [item(id: "book", format: .EPUB)])
+    #expect(issues.heading(title: "Series", beside: false, count: 1) == .init(title: "Issues", count: "1"))
+    #expect(volumes.heading(title: "Series", beside: false, count: 1).title == "Volumes")
+    #expect(books.heading(title: "Series", beside: false, count: 1).title == "Series")
+    #expect(issues.heading(title: "Series", beside: true, count: 1).title == "Series")
+    #expect(issues.heading(title: "Series", beside: false, count: nil).count == nil)
+    #expect(issues.sortOptions(unreadFirst: true).map(\.label) == ["Unread first", "Issue order"])
+    #expect(volumes.sortOptions(unreadFirst: false).filter(\.selected).map(\.label) == ["Volume order"])
+    #expect(issues.sortOptions(unreadFirst: true).filter(\.selected).map(\.label) == ["Unread first"])
+    #expect(LibrarySeriesOrder.UnreadFirst.mode == .LAST_READ && LibrarySeriesOrder.Number.mode == .SERIES)
+  }
+
+  @Test func seriesAndProgressCountsUseTheSameLocalThousandsSeparator() {
+    let button = libraryInProgress(source: .KAVITA, filters: .init(), viewCounts: [.InProgress: 1001], onPile: 12)
+    let heading = LibrarySeriesKind.Issues.heading(title: "Series", beside: true, count: 1474)
+    #expect(heading.count == NumberFormatter.localizedString(from: 1474, number: .decimal))
+    let count = NumberFormatter.localizedString(from: 1001, number: .decimal)
+    #expect(button?.compact == count)
+    #expect(button?.label == count + " in progress")
   }
 
   private func finished() -> ItemProgressSummary {

@@ -73,6 +73,22 @@ struct LibraryPileModelTest {
     #expect(begun.facts == ["50%", "Page 5 of 10"])
   }
 
+  @Test func fullBylineGivesWriterUntilSeriesSizeIsKnown() {
+    var entry = issue("12", nil, progress: progress(0.5, 4, 8))
+    entry.item.comicMetadata = .init(series: "Ink", issueNumber: "12", writers: ["Al"])
+    var book = LibraryPileBook(entry: entry, timeLeftMillis: 360_000, fullByline: true)
+    #expect(libraryPileWords(book).line == "Al")
+    book.entry.series = .init(read: Array(repeating: 0, count: 25), index: 11)
+    #expect(libraryPileWords(book).line == "Issue 12 of 25")
+    #expect(libraryPileWords(book).facts.last == "6 min left")
+  }
+
+  @Test func seriesOpensInsteadOfStartingReader() throws {
+    var entry = issue("1", nil)
+    entry.item.id = try seriesContainerId(sourceType: .KAVITA, seriesKey: "ink")
+    #expect(words(entry).action == "Open")
+  }
+
   @Test func partsVolumesAndPageCounts() {
     let parts = LibraryPileSeries(read: Array(repeating: 0, count: 24), index: 14)
     #expect(words(issue("V3", parts)).line == "Volume 3 of 24")

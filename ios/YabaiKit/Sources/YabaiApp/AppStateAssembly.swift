@@ -109,6 +109,7 @@ extension AppStores {
       coldStart: .init(orderStore: preferences.order, coldStartCatalogSeeder: remoteCatalog, libraryGridPager: remoteCatalog),
       pager: remoteCatalog, pagingCache: .init(scope: ownerScope, pager: remoteCatalog),
       badges: .init(readableItemLookup: remoteCatalog, libraryStateAssembler: assembler, readerSessionStore: sessions),
+      seriesStacks: .init(readableItemLookup: remoteCatalog, libraryStateAssembler: assembler, readerSessionStore: sessions),
       autoRefresh: .init(lastSyncedAt: preferences.syncTimes.lastSyncedAt, nowEpochMillis: config.clock),
       toasts: toasts)
   }

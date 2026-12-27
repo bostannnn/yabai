@@ -57,6 +57,7 @@ extension LibraryRoute {
     input.header = ui.libraryHeader()
     input.gridIdentityKey = source.rawValue + ":" + (ui.selectedSeriesKeys[source] ?? "")
     input.actionContext = actions
+    input.seriesProgressIdentity = ui.seriesProgressIdentity
     input.ratings = ui.displayRatingByItemId
     input.pageCounts = ui.displayPageCountByItemId
     input.readingStatusByItemId = ui.displayReadingStatusByItemId

@@ -46,3 +46,16 @@ func isValidKavitaChapterToken(token: String) -> Bool {
   guard let number = Double(trimmed(token)) else { return true }
   return !(number < 0 || abs(number) > 10_000)
 }
+
+func kavitaIssueNumber(range: String?, number: String?, volumeName: String?) -> String? {
+  for token in [range, number].compactMap(nonblank) where isValidKavitaChapterToken(token: token) {
+    return token
+  }
+  guard let volumeName,
+    let volume = regexGroups(
+      #"(?i)^(?:v(?:ol(?:ume)?)?\.?[ \t\n\x0B\f\r]*)?([0-9]+(?:\.[0-9]+)?)$"#,
+      trimmed(volumeName))?.dropFirst().first,
+    isValidKavitaChapterToken(token: volume)
+  else { return nil }
+  return "v\(volume)"
+}

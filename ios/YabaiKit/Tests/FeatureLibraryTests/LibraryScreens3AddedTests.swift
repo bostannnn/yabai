@@ -148,7 +148,7 @@ import YabaiUI
     #expect(search.model.placeholder == "Search Neon Ronin" && search.model.tagPool.isEmpty)
     input.items = [issues[2]]
     state.update(series: series, issues: issues, input: input)
-    #expect(state.header.summary == "1 issue" && state.next?.item == issues[2])
+    #expect(state.header.summary == "1 issue" && state.next == nil)
     #expect(state.issues.count == 3) // Filtering does not narrow the series search pool.
     #expect(!screen.input.hasTopContent) // An unstarted issue opens directly on the grid.
     input.items = [issues[1]]

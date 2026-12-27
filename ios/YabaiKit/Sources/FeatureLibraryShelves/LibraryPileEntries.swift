@@ -27,22 +27,25 @@ func libraryPileEntries(
     }
   }
 
-  // Keep only the first twelve of a stable descending sort. Inserting after ties
-  // preserves shelf order, and the work per entry never grows with the catalogue.
-  var top: [LibraryPileEntry] = []
-  for (_, entry) in entries {
-    let place = top.firstIndex { $0.lastReadAtEpochMillis < entry.lastReadAtEpochMillis } ?? top.count
-    guard place < libraryPileMost else { continue }
-    if top.count == libraryPileMost { top.removeLast() }
-    top.insert(entry, at: place)
-  }
-  return top.map { entry in
+  // Skip opened-only series before taking twelve. Each series has a single candidate.
+  let ordered = entries.values.sorted { $0.lastReadAtEpochMillis > $1.lastReadAtEpochMillis }
+  func resolved(_ entry: LibraryPileEntry) -> LibraryPileEntry? {
     guard let issues = seriesByItemId[entry.item.id] else { return entry }
+    guard issues.contains(where: { progressByItemId[$0.id].readingStatus() != .NOT_STARTED }),
+      let front = librarySeriesFront(issues: issues, progressByItemId: progressByItemId),
+      let index = issues.firstIndex(where: { textEquals($0.id, front.id) }) else { return nil }
     let read = issues.map { issue -> Float in
       let progress = progressByItemId[issue.id]
       return progress.readingStatus() == .FINISHED ? 1 : clamped(progress?.fraction ?? 0, 0, 1)
     }
-    let index = issues.firstIndex { textEquals($0.id, entry.item.id) } ?? -1
-    return entry.copy { $0.series = LibraryPileSeries(read: read, index: index) }
+    return LibraryPileEntry(item: front, progress: progressByItemId[front.id],
+                            lastReadAtEpochMillis: entry.lastReadAtEpochMillis,
+                            series: .init(read: read, index: index))
   }
+  var result = [LibraryPileEntry]()
+  for entry in ordered {
+    if let book = resolved(entry) { result.append(book) }
+    if result.count == libraryPileMost { break }
+  }
+  return result
 }

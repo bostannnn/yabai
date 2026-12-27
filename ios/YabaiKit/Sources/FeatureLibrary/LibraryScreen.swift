@@ -246,14 +246,12 @@ private struct LibraryPrefetchTask: View {
   @Environment(\.libraryCoverGeneration) private var generation
   let state: LibraryScreenState
   var body: some View {
+    let key = PrefetchTaskKey(
+      scrolling: state.scrolling, generation: generation,
+      revision: state.revision, pagingRevision: state.paging?.revision ?? 0)
     Rectangle().opacity(0).allowsHitTesting(false).accessibilityHidden(true)
-      .task(
-        id: PrefetchTaskKey(
-          scrolling: state.scrolling, generation: generation,
-          revision: state.revision, pagingRevision: state.paging?.revision ?? 0)
-      ) {
-        try? await state.observePrefetch(generation: generation)
-      }
+      .task(id: key) { try? await state.observePrefetch(generation: generation) }
+      .task(id: key) { try? await state.observeSeriesStacks(generation: generation) }
   }
 }
 private struct AlphabetTaskKey: Hashable {

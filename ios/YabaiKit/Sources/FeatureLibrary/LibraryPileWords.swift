@@ -150,6 +150,16 @@ private struct PileLine: View {
   }
 }
 
+extension LibraryPileWords {
+  func progressParts(width: CGFloat) -> [Float] {
+    guard let series, series.read.indices.contains(series.index) else { return [share] }
+    guard width >= CGFloat(series.count) * 7 else { return [series.overallShare(current: share)] }
+    var parts = series.read
+    parts[series.index] = share
+    return parts
+  }
+}
+
 struct PileProgress: View {
   @Environment(\.loopColors) private var colors
   @Environment(\.layoutDirection) private var direction
@@ -158,8 +168,8 @@ struct PileProgress: View {
   var body: some View {
     let ink = colors.coverInk
     let rtl = direction == .rightToLeft
-    let parts = words.series?.read ?? [words.share]
     Canvas { context, size in
+      let parts = words.progressParts(width: size.width)
       let gap = AppLayout.tinyGap
       let part = (size.width + gap) / CGFloat(max(1, parts.count)) - gap
       guard part > 0 else { return }
@@ -171,7 +181,7 @@ struct PileProgress: View {
           return Path(roundedRect: rect, cornerRadius: size.height / 2)
         }
         context.fill(path(part), with: .color(ink.opacity(0.24)))
-        let share = index == words.series?.index ? words.share : read
+        let share = read
         if share > 0 { context.fill(path(part * CGFloat(share)), with: .color(ink)) }
       }
     }

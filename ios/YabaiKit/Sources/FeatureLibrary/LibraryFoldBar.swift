@@ -112,7 +112,7 @@ package struct LibraryInProgressButton: View {
     AppCoverButton("In progress", action: toggle) {
       HStack(spacing: LoopPileType.gap) {
         AppIcon(.PileN, size: AppLayout.fieldIcon)
-        Text(verbatim: String(count)).loopText(LoopPileType.number).lineLimit(1)
+        Text(verbatim: libraryIntegerLabel(count, locale: .current)).loopText(LoopPileType.number).lineLimit(1)
       }
       .foregroundStyle(shown ? colors.onCoverInk : colors.coverInk)
       .padding(.leading, LoopPileType.numberStart).padding(.trailing, AppLayout.sheetLabelTop)
@@ -121,7 +121,7 @@ package struct LibraryInProgressButton: View {
       .frame(height: AppLayout.iconTouchSize)
     }
     .accessibilityIdentifier("library-in-progress")
-    .accessibilityValue(Text(verbatim: String(count)))
+    .accessibilityValue(Text(verbatim: libraryIntegerLabel(count, locale: .current)))
     .accessibilityAddTraits(shown ? .isSelected : [])
     .libraryFoldName(fold)
     .dynamicTypeSize(...DynamicTypeSize.accessibility2)

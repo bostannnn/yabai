@@ -7,6 +7,12 @@ public struct LibraryCoverImageRequest: Hashable, Sendable {
   public let imageURL: String
   public let size: IntSize
   public let decodePolicy: LibraryCoverImageDecodePolicy
+  init(previewURL: String, drawn: CGSize, scale: CGFloat) {
+    imageURL = previewURL
+    size = IntSize(width: max(1, kotlinInt(Double(ceil(drawn.width * scale)))),
+                   height: max(1, kotlinInt(Double(ceil(drawn.height * scale)))))
+    decodePolicy = libraryCoverImageDecodePolicy(.ShelfPreview)
+  }
   public init(imageURL: String, variant: LibraryCoverImageVariant, density: Float = 1) {
     self.imageURL = imageURL
     size = libraryCoverImageRequestSize(variant, density: density)
@@ -78,7 +84,8 @@ public func libraryScreenSleep(_ milliseconds: Int64) async throws {
   private static var aspects = ModelStringMap<Float>()
   public init() {}
   public func load(
-    identity: String, request: LibraryCoverImageRequest?, loader: any LibraryCoverImageLoader
+    identity: String, request: LibraryCoverImageRequest?, loader: any LibraryCoverImageLoader,
+    waitingForFront: Bool = false
   ) async throws {
     revision += 1
     let ticket = revision
@@ -86,6 +93,8 @@ public func libraryScreenSleep(_ milliseconds: Int64) async throws {
       self.identity = textKey(identity)
       image = nil
     }
+    // The series fallback can fill an empty tile, but must never displace an issue.
+    if waitingForFront && image != nil { return }
     aspect = request.flatMap { Self.aspects[$0.imageURL] }
     guard let request else {
       image = nil

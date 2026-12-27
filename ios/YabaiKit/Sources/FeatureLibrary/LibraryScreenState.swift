@@ -33,6 +33,7 @@ public struct LibraryScreenInput {
   public var catalogKind: LibraryCatalogKind? = .Books
   public var catalogCountKnown = true
   public var totalItemCount: Int?
+  package var seriesProgressIdentity: AnyObject?
   public var actionContext = LibraryItemActionContext()
   public var ratings = ModelStringMap<LibraryRatingBadgeState>()
   public var pageCounts = ModelStringMap<Int>()
@@ -121,6 +122,8 @@ public struct LibraryScrollCommand: Equatable {
     return covers
   }
   public let badges = LibraryWindowBadgesState()
+  let seriesStacks = LibrarySeriesStacks()
+  @ObservationIgnored public var seriesStackResolver: LibrarySeriesStackResolver?
   public let prefetch = LibraryVisibleCoverPrefetcherState()
   public let refresh = LibraryRefreshState()
   var shelvesHidden = false
@@ -347,6 +350,11 @@ public struct LibraryScrollCommand: Equatable {
     }
     if cachedFilterCovers != nil && previous.filterPool != next.filterPool { cachedFilterCovers = nil }
     if !tagSuggestions.isEmpty { tagRevision += 1; tagSuggestions = [] }
+    if previous.seriesProgressIdentity !== next.seriesProgressIdentity
+      || (next.seriesProgressIdentity == nil
+          && previous.actionContext.progressByItemId != next.actionContext.progressByItemId) {
+      seriesStacks.invalidate()
+    }
     input = next
     updateActiveLetter()
     updateBackToTop()
