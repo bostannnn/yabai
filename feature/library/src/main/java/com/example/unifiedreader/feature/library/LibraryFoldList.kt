@@ -214,9 +214,14 @@ internal fun LibraryFoldMoves(
     // A list that was alone from the start goes to the open header after that.
     var cameUp by rememberSaveable { mutableStateOf(page.sheet.cover.covers) }
     val heldBefore = remember { booleanArrayOf(held) }
+    // Whether the books lay open before that. The list of a filter has its own place already when it comes.
+    val lay = remember { booleanArrayOf(false) }
+    LaunchedEffect(held, page.fold) {
+        if (!held) snapshotFlow { page.fold.isUp }.collect { up -> lay[0] = !up }
+    }
     LaunchedEffect(held) {
         if (held) {
-            cameUp = cameUp || !fold.isUp
+            cameUp = cameUp || lay[0]
         } else if (cameUp) {
             cameUp = false
             // The list that comes now has to be there: where the last one stood says nothing.
