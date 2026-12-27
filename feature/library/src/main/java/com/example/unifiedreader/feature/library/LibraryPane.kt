@@ -197,8 +197,8 @@ private fun BoxScope.PaneTouches(slide: LibrarySlide, metrics: LibraryPaneMetric
 /**
  * The list's own ground beside the pane: round at its top corner on the pane's side, the shade it throws there, and
  * the handle for a finger. It goes on under the window's lower and end edges. Drawn once: the list is only pushed. Over
- * the books it throws no shade, like any other sheet. Over the rail its paper goes up under the clock, and its round corner
- * out of the window; what lies on it keeps its height.
+ * the books it throws no shade, like any other sheet. Over the rail its round corner goes out of the window, and the band
+ * behind the clock takes the sheet's colour. The sheet's top stays below that band.
  */
 @Composable
 internal fun Modifier.libraryListSheet(slide: LibrarySlide): Modifier = libraryPushedList {
@@ -211,7 +211,8 @@ internal fun Modifier.libraryListSheet(slide: LibrarySlide): Modifier = libraryP
         val corner = CornerRadius(LibraryListRadius.toPx())
         val line = 1.dp.toPx()
         // The other corners lie outside the window: with four alike it is an outline Android can fill without a mask.
-        val sheet = Size(wide + 3 * corner.x, tall + 3 * corner.y + edges.calculateTopPadding().toPx())
+        val sheet = Size(wide + 3 * corner.x, tall + 3 * corner.y)
+        val clock = edges.calculateTopPadding().toPx()
         val reach = SheetShade.toPx()
         // It goes round the corner and is gone at the top: the colour runs on there, under the clock.
         val around = reach + corner.x
@@ -235,6 +236,8 @@ internal fun Modifier.libraryListSheet(slide: LibrarySlide): Modifier = libraryP
                     drawRoundRect(colors.background, size = sheet, cornerRadius = corner)
                     drawPath(rim, colors.hair, style = Stroke(line))
                 }
+                val fromStart = (slide.edge + slide.places.rail).toPx()
+                drawRect(colors.background, Offset(-fromStart, -clock), Size(fromStart + wide, clock), alpha = slide.clockBand)
                 drawRoundRect(ink, gripAt, grip, CornerRadius(grip.width / 2))
             }
         }

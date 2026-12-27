@@ -9,7 +9,7 @@ import androidx.core.content.edit
 
 /** How much of a wide tablet's window the library's list takes, from the widest list to the narrowest. */
 enum class LibraryWidth(internal val label: String) {
-    /** All of it: the rail is gone, and the list goes up under the clock. */
+    /** All of it: the rail is gone, and the band behind the clock has the list's colour. */
     Full("The whole window"),
     Rail("Beside the navigation"),
 

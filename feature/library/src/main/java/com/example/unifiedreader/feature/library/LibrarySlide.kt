@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
+import com.example.unifiedreader.ui.components.pileRamp
 
 /**
  * The library's list as one page draws it: as wide as the window and pushed to where [position] has its edge. The grid is
@@ -47,15 +48,8 @@ internal class LibrarySlide(
     val edge: Dp get() = places.edge(x, cover.share)
     val sheet = LibraryListSheet(cover, 0.dp) { Offset(this@LibrarySlide.x.coerceAtLeast(0.dp).toPx(), 0f) }
 
-    /** From the page's top up to the window's. */
-    var clock by mutableStateOf(0.dp)
-        internal set
-
-    /** The sheet's round corner, from the page's start and top. Over the rail it leaves the window. */
-    fun sheetCorner(density: Density): Offset = with(density) {
-        val out = overRail
-        Offset(edge.toPx() - LibraryListRadius.toPx() * out, -(clock + LibraryListRadius).toPx() * out)
-    }
+    /** The sheet's round corner, from the page's start and top. Over the rail it leaves the window at the side: the top stays. */
+    fun sheetCorner(density: Density): Offset = with(density) { Offset((edge - LibraryListRadius * overRail).toPx(), 0f) }
 
     /** From the open pane to the strip. */
     val toStrip: Float get() = places.toStrip(x)
@@ -72,7 +66,10 @@ internal class LibrarySlide(
     /** Nothing of the books beside the list is seen. */
     val hidesBooks: Boolean by derivedStateOf { cover.isThere || x <= 0.dp }
 
-    /** The list fills the window, and the clock stands on it. */
+    /** How much of the band behind the clock has the list's colour: the book's own has nowhere else to show then. */
+    val clockBand: Float get() = pileRamp(overRail, BandComes, BandThere)
+
+    /** The list fills the window, and the clock stands on its colour. */
     val fillsWindow: Boolean by derivedStateOf { overRail > ClockTurns }
 
     /** The columns at every width, and the width the grid was laid out for last. */
@@ -89,6 +86,8 @@ internal class LibrarySlide(
 
     private companion object {
         const val ClockTurns = 0.5f
+        const val BandComes = 0.3f
+        const val BandThere = 0.7f
     }
 }
 
@@ -102,10 +101,8 @@ internal fun rememberLibrarySlide(
 ): LibrarySlide {
     val slide = remember(position, cover) { LibrarySlide(places, position, cover) }
     val leaving = LocalAppScreenLeaving.current
-    val clock = LocalLibraryEdges.current.calculateTopPadding()
     SideEffect {
         slide.places = places
-        slide.clock = clock
         if (!leaving) position.page = LibraryListPlace(places, cover.covers, reach)
     }
     return slide
