@@ -51,6 +51,21 @@ class LibraryItemCardsTest {
     }
 
     @Test
+    fun `a title that is only the series and its number is said once`() {
+        fun issue(number: String, title: String) = ReadableItem(
+            id = "kavita:item:chapter-$number", sourceType = SourceType.KAVITA, libraryId = "kavita:library:k-comics",
+            remoteId = "chapter-$number", title = title, format = FormatType.CBZ,
+            comicMetadata = ComicMetadata(series = "Kite Season", issueTitle = title, issueNumber = number),
+        )
+        val volume = issue("v2", "Kite Season 2")
+        assertEquals("Volume 2", itemSeriesBrowsePrimaryText(volume))
+        assertNull(volume.gridByline(LibraryCoverImageVariant.GridLarge, "Volume 2"))
+        assertEquals("Kite Season 2", volume.gridByline(LibraryCoverImageVariant.GridLarge, "Kite Season"))
+        assertEquals("Issue 12", itemSeriesBrowsePrimaryText(issue("12", "Issue #12")))
+        assertEquals("The Wind", issue("12", "The Wind").gridByline(LibraryCoverImageVariant.GridLarge, "Issue 12"))
+    }
+
+    @Test
     fun `a Kavita volume reads Volume 1, not Issue v1 - Chapter v1`() {
         val item = ReadableItem(
             id = "kavita:item:chapter-9",

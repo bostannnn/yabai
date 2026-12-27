@@ -22,20 +22,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -47,12 +45,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.components.loopReadingGlass
 import com.example.unifiedreader.ui.components.pileRamp
-import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
@@ -62,6 +58,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 @Composable
 internal fun LibraryFoldBar(page: LibraryFoldPage, modifier: Modifier = Modifier) {
     val fold = page.fold
+    val leading = page.metrics.leadingRoom
     Box(
         modifier.fillMaxWidth().height(LibraryFoldBar).scrollable(
             fold.grid, Orientation.Vertical, enabled = !fold.held, reverseDirection = true, flingBehavior = page.fling,
@@ -70,7 +67,7 @@ internal fun LibraryFoldBar(page: LibraryFoldPage, modifier: Modifier = Modifier
         val reading = page.reading
         if (reading.books.isEmpty()) return@Box
         Box(
-            Modifier.padding(start = BarWordsStart, end = LibraryFoldToolsWidth)
+            Modifier.padding(start = leading + BarWordsStart, end = LibraryFoldToolsWidth)
                 .fillMaxHeight().widthIn(max = WidestBarWords).fillMaxWidth()
                 .graphicsLayer {
                     alpha = pileRamp(fold.pose, BarWordsCome, BarWordsThere) * fold.presence()
@@ -87,7 +84,8 @@ internal fun LibraryFoldBar(page: LibraryFoldPage, modifier: Modifier = Modifier
         if (fold.isUp && !fold.held) {
             val words = reading.words[reading.pile.settled.coerceIn(reading.words.indices)]
             Box(
-                Modifier.padding(end = LibraryFoldToolsWidth).fillMaxHeight().widthIn(max = BarWordsStart + WidestBarWords).fillMaxWidth()
+                Modifier.padding(start = leading, end = LibraryFoldToolsWidth)
+                    .fillMaxHeight().widthIn(max = BarWordsStart + WidestBarWords).fillMaxWidth()
                     .clip(ContinueShape)
                     .clickable(role = Role.Button, onClick = reading::readFront)
                     .semantics { contentDescription = "${words.action}: ${words.spoken}" },
@@ -116,38 +114,35 @@ private fun BarWords(words: LibraryPileWords, modifier: Modifier = Modifier) {
  * it stands on their colour, in white, and changes with the list.
  */
 @Stable
-class LibraryFoldTools internal constructor(internal val fold: LibraryFoldState) {
-    /** The list is up: the small cover and its title stand where the library's name was. */
+class LibraryFoldTools internal constructor(
+    internal val fold: LibraryFoldState,
+    private val current: () -> LibraryPileCommand?,
+) {
     val isUp: Boolean get() = fold.isUp
-
-    internal var inProgress by mutableStateOf<LibraryInProgress?>(null)
+    internal val command: LibraryPileCommand? get() = current()
 }
 
-/** How many books are in progress, and whether the list shows only them. */
-@Stable
-internal class LibraryInProgress(val count: Int, val shown: Boolean, val toggle: () -> Unit)
+/** One action over the covers. A null action only reports a status. */
+internal class LibraryPileCommand(
+    val icon: ImageVector,
+    val label: String,
+    val compact: String?,
+    val description: String = label,
+    val selected: Boolean? = null,
+    val press: (() -> Unit)? = null,
+)
 
 /** The library on screen, once it is there: with books behind its list ([tools]) or without. */
 internal class LibraryHome(val tools: LibraryFoldTools?, val onColour: Boolean)
 
 /** Tells the app's bar what lies under it: the books behind the list, or [beside] it. */
 @Composable
-internal fun BindLibraryHome(page: LibraryFoldPage?, beside: Boolean, inProgress: LibraryInProgress?) {
+internal fun BindLibraryHome(page: LibraryFoldPage?, beside: Boolean, command: LibraryPileCommand?) {
     val header = LocalHeader.current ?: return
     val fold = page?.fold
-    val tools = remember(fold) { fold?.let(::LibraryFoldTools) }
-    val toggle by rememberUpdatedState(inProgress?.toggle)
-    SideEffect {
-        val told = tools?.inProgress
-        if (tools != null && (told?.count != inProgress?.count || told?.shown != inProgress?.shown)) {
-            tools.inProgress = inProgress?.let { LibraryInProgress(it.count, it.shown) { toggle?.invoke() } }
-        }
-    }
-    DisposableEffect(header, tools, beside) {
-        val home = LibraryHome(tools, onColour = beside || tools != null)
-        header.home = home
-        onDispose { if (header.home === home) header.home = null }
-    }
+    val current by rememberUpdatedState(command)
+    val tools = remember(fold) { fold?.let { LibraryFoldTools(it) { current } } }
+    LendWhileShown(header::home, remember(tools, beside) { LibraryHome(tools, onColour = beside || tools != null) })
 }
 
 /** Whether a library has come up under the app's bar. Before that the bar can't know what it will stand on. */
@@ -185,9 +180,9 @@ fun LibraryFoldToolbar(modifier: Modifier = Modifier, content: @Composable RowSc
 @Composable
 fun LibraryFoldCommand(tools: LibraryFoldTools, searchToo: Boolean, modifier: Modifier = Modifier, search: @Composable () -> Unit) {
     val up = tools.isUp
-    val inProgress = tools.inProgress
+    val command = tools.command
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (inProgress != null && !up) InProgressButton(inProgress, Modifier.padding(end = ToolsGap).libraryFoldName(tools))
+        if (command != null && !up) LibraryPileButton(command, Modifier.padding(end = ToolsGap).libraryFoldName(tools))
         if (up || searchToo) {
             Box(Modifier.graphicsLayer {
                 alpha = if (searchToo) 1f else pileRamp(tools.fold.pose, NameGone, SearchThere)
@@ -198,31 +193,40 @@ fun LibraryFoldCommand(tools: LibraryFoldTools, searchToo: Boolean, modifier: Mo
 }
 
 @Composable
-internal fun InProgressButton(inProgress: LibraryInProgress, modifier: Modifier = Modifier, wide: Boolean = false) {
+internal fun LibraryPileButton(command: LibraryPileCommand, modifier: Modifier = Modifier, wide: Boolean = false) {
     val colors = LocalLoopColors.current
-    val ink = if (inProgress.shown) colors.background else colors.coverInk
+    val selected = command.selected == true
+    val text = if (wide) command.label else command.compact
+    val ink = when {
+        !selected -> colors.coverInk
+        // The button is filled with white, in High Contrast with the theme's own ink.
+        colors.highContrast || colors.background.luminance() < HalfLight -> colors.background
+        else -> colors.onBackground
+    }
     Row(
         modifier.height(InProgressHeight).clip(CircleShape)
             .then(
                 when {
-                    inProgress.shown -> Modifier.background(colors.coverInk, CircleShape)
+                    selected -> Modifier.background(colors.coverInk, CircleShape)
                     colors.highContrast -> Modifier.border(1.dp, ink, CircleShape)
                     else -> Modifier.loopReadingGlass()
                 },
             )
-            .clickable(role = Role.Button, onClick = inProgress.toggle)
+            .then(command.press?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier)
             .semantics(mergeDescendants = true) {
-                contentDescription = "In progress"
-                stateDescription = inProgress.count.toString()
-                toggleableState = if (inProgress.shown) ToggleableState.On else ToggleableState.Off
+                contentDescription = command.description
+                if (command.selected != null) {
+                    stateDescription = command.compact.orEmpty()
+                    toggleableState = if (selected) ToggleableState.On else ToggleableState.Off
+                }
             }
             .padding(start = InProgressStart, end = InProgressEnd),
         horizontalArrangement = Arrangement.spacedBy(InProgressGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(LoopIcons.PileN, null, Modifier.size(InProgressIcon), tint = ink)
-        Text(
-            if (wide) "${inProgress.count} in progress" else inProgress.count.toString(),
+        Icon(command.icon, null, Modifier.size(InProgressIcon), tint = ink)
+        if (text != null) Text(
+            text,
             Modifier.clearAndSetSemantics {}, color = ink,
             fontSize = 15.sp, fontWeight = FontWeight(780), letterSpacing = (-0.3).sp, maxLines = 1,
         )
@@ -232,6 +236,8 @@ internal fun InProgressButton(inProgress: LibraryInProgress, modifier: Modifier 
 /** Room for the app's three buttons at the end of the bar. */
 private val LibraryFoldToolsWidth = 160.dp
 private val ContinueShape = CircleShape
+internal val FoldBackRoom = 52.dp
+private const val HalfLight = 0.5f
 private val BarWordsStart = 66.dp
 private val WidestBarWords = 360.dp
 private val BarLineWidth = 150.dp

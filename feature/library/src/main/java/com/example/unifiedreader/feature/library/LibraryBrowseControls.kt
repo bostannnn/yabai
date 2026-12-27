@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -148,11 +150,8 @@ fun LibraryBrowseOptionsMenu(
 @Composable
 private fun BindSortShortcut(label: String, coverSize: LibraryCoverSize, open: () -> Unit) {
     val header = LocalHeader.current ?: return
-    DisposableEffect(header, label, coverSize, open) {
-        val action = HeaderAction("$label · ${coverSize.label} covers", open)
-        header.sort = action
-        onDispose { if (header.sort === action) header.sort = null }
-    }
+    val press by rememberUpdatedState(open)
+    LendWhileShown(header::sort, remember(label, coverSize) { HeaderAction("$label · ${coverSize.label} covers") { press() } })
 }
 
 /** A new order starts from the top, which can push the row this panel hangs from off the screen; the panel stays open. */

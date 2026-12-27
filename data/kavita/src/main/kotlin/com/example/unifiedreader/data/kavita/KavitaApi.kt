@@ -9,6 +9,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.timeout
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -159,6 +160,12 @@ interface KavitaApi {
         coverUrl: String,
         apiKey: String?,
     ): ByteArray
+
+    suspend fun chapterSize(
+        accessToken: String,
+        chapterId: String,
+        apiKey: String?,
+    ): Long? = null
 
     suspend fun downloadChapter(
         accessToken: String,
@@ -665,6 +672,18 @@ class KtorKavitaApi(
         response.body()
     }
 
+    override suspend fun chapterSize(
+        accessToken: String,
+        chapterId: String,
+        apiKey: String?,
+    ): Long? = authenticatedRequest {
+        val response = httpClient.get("$normalizedBaseUrl/api/Download/chapter-size") {
+            chapterRequest(accessToken, chapterId, apiKey)
+        }
+        response.throwIfKavitaError()
+        response.bodyAsText().trim().toLongOrNull()?.takeIf { it > 0 }
+    }
+
     override suspend fun downloadChapter(
         accessToken: String,
         chapterId: String,
@@ -674,23 +693,27 @@ class KtorKavitaApi(
         authenticatedRequest {
             httpClient.prepareGet {
                 url.takeFrom("$normalizedBaseUrl/api/Download/chapter")
-                bearerAuth(accessToken)
+                chapterRequest(accessToken, chapterId, apiKey)
                 timeout {
                     requestTimeoutMillis = ReaderDownloadRequestTimeoutMillis
                     socketTimeoutMillis = ReaderDownloadRequestTimeoutMillis
                 }
-                apiKey?.takeIf(String::isNotBlank)?.let { key ->
-                    header("x-api-key", key)
-                }
-                url {
-                    parameters.append("chapterId", chapterId)
-                    apiKey?.takeIf(String::isNotBlank)?.let { key ->
-                        parameters.append("apiKey", key)
-                    }
-                }
             }.downloadTo(destination) { response ->
                 response.throwIfKavitaError()
             }
+        }
+    }
+
+    private fun HttpRequestBuilder.chapterRequest(
+        accessToken: String,
+        chapterId: String,
+        apiKey: String?,
+    ) {
+        bearerAuth(accessToken)
+        url.parameters.append("chapterId", chapterId)
+        apiKey?.takeIf(String::isNotBlank)?.let { key ->
+            header("x-api-key", key)
+            url.parameters.append("apiKey", key)
         }
     }
 }

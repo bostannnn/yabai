@@ -39,6 +39,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.libraryView
 import com.example.unifiedreader.core.model.withView
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.max
 import kotlinx.coroutines.flow.filterNotNull
@@ -108,9 +109,9 @@ internal fun rememberLibraryFoldSheet(
 ): LibraryFoldSheet {
     val density = LocalDensity.current
     val touch = remember { LibraryPileTouch() }
-    val room = if (last > FewBooks) null else {
-        val view = with(density) { (height - LibraryFoldBar).roundToPx() }
-        rememberLibraryFoldRoom(grid, contextKey, last, view, with(density) { AppLayout.gridGap.roundToPx() })
+    val room = with(density) {
+        val view = (height - LibraryFoldBar).roundToPx()
+        rememberLibraryFoldRoom(grid, contextKey, last, view, AppLayout.gridGap.roundToPx())
     }
     val stays = sticky && !page.metrics.startsUp && density.fontScale < LargeFoldText
     return remember(stays, room, density) { LibraryFoldSheet(stays, room, touch, density) }
@@ -121,7 +122,9 @@ internal fun rememberLibraryFoldSheet(
 internal fun Modifier.libraryListOver(page: LibraryFoldPage?): Modifier {
     if (page == null) return this
     val colors = LocalLoopColors.current
-    return padding(top = LibraryFoldBar).libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
+    return libraryPushedList {
+        padding(top = LibraryFoldBar).libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
+    }
 }
 
 /** The heading's row, the same one with and without the books behind the list. */
@@ -143,11 +146,14 @@ internal fun libraryInProgress(
     viewCounts: Map<LibraryView, Int>,
     onPile: Int,
     pick: (LibraryFilterState) -> Unit,
-): LibraryInProgress? {
+): LibraryPileCommand? {
     val shown = filters.libraryView(source) == LibraryView.InProgress
     val count = viewCounts[LibraryView.InProgress] ?: onPile
     if (count < 2 && !shown) return null
-    return LibraryInProgress(count, shown) { pick(filters.withView(if (shown) LibraryView.All else LibraryView.InProgress, source)) }
+    val number = formatCount(count)
+    return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number, "In progress", shown) {
+        pick(filters.withView(if (shown) LibraryView.All else LibraryView.InProgress, source))
+    }
 }
 
 /** The list comes up for what was picked and for what has to be shown, and goes back down when that was all it came up for. */
@@ -209,7 +215,7 @@ internal fun LibraryFoldHeading(
 
 /** Below a few books: as much room as the list needs to come all the way up. */
 @Composable
-internal fun LibraryFoldTail(room: () -> Int, modifier: Modifier = Modifier) {
+fun LibraryFoldTail(room: () -> Int, modifier: Modifier = Modifier) {
     Spacer(
         modifier.layout { measurable, constraints ->
             val height = max(0, room())
@@ -224,7 +230,8 @@ internal fun LibraryFoldTail(room: () -> Int, modifier: Modifier = Modifier) {
  * has been laid out it is as high as the view, so a list that gets short while it is up stays up.
  */
 @Composable
-private fun rememberLibraryFoldRoom(grid: LazyGridState, contextKey: String, last: Int, view: Int, gap: Int): () -> Int {
+fun rememberLibraryFoldRoom(grid: LazyGridState, contextKey: String, last: Int, view: Int, gap: Int): (() -> Int)? {
+    if (last > FewBooks) return null
     val room = remember(grid, contextKey, last, view) { mutableIntStateOf(view) }
     LaunchedEffect(room, gap) {
         snapshotFlow { grid.layoutInfo.roomBelow(last, gap) }.filterNotNull().collect { room.intValue = it }

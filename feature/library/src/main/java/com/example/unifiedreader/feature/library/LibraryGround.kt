@@ -2,8 +2,9 @@ package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
@@ -30,14 +31,11 @@ internal fun LibraryGround(
     pile: AppCoverPileState,
     tones: List<LoopCoverTones>,
     modifier: Modifier = Modifier,
+    coversWindow: () -> Boolean = { true },
     shown: DrawScope.() -> Size,
 ) {
     val ground = rememberLoopCoverGround(pile, tones)
-    val overRail = LocalRailStatusGround.current
-    DisposableEffect(overRail, ground) {
-        overRail?.draw = ground
-        onDispose { if (overRail?.draw === ground) overRail.draw = null }
-    }
+    LendLibraryGround(ground, coversWindow)
     val edges = LocalLibraryEdges.current
     val window = LocalWindowInfo.current
     // What stands beside the library in the window: the rail. Set by the layout, which comes before the drawing.
@@ -66,4 +64,16 @@ internal fun LibraryGround(
             clipRect(left = from, top = bar, right = to, bottom = bar + part.height) { ground() }
         },
     )
+}
+
+/** The rail draws [ground] behind the clock for as long as this page is there and [coversWindow], which is read while drawing. */
+@Composable
+fun LendLibraryGround(ground: DrawScope.() -> Unit, coversWindow: () -> Boolean = { true }) {
+    val rail = LocalRailStatusGround.current ?: return
+    val covers by rememberUpdatedState(coversWindow)
+    val overRail = remember(ground) {
+        val draw: DrawScope.() -> Unit = { if (covers()) ground() }
+        draw
+    }
+    LendWhileShown(rail::draw, overRail)
 }

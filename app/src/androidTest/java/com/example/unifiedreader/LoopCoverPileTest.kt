@@ -354,7 +354,7 @@ private fun rememberGalleryBooks(): List<GalleryBook> {
 }
 
 /** Read by the Library's own function, which only its module can see. */
-private fun swatches(picture: Bitmap): AppCoverSwatches? {
+internal fun swatches(picture: Bitmap): AppCoverSwatches? {
     val small = Bitmap.createScaledBitmap(picture, 60, 90, true)
     val pixels = IntArray(small.width * small.height).also { small.getPixels(it, 0, small.width, 0, 0, small.width, small.height) }
     return Class.forName("com.example.unifiedreader.feature.library.LibraryCoverPaletteKt")

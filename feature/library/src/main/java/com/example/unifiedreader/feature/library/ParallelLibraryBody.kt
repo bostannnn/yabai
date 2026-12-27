@@ -1,6 +1,5 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -12,21 +11,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.changedToDown
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceIn
@@ -35,7 +29,6 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.appSystemBars
-import com.example.unifiedreader.ui.theme.AppMotion
 
 private val TabletFilterInset = 14.dp
 private const val PaneFontLimit = 1.3f
@@ -43,7 +36,7 @@ private const val PaneFontLimit = 1.3f
 // The width bounds still protect narrow panes and keep wide screens adaptive.
 private const val PaneShare = 0.336f
 
-internal fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
+fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
     if (width < AppWindowWidth.ExpandedMinDp.dp || width <= height || fontScale > PaneFontLimit) return null
     return (width * PaneShare).coerceIn(350.dp, 420.dp)
 }
@@ -54,8 +47,17 @@ internal class LibraryDockedFilters(
     /** Set until the panel has gone. */
     val there: Boolean,
     val close: () -> Unit,
-    val panel: @Composable (Modifier) -> Unit,
-)
+    private val deferBack: Boolean,
+    private val content: @Composable (Modifier) -> Unit,
+) {
+    @Composable
+    fun Panel(modifier: Modifier = Modifier) {
+        CompositionLocalProvider(LocalDeferFilterBack provides deferBack) { content(modifier) }
+    }
+}
+
+// A panel can open after the search or selection handler was installed. Back still closes those first.
+internal val LocalDeferFilterBack = compositionLocalOf { false }
 
 /**
  * The library's list and what stands beside it: the books you are reading ([pane]) or the docked [filters], or
@@ -100,7 +102,7 @@ private fun LibraryListAlone(
     val top = if (tools != null) TabletFilterInset else topInset + AppLayout.contentTop
     val bottom = if (tools != null) TabletFilterInset else AppLayout.contentBottom
     Row(Modifier.fillMaxSize()) {
-        filters.panel(Modifier.width(side).fillMaxHeight().padding(start = gutter, end = AppLayout.gridGap, top = top, bottom = bottom))
+        filters.Panel(Modifier.width(side).fillMaxHeight().padding(start = gutter, end = AppLayout.gridGap, top = top, bottom = bottom))
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
             content(LibraryListFrame(slide = null, tools, window, stacked = false, commandRoom = room))
         }
@@ -109,7 +111,7 @@ private fun LibraryListAlone(
 
 /** The books on their colour, and the list as a sheet that slides over them. */
 @Composable
-private fun LibraryListBesidePane(
+internal fun LibraryListBesidePane(
     places: LibrarySlidePlaces,
     height: Dp,
     pane: LibraryPaneContent,
@@ -117,24 +119,28 @@ private fun LibraryListBesidePane(
     joinTools: Boolean,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
-    var strip by rememberSaveable { mutableStateOf(false) }
+    val host = pane.host
+    val preference = LocalHeader.current?.strip ?: rememberSaveable { mutableStateOf(false) }
+    val strip = host?.hidden ?: preference.value
+    val change = host?.onHiddenChange ?: { hidden: Boolean -> preference.value = hidden }
     val slide = rememberLibrarySlide(places, strip = strip && !filters.open)
     val fontScale = LocalDensity.current.fontScale
     val metrics = remember(places, height, fontScale, pane.reading.content) {
         libraryPaneMetrics(places.pane, height, fontScale, pane.reading.content)
     }
-    BindPaneButton(hidden = strip && !filters.open) {
+    if (host == null) BindPaneButton(hidden = strip && !filters.open) {
         // The filters lie in the pane's place, so hiding it puts them away too.
-        strip = filters.open || !strip
+        change(filters.open || !strip)
         if (filters.open) filters.close()
     }
     val margins = appGutter() * 2
     val tools = joinedPaneTools(joinTools)
-    Box(Modifier.fillMaxSize().librarySlideDrag(slide, enabled = !filters.open && !pane.setAside) { strip = it }) {
+    Box(Modifier.fillMaxSize().librarySlideDrag(slide, enabled = !filters.open && !pane.setAside, onLetGo = change)) {
         LibraryPane(slide, metrics, pane, covered = filters.open)
-        filters.panel(Modifier.width(places.pane).fillMaxHeight().padding(TabletFilterInset))
+        filters.Panel(Modifier.width(places.pane).fillMaxHeight().padding(TabletFilterInset))
         BoxWithConstraints(
-            Modifier.align(Alignment.TopEnd).width(places.listWidth).fillMaxHeight().librarySlidWith(slide).libraryListSheet(),
+            Modifier.align(Alignment.TopEnd).width(places.listWidth).fillMaxHeight()
+                .librarySlidWith(slide).then(host?.sheet ?: Modifier).libraryListSheet(),
         ) {
             content(
                 LibraryListFrame(
@@ -148,32 +154,10 @@ private fun LibraryListBesidePane(
     }
 }
 
-/** What the page is not about for now: it stays in place, faded, and takes no taps. A drag still scrolls the page. */
-@Composable
-internal fun SetAside(active: Boolean, content: @Composable () -> Unit) {
-    val alpha by animateFloatAsState(if (active) SetAsideAlpha else 1f, AppMotion.effects(), label = "setAside")
-    val quiet = if (!active) Modifier else {
-        Modifier
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent(PointerEventPass.Initial).changes
-                            .forEach { change -> if (change.changedToDown()) change.consume() }
-                    }
-                }
-            }
-            .clearAndSetSemantics {}
-    }
-    Box(quiet.graphicsLayer { this.alpha = alpha }) { content() }
-}
-
 @Composable
 private fun BindPaneButton(hidden: Boolean, toggle: () -> Unit) {
     val header = LocalHeader.current ?: return
     val press by rememberUpdatedState(toggle)
     val action = remember(hidden) { ReadingPaneAction(hidden) { press() } }
-    DisposableEffect(header, action) {
-        header.paneToggle = action
-        onDispose { if (header.paneToggle === action) header.paneToggle = null }
-    }
+    LendWhileShown(header::paneToggle, action)
 }

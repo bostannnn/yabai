@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import com.example.unifiedreader.feature.navigation.sourceNavigationHasDock
 import com.example.unifiedreader.feature.navigation.sourceNavigationUsesDock
@@ -124,12 +125,10 @@ fun UnifiedReaderScaffold(
     } else {
         { drawerScope.launch { drawerState.open() } }
     }
-    var selectingDownloads by rememberSaveable(uiState.libraryBrowseContextKey) {
-        mutableStateOf(false)
-    }
-    var selectedDownloadItemIds by rememberSaveable(uiState.libraryBrowseContextKey) {
-        mutableStateOf<List<String>>(emptyList())
-    }
+    // Clearing a series search leaves the selection for the next Back.
+    val selectionKey = uiState.selectedSeriesKeys[uiState.selectedSource] ?: uiState.libraryBrowseContextKey
+    var selectingDownloads by rememberSaveable(selectionKey) { mutableStateOf(false) }
+    var selectedDownloadItemIds by rememberSaveable(selectionKey) { mutableStateOf<List<String>>(emptyList()) }
     // The rendered downloadable items reported up by the active library screen (paged snapshot or
     // in-memory). For the paged path that's only the loaded window, so select-all/download add the
     // recompute's [AppUiState.visibleItems] (see libraryDownloadSelectableItems).
@@ -262,11 +261,6 @@ fun UnifiedReaderScaffold(
             selectedDownloadItemIds = emptyList()
         }
     }
-    // Let the route pop a series without discarding the list draft.
-    BackHandler(enabled = isLibraryDownloadSelectionMode && !(adding != null && uiState.isSeriesBrowseActive)) {
-        updateLibraryDownloadSelectionMode(false)
-    }
-
     // A list's mode starts: Filters open for a smart list's, the selection for books to add.
     LaunchedEffect(listMode) {
         when (listMode) {
@@ -295,11 +289,9 @@ fun UnifiedReaderScaffold(
         }
     }
 
-    fun downloadSelectedLibraryItems() {
-        val selectedItems = effectiveSelectableDownloadItems
-            .filter { item -> item.id in selectedDownloadItemIdSet }
-        if (selectedItems.isEmpty()) return
-        viewModel.onDownloadRemoteItems(selectedItems)
+    fun downloadSelectedLibraryItems(items: List<ReadableItem>) {
+        if (items.isEmpty()) return
+        viewModel.onDownloadRemoteItems(items)
         updateLibraryDownloadSelectionMode(false)
     }
 
@@ -399,7 +391,7 @@ fun UnifiedReaderScaffold(
         val showDock = browsing && !editingLists && listMode == null && sourceNavigationUsesDock()
         ReadingHeaderHost {
         LibraryViewport(
-            floating = showDock && uiState.topLevel == TopLevelDestination.Library,
+            floating = showDock && uiState.topLevel.reachesEdges,
             bottomBar = {
                 if (isLibraryDownloadSelectionMode && uiState.topLevel == TopLevelDestination.Library && listMode == null) {
                     LibrarySelectionBottomBar(
@@ -408,7 +400,9 @@ fun UnifiedReaderScaffold(
                             effectiveSelectableDownloadItems.asSequence().filter { it.id in selectedDownloadItemIdSet }
                         },
                         cover = rememberListCover(viewModel),
-                        onDownload = if (uiState.selectedSource == SourceType.LOCAL) null else ::downloadSelectedLibraryItems,
+                        onDownload = if (uiState.selectedSource == SourceType.LOCAL) null else ({
+                            downloadSelectedLibraryItems(effectiveSelectableDownloadItems.filter { it.id in selectedDownloadItemIdSet })
+                        }),
                         onMarkRead = ::markSelectedLibraryItemsRead,
                         onAddToList = listsViewModel?.let {
                             {
@@ -478,7 +472,7 @@ fun UnifiedReaderScaffold(
                             } else {
                                 null
                             },
-                            pagedWindowBadgeResolver = viewModel::resolvePagedWindowBadges,
+                            pagedWindowBadgeResolver = viewModel::resolvePagedWindowBadges, seriesStackResolver = viewModel.seriesStacks,
                             pagedAlphabetSectionsProvider = viewModel::pagedAlphabetSections,
                             browseContextKey = uiState.libraryBrowseContextKey,
                             initialScrollPosition = viewModel.libraryScrollPositionFor(uiState.libraryBrowseContextKey),
@@ -497,9 +491,7 @@ fun UnifiedReaderScaffold(
                             isDownloadSelectionMode = isLibraryDownloadSelectionMode,
                             selectedDownloadItemIds = selectedDownloadItemIds,
                             onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
-                            onSelectedDownloadItemIdsChanged = { selectedIds ->
-                                selectedDownloadItemIds = selectedIds
-                            },
+                            onSelectedDownloadItemIdsChanged = { selectedDownloadItemIds = it },
                             onSelectableDownloadItemsChanged = { selectableItems ->
                                 hasScreenSelectableDownloadItems = true
                                 selectableDownloadItems = selectableItems
@@ -511,6 +503,7 @@ fun UnifiedReaderScaffold(
                             onSeriesReaderModeSelected = viewModel::onSeriesReaderModeSelected,
                             onDeleteImportedItem = viewModel::onDeleteImportedItem,
                             onDownloadRemoteItem = viewModel::onDownloadRemoteItem,
+                            onDownloadSeries = ::downloadSelectedLibraryItems, sizeOf = viewModel.seriesSizeOf,
                             onOpenDownloads = viewModel::showDownloadsSheet,
                             onDeleteRemoteLocalFile = viewModel::onDeleteRemoteLocalFile,
                             onSetReadStatus = viewModel::onSetReadStatus,
@@ -636,6 +629,11 @@ fun UnifiedReaderScaffold(
                         )
                     }
                 }
+                // After docked filters and before the search handler. Adding to a list keeps its draft across a series.
+                BackHandler(enabled = isLibraryDownloadSelectionMode && !(adding != null && uiState.isSeriesBrowseActive)) {
+                    updateLibraryDownloadSelectionMode(false)
+                }
+                val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
                 Box(modifier = Modifier.align(Alignment.TopCenter)) {
                     CompositionLocalProvider(LocalDrawerButtonDot provides (waitingUpdateVersion != null)) {
                         // The bar changes with the screen under it, on the screen's fade-through.
@@ -671,7 +669,7 @@ fun UnifiedReaderScaffold(
                                     addingToList = adding?.listName,
                                     onDoneAdding = ::doneAddingBooks,
                                     onImportLocalFileClick = onImportLocalFileClick,
-                                    onLeaveSeries = viewModel::onBackPressed,
+                                    onLeaveSeries = { back?.onBackPressed() ?: viewModel.onBackPressed() },
                                     showSelectionTip = librarySelectionTip.shouldShow,
                                     // Until the screen reports, the saved scroll position says.
                                     scrolled = libraryScrolled[uiState.libraryBrowseContextKey]

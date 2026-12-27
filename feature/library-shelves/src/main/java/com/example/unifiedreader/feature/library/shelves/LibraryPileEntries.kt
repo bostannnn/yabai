@@ -6,6 +6,7 @@ import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryPileEntry
 import com.example.unifiedreader.feature.library.LibraryPileMost
 import com.example.unifiedreader.feature.library.LibraryPileSeries
+import com.example.unifiedreader.feature.library.librarySeriesFront
 import com.example.unifiedreader.feature.library.readingStatus
 import kotlin.math.max
 
@@ -33,8 +34,20 @@ internal fun libraryPileEntries(
     }
     return entries.values
         .sortedByDescending(LibraryPileEntry::lastReadAtEpochMillis)
+        .asSequence()
+        .mapNotNull { entry ->
+            val issues = seriesByItemId[entry.item.id]
+            if (issues == null) entry else entry.ofSeries(issues, progressByItemId)
+        }
         .take(LibraryPileMost)
-        .map { entry -> entry.copy(series = seriesByItemId[entry.item.id]?.around(entry.item, progressByItemId)) }
+        .toList()
+}
+
+/** The issue the series' stack and its page show in front. A series that was only opened doesn't lie on the pile. */
+private fun LibraryPileEntry.ofSeries(issues: List<ReadableItem>, progress: Map<String, ItemProgressSummary>): LibraryPileEntry? {
+    if (issues.all { progress[it.id].readingStatus() == LibraryReadingStatus.NOT_STARTED }) return null
+    val front = librarySeriesFront(issues, progress)
+    return copy(item = front, progress = progress[front.id], series = issues.around(front, progress))
 }
 
 private fun List<ReadableItem>.around(item: ReadableItem, progressByItemId: Map<String, ItemProgressSummary>) = LibraryPileSeries(

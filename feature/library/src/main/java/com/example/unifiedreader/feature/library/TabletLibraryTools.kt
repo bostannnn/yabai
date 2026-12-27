@@ -27,8 +27,13 @@ internal class TabletLibraryTools(
     /** The search under way; beside the books you are reading it stands in the list's row, too. */
     val field: @Composable () -> Unit = {},
     private val searching: () -> Boolean = { false },
+    val back: @Composable () -> Unit = {},
+    private val picking: () -> LibrarySelectionTools? = { null },
 ) {
     val isSearching: Boolean get() = searching()
+
+    /** Books are picked for a list: its name and their number stand where the heading was. */
+    val adding: LibrarySelectionTools? get() = picking()
 }
 
 /**
@@ -62,14 +67,18 @@ fun bindTabletLibraryTools(
     selection: LibrarySelectionTools? = null,
     // The field of a search under way.
     field: (@Composable () -> Unit)? = null,
+    back: @Composable () -> Unit = {},
+    searchLabel: String = "Search ${source.displayName()}",
     actions: @Composable () -> Unit,
 ): Boolean {
     return registerTabletTools(
+        back = back,
         searching = field != null && selection == null,
         field = { field?.invoke() },
+        addsTo = selection?.takeIf { it.addingTo != null },
         search = { showStatus ->
             if (selection != null) {
-                TabletSelection(selection)
+                if (selection.addingTo == null) TabletSelection(selection)
             } else {
                 if (showStatus) status()
                 ReadingPaneButton(LocalLoopColors.current.onBackground)
@@ -77,7 +86,7 @@ fun bindTabletLibraryTools(
             if (if (selection == null) field == null else selection.addingTo != null) {
                 LoopIconButton(
                     icon = LoopIcons.ToolbarSearch,
-                    label = "Search ${source.displayName()}",
+                    label = searchLabel,
                     iconSize = 21.dp,
                     style = LoopIconStyle.Raised,
                     onClick = onSearch,
@@ -92,18 +101,26 @@ fun bindTabletLibraryTools(
 
 @Composable
 private fun registerTabletTools(
+    back: @Composable () -> Unit,
     searching: Boolean,
     field: @Composable () -> Unit,
+    addsTo: LibrarySelectionTools?,
     search: @Composable (Boolean) -> Unit,
     actions: @Composable () -> Unit,
 ): Boolean {
     val header = LocalHeader.current ?: return false
+    val currentBack = rememberUpdatedState(back)
     val currentSearch = rememberUpdatedState(search)
     val currentField = rememberUpdatedState(field)
     val currentSearching = rememberUpdatedState(searching)
     val currentActions = rememberUpdatedState(actions)
+    val currentAdding = rememberUpdatedState(addsTo)
     val tools = remember {
-        TabletLibraryTools({ currentSearch.value(it) }, { currentActions.value() }, { currentField.value() }, { currentSearching.value })
+        TabletLibraryTools(
+            { currentSearch.value(it) }, { currentActions.value() }, { currentField.value() },
+            { currentSearching.value }, { currentBack.value() },
+            { currentAdding.value },
+        )
     }
     DisposableEffect(header, tools) {
         header.tools = tools

@@ -37,7 +37,7 @@ class LibrarySelectionTools(
     val onDoneAdding: () -> Unit = {},
 )
 
-private val AddingToMaxWidth = 200.dp
+private val AddingToMaxWidth = 320.dp
 
 /**
  * The selection on the toolbar beside the shelves, where Downloads and More were: the covers stay where they
@@ -58,7 +58,7 @@ internal fun TabletSelection(tools: LibrarySelectionTools) {
         )
         if (adding != null) {
             Text(
-                "Adding to “$adding”", Modifier.widthIn(max = AddingToMaxWidth), color = colors.onWash,
+                "Adding to “$adding”", Modifier.weight(1f, fill = false).widthIn(max = AddingToMaxWidth), color = colors.onWash,
                 style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

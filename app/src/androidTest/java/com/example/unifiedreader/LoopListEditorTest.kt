@@ -8,10 +8,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ListRule
@@ -123,15 +126,25 @@ class LoopListEditorTest {
             }
         }
         rule.onRoot().captureLoop("list-partial")
-        rule.onNodeWithText("Continue · Page 10 of 40").performClick()
+        val pane = rule.onAllNodesWithContentDescription("Hide reading pane").fetchSemanticsNodes().isNotEmpty()
+        if (pane) {
+            rule.waitUntil { rule.onAllNodesWithContentDescription(list.name).fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithContentDescription(list.name).performClick()
+        } else {
+            rule.onNodeWithText("Continue · Page 10 of 40").performClick()
+        }
         rule.onNodeWithText("Add books").performClick()
         rule.onNodeWithText("Edit").performClick()
-        rule.onNodeWithContentDescription("Select books").performScrollTo().performClick()
-        rule.runOnIdle {
-            assertEquals(listOf("Juniper", "add", "edit"), actions)
-            assertEquals(emptySet<String>(), selected.value)
+        rule.runOnIdle { assertEquals(listOf("Juniper", "add", "edit"), actions) }
+        val finished = rule.onNodeWithText("Finished").performScrollTo()
+        if (pane) {
+            // Beside the pile Select is in the menu; a long press starts it, too.
+            finished.performTouchInput { longClick() }
+        } else {
+            rule.onNodeWithContentDescription("Select books").performScrollTo().performClick()
+            rule.runOnIdle { assertEquals(emptySet<String>(), selected.value) }
+            finished.performScrollTo().performClick()
         }
-        rule.onNodeWithText("Finished").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(setOf("Ochre"), selected.value) }
         rule.onRoot().captureLoop("list-listpick")
     }

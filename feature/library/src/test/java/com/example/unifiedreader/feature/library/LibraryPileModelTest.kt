@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.seriesContainerId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -93,6 +94,25 @@ class LibraryPileModelTest {
 
         val begun = libraryPileWords(LibraryPileBook(entry("a", progress(0.5f, 5, 10)), order = order("a")))
         assertEquals(listOf("50%", "Page 5 of 10"), begun.facts)
+    }
+
+    @Test
+    fun `a full byline gives the writer until the series size is known`() {
+        val comic = issue("12").copy(comicMetadata = ComicMetadata(series = "Ink", issueNumber = "12", writers = listOf("Al")))
+        val entry = LibraryPileEntry(comic, progress(0.5f, 4, 8), 0L)
+        val book = LibraryPileBook(entry, fullByline = true, timeLeftMillis = 6 * Minute)
+        assertEquals("Al", libraryPileWords(book).line)
+
+        val known = entry.copy(series = LibraryPileSeries(List(25) { 0f }, 11))
+        val words = libraryPileWords(book.copy(entry = known))
+        assertEquals("Issue 12 of 25", words.line)
+        assertEquals("6 min left", words.facts.last())
+    }
+
+    @Test
+    fun `a series opens instead of starting the reader`() {
+        val series = issue("1").copy(id = seriesContainerId(SourceType.KAVITA, "ink"))
+        assertEquals("Open", words(LibraryPileEntry(series, null, 0L)).action)
     }
 
     private fun words(entry: LibraryPileEntry, timeLeft: Long? = null, pages: Int? = null) =

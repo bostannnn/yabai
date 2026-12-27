@@ -9,6 +9,8 @@ import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
 /** Height measured by the scaffold. Insets only the end of the scroll range and floating actions. */
@@ -31,7 +32,7 @@ internal class ReadingPaneAction(val hidden: Boolean, val toggle: () -> Unit) {
     val label get() = if (hidden) "Show reading pane" else "Hide reading pane"
 }
 
-internal class HeaderState {
+internal class HeaderState(val strip: MutableState<Boolean> = mutableStateOf(false)) {
     var tools by mutableStateOf<TabletLibraryTools?>(null)
     val toolsHosts = TabletToolsHosts()
     var bookOrigin: BookJacket? = null
@@ -47,7 +48,11 @@ internal fun readingPaneAction(): ReadingPaneAction? = LocalHeader.current?.pane
 
 @Composable
 internal fun ReadingPaneButton(tint: Color, modifier: Modifier = Modifier) {
-    val action = readingPaneAction() ?: return
+    ReadingPaneButton(readingPaneAction() ?: return, tint, modifier)
+}
+
+@Composable
+internal fun ReadingPaneButton(action: ReadingPaneAction, tint: Color, modifier: Modifier = Modifier) {
     LoopIconButton(
         icon = action.icon,
         label = action.label,
@@ -62,7 +67,8 @@ internal fun ReadingPaneButton(tint: Color, modifier: Modifier = Modifier) {
 /** Outside the grid clip and status inset, but inside the navigation rail. */
 @Composable
 fun ReadingHeaderHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val state = remember { HeaderState() }
+    val strip = rememberSaveable { mutableStateOf(false) }
+    val state = remember { HeaderState(strip) }
     CompositionLocalProvider(LocalHeader provides state) {
         Box(modifier.fillMaxSize()) { content() }
     }

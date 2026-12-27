@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.runSuspendCatching
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.jvm.JvmSuppressWildcards
@@ -25,6 +26,7 @@ class RemoteSourceConnectivityStartupCoordinator @Inject constructor(
     private val sourceErrors = MutableStateFlow<Map<SourceType, Throwable>>(emptyMap())
     val sourceErrorsFlow: StateFlow<Map<SourceType, Throwable>> = sourceErrors.asStateFlow()
     private var checkedConfiguredSources = false
+    private val askedForScreen = ConcurrentHashMap.newKeySet<SourceType>()
 
     suspend fun checkConfiguredSources() = coroutineScope {
         if (checkedConfiguredSources) return@coroutineScope
@@ -35,6 +37,15 @@ class RemoteSourceConnectivityStartupCoordinator @Inject constructor(
                 checkSource(healthCheck)
             }
         }.awaitAll()
+    }
+
+    /**
+     * Something on the screen needs the server, such as a cover that isn't stored yet, and nobody has talked to it since
+     * the app started. The app asks no server at its start, so this is the first question, and it is asked once.
+     */
+    suspend fun checkForScreen(sourceType: SourceType) {
+        if (remoteSourceConnectivityPolicy.reachabilityFor(sourceType) != SourceConnectivityState.Unknown) return
+        if (askedForScreen.add(sourceType)) retrySource(sourceType)
     }
 
     /** [askedByUser]: a server that refuses at once still shows as being checked for a moment, or the tap seems to do nothing. */

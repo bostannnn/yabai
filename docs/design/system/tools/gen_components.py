@@ -351,8 +351,7 @@ A list's cover: its first four books' covers in a 2×2 mosaic, at a cover's 2:3 
 
 - Kit: `AppListCover(count, cell = { index, modifier -> ... })`; the caller draws each cover (the library's cover composable) filling the modifier it gets.
 - Four books or more make the mosaic. One to three books show the first book's cover, whole: a mosaic with empty cells reads as broken. An empty list is three outlined jackets, fanned: a place for books, not a missing picture.
-- Used for list tiles on the Lists screen (the grid's cover width), `AppListRow` (40) and the list page's header (132).
-- A list that updates itself (Stalled) adds a 32 round badge with the `tune` icon at its top end, on `surface-container-high`.
+- Used by `AppListRow` (40) and the Journal's finished lists. On the Lists screen a list is an [AppListFolder](../AppListFolder/README.md) since December 2026; the iPhone's tiles keep the mosaic until it has the drawer.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:520px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
   <div>{list_cover([0, 3, 5, 6])}<div class="yb-book-title" style="margin-top:6px">The Long Eclipse</div><div class="yb-caption">6 of 14 read</div></div>
@@ -403,7 +402,7 @@ def letter_strip(current, line=17, letters="#ABCDEFGHIJKLMNOPQRSTUVWXYZ", missin
 comp("AppListRow", "Lists", 420, """
 # AppListRow
 
-A list as a row, for a page that holds many lists: a place on Lists (Kavita, Grimmory), Lists' search, and a list's place in What Lists shows. Names come first in a row; covers of story-arc lists and genre shelves look alike.
+A list as a row: in Lists' search, under Read through and Hidden, and while selecting several. Everywhere else on Lists a list is an [AppListFolder](../AppListFolder/README.md).
 
 - Kit: `AppListRow(name, line, cover, progress, pinned, updatesItself, selection, onClick, onLongClick)`; `cover` draws the list's `AppListCover` 40 wide.
 - `AppBookRow`'s shape: `inset` 20 at the start, 12 at the end, 76 tall at least, the cover 40 wide and 14 from the text; the name in 15 SemiBold and one line under it in 13 `on-surface-variant`, each on one line with an ellipsis.
@@ -435,7 +434,7 @@ The index down the end edge of a long list sorted by name, to jump to a letter: 
 - Kit: `AppLetterStrip(letters, current, onLetter)`. 18 wide, one letter per 17 (15 on Compact), 11 SemiBold `on-surface-variant`, over the gutter at the end edge, from the first letter group's top down.
 - A letter with no group is drawn at 38% and moves to the next letter that has one.
 - Tap or drag: the list jumps to that letter's group label, and a 60 bubble in `primary` shows the letter beside the finger while it is down. The letter of the group at the top of the window sits on `primary-container`.
-- Only while the section is sorted by name and holds more than 20 lists. Under the strip the group labels (`AppGroupLabel`, `on-surface-variant`) mark the letters.
+- Only while the section is sorted by name and holds more than 20 lists. On Lists it brings the letter's first folder to the front of the pile.
 - TalkBack: "Jump to a letter", each letter an action; the group labels are headings, so heading navigation does the same.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:460px;height:470px;position:relative">
@@ -863,6 +862,51 @@ The books you are reading as covers lying on each other, the one in front on a g
   {pile(TONES["Violet"], "Glass Meridian", "J. R. Okafor", [(3, -.82, .67, .52, 1), (0, .82, .67, .52, 1), (1, -.6, .8, .3, 2), (6, .6, .8, .3, 2), (4, 0, 1, 0, 3)])}
   {pile(HALFWAY, "The Salt Orchard", "Ines Marlow", [(1, -1.53, .735, .41, 1), (0, 1.53, .735, .41, 1), (4, -.51, .9, .15, 2), (6, .51, .9, .15, 3)])}
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">{TONE_TILES}</div>
+</div>""")
+
+
+def folder(name, line, indices, tones, height=112, pitch=None, icon=None, style="", width=None):
+    """An AppListFolder: the colour of the first book, name and line, three covers fanned out. [pitch] is what shows under the next one."""
+    ink = "color:var(--on-surface)" if tones is None else "color:#fff"
+    ground = "background:var(--surface-container)" if tones is None else tone_field(TONES[tones])
+    fan = "".join(
+        f'<span style="position:absolute;right:{18 + 24 * i}px;top:{20 + 9 * i}px;width:76px">'
+        + (cover(indices[i], 76, 9) if i < len(indices) else '<i style="display:block;aspect-ratio:2/3;border-radius:5px;background:var(--surface-container);box-shadow:inset 0 0 0 1px var(--outline-variant)"></i>')
+        + (f'<i style="position:absolute;inset:0;border-radius:5px;background:rgb(0 0 0/{.14 * i})"></i>' if indices else "") + "</span>"
+        for i in (2, 1, 0))
+    mark = f'<span style="display:inline-flex;vertical-align:-2px;margin-right:5px">{ic(icon, 14)}</span>' if icon else ""
+    shown = f"margin-bottom:{pitch - 196}px;" if pitch else ""
+    size = f"width:{width}px;" if width else ""
+    return (f'<div style="position:relative;height:196px;{size}{shown}{ground};{ink};border-radius:26px;overflow:hidden;'
+            f'box-shadow:0 -10px 22px -10px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.24);{style}">{fan}'
+            f'<div style="position:absolute;left:20px;top:19px;right:154px"><b style="display:block;font:800 22px/1.1 var(--font-sans);letter-spacing:-1.1px">{name}</b>'
+            f'<span style="display:block;margin-top:6px;font:640 13px/17px var(--font-sans);opacity:.86">{mark}{line}</span></div></div>')
+
+
+def drawer(folders, pitch=112):
+    """Folders lying over each other; the last one shows whole."""
+    return "".join(folder(*f[:4], pitch=None if n == len(folders) - 1 else pitch, icon=f[4] if len(f) > 4 else None) for n, f in enumerate(folders))
+
+
+comp("AppListFolder", "Lists", 900, """
+# AppListFolder
+
+A list as a folder in a drawer. Loop's scene is Lists in the [motion prototype](../../../../loop-system/motion/index.html?idea=lists). Android has it since December 2026; the iPhone follows.
+
+- Kit: `AppListFolder(words, tones, covers, onClick, size, places, dim, cover)`; `AppListFolderWords` holds the name, one line and small marks, `loopCoverTones` of the list's first book gives the colour. `AppFolderPlaces` tells a page that grows out of the folder where its name and covers are.
+- **Size.** 196 high and 112 apart on a phone, 236 and 132 in a tablet's columns (`AppListFolderDefaults.phone()` and `.tablet()`), corner 26, a light upper edge, a shadow that falls up on the folder behind. Larger text gets up to 64 more of both.
+- **Words.** The name 20 from the start and 19 from the top, 22 ExtraBold (20 on a tablet), two lines at most. Under it one line of 13: how much is in it or how far you are, then where it lives or what it is: "5 books · Your lists", "9 of 22 read · Kavita", "13 titles · Fills itself". A list with a series in it counts titles, because a series isn't a book. `keep` stands before the line of a pinned list, `tune` before one that fills itself.
+- **Covers.** The first three books, 76 wide, 18 from the end and 20 from the top, each 24 further in, 9 lower and 14% darker than the one before it. They load in the small size and only for folders near the screen. A press lifts them by 7.
+- **An empty list** is calm: the plain raised surface, "Empty", and the outlines of three books.
+- **In a drawer** (`AppFolderDrawerMetrics`) folders slide over each other as the page scrolls: 8 of a covered one stay in view, each sinks back by 3.4% and gets darker. Four edges stay at most, however many lists there are, so four hundred lists cost as much as ten and there is no second, plain layout for long places. The prototype lets the pile grow by 8 for each list.
+- **High Contrast:** no colour and no shadow, an outline in the ink. A focused folder has an outline of 2.
+- **TalkBack** reads a folder as one button: "Winter evenings, Pinned, 1 of 9 read · Your lists". A long press, "More for this list", opens its menu.
+- With animations off nothing sinks or slides; the folders still lie over each other.
+""", f"""
+<div class="yb yb-ground" style="padding:24px;max-width:414px">
+  {drawer([("Saga in order", "22 issues · Kavita", [4, 1, 3], "Copper", "keep"), ("Want to read", "1 of 5 read · Your lists", [1, 6, 0], "Slate blue"),
+           ("Winter evenings", "9 books · Your lists", [3, 2, 5], "Violet"), ("Later", "Empty · Your lists", [], None),
+           ("Finished", "13 titles · Fills itself", [6, 4, 2], "Green", "tune")])}
 </div>""")
 
 

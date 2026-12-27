@@ -44,6 +44,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 @Composable
 internal fun LibraryFilterRow(
     heading: LibraryGridHeading? = null,
+    series: LibrarySeriesPage? = null,
     frame: LibraryListFrame? = null,
     showConnectionStatus: Boolean = true,
     scaleJacket: (@Composable (Modifier) -> Unit)? = null,
@@ -87,6 +88,7 @@ internal fun LibraryFilterRow(
                 },
                 order = {
                     LibraryBrowseOptionsSelector(
+                        series = series,
                         sortMode = sortMode,
                         sortReversed = sortReversed,
                         gridCellSizeDp = gridCellSizeDp,
@@ -104,23 +106,7 @@ internal fun LibraryFilterRow(
         }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        val tools = frame?.tools
-        if (tools != null) {
-            LibraryListCommands(
-                frame, tools, showConnectionStatus, commands = commands,
-                heading = { heading?.let { LibraryViewHeading(it, onFilterStateChanged) } },
-            )
-        } else {
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                heading?.let { LibraryViewHeading(it, onFilterStateChanged, Modifier.padding(end = AppLayout.headingGap)) }
-                commands()
-            }
-        }
+        LibraryHeadingCommands(frame, showConnectionStatus, heading, series != null, onFilterStateChanged, commands)
         if (appliedFilters.isNotEmpty() && !filtersOpen) {
             // What hangs out of the window beside the pane holds no chips.
             val room = if (frame?.slide == null) Modifier else Modifier.width(frame.commandRoom)
@@ -129,6 +115,44 @@ internal fun LibraryFilterRow(
     }
 }
 
+@Composable
+private fun LibraryHeadingCommands(
+    frame: LibraryListFrame?,
+    showConnectionStatus: Boolean,
+    heading: LibraryGridHeading?,
+    inSeries: Boolean,
+    onFilterStateChanged: (LibraryFilterState) -> Unit,
+    commands: @Composable () -> Unit,
+) {
+    val tools = frame?.tools
+    val title = @Composable {
+        if (heading != null) {
+            val gap = Modifier.padding(end = AppLayout.headingGap)
+            if (inSeries) SeriesHeading(heading, gap) else LibraryViewHeading(heading, onFilterStateChanged, gap)
+        }
+    }
+    if (tools != null) {
+        LibraryListCommands(
+            frame, tools, showConnectionStatus, commands = commands,
+            heading = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (inSeries) tools.back()
+                    title()
+                }
+            },
+        )
+    } else {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            title()
+            commands()
+        }
+    }
+}
 
 /** Filter command with the number of active values. */
 @Composable

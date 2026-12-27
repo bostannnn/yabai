@@ -16,8 +16,8 @@ import com.example.unifiedreader.ui.components.appGlassSource
 
 /**
  * The top-level screens and the change from one to the next. They fill the window up to its edges, so the library's
- * colour can go on under the status bar while it fades in; every other screen starts below it, as does the library's
- * own content ([LibraryScreens]). Back goes to the Library first ([backTarget]), after whatever is open on the screen.
+ * colour can go on under the status bar while it fades in; so does a list's page; the other screens start below it, as
+ * does the library's own content ([LibraryScreens]). Back goes to the Library first ([backTarget]), after whatever is open on the screen.
  */
 @Composable
 internal fun TopLevelScreens(
@@ -30,11 +30,15 @@ internal fun TopLevelScreens(
         Box(Modifier.fillMaxSize().reachingOut(edges).appGlassSource()) {
             val back = topLevel.backTarget()?.let { target -> AppScreenBack(target) { onSelected(target) } }
             AppScreenHost(screen = topLevel, modifier = Modifier.fillMaxSize(), back = back) { shown ->
-                Box(if (shown == TopLevelDestination.Library) Modifier else Modifier.padding(edges)) { content(shown) }
+                Box(if (shown.reachesEdges) Modifier else Modifier.padding(edges)) { content(shown) }
             }
         }
     }
 }
+
+/** Screens with a book's colour at the back: it goes on under the bars, and they keep their content clear themselves. */
+internal val TopLevelDestination.reachesEdges: Boolean
+    get() = this == TopLevelDestination.Library || this == TopLevelDestination.Lists
 
 /** Where Back leads from a top-level screen with nothing open on it; from the Library it leaves the app. */
 internal fun TopLevelDestination.backTarget(): TopLevelDestination? =

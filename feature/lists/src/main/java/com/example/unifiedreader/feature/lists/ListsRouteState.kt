@@ -67,7 +67,31 @@ class ListsRouteState(
         }
     }
 
+    /** The drawer, and the open page, have something under the bar. */
     var scrolled: Boolean by mutableStateOf(false)
+    var isPageScrolled: Boolean by mutableStateOf(false)
+
+    /** The open list on its way out of its folder and back. */
+    val flight = ListFlight()
+
+    val pageHasRow: Boolean
+        get() = flight.shown != null && flight.page.pane != null && !isEditing && !saving &&
+            (openListId != null || flight.isUnderBar)
+
+    val isBarRaised: Boolean
+        get() = when {
+            bookSelection != null -> true
+            openListId == null -> scrolled
+            else -> isPageScrolled && openListSnapshot?.entries?.isEmpty() == true
+        }
+
+    /** The sheet stops below the bar. Its ink stays light even when the small name takes over. */
+    val isBarOnColour: Boolean
+        get() = !isEditing && !saving && flight.shown?.entries?.isNotEmpty() == true && flight.isUnderBar
+
+    /** The clock and the battery stand higher than the buttons, so the colour reaches them later; a raised bar covers it. */
+    val isClockOnColour: Boolean get() = isBarOnColour && flight.isUnderClock && (pageHasRow || !isBarRaised)
+
     private var naming by mutableStateOf(false)
     var isNewListOpen: Boolean
         get() = naming
@@ -123,7 +147,7 @@ class ListsRouteState(
         smartDraft = null
         selection = null
         bookSelection = null
-        scrolled = false
+        isPageScrolled = false
     }
 
     /** Whether Back has somewhere to go inside Lists. */
@@ -153,7 +177,7 @@ class ListsRouteState(
         }
         openListId != null -> {
             openListId = null
-            scrolled = false
+            isPageScrolled = false
             true
         }
         filter != ListsFilter.All -> {

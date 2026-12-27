@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -18,19 +16,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppCoverPile
@@ -56,11 +49,12 @@ internal fun LibraryPileLayer(
     val metrics = page.metrics
     val reading = page.reading
     Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-        val listTop = { LibraryFoldBar + LibraryListRadius }
-        LibraryGround(reading.pile, pileTones(reading.books, coverImageUrlProvider)) {
-            Size(size.width, listTop().toPx() + page.fold.listTop)
+        val ground = Modifier.libraryPushedGround { Offset(0f, LibraryFoldBar.toPx() + page.fold.listTop) }
+        LibraryGround(reading.pile, pileTones(reading.books, coverImageUrlProvider), ground) {
+            Size(size.width, (LibraryFoldBar + LibraryListRadius).toPx() + page.fold.listTop)
         }
-        Box(Modifier.fillMaxSize().graphicsLayer {
+        val books = Modifier.fillMaxSize().libraryPushedBooks { LibraryFoldBar.toPx() + page.fold.listTop }
+        Box(books.graphicsLayer {
             alpha = page.fold.presence()
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }) {
@@ -78,7 +72,7 @@ internal fun LibraryPileLayer(
                 else -> PileWordsLayer(page) { BareWords(metrics, OpenAnything) }
             }
         }
-        Spacer(Modifier.fillMaxSize().listShade(page.fold))
+        Spacer(Modifier.fillMaxSize().libraryPushedList().listShade(page.fold))
     }
 }
 
@@ -156,7 +150,7 @@ private fun BoxScope.PiledBook(
         coverImageUrlProvider = coverImageUrlProvider,
         onCoverVisible = onCoverVisible,
         imageVariant = LibraryCoverImageVariant.GridLarge,
-        modifier = Modifier.fillMaxSize().then(if (front) jacket.modifier else Modifier),
+        modifier = Modifier.fillMaxSize().pileLanding(reading, index).then(if (front) jacket.modifier else Modifier),
         showReadBadge = false,
     )
     if (front && touch.focused) {

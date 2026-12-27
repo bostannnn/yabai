@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.librarySecondaryText
+import com.example.unifiedreader.core.model.volumeNumber
+import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppCoverShape
 import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -41,6 +43,9 @@ internal fun GridCoverCard(
     outOfReach: Boolean = false,
     imageVariant: LibraryCoverImageVariant,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+    stack: LibrarySeriesStack?,
+    seriesReadingDirectionFor: (ReadableItem) -> ComicReadingDirection?,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     // A series tile (Kavita): its issue count draws the stack (a comic's pile) and fills the meta line.
     seriesIssueCount: Int? = null,
     // The tile's length while the grid is sorted by pages; it takes the meta line's place.
@@ -65,7 +70,7 @@ internal fun GridCoverCard(
     )
     // A book series shows two edges raised above its cover; a comic series lies as a pile under it.
     val isSeries = seriesIssueCount != null && seriesIssueCount > 1
-    val comicPile = isSeries && item.isComic
+    val comicPile = isSeries && item.isComicSeries
     LibraryCoverActionCard(
         item = item,
         title = title,
@@ -97,25 +102,35 @@ internal fun GridCoverCard(
         reserveTrailingLine = true,
         menuContent = menuContent.takeUnless { isSelectionMode },
         coverPile = comicPile,
+        pileToStart = comicPile && seriesReadingDirectionFor(item) == ComicReadingDirection.RTL,
+        stack = stack,
+        onCoverVisible = onCoverVisible,
         emptyCoverContent = {
             LibraryCoverPlaceholder(
                 item = item,
                 reserveTopBadge = isSelectionMode,
-                reserveBottomBadge = isDownloaded || seriesIssueCount != null,
+                reserveBottomBadge = isDownloaded || labels.countOnCover != null,
             )
         },
         coverOverlay = {
             LibraryCoverMarks(
                 item, rating = rating, selected = isSelected.takeIf { isSelectionMode },
-                downloaded = isDownloaded, read = progress?.isComplete == true, issueCount = seriesIssueCount,
+                downloaded = isDownloaded, read = progress?.isComplete == true, issueCount = labels.countOnCover,
             )
         },
     )
 }
 
-private data class GridLabels(val metadata: String?, val spokenProgress: String?)
+internal fun ReadableItem.gridTitle(preferIssueLabels: Boolean, includeSeries: Boolean): String = when {
+    preferIssueLabels && includeSeries -> itemMixedIssueBrowsePrimaryText(this)
+    preferIssueLabels -> itemSeriesBrowsePrimaryText(this)
+    else -> itemPrimaryText(this)
+}
 
-private fun gridLabels(
+/** [countOnCover] only without a caption: a comic prints its number where that badge lies. */
+internal data class GridLabels(val metadata: String?, val spokenProgress: String?, val countOnCover: Int?)
+
+internal fun gridLabels(
     coverSize: LibraryCoverSize,
     progress: ItemProgressSummary?,
     lengthLabel: String?,
@@ -128,18 +143,29 @@ private fun gridLabels(
         coverSize <= LibraryCoverSize.Small && progress.tileBarFraction != null && it.endsWith("%")
     }
     val progressLabel = progress?.tileLabel?.takeUnless { it == barLabel }
-    val seriesLabel = seriesIssueCount?.let { count -> if (count == 1) "1 issue" else "$count issues" }
+    val seriesLabel = seriesIssueCount?.let(::issueCountLabel)
     val ratingLabel = rating?.mark?.takeIf { progress?.isComplete == true }
     val metaLabel = lengthLabel ?: listOfNotNull(seriesLabel, progressLabel, ratingLabel).joinToString(" · ").ifEmpty { null }
-    return GridLabels(metaLabel, barLabel)
+    return GridLabels(metaLabel, barLabel, countOnCover = seriesIssueCount.takeUnless { coverSize.showsTitle })
 }
 
-private fun ReadableItem.gridByline(variant: LibraryCoverImageVariant, title: String): String? =
+private fun issueCountLabel(count: Int) = if (count == 1) "1 issue" else "$count issues"
+
+internal fun ReadableItem.gridByline(variant: LibraryCoverImageVariant, title: String): String? =
     when (variant) {
         LibraryCoverImageVariant.GridLarge, LibraryCoverImageVariant.GridExtraLarge ->
-            librarySecondaryText()?.takeUnless { it == title }
+            librarySecondaryText()?.takeUnless { line ->
+                line == title || line == issueCount?.let(::issueCountLabel) || repeatsNumber(title, line)
+            }
         else -> null
     }
+
+/** "Neon Ronin 12" under "Issue 12" says nothing new; under "Neon Ronin" it does. */
+internal fun ReadableItem.repeatsNumber(title: String, issueTitle: String): Boolean {
+    val metadata = comicMetadata?.takeIf { title != itemPrimaryText(this) } ?: return false
+    val number = metadata.volumeNumber() ?: metadata.issueNumber
+    return issueTitle.withoutSeriesPrefix(metadata.series?.trim()).withoutIssueNumberPrefix(number).isBlank()
+}
 
 private fun Modifier.gridInteraction(
     id: String,

@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import android.animation.ValueAnimator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,4 +66,12 @@ class LibraryDockScroll internal constructor(private val density: Float) : Neste
         const val HideDp = 24f
         const val RevealDp = 8f
     }
+}
+
+/** A page sharing the library's dock must give it back visible, even after a fling and Back. */
+@Composable
+fun Modifier.observeLibraryDock(): Modifier {
+    val scroll = LocalLibraryDockScroll.current
+    DisposableEffect(scroll) { onDispose { scroll?.reveal() } }
+    return observeLibraryDock(scroll)
 }

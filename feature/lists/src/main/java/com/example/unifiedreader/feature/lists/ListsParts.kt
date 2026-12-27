@@ -1,24 +1,16 @@
 package com.example.unifiedreader.feature.lists
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -37,31 +29,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.feature.library.LibraryCoverAspectRatio
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
-import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppListRow
 import com.example.unifiedreader.ui.components.AppListRowDefaults
-import com.example.unifiedreader.ui.components.LoopDetailSheet
-import androidx.compose.foundation.verticalScroll
-import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppPanel
-import com.example.unifiedreader.ui.components.AppProgressBar
-import com.example.unifiedreader.ui.components.AppRoundCheck
-import com.example.unifiedreader.ui.components.AppSectionHeading
+import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppTabPill
-import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** A list's cover: its first four books in its order, or the copy of each kept for a book that has left the library. */
 @Composable
@@ -75,72 +61,6 @@ internal fun ListCoverOf(
         list.sortedEntries().take(4).map { entry -> itemsById[entry.itemId] ?: entry.asReadableItem() }
     }
     ListJackets(count = items.size, modifier = modifier) { index, cellModifier -> cover(items[index], cellModifier) }
-}
-
-/**
- * A list as a cover tile: its [ListJackets] (with the `tune` badge when it updates itself, a
- * round check while selecting), its name and [caption]. A long press opens its menu.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun ListTile(
-    list: UserList,
-    caption: String,
-    itemsById: Map<String, ReadableItem>,
-    cover: ListCover,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    selected: Boolean? = null,
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(UnifiedReaderThemeTokens.presentation.coverCornerRadius))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "More for this list"),
-        verticalArrangement = Arrangement.spacedBy(ListTileGap),
-    ) {
-        Box {
-            ListCoverOf(list, itemsById, cover)
-            if (list.isBuiltFromRules) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = -ListBadgeInset, y = ListBadgeInset)
-                        .size(ListBadgeSize)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(imageVector = AppIcons.Tune, contentDescription = "Updates itself", modifier = Modifier.size(AppListRowDefaults.markSize))
-                }
-            }
-            if (selected != null) {
-                AppRoundCheck(
-                    checked = selected,
-                    ringColor = if (selected) LocalLoopColors.current.action else LocalLoopColors.current.onBackground,
-                    ringBackdrop = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                    modifier = Modifier.align(Alignment.TopStart).offset(x = ListBadgeInset, y = ListBadgeInset),
-                )
-            }
-        }
-        Column {
-            Text(
-                text = list.name,
-                color = if (selected == true) LocalLoopColors.current.action else LocalLoopColors.current.onBackground,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 20.sp),
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = caption,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
 }
 
 /** A list as an [AppListRow], its cover drawn from the library's covers. */
@@ -177,20 +97,18 @@ internal fun ListRow(
 }
 
 /**
- * A list's menu, from a long press on its tile or row: Pin to the top (or Unpin), Hide from
+ * A list's menu, from a long press on its folder or row: Pin to the top (or Unpin), Hide from
  * Lists (or Show again), Select several, and Edit, greyed with its reason for a list you can't change.
  */
 @Composable
 internal fun ListMenu(
     list: UserList,
     preference: ListPreference,
-    expanded: Boolean,
     itemsById: Map<String, ReadableItem>,
     cover: ListCover,
     onDismiss: () -> Unit,
     actions: ListsScreenActions,
 ) {
-    if (!expanded) return
     val place = list.server?.sourceType?.displayName()
     val readOnly = when {
         list.kind.worksItselfOut -> "Works itself out from your reading"
@@ -275,29 +193,6 @@ internal fun ListsToolRow(
     }
 }
 
-/** A section's heading, with See all N at its end when it opens a place. */
-@Composable
-internal fun ListsHeading(
-    title: String,
-    count: Int?,
-    modifier: Modifier = Modifier,
-    seeAll: (() -> Unit)? = null,
-    seeAllCount: Int = 0,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppSectionHeading(text = title, count = count?.toString(), modifier = Modifier.weight(1f))
-        if (seeAll != null) {
-            AppTextButton(onClick = seeAll) {
-                Text(text = "See all $seeAllCount", fontWeight = FontWeight.SemiBold)
-                Icon(imageVector = AppIcons.NavigateNext, contentDescription = null, modifier = Modifier.size(AppListRowDefaults.markSize))
-            }
-        }
-    }
-}
-
 /**
  * A place's end: the lists read through and the hidden ones, each a row that opens its lists in place, saying the first
  * few names. Shows only the ones that hold something.
@@ -369,71 +264,53 @@ internal fun FoundBookRow(
     )
 }
 
-/** The reading order under way: what is next, how far you are, and Continue. A tap elsewhere opens the list. */
+/** The reading order under way: its next book, which goes on where you left it. The list itself is a folder below. */
 @Composable
-internal fun ListUnderWayCard(
-    underWay: UserListUnderWay,
-    cover: ListCover,
-    onContinue: () -> Unit,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val next = underWay.next
-    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
-    AppPanel(onClick = onOpen, modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(AppLayout.inset),
-            horizontalArrangement = Arrangement.spacedBy(AppLayout.inset),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(modifier = Modifier.width(UnderWayCoverWidth)) {
-                cover(next.item ?: next.entry.asReadableItem(), Modifier.fillMaxWidth().aspectRatio(2f / 3f))
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(UnderWayLineGap)) {
-                Text(
-                    text = "Reading order · book ${underWay.position} of ${underWay.count}",
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = underWay.list.name,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp),
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "Next: ${next.item?.libraryBookTitle() ?: next.entry.title}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(UnderWayLineGap))
-                AppProgressBar(
-                    fraction = underWay.finishedCount.toFloat() / underWay.count.coerceAtLeast(1),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                // On a phone Continue goes under the text, which needs the whole width.
-                if (compact) {
-                    Spacer(modifier = Modifier.height(AppLayout.headingGap))
-                    AppButton(onClick = onContinue) {
-                        Text(text = "Continue", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-            if (!compact) {
-                AppButton(onClick = onContinue) {
-                    Text(text = "Continue", fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
+internal fun ListUnderWayRow(underWay: UserListUnderWay, cover: ListCover, onContinue: () -> Unit, modifier: Modifier = Modifier) {
+    val item = underWay.next.item ?: underWay.next.entry.asReadableItem()
+    val colors = LocalLoopColors.current
+    AppPanel(onClick = onContinue, modifier = modifier.fillMaxWidth(), color = colors.raised, contentColor = colors.onBackground) {
+        NextBookRow(
+            action = "Continue · ${underWay.list.name}",
+            title = item.libraryBookTitle(),
+            line = "Book ${underWay.position} of ${underWay.count}",
+            cover = { place -> cover(item, place) },
+            ink = colors.onBackground, quietInk = colors.muted,
+        )
     }
 }
 
-private val ListTileGap: Dp = 6.dp
-private val ListBadgeInset: Dp = 8.dp
-private val ListBadgeSize: Dp = 32.dp
+/** The one book to go on with: a small cover, what a tap does, its title, and an arrow. */
+@Composable
+internal fun NextBookRow(
+    action: String,
+    title: String,
+    cover: @Composable (Modifier) -> Unit,
+    ink: Color,
+    quietInk: Color,
+    modifier: Modifier = Modifier,
+    line: String? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = AppLayout.gridGap, vertical = AppLayout.headingGap),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+    ) {
+        cover(Modifier.width(NextCoverWidth).aspectRatio(LibraryCoverAspectRatio))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NextLineGap)) {
+            Text(
+                action, color = quietInk, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                title, color = ink, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            if (line != null) Text(line, color = quietInk, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1)
+        }
+        Icon(AppIcons.ArrowForward, null, tint = ink)
+    }
+}
+
 private val ListTabGap: Dp = 4.dp
-private val UnderWayCoverWidth: Dp = 88.dp
-private val UnderWayLineGap: Dp = 4.dp
+private val NextCoverWidth: Dp = 36.dp
+private val NextLineGap: Dp = 2.dp

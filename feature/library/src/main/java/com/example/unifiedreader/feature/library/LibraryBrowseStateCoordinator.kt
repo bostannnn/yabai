@@ -20,6 +20,7 @@ data class LibraryBrowseState(
     val gridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
     val fadeReadItems: Boolean = false,
     val coverAsPrinted: Boolean = false,
+    val seriesUnreadFirst: Boolean = true,
 )
 
 class LibraryBrowseStateCoordinator(
@@ -38,6 +39,7 @@ class LibraryBrowseStateCoordinator(
             gridCellSizeDp = preferences.gridCellSizeDp,
             fadeReadItems = preferences.fadeReadItems,
             coverAsPrinted = preferences.coverAsPrinted,
+            seriesUnreadFirst = preferences.seriesUnreadFirst,
         )
     }
 
@@ -123,6 +125,13 @@ class LibraryBrowseStateCoordinator(
     ): LibraryBrowseState = currentState.copy(
         fadeReadItems = fadeReadItems,
     )
+
+    fun updateSeriesUnreadFirst(currentState: LibraryBrowseState, unreadFirst: Boolean): LibraryBrowseState =
+        currentState.copy(seriesUnreadFirst = unreadFirst)
+
+    suspend fun persistSeriesUnreadFirst(unreadFirst: Boolean) {
+        preferencesStore.setSeriesUnreadFirst(unreadFirst)
+    }
 
     fun updateCoverAsPrinted(
         currentState: LibraryBrowseState,
