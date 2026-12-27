@@ -42,7 +42,9 @@ internal class BottomRise(private val place: () -> Float?) {
     var halfway = false
 
     private val room: Int get() = window - keyboard()
-    private val offset: Float get() = place() ?: room.toFloat()
+
+    /** How far Material has slid the surface down inside its frame, which stays at the top of the window. */
+    val offset: Float get() = place() ?: room.toFloat()
 
     val progress: Float get() = sheetRise(room, height, halfway, offset)
 

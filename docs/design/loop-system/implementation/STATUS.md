@@ -69,8 +69,8 @@
 
 - **What it does.** The cover you touched, in the pile, in the grid or on a list's page, leaves its place and lands at the head of the details. Closed, or dragged away, it flies home.
 - **Different from the prototype on purpose.** There the cover stands above the title and the text comes up over its lower edge like a pocket. Here it keeps its place beside the title, where the details of a book have been since Loop's book page: more of the page is in view without scrolling.
-- **Found by running it, fixed.** The details of a Kavita series showed the server's cover, the first issue, while its stack in the grid shows the one to read next: in flight the picture changed. The details now show the same stack. "In your lists", "More in this series" and "Remove" stood 5 to the left of the rest of the panel.
-- **Looked at,** on a landscape tablet at a tenth of the speed: from the pile, from the grid, a series, closing with the cover scrolled away, and Read from the details (the book opens from there as before).
+- **Found by running it, fixed.** The details of a Kavita series showed the server's cover, the first issue, while its stack in the grid shows the one to read next: in flight the picture changed. The details now show the same stack. "In your lists", "More in this series" and "Remove" stood 5 to the left of the rest of the panel. On the phone the soft shadow of every sheet lay over the top of the page, in the sheet's size, instead of around the sheet: Material slides a sheet inside a frame that stays at the top of the window, and the shadow was drawn around that frame. When a book's details closed, it darkened the page for a moment. It now rides with the sheet, so the page behind an open sheet is a little lighter than before.
+- **Looked at,** on a landscape tablet at a tenth of the speed: from the pile, from the grid, a series, closing with the cover scrolled away, a drag that is let go, and Read from the details (the book opens from there as before). On a phone: the details open and close as before.
 - **Not checked:** how smooth it is on the owner's tablet, and TalkBack by ear.
 
 ## Lists as folders

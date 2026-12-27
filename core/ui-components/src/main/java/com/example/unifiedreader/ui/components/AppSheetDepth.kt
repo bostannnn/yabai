@@ -84,12 +84,13 @@ internal fun Modifier.sheetShadow(
     colors: LoopColors,
     opacity: () -> Float = { 1f },
     readerBottom: Boolean = false,
+    slide: () -> Float = { 0f },
 ): Modifier {
     if (colors.solidPanels) return this
     return dropShadow(shape) {
         // The phone reader casts a softer shadow upwards onto the exposed page.
         radius = (if (readerBottom) 27.dp else 32.dp).toPx()
-        offset = Offset(0f, (if (readerBottom) ReaderShadowOffset else 12.dp).toPx())
+        offset = Offset(0f, (if (readerBottom) ReaderShadowOffset else 12.dp).toPx() + slide())
         alpha = (if (readerBottom) ReaderCastAlpha else CastAlpha) * opacity()
     }
 }
