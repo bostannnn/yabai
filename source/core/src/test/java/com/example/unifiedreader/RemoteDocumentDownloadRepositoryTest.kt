@@ -24,6 +24,47 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class RemoteDocumentDownloadRepositoryTest {
     @Test
+    fun `one folder listing checks only the matching files`() = runBlocking {
+        val repository = TestRemoteDocumentDownloadRepository(DownloadedRemoteComicCacheInvalidationDispatcher())
+        val books = List(100) { testRemoteComic("count-$it") }
+        val directory = repository.downloadDirectory.apply { mkdirs() }
+        File(directory, books.first().remoteDocumentCacheFileName("cbz")).writeText("downloaded")
+        File(directory, "unrelated.cbz").writeText("other")
+
+        assertEquals(setOf(books.first().id), repository.storedDocumentItemIds(books))
+        assertEquals(1, repository.listings)
+        assertEquals(1, repository.fileChecks)
+    }
+
+    @Test
+    fun `folder matches the single document check for empty partial and legacy names`() = runBlocking {
+        val repository = TestRemoteDocumentDownloadRepository(DownloadedRemoteComicCacheInvalidationDispatcher())
+        val directory = repository.downloadDirectory.apply { mkdirs() }
+        val good = testRemoteComic("good").copy(remoteFileId = "file:2")
+        val empty = testRemoteComic("empty")
+        val partial = testRemoteComic("partial")
+        val legacy = testRemoteComic("old")
+        val changed = legacy.copy(remoteFileId = "new")
+        val folder = testRemoteComic("folder")
+        val unsupported = testRemoteComic("unsupported").copy(format = FormatType.PDF)
+        File(directory, good.remoteDocumentCacheFileName("cbz")).writeText("ok")
+        File(directory, empty.remoteDocumentCacheFileName("cbz")).writeText("")
+        File(directory, partial.remoteDocumentCacheFileName("cbz") + ".tmp").writeText("partial")
+        File(directory, partial.remoteDocumentCacheFileName("cbz") + ".part").writeText("partial")
+        File(directory, legacy.id.toSafeFileSegment() + ".cbz").writeText("old")
+        File(directory, folder.remoteDocumentCacheFileName("cbz")).mkdirs()
+        File(directory, unsupported.remoteDocumentCacheFileName("pdf")).writeText("pdf")
+
+        for (book in listOf(legacy, changed)) {
+            val books = listOf(good, empty, partial, folder, unsupported, book)
+            val expected = books.filter { repository.storedDocumentUri(it) != null }.mapTo(mutableSetOf(), ReadableItem::id)
+            assertEquals(if (book == legacy) setOf(good.id, legacy.id) else setOf(good.id), expected)
+            assertEquals(expected, repository.storedDocumentItemIds(books))
+        }
+        assertEquals(2, repository.listings)
+    }
+
+    @Test
     fun `a different file starts while a duplicate waits and reuses the first download`() = runBlocking {
         val first = testRemoteComic("held")
         val second = testRemoteComic("independent")
@@ -106,6 +147,21 @@ private class TestRemoteDocumentDownloadRepository(
     ),
     missingSessionMessage = "Missing test session.",
 ) {
+    var listings = 0
+    var fileChecks = 0
+
+    override val documentFiles = object : RemoteDocumentFiles() {
+        override fun listDocumentNames(directory: File): Array<String>? {
+            listings++
+            return super.listDocumentNames(directory)
+        }
+
+        override fun isStoredDocument(file: File): Boolean {
+            fileChecks++
+            return super.isStoredDocument(file)
+        }
+    }
+
     override suspend fun download(
         session: TestDownloadStoredSession,
         item: ReadableItem,
