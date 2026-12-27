@@ -14,7 +14,10 @@ Two parts, for two sessions at the same time. They write different files; ask th
 2. Filters and a search picked on the series' page are for that visit: never saved, gone when you leave. The heading and Select all follow them; the
    pile and "Download 14" are always the whole series. No list's Save there while Filters is open for a smart list.
 3. "See all" on a book's page, for Local and Grimmory: the Library with that series as its only filter, and the search ended.
-4. Back finds the pile again after a series, a book or another tab was open over In progress.
+4. **The pile's button returns to the view it was pressed in:** reading status, "On this device" and library as they were, the other filters as they are now. Kept
+   for each library in the app's state, so a series, a book, a search or another tab doesn't lose it; forgotten when In progress is picked in the heading's
+   menu. The rules are in `LibraryPileReturn.kt`, the cases in `LibraryPileReturnTest.kt`; what Android does with Back the iPhone does with the button
+   (plan, "The review of the covers that travel", "What the iPhone needs of it").
 5. A series lies on the pile while an issue is being read or one follows the last finished one; an earlier gap alone doesn't bring it back.
 6. Select all and Remove mean the books that are shown. The count says "24 of 48" as soon as anything is left out.
 7. Download names only what nobody has asked for yet.
