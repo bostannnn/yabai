@@ -6,7 +6,7 @@ import YabaiUI
 /// including during a drag. Neither scroll view observes it.
 struct FlightPart: ViewModifier {
   enum Role {
-    case page, field(height: CGFloat), flyers, sheet, beside, rest, words, folder(ListFolderKey), cover(ListFlightCover, finished: Bool), name
+    case page, field(height: CGFloat, top: CGFloat = 0), flyers, sheet, beside, rest, words, folder(ListFolderKey), cover(ListFlightCover, finished: Bool), name
   }
   let role: Role
   @Environment(\.listFlight) private var flight
@@ -51,14 +51,15 @@ struct FlightPart: ViewModifier {
           .onChange(of: p) { [move = flight?.spring] _, value in
             if !flyers { flight?.presented(value, during: move) }
           }
-      case .field(let height):
+      case .field(let height, let top):
         // The colour grows with its window, so the folder doesn't go dark as it leaves the drawer.
-        let page = CGRect(x: 0, y: 0, width: flight?.bounds.width ?? 0, height: height)
-        let at = plan.map { ListFlightPose.between($0.folder, page, p) } ?? page
-        content.scaleEffect(x: at.width / max(1, page.width), y: at.height / max(1, page.height), anchor: .topLeading)
-          .offset(x: at.minX, y: at.minY)
+        let page = CGRect(x: 0, y: 0, width: flight?.bounds.width ?? 0, height: top + height)
+        let at = ListFlightPose.field(from: plan?.folder, to: page, clock: top, p)
+        content.scaleEffect(x: at.width / max(1, page.width), y: at.height / max(1, height), anchor: .topLeading)
+          .offset(x: at.minX, y: at.minY - top)
       case .folder(let key):
-        content.opacity(plan?.origin == key ? 1 - transfer : 1)
+        // Solid until the window over it is: two halves let the pale drawer through.
+        content.opacity(plan?.origin == key && transfer >= 1 ? 0 : 1)
       case .sheet:
         content.offset(y: (plan?.sheetTravel ?? 0) * ListFlightPose.sheetBelow(p))
       case .beside:
@@ -108,6 +109,17 @@ struct FlightPart: ViewModifier {
       }
       return Path(roundedRect: window, cornerRadius: ListFlightPose.corner(progress))
     }
+  }
+}
+
+/// The drawer's top line. iOS keeps announcing the buttons of an inset that is only hidden from accessibility,
+/// so once a page has landed on them they leave, and their room stays.
+package struct HiddenUnderPage: ViewModifier {
+  @Environment(\.listFlight) private var flight
+  package init() {}
+
+  @ViewBuilder package func body(content: Content) -> some View {
+    if let flight, flight.shown != nil, !flight.isFlying { content.hidden() } else { content }
   }
 }
 

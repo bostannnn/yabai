@@ -26,6 +26,13 @@ enum ListFlightPose: Sendable {
            width: from.width + (to.width - from.width) * share, height: from.height + (to.height - from.height) * share)
   }
 
+  /// The colour fills the window it travels in. Beside the rail it ends under the clock, but only once the window is up there.
+  static func field(from folder: CGRect?, to page: CGRect, clock: CGFloat, _ share: CGFloat) -> CGRect {
+    let window = folder.map { between($0, page, share) } ?? page
+    let top = max(window.minY, clock)
+    return CGRect(x: window.minX, y: top, width: window.width, height: max(0, window.maxY - top))
+  }
+
   static func corner(_ progress: CGFloat) -> CGFloat {
     26 + 20 * min(1, max(0, progress * 2))
   }

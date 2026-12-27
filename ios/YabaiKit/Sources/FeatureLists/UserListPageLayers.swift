@@ -57,7 +57,7 @@ struct UserListPageLayers<Header: View, Sheet: View>: View {
         let belowClock = railed ? insets.top : .zero
         let height = insets.top - belowClock + LoopListPageStyle.barHeight + headerHeight + DesignTokens.Radius.radiusSheet
         tones.night.color.overlay(alignment: .top) {
-          LoopCoverField(tones: tones).frame(height: height).modifier(FlightPart(.field(height: height)))
+          LoopCoverField(tones: tones).frame(height: height).modifier(FlightPart(.field(height: height, top: belowClock)))
         }
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: railed ? DesignTokens.Radius.radiusSheet : .zero))
         .padding(.top, belowClock)

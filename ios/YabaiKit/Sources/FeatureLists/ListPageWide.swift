@@ -49,22 +49,26 @@ struct ListPageWide<Controls: View, Grid: View>: View {
     let window = Window(size: size, insets: insets, width: paneWidth, scale: scale, strip: pane.hidden)
     let request = ListPileRequest(name: textKey(state.list.name), books: state.books, library: library)
     let overArt = !railed && !colors.highContrast
+    let clock = railed ? insets.top : .zero
     ZStack(alignment: .topLeading) {
       PileField(pile: page.pile, items: page.books.map(\.item), art: pileArt)
         .modifier(PileGround())
-        .padding(.top, railed ? insets.top : .zero)
+        .modifier(FlightPart(.field(height: size.height - clock, top: clock)))
+        .padding(.top, clock)
       sheet
         .frame(width: window.sheetWidth)
         .padding(.leading, window.strip ? .zero : paneWidth)
         .padding(.top, insets.top + (window.strip ? libraryFoldBar : .zero))
         .modifier(FlightPart(.beside))
-        .accessibilitySortPriority(1)
       pile(strip: window.strip)
         .frame(width: window.strip ? size.width : paneWidth, alignment: .top)
         .padding(.top, insets.top)
+        // As one picture, or the covers shine through each other.
+        .compositingGroup()
         .opacity(picking ? 0.42 : 1)
         .allowsHitTesting(!picking)
         .accessibilityHidden(picking)
+        // Only the pile gets a priority: one on the sheet takes its buttons away from VoiceOver's finger.
         .accessibilitySortPriority(-1)
     }
     .padding(.leading, insets.leading).padding(.trailing, insets.trailing)
@@ -114,7 +118,7 @@ struct ListPageWide<Controls: View, Grid: View>: View {
 
   private var sheet: some View {
     VStack(spacing: .zero) {
-      row.accessibilitySortPriority(2)
+      row
       ScrollView {
         VStack(alignment: .leading, spacing: AppLayout.gridGap) {
           ListIntroduction(state: state)

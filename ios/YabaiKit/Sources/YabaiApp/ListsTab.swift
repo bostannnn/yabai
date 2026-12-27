@@ -124,6 +124,7 @@ struct ListsTab: View {
             onImport: bar.requestImport, onWhatShows: bar.whatShows, onSelect: bar.selectSeveral)
         }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
           .background(colors.background.ignoresSafeArea(edges: .top))
+          .modifier(HiddenUnderPage())
       }
     }
     .appInteractiveBack(enabled: !selecting && state.filter != .All && !host.pagePushed, onChange: { _, _ in }) { commit, _ in

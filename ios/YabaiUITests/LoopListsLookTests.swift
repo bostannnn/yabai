@@ -31,7 +31,7 @@ extension LoopAcceptanceTests {
       settle(2)
       attachScreen("list" + name + suffix)
       if name == "wide" { besideThePile() } else { over() }
-      app.buttons["Back"].firstMatch.tap()
+      back.tap()
       settle(1.5)
       XCTAssertTrue(folder("Across the meridian").isHittable)
     }
@@ -40,6 +40,8 @@ extension LoopAcceptanceTests {
   @MainActor private func besideThePile() {
     let pile = app.descendants(matching: .any).matching(identifier: "library-pile").firstMatch
     let first = pile.value as? String
+    for name in ["Back to lists", "More for this list", "Add books", "Glass Meridian"] { XCTAssertTrue(app.buttons[name].firstMatch.isHittable, name) }
+    XCTAssertFalse(app.buttons["New list"].exists, "the drawer's line under an open list")
     pile.swipeLeft()
     settle(1.5)
     XCTAssertNotEqual(pile.value as? String, first)
@@ -49,6 +51,7 @@ extension LoopAcceptanceTests {
     attachScreen("listhidden" + suffix)
     app.buttons["Show the books in front"].firstMatch.tap()
     settle(1.5)
+    let cover = app.buttons["Glass Meridian"].firstMatch.frame
     app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More for this list'")).firstMatch.tap()
     settle(0.8)
     app.buttons["Select books"].firstMatch.tap()
@@ -56,6 +59,7 @@ extension LoopAcceptanceTests {
     app.coordinate(withNormalizedOffset: .init(dx: 0.55, dy: 0.45)).tap()
     settle(1)
     attachScreen("listpicked" + suffix)
+    XCTAssertEqual(app.buttons["Glass Meridian"].firstMatch.frame, cover, "the covers stay while books are chosen")
     app.buttons["Stop selecting"].firstMatch.tap()
     settle(1)
     app.coordinate(withNormalizedOffset: .init(dx: 0.7, dy: 0.8))
@@ -121,6 +125,7 @@ extension LoopAcceptanceTests {
   }
 
   @MainActor private func begin() {
+    XCUIDevice.shared.orientation = .portrait
     launch(returnToLibrary: false)
     let dock = tab("settings", "Settings")
     for _ in 0..<30 where !(dock.exists || button("Not now").exists) { settle(1) }
@@ -136,7 +141,11 @@ extension LoopAcceptanceTests {
     tab("lists", "Lists").tap()
     settle(2.5)
     // The last run may have left a list open, and it comes back with the app.
-    if app.buttons["Back"].firstMatch.exists { app.buttons["Back"].firstMatch.tap(); settle(1.5) }
+    if back.exists { back.tap(); settle(1.5) }
+  }
+
+  @MainActor private var back: XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label IN {'Back', 'Back to lists'}")).firstMatch
   }
 
   @MainActor private func tab(_ id: String, _ label: String) -> XCUIElement {
