@@ -59,6 +59,22 @@ struct LibraryDerivedStateComputerTest {
     #expect(computer.filterFacetsCacheHits == 0)
   }
 
+  @MainActor @Test func quickReusesIndexAfterFullComputeIsCancelled() async throws {
+    let computer = LibraryDerivedStateComputer(observeFullStage: { stage in
+      if stage == .indexed { withUnsafeCurrentTask { $0?.cancel() } }
+    })
+    let input = LibraryDerivedStateInput(
+      selectedSource: .LOCAL, libraries: [], items: [screenItem(source: .LOCAL)])
+    let full = Task.detached { try computer.compute(input) }
+    await #expect(throws: CancellationError.self) { try await full.value }
+    #expect(computer.sourceIndexBuilds == 1)
+
+    let sorted = input.copy { $0.selectedLibrarySortReversed.toggle() }
+    let quick = try computer.computeQuick(sorted)
+    #expect(computer.sourceIndexBuilds == 1)
+    #expect(quick == (try LibraryDerivedStateComputer().computeQuick(sorted)))
+  }
+
   @Test("switching back to same source reuses cached derived state") func test0() throws {
     let libraries = [
       Library(

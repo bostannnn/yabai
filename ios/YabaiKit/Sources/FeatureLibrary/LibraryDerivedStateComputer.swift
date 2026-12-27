@@ -80,6 +80,7 @@ public final class LibraryDerivedStateComputer: Sendable {
     var availability: RemoteDownloadActionAvailability?
   }
 
+  private typealias IndexBuilt = (SourceIndexCacheKey, LibrarySourceIndex) -> Void
   private struct Caches: Sendable {
     var projection: Projection?
     var sourceKey: SourceIndexCacheKey?
@@ -88,12 +89,15 @@ public final class LibraryDerivedStateComputer: Sendable {
     var facets = LibraryLRU<FacetsKey, LibraryFilterFacets>(limit: 24)
     var derivedHits = 0
     var facetsHits = 0
-    mutating func sourceIndexFor(_ input: LibraryDerivedStateInput) throws -> LibrarySourceIndex {
+    mutating func sourceIndexFor(
+      _ input: LibraryDerivedStateInput, onBuild: IndexBuilt
+    ) throws -> LibrarySourceIndex {
       let key = SourceIndexCacheKey(libraries: input.libraries, items: input.items)
       if key == sourceKey, let sourceIndex { return sourceIndex }
       let index = try LibrarySourceIndex.build(libraries: input.libraries, items: input.items)
       sourceKey = key
       sourceIndex = index
+      onBuild(key, index)
       return index
     }
     mutating func cachedFacets(
@@ -120,18 +124,30 @@ public final class LibraryDerivedStateComputer: Sendable {
   }
   private struct Shared: Sendable {
     var generation: UInt64 = 0
+    var sourceIndexBuilds = 0
     var caches = Caches()
   }
   private let shared = Mutex(Shared())
 
   // The arrays and bounded LRUs are copy-on-write. Even key comparisons can walk a catalog,
   // so do them on a local snapshot. An older worker must not evict a newer tap's projection.
-  private func withCaches<T>(_ work: (inout Caches) throws -> T) rethrows -> T {
+  private func withCaches<T>(_ work: (inout Caches, IndexBuilt) throws -> T) rethrows -> T {
     var (ticket, local) = shared.withLock { state in
       state.generation &+= 1
       return (state.generation, state.caches)
     }
-    let result = try work(&local)
+    let result = try work(&local) { key, index in
+      // A quick pass can reuse the index even if the full pass is cancelled after this point.
+      // Swap so the previous catalog is released outside the lock.
+      var sourceKey: SourceIndexCacheKey? = key
+      var sourceIndex: LibrarySourceIndex? = index
+      shared.withLock { state in
+        state.sourceIndexBuilds += 1
+        guard state.generation == ticket else { return }
+        swap(&state.caches.sourceKey, &sourceKey)
+        swap(&state.caches.sourceIndex, &sourceIndex)
+      }
+    }
     shared.withLock { state in
       if state.generation == ticket { swap(&state.caches, &local) }
     }
@@ -144,14 +160,15 @@ public final class LibraryDerivedStateComputer: Sendable {
   internal init(observeFullStage: @escaping @Sendable (FullStage) -> Void) {
     self.observeFullStage = observeFullStage
   }
+  internal var sourceIndexBuilds: Int { shared.withLock { $0.sourceIndexBuilds } }
   internal var derivedStateCacheHits: Int { shared.withLock { $0.caches.derivedHits } }
   internal var filterFacetsCacheHits: Int { shared.withLock { $0.caches.facetsHits } }
   public func compute(_ input: LibraryDerivedStateInput) throws -> LibraryDerivedState {
-    try withCaches { caches in
+    try withCaches { caches, onBuild in
       try Task.checkCancellation()
       let start = LibraryPerfLog.startNanos()
       let index = try LibraryPerfLog.section("derived.sourceIndex") {
-        try caches.sourceIndexFor(input)
+        try caches.sourceIndexFor(input, onBuild: onBuild)
       }
       observeFullStage?(.indexed)
       try Task.checkCancellation()
@@ -178,8 +195,8 @@ public final class LibraryDerivedStateComputer: Sendable {
     }
   }
   public func computeQuick(_ input: LibraryDerivedStateInput) throws -> LibraryDerivedState {
-    try withCaches { caches in
-      let index = try caches.sourceIndexFor(input)
+    try withCaches { caches, onBuild in
+      let index = try caches.sourceIndexFor(input, onBuild: onBuild)
       return try makeState(input, index: index, quick: true, caches: &caches)
     }
   }
