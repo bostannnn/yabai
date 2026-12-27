@@ -78,7 +78,7 @@ The values are in `docs/design/system/project/tokens.json` (`appFrame`, `library
   walks with the pretend server. The tests of the readers, Lists, the Journal, Settings and the first launch (12) passed two small fixes earlier, both only in how the Library's list keeps track of itself.
   Three tests needed a correction, not the app: two asked the test tool whether something could be tapped that lay plainly on the screen, and `testLoadingGridPlacement` lost the race with iOS's question about saving the
   password, after which the app rightly said "Can't reach Kavita". It now lets the first try run
-  out and measures after Try again. A walk also says its name to the server again when the answer was lost, which happened on a simulator that had just started.
+  out and measures after Try again, and closes that question until the first book can be tapped (passed twice in a row on one simulator). A walk also says its name to the server again when the answer was lost, which happened on a simulator that had just started.
 - **The Mac:** two simulators side by side brought its load to 250-400 and made tests fail on time; one at a time it stayed under 10. The walks use one now and take half an hour.
 - **Not checked:** a real iPhone or iPad, a real server, VoiceOver by ear.
 - **For later, GitHub's iPhone checks are red for two other reasons.** (a) The design values of Android 0.56.0: fixed here, green after the next push. (b) Its slow Mac: on `83c474e8` five Swift tests that wait only a few seconds gave
