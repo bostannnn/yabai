@@ -187,6 +187,7 @@ struct FlightSheet: ViewModifier {
 struct FlightOrigin: ViewModifier {
   let key: ListFolderKey
   let size: AppListFolderSize
+  let ids: [String]
   var viewport: UUID?
   var line = 0
   var count = 1
@@ -208,6 +209,10 @@ struct FlightOrigin: ViewModifier {
           viewportY: viewport.map { proxy.frame(in: .named($0)).minY } ?? 0,
           line: line, count: count, slides: slides, sinks: sinks, size: size)
       } action: { place in flight?.folders[key] = place }
-      .onDisappear { flight?.folders[key] = nil }
+      .onChange(of: ids.map(textKey), initial: true) { _, _ in flight?.reportBooks(ids, for: key) }
+      .onDisappear {
+        flight?.folders[key] = nil
+        flight?.reportBooks(nil, for: key)
+      }
   }
 }

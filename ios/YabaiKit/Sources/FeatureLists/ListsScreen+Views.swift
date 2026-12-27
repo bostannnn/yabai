@@ -154,7 +154,7 @@ public struct ListsScreen: View {
                         let value = state.presentations[list.id] {
                 let key = ListFolderKey(list.id, section)
                 ListFolder(key: key, presentation: value, line: line, size: size, art: art, state: state)
-                  .frame(width: width).modifier(FlightOrigin(key: key, size: size))
+                  .frame(width: width).modifier(FlightOrigin(key: key, size: size, ids: value.folderBooks.map(\.id)))
               } else {
                 Spacer().frame(width: width)
               }

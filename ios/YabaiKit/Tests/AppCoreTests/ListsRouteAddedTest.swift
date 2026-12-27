@@ -25,6 +25,24 @@ import Testing
     #expect(route.state.openListId == nil)
   }
 
+  @Test func aClosingPageCannotReplaceTheNextListsSelection() async throws {
+    let h = try ListsHarness()
+    defer { h.stop() }
+    try await h.observe()
+    let route = ListsRoute(model: h.model, app: h, scope: h.scope, toast: h.toast, onListItemSelected: { _, _ in })
+    route.state.openList(h.reading.shelf.id)
+    let context = try route.update {}
+    let list = try #require(route.state.openListSnapshot)
+    let page = try context.page(list, route: route, onFilters: { _ in })
+    page.select([listIssue(1).id])
+    #expect(route.state.bookSelection == [listIssue(1).id])
+    route.state.openList("next")
+    route.state.bookSelection = ["other"]
+    try page.update(list: list, books: [])
+    route.bar.synchronize(page)
+    #expect(route.state.bookSelection == ["other"])
+  }
+
   @Test func addedSelectionRemovalAndUndoKeepTheServerDraftOrder() async throws {
     let h = try ListsHarness()
     defer { h.stop() }
@@ -36,12 +54,16 @@ import Testing
     h.reading.calls.set([])
     let picked: ModelStringSet = [listIssue(1).id]
     route.state.bookSelection = picked
-    route.bar.changeBooks(picked, remove: true, catalog: h.uiState.items)
+    h.reading.removalGate.set(true)
+    route.bar.changeBooks(picked, remove: true)
     #expect(route.state.bookSelection == nil)
     #expect(h.messages.first?.text == "1 book removed")
+    try await pendingUntil { h.reading.calls.value.last == "remove" }
     h.messages.first?.onAction?()
+    #expect(h.reading.calls.value == ["rename", "remove"])
+    h.reading.removalGate.set(false)
     try await drainReaderScope(h.scope)
-    #expect(h.reading.calls.value == ["rename", "remove", "reorder", "membership", "reorder"])
+    #expect(h.reading.calls.value == ["rename", "remove", "reorder", "membership", "page", "reorder"])
   }
 
   @Test func addedAddToListHostFiltersShelvesAndRefreshesWhenEligibleServerChanges() async throws {

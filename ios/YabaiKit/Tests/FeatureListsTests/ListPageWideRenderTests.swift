@@ -21,6 +21,7 @@ import YabaiUI
     flight.bounds = CGRect(origin: .zero, size: size)
     let key = ListFlightTests().key
     flight.folders[key] = ListFlightTests().place()
+    flight.reportBooks(["0", "1", "2"], for: key)
     flight.tap(key)
     let probe = ListPageBodyProbe()
     var first: CGRect?

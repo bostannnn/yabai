@@ -80,8 +80,8 @@ import YabaiUI
     let source = try #require(ListFlightTests().place())
     let bounds = CGRect(x: 0, y: 0, width: 1180, height: 820)
     func plan() throws -> ListFlightPlan {
-      try #require(places.plan(key: ListFlightTests().key, from: source, inside: bounds,
-                               items: state.coverItems.map(\.id), visible: { _ in false }))
+      try #require(places.plan(key: ListFlightTests().key, from: FolderSnapshot(place: source, ids: state.flightIDs),
+                               inside: bounds, page: state))
     }
     let opening = try plan()
     #expect(opening.name == nil && opening.sheetTravel == 708)
@@ -103,7 +103,7 @@ import YabaiUI
     page.measure(size: CGSize(width: 1088, height: 796), statusBar: 24, fontScale: 1)
     page.fold.move(to: page.fold.range)
     let small = try single(plan().covers)
-    #expect(small.index == 0 && small.item?.id == "e")
+    #expect(small.index == 0 && small.item.id == "e")
     #expect(abs(small.to.minX - 112) < 0.01 && abs(small.to.minY - 26) < 0.01)
     #expect(abs(small.to.width - 34) < 0.01 && abs(small.to.height - 51) < 0.01)
   }

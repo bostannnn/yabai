@@ -3,6 +3,10 @@ import FeatureLibrary
 
 public let KeepDownloadedCount = 3
 extension UserList {
+  public var showsDownloadSwitch: Bool {
+    (kind == .User || kind == .WantToRead) && (!entries.isEmpty || keepNextDownloaded)
+  }
+
   public func nextToKeepDownloaded(
     _ itemsById: ModelStringMap<ReadableItem>,
     _ progressByItemId: ModelStringMap<ItemProgressSummary>, count: Int = KeepDownloadedCount

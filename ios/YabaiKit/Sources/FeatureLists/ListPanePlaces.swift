@@ -59,8 +59,8 @@ extension UserListPageState {
       let height = metrics.cover.height * scale
       let x = origin.x + at.centerX + (strip ? 0 : metrics.cover.width * pose.offset)
       let end = CGRect(x: x - width / 2, y: origin.y + at.centerY - height / 2, width: width, height: height)
-      return ListFlightCover(itemID: pair.second, index: pair.first, from: source.cover(pair.first), to: end,
-                             pileIndex: index, item: page.books[index].item, shade: pose.shade)
+      return ListFlightCover(item: page.books[index].item, index: pair.first, from: source.cover(pair.first), to: end,
+                             pileIndex: index, shade: pose.shade)
     }.sorted { $0.shade < $1.shade }
   }
 }

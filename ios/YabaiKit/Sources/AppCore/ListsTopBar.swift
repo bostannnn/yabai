@@ -86,7 +86,8 @@ import YabaiUI
   /// Consume the route's dialog requests once. The existing page owns fields and dismissal.
   public func synchronize(_ page: UserListPageState) {
     guard state.openListId.map(textKey) == textKey(page.list.id) else { return }
-    if page.selection != state.bookSelection { page.selection = state.bookSelection }
+    page.selectionIsCurrent = { [state, id = page.list.id] in state.openListId.map(textKey) == textKey(id) }
+    if page.selection != state.bookSelection { page.select(state.bookSelection) }
     if state.isRenameOpen {
       state.isRenameOpen = false
       page.startRename()
@@ -115,15 +116,10 @@ import YabaiUI
                           actionLabel: "Undo", onAction: { [model] in model.setHidden(ids, hidden: false) }))
   }
 
-  public var canSelectAllBooks: Bool {
-    guard let list = state.openListSnapshot, let selected = state.bookSelection else { return false }
-    return selected.count < list.entries.count
-  }
-
-  public func changeBooks(_ picked: ModelStringSet, remove: Bool, catalog: [ReadableItem]) {
+  public func changeBooks(_ picked: ModelStringSet, remove: Bool) {
     guard let list = state.openListSnapshot, !picked.isEmpty, remove || list.canMoveBooks else { return }
-    let undo = model.changeListBooks(list, picked: picked, remove: remove, catalog: catalog,
-                                     onFailure: shelfFailureToast(toast))
+    let undo = model.changeBooks(
+      change: ListBookChange(list: list, picked: picked, remove: remove), onFailure: shelfFailureToast(toast))
     state.bookSelection = nil
     let count = picked.count == 1 ? "1 book" : "\(picked.count) books"
     toast(AppToastMessage(text: remove ? "\(count) removed" : "\(count) moved to the top",

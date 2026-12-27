@@ -80,10 +80,7 @@ package struct ListFlightStage<Drawer: View, Page: View>: View {
           .modifier(FlightPart(.page))
           .allowsHitTesting(!flight.isFlying)
           .accessibilityHidden(flight.isFlying)
-        if let plan = flight.plan {
-          FlightFlyers(plan: plan, shown: shown, art: art, images: flight.images[plan.origin])
-            .modifier(FlightPart(.flyers)).allowsHitTesting(false).accessibilityHidden(true)
-        }
+        FlightOverlay(flight: flight, art: art)
         // Back is active before the window reaches the bar. No other page
         // controls can be triggered until the landing.
         if flight.isFlying && !closing && backEnabled {
@@ -96,9 +93,27 @@ package struct ListFlightStage<Drawer: View, Page: View>: View {
   }
 }
 
+extension ListFlightPlan {
+  func nameInk(_ colors: LoopColors) -> Color {
+    empty ? colors.onBackground : colors.coverInk
+  }
+}
+
+// Dropping the plan invalidates the overlay without rebuilding the page and drawer.
+private struct FlightOverlay: View {
+  let flight: ListFlight
+  let art: ListFolderArt
+
+  var body: some View {
+    if let plan = flight.plan {
+      FlightFlyers(plan: plan, art: art, images: flight.images[plan.origin])
+        .modifier(FlightPart(.flyers)).allowsHitTesting(false).accessibilityHidden(true)
+    }
+  }
+}
+
 private struct FlightFlyers: View {
   let plan: ListFlightPlan
-  let shown: UserListPageState
   let art: ListFolderArt
   let images: ListFolderImages?
   @Environment(\.loopColors) private var colors
@@ -107,21 +122,17 @@ private struct FlightFlyers: View {
   var body: some View {
     ZStack(alignment: .topLeading) {
       ForEach(plan.covers.reversed(), id: \.index) { cover in
-        if let item = cover.item ?? shown.coverItems.first(where: { textEquals($0.id, cover.itemID) }) {
-          let row = cover.item == nil ? shown.shown.first { textEquals($0.book.entry.itemId, cover.itemID) } : nil
-          let finished = row?.book.isFinished == true && shown.list.kind != .Finished
-          FlightJacket(item: item, art: art, loaded: images?.image(index: cover.index, id: item.id),
-                       marked: row?.number != nil || finished, inPile: cover.item != nil)
-            .frame(width: cover.to.width, height: cover.to.height)
-            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover))
-            .modifier(ListBookMarks(number: row?.number, selection: nil, finished: finished))
-            .modifier(FlightPart(.cover(cover, finished: finished)))
-        }
+        FlightJacket(item: cover.item, art: art, loaded: images?.image(index: cover.index, id: cover.itemID),
+                     marked: cover.number != nil || cover.finished, inPile: cover.pileIndex != nil)
+          .frame(width: cover.to.width, height: cover.to.height)
+          .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover))
+          .modifier(ListBookMarks(number: cover.number, selection: nil, finished: cover.finished))
+          .modifier(FlightPart(.cover(cover, finished: cover.finished)))
       }
       if let name = plan.name {
-        Text(shown.list.name).loopText(LoopListPageStyle.name)
+        Text(plan.title).loopText(LoopListPageStyle.name)
           .lineLimit(type.isAccessibilitySize ? nil : 3)
-          .foregroundStyle(shown.books.isEmpty ? colors.onBackground : colors.coverInk)
+          .foregroundStyle(plan.nameInk(colors))
           .frame(width: name.to.width, alignment: .leading)
           .modifier(FlightPart(.name))
       }

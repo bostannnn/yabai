@@ -43,6 +43,42 @@ import YabaiUI
       #expect(state.emptyLine == "Nothing in this collection that your library holds.")
     }
   }
+  @Test func aFilterDropsHiddenPicksAndSelectAllTakesOnlyRemainingBooks() throws {
+    let items = ["a", "b", "c"].map { id in
+      ReadableItem(id: id, sourceType: .LOCAL, libraryId: "test", title: id, format: id == "a" ? .PDF : .EPUB)
+    }
+    let list = testList(entries: items.enumerated().map {
+      $0.element.toUserListEntry(position: $0.offset, addedAtEpochMillis: 1)
+    })
+    let state = try page(list, list.books(ModelStringMap(items.map { ($0.id, $0) }), [:]))
+    #expect(state.headingCount == "3")
+    try state.setNarrowing(.init(libraries: ["test"]))
+    #expect(state.headingCount == "3 of 3")
+    state.select(["a", "b"])
+    try state.setNarrowing(.init(formats: [.EPUB]))
+    #expect(state.selection == ["b"] && state.canSelectAll)
+    state.selectAll()
+    #expect(state.selection == ["b", "c"] && !state.canSelectAll)
+    #expect(state.headingCount == "2 of 3")
+    try state.setNarrowing(.init(formats: [.CBZ]))
+    #expect(state.selection == [] && !state.canSelectAll)
+  }
+
+  @Test func hideFinishedExcludesFinishedBooksAndKeepsTotalEvenWhenNoneRemain() throws {
+    var list = testList(entries: [entry("a", 0), entry("b", 1), entry("c", 2)])
+    let catalog = items("a", "b", "c")
+    let state = try page(list, list.books(catalog, [:]))
+    state.selectAll()
+    list.hideFinished = true
+    try state.update(list: list, books: list.books(catalog, ["a": finished(), "b": finished()]))
+    #expect(state.headingCount == "1 of 3" && state.narrowing.isEmpty)
+    #expect(state.selection == ["c"] && !state.canSelectAll)
+    state.selectAll()
+    #expect(state.selection == ["c"])
+    try state.update(list: list, books: list.books(catalog, ["a": finished(), "b": finished(), "c": finished()]))
+    #expect(state.headingCount == "0 of 3" && state.selection == [])
+  }
+
   @Test func addedNumberNextMissingFinishedAndHideFinished() throws {
     let list = testList(entries: [entry("a", 0), entry("b", 1), entry("c", 2)])
     let books = list.books(items("a", "b"), ["a": finished()])
@@ -86,7 +122,8 @@ import YabaiUI
     }
   }
   @Test func addedRenameAndPageSelection() throws {
-    let state = try page(testList(entries: [entry("a", 0), entry("b", 1)]))
+    let list = testList(entries: [entry("a", 0), entry("b", 1)])
+    let state = try page(list, list.books([:], [:]))
     state.startRename()
     state.renameName = "  New name  "
     state.renameDescription = "  Note  "
