@@ -134,7 +134,7 @@ struct RemoteServerAddressFailoverTest {
     #expect(store.sessionFlow.value?.accessToken == "renewed")
     #expect(store.sessionFlow.value?.activeBaseUrl == primary)
     store.error.update { $0 = TestError("save") }
-    store.sessionFlow.set(nil)
+    store.sessionFlow.set(inactive)
     await #expect(throws: TestError("save")) {
       try await runWithStoredSessionAddressFailover(sessionStore: store, session: inactive, createApi: { $0 }) { _, _ in "ok" }
     }
@@ -169,5 +169,16 @@ struct RemoteServerAddressFailoverTest {
         #expect(rewriteRemoteAssetUrlForActiveServer(url: url + "/extra", session: session(source)) == url + "/extra")
       }
     }
+  }
+}
+
+extension RemoteServerAddressFailoverTest {
+  @Test func lateAddressDoesNotRestoreSignedOutSession() async throws {
+    let old = session().copy { $0.activeBaseUrl = nil }
+    let store = AccessStore(old)
+    try await runWithStoredSessionAddressFailover(sessionStore: store, session: old, createApi: { $0 }) { _, _ in
+      try await store.clear()
+    }
+    #expect(store.sessionFlow.value == nil)
   }
 }

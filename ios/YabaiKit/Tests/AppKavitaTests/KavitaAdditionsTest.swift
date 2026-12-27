@@ -211,3 +211,12 @@ struct KavitaAdditionsTest {
       ).isEmpty)
   }
 }
+
+extension KavitaAdditionsTest {
+  @Test func completedSyncCannotRestoreOldAccount() async throws {
+    let other = initial.copy { $0.username = "other" }
+    let store = FakeStore(other)
+    try await store.saveAfterRun(preparation: ready(), session: nil, activeBaseUrl: nil)
+    #expect(store.sessionFlow.value == other)
+  }
+}

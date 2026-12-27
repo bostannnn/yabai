@@ -67,6 +67,33 @@ public struct SessionPersistenceError: Error, LocalizedError, CustomNSError, Sen
   }
 }
 
+// All request runners for a source share the same renewal and address lock.
+private let sessionLocks = Dictionary(uniqueKeysWithValues: SourceType.allCases.map { ($0, AsyncMutex()) })
+// Carry the guard through the credential store wrappers to the serial Keychain queue.
+// A direct sign-in or clear can already be queued when the request calls save.
+private let mayCommitSession = TaskLocal<(@Sendable () -> Bool)?>(wrappedValue: nil)
+
+extension SourceSessionStore {
+  @discardableResult
+  package func update(
+    for session: Session, _ change: @Sendable (Session) async throws -> Session?
+  ) async throws -> Session? {
+    guard let lock = sessionLocks[session.sourceType] else { return nil }
+    return try await lock.withLock {
+      @Sendable func matchingSession() -> Session? {
+        guard let current = sessionFlow.value, current.sourceType == session.sourceType else { return nil }
+        return current.matchesServerIdentity(
+          baseUrl: session.baseUrl, backupBaseUrl: session.backupBaseUrl, username: session.username) ? current : nil
+      }
+      guard let current = matchingSession() else { return nil }
+      guard let next = try await change(current) else { return current }
+      guard matchingSession() != nil else { return nil }
+      try await mayCommitSession.withValue({ matchingSession() != nil }) { try await save(session: next) }
+      return next
+    }
+  }
+}
+
 public final class KeychainSourceSessionStore<Session: Equatable & Sendable>: Sendable {
   public let sessionFlow: CurrentValueFlow<Session?>
   private let storage: any SessionSecureStorage
@@ -101,17 +128,19 @@ public final class KeychainSourceSessionStore<Session: Equatable & Sendable>: Se
     sessionFlow = CurrentValueFlow(loaded)
   }
   public func save(session: Session) async throws {
+    let mayCommit = mayCommitSession.get()
     try await performIO(message: saveErrorMessage) { [self] in
+      guard mayCommit?() != false else { return }
       let fields = writeSession(session).compactMapValues { $0 }
       try storage.write(account: account, data: JSONEncoder().encode(fields))
+      sessionFlow.set(session)
     }
-    sessionFlow.set(session)
   }
   public func clear() async throws {
     try await performIO(message: clearErrorMessage) { [self] in
       try storage.delete(account: account)
+      sessionFlow.set(nil)
     }
-    sessionFlow.set(nil)
   }
   private func performIO(message: String, operation: @escaping @Sendable () throws -> Void) async throws {
     try Task.checkCancellation()

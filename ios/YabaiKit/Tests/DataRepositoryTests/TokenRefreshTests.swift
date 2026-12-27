@@ -79,3 +79,17 @@ struct TokenRefreshTests {
     #expect(result.refreshToken == nil)
   }
 }
+
+extension TokenRefreshTests {
+  @Test func retryFailureKeepsRotatedPair() async throws {
+    let tokens = RefreshingTokens(accessToken: "old", refreshToken: "r", renewal: renewal(Recorder([])))
+    await #expect(throws: CancellationError.self) {
+      try await tokens.run { token in
+        if token == "old" { throw Unauthorized() }
+        throw CancellationError()
+      }
+    }
+    #expect(try await tokens.run { $0 } == "new")
+    #expect(tokens.result(value: ()).refreshToken == "next")
+  }
+}

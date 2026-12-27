@@ -191,3 +191,50 @@ struct RemoteAccessSessionSupportTest {
     } == "new")
   }
 }
+
+extension RemoteAccessSessionSupportTest {
+  @Test func oldRequestCannotRetryWithReplacementCredentials() async throws {
+    let old = AccessSession()
+    let replacement = old.copy { $0.username = "other"; $0.accessToken = "replacement" }
+    let store = AccessStore(old)
+    let runner = AccessTokenSessionRequestRunner<AccessSession, Void>(
+      credentialStore: store, isUnauthorized: { $0 is Unauthorized }, refreshSession: { _, s in s })
+    await #expect(throws: Unauthorized.self) {
+      try await runner.run(api: (), session: old) { session in
+        if session == old { try await store.save(session: replacement); throw Unauthorized() }
+        Issue.record("Retried the old request with another account")
+      }
+    }
+    #expect(store.sessionFlow.value == replacement)
+  }
+
+  @Test func concurrentRenewalAndFailoverKeepBothChanges() async throws {
+    let old = AccessSession(backupBaseUrl: "https://backup.example")
+    let store = AccessStore(old)
+    let started = AccessGate(), release = AccessGate()
+    let runner = AccessTokenSessionRequestRunner<AccessSession, Void>(
+      credentialStore: store, isUnauthorized: { $0 is Unauthorized }, refreshSession: { _, session in
+        await started.open()
+        await release.wait()
+        return session.copy { $0.accessToken = "fresh"; $0.refreshToken = "rotated" }
+      })
+    let request = Task {
+      try await runner.run(api: (), session: old) { session in
+        if session.accessToken == old.accessToken { throw Unauthorized() }
+      }
+    }
+    await started.wait()
+    let address = Task {
+      try await runWithStoredSessionAddressFailover(sessionStore: store, session: old, createApi: { $0 }) { url, _ in
+        if url == old.baseUrl { throw URLError(.cannotConnectToHost) }
+      }
+    }
+    for _ in 0..<100 where store.sessionFlow.value?.activeBaseUrl == nil { await Task.yield() }
+    await release.open()
+    try await request.value
+    try await address.value
+    #expect(store.sessionFlow.value == old.copy {
+      $0.accessToken = "fresh"; $0.refreshToken = "rotated"; $0.activeBaseUrl = old.backupBaseUrl
+    })
+  }
+}

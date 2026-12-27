@@ -51,9 +51,10 @@ public func runWithStoredSessionAddressFailover<Session: AddressedSession, Api, 
   ) { selected in
     try await block(createApi(selected), session.withActiveBaseUrl(selected))
   }
-  let current = sessionStore.sessionFlow.value ?? session
-  if current.activeBaseUrl.map({ textEquals($0, result.activeBaseUrl) }) != true {
-    try await sessionStore.save(session: current.withActiveBaseUrl(result.activeBaseUrl))
+  try await sessionStore.update(for: session) { current in
+    guard current.configuredBaseUrlCandidates().contains(where: { textEquals($0, result.activeBaseUrl) }),
+          current.activeBaseUrl.map({ textEquals($0, result.activeBaseUrl) }) != true else { return nil }
+    return current.withActiveBaseUrl(result.activeBaseUrl)
   }
   return result.value
 }

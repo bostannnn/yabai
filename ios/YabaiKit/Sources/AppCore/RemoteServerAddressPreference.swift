@@ -16,6 +16,8 @@ public final class SourceSessionServerAddressPreference<Session: StoredSourceSes
   }
   public func preferPrimaryAddresses() async throws {
     guard let session = store.sessionFlow.value else { return }
-    if session.activeBaseUrl != nil { try await store.save(session: clear(session)) }
+    try await store.update(for: session) { [clear] current in
+      current.activeBaseUrl == nil ? nil : clear(current)
+    }
   }
 }

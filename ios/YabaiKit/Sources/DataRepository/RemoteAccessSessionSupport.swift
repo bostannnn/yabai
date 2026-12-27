@@ -13,7 +13,6 @@ public final class AccessTokenSessionRequestRunner<Session: AccessTokenStoredSes
   private let refreshSession: @Sendable (Api, Session) async throws -> Session
   private let wantsEarlyRenewal: @Sendable (Session) -> Bool
   private let nowEpochMillis: @Sendable () -> Int64
-  private let tokenRefreshMutex = AsyncMutex()
   private let lastEarlyRenewalAtEpochMillis = Mutex<Int64?>(nil)
 
   public init(
@@ -35,7 +34,9 @@ public final class AccessTokenSessionRequestRunner<Session: AccessTokenStoredSes
       if isCancellation(error) { throw CancellationError() }
       try Task.checkCancellation()
       guard isUnauthorized(error) else { throw error }
-      return try await block(refreshSessionAfterUnauthorized(api: api, session: activeSession))
+      guard let fresh = try await refreshSessionAfterUnauthorized(api: api, session: activeSession)
+      else { throw error }
+      return try await block(fresh)
     }
   }
   private func renewEarlyIfDue(api: Api, session: Session) async throws -> Session {
@@ -44,28 +45,24 @@ public final class AccessTokenSessionRequestRunner<Session: AccessTokenStoredSes
     if let last = lastEarlyRenewalAtEpochMillis.withLock({ $0 }), now &- last < 3_600_000 {
       return session
     }
-    return try await tokenRefreshMutex.withLock { [self] in
-      let current = credentialStore.sessionFlow.value ?? session
-      if !textEquals(current.accessToken, session.accessToken) || !wantsEarlyRenewal(current) { return current }
-      lastEarlyRenewalAtEpochMillis.withLock { $0 = now }
-      do {
-        let refreshed = try await refreshSession(api, current)
-        try await credentialStore.save(session: refreshed)
-        return refreshed
-      } catch {
-        if isCancellation(error) { throw CancellationError() }
-        try Task.checkCancellation()
-        return current
-      }
+    do {
+      return try await credentialStore.update(for: session) { [self] current in
+        guard textEquals(current.accessToken, session.accessToken), wantsEarlyRenewal(current) else { return nil }
+        lastEarlyRenewalAtEpochMillis.withLock { $0 = now }
+        return try await refreshSession(api, current)
+      } ?? session
+    } catch {
+      if isCancellation(error) { throw CancellationError() }
+      try Task.checkCancellation()
+      return session
     }
   }
-  private func refreshSessionAfterUnauthorized(api: Api, session: Session) async throws -> Session {
-    try await tokenRefreshMutex.withLock { [self] in
-      let current = credentialStore.sessionFlow.value ?? session
-      if !textEquals(current.accessToken, session.accessToken) { return current }
-      let refreshed = try await refreshSession(api, current)
-      try await credentialStore.save(session: refreshed)
-      return refreshed
+  private func refreshSessionAfterUnauthorized(api: Api, session: Session) async throws -> Session? {
+    // A caller without a saved session can still retry, but must never restore a signed-out store.
+    if credentialStore.sessionFlow.value == nil { return try await refreshSession(api, session) }
+    return try await credentialStore.update(for: session) { [self] current in
+      guard textEquals(current.accessToken, session.accessToken) else { return nil }
+      return try await refreshSession(api, current)
     }
   }
 }

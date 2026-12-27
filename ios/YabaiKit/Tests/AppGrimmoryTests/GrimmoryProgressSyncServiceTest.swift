@@ -1,3 +1,4 @@
+import AppCore
 import CoreModel
 import DataGrimmory
 import DataRepository
@@ -247,4 +248,55 @@ private final class RecordingGrimmoryApi: StubGrimmoryApi {
     if let updateError { throw updateError }
     calls.withLock { $0.resets.append(bookId) }
   }
+}
+
+extension GrimmoryProgressSyncServiceTest {
+  @Test func pushStoresRotationBeforeCancelledRetry() async throws {
+    save(item)
+    let store = FakeGrimmoryCredentialStore(savedGrimmorySession())
+    let api = RenewingApi(cancelRetry: true, duringRefresh: {})
+    let service = GrimmoryProgressSyncService(
+      grimmoryApiFactory: ClosureGrimmoryApiFactory { _ in api },
+      grimmoryCredentialStore: store, readerSessionStore: reader)
+    await #expect(throws: CancellationError.self) { try await service.pushPendingProgress(items: [item]) }
+    #expect(store.sessionFlow.value?.accessToken == "fresh")
+    #expect(store.sessionFlow.value?.refreshToken == "rotated")
+  }
+
+  @Test(arguments: [true, false])
+  func lateRenewalCannotRestorePreviousSignIn(health: Bool) async throws {
+    let old = savedGrimmorySession()
+    let replacement = old.copy {
+      if health { $0.username = "other" } else { $0.baseUrl = "https://other.example" }
+      $0.accessToken = "replacement"
+    }
+    let store = FakeGrimmoryCredentialStore(old)
+    let api = RenewingApi { try await store.save(session: replacement) }
+    let factory = ClosureGrimmoryApiFactory { _ in api }
+    if health {
+      _ = try await GrimmoryRemoteSourceHealthCheck(
+        grimmoryApiFactory: factory, grimmoryCredentialStore: store).check()
+    } else {
+      save(item)
+      _ = try await GrimmoryProgressSyncService(
+        grimmoryApiFactory: factory, grimmoryCredentialStore: store, readerSessionStore: reader
+      ).pushPendingProgress(items: [item])
+    }
+    #expect(store.sessionFlow.value == replacement)
+  }
+}
+
+private struct RenewingApi: StubGrimmoryApi {
+  var cancelRetry = false
+  let duringRefresh: @Sendable () async throws -> Void
+  func refreshSession(refreshToken: String) async throws -> GrimmorySession {
+    try await duringRefresh()
+    return .init(accessToken: "fresh", refreshToken: "rotated")
+  }
+  func getBookEntry(accessToken: String, bookId: String) async throws -> GrimmoryBookCatalogEntry? {
+    if accessToken != "fresh" { throw GrimmoryUnauthorizedException() }
+    if cancelRetry { throw CancellationError() }
+    return nil
+  }
+  func updateProgress(accessToken: String, progress: GrimmoryProgressUpdate) async throws {}
 }

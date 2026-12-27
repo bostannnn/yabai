@@ -167,3 +167,32 @@ struct KeychainSourceSessionStoreTests {
     #expect(try storage.read(account: "one") == nil)
   }
 }
+
+extension KeychainSourceSessionStoreTests {
+  @Test func cancelledAfterWritePublishesCommittedSession() async throws {
+    let storage = PausedWrite()
+    let store = credentialStore(storage)
+    let fresh = AccessSession(accessToken: "fresh", refreshToken: "rotated")
+    let task = Task { try await store.save(session: fresh) }
+    var written = storage.written.stream.makeAsyncIterator()
+    _ = await written.next()
+    task.cancel()
+    storage.release.signal()
+    await #expect(throws: CancellationError.self) { try await task.value }
+    #expect(credentialStore(storage).sessionFlow.value == fresh)
+    #expect(store.sessionFlow.value == fresh)
+  }
+}
+
+private final class PausedWrite: SessionSecureStorage {
+  let memory = MemorySecureStorage()
+  let written = AsyncStream<Void>.makeStream()
+  let release = DispatchSemaphore(value: 0)
+  func read(account: String) throws -> Data? { try memory.read(account: account) }
+  func delete(account: String) throws { try memory.delete(account: account) }
+  func write(account: String, data: Data) throws {
+    try memory.write(account: account, data: data)
+    written.continuation.yield(())
+    release.wait()
+  }
+}

@@ -26,8 +26,9 @@ public final class GrimmoryRemoteSourceHealthCheck: RemoteSourceHealthCheck {
     try await runWithStoredSessionAddressFailover(
       sessionStore: store, session: session, createApi: { factory.create(baseUrl: $0) }
     ) { (api: any GrimmoryApi, active: GrimmoryStoredSession) -> Void in
-      let fresh = try await api.refreshSession(refreshToken: active.requiredRefreshToken)
-      try await store.save(session: active.withTokens(fresh))
+      try await store.update(for: active) { current in
+        try await current.withTokens(api.refreshSession(refreshToken: current.requiredRefreshToken))
+      }
     }
     return .online
   }

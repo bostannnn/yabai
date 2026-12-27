@@ -60,6 +60,10 @@ public struct TokenRenewal<Session: Sendable>: Sendable {
                                  tokensOf: tokensOf, block: block)
   }
 }
+// Only the standalone progress push has a stored sign-in. Scope its renewal to that
+// batch, leaving catalog and password sign-ins on the renewal supplied by their API.
+package let progressTokenRenewal = TaskLocal<(any Sendable)?>(wrappedValue: nil)
+
 public final class RefreshingTokens<Session: Sendable>: Sendable {
   private struct State: Sendable {
     var accessToken: String
@@ -71,16 +75,20 @@ public final class RefreshingTokens<Session: Sendable>: Sendable {
   private let renewal: TokenRenewal<Session>
   public init(accessToken: String, refreshToken: String?, renewal: TokenRenewal<Session>) {
     state = Mutex(State(accessToken: accessToken, refreshToken: refreshToken))
-    self.renewal = renewal
+    self.renewal = progressTokenRenewal.get() as? TokenRenewal<Session> ?? renewal
   }
   public func run<T: Sendable>(block: @Sendable (String) async throws -> T) async throws -> T {
     try await mutex.withLock { [self] in
       let current = state.withLock { $0 }
-      let result = try await renewal.run(accessToken: current.accessToken, refreshToken: current.refreshToken, block: block)
-      state.withLock {
-        $0.accessToken = result.accessToken; $0.refreshToken = result.refreshToken
-        $0.latestSession = result.refreshedSession ?? $0.latestSession
-      }
+      let result = try await runWithTokenRefresh(
+        initialAccessToken: current.accessToken, initialRefreshToken: current.refreshToken,
+        isUnauthorized: renewal.isUnauthorized,
+        refreshSession: { [self] refresh in
+          let fresh = try await renewal.refreshSession(refresh)
+          let (access, next) = renewal.tokensOf(fresh)
+          state.withLock { $0 = State(accessToken: access, refreshToken: next, latestSession: fresh) }
+          return fresh
+        }, tokensOf: renewal.tokensOf, block: block)
       return result.value
     }
   }

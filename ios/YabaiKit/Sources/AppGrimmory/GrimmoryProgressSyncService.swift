@@ -58,11 +58,20 @@ public final class GrimmoryProgressSyncService: SourceProgressSync {
     return try await runWithStoredSessionAddressFailover(
       sessionStore: store, session: session, createApi: { requests.factory.create(baseUrl: $0) }
     ) { (api: any GrimmoryApi, active: GrimmoryStoredSession) -> [SourceProgressSyncFailure] in
-      let result = try await pushDirtyGrimmoryProgress(
-        api: api, initialAccessToken: active.accessToken, initialRefreshToken: active.refreshToken,
-        items: batch, readerSessionStore: readerSessionStore)
-      if let fresh = result.refreshedSession {
-        try await store.save(session: active.withTokens(fresh))
+      let renewal = TokenRenewal<GrimmorySession>(
+        isUnauthorized: api.tokenRenewal.isUnauthorized,
+        refreshSession: { refresh in
+          let saved = try await store.update(for: active) { current in
+            guard textEquals(current.requiredRefreshToken, refresh) else { return nil }
+            return try await current.withTokens(api.refreshSession(refreshToken: refresh))
+          }
+          guard let saved else { throw GrimmoryUnauthorizedException() }
+          return GrimmorySession(accessToken: saved.accessToken, refreshToken: saved.requiredRefreshToken)
+        }, tokensOf: api.tokenRenewal.tokensOf)
+      let result = try await progressTokenRenewal.withValue(renewal) {
+        try await pushDirtyGrimmoryProgress(
+          api: api, initialAccessToken: active.accessToken, initialRefreshToken: active.refreshToken,
+          items: batch, readerSessionStore: readerSessionStore)
       }
       return result.value.map {
         SourceProgressSyncFailure(
