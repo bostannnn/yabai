@@ -61,7 +61,7 @@ import YabaiUI
     #expect(state.selection == ["b", "c"] && !state.canSelectAll)
     #expect(state.headingCount == "2 of 3")
     try state.setNarrowing(.init(formats: [.CBZ]))
-    #expect(state.selection == [] && !state.canSelectAll)
+    #expect(state.selection == nil && !state.canSelect && !state.canSelectAll)
   }
 
   @Test func hideFinishedExcludesFinishedBooksAndKeepsTotalEvenWhenNoneRemain() throws {
@@ -76,7 +76,7 @@ import YabaiUI
     state.selectAll()
     #expect(state.selection == ["c"])
     try state.update(list: list, books: list.books(catalog, ["a": finished(), "b": finished(), "c": finished()]))
-    #expect(state.headingCount == "0 of 3" && state.selection == [])
+    #expect(state.headingCount == "0 of 3" && state.selection == nil)
   }
 
   @Test func addedNumberNextMissingFinishedAndHideFinished() throws {
@@ -262,5 +262,44 @@ import YabaiUI
       state.finish(mode) { changed = $0 }
       #expect(changed.finished == mode)
     }
+  }
+}
+
+extension ListsPageAndSheetsAddedTest {
+  @Test func missingListCheckProtectsAReplacementAndUnrelatedDrafts() {
+    let list = ListsBrowseTest().magic
+    let route = ListsRouteState(openListId: list.id, filter: .Yours)
+    route.openListSnapshot = list
+    route.smartDraft = SmartListDraft(listId: list.id)
+    route.closeMissingList(textKey(list.id))
+    #expect(route.isEditing && route.openListId == list.id)
+    route.openListSnapshot = nil
+    route.closeMissingList(textKey("other"))
+    #expect(route.isEditing && route.openListId == list.id)
+    route.closeMissingList(textKey(list.id))
+    #expect(!route.isEditing && route.openListId == nil && route.filter == .Yours)
+    route.openList(list.id)
+    route.smartDraft = SmartListDraft(listId: "other")
+    route.closeMissingList(textKey(list.id))
+    #expect(route.smartDraft?.listId == "other" && route.openListId == nil)
+  }
+
+  @Test func emptySelectionEndsWhenTheLastBookDisappearsAndStaleActionsCannotRestartIt() throws {
+    let list = testList(entries: [entry("a", 0)])
+    let state = try page(list, list.books(items("a"), [:]))
+    var routeSelection: ModelStringSet?
+    state.onSelectionChange = { routeSelection = $0 }
+    func selectAction() -> AppContextAction? {
+      state.menu(preference: .init(), onPin: { _ in }, onHide: { _ in }).first { $0.id == "select" }
+    }
+    let select = try #require(selectAction())
+    select.action()
+    #expect(state.selection == [] && routeSelection == [])
+    try state.update(list: list, books: [])
+    #expect(!state.canSelect && selectAction() == nil)
+    select.action()
+    #expect(state.selection == nil && routeSelection == nil)
+    try state.update(list: list, books: list.books(items("a"), [:]))
+    #expect(state.canSelect && selectAction() != nil && state.selection == nil)
   }
 }

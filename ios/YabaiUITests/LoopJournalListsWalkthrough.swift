@@ -179,7 +179,10 @@ final class LoopJournalListsWalkthrough: XCTestCase {
       open("Weekend reading")
     }
     capture("blanklist", showing: "Add books")
+    XCTAssertFalse(named("Select books").exists)
     open("More for this list")
+    XCTAssertTrue(named("Delete list").waitForExistence(timeout: 12))
+    XCTAssertFalse(named("Select books").exists)
     open("Delete list")
     capture("deleteList", showing: "Cancel")
     open("Cancel")

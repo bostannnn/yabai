@@ -11,6 +11,7 @@ import YabaiUI
 @MainActor @Observable final class ListHosts {
   let graph: YabaiAppGraph
   let route: ListsRoute
+  let flight = ListFlight()
   let downloads: AppListDownloads
   let picker = FilesImportState()
   let adding = ListAddingSession()
@@ -172,7 +173,7 @@ import YabaiUI
       return
     }
     let key = next.pageBooksKey(list)
-    if let page, textEquals(page.list.id, list.id) {
+    if let page = flight.shownPage(for: list.id) ?? page, textEquals(page.list.id, list.id) {
       let books: [UserListBook]
       if key == pageBooksKey {
         books = page.books
@@ -183,6 +184,7 @@ import YabaiUI
       try page.update(
         list: list, books: books,
         onDeviceItemIds: ui.locallyAvailableRemoteItemIds, ratingByItemId: next.ratings)
+      if self.page !== page { self.page = page }
       route.bar.synchronize(page)
       updateFilters(page)
     } else {

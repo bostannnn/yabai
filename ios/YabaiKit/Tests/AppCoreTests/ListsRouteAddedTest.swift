@@ -89,3 +89,65 @@ import Testing
     #expect(h.reading.calls.value == ["refresh", "refresh"])
   }
 }
+
+extension ListsRouteAddedTest {
+  @Test func aVanishedServerListClosesWithItsPicksAndDraft() async throws {
+    let h = try ListsHarness()
+    defer { h.stop() }
+    try await h.observe()
+    let route = ListsRoute(model: h.model, app: h, scope: h.scope, toast: h.toast, onListItemSelected: { _, _ in })
+    let state = route.state
+    state.openList(h.reading.shelf.id)
+    let context = try route.update {}
+    let list = try #require(state.openListSnapshot)
+    let page = try context.page(list, route: route, onFilters: { _ in })
+    page.selectAll()
+    #expect(state.bookSelection?.count == 2)
+    state.editDraft = list.toDraft()
+    let save = try #require(state.beginSave())
+    state.scrolled = true
+    let withoutList = ListsCatalogInputs(stored: h.model.lists, storedShelves: [], uiState: h.uiState)
+    try await h.model.refreshCatalog(withoutList)
+    _ = try route.update {}
+    #expect(state.openListSnapshot == nil && state.openListId == list.id)
+    try await drainReaderScope(h.scope)
+    #expect(state.openListId == nil && state.bookSelection == nil && !state.scrolled)
+    #expect(!state.isEditing && !state.saving)
+    state.finishSave(save, succeeded: true, createdId: list.id)
+    #expect(state.openListId == nil)
+  }
+
+  @Test(arguments: [2, 3])
+  func cancelledUndoDoesNotStartRecovery(failure: Int) async throws {
+    let h = try ListsHarness()
+    defer { h.stop() }
+    let item = listIssue(1)
+    let list = try h.reading.shelf.toUserList([item.id: item])
+    let change = ListBookChange(list: list, picked: [item.id], remove: true)
+    h.reading.failure.set(failure)
+    do {
+      try await change.undo(store: h.reading, originalIds: h.reading.shelf.itemIds)
+      Issue.record("Expected cancellation")
+    } catch is CancellationError {}
+    #expect(h.reading.calls.value == ["membership"])
+  }
+
+  @Test func undoMoveConflictUsesTheNormalFailureToastAndSendsNoChange() async throws {
+    let h = try ListsHarness()
+    defer { h.stop() }
+    try await h.observe()
+    let route = ListsRoute(model: h.model, app: h, scope: h.scope, toast: h.toast, onListItemSelected: { _, _ in })
+    route.state.openList(h.reading.shelf.id)
+    _ = try route.update {}
+    try await drainReaderScope(h.scope)
+    route.bar.changeBooks([listIssue(2).id], remove: false)
+    try await drainReaderScope(h.scope)
+    h.reading.calls.set([])
+    // The test server still reports the original order, as if changed back elsewhere.
+    let undo = try #require(h.messages.first?.onAction)
+    undo()
+    try await drainReaderScope(h.scope)
+    #expect(h.reading.calls.value == ["page"])
+    #expect(h.messages.last?.text == "Kavita didn't save that: this list was changed somewhere else.")
+  }
+}

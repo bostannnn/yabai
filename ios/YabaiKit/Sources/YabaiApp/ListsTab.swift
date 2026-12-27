@@ -8,7 +8,7 @@ import YabaiUI
 
 struct ListsTab: View {
   @Environment(\.loopColors) private var colors
-  @State private var flight = ListFlight()
+  private var flight: ListFlight { host.flight }
   let library: LibraryRoute
   let isFront: Bool
   @Environment(\.loopRailVisible) private var railed

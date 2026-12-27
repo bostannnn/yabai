@@ -307,7 +307,7 @@ public struct UserListPage: View {
     }
   }
   @ViewBuilder private var selectButton: some View {
-    if state.canSelect && !state.shown.isEmpty {
+    if state.canSelect {
       AppIconButton(.Check, label: "Select books") { state.select([]) }
     }
   }

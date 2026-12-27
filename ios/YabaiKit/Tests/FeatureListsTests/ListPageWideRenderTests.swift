@@ -8,6 +8,54 @@ import YabaiUI
 @testable import FeatureLists
 
 @MainActor struct ListPageWideRenderTests {
+  @Test func reopeningWhileClosingKeepsTheMeasuredPileAndItsReadAction() async throws {
+    let flight = ListFlight()
+    let art = ListFolderArt(cover: libraryListCover)
+    let page = try ListFlightTests().page()
+    let size = CGSize(width: 1180, height: 820)
+    var opened: String?
+    page.onOpenBook = { opened = $0.entry.itemId }
+    func scene(_ open: UserListPageState?) -> some View {
+      var stage = ListFlightStage(flight: flight, open: open, art: art, backEnabled: true, back: {}) {
+        EmptyView()
+      } page: { shown in
+        UserListPage(state: shown, contentTopInset: .zero, art: art,
+          onSetOrder: { _ in }, onSetHideFinished: { _ in }, onScrolledChanged: { _ in },
+          onRename: { _, _ in }, onDelete: {})
+      }
+      // Freeze the closing spring so the second tap cannot race its completion on a busy Mac.
+      if open == nil { stage.still = 0.5 }
+      return stage.frame(width: size.width, height: size.height).appTheme(DesignTokens.graphite)
+    }
+    let host = NSHostingView(rootView: scene(page))
+    let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
+                          styleMask: .borderless, backing: .buffered, defer: false)
+    window.contentView = host
+    defer { window.orderOut(nil); window.contentView = nil }
+    window.orderFront(nil)
+    func drawUntil(_ ready: () -> Bool) async throws {
+      for _ in 0..<100 where !ready() {
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(40))
+      }
+      try #require(ready())
+    }
+    try await drawUntil { flight.page.pane != nil && page.pane.applied != nil }
+    let front = try #require(page.pane.page.front?.item.id)
+    let width = page.pane.page.metrics.width
+    host.rootView = scene(nil)
+    try await drawUntil { flight.isFlying && flight.progress == 0.5 }
+    #expect(flight.shownPage(for: "different") == nil)
+    let reopened = try #require(flight.shownPage(for: page.list.id))
+    host.rootView = scene(reopened)
+    try await drawUntil { !flight.isFlying && flight.focus == .name }
+    #expect(flight.shown === page && flight.page.pane?.pane === reopened.pane)
+    #expect(width > 0 && reopened.pane.page.metrics.width == width)
+    #expect(reopened.pane.page.front?.item.id == front)
+    reopened.pane.page.readFront()
+    #expect(opened == front)
+  }
+
   @Test func theGridStaysPutThroughSelectionAndTurns() async throws {
     for theme in [DesignTokens.paper, DesignTokens.graphite] {
       try await render(theme)

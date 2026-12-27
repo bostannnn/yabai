@@ -3,7 +3,7 @@ import YabaiUI
 /// A pending page still offers the two device preferences while its snapshot is absent.
 @MainActor public func listPageMenu(
   list: UserList?, preference: ListPreference, onEdit: @escaping () -> Void,
-  onAddBooks: (() -> Void)?, onSelect: @escaping () -> Void, onRename: @escaping () -> Void,
+  onAddBooks: (() -> Void)?, canSelect: Bool? = nil, onSelect: @escaping () -> Void, onRename: @escaping () -> Void,
   onEditOrder: (() -> Void)? = nil, keepDownloadedLine: String? = nil,
   onSetKeepDownloaded: ((Bool) -> Void)? = nil,
   onPin: @escaping (Bool) -> Void, onHide: @escaping (Bool) -> Void, onDelete: @escaping () -> Void
@@ -25,7 +25,7 @@ import YabaiUI
   if let list, list.isEditable, list.smart == nil, list.kind != .ServerMagicShelf, let onEditOrder {
     result.append(.init(id: "edit", title: "Edit", supporting: "Order and books", icon: .Edit, action: onEditOrder))
   }
-  if onAddBooks != nil {
+  if canSelect ?? (onAddBooks != nil && list?.entries.isEmpty == false) {
     result.append(
       .init(
         id: "select", title: "Select books", supporting: "To remove them or move them up",

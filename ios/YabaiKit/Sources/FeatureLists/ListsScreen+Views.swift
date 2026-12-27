@@ -123,7 +123,7 @@ public struct ListsScreen: View {
 
   private func folderSize(columns: Int, height: CGFloat) -> AppListFolderSize {
     if columns > 1 && height >= AppListFolderDefaults.landscapeHeight {
-      return AppListFolderDefaults.tablet(textScale: textScale)
+      return AppListFolderDefaults.tablet(textScale: textScale, accessibility: typeSize.isAccessibilitySize)
     }
     return AppListFolderDefaults.phone(textScale: textScale, accessibility: typeSize.isAccessibilitySize)
   }

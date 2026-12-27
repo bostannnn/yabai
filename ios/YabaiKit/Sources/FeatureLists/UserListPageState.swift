@@ -67,7 +67,7 @@ import YabaiUI
   public var renameDescription: String
   private let selectionEnabled: Bool
   private let allowsBookChanges: (UserList) -> Bool
-  public var canSelect: Bool { selectionEnabled && allowsBookChanges(list) }
+  public var canSelect: Bool { selectionEnabled && allowsBookChanges(list) && !shown.isEmpty }
   public var onSelectionChange: (ModelStringSet?) -> Void
   public var onOpenBook: (UserListBook) -> Void
   public var onEdit: () -> Void
@@ -176,7 +176,7 @@ import YabaiUI
     onSetKeepDownloaded: ((Bool) -> Void)? = nil, onPin: @escaping (Bool) -> Void, onHide: @escaping (Bool) -> Void
   ) -> [AppContextAction] {
     listPageMenu(list: list, preference: preference, onEdit: onEdit, onAddBooks: onAddBooks,
-                 onSelect: { self.select([]) }, onRename: startRename,
+                 canSelect: canSelect, onSelect: { self.select([]) }, onRename: startRename,
                  onEditOrder: onEdit, keepDownloadedLine: keepDownloadedLine,
                  onSetKeepDownloaded: onSetKeepDownloaded, onPin: onPin, onHide: onHide,
                  onDelete: { self.deleteOpen = true })
@@ -281,7 +281,10 @@ import YabaiUI
         line: [isNext ? "Next" : nil, ratings[book.entry.itemId]?.mark, line].compactMap { $0 }.joined(separator: " · "))
     }
     selectableIds = ModelStringSet(shown.map { $0.book.entry.itemId })
-    if let selection, !selection.allSatisfy(selectableIds.contains) { select(selection) }
+    if let selection {
+      if !canSelect { select(nil) }
+      else if !selection.allSatisfy(selectableIds.contains) { select(selection) }
+    }
     let count = appCount(Int32(clamping: shown.count))
     headingCount = narrowed != nil || shown.count < books.count ? "\(count) of \(appCount(Int32(clamping: books.count)))" : count
     emptyTitle =

@@ -83,6 +83,12 @@ extension EnvironmentValues {
     if reached != reachesClock { reachesClock = reached }
   }
 
+  /// Back clears the route before the window lands. Reuse its live pane on a quick return.
+  package func shownPage(for id: String) -> UserListPageState? {
+    guard let shown, textEquals(shown.list.id, id) else { return nil }
+    return shown
+  }
+
   package var waitingForLink: Bool { shown == nil && tapped == nil }
 
   // Scrolling only updates geometry. Only a change of books can invalidate a travelling cover.
