@@ -43,10 +43,14 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppStatusPill
 import com.example.unifiedreader.ui.components.AppStatusTone
 import com.example.unifiedreader.ui.components.AppTopBarCentredRow
+import com.example.unifiedreader.ui.components.AppTopBarDefaults
+import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.appRowReach
 import com.example.unifiedreader.ui.components.coverInk
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.StatusIconsOver
@@ -194,7 +198,7 @@ private fun LibraryBrowseBar(
     // the dock and its Search, so the scrolled bar has one.
     if (home && onSourceClick != null) {
         SourceControls(
-            selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick, actions,
+            selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick, actions, scrolled,
             search = {
                 if (scrolled) {
                     LoopIconButton(
@@ -325,10 +329,15 @@ private fun SourceControls(
     retry: () -> Unit,
     open: () -> Unit,
     actions: @Composable (ink: Color?) -> Unit,
+    scrolled: Boolean,
     search: @Composable () -> Unit,
 ) {
     val ink = LocalLoopColors.current.onBackground
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // The bar already sits on appGutter(). Only the glass needs the extra inset inside it.
+    val row = if (!scrolled && currentAppWindowWidth() == AppWindowWidth.Compact) {
+        Modifier.appRowReach(AppTopBarDefaults.contentPadding)
+    } else Modifier
+    Row(row.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // The buttons keep their room: the status loses its word first, then the name shortens.
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             ReadingSource(source, ink, open)

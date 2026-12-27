@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -30,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 /**
@@ -73,6 +75,7 @@ fun AppTopBar(
         animationSpec = AppMotion.effects(),
         label = "appTopBarSolid",
     )
+    val colors = LocalLoopColors.current
     val background = MaterialTheme.colorScheme.background
     val sideMargin = appGutter()
     Box(
@@ -91,12 +94,12 @@ fun AppTopBar(
                 modifier = Modifier
                     .matchParentSize()
                     .graphicsLayer { alpha = surfaceAlpha }
-                    .barShadow(shape)
                     .then(
-                        if (solidAlpha < 1f) {
-                            Modifier.appGlass(shape = shape, edgeColor = UnifiedReaderThemeTokens.character.barEdgeColor)
-                        } else {
-                            Modifier
+                        when {
+                            colors.highContrast -> Modifier.background(colors.raised, shape).border(1.dp, colors.onBackground, shape)
+                            solidAlpha < 1f -> Modifier.barShadow(shape)
+                                .appGlass(shape = shape, edgeColor = UnifiedReaderThemeTokens.character.barEdgeColor)
+                            else -> Modifier.barShadow(shape)
                         },
                     )
                     .then(if (solidAlpha > 0f) Modifier.background(solidColor.copy(alpha = solidColor.alpha * solidAlpha), shape) else Modifier),

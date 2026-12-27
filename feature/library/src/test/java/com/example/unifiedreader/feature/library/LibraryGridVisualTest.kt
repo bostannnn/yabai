@@ -1,0 +1,147 @@
+package com.example.unifiedreader.feature.library
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButton
+import com.example.unifiedreader.ui.components.AppLayout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w400dp-h800dp")
+class LibraryGridVisualTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val book = ReadableItem("1", SourceType.KAVITA, "library", title = "A", format = FormatType.EPUB)
+
+    @Test
+    fun `first load and paging reserve the grid card height at each cover size and text scale`() {
+        var size by mutableStateOf(LibraryCoverSize.Large)
+        var scale by mutableFloatStateOf(1f)
+        var initial = 0
+        var paged = 0
+        var card = 0
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+                // All three measure at the same width, with unbounded height like a lazy grid item.
+                Box(Modifier.width(140.dp).verticalScroll(rememberScrollState())) {
+                    LoadingLibraryState(1, size, Modifier.onSizeChanged { initial = it.height })
+                    LibraryGridPlaceholderCard(size, Modifier.onSizeChanged { paged = it.height })
+                    GridCoverCard(
+                        item = book, progress = null, rating = null, isDownloaded = false, fadeRead = false,
+                        imageVariant = libraryGridCoverImageVariant(size.cellSizeDp), coverImageUrlProvider = { _, _ -> null },
+                        stack = null, seriesReadingDirectionFor = { null }, onCoverVisible = { _, _ -> },
+                        coverSize = size, onClick = {}, menuContent = { LibraryItemMenuButton(onClick = {}) },
+                        modifier = Modifier.onSizeChanged { card = it.height },
+                    )
+                }
+            }
+        }
+        val gap = with(rule.density) { AppLayout.gridGap.roundToPx() }
+        for (textScale in listOf(1f, 1.5f)) {
+            for (cover in LibraryCoverSize.entries) {
+                rule.runOnIdle {
+                    size = cover
+                    scale = textScale
+                }
+                rule.runOnIdle {
+                    assertTrue(card > 0)
+                    assertEquals("$cover at $textScale", card, paged)
+                    assertEquals("$cover at $textScale", 3 * card + 2 * gap, initial)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `tiny menus stand level with and without progress`() {
+        rule.setContent {
+            Row {
+                listOf(null, 0.5f).forEachIndexed { index, fraction ->
+                    Box(Modifier.width(70.dp)) {
+                        CatalogCaption(
+                            title = null, byline = null, progress = null, marked = false, fraction = fraction,
+                            variant = LibraryCoverImageVariant.Grid, onClick = {}, onLongClick = null,
+                            menuContent = { LibraryItemMenuButton({}, Modifier.testTag("menu-$index")) },
+                        )
+                    }
+                }
+            }
+        }
+        fun top(index: Int) = rule.onNodeWithTag("menu-$index").getUnclippedBoundsInRoot().top
+        assertEquals(top(0), top(1))
+    }
+
+    @Test
+    fun `a short first sync header waits for the grid before announcing an empty pile`() {
+        var loading by mutableStateOf(true)
+        rule.setContent {
+            MaterialTheme {
+                LibraryScreen(
+                    selectedSource = SourceType.KAVITA, browseContextKey = "first-sync",
+                    items = if (loading) emptyList() else listOf(book), viewMode = LibraryViewMode.Grid,
+                    isLoadingSource = loading, pile = LibraryPile(), onItemSelected = {},
+                )
+            }
+        }
+        val empty = rule.onNodeWithContentDescription("Nothing in progress", substring = true)
+        rule.onNodeWithTag(LibraryGridLoadingTag).assertExists()
+        empty.assertDoesNotExist()
+        rule.runOnIdle { loading = false }
+        empty.assertExists()
+    }
+
+    @Test
+    fun `the series read pill requests the next cover once per generation`() {
+        val requests = mutableListOf<String>()
+        val page = LibrarySeriesPage(
+            "Series", LibrarySeriesKind.Books, listOf(book),
+            offers = LibrarySeriesOffers(read = librarySeriesRead(listOf(book), emptyMap())),
+        )
+        var generation by mutableLongStateOf(0L)
+        rule.setContent {
+            CompositionLocalProvider(LocalLibraryCoverGeneration provides generation) {
+                LibraryScreen(
+                    selectedSource = SourceType.KAVITA, browseContextKey = "series",
+                    items = page.grid, viewMode = LibraryViewMode.Grid, series = page, onItemSelected = {},
+                    onCoverVisible = { item, variant -> if (variant == LibraryCoverImageVariant.ShelfRow) requests += item.id },
+                )
+            }
+        }
+        rule.runOnIdle {
+            assertEquals(listOf(book.id), requests)
+            generation++
+        }
+        rule.runOnIdle { assertEquals(listOf(book.id, book.id), requests) }
+    }
+}

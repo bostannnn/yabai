@@ -498,7 +498,7 @@ fun LibraryScreen(
         )
     }
 
-    val dockInset = LocalLibraryDockInset.current
+    val bottomInset = libraryGridBottomInset()
     val dockScroll = LocalLibraryDockScroll.current
     val gutter = appGutter()
     val libraryPage = catalogKind != null || series != null
@@ -661,7 +661,9 @@ fun LibraryScreen(
             // Keep the existing logical top and summary grid items for saved positions and paging.
             // Their spacing already contributes one or two grid gaps before the first cover.
             val page = behind?.let {
-                rememberLibraryFoldPage(it, gridState, width, height, held, cover ?: LibrarySheetCover(alone))
+                rememberLibraryFoldPage(
+                    it, gridState, width, height, held, cover ?: LibrarySheetCover(alone), gridLoading = gridIsEmpty && showGridLoading,
+                )
             }
             val sheet = page?.let {
                 LibraryFoldMoves(it, browseContextKey, picksChanged, held || alone, backToPile = change?.out == false)
@@ -700,7 +702,7 @@ fun LibraryScreen(
                     start = rows.start,
                     top = gridInset,
                     end = rows.end,
-                    bottom = libraryGridBottomPadding(reserveBack) + dockInset + hangs + pillRoom,
+                    bottom = libraryGridBottomPadding(reserveBack) + bottomInset + hangs + pillRoom,
                 ),
                 verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
                 horizontalArrangement = Arrangement.spacedBy(libraryGridHorizontalSpacingDp),
@@ -752,7 +754,7 @@ fun LibraryScreen(
                             ).librarySlideRow(frame.slide),
                         ) {
                             if (showGridLoading) {
-                                LoadingLibraryState(columns = gridPresentation.selectedGridSize.columnCount)
+                                LoadingLibraryState(gridPresentation.selectedGridSize.columnCount, coverSize)
                             } else {
                                 LibraryEmptyState(
                                     reason = emptyReason,
@@ -776,7 +778,7 @@ fun LibraryScreen(
                     ) { index ->
                         // Placeholders are on for rail sorts (for the jump rail); a not-yet-loaded slot
                         // renders a sized stand-in so the row keeps its height instead of collapsing.
-                        pagedItems[index]?.let { item -> gridCard(item, index) } ?: LibraryGridPlaceholderCard()
+                        pagedItems[index]?.let { item -> gridCard(item, index) } ?: LibraryGridPlaceholderCard(coverSize)
                     }
                 } else {
                     itemsIndexed(
@@ -801,7 +803,9 @@ fun LibraryScreen(
             val scrolled by remember(gridState) {
                 derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
             }
-            if (phoneSeries) LibraryReadPill(series!!, shown = !isDownloadSelectionMode, series.onRead, coverImageUrlProvider)
+            if (phoneSeries) {
+                LibraryReadPill(series!!, shown = !isDownloadSelectionMode, series.onRead, coverImageUrlProvider, onCoverVisible)
+            }
             LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
             LaunchedEffect(scrolled, dockScroll) { if (!scrolled) dockScroll?.reveal() }
             Box(Modifier.matchParentSize().librarySlideStays(frame.slide)) {
@@ -809,7 +813,7 @@ fun LibraryScreen(
                     gridState, alphabet, alphabetRailVisible, railBesideGrid, showBackToTop, leadingContentItemCount,
                     top = sheet?.lettersTop() ?: (contentTopInset + AppLayout.contentTop),
                     headingHeight = sheet?.pinned() ?: 0,
-                    gutter = gutter, foot = pillRoom,
+                    gutter = gutter, foot = pillRoom, bottomInset = bottomInset,
                     onBackToTop = {
                         when {
                             page != null -> page.fold.open()

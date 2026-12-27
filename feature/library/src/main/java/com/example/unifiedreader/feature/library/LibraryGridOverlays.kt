@@ -7,6 +7,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridPrefetchScope
@@ -26,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryAlphabetSection
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.appSystemBars
 import com.example.unifiedreader.ui.theme.AppMotion
 import kotlinx.coroutines.launch
 
@@ -59,6 +62,15 @@ internal fun rememberLibraryAlphabet(
     }
 }
 
+/** The dock includes navigation. Without a dock the viewport may already have taken some or all of it. */
+@Composable
+internal fun libraryGridBottomInset(): Dp {
+    val system = WindowInsets.appSystemBars.asPaddingValues().calculateBottomPadding()
+    return libraryGridBottomInset(system, LocalLibraryEdges.current.calculateBottomPadding(), LocalLibraryDockInset.current)
+}
+
+internal fun libraryGridBottomInset(system: Dp, viewport: Dp, dock: Dp): Dp = maxOf(dock, system - viewport)
+
 /** What lies over the list: its letters at the edge, and the button back to the top. */
 @Composable
 internal fun BoxScope.LibraryGridOverlays(
@@ -74,6 +86,7 @@ internal fun BoxScope.LibraryGridOverlays(
     gutter: Dp,
     // What floats over the end of the list below the button.
     foot: Dp,
+    bottomInset: Dp,
     onBackToTop: suspend () -> Unit,
 ) {
     val dockInset = LocalLibraryDockInset.current
@@ -127,7 +140,7 @@ internal fun BoxScope.LibraryGridOverlays(
             .align(Alignment.BottomEnd)
             .padding(
                 end = if (railBesideGrid) BesideRail else gutter,
-                bottom = AppLayout.contentBottom + dockInset + foot,
+                bottom = AppLayout.contentBottom + bottomInset + foot,
             ),
     ) {
         LibraryBackToTopButton(onClick = { spread?.stop().also { scope.launch { onBackToTop() } } })

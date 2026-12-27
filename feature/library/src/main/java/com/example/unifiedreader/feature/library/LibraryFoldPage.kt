@@ -38,6 +38,8 @@ internal class LibraryFoldPage(
     val reading: LibraryPiledBooks,
     /** The list alone covers the header and the bar: [LibraryListSheet.at] is where it lies now. */
     val sheet: LibraryListSheet,
+    /** First sync keeps the short header but has no empty-state message yet. */
+    val waitingForGrid: Boolean,
 ) {
     /** From the bar to the top of a list alone. */
     val rise: Dp get() = LibraryFoldBar - sheet.top
@@ -106,6 +108,7 @@ internal fun rememberLibraryFoldPage(
     height: Dp,
     busy: Boolean,
     cover: LibrarySheetCover,
+    gridLoading: Boolean,
 ): LibraryFoldPage {
     val statusBar = LocalLibraryEdges.current.calculateTopPadding()
     // The bar for the picked books takes room from the page. The covers keep their size while they make way for it.
@@ -121,7 +124,10 @@ internal fun rememberLibraryFoldPage(
     val top = librarySheetTop()
     val sheet = remember(fold, cover, top) { LibraryListSheet(cover, top) { Offset(0f, LibraryFoldBar.toPx() + fold.listTop) } }
     LendListSheet(sheet)
-    return remember(fold, fling, metrics, reading, sheet) { LibraryFoldPage(fold, fling, metrics, reading, sheet) }
+    val waitingForGrid = gridLoading && reading.isEmpty
+    return remember(fold, fling, metrics, reading, sheet, waitingForGrid) {
+        LibraryFoldPage(fold, fling, metrics, reading, sheet, waitingForGrid)
+    }
 }
 
 @Composable
