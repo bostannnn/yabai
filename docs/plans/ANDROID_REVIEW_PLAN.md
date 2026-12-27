@@ -1,0 +1,271 @@
+# Android review after 0.57.0
+
+Started on 27 December 2026, on the owner's word: a review of the Android app for performance, races, errors, visual
+inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Phase 2 fixes only what the owner chooses.
+
+## Where this stands
+
+**27 December 2026: the list is written and committed. The owner chose the first fixes (see the Phase 2 log at the end); they are being written.**
+
+- Read from local `main` at `4903bc01` (0.57.0 plus docs).
+- Seven Codex readers (gpt-6.3-astra, read only), one per area: the Library screen; covers and derived state; sync, sources
+  and network; downloads, progress and the database; the readers; Lists, Journal, Settings, updater and navigation; the kit
+  and the app shell. Three Opus readers: races and lifecycle, the hottest performance paths, and the visual pass on the PC
+  emulator.
+- Their reports are in `/tmp/yabai-android-review/reports/` on the Mac (local, gone after a restart). This file holds
+  what counts.
+- Nothing was measured. Every cost below is read from the code. A performance fix still needs its proof (a count in a JVM
+  test, or `LibraryPerf` on the tablet) before it is merged.
+
+**How to read the tables.** "Seen by": C = a Codex reader, O = an Opus reader; two or more independent readers put a finding
+higher. **✔ = the orchestrator read the code and it holds.** Without ✔ the finding is one or two readers' word with file
+and line, and is checked before anyone fixes it. Size: S under 50 lines, M one class or screen, L several modules.
+Paths are shortened: `app/…` is `app/src/main/java/com/example/unifiedreader/`.
+
+**Not reported again:** what `ANDROID_POLISH_PLAN.md` lists as fixed or left on purpose, the three movements on trial,
+`APP_REVIEW.md`'s settled items, and `CODE_PRACTICES_PLAN.md` steps 1 to 5. Two items below extend an open step and say so.
+
+## The six open loading faults from the polish plan
+
+| # | Fault | Verdict |
+|---|---|---|
+| 1 | Cover clean-up after a sync on the main thread | **Confirmed ✔, with a correction.** Quadratic in the covers asked for in this process, not in the whole catalog. See P6. |
+| 2 | A file check per remote book at every catalog update | **Confirmed ✔, and wider.** Also after every finished download, every return from the reader and every resume. It runs on IO, not on the main thread. See P5. |
+| 3 | Settings counts all tags at every opening | **Confirmed ✔, small.** It runs off the main thread; the result is thrown away when Settings closes. See P19. |
+| 4 | Search from Lists on a phone | **Confirmed ✔.** The dock's Search always switches to the Library first. See V1. |
+| 5 | The Journal's cards do not stack | **Confirmed from the code:** month navigation replaces one overview; there is no deck. A design piece, see V2. |
+| 6 | A replaced Kavita cover is never fetched again | **Confirmed.** The file name has no revision; a sync clears only memory. See E10. |
+
+## 1 · Performance
+
+Ranked by what the owner would feel on the tablet with a large library.
+
+| # | What | Where | Why it matters | Seen by | Sure | Size |
+|---|---|---|---|---|---|---|
+| P1 | **Covers of one server download one at a time.** The download and the thumbnail run inside a lock that covers the whole cover folder; the "four at a time" limit has no effect, and covers already on disk queue behind the network too. | `RemoteCoverCacheResolver.kt:118-173`, `PersistentRemoteCoverStore.kt:100-105,231-233`, `RemoteCoverController.kt:59,174-176` | A cold grid fills card by card. | C, O ✔ | High | S-M: lock per file |
+| P2 | **The Library is recomputed on the main thread first.** Grimmory and Local: at every change. Kavita: at every sort, filter, search and download mark. A new filter runs 14 passes over the list for the facets; the full compute then repeats most of it off the main thread. | `app/…/AppLibraryStateRecomputeCoordinator.kt:205-216`, `LibraryDerivedStateComputer.kt:68-135,237-261`, `core/model/…/LibraryFilters.kt:257-330` | A tap on Sort or a filter, or a finished download, freezes the screen it should answer. | C, C, O ✔ | High | M-L |
+| P3 | **Every catalog snapshot does about a dozen whole-catalog passes on the main thread, also when the books did not change.** The snapshot flow also fires for settings (a theme change) and three start-up flags; it builds a new list each time, so the recompute starts again. | `app/…/ObserveAppCatalogSnapshotsUseCase.kt:23-62`, `AppCatalogStateCoordinator.kt:66-161`, `AppLibraryStateAssembler.kt:92-105`, `RemoteItemLocalStateCache.kt:132-143` | A hitch at the first frame and at the end of every sync. | C, O | High | M |
+| P4 | **Every loaded page rebuilds the selection lists while nothing is being selected.** The screen filters its window, the scaffold merges it with the whole view and builds id sets. Last read and Date added keep every loaded page. | `feature/library/…/LibraryScreen.kt:344-357`, `app/…/UnifiedReaderScaffold.kt:204-236` | Stutters that grow the further you scroll (about N²/60 over a full scroll). | C, C, O ✔ | High | S: only while selecting |
+| P5 | **Every remote book's file is checked one by one** (fault 2): at every catalog snapshot, every finished download, every return from the reader, every resume. Ten finished downloads in a 20,000-book library are 200,000 file checks. | `source/core/…/RemoteDocumentDownloadRepository.kt:30-39,79-85`, `app/…/AppLibraryStateAssembler.kt:56-68`, `AppCatalogStateCoordinator.kt:155-160`, `AppViewModel.kt:1001-1010` | Download marks settle late; the disk is busy while covers and books load. | C×4, O ✔ | High | S: list the folder once, add one id after a download. L: a kept index |
+| P6 | **Cover clean-up after a sync is quadratic, on the main thread** (fault 1). One registry scan per book; Kavita's full sync does it after every success, changed or not. | `app/…/RemoteCoverController.kt:279-316`, `feature/library-covers/…/VisibleLibraryCoverRegistry.kt:79-87` | A freeze at the end of a sync after long browsing. | C×2, O ✔ | High | S: remove a set in one pass |
+| P7 | **Kavita's fast refresh asks the server for metadata of every series,** before it knows what changed: 3,000 series are 3,000 requests each time the 15-minute refresh is due. A failed metadata request also changes the fingerprint and causes a needless refresh of that series. | `source/kavita/…/KavitaCatalogSyncService.kt:234-262`, `KavitaSeriesMetadataFetch.kt:20-43` | A slow "quick" sync, network and battery. | C ✔ | High | M |
+| P8 | **Search rescans the whole source for every letter,** with no pause and no way to stop the scan of the letter before; about 20 strings are normalised per book each time. Opening the empty panel sorts every recently read title to show six. | `app/…/LibrarySearchPanelHost.kt:73-125`, `feature/library/…/LibrarySearchPanel.kt:88,143-169`, `core/model/…/LibraryFilters.kt:148-175` | Results trail the typing. | C, O | High | M |
+| P9 | **A cover lookup does file checks during composition,** for every card without a picture yet; before the index is warm it tries three names. | `app/…/RemoteCoverController.kt:72-86,121-158`, `PersistentRemoteCoverStore.kt:34-88` | Part of the hitch when a new row scrolls in, worst right after start. | C, O | High | S-M |
+| P10 | **While you read, each saved page makes the main thread walk the catalog.** The pending-upload observer rebuilds its keys and scans the catalog before its 1.5 s pause, and the Journal's write state is mapped and sorted twice on the main thread by two collectors. | `app/…/AppPendingProgressFlushCoordinator.kt:47-125`, `AppViewModel.kt:956-966,1013-1018`, `JournalStore.kt:60-70` | Small stalls while turning pages in a large library. | C×3 ✔ | High | M-L |
+| P11 | **The download queue is decoded whole on the main thread at every change,** Downloads open or not, and the worker reads and decodes the whole batch again for every file (quadratic in the batch). | `feature/downloads/…/DownloadQueueStore.kt:61-62`, `RemoteDownloadWorkerRunner.kt:59-81`, `app/…/AppViewModel.kt:989-1010` | A large batch slows browsing for as long as it runs. | C×2 ✔ | High | M-L |
+| P12 | **"Select all → Download" expands on the main thread:** two queries per series, then the whole issue list is filtered once per series. | `app/…/AppRemoteDownloadController.kt:71-77`, `feature/downloads/…/RemoteDownloadQueueController.kt:107-129` | The app can freeze before the first download starts. | C×2 ✔ | High | M-L |
+| P13 | **One changed book rewrites its whole library's grid tables;** the roots table has no index for that deletion, and none for the paged sorts, so each page sorts the source again. | `core/database/…/RemoteCatalogDao.kt:157-221,405-429,459-498`, `Entities.kt:179-184` | A small sync ends like a full one; late pages and letter jumps arrive late. | C×2, O ✔ (indexes) | High for the schema, medium for the effect | M, with a migration |
+| P14 | **The first import of progress copies the whole map once per book** and starts one database write per book (20,000 positions: about 200 million entry copies, 40,000 writes). Marking many books read does the same on the main thread. | `app/…/RoomReaderSessionStore.kt:132-149`, `data/repository/…/RemoteCatalogSyncSupport.kt:170-197` | A slow first sync and a slow bulk "mark read". | C×2 ✔ | High | L |
+| P15 | **Cold start:** the catalog is read and mapped twice (✔ `RemoteCatalogRepositories.kt:177-212`, S); the early pile is computed on the main thread (`AppLibraryStateRecomputeCoordinator.kt:81-90`, M); several preference files and the stored credentials are read and decrypted on the starting thread (M-L, effect unmeasured). | see left | A later first frame. | C×3, O | High for the calls, medium for the effect | S to L |
+| P16 | **Journal: opening it and changing the month compute the whole period on the main thread,** and the cards compute their models a second time. | `feature/journal/…/JournalStatsContent.kt:66-80`, `JournalPage.kt:31-48`, `JournalStateComputer.kt:19-56` | Journal opens late with a long history. | C | High | M |
+| P17 | **Lists.** (a) A cold opening computes Finished, Stalled, smart lists and server shelves in composition (`AppListsCatalogData.kt:50-74`, M). (b) Add to list checks membership by scanning each list per book ✔ (`AddToListSheet.kt:104-116`, `UserListModels.kt:119`, M). (c) The editor composes every row and asks for every cover at once ✔ (`UserListEditor.kt:158,201`, M). (d) Saving a list rebuilds a set once per book ✔ (`UserListDao.kt:70`, S). (e) List search sorts all matches per letter (M). (f) Reordering a Kavita list fetches and rewrites the whole list once per moved book (L). (g) The smart-list preview filters and sorts the whole library on the main thread (M). | see left | Long lists and large selections get slow. | C×2 | High | S to L |
+| P18 | **Filters.** Searching inside a filter sorts the whole vocabulary again for every letter ✔ (`LibraryFilterFacetPage.kt:56-70`, M). Changing sort, filters or display writes a second copy of the preferences with a blocking commit on the main thread (`LibraryBrowsePreferencesStore.kt:90-211`, M). | see left | Typing an author's name lags. | C | High | M |
+| P19 | **Settings.** Tags are counted again at every opening (fault 3, off the main thread, ✔ `app/…/AppLibraryTags.kt:96-114`, M). The hub formats the whole pending-upload queue in composition though it shows one line (`UnifiedReaderScaffold.kt:832-906`, M). | see left | Small; grows after long offline reading. | C×3 | High | M |
+| P20 | **Small, high in the tree.** (a) Every state change scans the whole catalog for a reader that is not open ✔ (`app/…/AppUiState.kt:169-172`, `UnifiedReaderRoute.kt:168`, S). (b) Fixed themes still build the wallpaper colour scheme and drop it ✔ (`ui/theme/UnifiedReaderTheme.kt:509`, S). (c) Each comic pile card reads the whole app state ✔ (`AppViewModel.kt:340-345`, S). (d) The card's action context is rebuilt at every pass (`LibraryScreen.kt:290-307`, S, medium). (e) A paged grid builds an alphabet it never shows ✔ (`LibraryScreen.kt:311-317`, S). (f) Downloads looks each row's book up by scanning the catalog at every byte sample (`UnifiedReaderScaffold.kt:768-779`, S), and the toolbar badge walks the whole history (M). (g) The cold-start order maps every id to keep 240 (S). | see left | Each is small; together they are the background noise of every update. | C×3, O | High (d: medium) | S each |
+| P21 | **Covers and memory.** (a) The default grid size decodes about four times the pixels it draws ✔ (`LibraryCoverImageRequests.kt:45-77`: 720x1080 for a 360x540 cell on the tablet, S; effect to be judged on the tablet). (b) A very tall or wide cover is decoded almost whole for a small thumbnail ✔ (`LibraryCoverThumbnailGenerator.kt:31-57`, S). (c) The cover registry and the aspect-ratio map only grow, and every scroll stop walks the registry (S-L). (d) Preload starts five jobs per book up front and reports each cover to the UI (M). (e) Early download marks rescan the window's members once per series (`RemoteDownloadActionAvailability.kt:15-55`, S, C×2). (f) Local covers scan the cover folder at every import and removal (M). | see left | Fewer covers fit in memory; a long session keeps more and more. | C×2, O | High | S to L |
+| P22 | **Readers.** (a) Comic mode and direction each walk the whole catalog on the main thread at every change of a reading session ✔ (`AppComicReadingDirectionController.kt:42-60` and its twin, L). (b) Page cache keys ask the document provider during composition and page turns (L). (c) Every preview written lists and sorts the whole preview folder ✔ (`PersistentComicPagePreviewStore.kt:54-66`, M). (d) Preview version maps grow across books and copy themselves at every update (L). (e) Remote prefetch builds every page's description to ask for a few (S). (f) Back and backgrounding delete archive caches on the main thread and can wait for a running extraction (M; extends `APP_REVIEW.md`'s open RAR item). (g) EPUB curl draws two full-screen bitmaps on the main thread per turn (M). (h) PDF opens the document again for every page and thumbnail (M). (i) Spread planning rebuilds the whole book as metadata arrives (M). | see left | Page turns and the page picker in long books. | C | High | S to L |
+| P23 | **Sync, on the network.** (a) A full Kavita sync is two requests per series in a serial chain and rewrites the catalog even if nothing changed (L). (b) Grimmory exports the whole review notebook again for each waiting rating (M). (c) Grimmory repeats its enrichment requests every refresh and can replace a description with none (M). (d) The journal merge compares every local session with every incoming one inside the write transaction ✔ (`JournalDao.kt:136-145`, M). | see left | Long syncs; other writes wait. | C×2 | High | M to L |
+
+## 2 · Races and lifecycle faults
+
+Ranked by what the user can lose.
+
+| # | What | Where | Why it matters | Seen by | Sure | Size |
+|---|---|---|---|---|---|---|
+| R1 | **A book that leaves the catalog and comes back no longer saves progress until the app restarts.** Removal marks its id as gone; only a local import ever clears that mark. | `app/…/RoomReaderSessionStore.kt:132-140,293-328`, `AppModule.kt:373`, `data/repository/…/RemoteCatalogSyncSupport.kt:199-220` | Every page read in that book is dropped, silently. | C×2, O ✔ | High | S |
+| R2 | **A full Kavita sync clears the positions of removed books before the new catalog is committed.** If the commit fails or the sync is cancelled, the old books stay and their positions, also unsent ones, are gone. | `data/repository/…/RemoteCatalogSyncSupport.kt:77-92`, `KavitaCatalogSyncService.kt:162-180` | Lost reading positions after a failed sync. | C×2 ✔ | High | M-L |
+| R3 | **A rating or review edited while its upload runs is marked sent,** then replaced by the server's older text at the next pull. The settle is by book id only; progress already guards against this. | `core/database/…/JournalDao.kt:114-118`, `GrimmoryJournalSyncSupport.kt:237-294`, `KavitaJournalSyncSupport.kt:168-223` | The newer review or rating is lost. | C×2, O ✔ | High | S-M |
+| R4 | **A short loss of the server leaves a running download at "Waiting".** The new schedule is ignored while the old worker lives; the old worker then sees "paused" and ends. | `feature/downloads/…/RemoteDownloadWorkerRunner.kt:59-63,94-104`, `app/…/RemoteDownloadQueueWorkSupport.kt:26` | A batch stops after one file though the server is back. | C, O ✔ | High | S |
+| R5 | **After a change of server or account:** (a) a request that began before the sign-in writes the old address onto the new account, so the new token goes to the old server ✔ (`RemoteServerAddressFailover.kt:69-72`, S); Grimmory's progress push can restore the whole old account. (b) Unsent progress, downloads and descriptions of the old server are used for the new one, because a book's id holds no server (`core/model/…/DomainModels.kt:118-124`, M-L). | see left | A wrong server, a wrong book's position. (b) needs the owner's decision: what happens to unsent progress when the server changes. | C, O ✔ (a) | High | S (a), M-L (b) |
+| R6 | **Two downloads of one file.** Kavita's download repository is not a singleton, so the reader and the download worker each have their own lock and write the same temporary file ✔. Grimmory has one lock per server, so opening a book waits for another book's whole download. | `source/kavita/…/KavitaContentRepository.kt:12`, `KavitaSourceModule.kt:54-57`, `source/core/…/RemoteDocumentDownloadRepository.kt:24,58-71` | A broken download, or "opening" that hangs. | C, O, O ✔ | High | S: singleton and a lock per book |
+| R7 | **"Remove download" deletes the file only when its Undo message goes away.** Ask for the book again meanwhile and the app says "already on this device", then deletes it; open it and the file goes under the reader; close the app and it is never deleted. A message that is leaving can still run its Undo (medium). | `app/…/AppRemoteDownloadController.kt:179-211`, `AppToasts.kt:38-48`, `core/ui-components/…/AppToast.kt:118-134` | A book believed to be on the device is gone when offline. | O, C ✔ | High | S (re-ask counts as Undo) to L (a kept pending removal) |
+| R8 | **Cancelling a cover preload leaves Settings at "Cancelling" for good.** The branch that should finish it can never run. | `app/…/AppCoverPreloadController.kt:79-97,162,204-242` | No preload for that server until the app restarts. | C, O ✔ | High | S |
+| R9 | **Reading direction and reader mode set for one comic can be erased at start.** The clean-up runs against empty preferences before the real ones have loaded and removes "redundant" choices. | `feature/reader-preferences/…/ComicReadingDirectionPreferencesStore.kt:47-63`, `app/…/AppComicReadingDirectionController.kt:42-71` and the mode twins | A manga set to left-to-right flips back. | C ✔ | High | M-L |
+| R10 | **Quick switching between two servers can show the other server's books.** Going A → B → A before B's recompute ends copies B's presentation under A. | `app/…/AppLibraryStateRecomputeCoordinator.kt:116-169`, `AppLibraryRetainedPresentations.kt:40-65` | The chosen server and the books shown disagree. | C (✔ read, consistent) | High by the reader, not reproduced | M |
+| R11 | **Cancelled and running recomputes share caches without a lock,** used from the main thread and a background thread at once. | `feature/library/…/LibraryDerivedStateComputer.kt:18-46,216-260`, `LibraryShelvesStateComputer.kt:17-41` | Stale filters or shelves after quick changes; an unsafe map. | C×2, O | High for the access, medium for how often | L |
+| R12 | **A finished download can replace a newer catalog's check of what is on the device** with the older list. | `app/…/AppViewModel.kt:989-1009`, `AppCatalogStateCoordinator.kt:134-160,180-234` | Wrong "on this device" marks after a sync. | C | High for the order | M |
+| R13 | **A sync and the background upload can send the same reading session or first review twice** (no shared lock for the journal). | `GrimmoryCatalogSyncUploads.kt:70-84`, `RemoteArtifactSync.kt:67-90` | Doubled reading time or a duplicate note, if the server keeps both. | C, O | Medium | S-M |
+| R14 | **A server check that is cancelled leaves the server at "Checking";** an older check can overwrite a newer result. | `app/…/RemoteSourceConnectivityStartupCoordinator.kt:46-95` | Remote books don't open and downloads wait until a manual retry. | C, O | Medium-high | S-M |
+| R15 | **Saving a session is not atomic:** a renewal and an address change can overwrite each other, and a cancel between disk and memory splits them. Grimmory keeps renewed tokens in memory until the sync ends. | `data/repository/…/EncryptedSourceSessionStore.kt:24-46`, `GrimmoryCatalogSyncService.kt:144-169` | An extra sign-in, if the server rotates tokens. | C, O | Medium | S-M |
+| R16 | **Back during "Read next" or at the end of a book can still open a reader or an old Finished screen.** | `app/…/AppReaderCoordinator.kt:300-324,434-449` | A reader appears after leaving. | C, O ✔ | High for the path, low for how often | S |
+| R17 | **Journal writes.** A rating tap, leaving the review field and closing the sheet each start their own save; an older one can land last, and a late save can bring back a deleted entry. Progress events can arrive out of order and turn a finish back into "started". | `app/…/AppViewModel.kt:754-772`, `JournalRecordingAdapters.kt:37-116`, `JournalStore.kt:127-159` | The latest rating or review is replaced by an earlier one. | C×2 | High for the race, medium for how often | M |
+| R18 | **Lists.** Replacing one issue by another of the same series in Want to read can remove the whole series on Kavita (`AppListLibraryModes.kt:139-176`, M). A list refresh can overwrite an edit the server already accepted (`ServerShelves.kt:163-295`, M). Two quick tag choices can be saved in the wrong order (`AppLibraryTags.kt:54-68`, M). | see left | An edit quietly undone. | C×2 | High | M each |
+| R19 | **Downloads.** Retry and "Clear history" can act on the same row, so a retried download disappears (M). The comic archive's entry cache can publish old names after it was invalidated ✔ (`DownloadedRemoteComicEntryCacheCoordinator.kt:37-48`, S). A download's progress pull can overwrite a newer position that was not yet loaded from disk (M, medium). | see left | A vanished retry; wrong pages after a replaced archive. | C | High / medium | S to M |
+| R20 | **Readers.** EPUB opening copies the book over the same file each time, with no lock, so two quick openings overlap ✔ (`ImportedEpubFile.kt:12-25`, M). Continuous EPUB loses the last scroll on a quick exit (M). A cancelled comic prefetch removes its replacement from tracking ✔ (`ComicPagePrefetchJobs.kt:40-51`, S). A preview tile frees its slot while its work still runs, so fast scrolling starts more loads than allowed (L). A Readium publication opened just before a cancel is never closed (M, medium). | see left | A book that fails to open; a lost place; extra load. | C | High | S to L |
+| R21 | **Updater.** Cancel and start again can delete the new file (S). A background check that ends during a download replaces its state: the transfer goes on without progress or Cancel (S). | `feature/updates/…/AppUpdateController.kt:154-232,310-355` | A stuck or failed update. | C ✔ (second) | High | S each |
+| R22 | **Smaller, in the Library.** Show All sets filters aside in memory that a rotation loses (M). After a server change the pile can briefly show the old server's reading-order card with a working Read (S, medium). Book results and tag suggestions can belong to different queries (M). The Library still counts as visible behind "Add a server", so a refresh or an update offer can appear over the form (S). | `app/…/LibrarySearchPanelHost.kt`, `AppHomeReadingOrder.kt:25-45`, `UnifiedReaderRoute.kt:165-166` | Short wrong states. | C×2 | High / medium | S to M |
+
+## 3 · Errors
+
+| # | What | Where | Why it matters | Seen by | Sure | Size |
+|---|---|---|---|---|---|---|
+| E1 | **A failed Journal save or delete is not caught** and can end the app; deleting a book's journal is three separate writes. | `app/…/AppViewModel.kt:754-772`, `feature/journal/…/JournalStore.kt:127-159` | A crash while closing the review sheet; a half-deleted journal. | C ✔ | High | M |
+| E2 | **Other uncaught failures in background work.** The deferred cover extraction after a download ✔ (`app/…/DownloadedRemoteCoverCacheBackfillSideEffect.kt:68-86`, S). The cache write after a successful sign-in (`RemoteSourceConnectionController.kt:184-241`, S). The updater's start ✔ (`AppUpdateController.kt:65-75`, S; it also refuses a second start). A failed preview-cache write in the comic reader (`PersistentComicPagePreviewStore.kt:24-43`, S). DeepL key checking (M). | see left | An optional job can end the app. | C×4 | High | S each |
+| E3 | **Kavita: one page of 10,000 series is taken as the whole catalog,** the recently updated list and the reading history too. If the server returns fewer, the rest counts as removed. | `data/kavita/…/KavitaApi.kt:345-385,588-601` | Books and positions removed on a very large or capped server. | C ✔ (client side) | Medium: the server's paging is not checked | M |
+| E4 | **"Keep the next 3 downloaded" fails silently** when the lists mix servers or one book is already downloading: the whole batch is refused and the books are marked as asked. | `app/…/AppListDownloads.kt:25-42`, `feature/downloads/…/RemoteDownloadQueueController.kt:136-174` | You leave for offline and the books are not there. | C ✔ | High | M |
+| E5 | **Downloads history shows a deleted file as "Available offline"** with a Read button that does nothing. | `feature/downloads/…/DownloadsSheet.kt:98-105,201-220` | A wrong promise and a dead button. | C | High | M |
+| E6 | **Local imports: a book's id is a 32-bit hash of its address.** Two files with the same hash: the second replaces the first, with its progress. | `app/…/LocalDocumentImportProbe.kt:192` | Rare, but a book disappears. | C ✔ | High | M |
+| E7 | **After a restart with a local PDF or EPUB open, the reader can say the file is gone,** because it asks before the imports are loaded (comics wait). A PDF opened through "Read next" returns to page one after rotation ✔ (`PdfReaderPosition.kt:33-42`). | `app/…/AppReaderModule.kt:59-93`, `LocalDocumentRepository.kt:76-82` | A false "deleted"; a lost place. | C | High | S each |
+| E8 | **A failed page load looks like an empty library** ("No books yet", "Sync now"); a failed next page has no retry. The sort menu offers Pages or Issues only if a loaded page happens to have them. | `feature/library/…/LibraryScreen.kt:308-341,768-811`, `LibraryEmptyState.kt:44-105` | Looks like lost books; a sort you may never find. | C | High | M, S |
+| E9 | **Kavita: a failed upload at the end restarts the whole sync on the backup address** and reports failure though the catalog was saved. Grimmory already separates the two. | `source/kavita/…/KavitaCatalogSyncService.kt:129-217` | A sync twice as long, then "failed". | C | High | M |
+| E10 | **Covers.** A Kavita cover replaced under the same address is never fetched again (fault 6; M-L, also on the iPhone). A Grimmory cover change renames the downloaded book's file, so the book looks not downloaded (`GrimmoryCacheHelpers.kt:5-13`, M). A damaged cover file stays a "hit" for good (M). An offline preload reports success and empties the retry list (S). | `source/core/…/RemoteCacheNames.kt:46-78`, `RemoteCoverCacheResolver.kt:92-104`, `app/…/AppCoverPreloadController.kt:188-202` | Old or missing covers; a download that seems lost. | C×3, O | High | S to L |
+| E11 | **A smart list's preview is narrowed by the Library's last search,** which is not part of the rule: the count shown differs from the saved list. | `app/…/AppListLibraryModes.kt:47-74,123-131` | The preview lies. | C | High | M |
+| E12 | **Lists and Journal.** Finishing a changed reading order of the same length is ignored ✔ (`FinishedLists.kt:65-66` compares only the count, S). Stalled and "in the last N days" rules do not move with time alone (M). Journal's finished-list covers can stay old after a catalog update (S). Journal shows "Your first page awaits" while an existing history loads (S). A CBL with a repeated issue reports all imported but saves fewer (M). | see left | Small wrong states. | C | High | S to M |
+| E13 | **Updater.** A withdrawn release comes back as "Available" after a restart ✔ (`AppUpdateController.kt:336` keeps the old one, S). Installer answers are lost if the app is restarted meanwhile (M). | see left | An offer that cannot be installed. | C | High | S, M |
+| E14 | **Readers, smaller.** Translation stays unavailable for the whole run after one failed start, DeepL too (M). EPUB chapters in one file always mark the last entry of the contents (M). A new Kavita review cannot be removed before the next pull (S). | `feature/translation/…/TranslationService.kt:19-37`, `EpubTableOfContentsModel.kt:53-156`, `KavitaJournalSyncSupport.kt:183-290` | A missing card; a wrong chapter name; a review that returns. | C×2 | High | S to M |
+| E15 | **Large saved state.** "Select all" and a long reading order are written whole into the activity's saved state; at about 20,000 ids that can exceed Android's limit when the app goes to the background. | `app/…/UnifiedReaderScaffold.kt:133-136`, `AppReaderListContextSaver.kt:19-45` | A crash on backgrounding with a huge selection. | C×2 | Medium: not measured | M |
+| E16 | **Low or legacy.** A series with more issues than SQLite's parameter limit fails to queue, and a partial journal refresh can fail the same way (M, medium). An interrupted legacy reader migration discards the rest (M, old upgrades only). | `app/…/RemoteCatalogRepositories.kt:417-432`, `ReaderStateBootstrapper.kt:36-105` | Rare. | C×2 ✔ (first) | Medium | M |
+
+**Extends `CODE_PRACTICES_PLAN.md` step 7 (open):** the Kavita API key is not only in request URLs. It is stored inside cover
+addresses in catalog rows, grid roots, journal events and queued downloads, and an old key stays there after it is renewed
+(`KavitaDtos.kt:603-629`, `DownloadEntryEntityMapper.kt:30-76`). Size L, with a migration.
+
+## 4 · Visual inconsistencies
+
+### From the code
+
+| # | What | Where | Seen by | Sure | Size | Kind |
+|---|---|---|---|---|---|---|
+| V1 | **The phone dock's Search leaves Lists** and opens the Library's search (fault 4). Lists has its own search for list names and books in lists. | `app/…/LibraryDock.kt:40-43`, `UnifiedReaderScaffold.kt:426-435` | C×3, O ✔ | High | S | Fix |
+| V2 | **Journal has no deck of month cards** (fault 5): changing the month replaces one overview. | `feature/journal/…/JournalStatsContent.kt:66-187`, `JournalLayout.kt:25-54` | C | High | M, after P16 | Design |
+| V3 | **Tablet portrait is the phone's layout.** At 800 dp: the fold with a cover capped at 200 dp in a header up to 540 dp high, a dock 420 dp wide over the covers, exactly four columns of 176 dp, 193 dp kept for "Nothing in progress". From 840 dp the rail appears but the fold stays. | `core/ui-components/…/AppWindowSize.kt:22-53`, `feature/library/…/LibraryFoldMetrics.kt:122-229`, `LibraryViewport.kt:29-46` | C, O (emulator, below) | High | L | Design: its own pass, mockups first |
+| V4 | **The grid has three row heights:** the first loading rows, a page that is still loading, and a real card. Rows can jump when a page arrives; more at large text. | `feature/library/…/LibraryGridPlaceholderCard.kt:30-59`, `LibraryCatalogCaption.kt:63-137` | C | High for the code, medium for what is seen | M | Fix |
+| V5 | **Tiny cards:** the three dots stand about 5 dp lower on a book with a progress bar than on one without. | `feature/library/…/LibraryCatalogCaption.kt:123-131` | C | High | S | Fix |
+| V6 | **A series' Read pill can keep a placeholder** while the same book has its cover elsewhere: the pill never asks for its cover. | `feature/library/…/LibraryReadPill.kt:68-72` | C | High, medium for how often | S | Fix |
+| V7 | **The same book has a one-line 18 sp title in Lists and two lines in the Library.** | `feature/lists/…/UserListBookTile.kt:83-101` | C | High | M | Design |
+| V8 | **A list of two or three books is drawn as overlapping jackets in Lists and as one jacket in Journal.** | `feature/lists/…/ListJackets.kt:20-53`, `core/ui-components/…/AppListCover.kt:19-52` | C | High | M | Kit |
+| V9 | **High Contrast: the top bars are still see-through glass;** the dock, the reader's bars and sheets are solid. | `core/ui-components/…/AppTopBar.kt:89-102` | C | High for the code | S | Fix |
+| V10 | **The last visible filter's checkbox cannot be unticked but looks active.** | `feature/settings/…/FilterChipsSettingsPage.kt:118-185`, `LoopChoiceControls.kt:49-69` | C | High | S | Kit |
+| V11 | **Side sheets have four widths:** 400 in the rule and its test, 440 by default, 474 for Downloads, 540 for Journal, the book and Filters; margins are 16 where the system says 12. The rule test compares two constants and cannot see this. | `core/ui-components/…/AppSideSheet.kt:30-67`, `AppLayoutRuleTest.kt:22-25`, `docs/design/system/project/layout.md:87` | C | High | M | Design: name the widths, then fix the test |
+| V12 | **Downloads: the ring shows the current file's percent, then the batch's,** so it runs to 100, drops to 10 and starts at 0. | `feature/downloads/…/DownloadsSheet.kt:292-339` | C | High | S | Fix |
+| V13 | **A downloaded book's row changes when history is cleared:** 40 dp cover and two title lines before, 56 dp and one line after. | `feature/downloads/…/DownloadsSheet.kt:345-403`, `EmptyDownloads.kt:80-98` | C | High | S | Fix |
+| V14 | **In a short wide window the page picker shows neither the dock's position nor its own footer.** | `feature/reader-core/…/ReaderControlsFrame.kt:44-70`, `ReaderPagesPanel.kt:51-79` | C | High | S | Fix |
+| V15 | **Settings rows with a switch do not tell TalkBack whether they are on.** The kit's menu switch does it right. | `core/ui-components/…/AppSettingsList.kt:119-148`, `LoopToggle.kt:26-44` | C | High | M | Kit |
+
+### Seen on the PC emulator
+
+The 0.57.0 code as a debug build with the pretend Kavita (45 series, four cover colours, long titles), Paper and Graphite:
+the tablet in landscape, the tablet upright (800 dp wide) and a phone's size (the tablet's image resized to 1080x2340, not a
+phone image). 122 pictures in `output/captures/android-review/` (local, not in git), named device-orientation-theme-screen.
+The emulator shows Android's 60 dp taskbar; the owner's tablet may not. **✔ = the orchestrator looked at the picture.**
+Not walked: the other themes, High Contrast, large text, right to left, EPUB and PDF, Grimmory, Local with files, movement.
+
+**The gap in the coloured card: two candidates. The owner says which.**
+
+| | What | Picture | Cause | Size | Kind |
+|---|---|---|---|---|---|
+| G-A | **On an opened list (tablet landscape, both themes):** the outline of the sheet underneath shows through the coloured pane: a 28 dp corner arc beside the rail, a 1 px line along the top and one down the side. The polish plan has "a thin arc at the top left" as older and left; it is more than an arc. | `tablet-land-light-list-page.png`, `tablet-land-dark-list-page.png` (top left) | The list page paints its colour over the Lists sheet, whose own edge is drawn just outside the clip (`feature/library/…/LibraryPane.kt:77-84`, `core/ui-components/…/AppSheetHost.kt`) | S-M | Fix |
+| G-B ✔ | **While any side sheet or menu is open:** the whole page steps back, so the coloured layer leaves a grey strip of 18 dp on top and about 58 dp on the right, and still touches the left edge. The clock's ground turns from the colour to grey. | `tablet-land-light-details.png`, `-filters`, `-downloads-item`, `-more-menu` | `SheetStepBack.kt` (`pageShrinkSide` 0.045, origin at the left), applied to the root at `app/…/UnifiedReaderRoute.kt:183`. It predates the back layer that "fills the window from edge to edge". | S | The owner's decision: keep the step back or not |
+
+No gap was found on the Library at any of the four widths, or on Lists, Journal and Settings at rest, in both themes.
+
+| # | What | Where, picture | Likely place | Sure | Size | Kind |
+|---|---|---|---|---|---|---|
+| S1 ✔ | **Journal and Settings are cut off in a hard line about 6 dp above the dock.** Library and Lists run behind the glass, as `layout.md` says. | Phone and upright tablet: `phone-light-journal`, `phone-light-settings-theme`, `tablet-port-light-journal` | Lists adds the dock's inset itself (`ListsBrowseRoute.kt:76`); Journal's and Settings' place not located | High | M | Fix |
+| S2 | **"Back to top" sinks under the system bar:** 12 of its 48 dp show. | Tablet landscape: `tablet-land-light-library-scrolled` | `feature/library/…/LibraryGridOverlays.kt:130` adds the dock's inset but not the navigation bar's | High (less with a gesture bar) | S | Fix |
+| S3 | **Four empty states, four designs:** Library (sans title, wide button with an arrow), Downloads (icon, serif title), Journal (colour card, small white pill), an empty list (left-aligned over faint ghost covers). | `tablet-land-light-empty`, `-downloads-empty`, `-journal-empty`, `-list-empty` | `LibraryEmptyState.kt`, `EmptyDownloads.kt:66`, `JournalEmpty.kt:30`; see K1 | High | M | Design |
+| S4 | **The four top-level headings have four sizes and heights:** text box 35 / 44 / 50 / 66 dp for Library / Lists / Journal / Settings. Lists' heading starts 8 dp right of the gutter and of its own search field. "Settings" stands about 6 dp lower than the page name beside it. | Tablet landscape | `SettingsHub.kt:57`, `JournalHeader.kt:72`; Lists' not located | High for the numbers | S-M | The scale: design. The 8 dp: fix |
+| S5 ✔ | **An opened list is built differently from an opened series:** covers with about 8 dp corners against about 2 dp elsewhere, the caption closer to the cover, no "…" per book. The tile's rounded clip cuts the "N" of "Next · …" and the cover's shadow, on the phone too. | `tablet-land-light-list-page` beside `-series` | `feature/lists/…/UserListBookTile.kt:78`; see V7 | High | S | Fix |
+| S6 | **Lists' folders have a heavy shadow that goes upwards and stops in a hard line** 22 dp above the card, behind the group's name (Paper). | `tablet-land-light-lists`, `tablet-port-light-lists` | `FolderCast`, `core/ui-components/…/AppListFolder.kt:263` | High | S | Fix |
+| S7 | **Loading jumps:** the skeleton rows leave no room for captions, so the second row starts about 73 dp higher than the real one. On the phone the empty skeleton also says "Nothing in progress. Open anything below to start". | `tablet-land-light-loading` beside `-library-noprogress`, `phone-light-loading` | `LibraryLoadingPlaceholders.kt:26-45`; the same fault as V4 | High | S | Fix |
+| S8 | **A failed "Refresh library" says nothing:** with the server off, the sheet closes and no message came in six pictures over six seconds. | `tablet-land-light-options-after-offline` | Not located | Medium | S-M | Fix, after a second look |
+| S9 | **Library options against the toolbar:** "Hide reading pane" has a book icon where the toolbar uses the pane icon; actions such as "Refresh library" carry a chevron, "Sync now" in Settings has none. | Tablet landscape | `LibraryTopBarControls.kt`, `LibraryOptionRows` | High / medium | S | Fix |
+| S10 | **Command row colours (Paper):** the round buttons are peach, the Filter and Sort pair greyer; the pane button turns pale blue while the pane is hidden, a tint used nowhere else. | `tablet-land-light-library-strip` | Not located | Medium | S | Design |
+| S11 | **Button shapes:** Back is a circle on series and settings pages and a bare arrow on a phone's list page; "⋯" has a circle in the Library and none on Lists; in landscape the 38 dp circles sit 5 dp inside the covers' edge. | `tablet-land-light-library-pane` and others | Not located | Medium | S | Fix |
+| S12 | **Phone, empty library: two gutters:** the source's name and "⋯" at about 25 dp, the heading and Filter at 16. | `phone-light-local-empty` | Not located | High | S | Fix |
+| S13 | **Upright tablet, comic: two pages side by side** with about 340 dp of black above and below; one page would fill the screen. "Auto" gives two pages from 700 dp of width, upright too. The comic's settings sheet covers the right page there; in landscape and on the phone the page shrinks to stay visible. | `tablet-port-light-reader-bars`, `-reader-settings` | `feature/reader-comics/…/ComicsReaderSpreadLayout.kt:53,453` | High | S, M | The spread rule: the owner's decision. The covered page: fix |
+| S14 | **Smaller.** The strip says 50% over a bar filled to about a sixth (one counts the issue, the other the series; design). A series repeats itself: "Issue 1 - Arrival" over "Arrival" (may depend on the server's titles). Placeholder covers use the system's serif (`LibraryCoverPlaceholder.kt:211`), not the captions' face. "Download 3 issues?" dims the page much more than a sheet and its card is greyer. Journal: "Reading time" stands 16 dp lower than "By hour" in the same card, and a day says "1m" where the total says "12sec". Details: content inset 24 dp, its header 21; Filters opens 4 dp lower than Details. | various | see left | Medium to high | S each | Fix or design |
+
+**Tablet upright, screen by screen (V3) ✔.** Library with books in progress: the colour takes 518 of 1280 dp; the front cover
+is 200 dp and the pile about 460, so about 170 dp stay empty on each side; title and bar are phone-sized; below are four
+columns of 176 dp, the second row under the dock. Nothing in progress: a slate block of 218 dp for two lines. Scrolled: the
+small bar keeps its phone size at the left and the rest of the row is empty. A series of three issues leaves about 60% of
+the page empty. An opened list: a coloured header of about 375 dp with a phone-sized Continue card at the left. Lists: two
+columns, the best use of the width. Journal: full-width cards, works apart from S1. Settings: one column with rows 750 dp
+wide, the chevron far from its words, no list and page side by side. Side sheets of 540 cover two thirds and fit.
+A plain first step is S1 and S13; the Library, an opened list and Settings need mockups.
+
+**Looked at and found consistent:** first launch and "Add a source", "Can't connect", sync progress, the dark clock on
+"Your library is here", the room for two-line captions, Continue's fixed place, the full window's band behind the clock,
+the Sort menu, the search panel, reader bars with strip and picker, the rail and its glass mark, the selection bar on the
+list, the settings pages walked, and Graphite against Paper on every screen walked in both.
+
+## 5 · Refactor and reuse candidates
+
+Candidates only. None is started without the owner's choice, none rides inside a bug fix, and each changes no behaviour.
+A new kit piece goes into `docs/design/system/` first.
+
+### Logic written twice
+
+| # | The places | The shared piece | What it saves | What it risks | Size |
+|---|---|---|---|---|---|
+| F1 | Comic reader mode and reading direction: two controllers, two normalisers, two stores with the same shape (`AppComicReaderModeController.kt`, `AppComicReadingDirectionController.kt` and their twins) | One typed reconciliation in `feature:reader-preferences` | Two copies of the code behind P22a and R9: fixed once | Stored keys and "explicit against inherited" must stay per setting | L |
+| F2 | Kavita and Grimmory coordinators: form restore, success and failure results, password clearing, warnings (`AppKavitaCoordinator.kt`, `AppGrimmoryCoordinator.kt`) | Result builders and a session-saving adapter in `source:core` | Large repeated branches; one place for R5 and R15 | Could overwrite a token renewal | L |
+| F3 | Both sync services' progress relay (channel, child collector, dispatcher switch) | A helper in `source:core` | Two copies of cancellation and ordering | The last progress step could be reordered | M-L |
+| F4 | Cover folder and file-name rules, declared twice per source: for display and for the backfill after a download | One cover-storage descriptor per source | Four sets of declarations; a backfill can no longer write where the reader does not look | Any change of a legacy name strands files | M |
+| F5 | EPUB and PDF resolve their document with the same chain (`AppReaderModule.kt:59-93`) | One document resolver that waits for local imports | Fixes E7 in one place | Local "missing" must stay different from remote "unavailable" | M |
+| F6 | Start-up and running upload retries list waiting progress, entries and sessions separately | One extractor of waiting uploads | Start-up and running retries cannot disagree | The retry identity must stay as it is | S |
+| F7 | The grid-table rebuild for a source and for a library (`RemoteCatalogDao.kt:389-429`) | One projection writer | The base for P13 | Mixing the two delete scopes | S |
+| F8 | Lists: seven places sort a list's entries and find positions on their own | One ordered projection per list revision | Repeated sorts (P17); one meaning of "position" | Some need server ids or missing-book placeholders | M |
+| F9 | Journal: the page decides which cards exist, then each card computes the same model again | One period presentation | Half of P16; a card and its contents cannot disagree | Computing drill-downs too early | M |
+| F10 | Filters and Search each build the same cover index for the same source | One index per source and catalog revision | A repeated sort of the source | Keeping an index of a stale catalog | M |
+| F11 | Next in series and the pile each find, group and sort the same series | One ordered series index per computation | Duplicate scans; pile and "next" cannot diverge | Different seed rules | M |
+| F12 | Local import and downloaded-book backfill both extract a cover from EPUB and comic archives | One document-cover extractor | One place for malformed archives | Imported books already know their page order | M |
+| F13 | Grid Extra large and Detail thumbnails are the same 960x1440 file, stored twice | One stored file for both | A fifth of all preload work and disk | Existing installs may have only one of them | M-L |
+
+### UI that the kit has or should have
+
+| # | The places | The kit piece | What it saves | What it risks | Size |
+|---|---|---|---|---|---|
+| K1 | Empty states: `AppEmptyState`, `LoopEmptyMessage`, Journal's own, the Library's, the search panel's "No matches" (three copies), Lists' empty panel | One empty state with illustrated, centred and inline forms | Two kit components for one role; three local copies | Journal's illustration; small messages turning into full pages | M-L |
+| K2 | Checked rows in two menu families (`AppMenu`, `LoopMenu`) and their users | One selectable menu row | Two sets of selection drawing and semantics | The Sort menu's approved placement | M |
+| K3 | Sheet section headings built by hand in Downloads and Journal; Search already uses `AppSheetLabel` | `AppSheetLabel` with a compact form and a count | Literal paddings in `DownloadsSheet.kt` (8 in the baseline) and `JournalSheet.kt` (5) | Row density in the queue | M |
+| K4 | Three progress bars (`AppProgressBar`, `LoopReadingProgressBar`, `LoopProgress`); the updater uses two for one transfer | One determinate progress with thin, standard and marker forms | Duplicate clamping, right-to-left and semantics | The marker's look | M |
+| K5 | Settings rows with a switch, repeated in five features | A switch row with one toggle and its state (fixes V15) | Five hand-made patterns | Little | M |
+| K6 | Lists' two own "Done" buttons; Journal and the rule editor use `LoopPrimaryAction` | `LoopPrimaryAction` | Two local buttons | Footer geometry | S |
+| K7 | Journal's finished-list row built by hand; Lists uses `AppListRow` | A history form of `AppListRow`, with the short-list jackets (fixes V8) | A duplicated row | Journal's rows are history and must get no edit commands | M |
+| K8 | Downloads: two downloaded-book rows with different sizes | One downloads row over `AppBookRow` (fixes V13) | Duplicate cover requests | The queue row has failure icons and actions | S-M |
+| K9 | Comic and PDF page docks: scrub preview, picker visibility, dock height, Finish placement, written twice | A page dock in `feature:reader-core` with a per-format position model | Two interaction implementations (fixes V14 once) | Spreads, right-to-left and webtoon positions differ | L |
+| K10 | Grid loading: three different placeholders (V4) | One grid-card skeleton that measures like the real card | The row jumps | Little | M |
+| K11 | Side-sheet widths as named roles in `tokens.json` and the kit (V11) | Named sizes and a rule test that reads the real defaults | Four unexplained widths | A new token group: the iPhone's orchestrator is told first | M |
+
+## What I suggest
+
+Not a decision; the owner chooses.
+
+1. **A first round of small, safe fixes with a test each:** R1, R3, R4, R6, R8, R16, R21, E2, E4, P4, P6, P17d, P20a-c and e,
+   V1. Almost all are S and none touches a design.
+2. **Then the performance pieces that need a measurement on the tablet:** P1, P2, P3, P5, P8, P9, in that order, each with its
+   count in a JVM test before and after, and a look at `LibraryPerf` on the tablet.
+3. **Decisions only the owner can make:** which gap is meant, G-A or G-B, and whether the page keeps stepping back behind
+   a sheet; R5b (what happens to unsent progress when the server changes); R7 (how "Remove download" should behave); V3
+   (tablet portrait, its own design pass); V2 (the Journal deck); S3, S4, S13, V7, V11.
+4. **Plain visual fixes that need no decision:** S1, S2, S5, S6, S7, S9, S12, G-A, V5, V6, V9, V12, V13.
+5. **Refactors:** F1 before R9 and P22a would fix them once; K1, K3 and K5 are the kit pieces with the most copies.
+
+## For the iPhone's orchestrator
+
+To be sent when a fix is chosen, not before: R1, R2, R3, R5, E3 and E10 are in logic the iPhone port mirrors and may apply
+there too. K11 would add a group to `tokens.json`.
+
+## Phase 2 log
+
+**27 December 2026, the owner's choice:** the small safe fixes (R1, R3, R4, R6, R8, R16, R21, E2 without DeepL, E4, P4, P6,
+P17d, P20a-c and e, V1), of the performance pieces only P1 and P2, and the plain visual fixes (S1, S2, S5, S6, S7, S9, S12,
+G-A, V5, V6, V9, V12, V13). Codex astra writes, two writers at a time, each piece on its own branch; the orchestrator reads
+every diff and runs the tests; an Opus reader reviews the pieces with races and P1, P2.
+
+Pieces, by files so that no two writers meet:
+
+| Piece | Findings | State |
+|---|---|---|
+| 1 Progress and journal data | R1, R3, P17d | not started |
+| 2 Downloads | R4, R6, E4, E2 (cover backfill) | not started |
+| 3 Covers | P1, P6, R8 | not started |
+| 4 Library state | P2 | not started |
+| 5 Shell and Library screen | P4, P20a-c and e, V1, R16 | not started |
+| 6 Updater and small errors | R21, E2 (updater start, sign-in cache write, preview store) | not started |
+| 7 Visual: Library | S2, S7, S9, S12, V5, V6, V9, G-A | not started, after piece 5 |
+| 8 Visual: Lists, Journal, Settings, Downloads | S1, S5, S6, V12, V13 | not started, after piece 5 |
+
+Still the owner's to decide: G-B, R5b, R7 and the design items of "What I suggest", point 3.
