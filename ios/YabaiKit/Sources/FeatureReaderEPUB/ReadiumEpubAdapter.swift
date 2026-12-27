@@ -13,25 +13,53 @@ final class ReadiumEpubAdapter {
         self.model = model
     }
     nonisolated(nonsending) static func make(publication: ReadiumShared.Publication, progressions: [Double] = []) async throws -> ReadiumEpubAdapter {
-        let positions = try await publication.positionsByReadingOrder().get()
         try Task.checkCancellation()
-        var model = EpubPublicationModel(
+        let model = EpubPublicationModel(
             readingOrder: publication.readingOrder.map(epubLink),
-            tableOfContents: publication.manifest.tableOfContents.map(epubLink),
-            positionsByReadingOrder: try positions.map { try $0.map(epubLocator) },
             metadata: EpubMetadata(
                 readingProgression: EpubReadingProgression(rawValue: publication.metadata.readingProgression.rawValue) ?? .AUTO,
                 layout: publication.metadata.layout.flatMap { EpubLayout(rawValue: $0.rawValue) },
                 languages: publication.metadata.languages))
-        func flatten(_ links: [ReadiumShared.Link]) -> [ReadiumShared.Link] { links.flatMap { [$0] + flatten($0.children) } }
-        for link in publication.readingOrder + flatten(publication.manifest.tableOfContents) {
-            let locator = await publication.locate(link)
-            try Task.checkCancellation()
-            model.linkLocators.append(.init(link: epubLink(link), locator: try locator.map(epubLocator)))
-        }
         let adapter = ReadiumEpubAdapter(publication: publication, model: model)
         for progression in progressions { try await adapter.loadProgression(progression) }
         return adapter
+    }
+
+    nonisolated(nonsending) func prepareProgress() async throws -> EpubBookProgress {
+        // EPUBPositionsService is an actor. In Paged it already holds the navigator's positions.
+        let positions = try await publication.positionsByReadingOrder().get()
+        try Task.checkCancellation()
+        let (prepared, progress) = try await Self.prepare(model, manifest: publication.manifest, positions: positions)
+        try Task.checkCancellation()
+        model.positionsByReadingOrder = prepared.positionsByReadingOrder
+        model.tableOfContents = prepared.tableOfContents
+        model.linkLocators = prepared.linkLocators
+        return progress
+    }
+
+    @concurrent private static func prepare(_ initial: EpubPublicationModel, manifest: ReadiumShared.Manifest,
+        positions: [[ReadiumShared.Locator]]) async throws -> (EpubPublicationModel, EpubBookProgress) {
+        var model = initial
+        model.positionsByReadingOrder = try positions.map { group in
+            try group.map { locator in
+                try Task.checkCancellation()
+                return try epubLocator(locator)
+            }
+        }
+        // EPUBParser uses DefaultLocatorService, whose link lookup needs only the manifest.
+        // Keep the live publication and its container on the reader's actor.
+        let lookup = ReadiumShared.Publication(manifest: manifest)
+        defer { lookup.close() }
+        model.tableOfContents = manifest.tableOfContents.map(epubLink)
+        var pending = Array(manifest.tableOfContents.reversed())
+        while let link = pending.popLast() {
+            try Task.checkCancellation()
+            let locator = await lookup.locate(link)
+            model.linkLocators.append(.init(link: epubLink(link), locator: try locator.map(epubLocator)))
+            pending.append(contentsOf: link.children.reversed())
+        }
+        try Task.checkCancellation()
+        return (model, model.buildEpubBookProgress())
     }
     /// Call before handing the model to toProgressionFallbackLocator/seek logic.
     nonisolated(nonsending) func loadProgression(_ progression: Double) async throws {

@@ -53,11 +53,22 @@ struct EpubNavigatorLocation: Hashable, Sendable {
 /// Live services are separate from navigator operations. Loading a progression updates the model.
 @MainActor protocol EpubPublicationServing: AnyObject {
     var model: EpubPublicationModel { get }
+    var deferredProgress: (@MainActor () async throws -> EpubBookProgress)? { get }
     func loadProgression(_ progression: Double) async throws
     func locate(_ link: EpubLink) async throws -> EpubLocator?
     func footnote(_ link: EpubLink) async throws -> EpubFootnoteContent?
     func close()
 }
+extension EpubPublicationServing {
+    var deferredProgress: (@MainActor () async throws -> EpubBookProgress)? { nil }
+}
+#if canImport(ReadiumNavigator)
+extension EpubReadiumPublication {
+    var deferredProgress: (@MainActor () async throws -> EpubBookProgress)? {
+        { try await self.adapter.prepareProgress() }
+    }
+}
+#endif
 typealias EpubReaderSleep = @Sendable (Int64) async throws -> Void
 func epubReaderSleep(_ milliseconds: Int64) async throws { try await Task.sleep(for: .milliseconds(milliseconds)) }
 typealias EpubScreenOpener = @MainActor (URL, ReadableItem, URL) async throws -> EpubPublicationState<any EpubPublicationServing>

@@ -59,7 +59,22 @@ public struct EpubReaderScreen: View {
                             }
                             .ignoresSafeArea(.container, edges: state.continuousReading ? .vertical : [])
                             .accessibilityHidden(state.panels.current != nil || state.footnote != nil)
-                        }, overlay: { EpubReaderChrome(screen: state) })
+                        }, overlay: {
+                            if state.progressPending {
+                                ReaderControlsFrame(panel: state.panels.isPreferencesOpen ? .settings : .none,
+                                                    landscape: state.landscape, safeArea: state.safeArea) {
+                                    LoopReaderAction("left", "Leave reader", "reader-back", action: state.back)
+                                    LoopReaderHeading(title: state.item.title, subtitle: nil)
+                                    LoopReaderAction("Aa", "Reading settings", "reader-settings", action: state.togglePreferences)
+                                } dock: {
+                                    LoopReaderHeading(title: "Loading pages and contents…", subtitle: nil)
+                                } panels: { slot in
+                                    EpubPreferencesSheet(screen: state, slot: slot)
+                                }
+                            } else {
+                                EpubReaderChrome(screen: state)
+                            }
+                        })
                     .transformPreference(ReaderBarsVisiblePreference.self) { $0 = false }
                     .accessibilityElement(children: .contain).accessibilityIdentifier(EpubReaderViewportTag)
                     .onChange(of: EpubScreenGeometry(size: proxy.size, safeArea: .init(top: proxy.safeAreaInsets.top, bottom: proxy.safeAreaInsets.bottom,
