@@ -41,6 +41,9 @@ internal interface LibraryPilePlace {
     val stacked: Boolean
     val compactWords: Boolean get() = false
 
+    /** What is kept free for the line under the title, so that nothing below it moves from book to book; null: only what it needs. */
+    val lineRoom: Dp? get() = null
+
     /** Where the pile's own centre lies: the front cover at rest. */
     val coverCenterY: Dp get() = coverTop + cover.height / 2
 

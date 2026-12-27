@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,15 +81,17 @@ internal fun Modifier.sweptWith(pile: AppCoverPileState, index: Int, far: Dp): M
 internal fun BookWords(words: LibraryPileWords, metrics: LibraryPilePlace, modifier: Modifier = Modifier, details: Boolean = true) {
     val colors = LocalLoopColors.current
     Column(modifier.widthIn(max = WidestWords).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth()) {
-            PileTitle(words.title, metrics, Modifier.align(Alignment.Center))
+        Box(Modifier.fillMaxWidth().then(if (metrics.lineRoom == null) Modifier else Modifier.height(metrics.titleLine))) {
+            // Unbounded: a hair too little height would leave out the second line.
+            PileTitle(words.title, metrics, Modifier.align(Alignment.Center).wrapContentHeight(unbounded = true))
             if (details) Icon(
                 AppIcons.MoreHoriz, null,
                 Modifier.align(Alignment.TopEnd).padding(end = MoreInset).height(metrics.titleLine).width(MoreIcon),
                 tint = colors.coverSecondInk,
             )
         }
-        if (!metrics.compactWords) words.line?.let { PileLine(it, Modifier.padding(horizontal = WordsInset)) }
+        val room = metrics.lineRoom?.let { Modifier.height(it) } ?: Modifier
+        Box(room) { if (!metrics.compactWords) words.line?.let { PileLine(it, Modifier.padding(horizontal = WordsInset)) } }
         val width = metrics.factsWidth * LocalDensity.current.fontScale.coerceIn(1f, MostFactsScale)
         PileProgress(words, Modifier.padding(top = metrics.progressGap).width(width).height(ProgressHeight))
         PileFacts(words.facts, metrics)
@@ -102,13 +105,17 @@ private fun PileTitle(title: String, metrics: LibraryPilePlace, modifier: Modifi
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val room = with(LocalDensity.current) { (min(metrics.width, WidestWords) - TitleInset * 2).toPx() }
     val share = remember(title, room, measurer, style) {
-        room / measurer.measure(title, style, softWrap = false, maxLines = 1).size.width.coerceAtLeast(1)
+        // Letter spacing is rounded at every size: with no room to spare the last letters would not fit.
+        SureToFit * room / measurer.measure(title, style, softWrap = false, maxLines = 1).size.width.coerceAtLeast(1)
     }
     val least = LeastTitle / metrics.titleSize
+    val twoLines = !metrics.compactWords && share < least
     Text(
         title, modifier.padding(horizontal = TitleInset),
-        style = style.copy(fontSize = (metrics.titleSize * share.coerceIn(least, 1f)).sp, lineHeight = TitleLeading.em),
-        maxLines = if (!metrics.compactWords && share < least) 2 else 1,
+        style = style.copy(fontSize = (metrics.titleSize * share.coerceIn(least, 1f)).sp, lineHeight = TitleLeading.em)
+            // Android measures the dots at the end without the tight spacing, and cuts them off.
+            .let { if (twoLines) it.copy(letterSpacing = SmallTracking.em) else it },
+        maxLines = if (twoLines) 2 else 1,
         overflow = TextOverflow.Ellipsis,
     )
 }
@@ -217,6 +224,8 @@ private const val WordsRise = 0.42f
 private const val SweepStart = 0.08f
 private const val SweepEnd = 0.55f
 private const val LeastTitle = 20f
+private const val SmallTracking = -0.02f
+private const val SureToFit = 0.98f
 private const val TitleLeading = 1.12f
 private val TitleInset = 48.dp
 internal val MoreInset = 24.dp

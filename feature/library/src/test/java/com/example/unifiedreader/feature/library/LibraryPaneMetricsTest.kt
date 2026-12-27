@@ -41,6 +41,15 @@ class LibraryPaneMetricsTest {
     }
 
     @Test
+    fun `every book has the same room for its title and the line under it`() {
+        val pane = pane()
+        assertEquals(46f, pane.titleLine.value, 0.01f)
+        assertEquals(23f, pane.lineRoom.value, 0.01f)
+        assertEquals(46f * 1.3f, pane(fontScale = 1.3f).titleLine.value, 0.01f)
+        assertEquals(23f * 1.3f, pane(fontScale = 1.3f).lineRoom.value, 0.01f)
+    }
+
+    @Test
     fun theFrontCoverEndsInTheMiddleOfTheStrip() {
         val pane = pane()
         val rest = pane.coverAt(0f)
