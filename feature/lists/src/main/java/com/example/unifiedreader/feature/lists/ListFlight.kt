@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.lists
 
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -13,9 +14,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.ui.components.flightRamp
 import com.example.unifiedreader.ui.components.AppFolderPlaces
+import com.example.unifiedreader.ui.components.flightRamp
 import com.example.unifiedreader.ui.theme.AppMotion
+import kotlinx.coroutines.flow.Flow
 
 /**
  * A list on its way between its folder in the drawer and its page. [progress] is 0 in the drawer and 1 on the page;
@@ -31,16 +33,23 @@ class ListFlight {
         private set
 
     var progress: Float by mutableFloatStateOf(0f)
-        internal set
+        private set
 
     /** Where everything flies from and to; null when the page only fades, because its folder isn't on the screen. */
     internal var plan: ListFlightPlan? by mutableStateOf(null)
         private set
 
-    internal val folders = HashMap<String, AppFolderPlaces>()
+    internal val folders = ListFlightFolders()
+
+    /** The folder that is on its way; the list's other one stays where it is. */
+    private var spot: ListFolderSpot? by mutableStateOf(null)
     internal val page = ListPagePlaces()
     internal var stage: LayoutCoordinates? = null
     private var velocity = 0f
+    private var isMeasured = false
+
+    /** The spring and the finger both move [progress]: whoever comes last stops the other one first. */
+    private val turn = MutatorMutex()
 
     /** The covers in the page's grid and its name wait until the ones from the folder have landed on them. */
     internal fun hidesCover(itemId: String): Boolean = isFlying && plan?.covers?.any { it.itemId == itemId } == true
@@ -48,11 +57,11 @@ class ListFlight {
     internal val hidesName: Boolean get() = isFlying && plan?.name != null
 
     /** The folder itself is out of the drawer. */
-    internal fun hidesFolder(listId: String): Boolean = isFlying && progress > FolderHandsOver && plan != null && shown?.id == listId
+    internal fun hidesFolder(folder: ListFolderSpot): Boolean = isFlying && progress > FolderHandsOver && plan != null && spot == folder
 
     /** The folder's own words and covers give way to the flying ones, and take over from them at the end. */
-    internal fun folderShows(listId: String): Float =
-        if (isFlying && plan != null && shown?.id == listId) 1f - flightRamp(progress, 0f, FolderHandsOver) else 1f
+    internal fun folderShows(folder: ListFolderSpot): Float =
+        if (isFlying && plan != null && spot == folder) 1f - flightRamp(progress, 0f, FolderHandsOver) else 1f
 
     /** From the stage's upper edge to the middle of the clock, and to the middle of the bar's buttons. */
     internal var clock = 0f
@@ -75,27 +84,26 @@ class ListFlight {
 
     internal fun begin(list: UserList) {
         settle(null)
-        page.pane = null
-        page.name = null
-        page.covers.clear()
-        page.hasScrolled = { false }
+        page.clear()
         shown = list
     }
 
     /** Puts both on the screen and measures the way, which takes until they have been laid out. */
-    internal suspend fun takeOff() {
-        if (isFlying) return
+    private suspend fun takeOff() {
+        if (isMeasured) return
         isFlying = true
         // Both are composed in the next frame and in their places the one after; a long page can take longer.
         withFrameNanos {}
         var waits = 0
         do withFrameNanos {} while (!page.isReady && ++waits < LongestWait)
-        plan = measure()
+        spot = shown?.let { folders.spotOf(it.id) }
+        plan = page.way(shown, spot?.let(folders::get), stage)
         // The flying covers lie exactly over the ones they replace for one frame, so none blinks.
         withFrameNanos {}
+        isMeasured = true
     }
 
-    internal suspend fun flyTo(page: Boolean) {
+    internal suspend fun flyTo(page: Boolean) = turn.mutate {
         takeOff()
         val spec = if (page) AppMotion.folderOut<Float>(Landed) else AppMotion.folderBack(Landed)
         animate(progress, if (page) 1f else 0f, velocity, spec) { value, speed ->
@@ -106,24 +114,32 @@ class ListFlight {
         land()
     }
 
-    private fun land() {
-        isFlying = false
-        plan = null
-        velocity = 0f
+    /** The finger takes the page wherever it is, also one that is still opening. [back] is how far it has swiped. */
+    internal suspend fun follow(back: Flow<Float>) = turn.mutate {
+        var start: Float? = null
+        back.collect { share ->
+            takeOff()
+            val from = start ?: progress.also { start = it }
+            velocity = 0f
+            progress = from * (1f - share * FingerShare)
+        }
     }
 
-    private fun measure(): ListFlightPlan? {
-        val stage = stage?.takeIf(LayoutCoordinates::isAttached) ?: return null
-        val folder = shown?.let { folders[it.id] }
-        val from = folder?.folder?.on(stage)
-        val inside = Rect(Offset.Zero, Offset(stage.size.width.toFloat(), stage.size.height.toFloat()))
-        return if (from == null || !page.isWhereFolderCanLand(from, inside)) null else page.plan(shown, folder, from, stage)
+    private fun land() {
+        isFlying = false
+        isMeasured = false
+        plan = null
+        spot = null
+        velocity = 0f
     }
 
     private companion object {
         const val Landed = 0.0005f
         const val LongestWait = 8
         const val Half = 0.5f
+
+        /** A whole swipe back brings the page this far; the rest follows when the finger lets go. */
+        const val FingerShare = 0.6f
     }
 }
 
@@ -141,11 +157,28 @@ internal class ListPagePlaces {
     /** The list has gone up so far that its first covers are no longer where the folder's would go. */
     var hasScrolled: () -> Boolean = { false }
 
+    /** The page has left: nothing of it stays behind here. */
+    fun clear() {
+        pane = null
+        name = null
+        covers.clear()
+        hasScrolled = { false }
+    }
+
+    /** Null when the page only fades, because there is no [folder] on the screen to fly from or to. */
+    fun way(list: UserList?, folder: AppFolderPlaces?, stage: LayoutCoordinates?): ListFlightPlan? {
+        val ground = stage?.takeIf(LayoutCoordinates::isAttached)
+        val from = ground?.let { folder?.folder?.on(it) }
+        if (ground == null || folder == null || from == null) return null
+        val inside = Rect(Offset.Zero, Offset(ground.size.width.toFloat(), ground.size.height.toFloat()))
+        return if (isWhereFolderCanLand(from, inside)) plan(list, folder, from, ground) else null
+    }
+
     /** Halfway hidden under the bar or the dock is still on the screen; further than that nobody saw the [folder]. */
-    fun isWhereFolderCanLand(folder: Rect, inside: Rect) =
+    private fun isWhereFolderCanLand(folder: Rect, inside: Rect) =
         !hasScrolled() && folder.intersect(inside).height >= folder.height * SeenShare
 
-    fun plan(list: UserList?, folder: AppFolderPlaces, from: Rect, stage: LayoutCoordinates): ListFlightPlan {
+    private fun plan(list: UserList?, folder: AppFolderPlaces, from: Rect, stage: LayoutCoordinates): ListFlightPlan {
         // Beside the pile the name comes with the sheet: on its way there it would cross from the colour to the paper.
         pane?.let { return ListFlightPlan(from, it.flying(folder, stage), name = null) }
         val words = folder.name?.on(stage)?.let { start -> name?.on(stage)?.let { end -> start to end } }

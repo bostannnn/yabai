@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -176,6 +177,7 @@ private fun KeepDownloadedRow(list: UserList, line: String, onChange: (Boolean) 
 private fun folderCover(frame: LibraryBesideFrame?, itemId: String, brought: List<String>): Modifier {
     val flight = LocalListFlight.current
     if (flight == null || frame != null || itemId !in brought) return Modifier
+    DisposableEffect(flight, itemId) { onDispose { flight.page.covers.remove(itemId) } }
     return Modifier.onPlaced { flight.page.covers[itemId] = it }.graphicsLayer { alpha = if (flight.hidesCover(itemId)) 0f else 1f }
 }
 

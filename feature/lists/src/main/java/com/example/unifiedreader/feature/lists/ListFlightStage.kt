@@ -49,7 +49,8 @@ import com.example.unifiedreader.ui.components.flightRamp
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 
 /**
  * The drawer and, over it, the page of the [open] list. The folder you touch comes out and becomes the page: it grows
@@ -84,6 +85,8 @@ fun ListFlightStage(
         Box(Modifier.fillMaxSize().placedWhile { flight.shown == null || flight.isFlying }.then(quiet)) { drawer() }
         val shown = flight.shown ?: return@Box
         key(shown.id) {
+            // The flight outlives the screen, its page doesn't.
+            DisposableEffect(flight) { onDispose(flight.page::clear) }
             Box(Modifier.fillMaxSize().flyingPage(flight)) {
                 CompositionLocalProvider(LocalListFlight provides flight) { page(shown) }
             }
@@ -121,11 +124,7 @@ private fun FlightControl(flight: ListFlight, open: UserList?, backEnabled: Bool
     PredictiveBackHandler(enabled = open != null && backEnabled) { events ->
         val moves = ValueAnimator.areAnimatorsEnabled()
         try {
-            events.collect { event ->
-                if (!moves) return@collect
-                flight.takeOff()
-                flight.progress = 1f - event.progress * FingerShare
-            }
+            flight.follow(events.map { it.progress }.filter { moves })
             latestOnBack()
         } catch (cancelled: CancellationException) {
             letGo++
@@ -212,9 +211,6 @@ private class FlightWindow(private val window: Rect, private val corner: Float) 
 
 /** Round as the folder until it nears the edges of the screen. */
 private fun flightCorner(progress: Float) = FolderCorner * (1f - flightRamp(progress, CornerOpens, 1f))
-
-/** A whole swipe back brings the page this far; the rest follows when the finger lets go. */
-private const val FingerShare = 0.6f
 
 /** Until here the folder is still there under the page, so its line fades instead of blinking. */
 internal const val FolderHandsOver = 0.12f
