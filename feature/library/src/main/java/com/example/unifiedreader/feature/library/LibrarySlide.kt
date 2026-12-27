@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -247,7 +248,7 @@ internal fun LendListSlide(slide: LibrarySlide) {
 fun Modifier.overLibraryList(): Modifier {
     val slide = LocalHeader.current?.listSlide ?: return this
     val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
-    return wrapContentWidth(Alignment.End).width(slide.places.shown(narrow = false))
+    return fillMaxWidth().wrapContentWidth(Alignment.End).width(slide.places.shown(narrow = false))
         .graphicsLayer { translationX = -toEnd * slide.places.middleShift(slide.edge).toPx() }
 }
 
