@@ -73,8 +73,11 @@ internal class LibraryFoldState(val grid: LazyGridState, range: Int) {
     var held by mutableStateOf(false)
         internal set
 
-    /** 1 while the books are there, 0 while the list covers them or other controls take the bar. */
-    var presence: () -> Float = { 1f }
+    /**
+     * 1 while the books are there, 0 while the list covers them or other controls take the bar. It is state: a layer can
+     * ask for it before the first [SideEffect] has set it, and has to hear of it then.
+     */
+    var presence: () -> Float by mutableStateOf({ 1f })
         internal set
 
     val scrolled: Int
@@ -138,11 +141,12 @@ internal fun rememberLibraryFold(grid: LazyGridState, range: Dp, busy: Boolean, 
     val pixels = with(LocalDensity.current) { range.roundToPx() }
     val fold = remember(grid) { LibraryFoldState(grid, pixels) }
     val held = busy || cover.covers
-    val presence = animateFloatAsState(if (busy) 0f else 1f, AppMotion.effects(), label = "pile")
+    val free = animateFloatAsState(if (busy) 0f else 1f, AppMotion.effects(), label = "pile")
+    val presence = remember(free, cover) { { free.value * (1f - cover.share) } }
     SideEffect {
         fold.range = pixels
         fold.held = held
-        fold.presence = { presence.value * (1f - cover.share) }
+        fold.presence = presence
     }
     // The wheel, a keyboard, a jump: whatever moved the grid, it doesn't stay half way.
     LaunchedEffect(fold, pixels, held) {
