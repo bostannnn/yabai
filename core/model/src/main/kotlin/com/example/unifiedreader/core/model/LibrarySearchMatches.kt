@@ -54,13 +54,15 @@ fun librarySearchSnippet(item: ReadableItem, query: String): LibrarySearchSnippe
 /**
  * The tags, genres, moods and shelves of [items] that [query] names, for filtering the library from a
  * search, tags in the rows [sorting] puts them in: whole-name matches first, then names that start
- * with it, then the rest, most books first; at most [limit].
+ * with it, then the rest, most books first; at most [limit]. With [panels], only the ones a section of Filters
+ * can take: a tap on any other would do nothing.
  */
 fun librarySearchTagSuggestions(
     items: List<ReadableItem>,
     query: String,
     sorting: LibraryTagSorting,
     limit: Int = 6,
+    panels: Collection<LibraryFilterPanel>? = null,
 ): List<LibrarySearchTagSuggestion> {
     val phrase = searchMatchTokens(query).joinToString(" ")
     if (phrase.length < MinSuggestionLength) return emptyList()
@@ -71,7 +73,7 @@ fun librarySearchTagSuggestions(
         LibraryBrowseRow.GENRE,
         LibraryBrowseRow.MOOD,
         LibraryBrowseRow.SHELF,
-    )
+    ).filter { row -> panels == null || LibraryBrowseChip(row, "").filterPanel in panels }
     val counts = linkedMapOf<Pair<LibraryBrowseRow, String>, Pair<String, Int>>()
     items.forEach { item ->
         rows.forEach { row ->

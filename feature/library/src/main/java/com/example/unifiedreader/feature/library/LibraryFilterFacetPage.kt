@@ -149,7 +149,8 @@ private fun LazyListScope.facetValues(
             checked = value.selected,
             onClick = { onToggle(value) },
             supporting = when {
-                panel == LibraryFilterPanel.Series && covers != null -> libraryFilterSeriesLine(value.count, covers.readCount(value.label))
+                panel == LibraryFilterPanel.Series && covers != null ->
+                    libraryFilterSeriesLine(value.count, covers.readCount(value.label, value.count))
                 else -> value.count?.let(::bookCountLabel)
             },
             jackets = covers?.let {

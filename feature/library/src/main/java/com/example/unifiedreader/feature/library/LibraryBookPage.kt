@@ -63,6 +63,9 @@ import com.example.unifiedreader.ui.components.LocalAppScreenBackGesture
 import com.example.unifiedreader.ui.components.LocalAppToastState
 import com.example.unifiedreader.ui.components.LoopActionKey
 import com.example.unifiedreader.ui.components.LoopBookHeading
+import com.example.unifiedreader.ui.components.BookFilmEnabled
+import com.example.unifiedreader.ui.components.BookPagePlace
+import com.example.unifiedreader.ui.components.LocalAppBookPlaces
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopLayout
@@ -121,6 +124,8 @@ fun LibraryBookPage(
         containerColor = LocalLoopColors.current.background,
     )
     val origin = rememberBookOrigin(item.id)
+    val places = LocalAppBookPlaces.current
+    val canLift = BookFilmEnabled && !item.isSeriesContainer && !LocalLoopColors.current.highContrast
     LoopDetailSheet(onDismissRequest = onDismiss, origin = origin?.let { it::bounds }, options = options) {
         // Back steps to the previous book before it closes the sheet. Not the screen host's
         // gesture: the library under the sheet stays put.
@@ -263,7 +268,11 @@ fun LibraryBookPage(
                 bookAction = true,
                 onClick = {
                     onOpen(item)
-                    this@LoopDetailSheet.dismiss()
+                    if (canLift && android.animation.ValueAnimator.areAnimatorsEnabled() && places?.placeToLeave(item.id) != null) {
+                        this@LoopDetailSheet.fadeAway()
+                    } else {
+                        this@LoopDetailSheet.dismiss()
+                    }
                 },
             )
         }
@@ -355,7 +364,7 @@ private fun LibraryBookPageTop(
                 coverUrl = coverImageUrlProvider(item, LibraryCoverImageVariant.GridLarge),
                 imageVariant = LibraryCoverImageVariant.GridLarge,
                 pile = item.isSeriesContainer,
-                modifier = jacket,
+                modifier = jacket.then(rememberBookJacket(item.id, BookPagePlace).modifier),
             )
         }
         if (partialDownload != null) {

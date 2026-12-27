@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
 @Suppress("ModifierNotUsedAtRoot") // The root is the window with its dimming; the modifier is the panel's, as on a phone.
 @Composable
 internal fun AppEdgeSheet(
-    onDismissRequest: () -> Unit,
+    exit: SheetExit,
     layer: SheetLayer,
     options: AppSheetOptions,
     layout: AppFloatingPanelLayout,
@@ -63,7 +63,7 @@ internal fun AppEdgeSheet(
     val dismiss = { if (dismissEnabled) closing = true }
     val atStart = layout.alignment == Alignment.CenterStart
     val travel = rememberEdgeTravel(options, atStart, layer.motion)
-    val latestDismiss by rememberUpdatedState(onDismissRequest)
+    val latestDismiss by rememberUpdatedState(exit::complete)
     LaunchedEffect(closing) {
         if (closing) travel.leave() else travel.arrive()
         if (closing) latestDismiss()
@@ -83,7 +83,7 @@ internal fun AppEdgeSheet(
                 throw cancelled
             }
         }
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = exit.opacity }) {
             Box(
                 Modifier.matchParentSize().testTag("app-sheet-scrim")
                     .graphicsLayer { alpha = travel.progress.coerceIn(0f, 1f) }
@@ -230,8 +230,10 @@ private fun EdgeSurface(
             .then(if (layout.fillHeight && !options.fitContent) Modifier.fillMaxHeight() else Modifier)
             .graphicsLayer { if (layer.motion.moves) sheetStepBack(layer.push()) }
             .graphicsLayer {
-                translationX = towardsEdge * travel.offset
-                alpha = travel.opacity
+                val shift = towardsEdge * travel.offset
+                val opacity = travel.opacity
+                translationX = shift
+                alpha = opacity
             }
             .then(dragModifier)
             .sheetTag(options)

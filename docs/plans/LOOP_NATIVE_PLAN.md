@@ -75,7 +75,8 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-iphone), the new Library on iPhone and iPad, with Throw; in `main`, awaits the owner's look |
 | Built, 27 December | [Lists as folders](../design/loop-system/implementation/STATUS.md#lists-as-folders) in a drawer, from stage 4; in `main`, awaits the owner's look. The page of a list has the Library's two layers since the same night | Being built at the same time (session `comics-and-pdf`), from `listFolder` in tokens.json; what the prototype leaves open, Android decides |
 | Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | Being built (session `iphone-pile`) |
-| Now | The book opens out of its cover (stage 5), then the small faults below (session `android-throw`); after that slice 6, the covers that travel | Slice 5 (session `iphone-pile`), Lists as folders (session `comics-and-pdf`) |
+| Built, 27 December | [The book opens](../design/loop-system/implementation/STATUS.md#the-book-opens), from stage 5: on trial, `BookFilmEnabled` switches it off; in `main`, awaits the owner's look | Later, from `bookFilm` in tokens.json, once the owner has judged it on the tablet |
+| Now | Slice 6, the covers that travel (session `android-throw`) | Slice 5 (session `iphone-pile`), Lists as folders (session `comics-and-pdf`) |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
@@ -86,10 +87,13 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`.
 - **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
   Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
-- Small things seen on the way, for a later session: both
-  apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
-  behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a
-  Grimmory server shows progress for only one book until the app starts again.
+- Small things seen on the way. **Fixed on Android (27 December 2026):** "All 1 read" for an unread book with Format filtered (a
+  series now says how many are read only while all its books are in view); a genre, author, tag or language spelled with other
+  capitals is one name, in the count and in the books it finds; Short and Very long together, and all four lengths, show their pick;
+  Search no longer offers a tag, genre or author whose Filters section is hidden; and the progress of a server's first sync shows
+  at once. The library was read while the sync was still saving the progress, book by book, and not again until the next start.
+  **Still open on the iPhone:** the first three, there since its [search review](../../ios/reviews/loop-search-4-review.md); whether
+  a first sync has the same gap there was not looked at.
 - **Covers that weren't stored yet stayed blank after a cold start** within 15 minutes of the last sync. Fixed on Android on
   27 December: a cover on the screen asks a server nobody has talked to yet, once (`checkForScreen`); the start itself still asks no
   server. The iPhone has the same rule (`RemoteCoverController.swift`) and needs the same fix.

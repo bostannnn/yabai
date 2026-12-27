@@ -57,6 +57,7 @@ import com.example.unifiedreader.ui.components.AppBackground
 import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppSheetStack
+import com.example.unifiedreader.ui.components.LocalAppBookPlaces
 import com.example.unifiedreader.ui.components.LocalAppSheetStack
 import com.example.unifiedreader.ui.components.stepsBackForSheets
 import com.example.unifiedreader.ui.components.LocalAppToastState
@@ -161,7 +162,9 @@ fun UnifiedReaderAppContent(
         ApplyLaunchSplashTheme(uiState.themeMode)
         // The start flow: the first launch, "Add a server", Connect on an empty library.
         var sourceStartRequest by rememberSourceStartRequest()
-        val isReaderMode = uiState.activeReader != null && uiState.selectedItem != null
+        val bookFilm = rememberReaderBookFilm(viewModel)
+        val selected = uiState.selectedItem?.takeIf { uiState.activeReader != null } ?: bookFilm.reopening
+        val isReaderMode = selected != null
         // Leaving the reader is handled by the screen host below, with the predictive gesture.
         BackHandler(
             enabled = uiState.selectedSeriesKeys.isNotEmpty(),
@@ -169,24 +172,26 @@ fun UnifiedReaderAppContent(
         )
         // One toast state for the app: the shell, a book and every sheet show it where they are.
         CompositionLocalProvider(
+            LocalAppBookPlaces provides bookFilm.places,
             LocalAppToastState provides viewModel.toasts,
             LocalAppSheetStack provides remember { AppSheetStack() },
         ) {
             AppBackground(
-                modifier = Modifier.fillMaxSize().stepsBackForSheets(),
+                modifier = Modifier.fillMaxSize().then(bookFilm.places.modifier).stepsBackForSheets(),
                 color = MaterialTheme.colorScheme.background,
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    val rootScreen = if (isReaderMode) {
-                        AppRootScreen.Reader(itemId = uiState.selectedItem!!.id)
+                    val rootScreen = if (selected != null) {
+                        AppRootScreen.Reader(itemId = selected.id)
                     } else {
                         AppRootScreen.Shell
                     }
                     AppScreenHost(
                         screen = rootScreen,
                         // The reader that is closing keeps drawing its book while it fades.
-                        frame = uiState.selectedItem,
-                        back = if (isReaderMode) AppScreenBack(AppRootScreen.Shell, viewModel::onBackPressed) else null,
+                        frame = selected,
+                        film = bookFilm,
+                        back = if (isReaderMode) AppScreenBack(AppRootScreen.Shell, bookFilm::back) else null,
                         // One reader slot: the next book in a series replaces the open one in place.
                         contentKey = { screen -> screen is AppRootScreen.Reader },
                         // The source flow covers the shell, including its Connect and Retry buttons.
@@ -195,34 +200,37 @@ fun UnifiedReaderAppContent(
                         ),
                     ) { screen, readerItem ->
                         if (screen is AppRootScreen.Reader && readerItem != null) {
-                            ReaderHost(
-                                item = readerItem,
-                                factories = viewModel.readerFactories,
-                                onBack = viewModel::onBackPressed,
-                                readerWorkCoordinator = viewModel.readerWorkCoordinator,
-                                navigationActions = ReaderNavigationActions(
-                                    onRequestNextInSeries = viewModel::onReaderNextRequested,
-                                    onChooseFile = onImportLocalFileClick,
-                                    onReconnect = {
-                                        viewModel.onBackPressed()
-                                        sourceStartRequest = SourceStartRequest(SourceStartMode.Reconnect, readerItem.sourceType)
+                            bookFilm.Stage(readerItem) { stage ->
+                                ReaderHost(
+                                    stage = stage,
+                                    item = readerItem,
+                                    factories = viewModel.readerFactories,
+                                    onBack = bookFilm::back,
+                                    readerWorkCoordinator = viewModel.readerWorkCoordinator,
+                                    navigationActions = ReaderNavigationActions(
+                                        onRequestNextInSeries = viewModel::onReaderNextRequested,
+                                        onChooseFile = onImportLocalFileClick,
+                                        onReconnect = {
+                                            viewModel.onBackPressed()
+                                            sourceStartRequest = SourceStartRequest(SourceStartMode.Reconnect, readerItem.sourceType)
+                                        },
+                                        onRequestCompletion = viewModel::onReaderCompletionRequested,
+                                        currentOpenMode = uiState.selectedReaderOpenMode,
+                                    ),
+                                    cover = { coverItem, modifier ->
+                                        VisibleResolvedLibraryCover(
+                                            item = coverItem,
+                                            coverImageUrlProvider = viewModel::coverImageUrlFor,
+                                            onCoverVisible = viewModel::ensureCoverCached,
+                                            modifier = modifier,
+                                        )
                                     },
-                                    onRequestCompletion = viewModel::onReaderCompletionRequested,
-                                    currentOpenMode = uiState.selectedReaderOpenMode,
-                                ),
-                                cover = { coverItem, modifier ->
-                                    VisibleResolvedLibraryCover(
-                                        item = coverItem,
-                                        coverImageUrlProvider = viewModel::coverImageUrlFor,
-                                        onCoverVisible = viewModel::ensureCoverCached,
-                                        modifier = modifier,
-                                    )
-                                },
-                                downloadAgain = ReaderDownloadAgain(
-                                    isDownloaded = { book -> book.id in uiState.downloadedRemoteItemIds },
-                                    start = viewModel::onDownloadAgain,
-                                ),
-                            )
+                                    downloadAgain = ReaderDownloadAgain(
+                                        isDownloaded = { book -> book.id in uiState.downloadedRemoteItemIds },
+                                        start = viewModel::onDownloadAgain,
+                                    ),
+                                )
+                            }
                         } else {
                             // Remote covers are asked for again after a reset or a catalog sync.
                             val coverGeneration by viewModel.coverResetGeneration.collectAsStateWithLifecycle()
@@ -334,7 +342,7 @@ fun UnifiedReaderAppContent(
 }
 
 /** The two screens at the root: the app shell (library, journal, settings) or a book. */
-private sealed interface AppRootScreen {
+internal sealed interface AppRootScreen {
     data object Shell : AppRootScreen
 
     data class Reader(val itemId: String) : AppRootScreen

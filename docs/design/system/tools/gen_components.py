@@ -847,6 +847,7 @@ The books you are reading as covers lying on each other, the one in front on a g
 - **From three books on it goes round.** Two lie side by side and give way a little at the ends. One lies alone and doesn't swipe.
 - **A swipe** keeps the cover in front under the finger, one to one, all the way. For that the pile opens within the first half cover: the covers stand clear of each other, 102% of a cover from one to the next, and lie back together on the book it ends at. A slow drag ends at the nearest book. A flick (250 a second) brings the next one at any distance, and a throw faster than 800 runs through several: the way its speed takes it in a third of a second, six books at most and none twice. Swipes one after another add up. The movement goes on with the finger's speed and never swings past its book. The values are `coverPile` in tokens.json.
 - **Each book that a swipe brings to the front is a light tick** in the hand. Taps, keys, TalkBack and VoiceOver turn the pile without one.
+- **A cover that opens** ([AppBookFilm](../AppBookFilm/README.md)) leaves its place in the pile empty until it is back: `isAway` hides it with its shadow and edge.
 - **A finger takes a moving pile where it is**, as open as it is. Until the finger's direction is clear the pile goes on by itself. A tap on a pile that is still on its way opens nothing.
 - **A thumb's arc still turns the pile.** Only a steep drag, less than 6 across for 10 up or down, scrolls the page.
 - From right to left the next book lies on the left. With animations off in Android's settings nothing travels: the book changes when the finger lets go. With Reduce Motion on the iPhone the covers fade out (90 ms) and the new ones in (210 ms), and the ground goes from one colour to the other over both.
@@ -862,6 +863,51 @@ The books you are reading as covers lying on each other, the one in front on a g
   {pile(TONES["Violet"], "Glass Meridian", "J. R. Okafor", [(3, -.82, .67, .52, 1), (0, .82, .67, .52, 1), (1, -.6, .8, .3, 2), (6, .6, .8, .3, 2), (4, 0, 1, 0, 3)])}
   {pile(HALFWAY, "The Salt Orchard", "Ines Marlow", [(1, -1.53, .735, .41, 1), (0, 1.53, .735, .41, 1), (4, -.51, .9, .15, 2), (6, .51, .9, .15, 3)])}
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">{TONE_TILES}</div>
+</div>""")
+
+
+def film(step, words):
+    """One moment of AppBookFilm: the cover's angle, the leaves' angles, how far the page has grown."""
+    board, leaves, grown = step
+    w, h = 96 + 74 * grown, 144 + 111 * grown
+    side = f"position:absolute;inset:0;transform-origin:0 50%;border-radius:{0 if grown else 3}px;backface-visibility:hidden"
+    lines = "".join(f'<i style="display:block;height:2px;margin-top:{6 + 5 * grown:.0f}px;width:{62 if n % 6 == 5 else 100}%;background:#6b655a;opacity:.6"></i>' for n in range(12))
+    turned = "".join(f'<span style="{side};transform:rotateY(-{a}deg);background:linear-gradient(90deg,#d8cfbd,#f7f2e8 60%)"></span>'
+                     f'<span style="{side};transform:rotateY({180 - a}deg);transform-origin:0 50%;background:linear-gradient(270deg,#d8cfbd,#f7f2e8 60%);scale:-1 1"></span>'
+                     for a in reversed(leaves))
+    jacket = f'<span style="{side};transform:rotateY(-{board}deg)">{cover(4, 96, 10)}</span>' if board < 90 else ""
+    return (f'<figure style="margin:0"><div style="{tone_field(TONES["Violet"])};height:290px;border-radius:18px;display:grid;place-items:center;overflow:hidden">'
+            f'<div style="position:relative;width:{w:.0f}px;height:{h:.0f}px;transform:perspective(900px) rotateY({0 if grown else 12}deg);transform-style:preserve-3d">'
+            f'<span style="position:absolute;inset:0;background:linear-gradient(90deg,#d8cfbd,#f7f2e8 40%);box-shadow:0 20px 40px rgb(0 0 0/.5);padding:14% 10%">{lines}</span>{turned}{jacket}</div></div>'
+            f'<figcaption class="yb-supporting" style="margin-top:6px">{words}</figcaption></figure>')
+
+
+comp("AppBookFilm", "Covers", 760, """
+# AppBookFilm
+
+A book opens out of the cover you touched and closes back into it. Loop's scene is "The book opens" in the [motion prototype](../../../../loop-system/motion/index.html?idea=open). Android has it since December 2026; the iPhone follows. It is on trial: `BookFilmEnabled` switches it off, and then every book opens with the fade it had before.
+
+- Kit: `AppBookPlaces` knows the covers on the screen (`Modifier` of `rememberBookJacket` in the Library), `AppBookFilm` is one opening or closing, `AppBookFilmStage` draws it around the reader. `AppScreenHost` runs it in place of its fade.
+- **Four parts that overlap.** The cover rises from its place to the middle; the cover board turns round its spine; the title page and two leaves follow; the right-hand page grows until it is the reader. 0.9 seconds to open, 0.6 to close.
+- **The page is the reader itself,** drawn small and turned, not a picture of it. So it shows the first page as soon as there is one. Until then the page is blank paper in the reader's own colour. The film runs beside the loading and never holds it up.
+- **Paper is drawn:** the title and author on the first leaf, grey lines on the second, nothing on the third. No bitmaps besides the cover. On a black page the leaves are a little lighter than the page, because a shadow can't be seen on black.
+- **Two pages side by side** grow into a real spread: the left page's words come in as it gets to its place.
+- **A comic and a PDF have no spine.** The cover turns once and the page grows. On the first page nothing turns, because the cover is that page: it dissolves while it grows, in 0.7 of the time.
+- **A book read from right to left** opens from the other side. It goes by the direction set in the reader.
+- **Back** closes the book into the cover it came from. The shelf may have sorted itself meanwhile, then it goes to where the cover is now; if the cover is gone, it fades in 0.2 seconds.
+- **It can be turned round at any moment.** Back while it opens closes it, a tap on a closing book opens it again, a swipe back moves it with the finger. A change of direction is eased, never a jump. A tap beside a closing book does nothing.
+- **The cover leaves its place empty** while it is in the air, with its shadow, and the page behind gets darker by 60%.
+- The reader's bars come when the page has arrived, not on the way.
+- **No film,** but the plain fade: High Contrast, animations off, and an opening without a cover on the screen (a link, Recents, a notification).
+- **TalkBack** reads nothing of the film; the reader is there as soon as it was before.
+
+The numbers are `bookFilm` in tokens.json.
+""", f"""
+<div class="yb yb-ground" style="padding:20px;display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:460px">
+  {film((14, [], 0), "The cover rises")}
+  {film((62, [], 0), "The board turns round its spine")}
+  {film((179, [150, 62], 0), "Title page and leaves follow")}
+  {film((179, [], 1), "The page grows and is the reader")}
 </div>""")
 
 

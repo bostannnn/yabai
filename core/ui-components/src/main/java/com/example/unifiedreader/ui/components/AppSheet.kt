@@ -24,6 +24,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.ui.components.R
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** Material owns drag, nested scrolling, keyboard animation, focus and Back on compact windows.
  * Constrain the body only. The surface extends behind navigation, with safe padding inside it.
@@ -69,6 +71,7 @@ internal fun AppBottomSheet(
     }
     ModalBottomSheet(
         modifier = Modifier.graphicsLayer { if (layer.motion.moves) sheetStepBack(layer.push(), ride.rise.middle(size.height)) }
+            .graphicsLayer { alpha = exit.opacity }
             .fadesWith(ride.fade)
             .then(zoom?.motion(ride.state) ?: Modifier)
             .sheetShadow(AppSheetDefaults.shape, colors, readerBottom = options.immersive),
@@ -78,7 +81,7 @@ internal fun AppBottomSheet(
         contentColor = colors.onBackground,
         shape = AppSheetDefaults.shape,
         // Material animates this layer. Multiplying it by offset adds a second fade.
-        scrimColor = AppSheetDefaults.scrimFor(layer.nested).let { it.copy(alpha = it.alpha * ride.opacity) },
+        scrimColor = AppSheetDefaults.scrimFor(layer.nested).let { it.copy(alpha = it.alpha * ride.opacity * exit.opacity) },
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
@@ -154,9 +157,13 @@ internal fun SheetBody(
     ) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().blockFollowsSheet(motion)) {
+                val scope = rememberCoroutineScope()
                 val body = object : AppSideSheetScope, ColumnScope by this {
                     override fun dismiss() {
                         if (dismissEnabled && exit.schedule()) hide()
+                    }
+                    override fun fadeAway() {
+                        if (dismissEnabled && exit.schedule()) scope.launch { exit.fadeAway() }
                     }
                     override fun dismissThen(action: () -> Unit) {
                         if (dismissEnabled && exit.schedule(action)) hide()

@@ -140,7 +140,7 @@ internal enum class LibraryLengthBucket(val label: String, val min: Int, val max
 
 /** The lengths [range] covers exactly (a run of neighbours), or null when it is no run of them (a slider pick). */
 internal fun libraryLengthBuckets(range: LibraryPageRange?): Set<LibraryLengthBucket>? {
-    if (range == null || (range.min == null && range.max == null)) return emptySet()
+    if (range == null) return emptySet()
     val entries = LibraryLengthBucket.entries
     val first = entries.indexOfFirst { it.min == (range.min ?: 0) }
     val last = entries.indexOfFirst { it.max == range.max }
@@ -151,18 +151,20 @@ internal fun libraryLengthBuckets(range: LibraryPageRange?): Set<LibraryLengthBu
 /**
  * The range after a tap on [bucket]: a length picked drops (the run shrinks or ends), one not picked joins,
  * and the run stretches over any gap, since a range has no holes. A slider pick gives way to the tapped one.
+ * All four lengths with the unknown ones filter nothing, so that is no range.
  */
 internal fun libraryLengthRangeToggling(range: LibraryPageRange?, bucket: LibraryLengthBucket): LibraryPageRange? {
     val current = libraryLengthBuckets(range).orEmpty()
-    val next = if (bucket in current) current - bucket else current + bucket
-    if (next.isEmpty()) return null
-    val first = next.minBy { it.ordinal }
-    val last = next.maxBy { it.ordinal }
-    return LibraryPageRange(
+    val picked = if (bucket in current) current - bucket else current + bucket
+    if (picked.isEmpty()) return null
+    val first = picked.minBy { it.ordinal }
+    val last = picked.maxBy { it.ordinal }
+    val next = LibraryPageRange(
         min = first.min.takeIf { it > 0 },
         max = last.max,
         includeUnknown = range?.includeUnknown ?: false,
     )
+    return next.takeUnless(LibraryPageRange::keepsEverything)
 }
 
 private val NamedPeriodStartYears: Map<String, Int> = mapOf(

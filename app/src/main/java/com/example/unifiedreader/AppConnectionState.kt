@@ -16,3 +16,6 @@ internal fun AppUiState.withConnection(
 /** Stable server order for UI lists and first-match logic, independent of map insertion order. */
 internal fun AppUiState.orderedRemoteConnections(): List<RemoteSourceConnectionUiState> =
     SourceType.entries.filter { it != SourceType.LOCAL }.map { connection(it) }
+
+internal fun AppUiState.isAnySourceSyncing(): Boolean =
+    connections.values.any(RemoteSourceConnectionUiState::isConnecting)

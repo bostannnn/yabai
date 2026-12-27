@@ -39,6 +39,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.ReaderZoomPill
 import com.example.unifiedreader.feature.reader.core.ReportReaderOpening
+import com.example.unifiedreader.feature.reader.core.readerCanvasColors
 import com.example.unifiedreader.feature.reader.core.rememberReaderActiveSessionTracker
 import com.example.unifiedreader.feature.reader.core.rememberReaderDocument
 import com.example.unifiedreader.feature.reader.core.rememberReaderOverlayState
@@ -86,6 +87,8 @@ fun PdfReaderScreen(
         }
         ReportReaderOpening(
             status = pdfOpenStatus(info, document, page, firstPageShown, item),
+            colors = readerCanvasColors(),
+            isFirstPage = session.pageIndex == 0,
             retry = { openAttempt++ },
         )
         val thumbnails = rememberPdfPageThumbnails(document)

@@ -75,6 +75,7 @@ class LibraryPageRangeModelTest {
         assertEquals("1,000+", libraryPageRangeText(LibraryPageRange(min = 1_000)))
         assertEquals("Up to 50", libraryPageRangeText(LibraryPageRange(max = 50)))
         assertEquals("150–300 pages", libraryPageRangeChipLabel(LibraryPageRange(150, 300)))
+        assertEquals("Known lengths", libraryPageRangeChipLabel(LibraryPageRange()))
         assertEquals("Up to 50 pages or unknown", libraryPageRangeChipLabel(LibraryPageRange(max = 50, includeUnknown = true)))
         assertEquals("1 book has no page count", libraryUnknownLengthText(1))
         assertEquals("114 books have no page count", libraryUnknownLengthText(114))

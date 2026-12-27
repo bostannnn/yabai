@@ -44,7 +44,12 @@ class LibraryFilterCovers(
 
     internal fun books(panel: LibraryFilterPanel, value: String): List<ReadableItem> = index?.books(panel, value).orEmpty()
 
-    internal fun readCount(series: String): Int = books(LibraryFilterPanel.Series, series).count(isRead)
+    /**
+     * How many of a series are read, as long as all of it is in view: with other filters on, [shown] counts only the
+     * books they leave, and the ones read may be among the others.
+     */
+    internal fun readCount(series: String, shown: Int?): Int =
+        books(LibraryFilterPanel.Series, series).takeIf { it.size == shown }?.count(isRead) ?: 0
 }
 
 /** [LibraryFilterCovers] over the books in [pool]; null for an empty pool. */

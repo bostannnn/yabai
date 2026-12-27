@@ -9,6 +9,9 @@ data class LibraryPageRange(
     val max: Int? = null,
     val includeUnknown: Boolean = false,
 ) {
+    /** Every book fits, so there is nothing to filter. */
+    val keepsEverything: Boolean get() = min == null && max == null && includeUnknown
+
     operator fun contains(pageCount: Int): Boolean =
         (min == null || pageCount >= min) && (max == null || pageCount <= max)
 

@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,6 +39,16 @@ class LibraryFilterCoversTest {
         val index = LibraryCoverIndex.of(series)
 
         assertEquals((1..5).map { "issue $it" }, index.books(LibraryFilterPanel.Series, "Star Courier").map { it.id })
+    }
+
+    @Test
+    fun `how many are read is only said while all of the series is in view`() = runBlocking {
+        val series = (1..3).map { book("issue $it", series = "Star Courier") }
+        val covers = LibraryFilterCovers(series, isRead = { it.id == "issue 1" }) { _, _ -> }
+        covers.prepare()
+
+        assertEquals(1, covers.readCount("Star Courier", shown = 3))
+        assertEquals("Format leaves one book, and it may be an unread one", 0, covers.readCount("Star Courier", shown = 1))
     }
 
     private fun book(id: String, genres: List<String> = emptyList(), tags: List<String> = emptyList(), series: String? = null) =

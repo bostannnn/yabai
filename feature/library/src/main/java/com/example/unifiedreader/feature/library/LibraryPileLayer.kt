@@ -97,6 +97,7 @@ internal fun PiledBooks(
             compositingStrategy = CompositingStrategy.ModulateAlpha
         },
         gathered = { folded() * 2 },
+        isAway = { index -> index == reading.pile.settled && touch.jacket?.place?.isLifted == true },
     ) { index -> PiledBook(reading, index, touch, coverImageUrlProvider, onCoverVisible) }
 }
 
@@ -142,7 +143,7 @@ private fun BoxScope.PiledBook(
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
 ) {
     val item = reading.books.getOrNull(index)?.item ?: return
-    val jacket = remember(item.id) { BookJacket(item.id) }
+    val jacket = rememberBookJacket(item.id, "pile")
     val front = reading.pile.settled == index
     if (front) SideEffect { touch.jacket = jacket }
     VisibleResolvedLibraryCover(

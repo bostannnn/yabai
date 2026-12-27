@@ -59,5 +59,10 @@ class LibrarySearchMatchesTest {
             suggestions,
         )
         assertEquals(emptyList<LibrarySearchTagSuggestion>(), librarySearchTagSuggestions(items, "j", sorting))
+        assertEquals(
+            "a hidden section is not offered",
+            listOf(LibraryBrowseRow.ABOUT),
+            librarySearchTagSuggestions(items, "japan", sorting, panels = listOf(LibraryFilterPanel.Tag)).map { it.chip.row },
+        )
     }
 }

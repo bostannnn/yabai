@@ -51,6 +51,8 @@ import kotlin.math.roundToInt
  * and laid out again once per book, never per frame. [gathered] slides the neighbours in behind the front cover and
  * fades them out, from 0 to 1; it is read while drawing. To move the pile as a whole, put a `graphicsLayer` on it.
  *
+ * [isAway] leaves a cover's place empty, with its shadow and edge, while a film has the book in its hand.
+ *
  * The touches ([appCoverPileSwipe]) and what TalkBack reads ([appCoverPileSemantics]) are modifiers of their own.
  */
 @Composable
@@ -59,6 +61,7 @@ fun AppCoverPile(
     coverSize: DpSize,
     modifier: Modifier = Modifier,
     gathered: () -> Float = { 0f },
+    isAway: (index: Int) -> Boolean = { false },
     shape: (Int) -> Shape = { AppCoverShape.shape },
     cover: @Composable BoxScope.(index: Int) -> Unit,
 ) {
@@ -66,8 +69,9 @@ fun AppCoverPile(
     val count = state.count
     val lying = (0 until count).filter { abs(pileDistance(it, front.toFloat(), count)) <= BooksReady }
     val gathering by rememberUpdatedState(gathered)
+    val away by rememberUpdatedState(isAway)
     // Kept, so a caller that recomposes for a reason of its own doesn't have the covers laid out again.
-    val policy = remember(state, coverSize, lying, front) { pilePolicy(state, coverSize, lying) { gathering() } }
+    val policy = remember(state, coverSize, lying, front) { pilePolicy(state, coverSize, lying, { gathering() }, { away(it) }) }
     Layout(
         modifier = modifier,
         content = {
@@ -79,22 +83,29 @@ fun AppCoverPile(
     )
 }
 
-private fun pilePolicy(state: AppCoverPileState, coverSize: DpSize, lying: List<Int>, gathered: () -> Float) =
-    MeasurePolicy { covers, constraints ->
-        val size = Constraints.fixed(coverSize.width.roundToPx(), coverSize.height.roundToPx())
-        val placeables = covers.map { it.measure(size) }
-        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else size.maxWidth
-        val toEnd = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
-        layout(width, constraints.constrainHeight(size.maxHeight)) {
-            placeables.forEachIndexed { at, placeable ->
-                val index = lying[at]
-                val rank = abs(pileDistance(index, state.front.toFloat(), state.count)).roundToInt()
-                placeable.placeWithLayer((width - placeable.width) / 2, 0, zIndex = -rank.toFloat()) {
-                    pileLayer(state.distance(index), state.spread, state.count, toEnd, gathered())
-                }
+private fun pilePolicy(
+    state: AppCoverPileState,
+    coverSize: DpSize,
+    lying: List<Int>,
+    gathered: () -> Float,
+    isAway: (Int) -> Boolean,
+) = MeasurePolicy { covers, constraints ->
+    val size = Constraints.fixed(coverSize.width.roundToPx(), coverSize.height.roundToPx())
+    val placeables = covers.map { it.measure(size) }
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else size.maxWidth
+    val toEnd = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
+    layout(width, constraints.constrainHeight(size.maxHeight)) {
+        placeables.forEachIndexed { at, placeable ->
+            val index = lying[at]
+            val rank = abs(pileDistance(index, state.front.toFloat(), state.count)).roundToInt()
+            placeable.placeWithLayer((width - placeable.width) / 2, 0, zIndex = -rank.toFloat()) {
+                val away = isAway(index)
+                pileLayer(state.distance(index), state.spread, state.count, toEnd, gathered())
+                if (away) alpha = 0f
             }
         }
     }
+}
 
 private fun GraphicsLayerScope.pileLayer(distance: Float, spread: Float, count: Int, toEnd: Float, gathered: Float) {
     // The front cover stays while its neighbours gather behind it; in between a swipe has a bit of both.
