@@ -51,7 +51,13 @@
   - A list you open keeps its place in the drawer until you leave Lists. By "opened last" it would jump to the front while its page is open, and Back would lead somewhere else.
   - The folder's corners become square as it nears the edges. The prototype's grow from 26 to 46 on a phone, for a screen with round corners: the iPhone keeps that.
   - The page keeps the Library's cover size, so on a phone the first books are two or three in a row, as you set it.
-- **On the iPhone** (being built) the same rules and numbers hold. At the accessibility text sizes the covers go under the words, a folder is as high as its content and the folders no longer overlap.
+- **On the iPhone** (27 December 2026, awaiting the owner's review; open `output/captures/loop-lists-ios/Compare.html` in the working tree) the same rules and numbers hold. What is different there:
+  - At the accessibility text sizes the covers go under the words, a folder is as high as its content and the folders no longer overlap.
+  - The page still scrolls as one: name, facts and the book to go on with, then the sheet with the books. The Library's two layers come once the iPhone's Library is in `main`.
+  - Edit and "Keep the next 3 downloaded" are in the page's ⋯ menu, so the header holds only what you read.
+  - On its way the name stays inside the growing window. The prototype lets it run ahead, which in Paper puts white letters on a pale page.
+  - The swipe from the edge also ends selecting, and leads from one place back to all lists.
+  - The Lists title had almost no room above the search field; the list came to rest past its own top space.
 - **The page got the Library's layers** the same night. Open `output/captures/loop-list-page/Compare.html` in the working tree.
   - On a landscape tablet the list's books lie in the Library's pile beside the covers, and the pane folds to the strip. On a phone and an upright tablet the header stands still and the sheet goes up over it. An empty list shows the outlines of the covers to come.
   - The Library lends its parts through one door, `LibraryBooksBeside` (pile, slide, strip, the row over the covers) and `observeLibraryDock`; nothing was copied. `LibraryBesideFrame` gives the page its columns, its row (`Commands`) and the row while books are picked (`Selection`).
