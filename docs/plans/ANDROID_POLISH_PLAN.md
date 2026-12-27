@@ -289,12 +289,17 @@ the owner is asked before `main` or a release.
 - **On `43f40707`:** all unit tests, detekt, lint, the debug app and its test package pass on the PC.
 - **App tests on the tablet emulator, final code:** `LoopShelvesTest`, `LoopCatalogTest`, `LoopIssuesTest`, `LoopLibraryPileTest`,
   `LoopNavigationTest`, `LoopLibraryMotionTest`, `LoopFacetTest`, `LoopListsOverviewTest`, `LoopJournalTest`, `LoopCoverPileTest`:
-  57 run, 56 passed. `LoopCatalogTest.showAllKeepsTheQueryOnTheResultsGrid` passes and fails by turns (2 of 4 runs): it looks for
-  "Show all" while the keyboard is still coming up. The search panel is not part of this polish. A change that makes the test
-  wait is written, **not compiled and not committed**, because the PC went off at that moment.
-- **Walks:** only `compact` was tried, before the fixes, and passed. **The other 15 Android walks have not run.**
-- **Still to do when the PC is back:** compile and run the changed search test, run the 16 walks on a fresh install, stop the
-  emulator. The pretend server on port 18786 of the Mac was left running by an earlier session.
+  57 run, 56 passed. `LoopCatalogTest.showAllKeepsTheQueryOnTheResultsGrid` passed and failed by turns: a keyboard that comes up
+  late moved the list after "Show all" was found. The test now reaches and presses it again (`2fc130a1`); it passed four times in
+  a row, the first run after an install included, and the class passes (8 tests). The search panel is not part of this polish.
+- **Walks, on `2fc130a1`:** all 16 Android walks pass on the tablet emulator (`compact`, `grid`, `recovery`, `progress`, `pending`,
+  `write`, `defaults`, `seriesEnd`, `archive`, `reader`, `stopping`, `disconnected`, `transfer`, `resume`, `outage`, `catalog`).
+  Their pictures are in `output/captures/android-polish/walks/` (local) and were not compared one by one.
+- **For the next one who runs the walks:** they need an app that was installed, never updated. `adb install -r` over an older
+  build makes every walk wait a minute for the first-launch screen and fail at sign-in; uninstall both packages on the emulator
+  first. `pm clear` between walks is enough after that.
+- The PC went off once in the middle (exit 75); the work went on when the owner said it was back. The emulator is stopped.
+- **Not done:** nothing is in `main`, nothing is pushed, no release is built, and nothing was judged on the owner's tablet.
 
 ## The three movements on trial
 
