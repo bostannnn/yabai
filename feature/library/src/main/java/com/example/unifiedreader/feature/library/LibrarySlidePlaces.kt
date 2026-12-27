@@ -140,20 +140,27 @@ internal fun librarySettles(places: LibrarySlidePlaces, x: Dp, velocity: Float, 
  * was when they change back before anybody scrolled.
  */
 internal class LibrarySlideAnchor {
-    private var before: LibraryScrollPosition? = null
+    private var first: LibraryScrollPosition? = null
+    private val places = mutableMapOf<LibraryWidth, LibraryScrollPosition>()
 
-    /** Somebody scrolled: the old place is no longer the way back. */
+    /** Somebody scrolled, or the columns are others: the old places are no longer the way back. */
     fun forget() {
-        before = null
+        first = null
+        places.clear()
     }
 
-    /** The place in the new [columns] for a list that stands at [now]. The covers start after [leading] rows. */
-    fun turn(now: LibraryScrollPosition, leading: Int, columns: Int): LibraryScrollPosition {
-        val back = before
-        before = now
-        if (back != null) return back
-        val book = (now.index - leading).coerceAtLeast(0)
-        return LibraryScrollPosition(leading + book / columns * columns, now.offset)
+    /**
+     * The place at the width [to], with so many [columns] there, for a list that stands at [now] with the width [from].
+     * The covers start after [leading] rows.
+     */
+    fun turn(now: LibraryScrollPosition, from: LibraryWidth, to: LibraryWidth, leading: Int, columns: Int): LibraryScrollPosition {
+        val start = first ?: now.also { first = it }
+        // Where it could go no further than the end of the list, it stands somewhere else than it was sent.
+        places.getOrPut(from) { now }
+        return places.getOrPut(to) {
+            val book = (start.index - leading).coerceAtLeast(0)
+            LibraryScrollPosition(leading + book / columns * columns, start.offset)
+        }
     }
 }
 

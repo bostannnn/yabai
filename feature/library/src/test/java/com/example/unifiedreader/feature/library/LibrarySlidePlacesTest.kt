@@ -159,20 +159,42 @@ class LibrarySlidePlacesTest {
     fun theFirstVisibleBookStaysInTheFirstRow() {
         val anchor = LibrarySlideAnchor()
         // Book 40 of 4 columns is in the row that starts with 36 of 6.
-        val there = anchor.turn(LibraryScrollPosition(41, 30), leading = 1, columns = 6)
+        val there = anchor.turn(LibraryScrollPosition(41, 30), LibraryWidth.Pane, LibraryWidth.Strip, leading = 1, columns = 6)
         assertEquals(LibraryScrollPosition(37, 30), there)
         // Turned round: exactly where it was, also when the list ends there and could not go as far.
-        val back = anchor.turn(LibraryScrollPosition(31, 5), leading = 1, columns = 4)
+        val back = anchor.turn(LibraryScrollPosition(31, 5), LibraryWidth.Strip, LibraryWidth.Pane, leading = 1, columns = 4)
         assertEquals(LibraryScrollPosition(41, 30), back)
-        assertEquals(LibraryScrollPosition(31, 5), anchor.turn(back, leading = 1, columns = 6))
+        assertEquals(there, anchor.turn(back, LibraryWidth.Pane, LibraryWidth.Strip, leading = 1, columns = 6))
+    }
+
+    @Test
+    fun theFirstVisibleBookStaysThroughAllWidthsAndBack() {
+        val anchor = LibrarySlideAnchor()
+        val start = LibraryScrollPosition(41, 30)
+        val out = listOf(LibraryWidth.Strip, LibraryWidth.Rail, LibraryWidth.Full)
+        val ways = out + listOf(LibraryWidth.Rail, LibraryWidth.Strip, LibraryWidth.Pane)
+        val counts = mapOf(LibraryWidth.Pane to 4, LibraryWidth.Strip to 6, LibraryWidth.Rail to 7, LibraryWidth.Full to 9)
+        var at = LibraryWidth.Pane
+        var now = start
+        val seen = ways.map { to ->
+            now = anchor.turn(now, at, to, leading = 1, columns = counts.getValue(to))
+            at = to
+            val row = now.index - 1
+            assertTrue("book 40 in the first row of $to", 40 in row until row + counts.getValue(to))
+            now
+        }
+        assertEquals(seen[0], seen[4])
+        assertEquals(seen[1], seen[3])
+        assertEquals(start, now)
     }
 
     @Test
     fun afterAScrollTheListStaysWhereItIsNow() {
         val anchor = LibrarySlideAnchor()
-        anchor.turn(LibraryScrollPosition(41, 30), leading = 1, columns = 6)
+        anchor.turn(LibraryScrollPosition(41, 30), LibraryWidth.Pane, LibraryWidth.Strip, leading = 1, columns = 6)
         anchor.forget()
-        assertEquals(LibraryScrollPosition(97, 0), anchor.turn(LibraryScrollPosition(97, 0), leading = 1, columns = 4))
+        val there = LibraryScrollPosition(97, 0)
+        assertEquals(there, anchor.turn(there, LibraryWidth.Strip, LibraryWidth.Pane, leading = 1, columns = 4))
     }
 
     @Test

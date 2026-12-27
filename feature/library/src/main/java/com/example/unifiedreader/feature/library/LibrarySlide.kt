@@ -123,11 +123,13 @@ internal fun LibrarySlideRows(
     SideEffect {
         slide.position.firstRowShows = { libraryFirstRowShows(grid.position(), leading, slack) }
         slide.columns = columns
+        if (slide.columns != columns) anchor.forget()
         slide.dealt = laid
         if (last[0] != laid) {
             last[0] = laid
+            val from = last[0]
             if (slide.moves && !slide.position.travels) {
-                val to = anchor.turn(grid.position(), leading, columns.getValue(laid).count)
+                val to = anchor.turn(grid.position(), from, laid, leading, columns.getValue(laid).count)
                 grid.requestScrollToItem(to.index, to.offset)
             }
         }
