@@ -10,22 +10,24 @@ public func buildProgressSummaries(
   localPageCountProvider: (ReadableItem) -> Int
 ) throws -> ModelStringMap<ItemProgressSummary> {
   try items.associateNotNull { item in
-    guard let progress = progressByItemId[item.id], !progress.isExplicitUnreadReset else {
+    guard var progress = progressByItemId[item.id], !progress.isExplicitUnreadReset else {
       return nil
     }
     let session = sessionByItemId[item.id]
     let count = session?.pageCount.flatMap { $0 > 0 ? $0 : nil }
+    let comic = item.format.isComicReaderFormat()
+    if comic && item.sourceType != .LOCAL && progress.percent == 1 { progress.isFinished = true }
     let summary: ItemProgressSummary?
     switch progress.locatorType {
     case .PAGE:
       let pageCount =
         count ?? item.pageCount
-        ?? ((item.format == .CBZ || item.format == .CBR) ? localPageCountProvider(item) : 0)
+        ?? (comic ? localPageCountProvider(item) : 0)
       guard let index = progress.page ?? (progress.isFinished ? max(0, pageCount &- 1) : nil) else {
         return nil
       }
       summary = buildItemProgressSummary(
-        pageIndex: index, pageCount: pageCount, isFinished: progress.isFinished,
+        pageIndex: index, pageCount: pageCount, isFinished: progress.isFinished, comic: comic,
         lastReadAtEpochMillis: progress.updatedAtEpochMillis)
     case .PERCENT:
       summary = try buildPercentProgressSummary(progress, count)
@@ -44,7 +46,7 @@ public func buildProgressSummaries(
 }
 
 func buildItemProgressSummary(
-  pageIndex: Int, pageCount: Int, isFinished: Bool = false, lastReadAtEpochMillis: Int64 = 0
+  pageIndex: Int, pageCount: Int, isFinished: Bool = false, comic: Bool = false, lastReadAtEpochMillis: Int64 = 0
 ) -> ItemProgressSummary? {
   guard pageCount > 0 else {
     return isFinished
@@ -55,7 +57,7 @@ func buildItemProgressSummary(
   let page = min(max(0, pageIndex), pageCount - 1) + 1
   return ItemProgressSummary(
     label: isFinished ? "Finished" : "Resume on page \(page) of \(pageCount)",
-    fraction: isFinished ? 1 : Float(page) / Float(pageCount),
+    fraction: isFinished ? 1 : min(comic ? 0.99 : 1, Float(page) / Float(pageCount)),
     currentPage: isFinished ? pageCount : page,
     pageCount: pageCount, lastReadAtEpochMillis: lastReadAtEpochMillis, isFinished: isFinished)
 }

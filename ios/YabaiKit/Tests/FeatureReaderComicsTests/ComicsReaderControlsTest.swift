@@ -69,6 +69,10 @@ import YabaiUI
     }
     try reader.onReaderModeChanged(mode: .verticalScroll)
     #expect(!ComicDock(screen: screen, layout: layout()).reversed)
+    // The pair settles on its final page. A mode change keeps that progress.
+    #expect(layout().position.indexes == [4])
+    #expect(layout().position.atEnd)
+    try screen.selectPage(3)
     #expect(layout().position.indexes == [3])
     #expect(!layout().position.atEnd)
     try screen.selectPage(4)

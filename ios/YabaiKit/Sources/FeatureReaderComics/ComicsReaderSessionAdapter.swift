@@ -70,10 +70,13 @@ public final class ComicsReaderSessionAdapter: ComicReaderProgressStore, ComicRe
   public func loadPage(item: ReadableItem) -> Int? {
     savedComicReaderPage(progress: sessionStore.getProgress(item: item))
   }
+  public func isFinished(item: ReadableItem) -> Bool {
+    sessionStore.getProgress(item: item)?.isFinished == true
+  }
   public func savePage(item: ReadableItem, pageIndex: Int, pageCount: Int, isFinished: Bool) {
     let safe = clamped(pageIndex, 0, max(0, pageCount - 1))
     if let stored = sessionStore.getProgress(item: item), !stored.isExplicitUnreadReset,
-      stored.locatorType == .PAGE, stored.page == safe, stored.isFinished == isFinished
+      stored.locatorType == .PAGE, stored.page == safe, (stored.isFinished || !isFinished)
     {
       sessionStore.updateSession(item: item, pageCount: max(0, pageCount))
       return

@@ -29,10 +29,33 @@ import Testing
     #expect(input.pageCount == 99)
     #expect(input.toPage == 4)
     #expect(input.toPercent == 0.4)
-    // Kotlin's launched body reads the mutable from fields after flush updates them.
-    #expect(input.fromPage == 4)
-    #expect(input.fromPercent == 0.4)
+    #expect(input.fromPage == 1)
+    #expect(input.fromPercent == 0.1)
   }
+
+  @Test func catchingAClosingBookStartsASecondSessionWithoutCountingTheClosingTime() async throws {
+    let clock = ManualReaderClock(), recorder = SessionRecorder(), scope = TaskScope()
+    defer { scope.cancel() }
+    let tracker = ReaderActiveSessionTracker(
+      item: testBook(), recorder: recorder, scope: scope, nowEpochMillis: { clock.now })
+    clock.set(100)
+    tracker.start(page: 1, percent: 0.1)
+    clock.set(200)
+    tracker.flushAndReset(page: 2, percent: 0.2, pageCount: 10)
+    clock.set(250)
+    tracker.start(page: 2, percent: 0.2)
+    clock.set(400)
+    tracker.flushAndReset(page: 3, percent: 0.3, pageCount: 10)
+    tracker.flushAndReset(page: 3, percent: 0.3, pageCount: 10)
+    try await eventually { recorder.inputs.withLock { $0.count } == 2 }
+    let saved = recorder.inputs.withLock { $0 }.sorted { $0.startedAtEpochMillis < $1.startedAtEpochMillis }
+    #expect(saved.map(\.startedAtEpochMillis) == [100, 250])
+    #expect(saved.map(\.endedAtEpochMillis) == [200, 400])
+    #expect(saved.map(\.fromPage) == [1, 2])
+    #expect(saved.map(\.toPage) == [2, 3])
+    #expect(saved.map(\.fromPercent) == [0.1, 0.2])
+  }
+
   @Test func nonpositiveDurationDoesNotRecordAndCancelledScopeDoesNotRecord() async throws {
     let clock = ManualReaderClock()
     let recorder = SessionRecorder()

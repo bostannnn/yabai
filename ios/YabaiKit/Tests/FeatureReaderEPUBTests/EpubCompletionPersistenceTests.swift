@@ -1,9 +1,31 @@
 import CoreModel
 import FeatureReaderCore
+import Synchronization
 import Testing
 @testable import FeatureReaderEPUB
 
 @MainActor struct EpubCompletionPersistenceTests {
+    @Test func finishThenTurnBackTimesOneVisitUntilLeave() async throws {
+        let recorder = EpubTimeRecorder()
+        let h = try EpubScreenHarness(recorder: recorder)
+        defer { h.close() }
+        h.screen.start()
+        try h.screen.acceptLocation(.init(locator: epubScreenLocator(10),
+            page: .init(pageIndex: 9, totalPages: 10), isAtBookEnd: true))
+        try await Task.sleep(for: .milliseconds(5))
+        h.screen.finishBook()
+        #expect(h.completionRequested)
+        try h.screen.acceptLocation(.init(locator: epubScreenLocator(8),
+            page: .init(pageIndex: 7, totalPages: 10), isAtBookEnd: false))
+        try await Task.sleep(for: .milliseconds(5))
+        #expect(recorder.records.isEmpty)
+        h.screen.leave()
+        try await h.frames { recorder.records.count == 1 }
+        let record = try #require(recorder.records.first)
+        #expect(record.fromPage == 1 && record.toPage == 8)
+        #expect(record.endedAtEpochMillis - record.startedAtEpochMillis >= 10)
+    }
+
     @Test func refusedNoteEntryDoesNotFreezeProgress() async throws {
         let h = try EpubScreenHarness(); defer { h.close() }
         h.navigator.onJump = { _ in false }
@@ -230,5 +252,13 @@ import Testing
         #expect(h.store.getProgress(item: h.screen.item) == before)
         h.book.gate?.resume()
         try await seek.value
+    }
+}
+
+private final class EpubTimeRecorder: JournalReadingSessionRecorder {
+    private let storage = Mutex<[JournalReadingSessionInput]>([])
+    var records: [JournalReadingSessionInput] { storage.withLock { $0 } }
+    func recordReadingSession(input: JournalReadingSessionInput) async throws {
+        storage.withLock { $0.append(input) }
     }
 }

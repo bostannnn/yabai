@@ -134,6 +134,29 @@ import Testing
     scope.cancel()
 
   }
+  @Test func reopeningAFinishedPageKeepsCompletionUntilAnotherPageIsSaved() {
+    let scope = TaskScope()
+    defer { scope.cancel() }
+    let item = comicItem()
+    var finished = pageProgress(item: item, page: 4)
+    finished.isFinished = true
+    finished.updatedAtEpochMillis = 100
+    let store = TestReaderSessionStore(isHydrated: true, progressByItemId: [item.id: finished])
+    let adapter = comicsSessionAdapter(sessionStore: store, scope: scope)
+    for flag in [false, true] {
+      adapter.savePage(item: item, pageIndex: 4, pageCount: 5, isFinished: flag)
+      #expect(store.getProgress(item: item) == finished)
+      #expect(adapter.isFinished(item: item))
+    }
+    for page in [3, 4] {
+      adapter.savePage(item: item, pageIndex: page, pageCount: 5, isFinished: false)
+      #expect(store.getProgress(item: item)?.isFinished == false)
+    }
+    adapter.savePage(item: item, pageIndex: 4, pageCount: 5, isFinished: true)
+    #expect(adapter.isFinished(item: item))
+    #expect(store.getProgress(item: item)?.isFinished == true)
+  }
+
   @Test("resume position saved with the current page is kept") func test5() async throws {
 
     let scope = TaskScope()

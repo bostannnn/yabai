@@ -15,7 +15,7 @@ import Testing
     assertEquals("5 / 8", comicDockPositionLabel(pageIndexes: Set([4]), pageCount: 8))
     assertEquals("Pages 2–3 of 8", comicPagesPositionLabel(pageIndexes: Set([1, 2]), pageCount: 8))
     assertEquals("Page 5 of 8", comicPagesPositionLabel(pageIndexes: Set([4]), pageCount: 8))
-    assertEquals("38%", try comicPercentLabel(progress: 0.375))
+    assertEquals("38%", readerPagePercentLabel(2, 8))
 
   }
 
