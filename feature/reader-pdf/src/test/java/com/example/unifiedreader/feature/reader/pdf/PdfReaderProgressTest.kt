@@ -1,8 +1,16 @@
 package com.example.unifiedreader.feature.reader.pdf
 
+import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.reader.core.ReaderActiveSessionTracker
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import com.example.unifiedreader.journal.JournalReadingSessionInput
+import com.example.unifiedreader.journal.JournalReadingSessionRecorder
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -40,6 +48,34 @@ class PdfReaderProgressTest {
     fun `restoring without navigation and waiting for hydration do not rewrite progress`() {
         assertNull(PdfReaderPosition(3).forSave(4, true))
         assertNull(PdfReaderPosition().moveTo(1, 4).forSave(4, false))
+    }
+
+    @Test
+    fun `dismissing Finish and reading back counts time until leave`() = runBlocking {
+        val book = ReadableItem(id = "pdf", libraryId = "local", title = "Book", format = FormatType.PDF, sourceType = SourceType.LOCAL)
+        val sessions = mutableListOf<JournalReadingSessionInput>()
+        val recorder = object : JournalReadingSessionRecorder {
+            override suspend fun recordReadingSession(input: JournalReadingSessionInput) {
+                sessions += input
+            }
+        }
+        var now = 100L
+        val tracker = ReaderActiveSessionTracker(book, recorder, this) { now }
+        val reading = PdfReadingPosition()
+        reading.restored = true
+        reading.position = PdfReaderPosition(3)
+        reading.start(tracker, 4)
+        now = 200L
+        var completed = false
+        reading.next(book, null, 4) { completed = true }
+        assertTrue(completed)
+        reading.position = reading.position.moveTo(1, 4)
+        now = 500L
+        reading.flush(tracker, 4)
+        yield()
+
+        assertEquals(500L, sessions.single().endedAtEpochMillis)
+        assertEquals(2, sessions.single().toPage)
     }
 
     private fun reopen(position: PdfReaderPosition): Int = initialPdfPageIndex(

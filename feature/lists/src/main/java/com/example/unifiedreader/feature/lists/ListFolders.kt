@@ -43,9 +43,9 @@ internal fun ListFolder(
     val books = remember(list, itemsById) { list.folderBooks(itemsById) }
     val places = remember(list.id) { AppFolderPlaces() }
     if (flight != null) {
-        DisposableEffect(flight, spot, places) {
+        DisposableEffect(flight, spot, places, books) {
             places.shown = { flight.folderShows(spot) }
-            onDispose(flight.folders.add(spot, places))
+            onDispose(flight.folders.add(spot, places, books.map { it.id }))
         }
     }
     AppListFolder(

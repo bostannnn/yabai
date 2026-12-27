@@ -29,7 +29,6 @@ import com.example.unifiedreader.feature.library.LibraryBesideFrame
 import com.example.unifiedreader.feature.library.LibraryRatingBadgeState
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppListFolderDefaults
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSwitch
@@ -79,7 +78,9 @@ fun UserListPage(
     val picking = ListPicking(canSelect, selection, onSelectionChange)
     ReportSelectableBooks(row, narrowing, selection != null)
     val mixesSources = remember(books) { books.any { it.entry.sourceType != books.first().entry.sourceType } }
-    val brought = remember(books) { books.take(AppListFolderDefaults.Covers).map { it.entry.itemId } }
+    val flight = LocalListFlight.current
+    val brought = remember(books) { books.flightEntries() }
+    SideEffect { flight?.page?.entries = brought }
     val keep: (@Composable (Modifier) -> Unit)? = keepDownloadedLine?.let { line ->
         { place -> KeepDownloadedRow(list, line, onSetKeepDownloaded, place) }
     }
@@ -182,9 +183,9 @@ private fun KeepDownloadedRow(list: UserList, line: String, onChange: (Boolean) 
 
 /** One of the covers that come out of the folder: it says where it is, and waits until its picture has landed. */
 @Composable
-private fun folderCover(frame: LibraryBesideFrame?, itemId: String, brought: List<String>): Modifier {
+private fun folderCover(frame: LibraryBesideFrame?, itemId: String, brought: List<UserListEntry>): Modifier {
     val flight = LocalListFlight.current
-    if (flight == null || frame != null || itemId !in brought) return Modifier
+    if (flight == null || frame != null || brought.none { it.itemId == itemId }) return Modifier
     DisposableEffect(flight, itemId) { onDispose { flight.page.covers.remove(itemId) } }
     return Modifier.onPlaced { flight.page.covers[itemId] = it }.graphicsLayer { alpha = if (flight.hidesCover(itemId)) 0f else 1f }
 }

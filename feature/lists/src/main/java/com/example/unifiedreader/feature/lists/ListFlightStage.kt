@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -46,8 +47,9 @@ import com.example.unifiedreader.ui.components.AppListFolderDefaults
 import com.example.unifiedreader.ui.components.FlyingCover
 import com.example.unifiedreader.ui.components.flightPileShade
 import com.example.unifiedreader.ui.components.flightRamp
-import com.example.unifiedreader.ui.components.coverInk
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopColors
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -74,6 +76,7 @@ fun ListFlightStage(
     val density = LocalDensity.current
     val status = WindowInsets.statusBars.getTop(density)
     SideEffect {
+        flight.page.catalog = itemsById
         flight.clock = status / 2f
         flight.buttons = status + with(density) { BarMiddle.toPx() }
     }
@@ -88,7 +91,7 @@ fun ListFlightStage(
             Box(Modifier.fillMaxSize().flyingPage(flight)) {
                 CompositionLocalProvider(LocalListFlight provides flight) { page(shown) }
             }
-            flight.plan?.let { plan -> FlyingParts(flight, plan, shown, itemsById, art) }
+            flight.plan?.let { plan -> FlyingParts(flight, plan, shown, art) }
         }
     }
 }
@@ -106,29 +109,33 @@ private fun FlightControl(flight: ListFlight, open: UserList?, backEnabled: Bool
         when {
             arrives[0] -> flight.settle(list)
             list == null -> if (flight.shown != null) flight.flyTo(page = false)
-            else -> {
-                if (flight.shown?.id != list.id) flight.begin(list)
-                if (flight.isFlying || flight.progress < 1f) flight.flyTo(page = true)
-            }
+            else -> flight.open(list)
         }
         arrives[0] = false
     }
     DisposableEffect(flight) {
         onDispose {
             flight.settle(latestOpen)
+            flight.page.catalog = emptyMap()
             flight.stage = null
         }
     }
-    PredictiveBackHandler(enabled = open != null && backEnabled) { events ->
+    val leaving by rememberUpdatedState(LocalAppScreenLeaving.current)
+    PredictiveBackHandler(enabled = open != null && backEnabled && !leaving) { events ->
         val moves = ValueAnimator.areAnimatorsEnabled()
         try {
             flight.follow { moved -> events.collect { if (moves) moved(it.progress) } }
-            latestOnBack()
+            if (leaving) letGo++ else latestOnBack()
         } catch (cancelled: CancellationException) {
             letGo++
             throw cancelled
         }
     }
+}
+
+private suspend fun ListFlight.open(list: UserList) {
+    if (shown?.id != list.id) begin(list)
+    if (isFlying || progress < 1f) flyTo(page = true)
 }
 
 /** Keeps [content] ready, with its place in the drawer, while the page lies over all of it. */
@@ -158,7 +165,6 @@ private fun FlyingParts(
     flight: ListFlight,
     plan: ListFlightPlan,
     list: UserList,
-    itemsById: Map<String, ReadableItem>,
     art: ListFolderArt,
 ) {
     // Covers may rise over the folder's upper edge, but never hang out below it.
@@ -171,15 +177,13 @@ private fun FlyingParts(
             alpha = flightRamp(progress, 0f, FolderHandsOver)
             shape = FlightWindow(window.copy(top = window.top - AboveFolder.toPx()), corner)
         },
+        contentAlignment = FlightOrigin,
     ) {
-        val books = remember(list, itemsById) { list.folderBooks(itemsById) }
         plan.covers.asReversed().forEach { cover ->
-            (cover.item ?: books.getOrNull(cover.index))?.let { book ->
-                val path = AppCoverFlight(
-                    cover.index, cover.from, cover.to, AppListFolderDefaults.shade(cover.index), flightPileShade(cover.rank),
-                )
-                FlyingCover(path, AppCoverPace.Folder, { flight.progress }) { art.cover(book, it) }
-            }
+            val path = AppCoverFlight(
+                cover.index, cover.from, cover.to, AppListFolderDefaults.shade(cover.index), flightPileShade(cover.rank),
+            )
+            FlyingCover(path, AppCoverPace.Folder, { flight.progress }) { art.cover(cover.item, it) }
         }
         plan.name?.let { (from, to) ->
             Text(
@@ -194,13 +198,18 @@ private fun FlyingParts(
                     scaleY = size
                     transformOrigin = TransformOrigin(0f, 0f)
                 },
-                color = LocalLoopColors.current.coverInk,
+                color = list.flightNameInk(LocalLoopColors.current),
                 style = AppListFolderDefaults.nameStyle(ListPageNameSize),
                 maxLines = ListPageNameLines, overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
+
+// The measured rectangles use physical left coordinates in either writing direction.
+internal val FlightOrigin = AbsoluteAlignment.TopLeft
+
+internal fun UserList.flightNameInk(colors: LoopColors) = listPageInk(entries.isEmpty(), colors).first
 
 private class FlightWindow(private val window: Rect, private val corner: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =

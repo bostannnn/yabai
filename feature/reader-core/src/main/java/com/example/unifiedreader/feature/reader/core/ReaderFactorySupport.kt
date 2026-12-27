@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.reader.core
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 
@@ -25,7 +26,8 @@ fun formatReaderFactory(
             onBack: () -> Unit,
             navigationActions: ReaderNavigationActions,
         ) {
-            content(item, onBack, navigationActions)
+            // The host keeps one reader slot. Dispose the old book with its own save callbacks.
+            key(item.id) { content(item, onBack, navigationActions) }
         }
     }
 }

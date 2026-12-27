@@ -118,7 +118,7 @@ internal fun ListsDestination.Browse(
 }
 
 @Composable
-private fun ListsDestination.rowActions() = listsBarActions(listsViewModel, uiState.items)
+private fun ListsDestination.rowActions() = listsBarActions(listsViewModel)
 
 @Composable
 private fun ListsDestination.Drawer(
