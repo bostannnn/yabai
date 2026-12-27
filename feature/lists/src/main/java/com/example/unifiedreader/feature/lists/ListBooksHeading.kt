@@ -4,6 +4,7 @@ package com.example.unifiedreader.feature.lists
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -48,7 +49,7 @@ import com.example.unifiedreader.ui.components.LoopCatalogCommand
 import com.example.unifiedreader.ui.components.LoopCatalogCommands
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.LoopIcons
-import com.example.unifiedreader.ui.components.LoopMenu
+import com.example.unifiedreader.ui.components.LoopCommandMenu
 import com.example.unifiedreader.ui.components.LoopMenuCheck
 import com.example.unifiedreader.ui.components.LoopMenuChoice
 import com.example.unifiedreader.ui.components.LoopMenuDivider
@@ -206,14 +207,14 @@ private fun ListOrderCommand(
 
 /** On a tablet the orders open at their button, like the library's. */
 @Composable
-private fun ListOrderMenu(
+private fun BoxScope.ListOrderMenu(
     expanded: Boolean,
     list: UserList,
     onSetOrder: (UserListOrder) -> Unit,
     onSetHideFinished: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    LoopMenu(expanded, onDismiss, underCommand = true) {
+    LoopCommandMenu(expanded, onDismiss) {
         list.orders.forEach { option ->
             LoopMenuChoice(option.label, selected = option == list.order, onClick = {
                 onDismiss()

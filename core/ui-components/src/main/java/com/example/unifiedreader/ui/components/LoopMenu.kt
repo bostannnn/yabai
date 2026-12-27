@@ -3,8 +3,10 @@ package com.example.unifiedreader.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,10 +24,16 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,23 +52,53 @@ fun LoopMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Under a command its words begin where the command's icon does, a little before the button. */
-    underCommand: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalLoopColors.current
+    val focus = remember { LoopMenuFocus() }
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier.widthIn(LoopMenuDefaults.minWidth, LoopMenuDefaults.maxWidth).padding(horizontal = LoopMenuDefaults.edge),
-        offset = DpOffset(if (underCommand) -LoopMenuDefaults.beforeCommand else 0.dp, LoopMenuDefaults.gap),
+        modifier = modifier.widthIn(LoopMenuDefaults.minWidth, LoopMenuDefaults.maxWidth)
+            .focusProperties { onEnter = { focus.row?.requestFocus() } }.focusGroup()
+            .padding(horizontal = LoopMenuDefaults.edge),
+        offset = DpOffset(0.dp, LoopMenuDefaults.gap),
         shape = RoundedCornerShape(LoopMenuDefaults.cornerRadius),
         containerColor = if (colors.solidPanels) colors.sheetBase() else colors.raised,
         tonalElevation = 0.dp,
         shadowElevation = if (colors.solidPanels) 0.dp else LoopMenuDefaults.shadow,
         border = BorderStroke(1.dp, colors.sheetEdge()),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalMenuFocus provides focus) { content() }
+    }
+}
+
+/** Where a keyboard comes into the menu: at the choice that shows. On its first row the light would look like a choice. */
+private class LoopMenuFocus {
+    var row: FocusRequester? = null
+        private set
+
+    fun chosen(): FocusRequester = row ?: FocusRequester().also { row = it }
+}
+
+private val LocalMenuFocus = staticCompositionLocalOf<LoopMenuFocus?> { null }
+
+/**
+ * A [LoopMenu] in the box around a command in a row of them: it ends where the button does and goes on before it, so it never
+ * hangs under the next buttons. It is equally wide for every choice.
+ */
+@Composable
+fun BoxScope.LoopCommandMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val width = LoopMenuDefaults.commandWidth
+    // The menu begins where the box it stands in does.
+    Box(modifier.matchParentSize().wrapContentWidth(Alignment.End, unbounded = true).width(width)) {
+        LoopMenu(expanded, onDismissRequest, Modifier.width(width), content)
+    }
 }
 
 /** One choice of a [LoopMenu]: its name, how many it holds or in which order, and a check when it is the one that shows. */
@@ -72,7 +112,9 @@ fun LoopMenuChoice(
     enabled: Boolean = true,
 ) = LoopMenuRow(
     text, selected, modifier,
-    Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick), count, enabled,
+    (if (selected) LocalMenuFocus.current?.let { Modifier.focusRequester(it.chosen()) } ?: Modifier else Modifier)
+        .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
+    count, enabled,
 )
 
 /** Something of its own after the choices, that is on or off. */
@@ -141,8 +183,8 @@ object LoopMenuDefaults {
     /** Between the menu and what opened it. */
     val gap: Dp = 4.dp
 
-    /** A command has 12 before its icon, the menu 22 before its words. */
-    val beforeCommand: Dp = 10.dp
+    /** Room for the longest order with its direction: "Number of issues, Fewest first". */
+    val commandWidth: Dp = 280.dp
 
     /** Around the rows. */
     val edge: Dp = 8.dp
