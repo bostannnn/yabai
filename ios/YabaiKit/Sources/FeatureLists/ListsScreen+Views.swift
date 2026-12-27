@@ -16,6 +16,7 @@ public struct ListsScreen: View {
   private let cover: ListCover
   private let contentTopInset: CGFloat
   @Environment(\.loopColors) private var colors
+  @Environment(\.listFlight) private var flight
   private let searchQuery: Binding<String>?
   private let onScrolledChanged: (Bool) -> Void
   @State private var position = ScrollPosition(edge: .top)
@@ -53,6 +54,7 @@ public struct ListsScreen: View {
             AppSearchField(
               query: searchQuery, placeholder: "Search lists and books", height: AppLayout.iconTouchSize
             )
+            .disabled(flight?.shown != nil || state.route.openListId != nil)
             .padding(.horizontal, appGutter()).padding(.bottom, AppLayout.gridGap)
           }
           ForEach(state.rows) { row in

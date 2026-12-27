@@ -4,6 +4,7 @@ package enum LoopListPageStyle {
   package static let barHeight: CGFloat = 52
   package static let nameInset = AppLayout.gutter + AppLayout.smallGap
   package static let name = LoopControlType.style(32, 800, -1.6).adjusted(lineHeight: 32 * 1.12)
+  package static let wideName = LoopControlType.style(26, 800, -1.3).adjusted(lineHeight: 30)
   package static let caption = LoopControlType.style(15, 650, 0).adjusted(lineHeight: 15 * 1.3)
   package static let fact = LoopControlType.style(13.5, 620, -0.1)
   package static let count = fact.adjusted(weight: 800)

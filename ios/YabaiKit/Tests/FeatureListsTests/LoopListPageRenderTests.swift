@@ -8,7 +8,8 @@ import YabaiUI
 @testable import FeatureLists
 
 @MainActor struct LoopListPageRenderTests {
-  private func page(_ kind: UserListKind, count: Int = 12, selecting: Bool = false,
+  func page(_ kind: UserListKind, count: Int = 12, selecting: Bool = false,
+                    prepared: (UserListPageState) -> Void = { _ in },
                     cover: ListCover? = nil, scrolled: @escaping (Bool) -> Void = { _ in }) throws -> UserListPage {
     let names = ["The Lantern", "Night Crossing", "Juniper", "Copper Hill", "The Last Train", "Star Courier",
                  "Sea Glass", "Moonrise", "The Voyage", "Salt Wind", "Pale Fire", "North Star"]
@@ -46,6 +47,7 @@ import YabaiUI
       canSelect: true, allowsBookChanges: { $0.takesBooksByHand }, onOpenBook: { _ in },
       onEdit: {}, onAddBooks: {}, onFilters: { _ in })
     if selecting { state.select(["0", "2"]) }
+    prepared(state)
     return UserListPage(state: state, contentTopInset: .zero, cover: cover,
       onSetOrder: { _ in }, onSetHideFinished: { _ in },
       keepDownloadedLine: try list.downloadLine(itemsById: [:], progress: [:], onDevice: []),
@@ -127,6 +129,96 @@ import YabaiUI
       #expect(pageOnScreen == open)
       #expect(departures == 0)
     }
+  }
+}
+#endif
+
+#if os(macOS) && DEBUG
+extension LoopListPageRenderTests {
+  @Test func twoLayersScrollWithoutRebuildingThePage() async throws {
+    for theme in [DesignTokens.paper, DesignTokens.graphite] {
+      for count in [48, 0, 2] {
+        try await drawLayers(theme: theme, count: count)
+      }
+    }
+  }
+
+  private func drawLayers(theme: AppTheme, count: Int) async throws {
+    let size = CGSize(width: 393, height: 852)
+    let insets = EdgeInsets(top: 54, leading: 0, bottom: 34, trailing: 0)
+    let bar = insets.top + LoopListPageStyle.barHeight
+    let flight = ListFlight()
+    flight.bounds = CGRect(origin: .zero, size: size)
+    let probe = ListPageBodyProbe()
+    let list = try page(.User, count: count, prepared: { flight.settle($0) })
+    let places = flight.page
+    let host = NSHostingView(rootView: list
+      .environment(\.listFlight, flight).environment(\.listPagePlaces, places)
+      .environment(\.listPageInsets, insets).environment(\.listPageBody, probe)
+      .coordinateSpace(name: flight.space)
+      .frame(width: size.width, height: size.height).appTheme(theme))
+    let window = NSWindow(contentRect: flight.bounds, styleMask: .borderless, backing: .buffered, defer: false)
+    window.contentView = host
+    defer { window.orderOut(nil); window.contentView = nil }
+    window.orderFront(nil)
+    func draw() async throws {
+      host.layoutSubtreeIfNeeded()
+      try await Task.sleep(for: .milliseconds(150))
+      host.layoutSubtreeIfNeeded()
+      host.displayIfNeeded()
+    }
+    func save(_ stage: String) throws {
+      try LoopListsOverviewRenderTests().snapshot(host, "\(stage)-\(theme.id.rawValue)", directory: "loop-list-page")
+    }
+    func scrollView(_ view: NSView) -> NSScrollView? {
+      if let scroll = view as? NSScrollView { return scroll }
+      for child in view.subviews {
+        if let scroll = scrollView(child) { return scroll }
+      }
+      return nil
+    }
+    try await draw()
+    try save(count == 0 ? "empty" : count == 2 ? "short" : "open")
+    #expect(flight.colorAtTop == (count > 0) && !places.scrolled)
+    guard count > 0 else { return }
+    let scroll = try #require(scrollView(host))
+    func move(_ y: CGFloat) async throws {
+      scroll.contentView.scroll(to: CGPoint(x: 0, y: y))
+      scroll.reflectScrolledClipView(scroll.contentView)
+      try await draw()
+    }
+    let name = try #require(places.name)
+    let top = try #require(places.sheetTop)
+    let distance = top - bar
+    #expect(distance > 0)
+    let initial = probe.evaluations
+    if count > 2 {
+      try await move(distance / 2)
+      try save("half")
+      #expect(!places.scrolled)
+      let held = try #require(places.name)
+      #expect(abs(held.minY - name.minY) <= 1)
+      let halfway = try #require(places.sheetTop)
+      #expect(abs(top - halfway - distance / 2) <= 1)
+    }
+    try await move(distance)
+    try save(count == 2 ? "short-up" : "up")
+    #expect(places.scrolled && flight.colorAtTop)
+    let up = try #require(places.sheetTop)
+    #expect(abs(up - bar) <= 1)
+    if count > 2 {
+      try await move(distance + 100)
+      try save("pinned")
+      #expect(places.scrolled && flight.colorUnderClock)
+    }
+    try await move(0)
+    #expect(probe.evaluations == initial && initial > 0)
+    #expect(!places.scrolled)
+    let before = try #require(places.covers[textKey("0")])
+    flight.shown?.select(["0"])
+    try await draw()
+    let after = try #require(places.covers[textKey("0")])
+    #expect(abs(before.minY - after.minY) <= 1)
   }
 }
 #endif

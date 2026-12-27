@@ -20,6 +20,36 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, the page of a list in the Library's two layers (iPhone and iPad, for the next version)**
+
+- Branch `claude/loop-list-page-ios`, with `main` merged in. The [brief](ios/reviews/iphone-lists-page.md); what differs from Android and why is in
+  [`STATUS.md`](docs/design/loop-system/implementation/STATUS.md#lists-as-folders). Pictures: `output/captures/loop-list-page-ios/Compare.html`.
+- For the reader: on an iPhone the books slide up over the list's name, and the bar takes the name. On an iPad on its side the list's books lie in the
+  Library's pile beside the covers, in their own order, the next one in front. An empty list shows the outlines of the covers to come.
+- **How it is built.** `UserListPageLayers` holds the header and the sheet; the header is placed with `visualEffect`, because through state it trails the finger by
+  a frame. `ListPageWide` is the page beside the pile: `LibraryFoldPage`, `LibraryPileLayer`, `LibraryPileWindow`, `LibraryFoldBar`, `PileField` from the
+  Library, without its state. `listPagePile` makes the pile; its order comes from fixtures written by the Kotlin (`ListPage.json`). `ListPanePlaces` tells the
+  flight where the covers land. Turning the pile doesn't evaluate the grid.
+- Codex wrote it from two briefs ([layers](ios/reviews/loop-list-page-1-brief.md), [beside the pile](ios/reviews/loop-list-page-2-brief.md)). The review comes before the version.
+- **Found on the simulator, fixed.** VoiceOver's finger found nothing on the sheet beside the pile, and the drawer's New list was still announced under an open
+  page. The rail left while books were chosen, so the covers moved. The dimmed covers of the pile shone through each other. The window opened
+  onto the dark middle of the colour, and at the end of the way back folder and page were both half transparent.
+- **The older swipe back works again** (`579d5716`): the edge swipe of a selection, a search, a related book and Add a source did nothing. `LoopEdgeSwipeTests`
+  failed before and passes now. `appInternalBackAction` is a thin cover over `appInteractiveBack`.
+- **The dark clock on a landscape iPad in Paper** is right as it is: beside the rail the colour begins under the clock.
+- **For whoever merges second, this or slice 5:** `LibraryPile` gets `description` and `keepFront` there, a book `fullByline`. The list's pile wants
+  `LibraryPile(description: name, keepFront: false)` and `fullByline: true` in `listPagePile`. Until then VoiceOver says "In progress" for it.
+- Checked: all Swift unit tests on the code merged with `main` (4,264 in 28 targets, no failures, the 9 known theme issues); after the last line, the fade as one
+  picture, `FeatureListsTests` and `YabaiUITests` again. `testListsLook` on an iPhone 17 (before that line) and an iPad Air simulator, Graphite and Paper, the iPad both ways up, and
+  the opening and the way back frame by frame from a film. The walk now also asks that every button beside the pile can be reached and that no cover moves
+  while books are chosen.
+- Not checked: a real iPhone or iPad, above all how the opening and the sheet feel; VoiceOver by ear; Reduce Motion and High Contrast in the running app; a
+  server's lists and a list that holds series in the running app.
+- App tests to run before the version: `LoopEdgeSwipeTests`, `testListsLook`, `LoopJournalListsWalkthrough`, and the walk `testRejectedListWrite`.
+- **Lessons:** `accessibilitySortPriority` on a container next to another takes its buttons away from the accessibility hit test: only the part that comes last
+  gets one. `accessibilityHidden` around a view doesn't reach what stands in its `safeAreaInset`; `hidden()` on the inset's content does. SwiftUI fades layer by layer, so what lies
+  behind shines through: `compositingGroup()` before `opacity` for a stack of covers or a whole page. In a crossfade between two views of the same thing the lower one stays solid.
+
 **2026-12-27, Lists as folders in a drawer (iPhone and iPad, for the next version)**
 
 - Branch `claude/loop-lists-ios`. It follows the prototype the owner chose on 26 December and Android's finished drawer. What is different and why:
@@ -36,7 +66,7 @@ change, and the reviewer applies it.
   rest past the padding around its stack. The space is now the stack's first item.
 - Checked: all Swift unit tests (4,244 in 28 targets, no failures, the 9 known theme issues) on the code merged with the new Library, and `LoopListsLookTests` on an iPhone 17 and an iPad simulator (iOS 27.2): nine lists and 209, Graphite and Paper,
   the iPad both ways up. The iPhone turns only in a reader.
-- **Next: the Library's two layers for the page of a list,** as Android has them (`f1b11b6d`). Nothing more has to be made public: `LibraryFoldPage`, `LibraryPileLayer`,
+- **Done since, see above: the Library's two layers for the page of a list,** as Android has them (`f1b11b6d`). Nothing more has to be made public: `LibraryFoldPage`, `LibraryPileLayer`,
   `LibraryFoldBar`, `FoldList` and `LibraryFoldScroll` are `package` and work without the Library's state ([notes](docs/design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-iphone)).
   `UserListPageLayers` is the only file to replace. `ListFlight` needs from it: the frames of the name, the first covers and the sheet's top, whether the page is
   scrolled, and whether the colour is at the top (`colorAtTop`, for the white clock).
@@ -46,7 +76,8 @@ change, and the reviewer applies it.
   `LoopAcceptanceTests` and `LoopTabletWalkthrough`, and the walk `testRejectedListWrite`. Two of them open More before Edit now.
 - **Lesson:** a gesture recognizer put on the superview of a `background { UIViewRepresentable }` never sees a touch, because SwiftUI lays that view beside the
   content. Put it on the view of the nearest view controller, as `appInteractiveBack` does. The older `appInternalBackAction` is built the
-  same way, so its swipe probably does nothing either (not tried); the Library, a book's page, the shelves and the first launch use it.
+  same way, so its swipe did nothing either; fixed on 27 December (above).
+
 **2026-12-27, the new Library on iPhone and iPad (slice 3 of the Library plan, for 0.55.0)**
 
 - Branch `claude/loop-pile-ios-44936f`: `7b759700`, `1537fbd7`, `aefa8dc3`, `49a50042`, and `main` merged in after them. Codex wrote it from four briefs. What was

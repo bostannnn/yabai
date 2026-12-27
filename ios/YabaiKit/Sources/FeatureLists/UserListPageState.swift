@@ -4,6 +4,7 @@ import Observation
 import YabaiUI
 
 @MainActor @Observable public final class UserListPageState {
+  private(set) var pane = ListPaneState()
   public private(set) var list: UserList
   public private(set) var books: [UserListBook]
   public private(set) var next: UserListBook?
@@ -109,6 +110,7 @@ import YabaiUI
       return
     }
     if !textEquals(self.list.id, list.id) {
+      pane = ListPaneState()
       dismissImportedRemoval()
       narrowing = LibraryFilterState()
       selection = nil
@@ -173,7 +175,7 @@ import YabaiUI
   }
   public func bookMenu(
     _ book: UserListBook, context: LibraryItemActionContext?,
-    onDeleteImported: ((ReadableItem) -> Void)?
+    onDeleteImported: ((ReadableItem) -> Void)?, details: (() -> Void)? = nil
   ) -> [AppContextAction] {
     guard selection == nil else { return [] }
     guard let item = book.item, let context else {
@@ -184,21 +186,30 @@ import YabaiUI
           }
         ] : []
     }
-    return libraryItemMenuEntries(
+    return bookActions(item, book: book, context: context, onDeleteImported: onDeleteImported, details: details)
+      .map(\.action)
+  }
+
+  func bookActions(_ item: ReadableItem, book: UserListBook, context: LibraryItemActionContext,
+                   onDeleteImported: ((ReadableItem) -> Void)? = nil, details: (() -> Void)? = nil)
+    -> [(kind: LibraryItemMenuAction, action: AppContextAction)]
+  {
+    libraryItemMenuEntries(
       item: item, context: context, canSelect: canSelect, canDeleteImported: onDeleteImported != nil
     ).enumerated().map { index, entry in
-      AppContextAction(
+      (entry.action, AppContextAction(
         id: String(index), title: entry.title, enabled: entry.enabled,
         destructive: entry.action == .deleteImported || entry.action == .deleteDownload,
         dividerBefore: entry.dividerBefore
       ) {
+        if entry.action == .bookPage, let details { details(); return }
         performLibraryItemMenuAction(
           entry.action, item: item, context: context,
           onDeleteImported: { item in
             if let onDeleteImported { self.pendingRemoval = (item, onDeleteImported) }
           },
           onSelect: { _ in self.select(ModelStringSet([book.entry.itemId])) })
-      }
+      })
     }
   }
   private func rebuild() throws {

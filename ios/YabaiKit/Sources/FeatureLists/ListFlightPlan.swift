@@ -52,7 +52,7 @@ struct ListFlightPlan: Sendable {
   let origin: ListFolderKey
   let folder: CGRect
   let covers: [ListFlightCover]
-  let name: (from: CGRect, to: CGRect)
+  let name: (from: CGRect, to: CGRect)?
   let nameScale: CGFloat
   let sheetTravel: CGFloat
 }
@@ -64,11 +64,17 @@ struct ListFlightPlan: Sendable {
   var covers: [[UInt16]: CGRect] = [:]
   var sheetTop: CGFloat?
   var scrolled = false
+  var pane: ListPanePlaces?
 
   func plan(key: ListFolderKey, from place: ListFolderPlace, inside bounds: CGRect,
             items: [String], visible: (String) -> Bool = { _ in true }) -> ListFlightPlan? {
-    guard !scrolled, let name, !name.isEmpty,
-          place.frame.intersection(bounds).height >= place.frame.height * 0.3 else { return nil }
+    guard place.frame.intersection(bounds).height >= place.frame.height * 0.3 else { return nil }
+    if let pane {
+      let covers = pane.flying(from: place, folder: Array(items.prefix(AppListFolderDefaults.covers)))
+      return ListFlightPlan(origin: key, folder: place.frame, covers: covers, name: nil,
+                            nameScale: 1, sheetTravel: pane.sheetWidth)
+    }
+    guard !scrolled, let name, !name.isEmpty else { return nil }
     let flying = items.prefix(AppListFolderDefaults.covers).enumerated().compactMap { index, id -> ListFlightCover? in
       guard let end = covers[textKey(id)], !end.intersection(bounds).isEmpty, visible(id) else { return nil }
       return ListFlightCover(itemID: id, index: index, from: place.cover(index), to: end)

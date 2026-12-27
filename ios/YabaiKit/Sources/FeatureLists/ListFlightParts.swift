@@ -6,7 +6,7 @@ import YabaiUI
 /// including during a drag. Neither scroll view observes it.
 struct FlightPart: ViewModifier {
   enum Role {
-    case page, field(height: CGFloat), flyers, sheet, rest, words, folder(ListFolderKey), cover(ListFlightCover, finished: Bool), name
+    case page, field(height: CGFloat, top: CGFloat = 0), flyers, sheet, beside, rest, words, folder(ListFolderKey), cover(ListFlightCover, finished: Bool), name
   }
   let role: Role
   @Environment(\.listFlight) private var flight
@@ -47,42 +47,47 @@ struct FlightPart: ViewModifier {
       case .page, .flyers:
         let flyers = if case .flyers = role { true } else { false }
         content.clipShape(Window(folder: plan?.folder, progress: p, flyers: flyers))
+          // Fades as one picture. Layer by layer the page's own paper shows through its colour.
+          .compositingGroup()
           .opacity(plan == nil ? Double(ListFlightPose.ramp(p, 0, 1)) : transfer)
           .onChange(of: p) { [move = flight?.spring] _, value in
             if !flyers { flight?.presented(value, during: move) }
           }
-      case .field(let height):
+      case .field(let height, let top):
         // The colour grows with its window, so the folder doesn't go dark as it leaves the drawer.
-        let page = CGRect(x: 0, y: 0, width: flight?.bounds.width ?? 0, height: height)
-        let at = plan.map { ListFlightPose.between($0.folder, page, p) } ?? page
-        content.scaleEffect(x: at.width / max(1, page.width), y: at.height / max(1, page.height), anchor: .topLeading)
-          .offset(x: at.minX, y: at.minY)
+        let page = CGRect(x: 0, y: 0, width: flight?.bounds.width ?? 0, height: top + height)
+        let at = ListFlightPose.field(from: plan?.folder, to: page, clock: top, p)
+        content.scaleEffect(x: at.width / max(1, page.width), y: at.height / max(1, height), anchor: .topLeading)
+          .offset(x: at.minX, y: at.minY - top)
       case .folder(let key):
-        content.opacity(plan?.origin == key ? 1 - transfer : 1)
+        // Solid until the window over it is: two halves let the pale drawer through.
+        content.opacity(plan?.origin == key && transfer >= 1 ? 0 : 1)
       case .sheet:
         content.offset(y: (plan?.sheetTravel ?? 0) * ListFlightPose.sheetBelow(p))
+      case .beside:
+        content.offset(x: (plan?.sheetTravel ?? 0) * ListFlightPose.sheetBelow(p))
       case .rest:
         content.opacity(Double(ListFlightPose.rest(p)))
       case .words:
         // They travel with the name above them, so it never lies on them.
         content.opacity(Double(ListFlightPose.rest(p)))
-          .offset(y: plan.map { ListFlightPose.nameTop($0, p) - $0.name.to.minY } ?? 0)
+          .offset(y: plan.map { ListFlightPose.nameTop($0, p) - ($0.name?.to.minY ?? 0) } ?? 0)
       case .cover(let cover, let finished):
         let at = ListFlightPose.cover(cover, p)
         let shade = CGFloat(AppListFolderDefaults.shade(cover.index))
         content.overlay {
           if !colors.highContrast {
             RoundedRectangle(cornerRadius: FlightPart.jacketRadius)
-              .fill(AppBookType.coverShadow.opacity(Double(ListFlightPose.shade(cover.index, p, shade))))
+              .fill(AppBookType.coverShadow.opacity(Double(ListFlightPose.shade(cover.index, p, shade, to: cover.shade))))
           }
         }
         .opacity(finished ? 1 - 0.3 * Double(ListFlightPose.rest(p)) : 1)
         .scaleEffect(at.width / max(1, cover.to.width), anchor: .topLeading)
         .offset(x: at.minX, y: at.minY)
       case .name:
-        if let plan {
+        if let plan, let name = plan.name {
           let share = ListFlightPose.name(p)
-          let at = ListFlightPose.between(plan.name.from, plan.name.to, share)
+          let at = ListFlightPose.between(name.from, name.to, share)
           content.scaleEffect(plan.nameScale + (1 - plan.nameScale) * share, anchor: .topLeading)
             .offset(x: at.minX, y: ListFlightPose.nameTop(plan, p))
         }
@@ -109,6 +114,17 @@ struct FlightPart: ViewModifier {
   }
 }
 
+/// The drawer's top line. iOS keeps announcing the buttons of an inset that is only hidden from accessibility,
+/// so once a page has landed on them they leave, and their room stays.
+package struct HiddenUnderPage: ViewModifier {
+  @Environment(\.listFlight) private var flight
+  package init() {}
+
+  @ViewBuilder package func body(content: Content) -> some View {
+    if let flight, flight.shown != nil, !flight.isFlying { content.hidden() } else { content }
+  }
+}
+
 struct FlightName: ViewModifier {
   @Environment(\.listFlight) private var flight
   @Environment(\.listPagePlaces) private var places
@@ -129,13 +145,17 @@ struct FlightName: ViewModifier {
 }
 
 struct FlightTarget: ViewModifier {
-  let id: String
+  let id: String?
   @Environment(\.listFlight) private var flight
   @Environment(\.listPagePlaces) private var places
 
-  func body(content: Content) -> some View {
+  @ViewBuilder func body(content: Content) -> some View {
+    if let id { target(content, id: id) } else { content }
+  }
+
+  private func target(_ content: Content, id: String) -> some View {
     let space = flight?.space
-    content.onGeometryChange(for: CGRect.self) { proxy in
+    return content.onGeometryChange(for: CGRect.self) { proxy in
       space.map { proxy.frame(in: .named($0)) } ?? .zero
     } action: { frame in
       if flight?.plan == nil { places?.covers[textKey(id)] = frame }

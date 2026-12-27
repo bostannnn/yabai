@@ -75,4 +75,16 @@ import Testing
       #expect(abs(last - 122) < 0.001)
     }
   }
+
+  @Test func theColourFillsTheWindowUntilItReachesTheClock() {
+    let folder = CGRect(x: 40, y: 300, width: 300, height: 200), page = CGRect(x: 0, y: 0, width: 1000, height: 800)
+    #expect(Pose.field(from: folder, to: page, clock: 24, 0) == folder)
+    #expect(Pose.field(from: folder, to: page, clock: 24, 0.5) == Pose.between(folder, page, 0.5))
+    #expect(Pose.field(from: folder, to: page, clock: 24, 1) == CGRect(x: 0, y: 24, width: 1000, height: 776))
+    #expect(Pose.field(from: nil, to: page, clock: 0, 0.3) == page)
+    for step in 0...20 {
+      let share = CGFloat(step) / 20
+      #expect(abs(Pose.field(from: folder, to: page, clock: 24, share).maxY - Pose.between(folder, page, share).maxY) < 0.001)
+    }
+  }
 }

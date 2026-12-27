@@ -1,5 +1,19 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    /// A transition can draw these jackets itself, including the outline and shadow.
+    @Entry package var travellingPileIndices: Set<Int> = []
+}
+
+extension AppCoverPileState {
+    /// The same centre displacement, scale and shade the drawing uses, in cover widths.
+    package func landing(_ index: Int) -> (offset: CGFloat, scale: CGFloat, shade: CGFloat)? {
+        let d = distance(index)
+        guard pileAlpha(d, count) > 0 else { return nil }
+        return (CGFloat(pileOffset(d, spread)), CGFloat(pileScale(d)), CGFloat(pileShade(d)))
+    }
+}
+
 /// The drawing alone. A scrolling page can put the gesture and the adjustable element on a separate window.
 public struct AppCoverPile<Outline: Shape, Cover: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -52,6 +66,7 @@ public struct AppCoverPile<Outline: Shape, Cover: View>: View {
 }
 
 private struct PileLayer<Outline: Shape>: ViewModifier {
+    @Environment(\.travellingPileIndices) private var travelling
     let state: AppCoverPileState
     let index: Int
     let size: CGSize
@@ -81,7 +96,7 @@ private struct PileLayer<Outline: Shape>: ViewModifier {
             .scaleEffect(CGFloat(pileScale(distance)))
             // SwiftUI mirrors a positive horizontal offset toward the trailing edge in RTL.
             .offset(x: CGFloat(offset) * size.width)
-            .opacity(Double(alpha * state.opacity))
+            .opacity(travelling.contains(index) ? 0 : Double(alpha * state.opacity))
     }
 }
 
