@@ -1,9 +1,11 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
@@ -13,9 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -31,14 +33,20 @@ internal fun BoxScope.LibraryListHandle(slide: LibrarySlide, onChoose: (LibraryW
     val reach = if (slide.places.rail > 0.dp) slide.places.reach(slide.cover.covers) else return
     val choose by rememberUpdatedState(onChoose)
     val whole = slide.laid == LibraryWidth.Full
-    val touch = if (!whole) Modifier else Modifier.systemGestureExclusion().pointerInput(slide) {
-        detectTapGestures { choose(slide.position.beside) }
+    if (whole) {
+        // The whole way of the thumb along the edge, and no wider than the page's margin: the covers begin there.
+        Box(
+            Modifier.align(Alignment.CenterStart).width(AppLayout.inset).height(HandleReach).systemGestureExclusion()
+                .pointerInput(slide) { detectTapGestures { choose(slide.position.beside) } },
+        )
     }
+    val press = if (!whole) Modifier.width(AppLayout.inset).height(HandleReach) else Modifier.size(HandleTouch).clickable(
+        interactionSource = null, indication = null, onClickLabel = "Show the navigation", role = Role.Button,
+    ) { choose(slide.position.beside) }
     Box(
-        Modifier.align(Alignment.CenterStart).width(AppLayout.inset).height(HandleTouch).then(touch).semantics {
+        Modifier.align(Alignment.CenterStart).then(press).semantics {
             contentDescription = "Width of the list"
             stateDescription = slide.laid.label
-            if (whole) onClick("Show the navigation") { choose(slide.position.beside); true }
             customActions = reach.filter { it != slide.laid }.map { width ->
                 CustomAccessibilityAction(width.label) { choose(width); true }
             }
@@ -46,5 +54,8 @@ internal fun BoxScope.LibraryListHandle(slide: LibrarySlide, onChoose: (LibraryW
     )
 }
 
+/** What a finger needs, around the grip. */
+internal val HandleTouch = 48.dp
+
 /** Android gives an app 200 of an edge at most. */
-private val HandleTouch = 160.dp
+private val HandleReach = 160.dp
