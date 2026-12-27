@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.core.model.LibrarySortMode
+import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.appGutter
@@ -233,3 +235,10 @@ internal fun shouldShowLibraryBackToTop(
 }
 
 private const val BackToTopOffsetThresholdPx = 240
+
+internal fun libraryAlphabetItems(
+    items: List<ReadableItem>,
+    sortMode: LibrarySortMode,
+    showSortControl: Boolean,
+    isPaged: Boolean,
+): List<ReadableItem> = if (!isPaged && showSortControl && sortMode.usesAlphabetRail) items else emptyList()

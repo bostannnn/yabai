@@ -9,8 +9,6 @@ import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadResult
 import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
@@ -21,27 +19,7 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
     private val sessionStore: SourceSessionStore<Session>,
     private val missingSessionMessage: String,
 ) : RemoteItemDownloadDataSource {
-    private class FileLock {
-        val mutex = Mutex()
-        var users = 0
-    }
-
-    private val downloads = mutableMapOf<File, FileLock>()
-
-    private suspend fun withDownloadLock(file: File, block: suspend () -> Unit) {
-        // Count waiters too, so another caller cannot create a second mutex during handoff.
-        val lock = synchronized(downloads) {
-            downloads.getOrPut(file, ::FileLock).also { it.users++ }
-        }
-        try {
-            lock.mutex.withLock { block() }
-        } finally {
-            synchronized(downloads) {
-                lock.users--
-                if (lock.users == 0) downloads.remove(file)
-            }
-        }
-    }
+    private val downloadLocks = FileDownloadLocks()
 
     final override fun supports(
         item: ReadableItem,
@@ -75,8 +53,8 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
         }
         val file = localFileFor(item)
         var downloadedFromNetwork = false
-        withDownloadLock(file) {
-            storedDocumentUri(item)?.let { return@withDownloadLock }
+        downloadLocks.withLock(file) {
+            storedDocumentUri(item)?.let { return@withLock }
             val session = sessionStore.activeSessionFor(item) ?: error(missingSessionMessage)
             val remoteItemId = item.remoteId ?: error("Unable to resolve ${sourceType.displayName()} item id.")
             download(
