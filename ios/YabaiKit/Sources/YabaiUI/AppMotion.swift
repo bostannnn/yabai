@@ -6,6 +6,9 @@ public enum AppMotion {
     public static let spatialFast = Animation.interpolatingSpring(mass: 1, stiffness: 800, damping: 2 * 0.6 * sqrt(800))
     public static let effects = Animation.interpolatingSpring(mass: 1, stiffness: 1600, damping: 80)
     public static let listFold = Animation.interpolatingSpring(mass: 1, stiffness: 190, damping: 2 * sqrt(190))
+    // A persistent spring carries velocity across a change of destination.
+    // Response = 2π√(mass / stiffness), with unit mass and critical damping.
+    public static let libraryPush = Animation.spring(response: 2 * .pi / sqrt(150), dampingFraction: 1, blendDuration: 0)
     public static let screenFadeOutMillis = 90
     public static let screenFadeInMillis = 210
     public static let fadeThroughInitialScale: CGFloat = 0.96

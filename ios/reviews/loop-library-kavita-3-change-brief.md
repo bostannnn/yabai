@@ -42,11 +42,22 @@ comes in over the old one, the list changes in its place, and **the bar stands s
 - `downloadSizeLabel` with the Kotlin's numbers.
 - On a phone this button stands in place of the Downloads icon in a series, on an iPad beside it.
 
+## 3. What Android corrected since part 1
+
+Kotlin moved on after its review. `git show <commit>` from here shows each; take over what has a counterpart on the iPhone, and only that. `LibraryFold.json` and `LibrarySeries.json` are already generated anew, so their tests fail until you do: `compact` in a window, `batches` (missing files with nothing, one and all of them in the queue) in a series.
+
+- `e0c2d0d0`: a series with one issue says "The only issue" ("volume" for a manga), and its line is "Issue 1", not "Issue 1 of 1".
+- `a466543a`: a manga's tile counts volumes: "4 volumes", with `comicCountLabel` and `seriesCountLabel` in `CoreModel` in place of the copies in `LibraryGridCoverCard`, `LibraryPageSort`, `LibraryBookPageModel`, `UserListPage`, the badge on a cover without a caption and `SeriesGrouping`. Lists that count issues stay as they are.
+- `f556b89b`, the Library's part: the pile takes a series from its issues and not from the shelves (`libraryPileEntries`, `hasContent`, `allItems`, the retained presentations); `librarySeriesDownloadBatch` (the button names only what nobody has asked for yet, "Downloading" only when everything has been asked for; it is part of section 2);
+  a series' cover never keeps the picture of the issue before (`LibraryJacketIdentity`); `compactWords` in a low window with large text; the offline badge takes no taps while the bar is folded; a download asks for the members of a container only and once per series (`downloadSeriesMembers`); a new order of a series is a new place in the grid (`libraryScrollContextKey`, if the iPhone can show the fault);
+  a genre finds the same books in the grid, the count and Select all however a book spells it (`buildFilteredGridRootsQuery`, `holdsName`; look first whether the iPhone's query has the fault). The rotation (`rememberSaveable`) is Android's own.
+- `24b7364f`: a right-to-left series lies the same way on its details; a book opened from its details never shows twice (the holds of the film and of the sheet are apart; only if the iPhone's `SheetCoverFlight` shares one flag); a book that leaves the pile never asks for a book that isn't there any more.
+
 ## Tests
 
 The stage as a model with a hand-driven clock or by its targets: A to B; back half way; A to B to C; A to B to C to A; a source removed; Reduce Motion; the completion of a turned change ignored; the same `LibraryScreenState` after turning round. Rendered at a few fixed positions, on a phone and in two panes, with bright test colours for the ground:
 no pixel of the ground inside the list, no book over the list, the bar the same in every picture. The Kotlin's tests of the downloads and the size, the request with its path and header, cancelled when the dialog closes.
 
-**Before you finish:** `lockf -k /tmp/yabai-heavy.lock scripts/kit-test.sh --filter 'YabaiUITests|FeatureLibraryTests|AppCoreTests|YabaiAppTests|DataKavitaTests|AppKavitaTests|FeatureNavigationTests'`, once, on the final code.
+**Before you finish:** `lockf -k /tmp/yabai-heavy.lock scripts/kit-test.sh --filter 'YabaiUITests|CoreModelTests|CoreDatabaseTests|FeatureLibraryTests|FeatureLibraryShelvesTests|FeatureListsTests|AppCoreTests|YabaiAppTests|DataKavitaTests|AppKavitaTests|FeatureNavigationTests'`, once, on the final code.
 
 **Report** in `reviews/loop-library-kavita-3-change-swift.md`, short: what you built by file, what differs from Android and why, what you could not check without a device, questions, the commands and their last lines. No paths of this Mac, no names of work services.

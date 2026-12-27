@@ -92,7 +92,7 @@ struct LibraryScrollTracking: ViewModifier {
       }
       .onDisappear {
         viewport.dockTravel.begin(at: nil)
-        hiddenDock?.wrappedValue = false
+        if !state.isLeaving { hiddenDock?.wrappedValue = false }
         viewport.detach(state)
       }
       .onChange(of: rows) { previous, next in

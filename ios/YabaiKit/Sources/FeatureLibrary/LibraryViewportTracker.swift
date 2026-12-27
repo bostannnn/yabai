@@ -128,7 +128,7 @@ struct LibraryMeasure: ViewModifier {
   private func flush() {
     guard scheduled else { return }
     scheduled = false
-    guard let state = screen, state.viewportID == viewportID else { return }
+    guard let state = screen, !state.isLeaving, state.viewportID == viewportID else { return }
     if rowsChanged {
       frames = rows.values.sorted { $0.index < $1.index }
       rowsChanged = false

@@ -65,6 +65,7 @@ package struct LibraryPileLayer: View {
   let touch: LibraryPileTouch
   let art: LibraryPileArt
   let inPane: Bool
+  let staged: Bool
   /// The selection bar needs more than one row for large text.
   let bar: CGFloat
   @Namespace private var jackets
@@ -73,7 +74,8 @@ package struct LibraryPileLayer: View {
   #endif
 
   package init(page: LibraryFoldPage, touch: LibraryPileTouch, art: LibraryPileArt, inPane: Bool = false,
-               bar: CGFloat = libraryFoldBar) {
+               bar: CGFloat = libraryFoldBar, staged: Bool = false) {
+    self.staged = staged
     self.inPane = inPane
     self.bar = bar
     self.page = page
@@ -88,7 +90,7 @@ package struct LibraryPileLayer: View {
     let metrics = page.metrics
     let items = page.books.map(\.item)
     ZStack(alignment: .top) {
-      if !inPane { PileField(pile: page.pile, items: items, art: art).modifier(PileGround()) }
+      if !inPane && !staged { PileField(pile: page.pile, items: items, art: art).modifier(PileGround()) }
       ZStack(alignment: .top) {
         if !items.isEmpty {
           AppCoverPile(state: page.pile, count: items.count, coverSize: metrics.cover,

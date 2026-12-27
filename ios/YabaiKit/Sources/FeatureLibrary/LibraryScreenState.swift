@@ -109,6 +109,18 @@ public struct LibraryScrollCommand: Equatable {
   var targetsTopEdge = false
 }
 @MainActor @Observable public final class LibraryScreenState {
+  // The plain loading view can report row zero before the first books arrive.
+  @ObservationIgnored package var waitingForFold: LibraryScrollPosition?
+  package var isLeaving = false {
+    didSet {
+      guard isLeaving else { return }
+      if let pile = input.foldPage?.pile, pile.isMoving { pile.show(pile.settled) }
+      if scrolling {
+        scrolling = false
+        callbacks.onCoverViewportScrollingChanged(false)
+      }
+    }
+  }
   public private(set) var input: LibraryScreenInput
   public var saved: LibraryScreenSavedState
   public private(set) var paging: LibraryGridPagingWindow?
@@ -419,7 +431,12 @@ public struct LibraryScrollCommand: Equatable {
       requestScroll(top)
     }
     let added = leadingCount - oldLeading
-    if added > 0 && pendingScrollRestore == nil && scrollPosition.index <= added
+    if added > 0, let before = waitingForFold {
+      waitingForFold = nil
+      let start = libraryFoldStart(saved: next.initialScrollPosition, before: before, startsUp: false)
+      scrollPosition = start
+      pendingScrollRestore = start.index > 0 ? start : nil
+    } else if added > 0 && pendingScrollRestore == nil && scrollPosition.index <= added
       && scrollPosition.offset == 0
     {
       requestScroll(.init())
@@ -569,6 +586,7 @@ public struct LibraryScrollCommand: Equatable {
     saved.isFilterSheetOpen = false
   }
   public func reportViewport(position: LibraryScrollPosition, visible: [Int], scrolling: Bool) {
+    guard !isLeaving else { return }
     if listAtTop != (position.index > 0) { listAtTop = position.index > 0 }
     let oldForward = scrollingForward
     if position != scrollPosition {
@@ -672,5 +690,7 @@ public struct LibraryScrollCommand: Equatable {
   ) async throws -> [LibrarySearchTagSuggestion] {
     try librarySearchTagSuggestions(items, query, sorting, filtersOnly: true)
   }
-  public func dispose() { callbacks.onCoverViewportScrollingChanged(false) }
+  public func dispose() {
+    if !isLeaving { callbacks.onCoverViewportScrollingChanged(false) }
+  }
 }

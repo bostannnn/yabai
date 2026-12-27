@@ -88,6 +88,14 @@ struct LibraryTopBar: ViewModifier {
     }
   }
 
+  @ViewBuilder func homeBar(pane: Bool) -> some View {
+    if screen.input.foldPage != nil {
+      tools(pane: pane)
+    } else {
+      LibraryPhoneTopBar(state: screen, downloads: route.downloadsButton) { heading }.bar
+    }
+  }
+
   func tools(pane: Bool) -> AnyView {
     if let series = route.series, series.screen === screen {
       let clear = route.clearSearch
@@ -115,7 +123,7 @@ struct LibraryTopBar: ViewModifier {
 
   @ViewBuilder private var heading: some View {
     let owner = route.graph.owner
-    let ui = owner.routeState
+    let ui = route.ui
     let servers = ui.navigationConnectedServers
     if let clear = route.clearSearch {
       AppIconButton(.Close, label: "Clear search", action: clear)

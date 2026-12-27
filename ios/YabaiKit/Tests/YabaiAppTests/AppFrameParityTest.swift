@@ -84,11 +84,12 @@ import Testing
     let second = screen(.KAVITA, series: "lib::2")
     #expect(libraryScreenTransition(first, second) == .fadeThrough)
   }
-  @Test func anotherSourceFadesThroughWhateverTheDepth() {
+  @Test func anotherSourcePushesAtEitherDepthUnlessMotionIsReduced() {
     let series = screen(.KAVITA, series: "series-1")
     let local = screen(.LOCAL)
-    #expect(libraryScreenTransition(series, local) == .fadeThrough)
-    #expect(libraryScreenTransition(local, series) == .fadeThrough)
+    #expect(libraryScreenTransition(series, local) == .within)
+    #expect(libraryScreenTransition(local, series) == .within)
+    #expect(libraryScreenTransition(series, local, motion: false) == .fadeThrough)
   }
   @Test func aSeriesKeyFromAnotherSourceDoesNotCount() {
     let ui = AppUiState(selectedSource: .LOCAL, selectedSeriesKeys: [.KAVITA: "series-1"])

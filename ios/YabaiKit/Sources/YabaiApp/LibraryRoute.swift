@@ -12,16 +12,18 @@ struct LibraryScreenKey: Hashable, Sendable {
   var depth: Int { seriesKey == nil ? 0 : 1 }
 }
 
-enum LibraryTransition { case forward, backward, fadeThrough }
+enum LibraryTransition { case forward, backward, fadeThrough, within }
 
 func libraryScreenKey(_ ui: AppUiState) -> LibraryScreenKey {
   .init(
     source: ui.selectedSource, seriesKey: ui.selectedSeriesKeys[ui.selectedSource].map(textKey))
 }
 
-func libraryScreenTransition(_ from: LibraryScreenKey, _ to: LibraryScreenKey) -> LibraryTransition
+func libraryScreenTransition(_ from: LibraryScreenKey, _ to: LibraryScreenKey, motion: Bool = true)
+  -> LibraryTransition
 {
-  guard from.source == to.source, from.depth != to.depth else { return .fadeThrough }
+  if from.source != to.source { return motion ? .within : .fadeThrough }
+  guard from.depth != to.depth else { return .fadeThrough }
   return to.depth > from.depth ? .forward : .backward
 }
 
@@ -40,7 +42,8 @@ extension AppUiState {
   let book = LibraryBookPageState()
   let downloadBook = LibraryBookPageState()
   let piles = LibraryPileRoute()
-  private(set) var home: LibraryScreenState?
+  let stage = LibraryStage()
+  var home: LibraryScreenState? { stage.shown?.screen }
   private(set) var series: LibrarySeriesPageState?
   let shelves = LibraryShelfVisibility()
   private(set) var itemsRevision = 0
@@ -75,9 +78,21 @@ extension AppUiState {
       else { piles.bookIsClosed(in: ui.selectedSource) }
     }
     let nextKey = libraryScreenKey(next)
-    if libraryScreenTransition(key, nextKey) == .fadeThrough && key != nextKey {
+    let changedSource = nextKey.source != key.source
+    let previousServers = ui.navigationConnectedServers
+    let currentServers = next.navigationConnectedServers
+    let removed = stage.pages.contains { page in
+      let source = page.source
+      return (ui.sourceOrder.contains(source) && !next.sourceOrder.contains(source))
+        || (previousServers.contains(source) && !currentServers.contains(source))
+    }
+    let canPush = !removed && series == nil && !next.isSeriesBrowseActive
+      && ui.topLevel == .Library && next.topLevel == .Library
+      && ui.activeReader == nil && next.activeReader == nil && !book.isPresented
+    if next.isSeriesBrowseActive { stage.finish() }
+    if changedSource && next.isSeriesBrowseActive { stage.clear() }
+    if key != nextKey && (changedSource || libraryScreenTransition(key, nextKey) == .fadeThrough) {
       series = nil
-      home = nil
     }
     key = nextKey
     // A probe is pending, so keep the previous answer only for this source.
@@ -89,8 +104,10 @@ extension AppUiState {
     piles.update(ui, actions: context, read: graph.owner.onItemSelected)
     var input = screenInput(context)
     if !next.isSeriesBrowseActive {
-      input.foldPage = piles.current
-      if home == nil, piles.current != nil {
+      // An unknown or empty catalog has only paper. A populated catalog with
+      // nothing in progress still has its short, quiet header.
+      input.foldPage = next.sourceItems.isEmpty && piles.current?.books.isEmpty != false ? nil : piles.current
+      if stage.page(for: next.selectedSource) == nil, input.foldPage != nil {
         input.initialScrollPosition = libraryFoldStart(saved: input.initialScrollPosition, before: before, startsUp: false)
       }
     }
@@ -109,18 +126,23 @@ extension AppUiState {
         ? graph.owner.libraryGridPagingData(
           source: next.selectedSource, sortMode: next.selectedLibrarySortMode,
           filters: next.selectedLibraryFilters) : nil
-      if let home, home.input.source == next.selectedSource {
-        home.update(input, paging: paging)
+      let screen: LibraryScreenState
+      if let existing = stage.page(for: next.selectedSource) {
+        screen = existing.screen
+        screen.update(input, paging: paging)
       } else {
-        home = makeScreen(input, paging: paging)
+        screen = makeScreen(input, paging: paging)
+        if input.foldPage == nil && input.isLoadingSource { screen.waitingForFold = before }
       }
-      home?.pileBadges = badges
+      screen.pileBadges = badges
+      stage.show(screen, order: next.sourceOrder, animated: canPush)
     }
     if let screen = series?.screen ?? home {
       if screen.input.selectAnyItem { lists.adding.seed(screen, tip: tip) }
       else if screen.selectionMode { screen.restoreSelection(screen.selectedIds) }
     }
     updateBooks()
+    if book.isPresented { stage.finish() }
   }
 
   func resolveShelfBadges(_ items: [ReadableItem]) async throws {
@@ -154,7 +176,6 @@ struct LibraryHost: View {
   private var route: LibraryRoute { frame.library }
   let showAddSource: Bool
   let onSourceOrder: () -> Void
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var slots: LibraryScreenSlots {
     var slots = LibraryScreenSlots()
@@ -176,16 +197,17 @@ struct LibraryHost: View {
   var body: some View {
     AppBackground {
       if let home = route.home {
-        LibraryScreen(state: home, slots: slots)
-          .id(ObjectIdentifier(home))
-          .modifier(LibraryTopBar(route: route, screen: home, showAddSource: showAddSource, onSourceOrder: onSourceOrder))
-          .modifier(SelectionBar(route: route, screen: home, clearSearch: route.clearSearch))
-          .transition(reduceMotion ? .identity : .phoneFadeThrough)
+        LibraryStageView(stage: route.stage, slots: slots) { screen, pane in
+          LibraryTopBar(route: route, screen: screen, showAddSource: showAddSource,
+                        onSourceOrder: onSourceOrder).homeBar(pane: pane)
+        }
+        .modifier(SelectionBar(route: route, screen: home, clearSearch: route.clearSearch))
       } else {
         Rectangle().opacity(.zero)
       }
     }
-    .animation(reduceMotion ? nil : AppMotion.effects, value: route.ui.selectedSource)
+    .onChange(of: frame.tab) { _, tab in if tab != .library { route.stage.finish() } }
+    .onChange(of: route.book.isPresented) { _, open in if open { route.stage.finish() } }
     .navigationDestination(
       isPresented: Binding(
         get: { route.ui.isSeriesBrowseActive }, set: { if !$0 { route.leaveSeries() } })

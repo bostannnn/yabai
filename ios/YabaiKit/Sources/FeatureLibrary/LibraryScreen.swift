@@ -8,6 +8,9 @@ extension EnvironmentValues {
 
 /// Library controls fill the phone slots by default; hosts may replace any slot.
 @MainActor public struct LibraryScreenSlots {
+  package var push: LibraryPush?
+  package var barHeight = libraryFoldBar
+  package var otherFolds: [LibraryFoldState] = []
   package var foldTools: ((LibraryScreenState, Bool) -> AnyView)?
   public var headingActions: ((LibraryScreenState) -> AnyView)?
   public var appliedFilters: ((LibraryScreenState) -> AnyView)?
@@ -33,7 +36,6 @@ enum LibraryRowID: Hashable, Sendable {
 }
 public struct LibraryScreen: View {
   @Environment(\.libraryDockHeight) private var dockHeight
-  @Environment(\.libraryTagSorting) private var tagSorting
   @Environment(\.libraryMarqueesEnabled) private var marqueeEnabled
   @Environment(\.libraryFrontScreen) private var frontScreen
   @Environment(\.displayScale) private var scale
@@ -57,10 +59,13 @@ public struct LibraryScreen: View {
         LibraryFoldPane(screen: self, page: page, available: proxy.size, insets: proxy.safeAreaInsets)
       } else {
         plainPage(proxy)
+          .modifier(PlainLibraryEdge(enabled: slots.push != nil))
+          .padding(.top, slots.push == nil ? .zero : slots.barHeight)
+          .modifier(LibraryPushedList(push: slots.push))
       }
     }
     .safeAreaInset(edge: .bottom, spacing: .zero) {
-      LibraryPagingNotice(state: state)
+      if !state.isLeaving { LibraryPagingNotice(state: state) }
     }
     .environment(\.libraryMarqueesEnabled, marqueeEnabled
       && (frontScreen == nil || frontScreen == ObjectIdentifier(state))
@@ -80,24 +85,11 @@ public struct LibraryScreen: View {
         }
       }
     }
-    .task(id: state.paging.map(ObjectIdentifier.init)) { [paging = state.paging] in
-      try? await paging?.observe()
+    .background {
+      if !state.isLeaving {
+        LibraryWindowTasks(state: state)
+      }
     }
-    .task(
-      id: AlphabetTaskKey(
-        context: textKey(state.input.browseContextKey), window: state.paging.map(ObjectIdentifier.init),
-        sort: state.input.sortMode, reversed: state.input.sortReversed)
-    ) {
-      try? await state.observeAlphabet()
-    }
-    .task(
-      id: SuggestionTaskKey(
-        revision: state.revision, sorting: tagSorting.sortingFor(source: state.input.source))
-    ) {
-      try? await state.updateSuggestions(
-        sorting: tagSorting.sortingFor(source: state.input.source) ?? .init())
-    }
-    .background { LibraryWindowTasks(state: state) }
     .onDisappear {
       viewport.detach(state)
       state.dispose()
@@ -206,9 +198,27 @@ struct LibraryBackToTop: View {
 }
 
 private struct LibraryWindowTasks: View {
+  @Environment(\.libraryTagSorting) private var tagSorting
   let state: LibraryScreenState
   var body: some View {
     LibraryPrefetchTask(state: state)
+      .task(id: state.paging.map(ObjectIdentifier.init)) { [paging = state.paging] in
+        try? await paging?.observe()
+      }
+      .task(
+        id: AlphabetTaskKey(
+          context: textKey(state.input.browseContextKey), window: state.paging.map(ObjectIdentifier.init),
+          sort: state.input.sortMode, reversed: state.input.sortReversed)
+      ) {
+        try? await state.observeAlphabet()
+      }
+      .task(
+        id: SuggestionTaskKey(
+          revision: state.revision, sorting: tagSorting.sortingFor(source: state.input.source))
+      ) {
+        try? await state.updateSuggestions(
+          sorting: tagSorting.sortingFor(source: state.input.source) ?? .init())
+      }
       .task(
         id: BadgeTaskKey(
           revision: state.revision,
@@ -272,46 +282,32 @@ private struct RestoreTaskKey: Hashable {
 
 /// Line 46 applies this to its host and supplies SourceNavigationMenu in the leading slot.
 public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
-  let state: LibraryScreenState
-  let status: String?
-  let downloads: AnyView?
-  let leading: Leading
   @Environment(\.loopColors) private var colors
+  package let bar: LibraryPhoneBar<Leading>
   public init(
     state: LibraryScreenState, connectionStatus: String? = nil, downloads: AnyView? = nil,
     @ViewBuilder leading: () -> Leading
   ) {
-    self.state = state
-    self.downloads = downloads
-    status = connectionStatus
-    self.leading = leading()
+    bar = LibraryPhoneBar(state: state, status: connectionStatus, downloads: downloads, leading: leading())
   }
+
   public func body(content: Content) -> some View {
-    let selecting = state.selectionMode
     VStack(spacing: .zero) {
-      HStack(spacing: .zero) {
-        if state.selectionMode {
-          if state.input.addingToList != nil { leading }
-          LibrarySelectionTopBar(state: state)
-        } else {
-          leading
-          if let status {
-            AppCoverButton(status, action: { state.callbacks.onRetrySource?() }) {
-              AppStatusPill(status, tone: .neutral, collapsible: true)
-            }
-          }
-          Spacer(minLength: .zero)
-          if let downloads { downloads.modifier(ReadingAction()) }
-          else { AppIconButton(.Download, label: "Downloads", action: state.callbacks.onDownloads).modifier(ReadingAction()) }
-          menu.modifier(ReadingAction())
-        }
-      }
-      .environment(\.loopOverReadingArt, false)
-      .appContentColor(colors.onBackground)
-      .padding(.horizontal, selecting ? LoopSelectionLayout.inset : AppLayout.gutter)
-      .padding(.top, selecting ? .zero : AppLayout.tinyGap)
-      .frame(minHeight: selecting ? LoopSelectionLayout.headerHeight : nil)
-      .frame(maxWidth: .infinity, alignment: .leading)
+      bar
+      content.modifier(PlainLibraryEdge())
+    }
+    #if os(iOS)
+    .toolbar(.hidden, for: .navigationBar)
+    #endif
+    .background(colors.background)
+  }
+}
+
+private struct PlainLibraryEdge: ViewModifier {
+  var enabled = true
+  @Environment(\.loopColors) private var colors
+  @ViewBuilder func body(content: Content) -> some View {
+    if enabled {
       content.mask(alignment: .top) {
         GeometryReader { proxy in
           LinearGradient(colors: [.clear, colors.onBackground],
@@ -320,12 +316,45 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
             .padding(.bottom, -proxy.safeAreaInsets.bottom)
         }
       }
+    } else {
+      content
     }
-    #if os(iOS)
-    .toolbar(.hidden, for: .navigationBar)
-    #endif
-    .background(colors.background)
   }
+}
+
+package struct LibraryPhoneBar<Leading: View>: View {
+  let state: LibraryScreenState
+  let status: String?
+  let downloads: AnyView?
+  let leading: Leading
+  @Environment(\.loopColors) private var colors
+  package var body: some View {
+    let selecting = state.selectionMode
+    HStack(spacing: .zero) {
+      if state.selectionMode {
+        if state.input.addingToList != nil { leading }
+        LibrarySelectionTopBar(state: state)
+      } else {
+        leading
+        if let status {
+          AppCoverButton(status, action: { state.callbacks.onRetrySource?() }) {
+            AppStatusPill(status, tone: .neutral, collapsible: true)
+          }
+        }
+        Spacer(minLength: .zero)
+        if let downloads { downloads.modifier(ReadingAction()) }
+        else { AppIconButton(.Download, label: "Downloads", action: state.callbacks.onDownloads).modifier(ReadingAction()) }
+        menu.modifier(ReadingAction())
+      }
+    }
+    .environment(\.loopOverReadingArt, false)
+    .appContentColor(colors.onBackground)
+    .padding(.horizontal, selecting ? LoopSelectionLayout.inset : AppLayout.gutter)
+    .padding(.top, selecting ? .zero : AppLayout.tinyGap)
+    .frame(minHeight: selecting ? LoopSelectionLayout.headerHeight : nil)
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
   private var menu: some View {
     LibraryTopBarMoreMenu(
       onImportFile: { state.callbacks.onImportFile?() },
