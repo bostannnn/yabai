@@ -187,7 +187,10 @@ modules, one look at the running screen beside its mockup, and the owner sees it
 | 3 · Filters from the right | The tablet's Filters as an `AppSideSheet`; the docked panel goes. F6 with it | `feature:library` (the Filters files) | Piece 2 |
 | 4 · The selection bar | F4: centred on the list | `feature:library` | None; can ride with 3 |
 
-Pieces 1 and 2 are one building session each, one after the other. 3 and 4 are small and can go to Codex while 2 is checked.
+**Running since 27 December 2026,** by the owner's word ("commit and start separate opus agents to build it"): piece 1 in session
+`polish-frame` (branch `claude/android-polish-frame…`) and pieces 3 and 4 together in session `polish-filters`
+(`claude/android-polish-filters…`), both on Opus, both cut from this plan's branch at `890a7cac`. They write different files.
+Piece 2 starts when the frame is in. Neither session edits this file; the orchestrator writes their results here.
 The frozen files (`LibraryHome/README.md`, `tools/gen_screens.py`, `motion/LIBRARY_BUILD.md`) are free: `claude/iphone-review-1`
 and `-2` are in `main` since 27 December (checked at `7061e34b`).
 
