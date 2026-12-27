@@ -1,20 +1,18 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.gestures.ScrollableDefaults
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -36,6 +34,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -51,9 +51,9 @@ import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.LibrarySortMode
+import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.besides
 import com.example.unifiedreader.core.model.librarySearchTagSuggestions
 import com.example.unifiedreader.core.model.libraryView
@@ -62,6 +62,7 @@ import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.theme.AppMotion
 import kotlinx.coroutines.Dispatchers
@@ -216,6 +217,9 @@ fun LibraryScreen(
     val reading = pile?.let { rememberLibraryPiledBooks(it, read, details) }
     // The books the list slides up over; null where they lie beside it.
     val behind = reading.takeUnless { pileBeside }
+    val held = isDownloadSelectionMode || searchQuery.isNotBlank() || filterListMode != null
+    val alone = !libraryShowsPile(selectedSource, filterState, searchQuery.isNotBlank(), filterListMode != null)
+    val cover = if (reading == null) null else rememberLibrarySheetCover(alone, spread?.waits == true, phone = !pileBeside)
     LaunchedEffect(filterPanelRequest) { if (filterPanelRequest != 0) isFilterSheetOpen = true }
     val shownFilterFacets = rememberLibraryFilterFacetsWithTags(
         facets = filterFacets,
@@ -358,7 +362,7 @@ fun LibraryScreen(
     val readingHeader = LocalHeader.current
     val picksChanged = remember(browseContextKey) { contextPicks.changedFor(browseContextKey, filterState) }
     val foldStart = remember { LibraryFoldStart() }
-    foldStart.startsUp = libraryStartsWithListUp()
+    foldStart.startsUp = libraryStartsWithListUp() || alone
     val startPosition = remember(browseContextKey, initialScrollPosition, leadingContentItemCount) {
         if (behind != null) foldStart.position(initialScrollPosition, spread?.pending != null) else libraryStartScrollPosition(
             saved = initialScrollPosition,
@@ -381,7 +385,6 @@ fun LibraryScreen(
         contextPicks.record(browseContextKey, filterState)
         foldStart.record(gridState)
     }
-    val held = isDownloadSelectionMode || searchQuery.isNotBlank() || filterListMode != null
     val change = rememberSpreadChange(spread, gridState, browseContextKey, filterState, held, startPosition)
     val deal = rememberLibraryGridDeal(gridState, browseContextKey, isPaged, change != null, startPosition)
     val gridItemCount = if (isPaged) pagedItems!!.itemCount else visibleItems.size
@@ -527,6 +530,7 @@ fun LibraryScreen(
     val dockScroll = LocalLibraryDockScroll.current
     val gutter = appGutter()
     val libraryPage = catalogKind != null || series != null
+    val phoneSeries = series != null && LocalAppBackLayer.current == null
     val command = series?.downloadCommand() ?: librarySpreadCommand(
         spread, selectedSource, filterState, filterFacets.counts.views, reading?.books?.size ?: 0,
         held || isFilterSheetOpen, onFilterStateChanged,
@@ -534,12 +538,13 @@ fun LibraryScreen(
     LibrarySpreadStage(
         spread, coverImageUrlProvider, onCoverVisible,
         pane = reading.takeIf { pileBeside }?.let {
-            LibraryPaneContent(it, command, setAside = isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible)
+            LibraryPaneContent(it, command, setAside = isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible, cover = cover)
         },
-        joinTools = libraryPage && behind == null,
+        joinTools = libraryPage && behind == null && !phoneSeries,
+        ofSeries = series != null && !phoneSeries,
     ) { frame ->
         val (width, height) = maxWidth to maxHeight
-        Box(Modifier.fillMaxSize().libraryPushedPage(alone = reading == null)) {
+        LibraryListPage(series, without = reading == null, coverImageUrlProvider) {
             val tools = frame.tools
             // The rail stands in a wide window's gutter, so the page keeps its edge; a phone's is too thin for it.
             val railBesideGrid = alphabetRailVisible && isLibraryCompactWindow()
@@ -589,6 +594,7 @@ fun LibraryScreen(
                     lengthLabel = if (sortMode == LibrarySortMode.PAGES && showSortControl) {
                         libraryLengthLabel(pageCountByItemId.pageCountOf(item), item.seriesCountLabel())
                     } else null,
+                    mark = series?.read?.takeIf { it.item.id == item.id }?.mark(coverSize),
                     title = item.gridTitle(preferIssueLabels, includeSeriesInIssueLabels),
                     coverSize = coverSize,
                     isSelectionMode = isDownloadSelectionMode,
@@ -644,7 +650,8 @@ fun LibraryScreen(
                         )
                     },
                     series = series,
-                    heading = series?.heading(beside = behind == null, counted = catalogCountKnown) ?: catalogKind?.let { kind ->
+                    download = command,
+                    heading = series?.heading(counted = catalogCountKnown) ?: catalogKind?.let { kind ->
                         libraryGridHeading(
                             kind, selectedSource, filterState, searchQuery.isNotBlank(), choosesView = filterListMode == null,
                             filterFacets.counts.views, libraryTitlesById,
@@ -681,17 +688,21 @@ fun LibraryScreen(
             // Keep the existing logical top and summary grid items for saved positions and paging.
             // Their spacing already contributes one or two grid gaps before the first cover.
             val page = behind?.let {
-                rememberLibraryFoldPage(it, gridState, width, height, held, leadingRoom = if (series == null) 0.dp else FoldBackRoom)
+                rememberLibraryFoldPage(it, gridState, width, height, held, cover ?: LibrarySheetCover(alone))
             }
             val sheet = page?.let {
-                LibraryFoldMoves(it, browseContextKey, picksChanged, held, backToPile = change?.out == false)
+                LibraryFoldMoves(it, browseContextKey, picksChanged, held || alone, backToPile = change?.out == false)
                 val lastItem = leadingContentItemCount + (if (gridIsEmpty) 1 else gridItemCount) - 1
-                rememberLibraryFoldSheet(it, gridState, browseContextKey, lastItem, height, sticky = searchTagSuggestions.isEmpty())
+                rememberLibraryFoldSheet(it, gridState, browseContextKey, lastItem, height, sticky = searchTagSuggestions.isEmpty() && !alone)
             }
-            if (libraryPage) BindLibraryHome(page, beside = frame.slide != null, command)
+            if (libraryPage) {
+                BindLibraryHome(page, onColour = frame.slide != null || phoneSeries, holdsBar = phoneSeries || page != null && alone, command)
+            }
             if (page != null && sheet != null) LibraryPileLayer(page, coverImageUrlProvider, onCoverVisible, sheet.touch)
+            val hangs = libraryListHangs(page)
+            val pillRoom = if (phoneSeries && !isDownloadSelectionMode) LibraryReadPillRoom else 0.dp
             val gridInset = when {
-                page != null -> 0.dp
+                page != null || phoneSeries -> 0.dp
                 tools == null -> contentTopInset + AppLayout.contentTop
                 else -> commandHeight
             }
@@ -706,15 +717,15 @@ fun LibraryScreen(
                     )
                 },
                 state = gridState,
-                modifier = Modifier.fillMaxSize().libraryListOver(page)
-                    .librarySpreadGrid(spread, browseContextKey, renderedItems, page?.fold, frame.slide)
+                modifier = Modifier.fillMaxSize().libraryListOver(page, hangs)
+                    .librarySpreadGrid(spread, browseContextKey, renderedItems, page, frame.slide)
                     .observeLibraryDock(dockScroll),
                 flingBehavior = page?.fling ?: ScrollableDefaults.flingBehavior(),
                 contentPadding = PaddingValues(
                     start = rows.start,
                     top = gridInset,
                     end = rows.end,
-                    bottom = libraryGridBottomPadding(reserveBack) + dockInset,
+                    bottom = libraryGridBottomPadding(reserveBack) + dockInset + hangs + pillRoom,
                 ),
                 verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
                 horizontalArrangement = Arrangement.spacedBy(libraryGridHorizontalSpacingDp),
@@ -724,7 +735,8 @@ fun LibraryScreen(
                         LibraryPileWindow(page, sheet.touch, AppLayout.gridGap)
                     }
                 }
-                libraryHeadingItem(sheet, rows.start, rows.end) {
+                libraryHeadingItem(sheet, grabber = sheet != null || phoneSeries, rows.start, rows.end) {
+                    if (cover != null && page != null) LibraryCoveringBar(cover)
                     Column(
                         // A series' stack rises into the gap under the chips; this keeps the row's gap clear of it.
                         modifier = if (tools == null) Modifier.padding(bottom = LibrarySeriesStackRaise) else Modifier,
@@ -813,6 +825,7 @@ fun LibraryScreen(
             val scrolled by remember(gridState) {
                 derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
             }
+            if (phoneSeries) LibraryReadPill(series!!, shown = !isDownloadSelectionMode, read, coverImageUrlProvider)
             LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
             LaunchedEffect(scrolled, dockScroll) { if (!scrolled) dockScroll?.reveal() }
             Box(Modifier.matchParentSize().librarySlideStays(frame.slide)) {
@@ -820,7 +833,7 @@ fun LibraryScreen(
                     gridState, alphabet, alphabetRailVisible, railBesideGrid, showBackToTop, leadingContentItemCount,
                     top = sheet?.lettersTop() ?: (contentTopInset + AppLayout.contentTop),
                     headingHeight = sheet?.pinned() ?: 0,
-                    gutter = gutter,
+                    gutter = gutter, foot = pillRoom,
                     onBackToTop = {
                         when {
                             page != null -> page.fold.open()

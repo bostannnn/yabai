@@ -66,6 +66,7 @@ fun LibraryCoverActionCard(
     supportingStyle: TextStyle = MaterialTheme.typography.bodySmall,
     supportingColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     trailingText: String? = null,
+    marked: Boolean = false,
     // Keeps the meta line's room when there is no meta, so every tile in a row is as tall.
     reserveTrailingLine: Boolean = false,
     trailingStyle: TextStyle = MaterialTheme.typography.labelSmall,
@@ -128,6 +129,7 @@ fun LibraryCoverActionCard(
                     onClick = onClick, onLongClick = onLongClick,
                     byline = supportingText,
                     progress = trailingText,
+                    marked = marked,
                     fraction = progressFraction,
                     variant = imageVariant,
                     menuContent = menuContent,

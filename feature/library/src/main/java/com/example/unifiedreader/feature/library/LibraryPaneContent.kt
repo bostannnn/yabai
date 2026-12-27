@@ -14,6 +14,8 @@ internal class LibraryPaneContent(
     val coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     val onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     val host: LibraryPaneHost? = null,
+    /** The way of the list over these books: a series, a search and a filter are the list alone. */
+    val cover: LibrarySheetCover? = null,
 ) {
     val emptyTitle get() = if (host == null) NothingInProgress else reading.description
     val invitation get() = if (host == null) "Open any book to start" else "No books available"

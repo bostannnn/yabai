@@ -5,16 +5,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -37,12 +34,13 @@ fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
 
 /**
  * The library's list and what stands beside it: the books you are reading ([pane]) or nothing, and
- * then the list has the window for itself.
+ * then the list has the window for itself. The page [ofSeries] always has, and its row more to hold.
  */
 @Composable
 internal fun ParallelLibraryBody(
     pane: LibraryPaneContent?,
     joinTools: Boolean,
+    ofSeries: Boolean,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -55,7 +53,7 @@ internal fun ParallelLibraryBody(
                 LibrarySlidePlaces(maxWidth, room), maxHeight + bar.coerceAtLeast(0.dp), pane, joinTools, content,
             )
         } else {
-            LibraryListAlone(maxWidth, joinTools && room != null, content)
+            LibraryListAlone(maxWidth, joinTools && (room != null || ofSeries), ofSeries, content)
         }
     }
 }
@@ -64,12 +62,14 @@ internal fun ParallelLibraryBody(
 private fun LibraryListAlone(
     window: Dp,
     joinTools: Boolean,
+    ofSeries: Boolean,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
     val room = window - appGutter() * 2
-    val tools = joinedTabletTools(joinTools, room)
+    val tools = joinedTabletTools(joinTools, room, always = ofSeries)
+    val stacked = ofSeries && room < SeriesCommandWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        content(LibraryListFrame(slide = null, tools, window, stacked = false, commandRoom = room))
+        content(LibraryListFrame(slide = null, tools, window, stacked, commandRoom = room))
     }
 }
 
@@ -86,29 +86,29 @@ internal fun LibraryListBesidePane(
     val preference = LocalHeader.current?.strip ?: rememberSaveable { mutableStateOf(false) }
     val strip = host?.hidden ?: preference.value
     val change = host?.onHiddenChange ?: { hidden: Boolean -> preference.value = hidden }
-    val slide = rememberLibrarySlide(places, strip = strip)
+    val slide = rememberLibrarySlide(places, strip = strip, cover = pane.cover)
     val fontScale = LocalDensity.current.fontScale
     val metrics = remember(places, height, fontScale, pane.reading.content) {
         libraryPaneMetrics(places.pane, height, fontScale, pane.reading.content)
     }
     if (host == null) {
-        BindPaneButton(hidden = strip) { change(!strip) }
+        if (!slide.cover.covers) BindPaneButton(hidden = strip) { change(!strip) }
         LendListSlide(slide)
+        LendListSheet(slide.sheet)
     }
     val margins = appGutter() * 2
     val tools = joinedPaneTools(joinTools)
-    Box(Modifier.fillMaxSize().librarySlideDrag(slide, enabled = !pane.setAside, onLetGo = change)) {
-        LibraryPane(slide, metrics, pane, covered = false)
+    Box(Modifier.fillMaxSize().librarySlideDrag(slide, enabled = !pane.setAside && !slide.cover.covers, onLetGo = change)) {
+        LibraryPane(slide, metrics, pane)
         BoxWithConstraints(
-            Modifier.align(Alignment.TopEnd).width(places.listWidth).fillMaxHeight()
-                .librarySlidWith(slide).then(host?.sheet ?: Modifier).libraryListSheet(),
+            Modifier.fillMaxSize().librarySlidWith(slide).then(host?.sheet ?: Modifier).libraryListSheet(slide.cover),
         ) {
             content(
                 LibraryListFrame(
                     slide, tools, places.window,
-                    // Decided beside the open pane and kept beside the strip, so the covers don't change height on the way.
+                    // Decided beside the open pane and kept in the other places, so the covers don't change height on the way.
                     stacked = places.shown(narrow = false) - margins < TabletCommandWidth * fontScale.coerceAtLeast(1f),
-                    commandRoom = places.shown(slide.narrow) - margins,
+                    commandRoom = places.shown(slide.narrow, slide.cover.covers) - margins,
                 ),
             )
         }

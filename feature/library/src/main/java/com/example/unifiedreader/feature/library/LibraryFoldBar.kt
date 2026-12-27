@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,15 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,7 +55,6 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 @Composable
 internal fun LibraryFoldBar(page: LibraryFoldPage, modifier: Modifier = Modifier) {
     val fold = page.fold
-    val leading = page.metrics.leadingRoom
     Box(
         modifier.fillMaxWidth().height(LibraryFoldBar).scrollable(
             fold.grid, Orientation.Vertical, enabled = !fold.held, reverseDirection = true, flingBehavior = page.fling,
@@ -67,7 +63,7 @@ internal fun LibraryFoldBar(page: LibraryFoldPage, modifier: Modifier = Modifier
         val reading = page.reading
         if (reading.books.isEmpty()) return@Box
         Box(
-            Modifier.padding(start = leading + BarWordsStart, end = LibraryFoldToolsWidth)
+            Modifier.padding(start = BarWordsStart, end = LibraryFoldToolsWidth)
                 .fillMaxHeight().widthIn(max = WidestBarWords).fillMaxWidth()
                 .graphicsLayer {
                     alpha = pileRamp(fold.pose, BarWordsCome, BarWordsThere) * fold.presence()
@@ -84,7 +80,7 @@ internal fun LibraryFoldBar(page: LibraryFoldPage, modifier: Modifier = Modifier
         if (fold.isUp && !fold.held) {
             val words = reading.words[reading.pile.settled.coerceIn(reading.words.indices)]
             Box(
-                Modifier.padding(start = leading, end = LibraryFoldToolsWidth)
+                Modifier.padding(end = LibraryFoldToolsWidth)
                     .fillMaxHeight().widthIn(max = BarWordsStart + WidestBarWords).fillMaxWidth()
                     .clip(ContinueShape)
                     .clickable(role = Role.Button, onClick = reading::readFront)
@@ -127,22 +123,26 @@ internal class LibraryPileCommand(
     val icon: ImageVector,
     val label: String,
     val compact: String?,
-    val description: String = label,
-    val selected: Boolean? = null,
     val press: (() -> Unit)? = null,
 )
 
-/** The library on screen, once it is there: with books behind its list ([tools]) or without. */
-internal class LibraryHome(val tools: LibraryFoldTools?, val onColour: Boolean)
+/**
+ * The library on screen, once it is there: with books behind its list ([tools]) or without. A phone's list alone covers
+ * the bar's place and has the bar's things itself ([holdsBar]).
+ */
+internal class LibraryHome(val tools: LibraryFoldTools?, val onColour: Boolean, val holdsBar: Boolean)
 
-/** Tells the app's bar what lies under it: the books behind the list, or [beside] it. */
+/** Tells the app's bar what lies under it: the books behind the list, or [onColour] only the colour of one. */
 @Composable
-internal fun BindLibraryHome(page: LibraryFoldPage?, beside: Boolean, command: LibraryPileCommand?) {
+internal fun BindLibraryHome(page: LibraryFoldPage?, onColour: Boolean, holdsBar: Boolean, command: LibraryPileCommand?) {
     val header = LocalHeader.current ?: return
     val fold = page?.fold
     val current by rememberUpdatedState(command)
     val tools = remember(fold) { fold?.let { LibraryFoldTools(it) { current } } }
-    LendWhileShown(header::home, remember(tools, beside) { LibraryHome(tools, onColour = beside || tools != null) })
+    LendWhileShown(
+        header::home,
+        remember(tools, onColour, holdsBar) { LibraryHome(tools, onColour = onColour || tools != null, holdsBar) },
+    )
 }
 
 /** Whether a library has come up under the app's bar. Before that the bar can't know what it will stand on. */
@@ -152,6 +152,22 @@ fun libraryHomeIsThere(): Boolean = LocalHeader.current?.let { it.home != null }
 /** Whether the colour of the book in front lies under the status bar: the clock on it is white. */
 @Composable
 fun libraryStandsOnColour(): Boolean = LocalHeader.current?.home?.onColour == true
+
+/** Whether the list has the bar's things on its own sheet, which lies where the bar was. */
+@Composable
+fun libraryListHoldsBar(): Boolean = LocalHeader.current?.home?.holdsBar == true
+
+/** What takes the top of the sheet while its list holds the bar: how many books are picked. */
+@Composable
+fun LibraryBarOnSheet(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(topStart = LibraryListRadius, topEnd = LibraryListRadius)
+    Row(
+        modifier.padding(top = librarySheetTop()).fillMaxWidth().background(LocalLoopColors.current.background, shape)
+            .heightIn(min = LibraryFoldBar).padding(horizontal = AppLayout.headingGap),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
 
 /** Set while the books you are reading lie behind the library's list. */
 @Composable
@@ -195,31 +211,13 @@ fun LibraryFoldCommand(tools: LibraryFoldTools, searchToo: Boolean, modifier: Mo
 @Composable
 internal fun LibraryPileButton(command: LibraryPileCommand, modifier: Modifier = Modifier, wide: Boolean = false) {
     val colors = LocalLoopColors.current
-    val selected = command.selected == true
     val text = if (wide) command.label else command.compact
-    val ink = when {
-        !selected -> colors.coverInk
-        // The button is filled with white, in High Contrast with the theme's own ink.
-        colors.highContrast || colors.background.luminance() < HalfLight -> colors.background
-        else -> colors.onBackground
-    }
+    val ink = colors.coverInk
     Row(
         modifier.height(InProgressHeight).clip(CircleShape)
-            .then(
-                when {
-                    selected -> Modifier.background(colors.coverInk, CircleShape)
-                    colors.highContrast -> Modifier.border(1.dp, ink, CircleShape)
-                    else -> Modifier.loopReadingGlass()
-                },
-            )
+            .then(if (colors.highContrast) Modifier.border(1.dp, ink, CircleShape) else Modifier.loopReadingGlass())
             .then(command.press?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier)
-            .semantics(mergeDescendants = true) {
-                contentDescription = command.description
-                if (command.selected != null) {
-                    stateDescription = command.compact.orEmpty()
-                    toggleableState = if (selected) ToggleableState.On else ToggleableState.Off
-                }
-            }
+            .semantics(mergeDescendants = true) { contentDescription = command.label }
             .padding(start = InProgressStart, end = InProgressEnd),
         horizontalArrangement = Arrangement.spacedBy(InProgressGap),
         verticalAlignment = Alignment.CenterVertically,
@@ -236,8 +234,6 @@ internal fun LibraryPileButton(command: LibraryPileCommand, modifier: Modifier =
 /** Room for the app's three buttons at the end of the bar. */
 private val LibraryFoldToolsWidth = 160.dp
 private val ContinueShape = CircleShape
-internal val FoldBackRoom = 52.dp
-private const val HalfLight = 0.5f
 private val BarWordsStart = 66.dp
 private val WidestBarWords = 360.dp
 private val BarLineWidth = 150.dp

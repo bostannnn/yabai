@@ -49,9 +49,11 @@ class LibrarySeriesPage(
     val unreadFirst: Boolean = true,
     val loading: Boolean = false,
     val downloads: LibrarySeriesDownloads? = null,
+    val read: LibrarySeriesRead? = null,
+    val onRead: (ReadableItem) -> Unit = {},
 ) {
-    internal fun heading(beside: Boolean, counted: Boolean) = LibraryGridHeading(
-        title = if (beside || kind == LibrarySeriesKind.Books) title else kind.plural,
+    internal fun heading(counted: Boolean) = LibraryGridHeading(
+        title = title,
         count = if (counted && !loading) formatCount(grid.size) else null,
     )
 

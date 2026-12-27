@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,7 +112,7 @@ class LibraryFoldTest {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             metrics = libraryFoldMetrics(maxWidth, maxHeight, statusBar = 0.dp, fontScale = 1f)
             val grid = rememberLazyGridState()
-            fold = rememberLibraryFold(grid, metrics.range, held)
+            fold = rememberLibraryFold(grid, metrics.range, held, remember { LibrarySheetCover(covers = false) })
             Box(
                 Modifier.padding(top = LibraryFoldMetrics.CoverTop).fillMaxWidth().height(metrics.cover.height)
                     .libraryFoldedCover(metrics, { fold.pose }, metrics::coverAt),

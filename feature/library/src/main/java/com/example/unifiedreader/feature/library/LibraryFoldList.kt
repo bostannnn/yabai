@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,13 +21,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -39,9 +43,11 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.libraryView
 import com.example.unifiedreader.core.model.withView
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.filterNotNull
 
 /*
@@ -118,20 +124,59 @@ internal fun rememberLibraryFoldSheet(
     return remember(stays, room, density) { LibraryFoldSheet(stays, room, touch, density) }
 }
 
-/** The grid as a sheet that starts below the bar. */
+/**
+ * The grid as a sheet that starts below the bar, lifted from there while the list is alone. So it is higher than the room
+ * below the bar and [hangs] out of the window by that, and never ends above the window's foot.
+ */
 @Composable
-internal fun Modifier.libraryListOver(page: LibraryFoldPage?): Modifier {
+internal fun Modifier.libraryListOver(page: LibraryFoldPage?, hangs: Dp): Modifier {
     if (page == null) return this
     val colors = LocalLoopColors.current
     return libraryPushedList {
-        padding(top = LibraryFoldBar).libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
+        padding(top = LibraryFoldBar).hangingBy(hangs).graphicsLayer { translationY = page.lift(this) }.libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
     }
 }
 
-/** The heading's row, the same one with and without the books behind the list. */
-internal fun LazyGridScope.libraryHeadingItem(sheet: LibraryFoldSheet?, start: Dp, end: Dp, content: @Composable () -> Unit) {
+/** How far the grid of [page] hangs out of the window. On a way that begins or ends with the header open it is that much more. */
+@Composable
+internal fun libraryListHangs(page: LibraryFoldPage?): Dp {
+    if (page == null) return 0.dp
+    val cover = page.sheet.cover
+    val onTheWay = !cover.isAway && !cover.isThere && !LocalAppScreenLeaving.current
+    return page.rise + if (onTheWay) page.metrics.range else 0.dp
+}
+
+private fun Modifier.hangingBy(room: Dp) = layout { measurable, constraints ->
+    val height = constraints.maxHeight + room.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+    layout(placeable.width, constraints.maxHeight) { placeable.place(0, 0) }
+}
+
+/** The bar's name and tools, on a list that covers the bar. They grow as the sheet rises, so the heading below keeps its place. */
+@Composable
+internal fun LibraryCoveringBar(cover: LibrarySheetCover, modifier: Modifier = Modifier) {
+    val tools = LocalHeader.current?.tools ?: return
+    if (cover.isAway && !cover.covers) return
+    LibrarySheetRow(
+        tools,
+        modifier.clipToBounds().layout { measurable, constraints ->
+            val row = measurable.measure(constraints)
+            layout(row.width, (row.height * cover.share).roundToInt()) { row.place(0, 0) }
+        }.graphicsLayer { alpha = cover.share },
+        name = tools.name,
+    )
+}
+
+/** The heading's row, the same one with and without the books behind the list; on a phone's list alone it has the [grabber] too. */
+internal fun LazyGridScope.libraryHeadingItem(
+    sheet: LibraryFoldSheet?,
+    grabber: Boolean,
+    start: Dp,
+    end: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val heading: @Composable () -> Unit = {
-        if (sheet == null) content() else LibraryFoldHeading(start, end, onHeight = { sheet.heading = it }, content = content)
+        Column { if (grabber) LibraryFoldHeading(start, end, onHeight = { sheet?.heading = it }, content = content) else content() }
     }
     if (sheet?.sticky == true) {
         stickyHeader(key = HeadingKey, contentType = LibraryScreenContentTypes.FilterSummary) { heading() }
@@ -140,7 +185,7 @@ internal fun LazyGridScope.libraryHeadingItem(sheet: LibraryFoldSheet?, start: D
     }
 }
 
-/** The number of books in progress, for the button that shows them in the list; null when one lies there or none. */
+/** The number of books in progress, for the button that shows them in the list; null when one lies there or none. While they come the button says so still. */
 internal fun libraryInProgress(
     source: SourceType,
     filters: LibraryFilterState,
@@ -148,12 +193,11 @@ internal fun libraryInProgress(
     onPile: Int,
     pick: (LibraryFilterState) -> Unit,
 ): LibraryPileCommand? {
-    val shown = filters.libraryView(source) == LibraryView.InProgress
     val count = viewCounts[LibraryView.InProgress] ?: onPile
-    if (count < 2 && !shown) return null
+    if (count < 2) return null
     val number = formatCount(count)
-    return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number, "In progress", shown) {
-        pick(filters.withView(if (shown) LibraryView.All else LibraryView.InProgress, source))
+    return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number) {
+        if (filters.libraryView(source) != LibraryView.InProgress) pick(filters.withView(LibraryView.InProgress, source))
     }
 }
 
@@ -167,17 +211,23 @@ internal fun LibraryFoldMoves(
     backToPile: Boolean,
 ) {
     val fold by rememberUpdatedState(page.fold)
-    var cameUp by rememberSaveable { mutableStateOf(false) }
+    // A list that was alone from the start goes to the open header after that.
+    var cameUp by rememberSaveable { mutableStateOf(page.sheet.cover.covers) }
+    val heldBefore = remember { booleanArrayOf(held) }
     LaunchedEffect(held) {
         if (held) {
             cameUp = cameUp || !fold.isUp
         } else if (cameUp) {
             cameUp = false
+            // The list that comes now has to be there: where the last one stood says nothing.
+            withFrameNanos {}
             if (fold.grid.firstVisibleItemIndex <= LibraryFoldListRow && fold.grid.firstVisibleItemScrollOffset == 0) fold.open()
         }
     }
     LaunchedEffect(contextKey) {
-        if (backToPile) fold.open() else if (picksChanged) fold.bringUp()
+        val cleared = heldBefore[0] && !held
+        heldBefore[0] = held
+        if (backToPile) fold.open() else if (picksChanged && !cleared) fold.bringUp()
     }
 }
 
@@ -191,13 +241,13 @@ internal fun LibraryFoldHeading(
     end: Dp,
     onHeight: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalLoopColors.current
     val ground = colors.background
     val grab = colors.onBackground.copy(alpha = GrabAlpha)
     val report by rememberUpdatedState(onHeight)
-    Box(
+    Column(
         modifier.fillMaxWidth().testTag(LibraryListTopTag)
             .drawBehind {
                 val left = -start.toPx()
@@ -219,7 +269,8 @@ internal fun LibraryFoldHeading(
                 layout(placeable.width, height) { placeable.place(0, 0) }
             }
             .padding(top = AppLayout.gridGap),
-    ) { content() }
+        content = content,
+    )
 }
 
 /** Below a few books: as much room as the list needs to come all the way up. */

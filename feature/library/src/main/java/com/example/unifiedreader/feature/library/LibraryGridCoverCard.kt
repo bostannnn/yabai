@@ -8,22 +8,21 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.librarySecondaryText
@@ -33,6 +32,7 @@ import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirectio
 import com.example.unifiedreader.ui.components.AppCoverShape
 import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 @Composable
 internal fun GridCoverCard(
@@ -51,6 +51,8 @@ internal fun GridCoverCard(
     seriesIssueCount: Int? = null,
     // The tile's length while the grid is sorted by pages; it takes the meta line's place.
     lengthLabel: String? = null,
+    // The issue of a series to read next says so in place of its own progress.
+    mark: String? = null,
     title: String = itemPrimaryText(item),
     coverSize: LibraryCoverSize,
     isSelectionMode: Boolean = false,
@@ -98,7 +100,8 @@ internal fun GridCoverCard(
             },
         captionStyle = LibraryCaptionStyle.Grid,
         supportingText = item.gridByline(imageVariant, title),
-        trailingText = labels.metadata,
+        trailingText = mark ?: labels.metadata,
+        marked = mark != null,
         progressFraction = progress?.tileBarFraction,
         reserveTrailingLine = true,
         menuContent = menuContent.takeUnless { isSelectionMode },

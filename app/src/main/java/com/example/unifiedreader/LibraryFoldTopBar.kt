@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -34,7 +36,6 @@ import com.example.unifiedreader.feature.library.LibraryFoldToolbar
 import com.example.unifiedreader.feature.library.LibraryFoldTools
 import com.example.unifiedreader.feature.library.LocalLibraryDockInset
 import com.example.unifiedreader.feature.library.libraryFoldName
-import com.example.unifiedreader.feature.library.libraryHomeIsThere
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
@@ -52,7 +53,6 @@ internal fun LibraryFoldTopBar(
     fold: LibraryFoldTools,
     selecting: Boolean,
     searching: Boolean,
-    leading: @Composable () -> Unit,
     selectionBar: @Composable () -> Unit,
     searchField: @Composable RowScope.() -> Unit,
     name: @Composable RowScope.() -> Unit,
@@ -66,7 +66,6 @@ internal fun LibraryFoldTopBar(
             if (picking) {
                 selectionBar()
             } else {
-                leading()
                 BarFade(searching, Modifier.weight(1f)) { shown ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (shown) {
@@ -94,9 +93,21 @@ private fun BarFade(target: Boolean, modifier: Modifier = Modifier, content: @Co
     ) { shown -> content(shown) }
 }
 
-/** The library says what its bar stands on, a moment after both have come up. */
+/** The bar over the books ([fold]) fades when the list covers them, and the bar for [picked] books comes on the list's sheet. */
 @Composable
-internal fun waitsForHome(contextTitle: String?): Boolean = contextTitle == null && !libraryHomeIsThere()
+internal fun LibraryBarSwap(
+    fold: LibraryFoldTools?,
+    picked: Boolean,
+    pickedBar: @Composable () -> Unit,
+    booksBar: @Composable (LibraryFoldTools) -> Unit,
+) {
+    val last = remember { arrayOfNulls<LibraryFoldTools>(1) }
+    if (fold != null) last[0] = fold
+    AnimatedVisibility(fold != null, enter = fadeIn(AppMotion.effects()), exit = fadeOut(AppMotion.effects())) {
+        last[0]?.let { booksBar(it) }
+    }
+    AnimatedVisibility(picked, enter = fadeIn(AppMotion.effects()), exit = fadeOut(AppMotion.effects())) { pickedBar() }
+}
 
 @Composable
 internal fun LibraryPileBar(
@@ -110,8 +121,6 @@ internal fun LibraryPileBar(
     onSearchQueryChanged: (String) -> Unit,
     onSearch: () -> Unit,
     onSearchBounds: (Rect) -> Unit,
-    contextTitle: String?,
-    onLeave: () -> Unit,
     selectionBar: @Composable () -> Unit,
     actions: @Composable () -> Unit,
 ) {
@@ -119,27 +128,22 @@ internal fun LibraryPileBar(
     val place = Modifier.onGloballyPositioned { onSearchBounds(it.boundsInWindow()) }
     LibraryFoldTopBar(
         fold, selecting, searching = searchQuery.isNotBlank(),
-        leading = {
-            if (contextTitle != null) {
-                LoopIconButton(LoopIcons.Left, "Back to source library", onLeave, style = LoopIconStyle.Reading, tint = ink)
-            }
-        },
         selectionBar = selectionBar,
         searchField = {
             LibraryBrowseTopBarSearchField(
                 query = searchQuery, onQueryChanged = onSearchQueryChanged, onClick = onSearch,
-                placeholder = if (contextTitle == null) "Search" else "Title or number",
+                placeholder = "Search",
                 modifier = Modifier.weight(1f).then(place),
             )
         },
         name = {
             // The buttons keep their room: the status loses its word first, then the name shortens.
-            if (contextTitle == null) ReadingSource(source, ink, visibleNameAction(fold.isUp, onOpenSources))
+            ReadingSource(source, ink, visibleNameAction(fold.isUp, onOpenSources))
             SourceConnectivityBadge(source, connectivity, visibleNameAction(fold.isUp, onRetry), ink)
         },
         searchButton = {
             LoopIconButton(
-                LoopIcons.ToolbarSearch, "Search ${contextTitle ?: source.displayName()}", onSearch,
+                LoopIcons.ToolbarSearch, "Search ${source.displayName()}", onSearch,
                 modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag).then(place),
                 style = LoopIconStyle.Reading, iconSize = 21.dp, tint = ink,
             )
