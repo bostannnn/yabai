@@ -50,6 +50,15 @@ public struct JournalDao: Sendable {
     return try String.fetchAll(db, sql: query.sql, arguments: query.arguments)
   }
 
+  public func updateReadingEvents(
+    itemId: String, next: @escaping @Sendable ([JournalReadingEventEntity]) -> JournalReadingEventEntity?
+  ) async throws {
+    try await database.write { db in
+      let events = try Self.getReadingEventsForItem(db, itemId: itemId)
+      if let event = next(events) { try Self.insertReadingEvent(db, event: event) }
+    }
+  }
+
   public func insertReadingEvent(event: JournalReadingEventEntity) async throws {
     try await database.write { db in try Self.insertReadingEvent(db, event: event) }
   }
@@ -349,6 +358,23 @@ public struct JournalDao: Sendable {
     return try ItemJournalEntryEntity.fetchOne(db, sql: query.sql, arguments: query.arguments)
   }
 
+  public func updateJournalEntry(
+    itemId: String, edit: @escaping @Sendable (ItemJournalEntryEntity?) -> ItemJournalEntryEntity
+  ) async throws {
+    try await database.write { db in
+      let existing = try Self.getJournalEntry(db, itemId: itemId)
+      try Self.insertJournalEntry(db, entry: edit(existing))
+    }
+  }
+
+  public func deleteItemJournal(itemId: String) async throws {
+    try await database.write { db in
+      try Self.deleteReadingEventsForItem(db, itemId: itemId)
+      try Self.deleteReadingSessionsForItem(db, itemId: itemId)
+      _ = try Self.deleteJournalEntry(db, itemId: itemId)
+    }
+  }
+
   public func insertJournalEntry(entry: ItemJournalEntryEntity) async throws {
     try await database.write { db in try Self.insertJournalEntry(db, entry: entry) }
   }
@@ -460,6 +486,24 @@ public struct JournalDao: Sendable {
       bindings: ["itemId": .value(itemId.databaseValue)])
     try db.execute(sql: query.sql, arguments: query.arguments)
     return db.changesCount
+  }
+
+  public func settleJournalEntry(
+    uploaded: ItemJournalEntryEntity, syncState: String, note: JournalReviewNoteUpdate
+  ) async throws {
+    try await database.write { db in
+      guard let current = try Self.getJournalEntry(db, itemId: uploaded.itemId) else { return }
+      // A new local edit still needs the server's note id for its next upload.
+      if case .replace(let id) = note,
+        current.remoteReviewNoteId.map(textKey) == uploaded.remoteReviewNoteId.map(textKey),
+        id.map(textKey) != uploaded.remoteReviewNoteId.map(textKey)
+      {
+        try Self.updateJournalEntryRemoteReviewNoteId(db, itemId: uploaded.itemId, remoteReviewNoteId: id)
+      }
+      if current == uploaded {
+        try Self.updateJournalEntrySyncState(db, itemId: uploaded.itemId, syncState: syncState)
+      }
+    }
   }
 
   @discardableResult public func updateJournalEntrySyncState(itemId: String, syncState: String)

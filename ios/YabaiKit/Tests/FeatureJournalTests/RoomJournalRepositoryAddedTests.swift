@@ -7,6 +7,21 @@ import Testing
 @testable import FeatureJournal
 
 struct RoomJournalRepositoryAddedTests {
+  @Test func latePageCannotUndoFinishButLaterBacktrackCan() async throws {
+    let db = try UnifiedReaderDatabaseFactory.inMemory()
+    let dao = JournalDao(database: db)
+    let repo = RoomJournalRepository(
+      journalDao: dao, remoteCatalogDao: RemoteCatalogDao(database: db))
+    try await repo.recordReaderProgress(input: jInput(page: 100, percent: 1, at: 300, visit: 100, finished: true))
+    try await repo.recordReaderProgress(input: jInput(page: 10, percent: 0.1, at: 200, visit: 100))
+    let finished = try await dao.getReadingEventsForItem(itemId: testBook.id)
+    #expect(finished.map(\.eventType) == ["FINISHED"])
+    try await repo.recordReaderProgress(input: jInput(page: 10, percent: 0.1, at: 400, visit: 100))
+    let back = try await dao.getReadingEventsForItem(itemId: testBook.id)
+    #expect(back.map(\.eventType) == ["STARTED"])
+    #expect(back.first?.occurredAtEpochMillis == 400)
+  }
+
   @Test("Added: real DAO progress writes serialize and coalesce") func progress() async throws {
     let db = try UnifiedReaderDatabaseFactory.inMemory()
     let dao = JournalDao(database: db)

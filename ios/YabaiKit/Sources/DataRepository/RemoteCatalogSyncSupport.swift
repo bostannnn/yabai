@@ -83,14 +83,22 @@ public func finalizeRemoteCatalogSync<Entry: Sendable, Session: Sendable>(
     }
     hasCatalogChanges = delta != nil
   } else {
-    try await clearStaleRemoteProgress(
-      sourceType: sourceType, incomingItemIds: ModelStringSet(items.map(\.id)),
-      remoteCatalogWriter: remoteCatalogWriter, progressSyncStore: progressSyncStore)
+    // Read the old catalog before replacement, but leave reader state intact until commit.
+    var staleItemIds = ModelStringSet()
+    if progressSyncStore != nil {
+      let incomingItemIds = ModelStringSet(items.map(\.id))
+      let previous = try await remoteCatalogWriter.getItemsForSourceType(sourceType: sourceType)
+      for item in previous where !incomingItemIds.contains(item.id) {
+        staleItemIds.insert(item.id)
+      }
+    }
     onProgress(savingMessage, 0.92)
+    try Task.checkCancellation()
     try await remoteCatalogWriter.replaceSourceCatalog(
       sourceType: sourceType, libraries: fetch.libraries.map { $0.toEntity() },
       items: items.map { $0.toEntity(updatedAtEpochMillis: nowEpochMillis) }, syncGroups: syncGroups
     )
+    clearRemoteCatalogProgressItems(itemIds: staleItemIds, progressSyncStore: progressSyncStore)
     hasCatalogChanges = true
   }
   onProgress(applyingProgressMessage, 0.97)
@@ -199,6 +207,10 @@ func orderedBoundedMap<Input: Sendable, Output: Sendable>(
   }
 }
 
+package protocol RemoteCatalogItemRestoring: Sendable {
+  func restoreItem(itemId: String)
+}
+
 public func applyRemoteCatalogProgress<Entry>(
   entries: [Entry], progressSyncStore: (any ProgressSyncStore)?, nowEpochMillis: Int64,
   itemOf: (Entry) -> ReadableItem, progressOf: (Entry) -> ReadingProgress?,
@@ -206,8 +218,11 @@ public func applyRemoteCatalogProgress<Entry>(
   localRefinesRemote: (ProgressSyncSnapshot, ReadingProgress?) -> Bool = { _, _ in false }
 ) {
   guard let store = progressSyncStore else { return }
+  let restorer = store as? any RemoteCatalogItemRestoring
   for entry in entries {
     let item = itemOf(entry)
+    // A book can return without a remote position. Allow reader saves in that case too.
+    restorer?.restoreItem(itemId: item.id)
     applyRemoteProgressSyncDecision(
       store: store, item: item, pageCount: item.pageCount,
       decision: decideRemoteProgressSync(
@@ -224,16 +239,4 @@ public func clearRemoteCatalogProgressItems(
 ) {
   guard let store = progressSyncStore else { return }
   for id in itemIds { store.clearItem(itemId: id) }
-}
-
-private func clearStaleRemoteProgress(
-  sourceType: SourceType, incomingItemIds: ModelStringSet,
-  remoteCatalogWriter: any RemoteCatalogWriter,
-  progressSyncStore: (any ProgressSyncStore)?
-) async throws {
-  guard let store = progressSyncStore else { return }
-  let items = try await remoteCatalogWriter.getItemsForSourceType(sourceType: sourceType)
-  for id in ModelStringSet(items.map(\.id).filter { !incomingItemIds.contains($0) }) {
-    store.clearItem(itemId: id)
-  }
 }

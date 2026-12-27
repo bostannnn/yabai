@@ -1,5 +1,6 @@
 import CoreCommon
 import CoreModel
+import FeatureJournal
 import FeatureReaderComics
 import FeatureReaderCore
 
@@ -8,6 +9,7 @@ public final class JournalRecordingReaderSessionStore: ReaderSessionStore {
   private let journalEventRecorder: any JournalEventRecorder
   private let visitStartedAt: @Sendable (String) -> Int64?
   private let scope: TaskScope
+  private let journalWrites: JournalWriteQueue
   public init(
     delegate: any ReaderSessionStore, journalEventRecorder: any JournalEventRecorder,
     visitStartedAt: @escaping @Sendable (String) -> Int64? = { _ in nil }, scope: TaskScope
@@ -16,6 +18,7 @@ public final class JournalRecordingReaderSessionStore: ReaderSessionStore {
     self.journalEventRecorder = journalEventRecorder
     self.visitStartedAt = visitStartedAt
     self.scope = scope
+    journalWrites = (journalEventRecorder as? any OrderedJournalRecorder)?.journalWrites ?? JournalWriteQueue()
   }
   public var isHydratedFlow: CurrentValueFlow<Bool> { delegate.isHydratedFlow }
   public var progressByItemIdFlow: CurrentValueFlow<ModelStringMap<ReaderProgressSnapshot>> {
@@ -33,8 +36,7 @@ public final class JournalRecordingReaderSessionStore: ReaderSessionStore {
       isExplicitUnreadReset: isExplicitUnreadReset, syncState: syncState, pageCount: pageCount,
       updatedAtEpochMillis: updatedAtEpochMillis)
     let visit = visitStartedAt(item.id)
-    scope.launch { [journalEventRecorder] in
-      try Task.checkCancellation()
+    journalWrites.enqueue(itemId: item.id, launch: scope.launch) { [journalEventRecorder] in
       try await journalEventRecorder.recordReaderProgress(
         input: JournalProgressInput(
           item: item, page: locator.toJournalPage(), percent: locator.percent,
@@ -71,6 +73,7 @@ public final class JournalRecordingComicReaderProgressStore: ComicReaderProgress
   private let journalEventRecorder: any JournalEventRecorder
   private let visitStartedAt: @Sendable (String) -> Int64?
   private let scope: TaskScope
+  private let journalWrites: JournalWriteQueue
   private let clock: @Sendable () -> Int64
   public init(
     delegate: any ComicReaderProgressStore, journalEventRecorder: any JournalEventRecorder,
@@ -81,6 +84,7 @@ public final class JournalRecordingComicReaderProgressStore: ComicReaderProgress
     self.journalEventRecorder = journalEventRecorder
     self.visitStartedAt = visitStartedAt
     self.scope = scope
+    journalWrites = (journalEventRecorder as? any OrderedJournalRecorder)?.journalWrites ?? JournalWriteQueue()
     self.clock = clock
   }
   public var isHydratedFlow: CurrentValueFlow<Bool> { delegate.isHydratedFlow }
@@ -101,12 +105,12 @@ public final class JournalRecordingComicReaderProgressStore: ComicReaderProgress
     guard let safeIndex, moved || finishedNow else { return }
     let displayPage = safeIndex + 1
     let visit = visitStartedAt(item.id)
-    scope.launch { [journalEventRecorder, clock] in
-      try Task.checkCancellation()
+    let occurredAt = clock()
+    journalWrites.enqueue(itemId: item.id, launch: scope.launch) { [journalEventRecorder] in
       try await journalEventRecorder.recordReaderProgress(
         input: JournalProgressInput(
           item: item, page: displayPage, percent: Double(displayPage) / Double(safeCount),
-          pageCount: safeCount, isFinished: isFinished, occurredAtEpochMillis: clock(),
+          pageCount: safeCount, isFinished: isFinished, occurredAtEpochMillis: occurredAt,
           visitStartedAtEpochMillis: visit))
     }
   }

@@ -254,6 +254,35 @@ import YabaiUI
     }
   }
 
+  @Test func readerIssueDoesNotSpendRefreshInterval() async throws {
+    try await withFrame { frame, _ in
+      let graph = frame.graph
+      let owner = graph.owner
+      let publication = try #require(
+        Mirror(reflecting: owner).descendant("state") as? AppStatePublication)
+      publication.publish(AppUiState(selectedSource: .KAVITA).withConnection(
+        .KAVITA, .init(source: .KAVITA, hasStoredSession: true)))
+      let issue = RemoteReaderIssue(
+        id: 1, item: book("Closed"), failure: .ServerUnreachable(.KAVITA),
+        retained: nil, mode: .Default)
+      graph.services.reader.opening.issue = issue
+      let coordinator = AppLibraryAutoRefreshCoordinator(lastSyncedAt: { _ in nil }, nowEpochMillis: { 100 })
+      var calls = 0
+      @MainActor func show() {
+        if owner.libraryRefreshSource(active: true) != nil {
+          coordinator.refreshIfDue(state: owner.uiState) { calls += 1 }
+        }
+      }
+      show()
+      #expect(calls == 0)
+      owner.dismissReaderIssue(issue)
+      show()
+      #expect(calls == 1)
+      show()
+      #expect(calls == 1)
+    }
+  }
+
   @Test func lateCompletionHasADismissalPath() async throws {
     try await withFrame { frame, _ in
       let graph = frame.graph

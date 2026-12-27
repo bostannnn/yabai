@@ -168,7 +168,7 @@ private func mergeReviewEntries(_ entries: [ItemJournalEntry], _ reviews: [ItemJ
     for entry in try await repository.getDirtyJournalEntriesForSource(sourceType: .GRIMMORY) {
       guard let item = items[entry.itemId] else {
         if itemsAreWholeCatalog {
-          try await repository.markJournalEntrySyncState(itemId: entry.itemId, syncState: .CLEAN)
+          try await repository.settleJournalEntry(uploaded: entry, syncState: .CLEAN, note: .unchanged)
         }
         continue
       }
@@ -214,13 +214,11 @@ private func mergeReviewEntries(_ entries: [ItemJournalEntry], _ reviews: [ItemJ
         try rethrowGrimmoryCancellationOrUnauthorized(error)
         if isRetryableNetworkFailure(error) { throw error }
         failures.append(error)
-        try await repository.markJournalEntrySyncState(itemId: entry.itemId, syncState: .FAILED)
+        try await repository.settleJournalEntry(uploaded: entry, syncState: .FAILED, note: .unchanged)
         continue
       }
       // Repository success writes are outside the caught block, matching Result.onSuccess.
-      try await repository.updateJournalEntryRemoteReviewNoteId(
-        itemId: entry.itemId, remoteReviewNoteId: syncedNote)
-      try await repository.markJournalEntrySyncState(itemId: entry.itemId, syncState: .CLEAN)
+      try await repository.settleJournalEntry(uploaded: entry, syncState: .CLEAN, note: .replace(syncedNote))
     }
   }
   if pushReadingSessions {

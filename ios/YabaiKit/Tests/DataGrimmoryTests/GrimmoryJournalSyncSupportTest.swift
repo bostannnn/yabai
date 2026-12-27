@@ -7,6 +7,20 @@ import Testing
 @testable import DataGrimmory
 
 struct GrimmoryJournalSyncSupportTest {
+  @Test(arguments: [false, true])
+  func defaultSettlementKeepsEditAndAppliesNoteChange(deleting: Bool) async throws {
+    let item = readableItem(sourceType: .GRIMMORY, remoteId: "88", format: .EPUB)
+    let uploaded = journalEntry(item: item, rating: 8, reviewText: deleting ? "" : "old")
+      .copy { $0.remoteReviewNoteId = deleting ? "9" : nil }
+    let repository = RecordingJournalRepository(dirtyEntries: [uploaded.copy { $0.reviewText = "new" }])
+    let id: String? = deleting ? nil : "12"
+    try await repository.settleJournalEntry(uploaded: uploaded, syncState: .CLEAN, note: .replace(id))
+    let ids = await repository.remoteReviewNoteIds
+    #expect(ids.keys.contains(item.id))
+    #expect((ids[item.id] ?? nil) == id)
+    #expect(await repository.markedSyncStates.isEmpty)
+  }
+
   @Test("grimmory pull imports sessions without scanning per-book notes")
   func grimmoryPullImportsSessionsWithoutScanningPerBookNotes() async throws {
     let item = readableItem(sourceType: .GRIMMORY, remoteId: "88", format: .EPUB)

@@ -1,4 +1,4 @@
-import AppCore
+@testable import AppCore
 import CoreModel
 import DataRepository
 import Foundation
@@ -44,6 +44,86 @@ struct RemoteSourceConnectivityStartupCoordinatorTest {
     -> RemoteSourceConnectivityStartupCoordinator
   {
     .init(healthChecks: checks, remoteSourceConnectivityPolicy: policy)
+  }
+
+  @Test func cancelledRetryRestoresOffline() async throws {
+    policy.markUnavailable(.KAVITA)
+    let c = coordinator(FakeRemoteSourceHealthCheck { throw CancellationError() })
+    await #expect(throws: CancellationError.self) { try await c.retrySource(sourceType: .KAVITA) }
+    #expect(policy.reachabilityFor(.KAVITA) == .Offline)
+  }
+
+  @Test func cancellingNewerRetryLetsRunningCheckPublish() async throws {
+    policy.markUnavailable(.KAVITA)
+    let started = ReaderTestGate()
+    let release = ReaderTestGate()
+    let c = coordinator(FakeRemoteSourceHealthCheck {
+      if started.opened.value { throw CancellationError() }
+      started.open()
+      try await release.wait()
+      return .online
+    })
+    async let older = c.retrySource(sourceType: .KAVITA)
+    try await started.wait()
+    await #expect(throws: CancellationError.self) { try await c.retrySource(sourceType: .KAVITA) }
+    release.open()
+    _ = try await older
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+  }
+
+  @Test(arguments: [false, true])
+  func retryReturnsOnlineEvenWhenNotPublished(networkChanged: Bool) async throws {
+    policy.markUnavailable(.KAVITA)
+    let c = coordinator(FakeRemoteSourceHealthCheck())
+    let retry = c.beginRetry(.KAVITA)
+    let followedUp = Mutex(false)
+    if networkChanged {
+      _ = c.sourcesOnNewConnection { _ in followedUp.withLock { $0 = true } }
+    } else {
+      _ = try await c.retrySource(sourceType: .KAVITA)
+      policy.markUnavailable(.KAVITA)
+    }
+    let answer = try await retry.result()
+    if case .online = answer {} else { Issue.record("Expected online, got \(answer)") }
+    #expect(policy.reachabilityFor(.KAVITA) == .Offline)
+    #expect(followedUp.withLock { $0 } == networkChanged)
+  }
+
+  @Test func olderFailureCannotUndoNewerSuccess() async throws {
+    let started = ReaderTestGate()
+    let release = ReaderTestGate()
+    let c = coordinator(FakeRemoteSourceHealthCheck {
+      if started.opened.value { return .online }
+      started.open()
+      try await release.wait()
+      throw timeout
+    })
+    async let older = c.retrySource(sourceType: .KAVITA)
+    try await started.wait()
+    _ = try await c.retrySource(sourceType: .KAVITA)
+    release.open()
+    _ = try await older
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+  }
+
+  @Test func cancellingOverlappingRetriesRestoresStableState() async throws {
+    policy.markReachable(.KAVITA)
+    let started = ReaderTestGate()
+    let c = coordinator(FakeRemoteSourceHealthCheck {
+      started.open()
+      try await Task.sleep(for: .seconds(5))
+      return .online
+    })
+    let older = c.beginRetry(.KAVITA)
+    let newer = Task { try await c.retrySource(sourceType: .KAVITA) }
+    try await started.wait()
+    newer.cancel()
+    await #expect(throws: CancellationError.self) { try await newer.value }
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+    let late = Task { try await older.result() }
+    late.cancel()
+    await #expect(throws: CancellationError.self) { try await late.value }
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
   }
 
   @Test("startup probe skips configured source without startup budget")
@@ -148,8 +228,8 @@ struct RemoteSourceConnectivityStartupCoordinatorTest {
     await #expect(throws: CancellationError.self) { try await c.checkConfiguredSources() }
     #expect(cancelled.opened.value)
     #expect(c.sourceErrorsFlow.value.isEmpty)
-    #expect(policy.reachabilityFor(.KAVITA) == .Checking)
-    #expect(policy.reachabilityFor(.GRIMMORY) == .Checking)
+    #expect(policy.reachabilityFor(.KAVITA) == .Unknown)
+    #expect(policy.reachabilityFor(.GRIMMORY) == .Unknown)
   }
 
   @Test func addedRetryClearsOldErrorAndIgnoresStartupBudget() async throws {

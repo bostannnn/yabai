@@ -1,5 +1,6 @@
 import CoreCommon
 import CoreModel
+import FeatureJournal
 import FeatureLibrary
 import FeatureNavigation
 import FeatureSettings
@@ -7,6 +8,13 @@ import FeatureSettings
 @MainActor struct AppOwnerLibrary {
   let services: AppStateServices
   let state: AppStatePublication
+  private let journalWrites: JournalWriteQueue
+
+  init(services: AppStateServices, state: AppStatePublication) {
+    self.services = services
+    self.state = state
+    journalWrites = (services.journal as? any OrderedJournalRecorder)?.journalWrites ?? JournalWriteQueue()
+  }
 
   func move(_ source: SourceType, _ direction: SourceOrderMoveDirection) {
     services.initial.navigation.moveSource(
@@ -51,15 +59,13 @@ import FeatureSettings
   }
 
   func save(_ item: JournalItemRef, _ rating: Int?, _ review: String) {
-    state.scope.launch { [save = services.saveEntry] in
-      try Task.checkCancellation()
+    journalWrites.enqueue(itemId: item.itemId, launch: state.scope.launch) { [save = services.saveEntry] in
       try await save(item: item, rating: rating, reviewText: review)
     }
   }
 
   func deleteJournal(_ id: String) {
-    state.scope.launch { [journal = services.journal] in
-      try Task.checkCancellation()
+    journalWrites.enqueue(itemId: id, launch: state.scope.launch) { [journal = services.journal] in
       try await journal.deleteItemJournal(itemId: id)
     }
   }

@@ -14,14 +14,17 @@ public protocol JournalStore: Sendable {
   func observeReadingEvents() -> EventsObservation
   func observeReadingSessions() -> SessionsObservation
   func observeJournalEntries() -> EntriesObservation
-  func getReadingEventsForItem(itemId: String) async throws -> [JournalReadingEventEntity]
-  func insertReadingEvent(event: JournalReadingEventEntity) async throws
+  func updateReadingEvents(
+    itemId: String, next: @escaping @Sendable ([JournalReadingEventEntity]) -> JournalReadingEventEntity?
+  ) async throws
   func insertReadingSession(session: JournalReadingSessionEntity) async throws
-  func getJournalEntry(itemId: String) async throws -> ItemJournalEntryEntity?
-  func insertJournalEntry(entry: ItemJournalEntryEntity) async throws
-  func deleteReadingEventsForItem(itemId: String) async throws -> Int
-  func deleteReadingSessionsForItem(itemId: String) async throws -> Int
-  func deleteJournalEntry(itemId: String) async throws -> Int
+  func updateJournalEntry(
+    itemId: String, edit: @escaping @Sendable (ItemJournalEntryEntity?) -> ItemJournalEntryEntity
+  ) async throws
+  func deleteItemJournal(itemId: String) async throws
+  func settleJournalEntry(
+    uploaded: ItemJournalEntryEntity, syncState: String, note: JournalReviewNoteUpdate
+  ) async throws
   func deleteFinishedReadingEventsForItemSince(
     itemId: String, sinceEpochMillis: Int64
   ) async throws -> Int
@@ -64,14 +67,109 @@ public protocol JournalCatalogStore: Sendable {
 }
 extension RemoteCatalogDao: JournalCatalogStore {}
 
+// Reserve before the caller's scope launches work, including deferred read-status changes.
+package protocol OrderedJournalRecorder: JournalEventRecorder, JournalWriteOrdering {
+  var journalWrites: JournalWriteQueue { get }
+}
+
+extension OrderedJournalRecorder {
+  package func trackJournalSession(itemId: String) -> @Sendable () -> Bool {
+    journalWrites.trackSession(itemId: itemId)
+  }
+
+  package func orderedJournalWrite(
+    itemId: String, operation: @escaping @Sendable () async throws -> Void
+  ) -> @Sendable () async throws -> Void {
+    journalWrites.reserve(itemId: itemId, operation: operation)
+  }
+}
+
+package final class JournalWriteQueue: Sendable {
+  private final class Reservation: Sendable {
+    let release: @Sendable () -> Void
+    init(release: @escaping @Sendable () -> Void) { self.release = release }
+    // The caller can be cancelled before it ever invokes the returned closure.
+    deinit { release() }
+  }
+  private struct Turn {
+    let order: UInt64
+    let ready: CurrentValueFlow<Bool>
+  }
+  private struct State {
+    var order: UInt64 = 0
+    var waiting: [[UInt16]: ArraySlice<Turn>] = [:]
+    var sessions: [UUID: (key: [UInt16], order: UInt64)] = [:]
+  }
+  private let state = Mutex(State())
+
+  package init() {}
+
+  // Remember where the visit began without holding a queue slot while the book is open.
+  fileprivate func trackSession(itemId: String) -> @Sendable () -> Bool {
+    let id = UUID()
+    let key = textKey(itemId)
+    state.withLock { $0.sessions[id] = (key, $0.order) }
+    let visit = Reservation { [self] in state.withLock { $0.sessions[id] = nil } }
+    return { [self] in
+      withExtendedLifetime(visit) { state.withLock { $0.sessions[id] != nil } }
+    }
+  }
+
+  fileprivate func didDelete(itemId: String) {
+    let key = textKey(itemId)
+    state.withLock { state in
+      // The delete still owns the first turn. Visits begun after it was requested survive.
+      guard let delete = state.waiting[key]?.first else { return }
+      state.sessions = state.sessions.filter { $0.value.key != key || $0.value.order >= delete.order }
+    }
+  }
+
+  package func enqueue(
+    itemId: String, launch: (@escaping @Sendable () async throws -> Void) -> Task<Void, any Error>,
+    operation: @escaping @Sendable () async throws -> Void
+  ) {
+    _ = launch(reserve(itemId: itemId, operation: operation))
+  }
+
+  func reserve(
+    itemId: String, operation: @escaping @Sendable () async throws -> Void
+  ) -> @Sendable () async throws -> Void {
+    let key = textKey(itemId)
+    let turn = state.withLock { state in
+      state.order &+= 1
+      let turn = CurrentValueFlow(state.waiting[key] == nil)
+      state.waiting[key, default: []].append(Turn(order: state.order, ready: turn))
+      return turn
+    }
+    let reservation = Reservation { [self] in
+      let next = state.withLock { state -> CurrentValueFlow<Bool>? in
+        guard let index = state.waiting[key]?.firstIndex(where: { $0.ready === turn }) else { return nil }
+        let first = index == state.waiting[key]?.startIndex
+        state.waiting[key]?.remove(at: index)
+        if state.waiting[key]?.isEmpty == true { state.waiting[key] = nil }
+        return first ? state.waiting[key]?.first?.ready : nil
+      }
+      next?.set(true)
+    }
+    return {
+      defer { reservation.release() }
+      if !turn.value {
+        for try await ready in turn where ready { break }
+      }
+      try Task.checkCancellation()
+      try await operation()
+    }
+  }
+}
+
 public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore>:
-  JournalRepository, JournalReadingSessionRecorder
+  JournalRepository, JournalReadingSessionRecorder, OrderedJournalRecorder
 {
   private let journalDao: J
   private let remoteCatalogDao: C
   private let stateComputer: JournalStateComputer
   private let nowEpochMillis: @Sendable () -> Int64
-  private let recordMutex = AsyncMutex()
+  package let journalWrites = JournalWriteQueue()
   public init(
     journalDao: J, remoteCatalogDao: C,
     stateComputer: JournalStateComputer = JournalStateComputer(),
@@ -153,18 +251,18 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
     }
   }
   public func recordReaderProgress(input: JournalProgressInput) async throws {
-    try await recordMutex.withLock {
-      let events = try await self.journalDao.getReadingEventsForItem(itemId: input.item.id).compactMap {
-        $0.toDomainOrNull()
-      }
+    try await journalDao.updateReadingEvents(itemId: input.item.id) { rows in
+      let events = rows.compactMap { $0.toDomainOrNull() }
       let latestTime = events.map(\.occurredAtEpochMillis).max()
       let latest = events.first { $0.occurredAtEpochMillis == latestTime }
-      guard
-        let next = takeBackVisitFinish(
-          input: input, latestEvent: latest, hasEarlierEvents: events.count > 1)
-          ?? buildJournalEvent(input: input, latestEvent: latest)
-      else { return }
-      try await self.journalDao.insertReadingEvent(event: next.toEntity())
+      // A delayed page from before the finish is not a deliberate return to an earlier page.
+      if latest?.eventType == .FINISHED, let latestTime, input.occurredAtEpochMillis < latestTime {
+        return nil
+      }
+      let next = takeBackVisitFinish(
+        input: input, latestEvent: latest, hasEarlierEvents: events.count > 1)
+        ?? buildJournalEvent(input: input, latestEvent: latest)
+      return next?.toEntity()
     }
   }
   public func recordReadingSession(input: JournalReadingSessionInput) async throws {
@@ -172,36 +270,37 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
     try await journalDao.insertReadingSession(session: session.toEntity())
   }
   public func saveJournalEntry(item: ReadableItem, rating: Int?, reviewText: String) async throws {
-    let now = nowEpochMillis()
-    let review = trimmed(reviewText)
-    let existing = try await journalDao.getJournalEntry(itemId: item.id)?.toDomainOrNull()
-    var entry = item.toJournalEntry(
-      rating: rating, reviewText: review,
-      reviewedAtEpochMillis: nonblank(review) == nil ? nil : now, updatedAtEpochMillis: now)
-    entry.remoteEntryId = existing?.remoteEntryId
-    entry.remoteReviewNoteId = existing?.remoteReviewNoteId
-    entry.remoteUpdatedAtEpochMillis = existing?.remoteUpdatedAtEpochMillis
-    entry.syncState = item.sourceType.profile.localJournalWriteSyncState
-    try await journalDao.insertJournalEntry(entry: entry.toEntity())
+    try await saveEntry(itemId: item.id, reviewText: reviewText) { now, review in
+      item.toJournalEntry(
+        rating: rating, reviewText: review,
+        reviewedAtEpochMillis: nonblank(review) == nil ? nil : now, updatedAtEpochMillis: now)
+    }
   }
   public func saveJournalEntry(item: JournalItemRef, rating: Int?, reviewText: String) async throws
   {
-    let now = nowEpochMillis()
+    try await saveEntry(itemId: item.itemId, reviewText: reviewText) { now, review in
+      item.toJournalEntry(
+        rating: rating, reviewText: review,
+        reviewedAtEpochMillis: nonblank(review) == nil ? nil : now, updatedAtEpochMillis: now)
+    }
+  }
+  private func saveEntry(
+    itemId: String, reviewText: String, make: @escaping @Sendable (Int64, String) -> ItemJournalEntry
+  ) async throws {
     let review = trimmed(reviewText)
-    let existing = try await journalDao.getJournalEntry(itemId: item.itemId)?.toDomainOrNull()
-    var entry = item.toJournalEntry(
-      rating: rating, reviewText: review,
-      reviewedAtEpochMillis: nonblank(review) == nil ? nil : now, updatedAtEpochMillis: now)
-    entry.remoteEntryId = existing?.remoteEntryId
-    entry.remoteReviewNoteId = existing?.remoteReviewNoteId
-    entry.remoteUpdatedAtEpochMillis = existing?.remoteUpdatedAtEpochMillis
-    entry.syncState = item.sourceType.profile.localJournalWriteSyncState
-    try await journalDao.insertJournalEntry(entry: entry.toEntity())
+    try await journalDao.updateJournalEntry(itemId: itemId) { [nowEpochMillis] row in
+      let existing = row?.toDomainOrNull()
+      var entry = make(nowEpochMillis(), review)
+      entry.remoteEntryId = existing?.remoteEntryId
+      entry.remoteReviewNoteId = existing?.remoteReviewNoteId
+      entry.remoteUpdatedAtEpochMillis = existing?.remoteUpdatedAtEpochMillis
+      entry.syncState = entry.sourceType.profile.localJournalWriteSyncState
+      return entry.toEntity()
+    }
   }
   public func deleteItemJournal(itemId: String) async throws {
-    _ = try await journalDao.deleteReadingEventsForItem(itemId: itemId)
-    _ = try await journalDao.deleteReadingSessionsForItem(itemId: itemId)
-    _ = try await journalDao.deleteJournalEntry(itemId: itemId)
+    try await journalDao.deleteItemJournal(itemId: itemId)
+    journalWrites.didDelete(itemId: itemId)
   }
   public func takeBackFinishesSince(itemId: String, sinceEpochMillis: Int64) async throws {
     _ = try await journalDao.deleteFinishedReadingEventsForItemSince(
@@ -257,6 +356,12 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
     try await journalDao.getDirtyReadingSessionsForSource(sourceType: sourceType.rawValue).compactMap {
       $0.toDomainOrNull()
     }
+  }
+  public func settleJournalEntry(
+    uploaded: ItemJournalEntry, syncState: SyncState, note: JournalReviewNoteUpdate
+  ) async throws {
+    try await journalDao.settleJournalEntry(
+      uploaded: uploaded.toEntity(), syncState: syncState.rawValue, note: note)
   }
   public func markJournalEntrySyncState(itemId: String, syncState: SyncState) async throws {
     _ = try await journalDao.updateJournalEntrySyncState(

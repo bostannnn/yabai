@@ -100,7 +100,7 @@ struct RepositoryCatalogTests {
   }
 
   @Test(
-    "finalize forwards sync groups and format order and clears stale duplicates before replacement")
+    "finalize forwards sync groups and format order and clears stale duplicates after replacement")
   func finalizeFullOrdering() async throws {
     let stale = [book("z"), book("a"), book("z")]
     let incoming = [
@@ -119,7 +119,7 @@ struct RepositoryCatalogTests {
       progressSyncStore: store, nowEpochMillis: 999,
       onProgress: { message, fraction in
         reports.append(fraction)
-        #expect(store.state.value.clears == [book("z").id, book("a").id])
+        #expect(store.state.value.clears == (message == "saving" ? [] : [book("z").id, book("a").id]))
         #expect(writer.state.value.replaceCalls == (message == "saving" ? 0 : 1))
       }, savingMessage: "saving", applyingProgressMessage: "applying", itemOf: { $0 },
       progressOf: { _ in nil }, syncGroups: [group]
