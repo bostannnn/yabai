@@ -57,10 +57,11 @@ internal class LibraryFoldStart {
     private var shown: LazyGridState? = null
     var startsUp = false
 
-    fun position(saved: LibraryScrollPosition): LibraryScrollPosition {
+    /** A pile that [spreads] brings the list up under its covers, so it starts where it lies now, not where it was left. */
+    fun position(saved: LibraryScrollPosition, spreads: Boolean = false): LibraryScrollPosition {
         val before = shown
         return when {
-            saved.index >= LibraryFoldListRow -> saved
+            !spreads && saved.index >= LibraryFoldListRow -> saved
             before != null -> Snapshot.withoutReadObservation {
                 if (before.firstVisibleItemIndex > WindowRow) Up else LibraryScrollPosition(WindowRow, before.firstVisibleItemScrollOffset)
             }

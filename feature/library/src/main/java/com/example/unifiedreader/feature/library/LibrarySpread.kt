@@ -46,7 +46,9 @@ internal data class SpreadLeg(val start: Float, val goal: Float, val pileStart: 
     fun pile(progress: Float, phone: Boolean): Float {
         val way = way(progress)
         return when {
-            goal == 0f -> lerp(pileStart, if (phone) 0f else 1f, way)
+            // The bar's cover gives way at once: the copies land on a pile that is empty until then.
+            goal == 0f && phone -> lerp(pileStart, 0f, flightRamp(way, 0f, BarGone))
+            goal == 0f -> lerp(pileStart, 1f, way)
             phone -> lerp(pileStart, 1f, flightRamp(way, BarStart, BarEnd))
             else -> lerp(pileStart, 1f, flightRamp(way, PaneStart, 1f))
         }
@@ -122,8 +124,7 @@ internal class LibrarySpread(private val scope: CoroutineScope, jackets: AppBook
         if (!ready || (active && copies.isEmpty())) return false
         if (copies.isEmpty()) {
             progress = if (out) 0f else 1f
-            val start = if (!out && places.fold == null) 1f else 0f
-            leg = SpreadLeg(progress, 1f - progress, start)
+            leg = SpreadLeg(progress, 1f - progress, pileStart = progress)
             if (!out) {
                 copies = places.plan(books, grid.layoutInfo, out)
                 places.lift(copies)
@@ -210,6 +211,7 @@ private const val Landed = 0.0005f
 private const val GridTimeout = 1_000L
 private const val CardsStart = 0.45f
 private const val CardsEnd = 0.92f
+private const val BarGone = 0.2f
 private const val BarStart = 0.6f
 private const val BarEnd = 0.95f
 private const val PaneStart = 0.7f

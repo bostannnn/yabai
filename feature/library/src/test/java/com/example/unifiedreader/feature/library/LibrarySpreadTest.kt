@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.LayoutDirection
 import com.example.unifiedreader.core.model.FormatType
@@ -164,5 +165,14 @@ class LibrarySpreadTest {
         assertEquals(0.5f, spreadListAlpha(0.08f), 0.0001f)
         assertEquals(1f, spreadListAlpha(0.16f), 0f)
         assertEquals(1f, spreadListAlpha(1f), 0f)
+    }
+
+    @Test
+    fun `a spreading pile brings the list up from where it lies, other changes open where they were left`() {
+        val left = LibraryScrollPosition(9, 40)
+        val start = LibraryFoldStart().apply { record(LazyGridState(0, 12)) }
+
+        assertEquals(left, start.position(left))
+        assertEquals(LibraryScrollPosition(0, 12), start.position(left, spreads = true))
     }
 }

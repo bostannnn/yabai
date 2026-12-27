@@ -377,7 +377,7 @@ fun LibraryScreen(
     val foldStart = remember { LibraryFoldStart() }
     foldStart.startsUp = libraryStartsWithListUp()
     val startPosition = remember(browseContextKey, initialScrollPosition, leadingContentItemCount) {
-        if (behind != null) foldStart.position(initialScrollPosition) else libraryStartScrollPosition(
+        if (behind != null) foldStart.position(initialScrollPosition, spread?.pending != null) else libraryStartScrollPosition(
             saved = initialScrollPosition,
             picksChanged = picksChanged,
             // The joined toolbar holds the heading, and nothing stands above the covers under it.
