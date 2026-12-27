@@ -208,7 +208,7 @@ has "the pile stays beside a search on the iPad" (`7061e34b`), which is the oppo
 **The owner looked at the pictures on 27 December 2026 and said: "Merge and go on".** Both branches are in
 `claude/musing-meitner-f9cbcb` (`62071fe9`), not in `main`. The sum: 2,614 unit tests, none failed, 46 skipped; detekt and lint
 pass after one comment in `SourceNavigationFrame.kt` was wrapped (it was 180 wide, re-wrapped after the frame's own run).
-Piece 2 is built on top of it by session `polish-pile`. Not accepted yet: only the owner's tablet says how it feels.
+Piece 2 was built on top of it (next section). Not accepted yet: only the owner's tablet says how it feels.
 
 Pictures of both, beside 0.55.0: `output/captures/android-polish/Frame.html` and `Filters.html` in the orchestrator's checkout
 (local, not in git). Nothing is merged. The two branches merge with one conflict, in `docs/design/system/tools/gen_screens.py`.
@@ -237,6 +237,35 @@ tests, detekt and lint pass; `LoopShelvesTest` and `LoopCatalogTest` were change
 - For piece 2: `LibraryPane`'s `covered` is always false and can go; the bar follows the list through `overLibraryList()`.
 
 Neither session republished the design system's artifact.
+
+## Built, waits for the owner's look: piece 2, the pile only on the Library
+
+Branch `claude/elastic-clarke-af3c77`, on top of `98beeadf`, last commit `32370d77` (27 December 2026). **Not merged.** Pictures:
+`output/captures/android-polish/Pile.html` in the orchestrator's checkout (local). Its own run: 2,617 unit tests, none failed, 46
+skipped; detekt and lint pass; no baseline changed. `LoopIssuesTest`, `LoopLibraryPileTest`, `LoopShelvesTest` and `LibraryFoldTest`
+were changed to compile and not run.
+
+- **The rule:** the pile shows only with no series, no search and no filter. Finished, or two statuses together, count as a filter;
+  one Kavita library does not; a smart list's Library is the sheet alone from the start. Picking or adding books is not a filter:
+  the pane stays, dimmed. A tablet standing up takes the phone's form. When a filter is cleared the pile opens again if it was open.
+- **Tablet:** the sheet slides over the pane up to the rail and back, one movement. A series' heading: Back, title and count, the
+  line ("Issue 2 is 50% read · 1 more after it"), Read ("Read issue 5", "Continue issue 5", "Read issue 1 again"), Download with
+  its number, search, Filter and sort, the menu; a second row below 960 dp. The next issue's caption is in the accent colour
+  ("Up next · 22 pages" or "Reading · 40%"). `LibrarySeriesPile.kt` is gone. The spreading pile still works.
+- **Phone:** the sheet covers the fold to 12 below the status bar. Read is the kit's new `AppReadPill` over the dock; it stays
+  while the list scrolls and takes the dock's place when that hides.
+- **F8, F9, F10 are fixed.** F8 could not be reproduced on the old build: a cause found in the code was fixed and the steps are
+  clean now. F10: closing a new smart list's sheet in any way counts as Cancel and goes to Lists.
+- **Differs from the mockup:** the phone's covered sheet keeps the source's name (muted), Downloads and the menu, because filters
+  persist and the source picker would be out of reach; the phone's heading scrolls away with the list; a phone's series says
+  "Sort", not "Unread first"; the pill's cover starts 12 from its edge, not 8; the tablet's series title is 26, not 28.
+- **Tokens, only added:** `librarySheet` (`phoneTop` 12, `radius` 28, `coverStiffnessTablet` 110, `coverStiffnessPhone` 190,
+  `damping` 1, `line` 13, `read` 46/14/700, `seriesCommandsNeed` 960) and `readPill` (`height` 54, `start` 12, `end` 22, `gap` 12,
+  cover 28x42, `arrow` 20, `text` 16, `weight` 700, `aboveDock` 12, `rise` 30).
+- **Seen in the slowed frames, for the tablet to judge:** while a series opens, the list it leaves turns pale before the series'
+  sheet arrives; on the way back the right part of the grid is empty for about 0.4 s.
+- **Not checked:** the owner's devices, the motion at full speed, large text, High Contrast, TalkBack, right to left, manga and
+  book series, a series that is only a filter (Local, Grimmory). The design system's artifact is not republished.
 
 ## The three movements on trial
 
