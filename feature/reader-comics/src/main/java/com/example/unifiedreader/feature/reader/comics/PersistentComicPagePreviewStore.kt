@@ -4,6 +4,7 @@ import com.example.unifiedreader.core.model.moveReplacing
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.core.model.sha256Hex
 import java.io.File
+import java.util.logging.Logger
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,17 +25,25 @@ class PersistentComicPagePreviewStore(
     suspend fun writeBytes(
         key: String,
         bytes: ByteArray,
-    ) = withContext(ioDispatcher) {
-        if (bytes.isEmpty()) return@withContext
+    ) {
+        if (bytes.isEmpty()) return
+        runSuspendCatching {
+            withContext(ioDispatcher) { writePreview(key, bytes) }
+        }.onFailure { error ->
+            Logger.getLogger("ComicPagePreviewStore").warning("Could not cache preview (${error.javaClass.simpleName})")
+        }
+    }
+
+    private fun writePreview(key: String, bytes: ByteArray) {
         rootDirectory.mkdirs()
         val destination = previewFile(key)
         val temporaryFile = File(rootDirectory, "${destination.name}.tmp")
         temporaryFile.delete()
         try {
             temporaryFile.writeBytes(bytes)
-            if (temporaryFile.length() <= 0L) return@withContext
-            val moved = runSuspendCatching { temporaryFile.moveReplacing(destination) }.isSuccess
-            if (moved && destination.isFile && destination.length() > 0L) {
+            if (temporaryFile.length() <= 0L) return
+            temporaryFile.moveReplacing(destination)
+            if (destination.isFile && destination.length() > 0L) {
                 trimToMaxBytes()
             }
         } finally {

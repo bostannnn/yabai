@@ -1,8 +1,10 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
+import java.util.logging.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -231,12 +233,16 @@ class RemoteSourceConnectionController(
     ) {
         val lists = libraryLists ?: return
         savedLibraries = libraries
-        lists.libraryCacheStore.replaceCachedLibraries(
-            sourceType = source,
-            baseUrl = request.baseUrl,
-            username = request.username,
-            libraries = libraries,
-        )
+        runSuspendCatching {
+            lists.libraryCacheStore.replaceCachedLibraries(
+                sourceType = source,
+                baseUrl = request.baseUrl,
+                username = request.username,
+                libraries = libraries,
+            )
+        }.onFailure { error ->
+            Logger.getLogger("RemoteSourceConnection").warning("Could not cache $source libraries (${error.javaClass.simpleName})")
+        }
         if (clearPages) lists.pageCacheController.clearSourcePageCache(source)
     }
 }

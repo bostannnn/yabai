@@ -4,14 +4,17 @@ import android.content.Intent
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,6 +55,57 @@ class AppUpdateControllerTest {
         freeSpaceBytes = { freeSpace },
         installEvents = installEvents,
     ).also { it.start() }
+
+    @Test
+    fun `a failed preferences read allows a second start with one install listener`() = runTest {
+        preferences.readFailure = IOException("Cannot read preferences")
+        val controller = controller()
+        advanceUntilIdle()
+        assertEquals(AppUpdateDialog.None, controller.state.value.dialog)
+        assertEquals(0, releaseSource.calls)
+
+        preferences.readFailure = null
+        preferences.stored = AppUpdatePreferences(autoCheck = false, latestRelease = release("0.13.0"))
+        controller.start()
+        controller.start()
+        advanceUntilIdle()
+
+        assertFalse(controller.state.value.autoCheck)
+        assertEquals(AppUpdateStatus.Available(release("0.13.0")), controller.state.value.status)
+        assertEquals(1, installEvents.subscriptionCount.value)
+    }
+
+    @Test
+    fun `cancellation during startup stays quiet and permits a fresh start`() = runTest {
+        preferences.readFailure = CancellationException()
+        val controller = controller()
+        controller.checkNow()
+        advanceUntilIdle()
+        assertEquals(AppUpdateDialog.None, controller.state.value.dialog)
+        assertEquals(0, releaseSource.calls)
+
+        preferences.readFailure = null
+        controller.start()
+        advanceUntilIdle()
+        assertEquals(inspector.installed.versionName, controller.state.value.currentVersion)
+    }
+
+    @Test
+    fun `a manual check waiting on failed package inspection can retry`() = runTest {
+        inspector.failure = IOException("Cannot inspect installed app")
+        val controller = controller()
+        controller.checkNow()
+        advanceUntilIdle()
+        assertEquals(AppUpdateStatus.Failed(AppUpdateFailure.CheckFailed, null), controller.state.value.status)
+        assertEquals(AppUpdateDialog.Update, controller.state.value.dialog)
+        assertEquals(0, releaseSource.calls)
+
+        inspector.failure = null
+        controller.retry()
+        advanceUntilIdle()
+        assertEquals(1, releaseSource.calls)
+        assertEquals(AppUpdateStatus.UpToDate, controller.state.value.status)
+    }
 
     @Test
     fun `the library checks once, offers a newer release, and doesn't check again within a day`() = runTest {
@@ -331,6 +385,64 @@ class AppUpdateControllerTest {
     }
 
     @Test
+    fun `a cancelled download finishing late cannot delete the replacement APK`() = runTest {
+        val controller = availableController()
+        val cleanup = CompletableDeferred<Unit>()
+        downloader.gate = CompletableDeferred()
+        downloader.cleanupGate = cleanup
+        controller.startDownload()
+        advanceUntilIdle()
+        assertEquals(1, downloader.calls)
+
+        controller.cancelDownload()
+        advanceUntilIdle()
+        downloader.gate = null
+        downloader.cleanupGate = null
+        controller.startDownload()
+        advanceUntilIdle()
+        cleanup.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(2, downloader.calls)
+        assertEquals("apk", installer.installed.single().readText())
+        assertTrue(controller.state.value.status is AppUpdateStatus.Installing)
+    }
+
+    @Test
+    fun `a late successful background check cannot replace download progress`() = runTest {
+        checkDuringDownload(failure = null)
+    }
+
+    @Test
+    fun `a late failed background check cannot restore the old offer over a download`() = runTest {
+        checkDuringDownload(failure = IOException("Offline"))
+    }
+
+    private fun TestScope.checkDuringDownload(failure: Throwable?) {
+        val cached = release("0.13.0")
+        preferences.stored = AppUpdatePreferences(latestRelease = cached, lastRunVersion = "0.12.0")
+        releaseSource.release = release("0.14.0")
+        releaseSource.failure = failure
+        releaseSource.gate = CompletableDeferred()
+        downloader.gate = CompletableDeferred()
+        val controller = controller()
+        controller.onLibraryShown()
+        advanceUntilIdle()
+        assertEquals(1, releaseSource.calls)
+        controller.startDownload()
+        advanceUntilIdle()
+        releaseSource.gate!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(AppUpdateStatus.Downloading(cached, ApkSize / 2, ApkSize), controller.state.value.status)
+        assertNull(controller.state.value.pendingOffer)
+        controller.cancelDownload()
+        advanceUntilIdle()
+        assertEquals(AppUpdateStatus.Available(cached), controller.state.value.status)
+        assertTrue(installer.installed.isEmpty())
+    }
+
+    @Test
     fun `cancelling a download goes back to the offer and deletes the file`() = runTest {
         val controller = availableController()
         downloader.gate = CompletableDeferred()
@@ -396,18 +508,21 @@ class AppUpdateControllerTest {
     }
 
     private class FakeReleaseSource : AppReleaseSource {
+        var gate: CompletableDeferred<Unit>? = null
         var release: AppRelease? = null
         var failure: Throwable? = null
         var calls = 0
 
         override suspend fun latestRelease(): AppRelease? {
             calls++
+            gate?.let { withContext(NonCancellable) { it.await() } }
             failure?.let { throw it }
             return release
         }
     }
 
     private class FakeDownloader : AppUpdateDownloader {
+        var cleanupGate: CompletableDeferred<Unit>? = null
         val sha256 = "5d41402abc4b2a76b9719d911017c592ae59a1b8b0f2a1d2e1f4b4b4b4b4b4b4"
         var gate: CompletableDeferred<Unit>? = null
         var calls = 0
@@ -420,13 +535,18 @@ class AppUpdateControllerTest {
             calls++
             destination.writeText("apk")
             onProgress(apk.sizeBytes / 2, apk.sizeBytes)
-            gate?.await()
+            try {
+                gate?.await()
+            } finally {
+                cleanupGate?.let { withContext(NonCancellable) { it.await() } }
+            }
             onProgress(apk.sizeBytes, apk.sizeBytes)
             return sha256
         }
     }
 
     private class FakeInspector : AppPackageInspector {
+        var failure: Throwable? = null
         var installed = InstalledAppInfo(
             packageName = "com.example.unifiedreader",
             versionName = "0.12.0",
@@ -437,7 +557,10 @@ class AppUpdateControllerTest {
         )
         var apk = ApkFileInfo(packageName = "com.example.unifiedreader", versionCode = 12, signingCertificates = setOf("release-key"))
 
-        override fun installedApp(): InstalledAppInfo = installed
+        override fun installedApp(): InstalledAppInfo {
+            failure?.let { throw it }
+            return installed
+        }
 
         override fun inspectApk(file: File): ApkFileInfo? = apk.takeIf { file.exists() }
     }
@@ -457,8 +580,12 @@ class AppUpdateControllerTest {
 
     private class InMemoryPreferencesStore : AppUpdatePreferencesStore {
         var stored = AppUpdatePreferences()
+        var readFailure: Throwable? = null
 
-        override suspend fun read(): AppUpdatePreferences = stored
+        override suspend fun read(): AppUpdatePreferences {
+            readFailure?.let { throw it }
+            return stored
+        }
 
         override suspend fun update(transform: (AppUpdatePreferences) -> AppUpdatePreferences) {
             stored = transform(stored)
