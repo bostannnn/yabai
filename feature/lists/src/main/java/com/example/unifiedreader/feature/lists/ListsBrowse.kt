@@ -1,8 +1,8 @@
 package com.example.unifiedreader.feature.lists
 
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.ui.components.AppLetterStripDefaults
 
@@ -40,9 +40,6 @@ fun ListsFilter.label(): String = when (this) {
     is ListsFilter.Server -> sourceType.displayName()
 }
 
-/** How many of a server's lists the overview shows in its row. */
-const val ServerRowLimit: Int = 12
-
 /** How many lists a place's Recent holds. */
 const val RecentLimit: Int = 6
 
@@ -60,8 +57,14 @@ class ListsCatalog(
     val preferences: Map<String, ListPreference>,
     val showing: ListsShowing,
     val progressByItemId: Map<String, ItemProgressSummary>,
-    sourceOrder: List<SourceType> = SourceType.entries.toList(),
+    private val sourceOrder: List<SourceType> = SourceType.entries.toList(),
 ) {
+    private var recency = ListsRecency()
+
+    /** The same lists, where the ones that [recency] holds keep their place in the orders by time. */
+    fun holding(recency: ListsRecency): ListsCatalog =
+        ListsCatalog(own, server, preferences, showing, progressByItemId, sourceOrder).also { it.recency = recency }
+
     /** The user's lists that can show at all: Stalled and Finished only while they hold a book. */
     val own: List<UserList> = own.filter { list -> !list.kind.worksItselfOut || list.entries.isNotEmpty() }
 
@@ -75,7 +78,10 @@ class ListsCatalog(
         list.entries.isNotEmpty() && list.entries.all { entry -> progressByItemId[entry.itemId]?.isFinished == true }
 
     /** When the list was last opened: its page, or a book from it. */
-    fun openedAt(list: UserList): Long = maxOf(preference(list).openedAtEpochMillis, list.lastOpenedAtEpochMillis)
+    fun openedAt(list: UserList): Long = recency.openedAt(list, preference(list))
+
+    /** When it was last opened or changed. */
+    fun touchedAt(list: UserList): Long = recency.touchedAt(list, preference(list))
 
     /** The servers that have lists, in the order the app lists sources. */
     val servers: List<SourceType> = server.mapNotNull { it.server?.sourceType }.inRailOrder(sourceOrder)
@@ -106,7 +112,7 @@ fun UserList.isLeftOutBy(showing: ListsShowing): Boolean {
         (kind == UserListKind.ServerCollection && showing.hideCollections)
 }
 
-/** A server's row on All: how many of its lists show, and the ones in the row. */
+/** A server's lists on All: how many it shows in all, and the ones that are neither pinned nor read through. */
 data class ListsServerRow(
     val filter: ListsFilter.Server,
     val count: Int,
@@ -123,10 +129,10 @@ data class ListsOverview(
 
 /**
  * The overview: every pinned list in the order pinned; your lists in the screen's order; then
- * each server's lists opened lately first and the rest by name, [rowLimit] at most. A pinned list
+ * each server's lists opened lately first and the rest by name. A pinned list
  * shows only among the pinned ones, and a finished one only while finished lists stay with the rest.
  */
-fun ListsCatalog.overview(rowLimit: Int = ServerRowLimit): ListsOverview {
+fun ListsCatalog.overview(): ListsOverview {
     val visible = visibleOf(ListsFilter.All)
     val pinned = visible.filter { preference(it).isPinned }.sortedBy { preference(it).pinnedAtEpochMillis }
     val pinnedIds = pinned.mapTo(HashSet(), UserList::id)
@@ -139,7 +145,7 @@ fun ListsCatalog.overview(rowLimit: Int = ServerRowLimit): ListsOverview {
         val candidates = shown.filter(::inRow)
         val opened = candidates.filter { openedAt(it) > 0L }.sortedByDescending(::openedAt)
         val rest = (candidates - opened.toSet()).sortedWith(byName)
-        ListsServerRow(filter, count = shown.size, lists = (opened + rest).take(rowLimit))
+        ListsServerRow(filter, count = shown.size, lists = opened + rest)
     }
     return ListsOverview(
         pinned = pinned,
@@ -237,7 +243,7 @@ private fun ListsCatalog.sortOthers(lists: List<UserList>, sort: ListsSort, filt
     ListsSort.Name -> lists.sortedWith(byName)
     ListsSort.Recent -> if (filter == ListsFilter.Yours) {
         val builtIn = lists.filter { it.kind == UserListKind.WantToRead || it.kind == UserListKind.Stalled }
-        builtIn + (lists - builtIn.toSet()).sortedByDescending { maxOf(openedAt(it), it.updatedAtEpochMillis) }
+        builtIn + (lists - builtIn.toSet()).sortedByDescending(::touchedAt)
     } else {
         lists.sortedWith(compareByDescending<UserList>(::openedAt).then(byName))
     }
@@ -326,10 +332,4 @@ fun UserList.readFraction(progressByItemId: Map<String, ItemProgressSummary>): F
     if (!isReadingOrder || entries.isEmpty()) return null
     val read = entries.count { entry -> progressByItemId[entry.itemId]?.isFinished == true }
     return if (read in 1 until entries.size) read.toFloat() / entries.size else null
-}
-
-/** A pinned tile's caption, naming where the list lives: "Kavita · reading list · 9 of 22 read", "This device · 9 books". */
-fun UserList.placeCaption(progressByItemId: Map<String, ItemProgressSummary>): String {
-    val place = server?.sourceType?.displayName() ?: "This device"
-    return "$place · ${tileCaption(progressByItemId).replaceFirstChar(Char::lowercaseChar)}"
 }

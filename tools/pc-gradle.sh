@@ -12,9 +12,10 @@ pc=$(git config yabai.pc) || { echo "No PC is set up; build on the Mac." >&2; ex
 tree=$(basename "$PWD")
 wrapper=$(mktemp -t yabai-pc)
 trap 'rm -f "$wrapper"' EXIT
+# IPQoS=none: this Wi-Fi can drop what ssh marks as urgent; the login then works and every command hangs.
 cat > "$wrapper" <<'X'
 #!/bin/sh
-exec ssh -i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=20 \
+exec ssh -i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=20 -o IPQoS=none \
   -o ControlMaster=auto -o ControlPersist=30m -o ControlPath=/tmp/yabai-pc-%C "$@"
 X
 chmod +x "$wrapper"

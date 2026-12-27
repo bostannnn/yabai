@@ -236,6 +236,10 @@ class LoopOfflineServerTest {
             rule.onAllNodes(hasContentDescription("Back to lists")).fetchSemanticsNodes().isNotEmpty()
         }
         capture("shared")
+        open("Back to lists")
+        waitFor("Collections")
+        rule.letAppRun(1_500)
+        capture("lists-again")
     }
 
     @Test

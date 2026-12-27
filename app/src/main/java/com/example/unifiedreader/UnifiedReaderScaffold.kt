@@ -391,7 +391,7 @@ fun UnifiedReaderScaffold(
         val showDock = browsing && !editingLists && listMode == null && sourceNavigationUsesDock()
         ReadingHeaderHost {
         LibraryViewport(
-            floating = showDock && uiState.topLevel == TopLevelDestination.Library,
+            floating = showDock && uiState.topLevel.reachesEdges,
             bottomBar = {
                 if (isLibraryDownloadSelectionMode && uiState.topLevel == TopLevelDestination.Library && listMode == null) {
                     LibrarySelectionBottomBar(
