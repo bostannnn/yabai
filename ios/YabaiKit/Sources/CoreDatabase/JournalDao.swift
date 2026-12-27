@@ -492,20 +492,17 @@ public struct JournalDao: Sendable {
     uploaded: ItemJournalEntryEntity, syncState: String, note: JournalReviewNoteUpdate
   ) async throws {
     try await database.write { db in
-      let replace: Bool
-      let noteId: String?
-      switch note {
-      case .unchanged: (replace, noteId) = (false, nil)
-      case .replace(let id): (replace, noteId) = (true, id)
+      guard let current = try Self.getJournalEntry(db, itemId: uploaded.itemId) else { return }
+      // A new local edit still needs the server's note id for its next upload.
+      if case .replace(let id) = note,
+        current.remoteReviewNoteId.map(textKey) == uploaded.remoteReviewNoteId.map(textKey),
+        id.map(textKey) != uploaded.remoteReviewNoteId.map(textKey)
+      {
+        try Self.updateJournalEntryRemoteReviewNoteId(db, itemId: uploaded.itemId, remoteReviewNoteId: id)
       }
-      try db.execute(sql: """
-        UPDATE item_journal_entries
-        SET syncState = ?, remoteReviewNoteId = CASE WHEN ? THEN ? ELSE remoteReviewNoteId END
-        WHERE itemId = ? AND updatedAtEpochMillis = ? AND rating IS ? AND reviewText = ?
-        """, arguments: [
-          syncState, replace, noteId, uploaded.itemId, uploaded.updatedAtEpochMillis,
-          uploaded.rating, uploaded.reviewText,
-        ])
+      if current == uploaded {
+        try Self.updateJournalEntrySyncState(db, itemId: uploaded.itemId, syncState: syncState)
+      }
     }
   }
 

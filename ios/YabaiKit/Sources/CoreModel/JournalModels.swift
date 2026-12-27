@@ -665,6 +665,11 @@ public protocol JournalEventRecorder: Sendable {
 public protocol JournalReadingSessionRecorder: Sendable {
   func recordReadingSession(input: JournalReadingSessionInput) async throws
 }
+package protocol JournalWriteOrdering: Sendable {
+  func orderedJournalWrite(
+    itemId: String, operation: @escaping @Sendable () async throws -> Void
+  ) -> @Sendable () async throws -> Void
+}
 public enum JournalReviewNoteUpdate: Sendable {
   case unchanged
   case replace(String?)
@@ -763,16 +768,18 @@ extension JournalRepository {
   public func settleJournalEntry(
     uploaded: ItemJournalEntry, syncState: SyncState, note: JournalReviewNoteUpdate
   ) async throws {
-    // In-memory repositories. The persistent repository compares and writes in one SQL statement.
+    // In-memory repositories. The persistent repository does this in one transaction.
     let dirty = try await getDirtyJournalEntriesForSource(sourceType: uploaded.sourceType)
-    guard dirty.contains(where: {
-      textEquals($0.itemId, uploaded.itemId) && $0.updatedAtEpochMillis == uploaded.updatedAtEpochMillis
-        && $0.rating == uploaded.rating && textEquals($0.reviewText, uploaded.reviewText)
-    }) else { return }
-    if case .replace(let id) = note {
+    guard let current = dirty.first(where: { textEquals($0.itemId, uploaded.itemId) }) else { return }
+    if case .replace(let id) = note,
+      current.remoteReviewNoteId.map(textKey) == uploaded.remoteReviewNoteId.map(textKey),
+      (current == uploaded || id.map(textKey) != uploaded.remoteReviewNoteId.map(textKey))
+    {
       try await updateJournalEntryRemoteReviewNoteId(itemId: uploaded.itemId, remoteReviewNoteId: id)
     }
-    try await markJournalEntrySyncState(itemId: uploaded.itemId, syncState: syncState)
+    if current == uploaded {
+      try await markJournalEntrySyncState(itemId: uploaded.itemId, syncState: syncState)
+    }
   }
   public func markJournalEntrySyncState(itemId: String, syncState: SyncState) async throws {}
   public func updateJournalEntryRemoteReviewNoteId(itemId: String, remoteReviewNoteId: String?)

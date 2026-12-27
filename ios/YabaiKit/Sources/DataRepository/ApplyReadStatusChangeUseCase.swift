@@ -33,8 +33,8 @@ public struct ApplyReadStatusChangeUseCase: Sendable {
       isFinished: markAsRead, isExplicitUnreadReset: !markAsRead, syncState: .DIRTY,
       pageCount: item.pageCount, updatedAtEpochMillis: now)
     if !markAsRead { progressSyncStore.clearLocalReaderPosition(item: item) }
-    return { [journalRepository] in
-      guard let journalRepository else { return }
+    guard let journalRepository else { return {} }
+    let write: @Sendable () async throws -> Void = {
       if markAsRead {
         try await journalRepository.recordReaderProgress(
           input: JournalProgressInput(
@@ -45,5 +45,7 @@ public struct ApplyReadStatusChangeUseCase: Sendable {
           itemId: item.id, sinceEpochMillis: now &- (24 * 60 * 60 * 1000))
       }
     }
+    return (journalRepository as? any JournalWriteOrdering)?
+      .orderedJournalWrite(itemId: item.id, operation: write) ?? write
   }
 }

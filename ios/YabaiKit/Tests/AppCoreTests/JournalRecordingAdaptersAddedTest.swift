@@ -1,11 +1,68 @@
 import CoreCommon
 import CoreModel
+import DataRepository
+import FeatureJournal
 import FeatureReaderCore
 import Testing
 
 @testable import AppCore
 
+private final class DelayedJournal: JournalRepository, OrderedJournalRecorder {
+  let journalWrites = JournalWriteQueue()
+  let started = ReaderTestGate()
+  let release = ReaderTestGate()
+  let writes = CurrentValueFlow<[String]>([])
+  func observeSnapshot() -> ModelFlow<JournalSnapshot> { ModelFlow { AsyncThrowingStream { $0.finish() } } }
+  func saveJournalEntry(item: ReadableItem, rating: Int?, reviewText: String) async throws {}
+  func saveJournalEntry(item: JournalItemRef, rating: Int?, reviewText: String) async throws {}
+  func recordReaderProgress(input: JournalProgressInput) async throws {
+    started.open()
+    try await release.wait()
+    writes.update { $0.append("finish") }
+  }
+  func takeBackFinishesSince(itemId: String, sinceEpochMillis: Int64) async throws {
+    writes.update { $0.append("undo") }
+  }
+  func deleteItemJournal(itemId: String) async throws { writes.update { $0.append("delete") } }
+}
+
 struct JournalRecordingAdaptersAddedTest {
+  @Test func droppedReadStatusDoesNotBlockLaterWrite() async throws {
+    let h = try ReaderPersistenceHarness()
+    defer { h.scope.cancel() }
+    let journal = DelayedJournal()
+    let apply = ApplyReadStatusChangeUseCase(
+      progressSyncStore: ReaderSessionProgressStoreAdapter(readerSessionStore: h.store),
+      journalRepository: journal)
+    let item = persistenceItem()
+    // The user's scope can stop before it calls the deferred journal operation.
+    _ = apply.begin(item: item, markAsRead: true)
+    journal.journalWrites.enqueue(itemId: item.id, launch: h.scope.launch) {
+      try await journal.deleteItemJournal(itemId: item.id)
+    }
+    try await h.drain()
+    #expect(journal.writes.value == ["delete"])
+  }
+
+  @MainActor @Test func markUnreadWaitsForEarlierFinish() async throws {
+    let h = try ReaderPersistenceHarness()
+    let journal = DelayedJournal()
+    let apply = ApplyReadStatusChangeUseCase(
+      progressSyncStore: ReaderSessionProgressStoreAdapter(readerSessionStore: h.store),
+      journalRepository: journal)
+    let item = persistenceItem()
+    let read = try #require(apply.begin(item: item, markAsRead: true))
+    let unread = try #require(apply.begin(item: item, markAsRead: false))
+    // Let the second tap's task start first, then hold the finish inside the recorder.
+    h.scope.launch { try await unread() }
+    for _ in 0..<100 where journal.writes.value.isEmpty { try await Task.sleep(for: .milliseconds(1)) }
+    h.scope.launch { try await read() }
+    try await journal.started.wait()
+    journal.release.open()
+    try await h.drain()
+    #expect(journal.writes.value == ["finish", "undo"])
+  }
+
   @Test("Added: session decorator forwards every non-recording operation")
   func addedSessionDecoratorForwarding() async throws {
     let h = try ReaderPersistenceHarness()

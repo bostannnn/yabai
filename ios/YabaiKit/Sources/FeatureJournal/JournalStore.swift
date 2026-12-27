@@ -67,17 +67,27 @@ public protocol JournalCatalogStore: Sendable {
 }
 extension RemoteCatalogDao: JournalCatalogStore {}
 
-// All three synchronous producers reserve their place before the caller's scope launches work.
-package protocol OrderedJournalRecorder: JournalEventRecorder {
+// Reserve before the caller's scope launches work, including deferred read-status changes.
+package protocol OrderedJournalRecorder: JournalEventRecorder, JournalWriteOrdering {
   var journalWrites: JournalWriteQueue { get }
 }
 
-package final class JournalWriteQueue: Sendable {
-  private struct Tail: Sendable {
-    let id: UUID
-    let task: Task<Void, any Error>
+extension OrderedJournalRecorder {
+  package func orderedJournalWrite(
+    itemId: String, operation: @escaping @Sendable () async throws -> Void
+  ) -> @Sendable () async throws -> Void {
+    journalWrites.reserve(itemId: itemId, operation: operation)
   }
-  private let tails = Mutex<[[UInt16]: Tail]>([:])
+}
+
+package final class JournalWriteQueue: Sendable {
+  private final class Reservation: Sendable {
+    let release: @Sendable () -> Void
+    init(release: @escaping @Sendable () -> Void) { self.release = release }
+    // The caller can be cancelled before it ever invokes the returned closure.
+    deinit { release() }
+  }
+  private let waiting = Mutex<[[UInt16]: ArraySlice<CurrentValueFlow<Bool>>]>([:])
 
   package init() {}
 
@@ -85,20 +95,35 @@ package final class JournalWriteQueue: Sendable {
     itemId: String, launch: (@escaping @Sendable () async throws -> Void) -> Task<Void, any Error>,
     operation: @escaping @Sendable () async throws -> Void
   ) {
+    _ = launch(reserve(itemId: itemId, operation: operation))
+  }
+
+  func reserve(
+    itemId: String, operation: @escaping @Sendable () async throws -> Void
+  ) -> @Sendable () async throws -> Void {
     let key = textKey(itemId)
-    let id = UUID()
-    tails.withLock { pending in
-      let previous = pending[key]?.task
-      let task = launch { [self] in
-        defer {
-          tails.withLock { if $0[key]?.id == id { $0[key] = nil } }
-        }
-        // A failed or cancelled write must not discard the next one.
-        _ = await previous?.result
-        try Task.checkCancellation()
-        try await operation()
+    let turn = waiting.withLock { pending in
+      let turn = CurrentValueFlow(pending[key] == nil)
+      pending[key, default: []].append(turn)
+      return turn
+    }
+    let reservation = Reservation { [self] in
+      let next = waiting.withLock { pending -> CurrentValueFlow<Bool>? in
+        guard let index = pending[key]?.firstIndex(where: { $0 === turn }) else { return nil }
+        let first = index == pending[key]?.startIndex
+        pending[key]?.remove(at: index)
+        if pending[key]?.isEmpty == true { pending[key] = nil }
+        return first ? pending[key]?.first : nil
       }
-      pending[key] = Tail(id: id, task: task)
+      next?.set(true)
+    }
+    return {
+      defer { reservation.release() }
+      if !turn.value {
+        for try await ready in turn where ready { break }
+      }
+      try Task.checkCancellation()
+      try await operation()
     }
   }
 }

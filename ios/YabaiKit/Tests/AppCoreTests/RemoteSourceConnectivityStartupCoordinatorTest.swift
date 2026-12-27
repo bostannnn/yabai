@@ -53,6 +53,42 @@ struct RemoteSourceConnectivityStartupCoordinatorTest {
     #expect(policy.reachabilityFor(.KAVITA) == .Offline)
   }
 
+  @Test func cancellingNewerRetryLetsRunningCheckPublish() async throws {
+    policy.markUnavailable(.KAVITA)
+    let started = ReaderTestGate()
+    let release = ReaderTestGate()
+    let c = coordinator(FakeRemoteSourceHealthCheck {
+      if started.opened.value { throw CancellationError() }
+      started.open()
+      try await release.wait()
+      return .online
+    })
+    async let older = c.retrySource(sourceType: .KAVITA)
+    try await started.wait()
+    await #expect(throws: CancellationError.self) { try await c.retrySource(sourceType: .KAVITA) }
+    release.open()
+    _ = try await older
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+  }
+
+  @Test(arguments: [false, true])
+  func retryReturnsOnlineEvenWhenNotPublished(networkChanged: Bool) async throws {
+    policy.markUnavailable(.KAVITA)
+    let c = coordinator(FakeRemoteSourceHealthCheck())
+    let retry = c.beginRetry(.KAVITA)
+    let followedUp = Mutex(false)
+    if networkChanged {
+      _ = c.sourcesOnNewConnection { _ in followedUp.withLock { $0 = true } }
+    } else {
+      _ = try await c.retrySource(sourceType: .KAVITA)
+      policy.markUnavailable(.KAVITA)
+    }
+    let answer = try await retry.result()
+    if case .online = answer {} else { Issue.record("Expected online, got \(answer)") }
+    #expect(policy.reachabilityFor(.KAVITA) == .Offline)
+    #expect(followedUp.withLock { $0 } == networkChanged)
+  }
+
   @Test func olderFailureCannotUndoNewerSuccess() async throws {
     let started = ReaderTestGate()
     let release = ReaderTestGate()
