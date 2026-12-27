@@ -114,12 +114,15 @@ import Testing
     #expect(book.resumeLabel == "Continue · page 12")
     book.progress?.currentPage = 7
     #expect(book.resumeLabel == "Continue · page 7")
-    for width in stride(from: CGFloat(700), through: 1400, by: 1) {
-      let columns = CGFloat(UserListPageDefaults.columns(width: width))
-      let gap = UserListPageDefaults.gap(width: width)
-      #expect((width - gap * (columns + 1)) / columns >= 140)
+    for width: CGFloat in [375, 393, 430, 699, 700, 852, 1080] {
+      for size in LibraryCoverSize.allCases {
+        let grid = try? libraryGridColumns(availableWidth: Float(width - 2 * appGutter()),
+          metrics: .init(cellSizeDp: size.cellSizeDp), pixelsPerPoint: 3)
+        #expect(UserListPageDefaults.columns(width: width, cellSizeDp: size.cellSizeDp, scale: 3) == grid?.count)
+      }
     }
-    #expect([393, 699, 700, 852, 1080].map { UserListPageDefaults.columns(width: CGFloat($0)) } == [3, 3, 5, 5, 6])
+    #expect(UserListPageDefaults.columns(width: 393, cellSizeDp: 96, scale: 3) == 3)
+    #expect(UserListPageDefaults.columns(width: 393, cellSizeDp: 176, scale: 3) == 2)
   }
 
   @Test func primaryAndSecondaryInkOnDeepAndGlass() {

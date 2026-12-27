@@ -191,7 +191,7 @@ import YabaiUI
         }
         return withPlace ? value.folderPlaceLine : value.folderLine
       })
-    // The decided iPhone order puts the reading card before the place chips.
+    // The decided iPhone order puts the reading row before the place chips.
     if let card = built.firstIndex(where: { if case .Card = $0.cell { true } else { false } }) {
       var first = built.remove(at: card)
       first.top = .zero

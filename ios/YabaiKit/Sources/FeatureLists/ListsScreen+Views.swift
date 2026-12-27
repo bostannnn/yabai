@@ -147,9 +147,11 @@ public struct ListsScreen: View {
                 let n = CGFloat(span ?? row.columns)
                 AppSectionHeading(title, count: count.map(String.init), countBelow: typeSize.isAccessibilitySize)
                   .frame(width: width * n + AppListFolderDefaults.gap * (n - 1), alignment: .leading)
-              } else if case .Folder(_, let list, let line, _, _, _, _) = placed.cell,
+              } else if case .Folder(let section, let list, let line, _, _, _, _) = placed.cell,
                         let value = state.presentations[list.id] {
-                ListFolder(presentation: value, line: line, size: size, art: art, state: state).frame(width: width)
+                let key = ListFolderKey(list.id, section)
+                ListFolder(key: key, presentation: value, line: line, size: size, art: art, state: state)
+                  .frame(width: width).modifier(FlightOrigin(key: key, size: size))
               } else {
                 Spacer().frame(width: width)
               }
@@ -169,9 +171,7 @@ public struct ListsScreen: View {
         .hidden)
     case .Tools(let page): ListsToolRow(page: page) { try? state.setChoice($0) }
     case .Card(let underWay):
-      ListUnderWayCard(
-        underWay: underWay, cover: cover, onContinue: { state.actions.onContinue(underWay) },
-        onOpen: { state.actions.onOpenList(underWay.list) })
+      ListUnderWayRow(underWay: underWay, cover: cover) { state.actions.onContinue(underWay) }
     case .Heading, .Folder, .Blank: EmptyView()
     case .Rows(_, let lists, let top, let bottom, _, _, _, let highlight):
       VStack(spacing: .zero) {

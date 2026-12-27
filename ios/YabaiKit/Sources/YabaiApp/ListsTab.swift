@@ -8,6 +8,7 @@ import YabaiUI
 
 struct ListsTab: View {
   @Environment(\.loopColors) private var colors
+  @State private var flight = ListFlight()
   let library: LibraryRoute
   private var host: ListHosts { library.lists }
 
@@ -15,10 +16,27 @@ struct ListsTab: View {
     @Bindable var state = host.state
     @Bindable var picker = host.picker
     let bar = host.route.bar
-    ListsPageOverlay(open: host.pagePushed) {
+    ListFlightStage(flight: flight, open: host.pagePushed ? host.page : nil, art: host.folderArt,
+      backEnabled: host.pagePushed && !host.editing && state.bookSelection == nil,
+      back: { state.back() }) {
       drawer
-    } page: {
-      ListPageHost(library: library)
+    } page: { page in
+      ListPageHost(page: page, library: library)
+    }
+    .overlay {
+      // A link or restored route can arrive before the first catalog.
+      if host.pagePushed, host.page == nil, flight.waitingForLink {
+        AppBackground {
+          VStack {
+            HStack {
+              AppIconButton(.ArrowBack, label: "Back") { state.back() }
+              Spacer()
+              UserListPageToolbarItems(actions: bar.menu())
+            }.padding(.horizontal, AppLayout.controlInset)
+            Spacer()
+          }
+        }
+      }
     }
     #if os(iOS)
     .toolbar(.hidden, for: .navigationBar)
@@ -114,6 +132,7 @@ struct EmptyPresenter: View {
 }
 
 private struct ListPageHost: View {
+  let page: UserListPageState
   let library: LibraryRoute
   var body: some View {
     let host = library.lists
@@ -121,41 +140,27 @@ private struct ListPageHost: View {
     let bar = host.route.bar
     let back = { _ = host.state.back() }
     AppBackground {
-      if let page = host.page {
-        UserListPage(
-          state: page, contentTopInset: .zero, cover: host.cover, art: host.folderArt,
-          onBack: back, preference: model.preferences[page.list.id] ?? .init(),
-          onPin: { model.setPinned([page.list.id], pinned: $0) },
-          onHide: { model.setHidden([page.list.id], hidden: $0) },
-          onSetOrder: { model.setOrder(page.list, order: $0) },
-          onSetHideFinished: { model.setHideFinished(page.list, hideFinished: $0) },
-          keepDownloadedLine: host.downloadLine,
-          onSetKeepDownloaded: { model.setKeepNextDownloaded(page.list, keep: $0) },
-          onScrolledChanged: { host.state.scrolled = $0 },
-          itemActionContext: library.itemActions(),
-          onDeleteImported: host.graph.owner.onDeleteImportedItem,
-          onRename: { host.route.rename(page.list, name: $0, description: $1) },
-          onDelete: { host.route.delete(page.list) },
-          selectionActions: UserListBookSelectionActions(
-            state: page, canSelectAll: bar.canSelectAllBooks,
-            onMoveToTop: { bar.changeBooks($0, remove: false, catalog: library.ui.items) },
-            onRemove: { bar.changeBooks($0, remove: true, catalog: library.ui.items) })
-        )
-        .id(textKey(page.list.id))
-      } else {
-        VStack {
-          HStack {
-            AppIconButton(.ArrowBack, label: "Back", action: back)
-            Spacer()
-            UserListPageToolbarItems(actions: bar.menu())
-          }.padding(.horizontal, AppLayout.controlInset)
-          Spacer()
-        }
-      }
+      UserListPage(
+        state: page, contentTopInset: .zero, cellSizeDp: library.ui.libraryGridCellSizeDp, cover: host.cover, art: host.folderArt,
+        onBack: back, preference: model.preferences[page.list.id] ?? .init(),
+        onPin: { model.setPinned([page.list.id], pinned: $0) },
+        onHide: { model.setHidden([page.list.id], hidden: $0) },
+        onSetOrder: { model.setOrder(page.list, order: $0) },
+        onSetHideFinished: { model.setHideFinished(page.list, hideFinished: $0) },
+        keepDownloadedLine: host.downloadLine,
+        onSetKeepDownloaded: { model.setKeepNextDownloaded(page.list, keep: $0) },
+        onScrolledChanged: { host.state.scrolled = $0 },
+        itemActionContext: library.itemActions(),
+        onDeleteImported: host.graph.owner.onDeleteImportedItem,
+        onRename: { host.route.rename(page.list, name: $0, description: $1) },
+        onDelete: { host.route.delete(page.list) },
+        selectionActions: UserListBookSelectionActions(
+          state: page, canSelectAll: bar.canSelectAllBooks,
+          onMoveToTop: { bar.changeBooks($0, remove: false, catalog: library.ui.items) },
+          onRemove: { bar.changeBooks($0, remove: true, catalog: library.ui.items) })
+      )
     }
-    .appInteractiveBack(enabled: host.pagePushed && !host.editing, onChange: { _, _ in }) { commit, _ in
-      if commit { back() }
-    }
+    .appInternalBackAction(enabled: host.state.bookSelection != nil, action: back)
   }
 }
 

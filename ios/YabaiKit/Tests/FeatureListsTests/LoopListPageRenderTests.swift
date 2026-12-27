@@ -98,15 +98,18 @@ import YabaiUI
     // Check the modifiers on the retained drawer, then exercise the actual stack.
     let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .deletingLastPathComponent().deletingLastPathComponent()
-      .appendingPathComponent("Sources/FeatureLists/ListsPageOverlay.swift")
+      .appendingPathComponent("Sources/FeatureLists/ListFlightStage.swift")
     let overlay = try String(contentsOf: source, encoding: .utf8)
-    #expect(overlay.contains("drawer.accessibilityHidden(open).allowsHitTesting(!open)"))
+    #expect(overlay.contains("drawer.accessibilityHidden(covered).allowsHitTesting(!covered || closing)"))
     var departures = 0
     var pageOnScreen = false
+    let flight = ListFlight()
+    let state = try UserListPageState(list: testList(), books: [], onOpenBook: { _ in },
+      onEdit: {}, onFilters: { _ in })
     func scene(_ open: Bool) -> some View {
-      ListsPageOverlay(open: open) {
+      ListFlightStage(flight: flight, open: open ? state : nil, art: .init(cover: libraryListCover), backEnabled: false, back: {}) {
         AppIconButton(.Add, label: "Drawer sentinel") {}.onDisappear { departures += 1 }
-      } page: {
+      } page: { _ in
         AppIconButton(.ArrowBack, label: "Page sentinel") {}
           .onAppear { pageOnScreen = true }.onDisappear { pageOnScreen = false }
       }.frame(width: 393, height: 852).environment(\._accessibilityReduceMotion, true)

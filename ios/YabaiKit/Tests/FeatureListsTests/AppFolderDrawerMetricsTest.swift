@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import YabaiUI
 
-struct AppFolderDrawerPoseTest {
+struct AppFolderDrawerMetricsTest {
   let drawer = AppFolderDrawerMetrics(pitch: 112, edge: 8)
 
   @Test func atRestTheFoldersLie112ApartAndNothingIsCovered() {

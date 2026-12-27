@@ -22,35 +22,38 @@ struct UserListHeader: View {
         Text(state.list.name).loopText(Style.name)
           .lineLimit(type.isAccessibilitySize ? nil : 3)
           .accessibilityAddTraits(.isHeader)
+          .modifier(FlightName())
           .onGeometryChange(for: Bool.self) { proxy in
             proxy.frame(in: .scrollView(axis: .vertical)).maxY <= 0
           } action: { onNameHidden($0) }
-        Text(state.caption).loopText(Style.caption).foregroundStyle(secondary)
+        Text(state.caption).loopText(Style.caption).foregroundStyle(secondary).modifier(FlightPart(.rest))
       }
-      if state.list.kind != .Stalled, let description = nonblank(state.list.description) {
-        AppCoverButton(description, action: { expanded.toggle() }) {
-          Text(description).loopText(LoopControlType.hint).foregroundStyle(secondary)
-            .multilineTextAlignment(.leading).lineLimit(expanded ? nil : 3)
-        }.accessibilityHint(expanded ? "Collapse description" : "Show full description")
-      }
-      if let add = state.firstBooksAction {
-        if let message = state.headerSummary { Text(message).loopText(LoopType.body) }
-        LoopPrimaryAction("Add books", icon: .Add, action: add)
-          .accessibilityIdentifier("empty-list-add-books").padding(.top, AppLayout.headingGap)
-      } else {
-        if !state.facts.count.isEmpty {
-          AppFlowRow(horizontal: AppLayout.controlInset, vertical: AppLayout.smallGap) {
-            Text(state.facts.count).loopText(Style.count)
-            ForEach(Array(state.facts.details.enumerated()), id: \.offset) { _, fact in
-              Text(fact).loopText(Style.fact).foregroundStyle(secondary)
-            }
-          }.accessibilityElement(children: .combine)
+      Group {
+        if state.list.kind != .Stalled, let description = nonblank(state.list.description) {
+          AppCoverButton(description, action: { expanded.toggle() }) {
+            Text(description).loopText(LoopControlType.hint).foregroundStyle(secondary)
+              .multilineTextAlignment(.leading).lineLimit(expanded ? nil : 3)
+          }.accessibilityHint(expanded ? "Collapse description" : "Show full description")
         }
-        rules
-        if let next = state.next, let item = next.item, state.list.kind != .ServerCollection {
-          resume(next, item).padding(.top, Style.resumeGap - AppLayout.headingGap)
+        if let add = state.firstBooksAction {
+          if let message = state.headerSummary { Text(message).loopText(LoopType.body) }
+          LoopPrimaryAction("Add books", icon: .Add, action: add)
+            .accessibilityIdentifier("empty-list-add-books").padding(.top, AppLayout.headingGap)
+        } else {
+          if !state.facts.count.isEmpty {
+            AppFlowRow(horizontal: AppLayout.controlInset, vertical: AppLayout.smallGap) {
+              Text(state.facts.count).loopText(Style.count)
+              ForEach(Array(state.facts.details.enumerated()), id: \.offset) { _, fact in
+                Text(fact).loopText(Style.fact).foregroundStyle(secondary)
+              }
+            }.accessibilityElement(children: .combine)
+          }
+          rules
+          if let next = state.next, let item = next.item, state.list.kind != .ServerCollection {
+            resume(next, item).padding(.top, Style.resumeGap - AppLayout.headingGap)
+          }
         }
-      }
+      }.modifier(FlightPart(.rest))
     }
     .foregroundStyle(ink)
     .frame(maxWidth: .infinity, alignment: .leading)

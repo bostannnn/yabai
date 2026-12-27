@@ -111,7 +111,7 @@ import Testing
       let before = counts
       let screen = ListsScreen(state: state, contentTopInset: 0)
       if let value = state.presentations[reading.id] {
-        try render(ListFolder(presentation: value, line: value.folderLine, size: AppListFolderDefaults.phone(),
+        try render(ListFolder(key: .init(value.list.id, "all"), presentation: value, line: value.folderLine, size: AppListFolderDefaults.phone(),
                               art: .init(cover: libraryListCover), state: state))
       }
       for row in state.rows {

@@ -45,10 +45,14 @@ func folderJacketTones(_ item: ReadableItem) -> LoopCoverTones {
 struct ListFolder: View, Equatable {
   // Moving an existing folder to another slot changes its transform only.
   nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.state === rhs.state && lhs.art === rhs.art && lhs.size == rhs.size
+    lhs.key == rhs.key && lhs.state === rhs.state && lhs.art === rhs.art && lhs.size == rhs.size
       && textEquals(lhs.line, rhs.line) && lhs.presentation == rhs.presentation
   }
 
+  @Environment(\.listFlight) private var flight
+  @Environment(\.libraryCoverImageLoader) private var loader
+  @State private var images = ListFolderImages()
+  let key: ListFolderKey
   let presentation: ListPresentation
   let line: String
   let size: AppListFolderSize
@@ -59,8 +63,16 @@ struct ListFolder: View, Equatable {
     let list = presentation.list
     ListFolderTones(first: books.first, art: art) { tones in
       AppListFolder(words: .init(name: list.name, line: line, marks: presentation.marks),
-                    tones: tones, covers: books.count, size: size, onClick: { state.tap(list) }) { index in
-        if books.indices.contains(index) { art.cover(books[index]) }
+                    tones: tones, covers: books.count, size: size, onClick: { flight?.tap(key); state.tap(list) }) { index in
+        if books.indices.contains(index) {
+          let item = books[index]
+          art.cover(item).environment(\.libraryCoverImageLoader,
+            ListFolderImages.Loader(base: loader, images: images, index: index, id: item.id))
+        }
+      }
+      .onAppear { flight?.images[key] = images }
+      .onDisappear {
+        if flight?.images[key] === images { flight?.images[key] = nil }
       }
       .accessibilityIdentifier("list-folder-\(list.id)")
       #if os(iOS)

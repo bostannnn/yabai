@@ -4,19 +4,10 @@ import SwiftUI
 import YabaiUI
 
 extension UserListPageDefaults {
-  public static let cellSizeDp = 140
-  static func columns(width: CGFloat) -> Int {
-    let cell = CGFloat(cellSizeDp)
-    guard width >= 5 * cell else { return 3 }
-    let usable = width - 2 * appGutter()
-    return max(5, Int((usable + AppLayout.gridGap) / (cell + AppLayout.gridGap)))
-  }
-  // At exactly 700 points the five covers use the whole safe width.
-  // Restore the two gutters and four gaps together as space allows.
-  static func gap(width: CGFloat) -> CGFloat {
-    let count = columns(width: width)
-    guard count >= 5 else { return AppLayout.gridGap }
-    return min(AppLayout.gridGap, (width - CGFloat(count * cellSizeDp)) / CGFloat(count + 1))
+  static func columns(width: CGFloat, cellSizeDp: Int, scale: CGFloat) -> Int {
+    let available = max(0, width - 2 * appGutter())
+    return (try? libraryGridColumns(availableWidth: Float(available), metrics: .init(cellSizeDp: cellSizeDp),
+                                    pixelsPerPoint: Float(scale)))?.count ?? 1
   }
   public static let titleGap: CGFloat = 6
   public static let badgeInset: CGFloat = 8
@@ -37,6 +28,8 @@ public struct UserListPage: View {
   private let onBack: () -> Void
   private let preference: ListPreference
   private let onPin: (Bool) -> Void, onHide: (Bool) -> Void
+  @Environment(\.displayScale) private var scale
+  private let cellSizeDp: Int
   private let contentTopInset: CGFloat
   private let keepDownloadedLine: String?
   private let onSetKeepDownloaded: (Bool) -> Void, onScrolledChanged: (Bool) -> Void
@@ -46,7 +39,7 @@ public struct UserListPage: View {
   private let selectionActions: UserListBookSelectionActions?
   @State private var orderOpen = false
   public init(
-    state: UserListPageState, contentTopInset: CGFloat,
+    state: UserListPageState, contentTopInset: CGFloat, cellSizeDp: Int = defaultLibraryGridCellSizeDp,
     cover: ListCover? = nil, art: ListFolderArt? = nil,
     onBack: @escaping () -> Void = {}, preference: ListPreference = .init(),
     onPin: @escaping (Bool) -> Void = { _ in }, onHide: @escaping (Bool) -> Void = { _ in },
@@ -58,6 +51,7 @@ public struct UserListPage: View {
     onRename: @escaping (String, String) -> Void, onDelete: @escaping () -> Void,
     selectionActions: UserListBookSelectionActions? = nil
   ) {
+    self.cellSizeDp = cellSizeDp
     self.state = state
     self.contentTopInset = contentTopInset
     let folderArt = art ?? ListFolderArt(cover: cover ?? libraryListCover)
@@ -176,14 +170,14 @@ public struct UserListPage: View {
                   .background(colors.soft)
               }
             } else {
-              let gap = UserListPageDefaults.gap(width: width)
+              let gap = AppLayout.gridGap
               LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), spacing: gap, alignment: .top),
-                               count: UserListPageDefaults.columns(width: width)),
+                               count: UserListPageDefaults.columns(width: width, cellSizeDp: cellSizeDp, scale: scale)),
                 spacing: AppLayout.gridGap
               ) {
                 ForEach(state.shown) { row in book(row) }
-              }.padding(.horizontal, gap - appGutter())
+              }
             }
           } header: {
             if state.selection != nil {
@@ -265,6 +259,7 @@ public struct UserListPage: View {
           selection: selected, everyBookIsRead: state.list.kind == .Finished,
           cover: row.number != nil || selected != nil || (row.book.isFinished && state.list.kind != .Finished)
             ? badgedCover : cover)
+          .modifier(FlightTarget(id: row.book.entry.itemId))
         Text(row.title).loopText(AppBookType.title(row.title, style: AppListCoverDefaults.titleStyle)).lineLimit(2)
           .foregroundStyle(theme.colors[.onSurface].color)
         Text(row.line).appTextStyle(
@@ -279,7 +274,6 @@ public struct UserListPage: View {
 }
 private struct ListBookCoverFace: View {
   @Environment(\.appTheme) private var theme
-  @Environment(\.loopColors) private var colors
   let book: UserListBook
   let number: Int?
   let selection: Bool?
@@ -294,6 +288,18 @@ private struct ListBookCoverFace: View {
       }
     }.aspectRatio(2 / 3, contentMode: .fit)
       .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover))
+      .modifier(ListBookMarks(number: number, selection: selection, finished: book.isFinished && !everyBookIsRead))
+  }
+}
+
+struct ListBookMarks: ViewModifier {
+  @Environment(\.loopColors) private var colors
+  let number: Int?
+  let selection: Bool?
+  let finished: Bool
+
+  func body(content: Content) -> some View {
+    content
       .overlay {
         if selection == true {
           RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover)
@@ -301,15 +307,19 @@ private struct ListBookCoverFace: View {
         }
       }
       .overlay(alignment: .topLeading) {
-        if let number { AppListNumberBadge(number).modifier(LoopListBadgeSize()).padding(UserListPageDefaults.badgeInset) }
+        if let number {
+          AppListNumberBadge(number).modifier(LoopListBadgeSize()).padding(UserListPageDefaults.badgeInset)
+            .modifier(FlightPart(.rest))
+        }
       }
       .overlay(alignment: .topTrailing) {
         if let selection {
           AppRoundCheck(checked: selection, ringBackdrop: .surface)
             .padding(UserListPageDefaults.badgeInset)
-        } else if book.isFinished && !everyBookIsRead {
+        } else if finished {
           AppFinishedCheck(size: UserListPageDefaults.checkSize, iconSize: UserListPageDefaults.checkIconSize)
             .padding(UserListPageDefaults.badgeInset).accessibilityLabel("Finished")
+            .modifier(FlightPart(.rest))
         }
       }
   }

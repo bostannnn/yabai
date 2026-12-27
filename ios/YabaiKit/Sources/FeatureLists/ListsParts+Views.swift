@@ -8,8 +8,6 @@ public typealias ListCover = @MainActor (ReadableItem) -> AnyView
 @MainActor public func libraryListCover(_ item: ReadableItem) -> AnyView {
   AnyView(LibraryCover(item: item))
 }
-private let UnderWayCoverWidth: CGFloat = 88
-private let UnderWayLineGap: CGFloat = 4
 
 /// Short lists overlap two or three jackets. Four books fill the standard mosaic.
 struct ListJackets: View {
@@ -93,41 +91,29 @@ struct ListsFolds: View {
     }
   }
 }
-public struct ListUnderWayCard: View {
-  @Environment(\.appTheme) private var theme
+
+struct ListUnderWayRow: View {
+  @Environment(\.loopColors) private var colors
   let underWay: UserListUnderWay
   let cover: ListCover
-  let onContinue: () -> Void, onOpen: () -> Void
-  public init(
-    underWay: UserListUnderWay, cover: @escaping ListCover = libraryListCover,
-    onContinue: @escaping () -> Void, onOpen: @escaping () -> Void
-  ) {
-    self.underWay = underWay
-    self.cover = cover
-    self.onContinue = onContinue
-    self.onOpen = onOpen
-  }
-  public var body: some View {
-    AppPanel(onClick: onOpen) {
-      HStack(spacing: AppLayout.inset) {
-        cover(underWay.next.item ?? underWay.next.entry.asReadableItem())
-          .frame(width: UnderWayCoverWidth, height: UnderWayCoverWidth * 1.5)
-        VStack(alignment: .leading, spacing: UnderWayLineGap) {
-          Text("Reading order · book \(underWay.position) of \(underWay.count)").loopText(
-            DesignTokens.Typography.labelMedium)
-          Text(underWay.list.name).loopText(AppListCoverDefaults.underWayTitleStyle).lineLimit(
-            2)
-          let nextTitle = underWay.next.item?.libraryBookTitle() ?? underWay.next.entry.title
-          HStack(spacing: AppLayout.smallGap) {
-            Text("Next:").loopText(DesignTokens.Typography.bodyMedium)
-            Text(nextTitle).loopText(AppBookType.title(nextTitle, style: DesignTokens.Typography.bodyMedium))
-          }.foregroundStyle(
-              theme.colors.onSurfaceVariant.color
-            ).lineLimit(1)
-          AppProgressBar(fraction: Double(underWay.finishedCount) / Double(max(1, underWay.count)))
-          AppButton("Continue", action: onContinue).padding(.top, AppLayout.headingGap)
+  let onContinue: () -> Void
+
+  var body: some View {
+    let item = underWay.next.item ?? underWay.next.entry.asReadableItem()
+    let width = LoopListPageStyle.coverWidth
+    AppPanel(color: .surfaceRaised, onClick: onContinue) {
+      HStack(spacing: AppLayout.gridGap) {
+        cover(item).frame(width: width, height: width / CGFloat(LibraryCoverAspectRatio))
+        VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
+          Text("Continue · \(underWay.list.name)").loopText(LoopListPageStyle.resumeAction)
+            .foregroundStyle(colors.muted).lineLimit(1)
+          Text(item.libraryBookTitle()).loopText(LoopListPageStyle.resumeTitle).lineLimit(2)
+          Text("Book \(underWay.position) of \(underWay.count)").loopText(LoopListPageStyle.fact)
+            .foregroundStyle(colors.muted).lineLimit(1)
         }.frame(maxWidth: .infinity, alignment: .leading)
-      }.padding(AppLayout.inset)
+        AppIcon(.ArrowForward)
+      }.foregroundStyle(colors.onBackground)
+        .padding(.horizontal, AppLayout.gridGap).padding(.vertical, AppLayout.headingGap)
     }
   }
 }

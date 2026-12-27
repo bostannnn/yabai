@@ -180,11 +180,19 @@ public final class ListsCatalog: Sendable {
   public let showing: ListsShowing
   public let progressByItemId: ModelStringMap<ItemProgressSummary>
   public let servers: [SourceType]
+  private let recency: ListsRecency
+
+  func holding(_ times: ListsRecency, own: [UserList]? = nil) -> ListsCatalog {
+    ListsCatalog(own: own ?? self.own, server: server, preferences: preferences, showing: showing,
+                 progressByItemId: progressByItemId, sourceOrder: servers, recency: times)
+  }
+
   public init(
     own: [UserList], server: [UserList], preferences: ModelStringMap<ListPreference>,
     showing: ListsShowing, progressByItemId: ModelStringMap<ItemProgressSummary>,
-    sourceOrder: [SourceType] = SourceType.allCases
+    sourceOrder: [SourceType] = SourceType.allCases, recency: ListsRecency = .init()
   ) {
+    self.recency = recency
     self.own = own.filter { !$0.kind.worksItselfOut || !$0.entries.isEmpty }
     self.server = server
     self.preferences = preferences
@@ -203,7 +211,7 @@ public final class ListsCatalog: Sendable {
       && list.entries.allSatisfy { progressByItemId[$0.itemId]?.isFinished == true }
   }
   public func openedAt(_ list: UserList) -> Int64 {
-    max(preference(list).openedAtEpochMillis, list.lastOpenedAtEpochMillis)
+    recency.openedAt(list, preference(list))
   }
   public func listsOf(_ filter: ListsFilter) -> [UserList] {
     switch filter {
@@ -298,7 +306,7 @@ public final class ListsCatalog: Sendable {
         let set = Set(lists.filter { $0.kind == .WantToRead || $0.kind == .Stalled })
         return built
           + lists.filter { !set.contains($0) }.sorted {
-            max(openedAt($0), $0.updatedAtEpochMillis) > max(openedAt($1), $1.updatedAtEpochMillis)
+            recency.touchedAt($0, preference($0)) > recency.touchedAt($1, preference($1))
           }
       }
       return lists.sorted {

@@ -106,6 +106,10 @@ import YabaiUI
     host.layoutSubtreeIfNeeded()
     try await Task.sleep(for: .milliseconds(400))
     host.layoutSubtreeIfNeeded()
+    try snapshot(host, name)
+  }
+
+  func snapshot(_ host: NSView, _ name: String) throws {
     let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
     host.cacheDisplay(in: host.bounds, to: image)
     let data = try #require(image.representation(using: .png, properties: [:]))
