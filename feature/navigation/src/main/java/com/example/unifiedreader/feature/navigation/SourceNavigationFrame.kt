@@ -12,14 +12,19 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.ui.components.AppBackLayerGround
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
+import com.example.unifiedreader.ui.components.LocalAppBackLayerKeeper
 import com.example.unifiedreader.ui.components.appSystemBars
+import com.example.unifiedreader.ui.components.rememberAppBackLayer
 
 /**
- * The app's navigation around [content]: the rail beside it where [sourceNavigationUsesRail], the
- * drawer over it where neither the rail nor the dock fits (a phone on its side). The content keeps its place in the tree either way, so a
+ * The app's navigation around [content]: the rail beside it where [sourceNavigationUsesRail], both on the back layer
+ * in the colour of the book in front; the drawer over it where neither the rail nor the dock fits (a phone on its side). The content keeps its place in the tree either way, so a
  * window that crosses the breakpoint keeps its screens' state.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -50,30 +55,34 @@ fun SourceNavigationFrame(
         showAddSource = showAddSource,
         gesturesEnabled = drawerUsed,
     ) {
-        Row(modifier = Modifier.fillMaxSize()) {
-            if (railShown) {
-                SourceNavigationRail(
-                    sourceOrder = sourceOrder,
-                    selectedDestination = selectedDestination,
-                    onDestinationSelected = onDestinationSelected,
-                    settingsBadge = settingsBadge,
-                    showAddSource = showAddSource,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    // The rail already keeps clear of the start edge's cutout and bars.
-                    .then(
-                        if (railShown) {
-                            Modifier.consumeWindowInsets(WindowInsets.appSystemBars.only(WindowInsetsSides.Start))
-                        } else {
-                            Modifier
-                        },
-                    ),
-            ) {
-                content()
+        val keeper = LocalAppBackLayerKeeper.current ?: rememberAppBackLayer()
+        CompositionLocalProvider(LocalAppBackLayer provides keeper.takeIf { railShown }) {
+            if (railShown) AppBackLayerGround(keeper, Modifier.fillMaxSize())
+            Row(modifier = Modifier.fillMaxSize()) {
+                if (railShown) {
+                    SourceNavigationRail(
+                        sourceOrder = sourceOrder,
+                        selectedDestination = selectedDestination,
+                        onDestinationSelected = onDestinationSelected,
+                        settingsBadge = settingsBadge,
+                        showAddSource = showAddSource,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        // The rail already keeps clear of the start edge's cutout and bars.
+                        .then(
+                            if (railShown) {
+                                Modifier.consumeWindowInsets(WindowInsets.appSystemBars.only(WindowInsetsSides.Start))
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    content()
+                }
             }
         }
     }

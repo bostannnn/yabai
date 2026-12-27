@@ -38,7 +38,7 @@ def rail(selected):
     def item(icon, label):
         cls = "yb-rail-item is-selected" if label == selected else "yb-rail-item"
         return f'<div class="{cls}"><span>{ic(icon)}</span><span>{label}</span></div>'
-    return (f'<nav class="yb-rail" style="justify-content:space-between;height:100%">'
+    return (f'<nav class="yb-rail is-on-colour" style="justify-content:space-between;height:100%">'
             f'<div style="display:flex;flex-direction:column;gap:12px;align-items:center">{item("collections_bookmark", "Kavita")}{item("cloud", "Grimmory")}{item("folder", "Local")}{item("add", "Add")}</div>'
             f'<div style="display:flex;flex-direction:column;gap:12px;align-items:center">{item("checklist", "Lists")}{item("history", "Journal")}{item("settings", "Settings")}</div></nav>')
 
@@ -459,11 +459,11 @@ def library_slide(progress, tones, paper=False):
         f'<div style="opacity:{1 if n < columns or progress in (0, 1) else .1}">{cover(n % len(COVERS), round(cell), 13)}'
         f'<div style="font:500 14px/20px var(--font-book);margin-top:8px">{COVERS[n % len(COVERS)][0]}</div></div>' for n in range(columns * 3))
     button = f"display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:20px;background:{chip}"
-    rail = "".join(f'<span style="display:grid;justify-items:center;gap:6px;font:640 11px/14px var(--font-sans);opacity:{1 if not n else .7}">{ic(icon, 22)}{label}</span>'
+    rail = "".join(f'<span style="display:grid;align-content:center;justify-items:center;gap:4px;width:72px;height:64px;border-radius:22px;font:{800 if not n else 600} 12px/16px var(--font-sans);{"background:rgb(255 255 255/.15);box-shadow:inset 0 0 0 1px rgb(255 255 255/.2)" if not n else "color:rgb(255 255 255/.72)"}">{ic(icon, 24)}{label}</span>'
                    for n, (icon, label) in enumerate([("menu_book", "Kavita"), ("folder", "Local"), ("list", "Lists"), ("history", "Journal"), ("settings", "Settings")]))
     return f"""<div style="width:{TW * .72:.0f}px;height:{TH * .72:.0f}px;flex:none"><div style="position:relative;width:{TW}px;height:{TH}px;overflow:hidden;border-radius:24px;transform:scale(.72);transform-origin:0 0;color:#fff;{tone_field(tones)}">
   <div style="position:absolute;left:20px;top:7px;font:700 13px/16px var(--font-sans)">10:48</div>
-  <div style="position:absolute;left:0;top:{TSTATUS}px;bottom:0;width:{TRAIL}px;background:{ground};color:{ink};display:flex;flex-direction:column;gap:30px;padding-top:24px">{rail}</div>
+  <div style="position:absolute;left:0;top:{TSTATUS}px;bottom:0;width:{TRAIL}px;display:flex;flex-direction:column;align-items:center;padding-top:12px">{rail}</div>
   <div style="position:absolute;left:{TRAIL}px;top:{TSTATUS}px;right:0;bottom:0;overflow:hidden">
     <span style="{glass};position:absolute;left:246px;top:14px;height:40px;padding:0 14px;font:740 14.5px/1 var(--font-sans);opacity:{1 - fold_ramp(progress, .05, .5):.2f}">{PILE_ICON}8 in progress</span>
     {covers}
@@ -475,7 +475,7 @@ def library_slide(progress, tones, paper=False):
       <span style="{glass};margin-top:22px;width:240px;height:54px;padding:0 20px;font:740 16px/1 var(--font-sans)">{ic("menu_book", 20)}<span style="flex:1;text-align:start">Continue</span>{ic("arrow_forward", 20)}</span></div>
     <div style="position:absolute;left:0;top:178px;width:108px;text-align:center;opacity:{fold_ramp(progress, .72, .96):.2f}"><b style="font:780 14px/19px var(--font-sans)">33%</b>
       <i style="display:block;margin:6px auto;width:60px;height:3px;border-radius:2px;background:{track}"></i></div>
-    <div style="position:absolute;left:{pane:.0f}px;top:0;bottom:0;width:1200px;background:{ground};color:{ink};border-radius:28px 0 0 28px;box-shadow:-10px 0 44px rgb(0 0 0/.42)">
+    <div style="position:absolute;left:{pane:.0f}px;top:0;bottom:0;width:1200px;background:{ground};color:{ink};border-radius:28px 0 0 0;box-shadow:-10px 0 44px rgb(0 0 0/.42)">
       <i style="position:absolute;left:8px;top:361px;width:4px;height:48px;border-radius:2px;background:currentColor;opacity:.24"></i>
       <div style="position:absolute;left:24px;top:14px;width:{TW - TRAIL - pane - 48:.0f}px;display:flex;align-items:center;gap:8px;height:40px"><b style="flex:1;font:800 22px/30px var(--font-sans);letter-spacing:-.9px">All books <span style="opacity:.6">1,474</span></b>
         <span style="{button};width:40px">{ic("search", 20)}</span><span style="{button};padding:0 14px;font:700 13px/1 var(--font-sans)">{ic("filter_list", 18)}Filter&nbsp;&nbsp;{ic("tune", 18)}Last read</span><span style="{button};width:40px">{ic("more_horiz", 20)}</span></div>
@@ -531,19 +531,19 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
 - **Another order or filter** in a grid that keeps its books (a series, a list, In progress, a small library): covers that were on the screen and still are travel to their new place in 0.48 seconds, the others appear, rising 22. A server's whole library, which loads page by page as you scroll, only changes.
 - **Neither of them** while scrolling, with animations off, or for covers that aren't on the screen. All values are `coverTravel` in tokens.json.
 - **Another library pushes its books in.** The books of the library you pick push the old ones out: sideways on a phone, up and down on a wide tablet, where the libraries stand below each other in the rail. The one further down comes from below, or from the end. No bounce, stiffness 150; the ground goes over from one colour to the other, and the list and the page of an empty library fade. With animations off everything fades.
-- **On a wide tablet the books lie beside the list** (decided 2026-12-26, Android; an iPad's pane is under On iPhone). The same [AppCoverPile](../AppCoverPile/README.md) on the same deep colour, and the list is a sheet with round corners of 28 on their side. All sizes are `librarySlide` in tokens.json. It needs 840 beside the rail, more width than height and text up to 1.3; any other window gets the phone's page.
+- **On a wide tablet the books lie beside the list** (decided 2026-12-26, Android; an iPad's pane is under On iPhone). The same [AppCoverPile](../AppCoverPile/README.md) on the same deep colour, and the list is a sheet, round (28) at its top corner on their side. All sizes are `librarySlide` in tokens.json. It needs 840 beside the rail, more width than height and text up to 1.3; any other window gets the phone's page.
   - **The pane** takes a third of the width (33.6%, 350 to 420). The cover is 58% of it, 236 × 354 at 1280 × 800, and gets smaller where the height is short. Under it: the title at 31, the author, the line and the facts of 280, and Continue, 54 high on glass. The number of books in progress stands above, at the list's side.
   - **The strip** is 108: the front cover at 60 × 90, how far it is read, and a line. A tap goes on reading.
   - **The slide.** The button moves the list, and a finger can take it by its edge (20 before it, 20 behind it; a handle of 4 × 48 shows where), from the strip anywhere on it. It goes without a bounce (`AppMotion.listSlide`: damping 1, stiffness 110) and can be turned round at any time. Let go, it goes where it was thrown (250 a second), or to the nearer place.
   - **The covers change columns once,** half way. The first row goes along to its new places when it is at the top of the list; every other row fades to 10% before the change and comes back after it. Further down the first visible book stays the first, and sliding back brings the list to exactly where it was. The number of columns stays the reader's cover size.
   - **The row over the covers** keeps its buttons at the window's edge while the list slides; only the heading goes along. With less than 720 beside the open pane Filter and Sort have a row of their own, beside the strip too, so the covers don't change their height on the way.
   - **The number button** shows the books in progress in the list beside the pile; a second tap goes back to what the list showed.
-  - **One colour for the whole status bar.** Android gives the clock and the battery one colour, so the deep colour runs along the whole top edge, over the rail too. The rail and the list start below it.
+  - **One back layer** (decided 2026-12-27; it replaced the band of colour over the rail and the list). The deep colour starts at the screen's edge. The clock, the rail and the pane lie on it without a ground of their own, and the list is the only sheet: it starts below the status bar. The colour stays when you leave the Library, see [the frame](../../layout.md).
   - **Filters open:** the list goes to its place beside the pane, the panel lies there with 14 around it, and the edge can't be dragged. The pane's button closes Filters and goes to the strip.
   - **Picking books:** the pane stays where it is, at 38%, and takes no touches.
   - **Nothing in progress:** "Nothing in progress", "Open any book to start", on the quiet colour. The list can still be pushed over it.
   - **Animations off:** the list is at its new place at once.
-  - **Not as in the prototype:** the colour over the rail (there the rail goes up to the edge), the round corners below the status bar, and Filter and Sort in a second row in a narrow window.
+  - **Not as in the prototype:** the rail on the colour (there it is a column of its own), the round corner below the status bar, and Filter and Sort in a second row in a narrow window.
 - **Cover marks.** At most one leading mark fits a jacket. Prefer the issue count, then a downloaded non-local title (↓), then a finished score (★). Keep unrated completion available in metadata and accessibility. A mark stands at the cover's foot, where it never covers the art's title. Android's ⋯ is in the caption beside the title, not on the cover; a narrow tile has it on the line below. iPhone offers a context menu. Keep the reading strip beneath the cover.
 - **Downloads.** The Graphite toolbar draws the same glyph for idle, active and failed queues. Expose status in the accessible label and in Downloads. The prototype's queue ring is hidden by the toolbar styling.
 - **The heading is a menu** (decided 2026-12-26). It names what the grid shows, and a tap opens a [LoopMenu](../LoopMenu/README.md): All books (All comics, All titles), In progress, Not started, On this device (not in the device's own library), then, for Kavita with more than one, each of its libraries. Each row says how many it holds, whatever else is filtered.

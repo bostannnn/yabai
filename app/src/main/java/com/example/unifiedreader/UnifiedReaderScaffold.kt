@@ -93,6 +93,7 @@ import com.example.unifiedreader.ui.components.AppTopBarDefaults
 import com.example.unifiedreader.ui.components.LocalAppGlassState
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.components.rememberAppGlassState
+import com.example.unifiedreader.ui.theme.StatusIconsOver
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 import java.text.DateFormat
 import java.util.Date
@@ -390,6 +391,8 @@ fun UnifiedReaderScaffold(
         val editingLibrary = isLibraryDownloadSelectionMode || librarySearchPanel.isOpen || listMode != null
         val editingLists = listsState.isEditing || listsState.selection != null || listsState.bookSelection != null
         val showDock = uiState.topLevel.allowsDock(editingLibrary, editingLists) && sourceNavigationUsesDock()
+        // Beside the rail the clock stands on the book's colour on every screen. The bar of a screen may know better.
+        StatusIconsOver(colour = usesRail)
         ReadingHeaderHost {
         LibraryViewport(
             floating = showDock && uiState.topLevel.reachesEdges,
@@ -638,9 +641,10 @@ fun UnifiedReaderScaffold(
                 Box(modifier = Modifier.align(Alignment.TopCenter)) {
                     CompositionLocalProvider(LocalDrawerButtonDot provides (waitingUpdateVersion != null)) {
                         // The bar changes with the screen under it, on the screen's fade-through.
+                        val barChange = rememberTopLevelBarChange()
                         AnimatedContent(
                             targetState = uiState.topLevel,
-                            transitionSpec = { topBarFadeThrough() },
+                            transitionSpec = { barChange(targetState) },
                             contentAlignment = Alignment.TopCenter,
                             label = "topLevelTopBar",
                         ) { topLevel ->

@@ -11,8 +11,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import com.example.unifiedreader.ui.components.LocalRailStatusGround
-import com.example.unifiedreader.ui.components.RailStatusGround
+import com.example.unifiedreader.ui.components.LocalAppBackLayerKeeper
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
@@ -486,7 +485,7 @@ fun UnifiedReaderTheme(
     // theme. A character theme adds a ground pattern and a few accents (unifiedReaderThemeCharacter).
     CompositionLocalProvider(
         LocalStatusIcons provides statusIcons,
-        LocalRailStatusGround provides remember { RailStatusGround() },
+        LocalAppBackLayerKeeper provides rememberKeptBackLayer(),
         LocalLoopColors provides loopColors(themeMode.resolved(systemDarkTheme).storageValue, resolvedTheme.colorScheme),
         LocalUnifiedReaderSemanticColors provides resolvedTheme.semanticColors,
         LocalUnifiedReaderPresentationTokens provides UnifiedReaderDefaultPresentationTokens,

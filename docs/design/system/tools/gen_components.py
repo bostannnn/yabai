@@ -196,14 +196,16 @@ comp("AppNavigationRail", "Navigation", 420, """
 Expanded windows with sufficient height use a rail at least 88 dp wide. Sources sit at the top and Journal and Settings at the bottom.
 
 - Kit: `AppNavigationRail` + `AppNavigationRailItem`; `SourceNavigationRail` in feature:navigation chooses it (`sourceNavigationUsesRail()`).
-- A horizontal gradient blends 3% foreground into the canvas at the leading edge and fades to the canvas at the inner edge. Mirror it in right-to-left layouts. OLED and High Contrast use a solid canvas. High Contrast keeps the separator.
-- The active destination has a leading marker and a radial glow in the selected color. Keep the marker visible without the glow in High Contrast.
-- Content beside the rail starts `gutter` after its inner edge.
+- **On the back layer** (decided 2026-12-27, Android). The rail has no ground, line or shade of its own: it lies on the colour of the book in front, `AppBackLayer`, which starts at the screen's edge and goes on behind the clock. See [the frame](../../layout.md).
+- Icons and labels are white in every theme, as all text on a book's colour is. The chosen place is at 100% and weight 800, the others at 72% and weight 600.
+- **The mark** of the chosen place is a glass lozenge behind icon and label: 72 x 64, radius 22, white at 15% with an inner line of white at 20%. It glides from the old place to the new one (`AppMotion.spatial`) and is there at once with animations off. It grows with the text size.
+- High Contrast: the back layer is the plain raised surface, the mark is filled with the theme's ink and the chosen icon and label are cut out of it; the other places are at 100%.
+- Content beside the rail starts `gutter` after the sheet's edge, which is the rail's inner edge.
 - The keyboard doesn't move the rail: it covers the rail's foot, as it covers the page. A label is never squeezed or hidden to make room for it.
 - The rail is the screen's name: nothing on the screen repeats it.
 """, f"""
-<div class="yb yb-ground" style="display:flex;height:400px;border:1px solid var(--outline-variant);border-radius:12px;overflow:hidden;width:260px">
-  <nav class="yb-rail" style="justify-content:space-between">
+<div class="yb" style="display:flex;height:480px;border-radius:12px;overflow:hidden;width:260px;padding-top:24px;background:linear-gradient(#1f4737,#0c2620)">
+  <nav class="yb-rail is-on-colour" style="justify-content:space-between">
     <div style="display:flex;flex-direction:column;gap:12px;align-items:center">
       <div class="yb-rail-item"><span>{ic("collections_bookmark")}</span><span>Kavita</span></div>
       <div class="yb-rail-item"><span>{ic("folder")}</span><span>Local</span></div>
@@ -214,7 +216,7 @@ Expanded windows with sufficient height use a rail at least 88 dp wide. Sources 
       <div class="yb-rail-item is-selected"><span>{ic("settings")}</span><span>Settings</span></div>
     </div>
   </nav>
-  <div style="flex:1;padding:84px 24px 0" class="yb-caption">content starts 24 after the hairline</div>
+  <div style="flex:1;padding:84px 24px 0;border-top-left-radius:28px;background:var(--background)" class="yb-caption">the sheet: round at its top start corner, content starts 24 after its edge</div>
 </div>""")
 
 def phone_tab(icon, label, selected=False):
