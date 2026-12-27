@@ -121,7 +121,15 @@ abstract class JournalDao {
         remoteReviewNoteId: String?,
     ) {
         // Two edits can share a timestamp. Compare the entire upload snapshot inside the transaction.
-        if (getJournalEntry(expected.itemId) != expected) return
+        val current = getJournalEntry(expected.itemId) ?: return
+        if (current != expected) {
+            // Edited during the upload: the edit stays as it is, but the server's note has changed and the next upload needs its id.
+            val noteChanged = remoteReviewNoteId != expected.remoteReviewNoteId
+            if (noteChanged && current.remoteReviewNoteId == expected.remoteReviewNoteId) {
+                insertJournalEntry(current.copy(remoteReviewNoteId = remoteReviewNoteId))
+            }
+            return
+        }
         insertJournalEntry(expected.copy(syncState = syncState, remoteReviewNoteId = remoteReviewNoteId))
     }
 

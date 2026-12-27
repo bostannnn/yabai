@@ -62,9 +62,34 @@ class JournalUploadSettlementTest {
         } as GrimmoryApi
 
         assertTrue(pushDirtyGrimmoryJournalEntries(api, "test", listOf(item), repository).isEmpty())
-        assertEquals(edited, dao.getJournalEntry(item.id))
+        // The edit stays dirty, and it knows the note the upload created, so the next upload updates that note.
+        val editedWithNote = edited.copy(remoteReviewNoteId = "12")
+        assertEquals(editedWithNote, dao.getJournalEntry(item.id))
         dao.replaceCleanSourceJournalCache(item.sourceType.name, emptyList(), listOf(uploaded.copy(syncState = SyncState.CLEAN.name)))
-        assertEquals(edited, dao.getJournalEntry(item.id))
+        assertEquals(editedWithNote, dao.getJournalEntry(item.id))
+    }
+
+    @Test
+    fun `grimmory review typed while the cleared one is deleted forgets the deleted note`() = runTest {
+        val item = book(SourceType.GRIMMORY)
+        repository.saveJournalEntry(item, 7, "")
+        val dao = database.journalDao()
+        val cleared = checkNotNull(dao.getJournalEntry(item.id)).copy(remoteReviewNoteId = "5")
+        dao.insertJournalEntry(cleared)
+        val edited = cleared.copy(reviewText = "Again")
+        val api = Proxy.newProxyInstance(GrimmoryApi::class.java.classLoader, arrayOf(GrimmoryApi::class.java)) { _, method, _ ->
+            when (method.name) {
+                "updatePersonalRating" -> GrimmoryPersonalRatingResponseDto()
+                "deleteBookNoteV2" -> {
+                    dao.insertJournalEntry(edited)
+                    Unit
+                }
+                else -> error("Unexpected call ${method.name}")
+            }
+        } as GrimmoryApi
+
+        assertTrue(pushDirtyGrimmoryJournalEntries(api, "test", listOf(item), repository).isEmpty())
+        assertEquals(edited.copy(remoteReviewNoteId = null), dao.getJournalEntry(item.id))
     }
 
     @Test
