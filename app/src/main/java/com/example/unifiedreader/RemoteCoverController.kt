@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
 import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -121,7 +122,6 @@ class RemoteCoverController @Inject constructor(
         val coverVariant = variant.toCoverAssetVariant()
         val coverIdentity = item.displayCoverIdentity()
         sourceTypeByItemId[item.id] = item.sourceType
-        val canFetchRemoteCover = remoteSourceConnectivityPolicy.canFetchCover(item.sourceType)
         scheduleCacheWarmup(item.sourceType)
         val dataSource = coverDataSources[item.sourceType] ?: return
         if (item.sourceType in sourcesBeingReset) return
@@ -131,7 +131,7 @@ class RemoteCoverController @Inject constructor(
             coverIdentity = coverIdentity,
         )
         val snapshot = item.isListSnapshot()
-        val cachedCover = if (snapshot) null else dataSource.cachedCover(item, variant)
+        val cachedCover = if (snapshot) null else dataSource.indexedCover(item, variant)
         cachedCover?.uri?.toString()
             ?.takeIf(String::isNotBlank)
             ?.let { cachedUri ->
@@ -141,10 +141,7 @@ class RemoteCoverController @Inject constructor(
                     return
                 }
             }
-        if (!canFetchRemoteCover && !snapshot) {
-            waitForConnection(item.sourceType)
-            return
-        }
+        // Even offline, a cold index miss can be a disk hit. Check connectivity after the IO lookup.
         if (requestKey in pendingCoverKeys) return
         pendingCoverKeys += requestKey
         val requestNonce = nextRequestNonce++
@@ -238,10 +235,12 @@ class RemoteCoverController @Inject constructor(
         ready.forEach(::retryVisibleCovers)
     }
 
-    fun prepareSource(
-        sourceType: SourceType,
-    ) {
-        scheduleCacheWarmup(sourceType)
+    fun prepareSource(sourceType: SourceType): Job? {
+        val indexed = CompletableDeferred<Unit>()
+        val warmup = scheduleCacheWarmup(sourceType) { indexed.complete(Unit) } ?: return null
+        // Also release on failure, cancellation or joining a scan already started by a card.
+        warmup.invokeOnCompletion { indexed.complete(Unit) }
+        return indexed
     }
 
     fun onLibraryViewportScrollingChanged(
@@ -300,16 +299,14 @@ class RemoteCoverController @Inject constructor(
         lastErrorMessageBySource.remove(sourceType)
     }
 
-    private fun scheduleCacheWarmup(
-        sourceType: SourceType,
-    ) {
-        if (sourceType == SourceType.LOCAL || sourceType in sourcesBeingReset) return
-        val dataSource = coverDataSources[sourceType] ?: return
-        // Warmup only reads local storage. Keep the successful job until reset, and let
+    private fun scheduleCacheWarmup(sourceType: SourceType, onIndexed: () -> Unit = {}): Job? {
+        val dataSource = coverDataSources[sourceType]
+        if (sourceType == SourceType.LOCAL || sourceType in sourcesBeingReset || dataSource == null) return null
+        // Warmup only uses local storage. Keep the successful job until reset, and let
         // failures retry. Completion runs on IO and can race reset or a new request.
         val job = sourceWarmupJobs.computeIfAbsent(sourceType) {
             backgroundScope.launch(start = CoroutineStart.LAZY) {
-                runSuspendCatching { dataSource.warmCacheIndexes() }
+                runSuspendCatching { dataSource.warmCacheIndexes(onIndexed) }
                     .onFailure { throwable ->
                         sourceWarmupJobs.remove(sourceType, requireNotNull(coroutineContext[Job]))
                         Log.w(LOG_TAG, "Unable to warm ${sourceType.name.lowercase()} cover cache indexes.", throwable)
@@ -317,6 +314,7 @@ class RemoteCoverController @Inject constructor(
             }
         }
         job.start()
+        return job
     }
 
     private fun isActiveRequest(
@@ -363,7 +361,7 @@ class RemoteCoverController @Inject constructor(
         item: ReadableItem,
         variant: LibraryCoverImageVariant,
     ): String? = coverDataSources[item.sourceType]
-        ?.cachedCover(item, variant)
+        ?.indexedCover(item, variant)
         ?.uri
         ?.toString()
         ?.takeIf(String::isNotBlank)

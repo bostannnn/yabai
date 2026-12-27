@@ -31,6 +31,17 @@ class PersistentRemoteCoverStore @Inject constructor(
     private val warmedStorageDirectories = ConcurrentHashMap.newKeySet<String>()
     private val warmedLegacyDirectories = ConcurrentHashMap.newKeySet<String>()
 
+    // Display reads only entries validated by the scan or a writer. Disk-backed requests
+    // still use cachedCoverFile/cachedThumbnailFile, including while a scan is in flight.
+    internal fun indexedThumbnailFile(directory: String, fileName: String): File? =
+        indexedPersistentFilesByDirectory[directory]?.get(fileName)
+
+    internal fun indexedCoverFile(storage: RemoteCoverStorageDirectory, fileName: String): CachedRemoteCoverFile? =
+        indexedPersistentFilesByDirectory[storage.storageDirectoryName]?.get(fileName)
+            ?.let { CachedRemoteCoverFile(it, isPersistent = true) }
+            ?: storage.legacyDirectoryName?.let { indexedLegacyFilesByDirectory[it]?.get(fileName) }
+                ?.let { CachedRemoteCoverFile(it, isPersistent = false) }
+
     fun cachedCoverFile(
         storageDirectoryName: String,
         fileName: String,
@@ -77,15 +88,15 @@ class PersistentRemoteCoverStore @Inject constructor(
     fun cachedThumbnailFile(
         thumbnailDirectoryName: String,
         fileName: String,
-    ): File? = indexedPersistentFilesByDirectory[thumbnailDirectoryName]
-        ?.get(fileName)
-        ?.takeIf { file -> file.isFile && file.length() > 0L }
-        ?: if (thumbnailDirectoryName !in warmedStorageDirectories) {
-            File(existingStorageDirectory(thumbnailDirectoryName), fileName)
-                .takeIf { file -> file.isFile && file.length() > 0L }
-        } else {
-            null
-        }
+    ): File? {
+        // A list snapshot can find the thumbnail on IO before the grid's scan finishes.
+        // Capture the map before probing so a racing reset replaces it, including any late hit.
+        val warm = thumbnailDirectoryName in warmedStorageDirectories
+        val index = indexedPersistentFilesByDirectory.getOrPut(thumbnailDirectoryName) { ConcurrentHashMap() }
+        val file = index[fileName] ?: if (warm) null else File(existingStorageDirectory(thumbnailDirectoryName), fileName)
+        return file?.takeIf { it.isFile && it.length() > 0L }
+            ?.also { if (!warm) index.putIfAbsent(fileName, it) }
+    }
 
     fun persistentCoverFile(
         storageDirectoryName: String,
