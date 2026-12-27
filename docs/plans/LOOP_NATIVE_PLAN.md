@@ -79,7 +79,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Built, 27 December | [A cover slips into its details](../design/loop-system/implementation/STATUS.md#a-cover-slips-into-its-details) on the tablet, from stage 5; in `main`, awaits the owner's look | Later: the iPhone's own zoom opens the details; the iPad's panel can follow this |
 | Built, 27 December | The fixes after the review of everything since 0.54.0 (below); in `main` | The same rules still have to be looked at there |
 | Built, 27 December | [Slice 6](../design/loop-system/implementation/STATUS.md#covers-that-travel), the covers that travel, with the review's last three findings: on trial, `PileSpreadEnabled` switches the spreading pile off; in `main`, awaits the owner's look | Later, from `coverTravel` in tokens.json, once the owner has judged it on the tablet. "4 volumes" in the grid and "The only issue" (`comicCountLabel`, `LibraryPileModel.kt`) |
-| Now | The Library's six slices are built. Before 0.55.0: one review of what came after `911ae3ae`, its fixes, then the app tests and walks | Slice 5 (session `iphone-pile`); then [what the Android reviews changed](../../ios/reviews/iphone-review-round.md) |
+| Now | The Library's six slices are built, reviewed and tested ("Checked for 0.55.0 on Android", below). Waiting for the owner: their look, then the word for 0.55.0 | Slice 5 (session `iphone-pile`); then [what the Android reviews changed](../../ios/reviews/iphone-review-round.md) |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
@@ -142,6 +142,9 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   - **The iPhone needs the same.** Only a series opened from a list is whole there (`AppViewModel.openListSeries`); from the Library, the filter and
     the search go on inside, by its code. It also needs: picks in a series that are not saved, and "See all" for Local and Grimmory. The
     way back from In progress is in the next point.
+- **Checked for 0.55.0 on Android** (27 December 2026, 09:20, `d0719e92`): all unit tests, detekt and lint; on the emulator the app tests of every changed screen at a
+  phone's and a tablet's size, the app tests of the modules, and the walks with the pretend server. All 16 walks passed at the tablet's size before the last merge;
+  `catalog`, `recovery`, `compact`, `grid` and `seriesEnd` again after it. Not checked: a real device, so neither speed nor how a swipe feels; TalkBack by ear.
 - **The review of the covers that travel** (a fresh Codex session, 27 December 2026): seven findings about the Library's grid and the pile's button. All
   seven were real and are fixed on Android.
   - **Back from In progress** goes to the view the button was pressed in, not always to all books: its reading status, "On this
