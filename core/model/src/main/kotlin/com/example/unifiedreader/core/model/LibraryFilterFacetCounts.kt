@@ -53,26 +53,16 @@ data class LibraryFilterFacetCounts(
     }
 }
 
-/**
- * The distinct values of one text dimension across [items] (first spelling seen wins, as
- * `distinctBy(lowercase)` keeps it) and how many items carry each one; an item that lists a value
- * twice counts once.
- */
-internal class TextFacetTally(
-    val values: List<String>,
-    val counts: Map<String, Int>,
-)
-
-internal inline fun tallyTextFacet(
-    items: List<ReadableItem>,
-    valuesOf: (ReadableItem) -> List<String>,
-): TextFacetTally {
-    val firstSpellingByKey = LinkedHashMap<String, String>()
+/** First spelling wins, and an item listing the same value twice counts once. */
+internal class TextFacetTally {
+    private val firstSpellingByKey = LinkedHashMap<String, String>()
+    private val keysOfItem = HashSet<String>()
+    val values: List<String> get() = firstSpellingByKey.values.toList()
     val counts = HashMap<String, Int>()
-    val keysOfItem = HashSet<String>()
-    items.forEach { item ->
+
+    fun add(values: List<String>) {
         keysOfItem.clear()
-        valuesOf(item).forEach { value ->
+        values.forEach { value ->
             val key = value.lowercase()
             if (keysOfItem.add(key)) {
                 firstSpellingByKey.putIfAbsent(key, value)
@@ -80,7 +70,13 @@ internal inline fun tallyTextFacet(
             }
         }
     }
-    return TextFacetTally(values = firstSpellingByKey.values.toList(), counts = counts)
+}
+
+internal inline fun tallyTextFacet(
+    items: List<ReadableItem>,
+    valuesOf: (ReadableItem) -> List<String>,
+): TextFacetTally = TextFacetTally().also { tally ->
+    items.forEach { item -> tally.add(valuesOf(item)) }
 }
 
 /** Counts per enum value, with every value of [domain] present (0 when [items] have none). */
