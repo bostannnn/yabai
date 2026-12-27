@@ -141,7 +141,39 @@ class CoverSnapshotTest {
         assertEquals(1, data.warmups)
     }
 
-    private fun TestScope.controller(data: RemoteCoverDataSource, row: ReadableItem?) = RemoteCoverController(
+    @Test
+    fun `a missing cover asks a server nobody has talked to yet, once`() = runTest {
+        val data = RecordingSource()
+        var checks = 0
+        val server = object : RemoteSourceHealthCheck {
+            override val sourceType = book.sourceType
+            override suspend fun check(): RemoteSourceHealthCheckResult {
+                checks++
+                return RemoteSourceHealthCheckResult.Online
+            }
+        }
+        val controller = controller(data, book, RemoteSourceConnectivityStartupCoordinator(listOf(server), policy))
+        repeat(3) { controller.ensureCoverCached(book, grid, this) { error(it) } }
+        advanceUntilIdle()
+        assertEquals(1, checks)
+        controller.onConnectivityChanged()
+        controller.ensureCoverCached(book, grid, this) { error(it) }
+        advanceUntilIdle()
+        assertEquals(listOf(book), data.requests)
+
+        policy.markUnavailable(book.sourceType)
+        controller.ensureCoverCached(book.copy(coverUrl = "another"), grid, this) { error(it) }
+        policy.clear(book.sourceType)
+        controller.ensureCoverCached(book.copy(coverUrl = "another"), grid, this) { error(it) }
+        advanceUntilIdle()
+        assertEquals(1, checks)
+    }
+
+    private fun TestScope.controller(
+        data: RemoteCoverDataSource,
+        row: ReadableItem?,
+        connectivity: RemoteSourceConnectivityStartupCoordinator? = null,
+    ) = RemoteCoverController(
         coverDataSources = mapOf(data.sourceType to data),
         coverAccess = emptyMap(),
         remoteSourceConnectivityPolicy = policy,
@@ -154,6 +186,7 @@ class CoverSnapshotTest {
             override suspend fun getSeriesMemberItems(item: ReadableItem) = error("unexpected series")
             override suspend fun getMemberItemsForRoots(source: SourceType, rootIds: List<String>) = error("unexpected roots")
         },
+        connectivity = connectivity,
     )
 
     private class RecordingSource : KavitaCoverDataSource {

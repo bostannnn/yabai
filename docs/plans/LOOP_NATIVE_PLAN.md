@@ -90,10 +90,11 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
   behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a
   Grimmory server shows progress for only one book until the app starts again.
-- **Covers that aren't stored yet stay blank after a cold start** within 15 minutes of the last sync (Android, older than slice 5, found
-  with it). The server's state stays Unknown, because nothing asks it: `consumeStartupProbeBudget()` is false everywhere and
-  `AppLibraryAutoRefreshCoordinator` skips, and `RemoteCoverController` waits for a state. Opening anything on the server wakes it. One probe,
-  when a cover waits while the state is Unknown, would do.
+- **Covers that weren't stored yet stayed blank after a cold start** within 15 minutes of the last sync. Fixed on Android on
+  27 December: a cover on the screen asks a server nobody has talked to yet, once (`checkForScreen`); the start itself still asks no
+  server. The iPhone has the same rule (`RemoteCoverController.swift`) and needs the same fix.
+- **The clock went dark on a book's colour** when one coloured page gave way to another (Android): the leaving page switched it off for the
+  new one. Fixed on 27 December, `StatusIconsOver`; the page that came last decides.
 - The owner looked at the pictures of search and filters (Android) and of the Library menu (iPhone) on 26 December: "they look
   alright". Trying them on the devices is still open.
 - Slice 2 was planned as one session for both platforms. It is split, because the iPhone's search needs `YabaiUI` at the same time:

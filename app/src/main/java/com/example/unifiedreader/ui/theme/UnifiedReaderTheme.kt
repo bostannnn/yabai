@@ -11,12 +11,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.MutableState
 import com.example.unifiedreader.ui.components.LocalRailStatusGround
 import com.example.unifiedreader.ui.components.RailStatusGround
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -464,8 +461,8 @@ fun UnifiedReaderTheme(
         systemDarkTheme = systemDarkTheme,
     )
     val activity = context.findActivity()
-    val lightStatusIcons = remember { mutableStateOf(false) }
-    val darkStatusIcons = !resolvedTheme.isDark && !lightStatusIcons.value
+    val statusIcons = remember { StatusIcons() }
+    val darkStatusIcons = !resolvedTheme.isDark && !statusIcons.isLight
     val windowBackground = resolvedTheme.colorScheme.background.toArgb()
 
     if (!view.isInEditMode && activity != null) {
@@ -488,7 +485,7 @@ fun UnifiedReaderTheme(
     // Themes are palettes: typography, shapes, and presentation sizes are the same for every
     // theme. A character theme adds a ground pattern and a few accents (unifiedReaderThemeCharacter).
     CompositionLocalProvider(
-        LocalLightStatusIcons provides lightStatusIcons,
+        LocalStatusIcons provides statusIcons,
         LocalRailStatusGround provides remember { RailStatusGround() },
         LocalLoopColors provides loopColors(themeMode.resolved(systemDarkTheme).storageValue, resolvedTheme.colorScheme),
         LocalUnifiedReaderSemanticColors provides resolvedTheme.semanticColors,
@@ -619,6 +616,3 @@ private fun Context.findActivity(): Activity? = when (this) {
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
-
-/** Set while a book's deep colour lies under the status bar: its icons are light then, in a light theme too. */
-internal val LocalLightStatusIcons = staticCompositionLocalOf<MutableState<Boolean>?> { null }

@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +43,7 @@ import com.example.unifiedreader.ui.components.AppToastMessage
 import com.example.unifiedreader.ui.components.LocalAppToastState
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.theme.AppMotion
-import com.example.unifiedreader.ui.theme.LocalLightStatusIcons
+import com.example.unifiedreader.ui.theme.StatusIconsOver
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
@@ -64,11 +63,7 @@ internal fun ListsTopBar(
     catalog: List<ReadableItem> = emptyList(),
 ) {
     val onColour = state.isBarOnColour
-    val lightStatusIcons = LocalLightStatusIcons.current
-    DisposableEffect(lightStatusIcons, onColour) {
-        lightStatusIcons?.value = onColour
-        onDispose { lightStatusIcons?.value = false }
-    }
+    StatusIconsOver(colour = onColour)
     if (state.pageHasRow && state.bookSelection == null) return
     val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
     val actions = listsBarActions(listsViewModel, catalog)

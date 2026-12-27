@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -46,7 +45,7 @@ import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.theme.AppMotion
-import com.example.unifiedreader.ui.theme.LocalLightStatusIcons
+import com.example.unifiedreader.ui.theme.StatusIconsOver
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
@@ -341,11 +340,7 @@ private fun SourceControls(
 
 @Composable
 private fun LibraryTopBarEffects(searchQuery: String, onColour: Boolean, onSearchQueryChanged: (String) -> Unit) {
-    val lightStatusIcons = LocalLightStatusIcons.current
-    DisposableEffect(lightStatusIcons, onColour) {
-        lightStatusIcons?.value = onColour
-        onDispose { lightStatusIcons?.value = false }
-    }
+    StatusIconsOver(colour = onColour)
     val focusManager = LocalFocusManager.current
     // Back clears a query before it leaves the screen.
     BackHandler(enabled = searchQuery.isNotBlank()) {
