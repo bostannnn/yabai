@@ -195,7 +195,7 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
       touch.cancel()
       userNavigated = true; completed = true
       store?.savePdfProgress(item: item, pageIndex: currentPageIndex, pageCount: pageCount, isFinished: true)
-      store?.requestFlushPendingWrites(); flushTracker(); completion()
+      store?.requestFlushPendingWrites(); completion()
     } else { navigateToPage(currentPageIndex + 1) }
   }
   public func persist() {

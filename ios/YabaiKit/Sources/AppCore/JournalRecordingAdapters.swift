@@ -85,6 +85,7 @@ public final class JournalRecordingComicReaderProgressStore: ComicReaderProgress
   }
   public var isHydratedFlow: CurrentValueFlow<Bool> { delegate.isHydratedFlow }
   public var savedPagesFlow: CurrentValueFlow<ModelStringMap<Int>> { delegate.savedPagesFlow }
+  public func isFinished(item: ReadableItem) -> Bool { delegate.isFinished(item: item) }
   public func loadPage(item: ReadableItem) -> Int? { delegate.loadPage(item: item) }
   public func flushPendingWrites() async throws { try await delegate.flushPendingWrites() }
   public func requestFlushPendingWrites() { delegate.requestFlushPendingWrites() }
@@ -92,9 +93,12 @@ public final class JournalRecordingComicReaderProgressStore: ComicReaderProgress
     let safeCount = max(pageCount, 0)
     let safeIndex = safeCount > 0 ? min(max(pageIndex, 0), safeCount - 1) : nil
     let previous = delegate.loadPage(item: item)
+    let wasFinished = delegate.isFinished(item: item)
     delegate.savePage(
       item: item, pageIndex: pageIndex, pageCount: pageCount, isFinished: isFinished)
-    guard let safeIndex, let previous, safeIndex != previous else { return }
+    let finishedNow = isFinished && !wasFinished && delegate.isFinished(item: item)
+    let moved = previous != nil && previous != safeIndex
+    guard let safeIndex, moved || finishedNow else { return }
     let displayPage = safeIndex + 1
     let visit = visitStartedAt(item.id)
     scope.launch { [journalEventRecorder, clock] in

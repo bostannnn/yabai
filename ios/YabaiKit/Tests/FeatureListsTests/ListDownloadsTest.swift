@@ -17,6 +17,18 @@ struct ListDownloadsTest {
   func list(_ ids: String...) -> UserList {
     testList(entries: ids.enumerated().map { entry($0.element, $0.offset) })
   }
+  @Test func anEmptyListKeepsTheSwitchOnlyWhileAutomaticDownloadsAreOn() {
+    var empty = list()
+    #expect(!empty.showsDownloadSwitch)
+    empty.keepNextDownloaded = true
+    #expect(empty.showsDownloadSwitch)
+    empty.kind = .WantToRead
+    #expect(empty.showsDownloadSwitch)
+    var full = list("a")
+    #expect(full.showsDownloadSwitch)
+    full.kind = .ServerShelf
+    #expect(!full.showsDownloadSwitch)
+  }
   @Test("a list keeps its first three unread server books, in its order") func firstThree() throws {
     #expect(
       try list("done", "local", "gone", "a", "b", "c", "d").nextToKeepDownloaded(all, progress).map(

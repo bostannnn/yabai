@@ -281,9 +281,10 @@ import Testing
   }
   @Test("added: percent ties round half up and labels retain en dash and middle dot")
   func rounding() throws {
-    for (input, expected): (Float, String) in [
-      (0.005, "1%"), (0.125, "13%"), (0.375, "38%"), (0.995, "100%"), (-1, "0%"), (2, "100%"),
-    ] { #expect(try comicPercentLabel(progress: input) == expected) }
+    for (index, count, expected) in [(0, 200, "1%"), (0, 8, "13%"), (2, 8, "38%"),
+                                      (198, 200, "99%"), (0, 0, "0%"), (2, 1, "100%")] {
+      #expect(readerPagePercentLabel(index, count) == expected)
+    }
     #expect(try comicRoundToInt(Float(-1.5)) == -1)
     #expect(try comicRoundToInt(Float(1.5)) == 2)
     #expect(comicDockPositionLabel(pageIndexes: [1, 2], pageCount: 8) == "2–3 / 8")

@@ -184,6 +184,7 @@ public struct ComicReaderPreferencesSnapshot: Hashable, Sendable, ModelCopying {
   public private(set) var resumeAnchorPage: Int
   public private(set) var resumeSegment: ComicPageSegment?
   public private(set) var resumeScrollOffsetRatio: Float?
+  public private(set) var explicitlyFinished = false
   private var hasUserNavigated = false
   private var hasExplicitReaderMode = false
   private var hasExplicitReadingDirection = false
@@ -228,11 +229,24 @@ public struct ComicReaderPreferencesSnapshot: Hashable, Sendable, ModelCopying {
   var pagedResumePage: Int {
     currentPage > 0 && resumeAnchorPage == currentPage - 1 ? currentPage : resumeAnchorPage
   }
+  public func finishBook() throws {
+    let last = completedComicPageIndex(pageCount: pageCount)
+    if readerMode == .verticalScroll {
+      try onContinuousPositionSettled(pageIndex: last, offsetRatio: ContinuousStripEndOffsetRatio)
+    } else {
+      try onPageSettled(pageIndex: last, resumeAnchorPage: resumeAnchorPage)
+    }
+    hasUserNavigated = true
+    explicitlyFinished = true
+  }
   public func onPageSettled(
     pageIndex: Int, resumeAnchorPage: Int? = nil, segment: ComicPageSegment? = nil
   ) throws {
     let segment = sanitizeComicResumeSegment(segment: segment)
-    if pageIndex != currentPage { hasUserNavigated = true }
+    if pageIndex != currentPage {
+      explicitlyFinished = false
+      hasUserNavigated = true
+    }
     currentPage = pageIndex
     self.resumeAnchorPage = try page(resumeAnchorPage ?? pageIndex)
     resumeSegment = segment
@@ -308,6 +322,7 @@ public struct ComicReaderPreferencesSnapshot: Hashable, Sendable, ModelCopying {
   }
   public func onContinuousPositionSettled(pageIndex: Int, offsetRatio: Float?) throws {
     let safe = try page(pageIndex)
+    if safe != currentPage { explicitlyFinished = false }
     if safe != currentPage || resumeScrollOffsetRatio != offsetRatio { hasUserNavigated = true }
     currentPage = safe
     resumeAnchorPage = safe
@@ -318,6 +333,7 @@ public struct ComicReaderPreferencesSnapshot: Hashable, Sendable, ModelCopying {
     hasRestoredResumeScrollOffsetRatio = resumeScrollOffsetRatio != nil
   }
   public func onContinuousRestoreLanded(pageIndex: Int, offsetRatio: Float?) throws {
+    guard !explicitlyFinished else { return }
     currentPage = try page(pageIndex)
     resumeAnchorPage = currentPage
     resumeSegment = nil
@@ -385,6 +401,7 @@ public struct ComicReaderPreferencesSnapshot: Hashable, Sendable, ModelCopying {
       .int(hasRestoredResumeAnchor ? 1 : 0), .int(hasRestoredResumeSegment ? 1 : 0),
       .int(hasRestoredResumeScrollOffsetRatio ? 1 : 0),
       .string(pageTurnStyle.rawValue), .int(hasExplicitPageTurnStyle ? 1 : 0),
+      .int(explicitlyFinished ? 1 : 0),
     ])
   }
   public static func restore(_ saved: ComicsReaderSavedState, pageCount: Int) throws
@@ -434,6 +451,7 @@ public struct ComicReaderPreferencesSnapshot: Hashable, Sendable, ModelCopying {
     state.hasRestoredResumeSegment = value(17).int == 1
     state.hasRestoredResumeScrollOffsetRatio = value(18).int == 1
     state.hasExplicitPageTurnStyle = value(20).int == 1
+    state.explicitlyFinished = value(21).int == 1
     return state
   }
 }
@@ -571,11 +589,13 @@ public protocol ComicReaderProgressStore: Sendable {
   var isHydratedFlow: CurrentValueFlow<Bool> { get }
   var savedPagesFlow: CurrentValueFlow<ModelStringMap<Int>> { get }
   func loadPage(item: ReadableItem) -> Int?
+  func isFinished(item: ReadableItem) -> Bool
   func savePage(item: ReadableItem, pageIndex: Int, pageCount: Int, isFinished: Bool)
   func flushPendingWrites() async throws
   func requestFlushPendingWrites()
 }
 extension ComicReaderProgressStore {
+  public func isFinished(item: ReadableItem) -> Bool { false }
   public func savePage(item: ReadableItem, pageIndex: Int, pageCount: Int) {
     savePage(
       item: item, pageIndex: pageIndex, pageCount: pageCount,

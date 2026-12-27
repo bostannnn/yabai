@@ -95,7 +95,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
 - **The review of everything since 0.54.0 on Android** (27 December 2026, two fresh Codex sessions, 22 findings, none a blocker).
   Nineteen are fixed in `main` (`f556b89b`); three concerned the covers that travel to a list's page and were fixed with slice 6. What was
-  decided on the way, for the iPhone too, where none of it has been looked at yet: a series lies on the pile while there is an
+  decided on the way, for the iPhone too, where only the lists' part is done (Select all, Remove and the count, 27 December): a series lies on the pile while there is an
   issue being read or one after the last finished; an earlier gap alone doesn't bring it back. Select all and Remove mean the books
   that are shown. The count says "24 of 48" as soon as anything is left out. Download names only what nobody has asked for yet. Only
   the issue you looked for is remembered over a rotation; the first one makes room for what was read since. A series' own cover
@@ -103,7 +103,8 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - **The review of what came after it on Android** (night of 27 December 2026, two fresh Codex sessions over `911ae3ae..` slice 6 and the
   change of library: 20 findings, 10 important). In `main`: the second session's eleven (Lists, readers, Journal) and two of the first
   session's nine. The other seven (the pile that spreads: Back in the first moment, taps on covers that aren't there yet, a jump by
-  letter, the cost of planning) are fixed too, see "The review of the covers that travel". What changed for the reader, and what the iPhone has to be compared with:
+  letter, the cost of planning) are fixed too, see "The review of the covers that travel". What changed for the reader follows. **On the iPhone, Lists, the readers and the
+  Journal have been compared with it and corrected** (27 December, [`IOS_PORT_PLAN.md`](../../IOS_PORT_PLAN.md#status)); the points about the Library and series are still open there.
   - **The Library closed when a book left the pile** while In progress stood behind it (new with slice 6, never on a device). The app
     test `LoopLibraryPileTest` found it, not the review.
   - Undo in a list puts back the entries as they were, with their dates and places, also books whose server is off

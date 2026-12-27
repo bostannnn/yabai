@@ -56,7 +56,14 @@ final class ListsTestServer: ServerShelfStore {
     default: break
     }
   }
-  func removeFromShelf(listId: String, itemIds: [String]) async throws { record("remove") }
+  let removalGate = CurrentValueFlow<Bool>(false)
+  func removeFromShelf(listId: String, itemIds: [String]) async throws {
+    record("remove")
+    for try await blocked in removalGate {
+      try Task.checkCancellation()
+      if !blocked { break }
+    }
+  }
   func reorder(listId: String, orderedItemIds: [String]) async throws { record("reorder") }
   func setOrder(listId: String, order: UserListOrder) async throws { record(order.rawValue) }
   func setHideFinished(listId: String, hideFinished: Bool) async throws { record("hide") }

@@ -18,3 +18,16 @@ import Testing
   screen.adjust(.decrement)
   #expect(screen.currentPageIndex == 298)
 }
+
+@MainActor @Test func twoPageVoiceOverAndLongPdfLabels() {
+  let scope = ReaderTaskScope()
+  defer { scope.cancel() }
+  let screen = PdfReaderScreenState(item: pdfItem(), scope: scope, sessionStore: PdfStore())
+  screen.installInfo(.Ready(pageCount: 2))
+  screen.adjust(.increment)
+  #expect(screen.currentPageIndex == 1)
+  screen.adjust(.decrement)
+  #expect(screen.currentPageIndex == 0)
+  #expect(PdfDockPosition(198, 200).percentLabel == "99%")
+  #expect(PdfDockPosition(199, 200).percentLabel == "100%")
+}

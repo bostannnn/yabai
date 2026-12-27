@@ -48,8 +48,20 @@ struct ListFolderPlace: Equatable, Sendable {
   }
 }
 
+struct FolderSnapshot {
+  let place: ListFolderPlace
+  let ids: [String]
+}
+
+extension UserListPageState {
+  var flightIDs: [String] { coverItems.prefix(AppListFolderDefaults.covers).map(\.id) }
+}
+
 struct ListFlightPlan: Sendable {
   let origin: ListFolderKey
+  let ids: [String]
+  let title: String
+  let empty: Bool
   let folder: CGRect
   let covers: [ListFlightCover]
   let name: (from: CGRect, to: CGRect)?
@@ -66,20 +78,29 @@ struct ListFlightPlan: Sendable {
   var scrolled = false
   var pane: ListPanePlaces?
 
-  func plan(key: ListFolderKey, from place: ListFolderPlace, inside bounds: CGRect,
-            items: [String], visible: (String) -> Bool = { _ in true }) -> ListFlightPlan? {
-    guard place.frame.intersection(bounds).height >= place.frame.height * 0.3 else { return nil }
+  func plan(key: ListFolderKey, from folder: FolderSnapshot, inside bounds: CGRect,
+            page: UserListPageState) -> ListFlightPlan? {
+    let ids = page.flightIDs
+    let place = folder.place
+    guard ids.elementsEqual(folder.ids, by: textEquals),
+          place.frame.intersection(bounds).height >= place.frame.height * 0.3 else { return nil }
+    let empty = page.books.isEmpty
     if let pane {
-      let covers = pane.flying(from: place, folder: Array(items.prefix(AppListFolderDefaults.covers)))
-      return ListFlightPlan(origin: key, folder: place.frame, covers: covers, name: nil,
+      let covers = pane.flying(from: place, folder: ids)
+      return ListFlightPlan(origin: key, ids: ids, title: page.list.name, empty: empty,
+                            folder: place.frame, covers: covers, name: nil,
                             nameScale: 1, sheetTravel: pane.sheetWidth)
     }
     guard !scrolled, let name, !name.isEmpty else { return nil }
-    let flying = items.prefix(AppListFolderDefaults.covers).enumerated().compactMap { index, id -> ListFlightCover? in
-      guard let end = covers[textKey(id)], !end.intersection(bounds).isEmpty, visible(id) else { return nil }
-      return ListFlightCover(itemID: id, index: index, from: place.cover(index), to: end)
+    let flying = page.coverItems.prefix(AppListFolderDefaults.covers).enumerated().compactMap {
+      index, item -> ListFlightCover? in
+      guard let end = covers[textKey(item.id)], !end.intersection(bounds).isEmpty,
+            let row = page.shown.first(where: { textEquals($0.book.entry.itemId, item.id) }) else { return nil }
+      return ListFlightCover(item: item, index: index, from: place.cover(index), to: end,
+                             number: row.number, finished: row.book.isFinished && page.list.kind != .Finished)
     }
-    return ListFlightPlan(origin: key, folder: place.frame, covers: flying, name: (place.name, name),
+    return ListFlightPlan(origin: key, ids: ids, title: page.list.name, empty: empty,
+      folder: place.frame, covers: flying, name: (place.name, name),
       nameScale: ListFlightPose.folderNameShare * place.scale,
       sheetTravel: max(0, bounds.maxY - (sheetTop ?? bounds.maxY)))
   }

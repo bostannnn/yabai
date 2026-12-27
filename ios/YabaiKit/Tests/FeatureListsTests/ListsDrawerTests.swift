@@ -8,6 +8,20 @@ import Testing
 @MainActor struct ListsDrawerTests {
   let f = ListsBrowseTest()
 
+  @Test func showingAFolderTwiceReusesItsReadCount() throws {
+    let list = testList("a", entries: [entry("a-0", 0), entry("a-1", 1)])
+    let catalog = ListsCatalog(own: [list, testList("b", entries: [entry("b-0", 0)])],
+      server: [], preferences: [:], showing: .init(finished: .WithTheRest), progressByItemId: ["a-0": finished()])
+    let screen = try ListsScreenState(catalog: catalog, actions: listsScreenActions())
+    var recomputed = 0
+    screen.onCaptionComputation = { if $0 == .tile { recomputed += 1 } }
+    for _ in 0..<2 {
+      try screen.synchronize()
+      #expect(screen.presentations[list.id]?.folderPlaceLine == "1 of 2 read · Your lists")
+    }
+    #expect(recomputed == 0)
+  }
+
   @Test func columnsAndBandsKeepEachPlaceTogether() throws {
     #expect([393, 651, 652, 971, 972, 1500].map { drawerColumns(width: CGFloat($0)) } == [1, 1, 2, 2, 3, 3])
     let catalog = f.catalog(preferences: [f.magic.id: .init(pinnedAtEpochMillis: 1)])

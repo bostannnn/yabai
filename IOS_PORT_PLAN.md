@@ -20,6 +20,37 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, Lists, the readers and the Journal compared with Android's two reviews (part 2 of the iPhone's review round, for the next version)**
+
+- Branch `claude/iphone-review-2`. [The round](ios/reviews/iphone-review-round.md), [the brief](ios/reviews/iphone-review-2-brief.md),
+  [Codex's report](ios/reviews/iphone-review-2-swift.md). Part 1, the Library and series, is another session's.
+- **The eight points:**
+  1. Undo in a list: **was wrong, fixed.** It rebuilt the entries from the books it could find. Now the same records, dates and places come back
+     (`ListBookChange`, `UserListDao.restoreEntries`); a server's Undo reads the list again and names what is missing.
+  2. A comic on its last page stands at 99%: **was wrong, fixed** in the summaries, so the pile, Up next, read counts, filters and downloads follow. In
+     Paged the reader calls a comic finished as soon as its last page is shown, as on Android; 99% is for a tall last page seen half, or a place that
+     came from elsewhere.
+  3. The Journal counts a finished book when the reader says so, once: **was wrong, fixed.** A comic finished on a tall last page was also saved as unfinished again on leaving.
+  4. The next issue from a finish page: **same.** Each book has a reader of its own (`ReaderHost.VisitKey`); `ReaderBookSessionTest` proves it now.
+  5. Reading on after the finish page: **was wrong in PDF, fixed;** comics and EPUB were right. The reading clock also took its first page too late, fixed.
+  6. A list flies only while folder and page show the same books: **was wrong in all three parts, fixed.**
+  7. The slider of a two-page book with one VoiceOver swipe: **same,** with tests now.
+  8. The page's own order is used for the flight: **same.**
+- **Also done,** from the same reviews: Select all and Remove mean the books that are shown; the count says "2 of 3" as soon as anything is left out; only the
+  last page says 100%; an empty list that keeps books downloaded still has the switch to turn that off.
+- **Found on the simulator, fixed:** with "2 of 3" the chips move to a second line on a phone and then lay almost on the covers.
+- Codex wrote it in one round. After it, one fault was found by a test in a real window: a list reopened from its other folder went on from where the old window was.
+- Checked: all Swift unit tests once (4,292 in 28 targets, the 9 known theme issues). One failed, the new test of the reopened flight, because it went by
+  time; rewritten, it passed three times with all of `FeatureListsTests` and fails without the fix. By eye on an iPhone 17 simulator: a comic and a PDF to the last page, Finish, reading
+  on, and a list with Remove, Undo, Hide finished and Select all; the list on an iPad Air too. `YabaiUITests` compiles.
+  After `main` with Kavita and 0.55.0 was merged in: all Swift unit tests again (4,368 in 28 targets, no failures) and a build of the app with `YabaiUITests`.
+- Not checked: a real iPhone or iPad; VoiceOver by ear; Undo and the 100% of a real server; the reopened flight by eye (the test follows its values).
+- App tests to run before the version: `LoopListsLookTests`, `LoopEdgeSwipeTests`, `LoopJournalListsWalkthrough`, `LoopReaderLookTests`, `W3ReaderTests`,
+  `LoopFormatTests.test8ComicEndsOnTheNextTurn`, `LoopAcceptanceTests.test9ZFinishedComic`, and the walk `testRejectedListWrite`.
+- For Part 1: the Library's `readingStatus()` counts 99.9% as read, as Kotlin does; a finished sync closing what you opened is its point 12.
+- **Lesson:** a value set without animation and then with one, before a frame was drawn, is one change for SwiftUI: a running animation goes on from where it
+  is. `ListFlight` waits until the window has reported the first value (`restarting`) before it springs. `Task.yield()` is not enough.
+
 **2026-12-27, Kavita: stacks, the page of a series, another library (slice 5 of the Library plan, for the next version)**
 
 - In `main` since 27 December. What was built, what differs from Android and why, what was found and which app tests to run:
