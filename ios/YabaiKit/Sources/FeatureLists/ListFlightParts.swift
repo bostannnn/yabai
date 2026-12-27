@@ -47,6 +47,8 @@ struct FlightPart: ViewModifier {
       case .page, .flyers:
         let flyers = if case .flyers = role { true } else { false }
         content.clipShape(Window(folder: plan?.folder, progress: p, flyers: flyers))
+          // Fades as one picture. Layer by layer the page's own paper shows through its colour.
+          .compositingGroup()
           .opacity(plan == nil ? Double(ListFlightPose.ramp(p, 0, 1)) : transfer)
           .onChange(of: p) { [move = flight?.spring] _, value in
             if !flyers { flight?.presented(value, during: move) }
