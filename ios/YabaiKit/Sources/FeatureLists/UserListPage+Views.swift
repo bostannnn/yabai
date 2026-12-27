@@ -4,9 +4,11 @@ import SwiftUI
 import YabaiUI
 
 extension UserListPageDefaults {
-  public static let cellSizeDp = 140
-  public static let mosaicWidth: CGFloat = 96
-  public static let mosaicWidthCompact: CGFloat = 96
+  static func columns(width: CGFloat, cellSizeDp: Int, scale: CGFloat) -> Int {
+    let available = max(0, width - 2 * appGutter())
+    return (try? libraryGridColumns(availableWidth: Float(available), metrics: .init(cellSizeDp: cellSizeDp),
+                                    pixelsPerPoint: Float(scale)))?.count ?? 1
+  }
   public static let titleGap: CGFloat = 6
   public static let badgeInset: CGFloat = 8
   public static let badgePaddingH: CGFloat = 7
@@ -21,6 +23,13 @@ public struct UserListPage: View {
   @Environment(\.appTheme) private var theme
   private let cover: ListCover, onSetOrder: (UserListOrder) -> Void,
     onSetHideFinished: (Bool) -> Void
+  private let art: ListFolderArt
+  private let badgedCover: ListCover
+  private let onBack: () -> Void
+  private let preference: ListPreference
+  private let onPin: (Bool) -> Void, onHide: (Bool) -> Void
+  @Environment(\.displayScale) private var scale
+  private let cellSizeDp: Int
   private let contentTopInset: CGFloat
   private let keepDownloadedLine: String?
   private let onSetKeepDownloaded: (Bool) -> Void, onScrolledChanged: (Bool) -> Void
@@ -30,8 +39,10 @@ public struct UserListPage: View {
   private let selectionActions: UserListBookSelectionActions?
   @State private var orderOpen = false
   public init(
-    state: UserListPageState, contentTopInset: CGFloat,
-    cover: @escaping ListCover = libraryListCover,
+    state: UserListPageState, contentTopInset: CGFloat, cellSizeDp: Int = defaultLibraryGridCellSizeDp,
+    cover: ListCover? = nil, art: ListFolderArt? = nil,
+    onBack: @escaping () -> Void = {}, preference: ListPreference = .init(),
+    onPin: @escaping (Bool) -> Void = { _ in }, onHide: @escaping (Bool) -> Void = { _ in },
     onSetOrder: @escaping (UserListOrder) -> Void, onSetHideFinished: @escaping (Bool) -> Void,
     keepDownloadedLine: String? = nil, onSetKeepDownloaded: @escaping (Bool) -> Void = { _ in },
     onScrolledChanged: @escaping (Bool) -> Void = { _ in },
@@ -40,9 +51,21 @@ public struct UserListPage: View {
     onRename: @escaping (String, String) -> Void, onDelete: @escaping () -> Void,
     selectionActions: UserListBookSelectionActions? = nil
   ) {
+    self.cellSizeDp = cellSizeDp
     self.state = state
     self.contentTopInset = contentTopInset
-    self.cover = cover
+    let folderArt = art ?? ListFolderArt(cover: cover ?? libraryListCover)
+    self.art = folderArt
+    if let cover, folderArt.onCoverVisible == nil {
+      badgedCover = cover
+    } else {
+      badgedCover = { AnyView(ListPageJacket(item: $0, art: folderArt)) }
+    }
+    self.onBack = onBack
+    self.preference = preference
+    self.onPin = onPin
+    self.onHide = onHide
+    self.cover = cover ?? libraryListCover
     self.onSetOrder = onSetOrder
     self.onSetHideFinished = onSetHideFinished
     self.keepDownloadedLine = keepDownloadedLine
@@ -55,12 +78,8 @@ public struct UserListPage: View {
     self.selectionActions = selectionActions
   }
   public var body: some View {
-    ScrollView {
-      pageContent.appDynamicType()
-    }.onScrollGeometryChange(for: Bool.self) {
-      $0.contentOffset.y + $0.contentInsets.top > 0
-    } action: { _, value in
-      onScrolledChanged(value)
+    ListFolderTones(first: state.coverItems.first, art: art) { tones in
+      layers(tones)
     }
     .appDialog(
       isPresented: Binding(
@@ -102,98 +121,127 @@ public struct UserListPage: View {
       }
     }
   }
-  var pageContent: some View {
-    VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-      UserListHeader(state: state, cover: cover)
-      if state.books.isEmpty {
-        if state.firstBooksAction == nil { emptyBooks }
-      } else {
-        booksContent
-      }
-    }.animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision).padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop)
-      .padding(.bottom, AppLayout.contentBottom)
+  private func layers(_ tones: LoopCoverTones?) -> UserListPageLayers<some View, some View> {
+    UserListPageLayers(tones: tones, onScrolledChanged: onScrolledChanged) { showName, overArt in
+      UserListBar(name: showName ? state.list.name : nil, overArt: overArt,
+        back: { if state.selection != nil { state.select(nil) } else { onBack() } },
+        add: state.selection == nil ? state.onAddBooks : nil,
+        actions: state.selection == nil ? state.menu(
+          preference: preference, keepDownloadedLine: keepDownloadedLine,
+          onSetKeepDownloaded: onSetKeepDownloaded, onPin: onPin, onHide: onHide) : [])
+    } header: { hidden in
+      UserListHeader(state: state, cover: art.cover, onNameHidden: hidden)
+        .padding(.top, contentTopInset + AppLayout.contentTop)
+    } sheet: { width in
+      booksContent(width: width)
+        .animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision)
+        .padding(.horizontal, appGutter())
+        .padding(.top, AppLayout.controlInset)
+        .padding(.bottom, AppLayout.contentBottom)
+    }
   }
+
+  // Also used for the kit's intrinsic-size cover alignment render.
+  var pageContent: some View { layers(nil).content(width: .zero, viewport: .zero) }
+
   private var emptyBooks: some View {
     AppPanel { AppSettingsRow(state.emptyTitle, supporting: state.emptyLine) }
   }
-  @ViewBuilder private var booksContent: some View {
-      if let keepDownloadedLine {
-        AppPanel {
-          AppSettingsRow(
-            "Keep the next \(KeepDownloadedCount) downloaded", supporting: keepDownloadedLine,
-            icon: .Download,
-            onClick: { onSetKeepDownloaded(!state.list.keepNextDownloaded) }, showChevron: false,
-            trailing: {
-              AppSwitch(
-                checked: state.list.keepNextDownloaded,
-                label: "Keep the next \(KeepDownloadedCount) downloaded",
-                onCheckedChange: onSetKeepDownloaded)
-            })
-        }
-      }
-      VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: AppLayout.headingGap) {
-            booksHeading.fixedSize(horizontal: true, vertical: false)
-            Spacer(minLength: .zero)
-            booksControls.fixedSize(horizontal: true, vertical: false)
-          }
-          VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            booksHeading
-            booksControls
-          }
-        }.modifier(AppSideSheet(isPresented: $orderOpen, title: "List order", height: .content, loop: true) {
-          UserListOrderChoices(list: state.list, onSetOrder: onSetOrder, onSetHideFinished: onSetHideFinished)
-        } primaryAction: { LoopDoneButton { orderOpen = false } })
-        if state.selection != nil { selectionActions }
-      }
-      if state.shown.isEmpty {
-        emptyBooks
-      } else if state.list.kind == .ServerCollection {
-        AppPanel {
-          ForEach(state.shown) { row in
-            AppBookRow(
-              row.title, onClick: { state.tap(row.book) },
-              contentPadding: AppListRowDefaults.contentPadding,
-              cover: { cover(row.book.item ?? row.book.entry.asReadableItem()) },
-              supporting: { AppBookRowLine(row.line) }, trailing: { AppIcon(.NavigateNext) })
+  @ViewBuilder private func booksContent(width: CGFloat) -> some View {
+    if state.books.isEmpty {
+      if state.firstBooksAction == nil { emptyBooks }
+    } else {
+      VStack(alignment: .leading, spacing: AppLayout.controlInset) {
+        booksHeading
+          .modifier(AppSideSheet(isPresented: $orderOpen, title: "List order", height: .content, loop: true) {
+            UserListOrderChoices(list: state.list, onSetOrder: onSetOrder, onSetHideFinished: onSetHideFinished)
+          } primaryAction: { LoopDoneButton { orderOpen = false } })
+        LazyVStack(alignment: .leading, spacing: .zero, pinnedViews: [.sectionHeaders]) {
+          Section {
+            if state.shown.isEmpty {
+              emptyBooks
+            } else if state.list.kind == .ServerCollection {
+              ForEach(state.shown) { row in
+                AppBookRow(
+                  row.title, onClick: { state.tap(row.book) },
+                  contentPadding: AppListRowDefaults.contentPadding,
+                  cover: { cover(row.book.item ?? row.book.entry.asReadableItem()) },
+                  supporting: { AppBookRowLine(row.line) }, trailing: { AppIcon(.NavigateNext) })
+                  .background(colors.soft)
+              }
+            } else {
+              let gap = AppLayout.gridGap
+              LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: gap, alignment: .top),
+                               count: UserListPageDefaults.columns(width: width, cellSizeDp: cellSizeDp, scale: scale)),
+                spacing: AppLayout.gridGap
+              ) {
+                ForEach(state.shown) { row in book(row) }
+              }
+            }
+          } header: {
+            if state.selection != nil {
+              selectionActions.padding(.vertical, AppLayout.headingGap).background(colors.background)
+            }
           }
         }
-      } else {
-        LazyVGrid(
-          columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap, alignment: .top), count: 3),
-          spacing: AppLayout.gridGap
-        ) {
-          ForEach(state.shown) { row in book(row) }
-        }
       }
+    }
   }
   private var booksHeading: some View {
-    let title = state.list.kind == .ServerCollection ? "Series" : "Books"
-    return Text("\(title) · \(state.headingCount)").loopText(LoopType.section)
-      .accessibilityAddTraits(.isHeader)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: AppLayout.smallGap) {
+        heading.fixedSize()
+        Spacer(minLength: .zero)
+        booksControls.fixedSize()
+      }
+      VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+        HStack {
+          heading
+          Spacer(minLength: .zero)
+          selectButton
+        }
+        AppFlowRow {
+          filtersChip
+          orderChip
+        }
+      }
+    }
+  }
+  private var heading: some View {
+    HStack(spacing: AppLayout.countGap) {
+      Text(state.facts.heading).foregroundStyle(colors.onBackground)
+      Text(state.headingCount).foregroundStyle(colors.muted)
+    }.loopText(LoopType.section).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
   }
   private var booksControls: some View {
-    HStack(spacing: AppLayout.headingGap) {
+    HStack(spacing: .zero) {
       HStack(spacing: .zero) {
         filtersChip
         if state.showsFilters && state.list.kind != .Finished {
           Rectangle().fill(colors.hair).frame(width: AppLayout.hairline, height: AppLayout.smallIcon)
         }
-        if state.list.isEditable && state.list.orders.count > 1 {
-          AppChip("Sort", selected: state.list.hideFinished, leadingIcon: .SwapVert) {
-            orderOpen = true
-          }.accessibilityValue(state.list.order.label)
-        } else if state.list.kind != .Finished {
-          AppChip("Hide finished", selected: state.list.hideFinished) {
-            onSetHideFinished(!state.list.hideFinished)
-          }
-        }
+        orderChip
       }.environment(\.joinedChips, true)
         .background(colors.raised, in: Capsule())
-      if state.canSelect && state.selection == nil && !state.shown.isEmpty {
-        AppIconButton(.Check, label: "Select books") { state.select([]) }
+      selectButton
+    }
+  }
+  @ViewBuilder private var orderChip: some View {
+    if state.list.isEditable && state.list.orders.count > 1 {
+      AppChip(state.list.order == .Custom ? "List order" : state.list.order.label,
+              selected: state.list.hideFinished, leadingIcon: .SwapVert) {
+        orderOpen = true
+      }.accessibilityValue(state.list.order.label)
+    } else if state.list.kind != .Finished {
+      AppChip("Hide finished", selected: state.list.hideFinished) {
+        onSetHideFinished(!state.list.hideFinished)
       }
+    }
+  }
+  @ViewBuilder private var selectButton: some View {
+    if state.canSelect && state.selection == nil && !state.shown.isEmpty {
+      AppIconButton(.Check, label: "Select books") { state.select([]) }
     }
   }
   var filtersChip: AppChip? {
@@ -208,13 +256,15 @@ public struct UserListPage: View {
       VStack(alignment: .leading, spacing: UserListPageDefaults.titleGap) {
         ListBookCoverFace(
           book: row.book, number: row.number,
-          selection: selected, everyBookIsRead: state.list.kind == .Finished, cover: cover)
+          selection: selected, everyBookIsRead: state.list.kind == .Finished,
+          cover: row.number != nil || selected != nil || (row.book.isFinished && state.list.kind != .Finished)
+            ? badgedCover : cover)
+          .modifier(FlightTarget(id: row.book.entry.itemId))
         Text(row.title).loopText(AppBookType.title(row.title, style: AppListCoverDefaults.titleStyle)).lineLimit(2)
           .foregroundStyle(theme.colors[.onSurface].color)
         Text(row.line).appTextStyle(
           DesignTokens.Typography.bodySmall.adjusted(weight: row.isNext ? AppWeight.strong : AppWeight.supporting)
-        ).foregroundStyle(row.isNext ? colors.action : colors.muted).lineLimit(
-          1)
+        ).foregroundStyle(row.isNext ? colors.action : colors.muted).lineLimit(2)
       }.opacity(row.book.isMissing ? 0.55 : row.book.isFinished && state.selection == nil && state.list.kind != .Finished ? 0.7 : 1)
     }
     .accessibilityValue(row.number.map { "Number \($0), " + row.line } ?? row.line)
@@ -224,7 +274,6 @@ public struct UserListPage: View {
 }
 private struct ListBookCoverFace: View {
   @Environment(\.appTheme) private var theme
-  @Environment(\.loopColors) private var colors
   let book: UserListBook
   let number: Int?
   let selection: Bool?
@@ -239,6 +288,18 @@ private struct ListBookCoverFace: View {
       }
     }.aspectRatio(2 / 3, contentMode: .fit)
       .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover))
+      .modifier(ListBookMarks(number: number, selection: selection, finished: book.isFinished && !everyBookIsRead))
+  }
+}
+
+struct ListBookMarks: ViewModifier {
+  @Environment(\.loopColors) private var colors
+  let number: Int?
+  let selection: Bool?
+  let finished: Bool
+
+  func body(content: Content) -> some View {
+    content
       .overlay {
         if selection == true {
           RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover)
@@ -246,99 +307,20 @@ private struct ListBookCoverFace: View {
         }
       }
       .overlay(alignment: .topLeading) {
-        if let number { AppListNumberBadge(number).padding(UserListPageDefaults.badgeInset) }
+        if let number {
+          AppListNumberBadge(number).modifier(LoopListBadgeSize()).padding(UserListPageDefaults.badgeInset)
+            .modifier(FlightPart(.rest))
+        }
       }
       .overlay(alignment: .topTrailing) {
         if let selection {
           AppRoundCheck(checked: selection, ringBackdrop: .surface)
             .padding(UserListPageDefaults.badgeInset)
-        } else if book.isFinished && !everyBookIsRead {
+        } else if finished {
           AppFinishedCheck(size: UserListPageDefaults.checkSize, iconSize: UserListPageDefaults.checkIconSize)
             .padding(UserListPageDefaults.badgeInset).accessibilityLabel("Finished")
+            .modifier(FlightPart(.rest))
         }
       }
-  }
-}
-public struct UserListPageToolbarItems: View {
-  let actions: [AppContextAction]
-  public init(actions: [AppContextAction]) { self.actions = actions }
-  public var body: some View {
-    AppNativeMenu("More for this list", sections: [.init(id: "list", title: "", actions: actions)])
-  }
-}
-public struct UserListBookSelectionActions: View {
-  let state: UserListPageState
-  let onMoveToTop: (ModelStringSet) -> Void, onRemove: (ModelStringSet) -> Void
-  let canSelectAll: Bool
-  public init(
-    state: UserListPageState, canSelectAll: Bool = true, onMoveToTop: @escaping (ModelStringSet) -> Void,
-    onRemove: @escaping (ModelStringSet) -> Void
-  ) {
-    self.state = state
-    self.canSelectAll = canSelectAll
-    self.onMoveToTop = onMoveToTop
-    self.onRemove = onRemove
-  }
-  public var body: some View {
-    AppPanel {
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: AppLayout.smallGap) {
-          summary.fixedSize()
-          Spacer(minLength: .zero)
-          commands.fixedSize()
-        }
-        VStack(spacing: AppLayout.smallGap) {
-          summary
-          commands
-        }.frame(maxWidth: .infinity)
-      }.padding(AppLayout.smallGap)
-    }
-  }
-  private var summary: some View {
-    HStack(spacing: AppLayout.smallGap) {
-      AppIconButton(.Close, label: "Stop selecting") { state.select(nil) }
-      Text("\(state.selection?.count ?? 0) selected").loopText(LoopType.action)
-    }
-  }
-  private var commands: some View {
-    HStack(spacing: AppLayout.smallGap) {
-      if canSelectAll {
-        AppIconButton(.SelectAll, label: "Select all", action: state.selectAll)
-      }
-      if state.list.kind != .ServerShelf && state.list.kind != .ServerCollection {
-        AppIconButton(.VerticalAlignTop, label: "Move to the top", enabled: !(state.selection?.isEmpty ?? true)) {
-          onMoveToTop(state.selection ?? [])
-          state.select(nil)
-        }
-      }
-      AppTextButton("Remove", enabled: !(state.selection?.isEmpty ?? true), destructive: true) {
-        onRemove(state.selection ?? [])
-        state.select(nil)
-      }
-    }
-  }
-}
-
-struct UserListOrderChoices: View {
-  let list: UserList
-  let onSetOrder: (UserListOrder) -> Void
-  let onSetHideFinished: (Bool) -> Void
-  var body: some View {
-    VStack(spacing: .zero) {
-      ForEach(list.orders, id: \.self) { order in
-        let checked = order == list.order
-        AppSettingsRow(
-          order.label, supporting: order == .Custom ? "Read next follows this order." : nil,
-          onClick: { if !checked { onSetOrder(order) } }, showChevron: false,
-          trailing: { AppRoundCheck(checked: checked).accessibilityHidden(true) }
-        )
-        .accessibilityAddTraits(checked ? .isSelected : [])
-      }
-      AppSettingsRow(
-        "Hide finished", onClick: { onSetHideFinished(!list.hideFinished) }, showChevron: false,
-        trailing: {
-          AppSwitch(checked: list.hideFinished, label: "Hide finished", onCheckedChange: onSetHideFinished)
-        })
-    }
   }
 }

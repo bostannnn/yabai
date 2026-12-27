@@ -110,7 +110,10 @@ import Testing
     func draw() throws {
       let before = counts
       let screen = ListsScreen(state: state, contentTopInset: 0)
-      try render(screen.stripTile(reading, width: 100))
+      if let value = state.presentations[reading.id] {
+        try render(ListFolder(key: .init(value.list.id, "all"), presentation: value, line: value.folderLine, size: AppListFolderDefaults.phone(),
+                              art: .init(cover: libraryListCover), state: state))
+      }
       for row in state.rows {
         if let first = row.cells.first {
           switch first.cell {
@@ -158,7 +161,7 @@ import Testing
       ])
   }
 
-  @Test func placePagesUseTilesForEverySavedChoice() throws {
+  @Test func placePagesUseFoldersForEverySavedChoice() throws {
     let many = (1...24).map {
       fixture.server("kavita:shelf:\($0)", "Shelf \($0)", .ServerReadingList, .KAVITA, 1)
     }
@@ -172,17 +175,17 @@ import Testing
             choices: ListsChoices(places: ["server:KAVITA": choice]),
             route: ListsRouteState(filter: .Server(.KAVITA)), actions: listsScreenActions())
           #expect(state.page?.choice.view == .Covers)
-          #expect(state.columns == 3)
+          #expect(state.columns == 1)
           #expect(
-            state.cells.filter { if case .Tile = $0.cell { true } else { false } }.count == 24)
+            state.cells.filter { if case .Folder = $0.cell { true } else { false } }.count == 24)
           #expect(!state.cells.contains { if case .Rows = $0.cell { true } else { false } })
-          let tileRows = state.rows.filter {
-            if case .Tile = $0.cells.first?.cell { true } else { false }
+          let piles = state.rows.filter {
+            if case .Folder = $0.cells.first?.cell { true } else { false }
           }
-          #expect(tileRows.count == 8)
-          #expect(tileRows.allSatisfy { $0.cells.count == 3 })
+          #expect(piles.count == 1)
+          #expect(piles.allSatisfy { $0.cells.count == 24 })
           if state.page?.choice.sort == .Name {
-            #expect(state.cells.contains { if case .Letter("S") = $0.cell { true } else { false } })
+            #expect(state.cells.contains { if case .Folder("main", _, _, 0, _, _, _) = $0.cell { true } else { false } })
             #expect(state.letterStrip.contains("S"))
             let index = try #require(state.letterTargets["S"])
             state.reportScroll(index: index, offset: 0)

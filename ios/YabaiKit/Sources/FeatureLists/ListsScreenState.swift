@@ -22,7 +22,8 @@ import YabaiUI
   public private(set) var openFold: ListsFold?
   public private(set) var revision = 0
   public private(set) var scrollReset = 0
-  public private(set) var columns = 3
+  public private(set) var columns = 1
+  public private(set) var overlaps = true
   public private(set) var letterTargets = ModelStringMap<Int>()
   public private(set) var letterStrip: [String] = []
   public private(set) var currentLetter: String?
@@ -55,6 +56,7 @@ import YabaiUI
     let query: [UInt16]
     let fold: ListsFold?
     let columns: Int
+    let overlaps: Bool
   }
   private struct PresentationKey: Equatable {
     let catalog: ObjectIdentifier
@@ -112,16 +114,29 @@ import YabaiUI
     self.choices = choices
     try synchronize()
   }
-  func resizeGrid(columns count: Int) throws {
-    guard count > 0, count != columns else { return }
-    columns = count
-    try synchronize()
-    // A row that previously started at the saved index may now start a few tiles earlier.
+  func resizeGrid(columns count: Int, overlaps: Bool = true) throws {
+    guard count > 0, count != columns || self.overlaps != overlaps else { return }
     let saved = route.gridState
-    if let row = rows.last(where: { $0.firstCellIndex <= saved.firstVisibleItemIndex }),
-       row.firstCellIndex != saved.firstVisibleItemIndex {
-      reportScroll(index: row.firstCellIndex, offset: saved.firstVisibleItemScrollOffset)
+    let index = max(0, saved.firstVisibleItemIndex)
+    let line = cells.dropFirst(index).prefix(columns)
+    let wasFolderLine = line.first?.cell.inDrawer == true
+    let target = line.lazy.compactMap { placed -> (String, String)? in
+      guard case .Folder(let section, let list, _, _, _, _, _) = placed.cell else { return nil }
+      return (section, list.id)
+    }.first
+    columns = count
+    self.overlaps = overlaps
+    try synchronize()
+    var next = index
+    if wasFolderLine, let (section, id) = target {
+      next = cells.firstIndex {
+        guard case .Folder(let place, let list, _, _, _, _, _) = $0.cell else { return false }
+        return textEquals(list.id, id) && (shown == .All || textEquals(section, place))
+      } ?? index
     }
+    next = min(next, max(0, cells.count - 1))
+    while next > 0 && !cells[next].cell.startsLine { next -= 1 }
+    if next != index { reportScroll(index: next, offset: saved.firstVisibleItemScrollOffset) }
   }
 
   public func synchronize() throws {
@@ -132,7 +147,7 @@ import YabaiUI
     let query = trimmed(route.searchQuery)
     let ck = CellsKey(
       page: pk, underWay: underWay, query: textKey(query),
-      fold: next == shown ? openFold : nil, columns: columns)
+      fold: next == shown ? openFold : nil, columns: columns, overlaps: overlaps)
     let presentation = PresentationKey(
       catalog: pk.catalog, lookup: ObjectIdentifier(lookup),
       hiddenPage: ck.fold == .Hidden && query.isEmpty ? pk : nil)
@@ -149,7 +164,7 @@ import YabaiUI
     shown = next
     if let before = shownBefore, !textEquals(before, shown.key) {
       route.gridState = ListsGridState()
-      route.scrolled = false
+      if route.openListId == nil { route.scrolled = false }
       scrollReset += 1
     }
     shownBefore = shown.key
@@ -170,25 +185,30 @@ import YabaiUI
     var built = try buildListsCells(
       catalog: catalog, filter: shown, page: page, underWay: underWay,
       query: query, openFold: openFold, columns: columns, rowColumns: 1,
-      found: found, caption: { list in
-        if let tile = presentations[list.id], tile.list == list { return tile.tileCaption }
-        return list.tileCaption(catalog.progressByItemId)
+      found: found, line: { list, withPlace in
+        guard let value = presentations[list.id] else {
+          return list.folderLine(catalog.progressByItemId, withPlace: withPlace)
+        }
+        return withPlace ? value.folderPlaceLine : value.folderLine
       })
-    if query.isEmpty, let page {
-      built = listsCoverGroupCells(built, page: page)
-    }
-    // The decided iPhone order puts the reading card before the place chips.
+    // The decided iPhone order puts the reading row before the place chips.
     if let card = built.firstIndex(where: { if case .Card = $0.cell { true } else { false } }) {
       var first = built.remove(at: card)
       first.top = .zero
-      if !built.isEmpty { built[0].top = AppLayout.sectionGap }
+      if !built.isEmpty { built[0].top = AppLayout.gridGap }
       built.insert(first, at: 0)
     }
     cells = built
-    letterTargets = ModelStringMap(built.enumerated().compactMap { index, placed in
-      if case .Letter(let letter) = placed.cell { return (letter, index) }
-      return nil
-    })
+    letterTargets = [:]
+    if let page, let first = built.firstIndex(where: {
+      if case .Folder("main", _, _, _, _, _, _) = $0.cell { true } else { false }
+    }) {
+      var index = first
+      for group in page.groups {
+        if let letter = group.letter { letterTargets[letter] = index }
+        index += group.lists.count
+      }
+    }
     letterStrip = page?.letters.map { AppLetterStripDefaults.lettersFor(present: $0) } ?? []
     currentLetter = Array(letterTargets).last { $0.value <= route.gridState.firstVisibleItemIndex }?.key
     rows = try ListsDrawingRow.pack(
@@ -196,7 +216,7 @@ import YabaiUI
         ListsCellPresentation(placed: placed, progress: catalog.progressByItemId,
           bookLine: { book in computeCaption(.book) { bookLine(book) } },
           computeCaption: computeCaption)
-      }, columns: columns)
+      }, columns: columns, overlaps: overlaps)
     searchResult = found
     cellsKey = ck
     revision += 1
@@ -272,43 +292,18 @@ import YabaiUI
       onSelect: route.openListId == nil ? { self.select(ModelStringSet([list.id])) } : nil,
       onEdit: { self.actions.onEdit(list) })
   }
-  public func reportScroll(index: Int, offset: Int) {
+  func updateLetter(front: Int) {
+    guard !letterTargets.isEmpty else { return }
+    let letter = Array(letterTargets).last { $0.value <= front }?.key
+    if currentLetter != letter { currentLetter = letter }
+  }
+
+  public func reportScroll(index: Int, offset: Int, front: Int? = nil) {
     route.gridState = ListsGridState(
       firstVisibleItemIndex: index, firstVisibleItemScrollOffset: max(0, offset))
-    route.scrolled = index > 0 || offset > 0
-    currentLetter = Array(letterTargets).last { $0.value <= index }?.key
-  }
-}
-
-public struct ListPresentation: Hashable, Sendable {
-  public let list: UserList
-  public let coverItems: [ReadableItem]
-  public let fraction: Float?
-  public let tileCaption: String
-}
-public struct ListsDrawingRow: Identifiable {
-  public let id: [UInt16]
-  public let firstCellIndex: Int
-  public let cells: [ListsCellPresentation]
-  static func pack(_ cells: [ListsCellPresentation], columns: Int) throws -> [Self] {
-    var result: [Self] = []
-    var index = 0
-    while index < cells.count {
-      let first = index
-      var line = [cells[index]]
-      index += 1
-      if case .Tile = line[0].cell {
-        while index < cells.count && line.count < columns {
-          guard case .Tile(let section, _, _) = cells[index].cell,
-            case .Tile(let previous, _, _) = line[0].cell, textEquals(section, previous)
-          else { break }
-          line.append(cells[index])
-          index += 1
-        }
-      }
-      result.append(Self(id: textKey(try line[0].cell.key), firstCellIndex: first, cells: line))
-    }
-    return result
+    let scrolled = index > 0 || offset > 0
+    if route.openListId == nil, route.scrolled != scrolled { route.scrolled = scrolled }
+    updateLetter(front: front ?? index)
   }
 }
 

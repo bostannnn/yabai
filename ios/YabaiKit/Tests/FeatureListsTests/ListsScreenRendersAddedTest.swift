@@ -31,7 +31,7 @@ import YabaiUI
             ).clipped()
               .padding(.top, first.top).padding(.bottom, first.bottom)
           } else {
-            screen.drawingRow(row, width: (393 - appGutter() * 2 - AppLayout.gridGap * 2) / 3)
+            screen.drawingRow(row, width: 393 - appGutter() * 2, viewport: 730)
           }
         }
       }.padding(.horizontal, appGutter()).padding(.top, AppLayout.contentTop), name: "lists-top")

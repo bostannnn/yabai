@@ -32,7 +32,9 @@ struct EpubFolioTests {
         func fraction(_ value: Float, reversed: Bool) -> Float {
             let slider = LoopReaderProgress(value: 0, reversed: reversed, percent: "", position: "",
                                             onPreview: { _ in }, onSelected: { _ in })
-            return slider.target(CGFloat(value), 1)
+            // The knob's centre runs from one reach inside the track to one reach before its end.
+            let reach = LoopReaderProgress.knobReach
+            return slider.target(reach + CGFloat(value) * 100, 100 + 2 * reach)
         }
         #expect(fraction(-0.2, reversed: true) == 1)
         #expect(fraction(1.2, reversed: true) == 0)

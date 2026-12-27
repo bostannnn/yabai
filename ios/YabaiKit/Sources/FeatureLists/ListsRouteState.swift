@@ -68,12 +68,12 @@ import Observation
   }
   public var isEditing: Bool { editDraft != nil || smartDraft != nil }
   public func openList(_ listId: String) {
+    if openListId.map(textKey) != textKey(listId) { scrolled = false }
     openListId = listId
     editDraft = nil
     smartDraft = nil
     selection = nil
     bookSelection = nil
-    scrolled = false
   }
   public var canGoBack: Bool {
     selection != nil || bookSelection != nil || isEditing || openListId != nil || filter != .All

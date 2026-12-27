@@ -27,8 +27,8 @@ import FeatureLibrary
       let covers = cached.resolve(lookup)
       guard let old = previous[id], old.coverItems != covers else { continue }
       changed = true
-      tiles[id] = ListPresentation(list: old.list, coverItems: covers, fraction: old.fraction,
-                                   tileCaption: caption(old.list, cached.read))
+      tiles[id] = ListPresentation(list: old.list, covers: covers, read: cached.read,
+                                   pinned: old.marks.contains(.pinned), caption: caption(old.list, cached.read))
     }
     return changed ? tiles : nil
   }
@@ -57,14 +57,13 @@ import FeatureLibrary
       }
       next[list.id] = preview
       let covers = preview.resolve(lookup)
+      let pinned = catalog.preference(list).isPinned
       if sameOrder, let old, UserList.sameListFields(old.list, list),
-        kept[list.id]?.read == preview.read, old.coverItems == covers {
-        tiles[list.id] = ListPresentation(list: list, coverItems: old.coverItems,
-                                          fraction: old.fraction, tileCaption: old.tileCaption)
+        kept[list.id]?.read == preview.read, old.coverItems == covers, old.marks.contains(.pinned) == pinned {
+        tiles[list.id] = old
       } else {
-        tiles[list.id] = ListPresentation(
-          list: list, coverItems: covers, fraction: list.readFraction(read: preview.read),
-          tileCaption: caption(list, preview.read))
+        tiles[list.id] = ListPresentation(list: list, covers: covers, read: preview.read,
+                                          pinned: pinned, caption: caption(list, preview.read))
       }
     }
     kept = next
