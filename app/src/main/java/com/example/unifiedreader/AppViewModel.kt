@@ -211,16 +211,15 @@ class AppViewModel @Inject constructor(
 
     fun onLibraryFiltersChanged(
         filters: LibraryFilterState,
-        sourceType: SourceType = uiState.selectedSource,
+        sourceType: SourceType? = null,
         persist: Boolean = true,
     ) {
         libraryBrowseController.onLibraryFiltersChanged(
             currentState = uiState,
             updateState = ::updateUiState,
-            scope = viewModelScope,
             filters = filters,
-            sourceType = sourceType,
-            persist = persist,
+            ofLibrary = sourceType,
+            saveIn = viewModelScope.takeIf { persist },
         )
     }
 
@@ -291,7 +290,6 @@ class AppViewModel @Inject constructor(
         onListItemSelected(item, listContext = null)
     }
 
-    /** A series opened from a list shows every issue, whatever its library shows. */
     fun openListSeries(series: ReadableItem) {
         updateUiState { state -> state.openedFromList(series) }
         onItemSelected(series)
@@ -1039,7 +1037,7 @@ class AppViewModel @Inject constructor(
     ) {
         libraryStateRecomputeCoordinator.updateState(
             currentState = uiState,
-            transform = { state -> transform(state).withFiltersBackAfterSeries() },
+            transform = { state -> transform(state).withSeriesFiltersApart() },
             scope = viewModelScope,
             publishState = { nextState ->
                 uiState = nextState

@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.filterPanel
 import com.example.unifiedreader.core.model.filteringBy
@@ -38,7 +37,7 @@ internal class LibrarySearchPanelController {
     var openedFrom by mutableStateOf<Rect?>(null)
         private set
 
-    private val setAside = mutableMapOf<SourceType, LibraryFilterState>()
+    private val setAside = mutableMapOf<LibraryScreenKey, LibraryFilterState>()
 
     fun open(currentQuery: String) {
         query = currentQuery
@@ -51,17 +50,18 @@ internal class LibrarySearchPanelController {
     }
 
     /** Show all turned [filters] off, so the grid shows every match. */
-    fun setAside(source: SourceType, filters: LibraryFilterState) {
-        if (!filters.isEmpty) setAside[source] = filters
+    fun setAside(screen: LibraryScreenKey, filters: LibraryFilterState) {
+        if (!filters.isEmpty) setAside[screen] = filters
     }
 
-    /** The filters to put back now that the library shows [query] with [filters], or null. */
-    fun filtersToRestore(source: SourceType, query: String, filters: LibraryFilterState): LibraryFilterState? {
-        val kept = setAside[source] ?: return null
+    /** The filters to put back now that [screen] shows [query] with [filters], or null. A series that was left keeps none. */
+    fun filtersToRestore(screen: LibraryScreenKey, query: String, filters: LibraryFilterState): LibraryFilterState? {
+        setAside.keys.retainAll { it.seriesKey == null || it == screen }
+        val kept = setAside[screen] ?: return null
         return when {
             // Other filters were picked since: those are the ones wanted now.
-            !filters.isEmpty && filters != kept -> null.also { setAside.remove(source) }
-            filters.isEmpty && query.isBlank() -> kept.also { setAside.remove(source) }
+            !filters.isEmpty && filters != kept -> null.also { setAside.remove(screen) }
+            filters.isEmpty && query.isBlank() -> kept.also { setAside.remove(screen) }
             else -> null
         }
     }
@@ -99,8 +99,9 @@ internal fun LibrarySearchPanelHost(
 ) {
     val source = uiState.selectedSource
     val setFiltersAside by rememberUpdatedState(onFiltersSetAside)
-    LaunchedEffect(source, uiState.selectedLibrarySearchQuery, uiState.selectedLibraryFilters) {
-        controller.filtersToRestore(source, uiState.selectedLibrarySearchQuery, uiState.selectedLibraryFilters)
+    val screen = libraryScreenKey(uiState)
+    LaunchedEffect(screen, uiState.selectedLibrarySearchQuery, uiState.selectedLibraryFilters) {
+        controller.filtersToRestore(screen, uiState.selectedLibrarySearchQuery, uiState.selectedLibraryFilters)
             ?.let { setFiltersAside(it) }
     }
     if (!controller.isOpen) return
@@ -132,7 +133,7 @@ internal fun LibrarySearchPanelHost(
             when (outcome) {
                 LibrarySearchPanelOutcome.Cancel -> Unit
                 LibrarySearchPanelOutcome.ShowAll -> {
-                    controller.setAside(source, uiState.selectedLibraryFilters)
+                    controller.setAside(screen, uiState.selectedLibraryFilters)
                     onSearchQueryChanged(controller.query)
                     if (!uiState.selectedLibraryFilters.isEmpty) onFiltersSetAside(LibraryFilterState())
                 }

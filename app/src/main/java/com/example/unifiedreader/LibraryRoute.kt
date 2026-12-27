@@ -296,6 +296,10 @@ internal fun LibraryRoute(
             onBack = { bookPageStack = bookPageStack.dropLast(1) }.takeIf { bookPageStack.size > 1 },
             onDeleteImportedItem = onDeleteImportedItem,
             onFilterStateChanged = onFilterStateChanged,
+            onShowWholeSeries = { series ->
+                onFilterStateChanged(series)
+                onLibrarySearchQueryChanged("")
+            },
             onDismiss = { bookPageStack = emptyList() },
         )
     }

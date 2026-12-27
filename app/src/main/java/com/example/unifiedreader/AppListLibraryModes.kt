@@ -94,7 +94,8 @@ private fun AppListsViewModel.listFor(listId: String, state: ListsRouteState): U
 
 /**
  * Filters on a smart list's behalf: "New smart list" with Save as list (which asks a name), or
- * the list's name with Discard and Save changes, saving the picks now in the library.
+ * the list's name with Discard and Save changes, saving the picks now in the library. A series opened
+ * on the way has filters of its own, which are not the list's.
  */
 internal fun listFilterMode(
     mode: ListLibraryMode?,
@@ -104,15 +105,16 @@ internal fun listFilterMode(
     listsViewModel: AppListsViewModel,
     onSaveAsList: (LibraryFilterState) -> Unit,
     onFailure: (String) -> Unit,
-): LibraryFilterListMode? = when (mode) {
-    is ListLibraryMode.NewSmart -> LibraryFilterListMode(
+): LibraryFilterListMode? = when {
+    uiState.isSeriesBrowseActive -> null
+    mode is ListLibraryMode.NewSmart -> LibraryFilterListMode(
         title = "New smart list",
         primaryLabel = "Save as list",
         primaryEnabled = !uiState.selectedLibraryFilters.isEmpty,
         onPrimary = { onSaveAsList(uiState.selectedLibraryFilters) },
         onCancel = { endListLibraryMode(state, viewModel, openListId = null).also { viewModel.onTopLevelSelected(TopLevelDestination.Lists) } },
     )
-    is ListLibraryMode.ChangeFilters -> LibraryFilterListMode(
+    mode is ListLibraryMode.ChangeFilters -> LibraryFilterListMode(
         title = mode.listName,
         primaryLabel = "Save changes",
         cancelLabel = "Discard",
