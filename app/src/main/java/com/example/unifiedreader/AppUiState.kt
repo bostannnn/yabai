@@ -40,7 +40,9 @@ internal data class AppCatalogSnapshot(
     val progressByItemId: Map<String, ItemProgressSummary>,
     val hydratedSources: Set<SourceType>,
     val themeMode: ThemeMode,
-)
+) {
+    val scopes by lazy { CatalogSnapshotScopes(items, remoteItemLocalStateKnownSourceLibraryScopeIds) }
+}
 
 enum class TopLevelDestination {
     Library,
@@ -280,6 +282,7 @@ internal fun List<ReadableItem>.remoteItemLocalAvailabilityScopeIds(): Set<Strin
 internal class RemoteItemScopeIds private constructor(
     val items: List<ReadableItem>,
 ) {
+    val cacheScopes by lazy { items.computeRemoteItemLocalStateCacheScopes() }
     val itemIds: Set<String> by lazy { items.computeRemoteItemLocalStateScopeItemIds() }
     val availabilityScopeIds: Set<String> by lazy { items.computeRemoteItemLocalAvailabilityScopeIds(itemIds) }
     val sourceLibraryScopeIds: Set<String> by lazy {

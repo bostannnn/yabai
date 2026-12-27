@@ -20,6 +20,8 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
     private val missingSessionMessage: String,
 ) : RemoteItemDownloadDataSource {
     private val downloadLocks = FileDownloadLocks()
+    internal open val documentFiles = RemoteDocumentFiles()
+    internal val downloadDirectory: File get() = File(context.applicationContext.filesDir, storageDirectoryName)
 
     final override fun supports(
         item: ReadableItem,
@@ -30,7 +32,7 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
     ): Uri? {
         if (!supports(item)) return null
         val file = localFileFor(item)
-        return if (file.isFile && file.length() > 0L) {
+        return if (documentFiles.isStoredDocument(file)) {
             Uri.fromFile(file)
         } else {
             null
@@ -77,9 +79,21 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
     final override suspend fun storedDocumentItemIds(
         items: List<ReadableItem>,
     ): Set<String> = withContext(Dispatchers.IO) {
-        items
-            .filter { item -> storedDocumentUri(item) != null }
-            .mapTo(mutableSetOf(), ReadableItem::id)
+        val directory = downloadDirectory
+        val names = documentFiles.listDocumentNames(directory)?.toHashSet()
+        if (names == null) {
+            // An unlistable directory can still allow lookup of a known name.
+            if (!directory.isDirectory) return@withContext emptySet()
+            return@withContext items.filter { storedDocumentUri(it) != null }.mapTo(mutableSetOf(), ReadableItem::id)
+        }
+        if (names.isEmpty()) return@withContext emptySet()
+        buildSet {
+            for (item in items) {
+                if (!supports(item)) continue
+                val name = localFileFor(item).name
+                if (name in names && documentFiles.isStoredDocument(File(directory, name))) add(item.id)
+            }
+        }
     }
 
     final override suspend fun deleteStoredDocument(
@@ -110,15 +124,14 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
         extension: String,
     ): String = item.remoteDocumentCacheFileName(extension)
 
-    private fun localFileFor(
-        item: ReadableItem,
-    ): File {
-        val extension = item.format.name.lowercase()
-        return File(
-            File(context.applicationContext.filesDir, storageDirectoryName),
-            cacheFileName(item = item, extension = extension),
-        )
-    }
+    private fun localFileFor(item: ReadableItem): File =
+        File(downloadDirectory, cacheFileName(item, item.format.name.lowercase()))
+}
+
+internal open class RemoteDocumentFiles {
+    open fun listDocumentNames(directory: File): Array<String>? = directory.list()
+
+    open fun isStoredDocument(file: File): Boolean = file.isFile && file.length() > 0L
 }
 
 internal fun ReadableItem.remoteDocumentCacheFileName(

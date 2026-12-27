@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.core.model.seriesGroupKey
+import com.example.unifiedreader.feature.downloads.DownloadEntriesSnapshot
 import com.example.unifiedreader.feature.downloads.downloadDataSourceFor
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.ItemProgressSummary
@@ -12,6 +13,8 @@ import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 import com.example.unifiedreader.feature.settings.ThemeMode
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 data class RemoteItemLocalState(
     val downloadedItemIds: Set<String>,
@@ -46,6 +49,24 @@ class AppLibraryStateAssembler @Inject constructor(
         return state
     }
 
+    /** Recheck just the finished files against the current catalog's names, including on a re-download. */
+    internal suspend fun addCompletedDownloads(
+        items: List<ReadableItem>,
+        previous: Set<String>,
+        completed: Set<String>,
+    ): RemoteItemLocalState {
+        val downloaded = previous.toMutableSet()
+        downloaded.removeAll(completed)
+        for (item in items) {
+            if (item.id !in completed) continue
+            if (remoteDownloadDataSources.downloadDataSourceFor(item)?.storedDocumentUri(item) != null) downloaded.add(item.id)
+        }
+        val state = localState(items, downloaded)
+        currentCoroutineContext().ensureActive()
+        remoteItemLocalStateCache.store(items, state)
+        return state
+    }
+
     /**
      * Computes the downloaded / locally-available sets for [items] without touching the persisted
      * cache. Callers that scan a bounded *subset* of the catalog (e.g. the paged-window badge resolver)
@@ -61,12 +82,14 @@ class AppLibraryStateAssembler @Inject constructor(
                 addAll(dataSource.storedDocumentItemIds(items))
             }
         }
-        return RemoteItemLocalState(
-            downloadedItemIds = downloadedItemIds,
-            locallyAvailableItemIds = downloadedItemIds + downloadedItemIds.downloadedSeriesContainerIds(items),
-            knownSourceLibraryScopeIds = items.remoteItemLocalStateSourceLibraryScopeIds(),
-        )
+        return localState(items, downloadedItemIds)
     }
+
+    private fun localState(items: List<ReadableItem>, downloadedItemIds: Set<String>) = RemoteItemLocalState(
+        downloadedItemIds = downloadedItemIds,
+        locallyAvailableItemIds = downloadedItemIds + downloadedItemIds.downloadedSeriesContainerIds(items),
+        knownSourceLibraryScopeIds = items.remoteItemLocalStateSourceLibraryScopeIds(),
+    )
 
     fun loadCachedRemoteItemLocalState(
         items: List<ReadableItem>,
@@ -183,15 +206,53 @@ class AppLibraryStateAssembler @Inject constructor(
                 progressByItemId = progressByItemId,
                 sessionByItemId = sessionByItemId,
             ),
-            hydratedSources = buildSet {
-                if (isRemoteCatalogHydrated) {
-                    addAll(SourceType.entries.filterNot { it == SourceType.LOCAL })
-                }
-                if (isLocalCatalogHydrated) {
-                    add(SourceType.LOCAL)
-                }
-            },
+            hydratedSources = hydratedCatalogSources(isRemoteCatalogHydrated, isLocalCatalogHydrated),
             themeMode = themeMode,
         )
+    }
+}
+
+internal fun hydratedCatalogSources(remote: Boolean, local: Boolean): Set<SourceType> = buildSet {
+    if (remote) addAll(SourceType.entries.filterNot { it == SourceType.LOCAL })
+    if (local) add(SourceType.LOCAL)
+}
+
+/** Prepared on the snapshot worker, except when an import overtakes the read on the main thread. */
+internal class CatalogSnapshotScopes(items: List<ReadableItem>, knownLibraries: Set<String>) {
+    private val ids = RemoteItemScopeIds.of(items)
+    val itemIds = ids.itemIds
+    val availabilityIds = ids.availabilityScopeIds
+    val libraryIds = ids.sourceLibraryScopeIds
+    val activeIds = if (itemIds.size == items.size) itemIds else items.mapTo(mutableSetOf(), ReadableItem::id)
+    private val allKnown = knownLibraries.containsAll(libraryIds)
+    private val known = if (allKnown || knownLibraries.isEmpty()) emptyList() else {
+        ids.cacheScopes.filter { it.sourceLibraryScopeId in knownLibraries }
+    }
+    val knownItemIds = if (allKnown) itemIds else known.flatMapTo(linkedSetOf()) { it.itemIds }
+    val knownAvailabilityIds = if (allKnown) availabilityIds else known.flatMapTo(linkedSetOf()) { it.availabilityScopeIds }
+}
+
+/** A metadata change must not replay old cached downloads or restart an in-flight refresh. */
+internal fun AppUiState.withCatalogMetadata(snapshot: AppCatalogSnapshot): AppUiState = copy(
+    libraries = snapshot.libraries,
+    progressByItemId = snapshot.progressByItemId,
+    hydratedSources = snapshot.hydratedSources,
+    themeMode = snapshot.themeMode,
+    selectedSeriesKeys = if (selectedSource !in hydratedSources && selectedSource in snapshot.hydratedSources) {
+        retainedSeriesKeys(selectedSeriesKeys, selectedSource, items, snapshot.hydratedSources)
+    } else {
+        selectedSeriesKeys
+    },
+)
+
+// A first observation or a removal needs a full refresh. Item ids themselves can contain colons.
+internal fun DownloadEntriesSnapshot.newlyCompletedItemIds(previous: Set<String>?, signature: Set<String>): Set<String> {
+    if (previous == null || !signature.containsAll(previous)) return emptySet()
+    return buildSet {
+        for (entry in entries) {
+            for (id in entry.completedItemIds) {
+                if ("${entry.id}:$id" !in previous) add(id)
+            }
+        }
     }
 }

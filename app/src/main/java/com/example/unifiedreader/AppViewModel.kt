@@ -998,14 +998,13 @@ class AppViewModel @Inject constructor(
                         downloadingRemoteItemIds = snapshot.activeTrackedItemIds,
                     )
                 }
-                val availabilitySignature = snapshot.completionSignature
-                if (lastDownloadedAvailabilitySignature != availabilitySignature) {
-                    lastDownloadedAvailabilitySignature = availabilitySignature
+                val previous = lastDownloadedAvailabilitySignature
+                val signature = snapshot.completionSignature
+                if (previous != signature) {
+                    lastDownloadedAvailabilitySignature = signature
                     catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(
-                        scope = viewModelScope,
-                        stateProvider = { uiState },
-                        updateState = ::updateUiState,
-                        items = uiState.items,
+                        viewModelScope, { uiState }, ::updateUiState, uiState.items,
+                        completedItemIds = snapshot.newlyCompletedItemIds(previous, signature),
                     )
                 }
             }

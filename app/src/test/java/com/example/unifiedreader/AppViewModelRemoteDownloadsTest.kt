@@ -7,11 +7,15 @@ import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFileLocation
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.remoteLibraryId
+import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.downloads.DownloadEntry
 import com.example.unifiedreader.feature.downloads.DownloadEntryStatus
+import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -25,6 +29,53 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class AppViewModelRemoteDownloadsTest {
+    @Test
+    fun `one finished download updates its series and cache without listing other books`() {
+        val existing = sampleItem(id = "already:stored", format = FormatType.EPUB)
+        val issue = sampleItem(id = "chapter:1", format = FormatType.CBZ).copy(remoteFileType = "series-7")
+        val books = listOf(existing, issue)
+        val cache = InMemoryRemoteItemLocalStateCache()
+        val files = FakeRemoteDownloadDataSource(SourceType.KAVITA, mutableSetOf(existing.id))
+        val downloads = object : RemoteItemDownloadDataSource by files {
+            var scans = 0
+            var otherChecks = 0
+
+            override fun storedDocumentUri(item: ReadableItem): android.net.Uri? {
+                if (item.id != issue.id) otherChecks++
+                return files.storedDocumentUri(item)
+            }
+
+            override suspend fun storedDocumentItemIds(items: List<ReadableItem>): Set<String> {
+                scans++
+                return files.storedDocumentItemIds(items)
+            }
+        }
+        val viewModel = createViewModel(
+            sampleItems = books,
+            remoteDownloadDataSources = listOf(downloads),
+            remoteItemLocalStateCache = cache,
+        )
+        try {
+            waitForUiState {
+                existing.id in viewModel.uiState.downloadedRemoteItemIds && !viewModel.uiState.isRemoteItemLocalStateRefreshing
+            }
+            val scans = downloads.scans
+            val otherChecks = downloads.otherChecks
+            assertTrue(scans > 0)
+            val seriesId = seriesContainerId(issue.sourceType, checkNotNull(issue.seriesGroupKey()))
+            viewModel.onDownloadRemoteItem(issue)
+            waitForUiState { issue.id in viewModel.uiState.downloadedRemoteItemIds }
+
+            assertEquals(scans, downloads.scans)
+            assertEquals(otherChecks, downloads.otherChecks)
+            assertEquals(setOf(existing.id, issue.id), viewModel.uiState.downloadedRemoteItemIds)
+            assertTrue(seriesId in viewModel.uiState.locallyAvailableRemoteItemIds)
+            assertEquals(viewModel.uiState.downloadedRemoteItemIds, cache.load(books)?.downloadedItemIds)
+        } finally {
+            clearViewModel(viewModel)
+        }
+    }
+
     @Test
     fun `browse library from downloads leaves a series without losing the source or catalog position`() {
         val issue = sampleItem(format = FormatType.CBZ).copy(
