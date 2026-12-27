@@ -1,5 +1,6 @@
 import CoreModel
 import Observation
+import SwiftUI
 import YabaiUI
 
 @MainActor @Observable public final class LibrarySearchPanelController {
@@ -9,7 +10,7 @@ import YabaiUI
     public func open(currentQuery: String) { queryAtOpen = currentQuery; isOpen = true }
     public func close() { isOpen = false }
 }
-public enum LibrarySearchPanelSection: Hashable, Sendable { case hint, tags, noMatches, books, showAll }
+public enum LibrarySearchPanelSection: Hashable, Sendable { case hint, lists, tags, noMatches, books, showAll }
 public let LibrarySearchPanelMaxRows = 50
 
 /// Query changes are immediate in the current Kotlin. Suggestions run in the view's cancellable task.
@@ -45,7 +46,7 @@ public let LibrarySearchPanelMaxRows = 50
                 sourceItems: [ReadableItem], results: [ReadableItem], contextTitle: String? = nil, isSeriesBrowseActive: Bool = false,
                 filters: LibraryFilterState = .init(), panels: [LibraryFilterPanel] = AllLibraryFilterPanels, sorting: LibraryTagSorting = .init(),
                 progress: ModelStringMap<ItemProgressSummary> = [:], localIDs: ModelStringSet = [],
-                resultsReady: Bool = true, picks: Picks? = nil,
+                resultsReady: Bool = true, picks: Picks? = nil, lists: Lists? = nil,
                 coverURL: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl },
                 onCoverVisible: @escaping LibraryCoverVisibleAction = { _, _ in }, library: LibraryScreenState? = nil,
                 onQueryChanged: @escaping (String) -> Void = { _ in }, onFiltersChanged: @escaping (LibraryFilterState) -> Void = { _ in },
@@ -56,6 +57,7 @@ public let LibrarySearchPanelMaxRows = 50
         preferIssueLabels = isSeriesBrowseActive
         model = librarySearchPanelHostModel(sourceItems: sourceItems, visibleItems: results, isSeriesBrowseActive: isSeriesBrowseActive, query: query, contextTitle: contextTitle, source: source)
         self.picks = picks
+        self.lists = lists
         self.onCoverVisible = onCoverVisible
         self.library = library
         refreshRecent(results)
@@ -73,12 +75,39 @@ public let LibrarySearchPanelMaxRows = 50
         }
     }
     public let picks: Picks?
+    /// Search opened from Lists finds the lists by name as well, before the books.
+    public struct Lists {
+        let find: (String) -> [FoundList]
+        let open: (String) -> Void
+        public init(find: @escaping (String) -> [FoundList], open: @escaping (String) -> Void) {
+            self.find = find
+            self.open = open
+        }
+    }
+    public struct FoundList: Identifiable {
+        public let id, name, line: String
+        let cover: () -> AnyView
+        public init(id: String, name: String, line: String, cover: @escaping () -> AnyView) {
+            self.id = id; self.name = name; self.line = line; self.cover = cover
+        }
+    }
+    private let lists: Lists?
+    public private(set) var foundLists: [FoundList] = []
+    @ObservationIgnored private var listToOpen: String?
+    public var placeholder: String { lists == nil ? model.placeholder : "Search lists and \(source.displayName())" }
+    var fieldPrompt: String { lists == nil ? "Title, author or tag" : "List, title, author or tag" }
+    func openList(_ id: String) {
+        guard !isClosing, foundLists.contains(where: { textEquals($0.id, id) }) else { return }
+        listToOpen = id
+        leave(.Cancel)
+    }
     private var current: Bool { ready && textEquals(query, resultsQuery) }
     private var recent: [ReadableItem] = []
     private(set) var resultsQuery = ""
     var displayingSearch: Bool { nonblank(resultsQuery) != nil }
     private func refreshRecent(_ visible: [ReadableItem], prepared: [ReadableItem]? = nil) {
         resultsQuery = query
+        foundLists = searching ? lists?.find(trimmed(query)) ?? [] : []
         ready = true
         recent = searching ? [] : prepared ?? Self.recentBooks(visible, source: source, progress: progress)
     }
@@ -94,10 +123,10 @@ public let LibrarySearchPanelMaxRows = 50
     public var shown: [ReadableItem] { displayingSearch ? Array(model.results.prefix(LibrarySearchPanelMaxRows)) : recent }
     public var sections: [LibrarySearchPanelSection] {
         if !displayingSearch { return recent.isEmpty ? (searching ? [] : [.hint]) : [.books] }
-        var result: [LibrarySearchPanelSection] = suggestions.isEmpty ? [] : [.tags]
+        var result: [LibrarySearchPanelSection] = (foundLists.isEmpty ? [] : [.lists]) + (suggestions.isEmpty ? [] : [.tags])
         if model.results.isEmpty {
             // Avoid announcing an empty page while the phrase may still match a tag.
-            if current && searching && suggestions.isEmpty && (model.tagPool.isEmpty || resolvedSuggestions == revision) {
+            if current && searching && foundLists.isEmpty && suggestions.isEmpty && (model.tagPool.isEmpty || resolvedSuggestions == revision) {
                 result.append(.noMatches)
             }
         } else {
@@ -192,7 +221,10 @@ public let LibrarySearchPanelMaxRows = 50
         self.outcome = outcome; isClosing = true; focusRequested = false; suggestionRevision += 1
         presentation.dismiss()
     }
-    public func submit() { if searching, current, let first = shown.first { leave(.Open(first)) } }
+    public func submit() {
+        guard searching, current else { return }
+        if let first = foundLists.first { openList(first.id) } else if let first = shown.first { leave(.Open(first)) }
+    }
     /// Called by the kit after dismissal; one outcome and one set of host actions.
     public func finishClosing() {
         guard !finished else { return }; finished = true
@@ -207,5 +239,6 @@ public let LibrarySearchPanelMaxRows = 50
         }
         if let item = result.itemToOpen { onOpenItem(item) }
         onClosed(outcome)
+        if let listToOpen { lists?.open(listToOpen) }
     }
 }

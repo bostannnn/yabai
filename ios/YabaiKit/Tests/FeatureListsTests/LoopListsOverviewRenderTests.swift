@@ -13,7 +13,7 @@ import YabaiUI
     let catalog = fixture.catalog()
     let state = try ListsScreenState(catalog: catalog, actions: listsScreenActions())
     try state.setQuery("Book 0")
-    try await capture(ListsSearchResults(state: state, contentTopInset: .zero), "listsearch")
+    try await capture(ListsScreen(state: state, contentTopInset: .zero), "listsearch")
     state.select([fixture.mine.id])
     state.tap(fixture.wantToRead)
     #expect(state.selectedLists.count == 2)

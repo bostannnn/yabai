@@ -44,9 +44,7 @@ extension TopLevelDestination {
   var snackbar: AppSnackbarMessage?
   @ObservationIgnored var sourceSearch: SourceSearch?
   @ObservationIgnored var searchOrigin: TopLevelDestination?
-  @ObservationIgnored private(set) var searchSession = 0
   var search: LibrarySearchPanelState?
-  var searchingLists: Bool { library.lists.searching }
   private var closingReader: Task<Void, any Error>?
   /// The page that slid off under a finger, until the app has closed it as well.
   private var slidOff: PhonePage?
@@ -64,8 +62,7 @@ extension TopLevelDestination {
   }
 
   var tab: AppTab {
-    search != nil || searchingLists
-      ? .search : graph.owner.routeState.topLevel.tab
+    search != nil ? .search : graph.owner.routeState.topLevel.tab
   }
 
   var showAddSource: Bool {
@@ -99,13 +96,8 @@ extension TopLevelDestination {
   func select(_ tab: AppTab) {
     if tab == .search {
       guard self.tab != .search else { return }
-      searchSession &+= 1
-      switch self.tab {
-      case .lists:
-        guard !library.lists.state.isEditing else { return }
-        library.lists.searching = true
-      default: openSearch()
-      }
+      guard self.tab != .lists || !library.lists.state.isEditing else { return }
+      openSearch()
       return
     }
     guard let destination = TopLevelDestination(tab: tab) else { return }
@@ -249,9 +241,8 @@ struct UnifiedReaderScaffold: View {
     let shelfItems = library.ui.libraryShelvesState.allItems()
     AppTabBar(
       selection: Binding(get: { frame.tab }, set: frame.select),
-      query: frame.nativeSearchQuery,
-      searchPrompt: lists.searching ? "Search lists" : "Search library",
-      usesNativeSearchField: lists.searching,
+      query: .constant(""),
+      usesNativeSearchField: false,
       dockVisible: !library.ui.isReading && frame.search == nil && !(frame.tab == .library && frame.libraryPage?.hideTabBar == true)
         && !(frame.tab == .lists && (lists.editing || lists.state.selection != nil || lists.state.bookSelection != nil)),
       // Choosing books of a list happens in the row over them, so the covers keep their places beside the rail.
@@ -279,8 +270,6 @@ struct UnifiedReaderScaffold: View {
           #if os(iOS)
             .toolbar(.hidden, for: .tabBar)
           #endif
-      } else if lists.searching, let screen = lists.screen {
-        ListsSearchResults(state: screen, contentTopInset: .zero, cover: lists.cover)
       }
     }
     .onLatest(of: library.shelves.hidden, initial: true) { _, value in

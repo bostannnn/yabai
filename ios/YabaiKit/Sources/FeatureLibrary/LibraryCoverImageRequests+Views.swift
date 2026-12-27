@@ -97,10 +97,8 @@ public func libraryScreenSleep(_ milliseconds: Int64) async throws {
     // The series fallback can fill an empty tile, but must never displace an issue.
     if waitingForFront && image != nil { return }
     aspect = request.flatMap { Self.aspects[$0.imageURL] }
-    guard let request else {
-      image = nil
-      return
-    }
+    // The address of a cover is unknown for a moment, after a sync for example. The book keeps the picture it has.
+    guard let request else { return }
     do {
       let loaded = try await loader.load(request)
       try Task.checkCancellation()

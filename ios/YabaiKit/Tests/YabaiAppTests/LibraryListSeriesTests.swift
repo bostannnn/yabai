@@ -55,10 +55,7 @@ import Testing
     page.openFilters()
     #expect(work == [.facets])
     work.removeAll()
-    for index in 0..<3 {
-      host.searching = index.isMultiple(of: 2)
-      host.update()
-    }
+    for _ in 0..<3 { host.update() }
     #expect(work.isEmpty)
     host.filters?.apply(.init(readingStatuses: [.FINISHED]))
     #expect(work == [.facets])

@@ -97,6 +97,7 @@ struct SettingsHost: View {
   let frame: PhoneFrame
   @Environment(\.libraryTagSorting) private var sorting
   @State private var summary = "Where Filters shows each tag"
+  @State private var summarized: SummaryKey?
 
   var body: some View {
     let owner = frame.graph.owner
@@ -128,8 +129,11 @@ struct SettingsHost: View {
       tagsPage: SettingsTagsPage(summary: summary) { TagsHost(frame: frame) },
       translationService: frame.graph.translation
     ).task(latest: SummaryKey(items: sorting.items, sortings: sorting.sortingBySource)) {
+      // The task starts again on every visit; the tags are counted again only for another library or other choices.
+      let key = SummaryKey(items: sorting.items, sortings: sorting.sortingBySource)
+      guard summarized != key else { return }
       let result = await settingsTagsSummary(context: sorting)
-      if !Task.isCancelled { summary = result }
+      if !Task.isCancelled { summary = result; summarized = key }
     }
   }
 

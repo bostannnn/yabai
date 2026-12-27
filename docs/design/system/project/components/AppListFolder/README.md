@@ -8,6 +8,7 @@ A list as a folder in a drawer. Loop's scene is Lists in the [motion prototype](
 - **Covers.** The first three books, 76 wide, 18 from the end and 20 from the top, each 24 further in, 9 lower and 14% darker than the one before it. They load in the small size and only for folders near the screen. A press lifts them by 7.
 - **An empty list** is calm: the plain raised surface, "Empty", and the outlines of three books.
 - **In a drawer** (`AppFolderDrawerMetrics`) folders slide over each other as the page scrolls: 8 of a covered one stay in view, each sinks back by 3.4% and gets darker. Four edges stay at most, however many lists there are, so four hundred lists cost as much as ten and there is no second, plain layout for long places. The prototype lets the pile grow by 8 for each list.
+- The Journal's cards follow the same rule with heights of their own (`AppCardPile`).
 - **High Contrast:** no colour and no shadow, an outline in the ink. A focused folder has an outline of 2.
 - **TalkBack** reads a folder as one button: "Winter evenings, Pinned, 1 of 9 read · Your lists". A long press, "More for this list", opens its menu.
 - With animations off nothing sinks or slides; the folders still lie over each other.

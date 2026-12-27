@@ -223,6 +223,11 @@ public final class ListsCatalog: Sendable {
   public func visibleOf(_ filter: ListsFilter) -> [UserList] {
     listsOf(filter).filter { !isLeftOut($0) }
   }
+  /// The lists the drawer shows whose name holds the words, by name.
+  package func named(_ query: String) -> [UserList] {
+    let needle = ListsSearchNeedle(query)
+    return visibleOf(.All).filter { needle.matches($0.name) }.sorted(by: byName)
+  }
   public var places: [ListsPair<ListsFilter, Int?>] {
     [ListsPair(.All, nil), ListsPair(.Yours, visibleOf(.Yours).count)]
       + servers.map { ListsPair(.Server($0), visibleOf(.Server($0)).count) }

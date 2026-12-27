@@ -133,12 +133,15 @@ struct UnifiedReaderRoute: View {
       if current == .active { owner.refreshProgress() }
       if current == .background {
         graph.applicationScope.launch { try await owner.onAppStopped() }
+        // Behind other apps a large footprint gets the app closed. What was on screen last stays for the way back.
+        graph.stores.coverResolver.decoded.trim(toFraction: 0.35)
       }
     }
     #if os(iOS)
       .onReceive(
         NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
       ) { _ in
+        graph.stores.coverResolver.decoded.trim(toFraction: 0.2)
         graph.applicationScope.launch { try await owner.onTrimMemory(.memoryWarning) }
       }
       .onLatest(of: ui.isReading, initial: true) { _, reading in

@@ -20,6 +20,31 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, evening: the owner's first look at build 33 and one round of fixes for build 34**
+
+The owner had build 33 on their phone for an afternoon: "all look pretty much correct". That is a first impression, not an acceptance of any screen. Then five things that were wrong:
+
+1. **"Journal cards are also supposed to stack one on top of the other like lists."** Built. While the Journal scrolls, a card stays under the clock and the next one slides over it; the covered one sinks and darkens. Kit piece
+   `AppCardPile` (`docs/design/system/project/components/JournalScreen/README.md`). A card higher than the screen first scrolls to its end. With accessibility text sizes and in the wide layout with columns the page only
+   scrolls. **Not built:** months that slide sideways as in the prototype.
+2. **"Tapping on search on list menu looped to the same list menu."** The Search button on Lists opened the drawer of Lists again, with a field. Now there is one search page for the whole app; opened from Lists it finds lists
+   first and then books. The drawer keeps its own field.
+3. **"Search on lists menu is very slow."** Every letter started an animation of all folders and worked out things that do not depend on the words. Both are gone.
+4. **"Main page is also slow, everything is still loading and races are happening everywhere."** and 5. **"I expect them to load only if there are changes on the server."** Measured on the owner's phone with two recordings of
+   90 seconds. It never froze (one pause of 330 ms), it worked in the background all the time:
+   - After every sync, also one without changes, the app forgot where each saved cover lies, and all covers on the screen loaded again. Now it keeps those that are saved on the phone; their file is named after the picture.
+   - Decoded covers had 40 MB, about a dozen of the pile's size, so going from one tab to the other and back loaded them again: 79 times, 3.7 s. Now a share of the phone's memory, as on Android (about 340 MB on an 8 GB phone), given
+     back in the background and when the system asks.
+   - Another library started empty each time it was chosen. Each one keeps its books now.
+   - The files of the downloaded books were looked up one by one after every update of the library: 4.5 s. Now the folder is read once.
+   - The tags for Settings were counted at every opening of Settings: 1.7 s in five visits. Now only when the library changed.
+   - **At a fresh start:** a cover waited until every saved cover of the library was listed, which took more than 2 s on the phone, the full-size originals before the small pictures the screens draw. Now the first covers look for
+     their own file, the list is 8 times faster (5,000 covers: 0.25 to 0.42 s before, 0.035 s after, on the Mac) and starts with the small pictures. The covers prepared for Lists had the wrong size since the folders came, so
+     none of them was used; now the first 24 folders are prepared, those of the servers too.
+   Left as it is: the moving light on the Journal takes about a fifth of one core while the Journal is open and stops on every other page.
+
+New app tests: `LoopJournalListsWalkthrough/testSearchFromLists` and `testJournalPile`. The second needs a simulator named "Loop QA Catalog …" with an empty app; elsewhere the Journal has no reading and it is skipped.
+
 **2026-12-27, what Android 0.56.0 decided that the iPhone and iPad don't have yet (nothing of it is started)**
 
 Decided by the owner for Android, with mockups in `docs/design/loop-system/polish/` and the record in [ANDROID_POLISH_PLAN.md](docs/plans/ANDROID_POLISH_PLAN.md). They judge it on their tablet first. Ask before building it here.

@@ -86,6 +86,20 @@ struct RemoteDocumentDownloadRepositoryTest {
         == true)
     #expect(try await fixture.repository.storedDocumentItemIds(items: [item, item]) == [item.id])
   }
+  @Test func storedBooksAreFoundAmongManyByOneLookAtTheFolder() async throws {
+    let fixture = try RepositoryFixture()
+    defer { fixture.remove() }
+    let items = (0..<2000).map { fixture.item("book-\($0)") }
+    #expect(try await fixture.repository.storedDocumentItemIds(items: items).isEmpty)
+    let directory = fixture.directory.appendingPathComponent("test-remote-document-downloads")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    for (index, content) in [(3, "x"), (7, ""), (1999, "x")] {
+      try Data(content.utf8).write(to: directory.appendingPathComponent(items[index].remoteDocumentCacheFileName(extension: "cbz")))
+    }
+    try Data("x".utf8).write(to: directory.appendingPathComponent("of-another-app.tmp"))
+    // An empty file is a broken download, not a book.
+    #expect(try await fixture.repository.storedDocumentItemIds(items: items) == [items[3].id, items[1999].id])
+  }
   @Test func added_missingSessionUsesExactMessage() async throws {
     let fixture = try RepositoryFixture(session: nil)
     defer { fixture.remove() }

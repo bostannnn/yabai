@@ -13,6 +13,8 @@ public struct JournalScreen: View {
   let onOpenInLibrary: ((ReadableItem) -> Void)?
   let onOpenLibrary: (() -> Void)?
   let onScrolledChanged: (Bool) -> Void
+  @State private var space = UUID()
+  @State private var viewport: CGFloat = 0
   public init(state: JournalScreenState, contentTopInset: CGFloat = 0, onScrolledChanged: @escaping (Bool) -> Void = { _ in }, finishedLists: [JournalFinishedList] = [], listCover: JournalListCover? = nil, onSaveJournalEntry: @escaping (JournalItemRef, Int?, String) -> Void = { _, _, _ in }, onDeleteItemJournal: @escaping (String) -> Void = { _ in }, onOpenInLibrary: ((ReadableItem) -> Void)? = nil, onOpenLibrary: (() -> Void)? = nil) {
     self.onOpenLibrary = onOpenLibrary
     self.finishedLists = finishedLists; self.listCover = listCover
@@ -21,8 +23,10 @@ public struct JournalScreen: View {
   }
   public var body: some View {
     ScrollView(.vertical, showsIndicators: true) {
-      JournalStatsContent(state: state, contentTopInset: contentTopInset, finishedLists: finishedLists, listCover: listCover, onOpenLibrary: onOpenLibrary)
-    }.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 0 } action: { _, value in onScrolledChanged(value) }
+      JournalStatsContent(state: state, contentTopInset: contentTopInset, finishedLists: finishedLists, listCover: listCover, onOpenLibrary: onOpenLibrary, pileSpace: space, viewport: viewport)
+    }.coordinateSpace(name: space)
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport = $0 }
+      .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 0 } action: { _, value in onScrolledChanged(value) }
       #if os(iOS)
       .scrollEdgeEffectStyle(.soft, for: .top)
       #endif
@@ -62,7 +66,9 @@ public struct JournalStatsContent: View {
   let state: JournalScreenState; let contentTopInset: CGFloat
   let finishedLists: [JournalFinishedList]; let listCover: JournalListCover?
   let onOpenLibrary: (() -> Void)?
-  public init(state: JournalScreenState, contentTopInset: CGFloat = 0, finishedLists: [JournalFinishedList] = [], listCover: JournalListCover? = nil, onOpenLibrary: (() -> Void)? = nil) {
+  private let pileSpace: UUID?; private let viewport: CGFloat
+  public init(state: JournalScreenState, contentTopInset: CGFloat = 0, finishedLists: [JournalFinishedList] = [], listCover: JournalListCover? = nil, onOpenLibrary: (() -> Void)? = nil, pileSpace: UUID? = nil, viewport: CGFloat = 0) {
+    self.pileSpace = pileSpace; self.viewport = viewport
     self.onOpenLibrary = onOpenLibrary
     self.state = state; self.contentTopInset = contentTopInset; self.finishedLists = finishedLists; self.listCover = listCover
   }
@@ -91,7 +97,7 @@ public struct JournalStatsContent: View {
             }
           }
         } else {
-          ForEach(rows.flatMap { $0.flatMap(\.slots) }, id: \.self) { slot in panel(slot) }
+          AppCardPile(rows.flatMap { $0.flatMap(\.slots) }, space: pileSpace, viewport: viewport) { slot in panel(slot) }
         }
       }
     // Measure the proposed viewport even if the previous landscape row is wider.

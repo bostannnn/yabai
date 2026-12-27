@@ -7,7 +7,7 @@ public struct LibrarySearchPanel: View {
     public init(state: LibrarySearchPanelState) { self.state = state }
 
     public var body: some View {
-        AppSearchPanel(query: Binding(get: { state.query }, set: state.setQuery), placeholder: state.model.placeholder,
+        AppSearchPanel(query: Binding(get: { state.query }, set: state.setQuery), placeholder: state.placeholder, prompt: state.fieldPrompt,
                        onDismissRequest: state.finishClosing, state: state.presentation, autoFocus: state.focusRequested,
                        queryContentDescription: "Library search query", fieldIdentifier: LibraryBrowseTopBarSearchFieldTag,
                        scrollReset: state.scrollReset, onCancel: { state.leave(.Cancel) }, onSearch: state.submit) {
@@ -62,6 +62,13 @@ public struct LibrarySearchPanelResults: View {
         if sections.contains(.hint) {
             Text(state.note).loopText(DesignTokens.Typography.bodyMedium)
                 .foregroundStyle(colors.muted).padding(AppLayout.inset)
+        }
+        if sections.contains(.lists) {
+            AppSheetLabel("Lists", value: libraryIntegerLabel(state.foundLists.count, locale: .current))
+            ForEach(state.foundLists) { list in
+                AppListRow(list.name, line: list.line, onClick: { state.openList(list.id) }, highlight: displayed) { list.cover() }
+                    .padding(.horizontal, AppSearchPanelDefaults.rowMargin)
+            }
         }
         if sections.contains(.tags) {
             let version = state.revision

@@ -5,6 +5,7 @@ import FeatureLibrary
 import FeatureLists
 import Foundation
 import Observation
+import YabaiUI
 
 /// Prepare only the initial viewport, never the entire catalog. This path does
 /// not call getCoverUri or depend on a server session becoming reachable.
@@ -12,9 +13,14 @@ struct AppCoverWarmup: Sendable {
   let sources: [SourceType: any RemoteCoverDataSource]
   let loader: any LibraryCoverImageLoader
 
-  @concurrent func prepare(_ items: [ReadableItem], variant: LibraryCoverImageVariant) async throws {
+  /// Folders of Lists whose covers are ready before Lists is opened: about three screens of the drawer.
+  static let folders = 24
+
+  @concurrent func prepare(
+    _ items: [ReadableItem], variant: LibraryCoverImageVariant, limit: Int? = nil
+  ) async throws {
     // Leave enough of the shared budget for list previews and on-screen requests.
-    let limit = variant == .GridExtraLarge ? 4 : (variant == .GridLarge ? 7 : 12)
+    let limit = limit ?? (variant == .GridExtraLarge ? 4 : (variant == .GridLarge ? 7 : 12))
     for item in items.prefix(limit) {
       try Task.checkCancellation()
       let address: String?
@@ -52,14 +58,30 @@ struct AppCoverWarmup: Sendable {
   }
 
   @concurrent func lists(_ lists: [UserList], catalog: DatabaseRemoteCatalogRepository) async throws {
-    let entries = lists.prefix(2).flatMap { $0.sortedEntries().prefix(4) }
+    let entries = folderEntries(lists)
     let ids = entries.filter { $0.sourceType != .LOCAL }.map(\.itemId)
     let rows = try await catalog.getItemsByIds(itemIds: ids)
     let byID = ModelStringMap(rows.map { ($0.id, $0) })
     let books = entries.compactMap { entry in
       entry.sourceType == .LOCAL ? entry.asReadableItem() : byID[entry.itemId]
     }
-    try await prepare(books, variant: .Grid)
+    try await folderCovers(books)
+  }
+
+  /// The lists as the drawer shows them, with those of the servers, once the saved catalog is there.
+  @concurrent func lists(_ data: ListsCatalogData) async throws {
+    let books = data.itemsById
+    let lists = data.stored + [data.stalled, data.finished.list] + data.shelves
+    try await folderCovers(folderEntries(lists).map { books[$0.itemId] ?? $0.asReadableItem() })
+  }
+
+  private func folderEntries(_ lists: [UserList]) -> [UserListEntry] {
+    lists.sorted { $0.lastOpenedAtEpochMillis > $1.lastOpenedAtEpochMillis }.prefix(Self.folders)
+      .flatMap { $0.sortedEntries().prefix(AppListFolderDefaults.covers) }
+  }
+
+  private func folderCovers(_ books: [ReadableItem]) async throws {
+    try await prepare(books, variant: ListFolderArt.variant, limit: books.count)
   }
 }
 
@@ -90,11 +112,17 @@ extension YabaiAppGraph {
       }
     }
     if state.topLevel == .Lists || state.topLevel == .Library {
-      applicationScope.launch { @MainActor [lists] in
+      applicationScope.launch { @MainActor [lists, owner] in
         let changes = Observations { lists.lists }
         for await rows in changes where !rows.isEmpty {
           try Task.checkCancellation()
           try await warmup.lists(rows, catalog: catalog)
+          break
+        }
+        for await data in Observations({ lists.catalogData }) {
+          try Task.checkCancellation()
+          guard let data, SourceType.allCases.allSatisfy(owner.uiState.hydratedSources.contains) else { continue }
+          try await warmup.lists(data)
           return
         }
       }

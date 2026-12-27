@@ -28,12 +28,35 @@ package final class DecodedCoverCache: Sendable {
   private let lanes = (0..<4).map { _ in AsyncMutex() }
   private let budget: Int
 
-  package init(budget: Int = 40 * 1024 * 1024) { self.budget = budget }
+  package init(budget: Int = DecodedCoverCache.deviceBudget) { self.budget = budget }
+
+  /// A share of the device's memory, as Coil takes on Android: a page of the Library and the piles of Lists have to
+  /// fit together, or each of them loads again on every visit. One cover of the pile takes about 3 MB.
+  package static let deviceBudget = budget(physicalMemory: ProcessInfo.processInfo.physicalMemory)
+  static func budget(physicalMemory: UInt64) -> Int {
+    let megabyte = 1024 * 1024
+    return min(384 * megabyte, max(64 * megabyte, Int(clamping: physicalMemory / 24)))
+  }
 
   // Presentation hint for versioned remote files only. The regular load still
   // checks the file revision off-main, even when the first frame uses this hit.
   package func hint(file: URL, width: Int, height: Int) -> CGImage? {
     state.withLock { $0.entries[Key(file: file, width: width, height: height)]?.image }
+  }
+
+  /// Gives memory back and keeps the covers that were on screen last.
+  package func trim(toFraction fraction: Double) {
+    let target = Int(Double(budget) * min(1, max(0, fraction)))
+    state.withLock { Self.evict(&$0, downTo: target) }
+  }
+
+  private static func evict(_ state: inout State, downTo target: Int) {
+    guard state.cost > target else { return }
+    for (key, entry) in state.entries.sorted(by: { $0.value.access < $1.value.access }) {
+      state.entries[key] = nil
+      state.cost -= entry.cost
+      if state.cost <= target { return }
+    }
   }
 
   func clear() {
@@ -82,11 +105,7 @@ package final class DecodedCoverCache: Sendable {
     state.withLock { state in
       guard state.generation == generation else { return }
       if let old = state.entries.removeValue(forKey: key) { state.cost -= old.cost }
-      while state.cost > budget - cost || state.entries.count >= 96 {
-        guard let oldest = state.entries.min(by: { $0.value.access < $1.value.access }) else { break }
-        state.entries[oldest.key] = nil
-        state.cost -= oldest.value.cost
-      }
+      Self.evict(&state, downTo: budget - cost)
       state.clock &+= 1
       state.entries[key] = Entry(image: image, revision: revision, cost: cost, access: state.clock)
       state.cost += cost

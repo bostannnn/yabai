@@ -42,6 +42,9 @@ private actor CoverLoaderFake: LibraryCoverImageLoader {
     try await state.load(
       identity: "book", request: .init(imageURL: "cover-v1", variant: .Grid), loader: loader)
     #expect(state.image === image)
+    // Its address is looked up again after a sync. The picture stays meanwhile.
+    try await state.load(identity: "book", request: nil, loader: loader)
+    #expect(state.image === image)
     try await state.load(identity: "another", request: request, loader: loader)
     #expect(state.image == nil)
     await loader.setOutcome(2)
