@@ -302,6 +302,14 @@ the owner is asked before `main` or a release.
 - **Released as 0.56.0 (versionCode 63) on the owner's word, 27 December 2026:** `main` was fast-forwarded to this branch, pushed
   and tagged. The iPhone project's version in `ios/` was not touched (it is the iPhone orchestrator's). Nothing was judged on
   the owner's tablet yet.
+- **On GitHub after the push:** the release job's first try failed in its tests because Robolectric could not download its
+  Android library on the runner (a network error, the same for all 698 failures); run again, it built and published
+  `yabai-0.56.0.apk` (85.6 MB). The release's notes were reworded by hand for readers. CI's unit tests failed the same way and
+  were started again.
+- **The iOS workflow is red on `main` because of this polish:** `ios/scripts/gen-tokens.py` refuses any top-level group of
+  `tokens.json` it does not know, so `appFrame`, `librarySheet` and `readPill` fail `test-gen-tokens.py`. "Only add keys" was not
+  enough. The iPhone orchestrator was told (27 December 2026); the fix is theirs, in `ios/`. **Next time: ask them to allow a new
+  group before it is merged into `main`.**
 
 ## The three movements on trial
 
