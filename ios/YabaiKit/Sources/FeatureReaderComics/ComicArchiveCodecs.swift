@@ -23,11 +23,14 @@ extension ComicArchiveCodec {
   }
 }
 public struct ZipComicArchiveCodec: ComicArchiveCodec {
-  public init() {}
+  private let startup: AsyncMutex?
+  public init() { startup = nil }
+  fileprivate init(startup: AsyncMutex) { self.startup = startup }
   public var format: FormatType { .CBZ }
   public func matchesFileName(fileName: String) -> Bool { rootLower(fileName).hasSuffix(".cbz") }
   @concurrent public func listEntries(archiveURL: URL) async throws -> [String] {
     do {
+      try await startup?.withLock {}
       try Task.checkCancellation()
       guard archiveFileSignature(archiveURL) != nil else { return [] }
       let archive = try await ReadiumZIPFoundation.Archive(url: archiveURL, accessMode: .read, pathEncoding: .utf8)
@@ -39,6 +42,7 @@ public struct ZipComicArchiveCodec: ComicArchiveCodec {
   }
   @concurrent public func readEntryBytes(archiveURL: URL, entryName: String) async throws -> Data? {
     do {
+      try await startup?.withLock {}
       try Task.checkCancellation()
       guard archiveFileSignature(archiveURL) != nil else { return nil }
       let archive = try await ReadiumZIPFoundation.Archive(url: archiveURL, accessMode: .read, pathEncoding: .utf8)
@@ -74,11 +78,16 @@ private func zipEntryHasUTF8Name(_ entry: ReadiumZIPFoundation.Entry) -> Bool {
 
 public struct RarComicArchiveCodec: ComicArchiveCodec {
   let cacheDirectory: URL
-  public init(cacheDirectory: URL) { self.cacheDirectory = cacheDirectory }
+  private let startup: AsyncMutex
+  public init(cacheDirectory: URL) {
+    self.cacheDirectory = cacheDirectory
+    startup = Self.startupLock(cacheDirectory: cacheDirectory)
+  }
   public var format: FormatType { .CBR }
   public func matchesFileName(fileName: String) -> Bool { rootLower(fileName).hasSuffix(".cbr") }
   @concurrent public func listEntries(archiveURL: URL) async throws -> [String] {
     do {
+      try await startup.withLock {}
       try Task.checkCancellation()
       guard archiveFileSignature(archiveURL) != nil else { return [] }
       let entries = try await rarHeaders(archiveURL: archiveURL).filter { !$0.directory }.map(\.name)
@@ -87,6 +96,7 @@ public struct RarComicArchiveCodec: ComicArchiveCodec {
   }
   @concurrent public func readEntryBytes(archiveURL: URL, entryName: String) async throws -> Data? {
     do {
+      try await startup.withLock {}
       try Task.checkCancellation()
       let root = cacheDirectory.appendingPathComponent(RAR_SOLID_EXTRACTION_CACHE_DIRECTORY)
       // Always acquire the cache root before a native session. A complete extraction
@@ -115,6 +125,9 @@ public struct RarComicArchiveCodec: ComicArchiveCodec {
     let generation = archiveCacheFor(root).generation.withLock { $0 }
     return root.appendingPathComponent("\(generation)\(archiveURL.path):\(signature.size):\(signature.modified)".sha256Hex())
   }
+  package static func startupLock(cacheDirectory: URL) -> AsyncMutex {
+    archiveCacheFor(cacheDirectory.appendingPathComponent(RAR_SOLID_EXTRACTION_CACHE_DIRECTORY)).startup
+  }
   // All codecs for a root must stop using the old key before the listener returns, even
   // if the application scope never gets to run the physical deletion.
   package static func invalidateLocalArchiveCache(cacheDirectory: URL) {
@@ -130,6 +143,7 @@ let RAR_SOLID_EXTRACTION_CACHE_DIRECTORY = "comic-archives-solid"
 let SOLID_EXTRACTION_COMPLETE_MARKER = ".complete"
 let KEPT_SOLID_EXTRACTIONS = 2
 private final class ArchiveCache: Sendable {
+  let startup = AsyncMutex()
   let lock = AsyncMutex()
   let generation = Mutex("")
 }
@@ -167,5 +181,6 @@ private func modificationDate(_ url: URL) -> Date {
   (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
 }
 public func defaultComicArchiveCodecs(cacheDirectory: URL) -> [any ComicArchiveCodec] {
-  [ZipComicArchiveCodec(), RarComicArchiveCodec(cacheDirectory: cacheDirectory)]
+  [ZipComicArchiveCodec(startup: RarComicArchiveCodec.startupLock(cacheDirectory: cacheDirectory)),
+    RarComicArchiveCodec(cacheDirectory: cacheDirectory)]
 }

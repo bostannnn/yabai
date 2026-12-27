@@ -47,7 +47,8 @@ public struct ObserveAppCatalogSnapshotsUseCase: Sendable {
   /// Individual page turns must not trigger catalog rebuilds.
   public func observe(scope: TaskScope) -> ModelFlow<AppCatalogSnapshot> {
     ModelFlow {
-      AsyncThrowingStream { output in
+      // Each emission contains all the latest inputs. Keep only the next unconsumed snapshot.
+      AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { output in
         let inputs = CatalogInputs(assembler: assembler, store: store, output: output)
         let task = scope.launch {
           do {

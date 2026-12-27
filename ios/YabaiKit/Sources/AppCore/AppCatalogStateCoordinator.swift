@@ -13,6 +13,7 @@ import FeatureReaderCore
   private let store: any ReaderSessionStore
   private let covers: RemoteCoverController
   private let refresh = AppCatalogAvailabilityRefresh()
+  private var firstSnapshot = true
 
   public init(
     libraryRepository: any LibraryRepository, readableItemRepository: any ReadableItemRepository,
@@ -111,7 +112,17 @@ import FeatureReaderCore
     libraries = merge.snapshot.libraries
     catalog = merge.snapshot.catalogItems
     covers.removeMissingItems(activeItemIds: merge.activeItemIds)
-    updateState(merge.apply)
+    // initialize() installs a quick projection. Preloaded books still need their first
+    // full pass for badges and shelves, even if the observation replays those same rows.
+    let first = firstSnapshot
+    firstSnapshot = false
+    updateState { state in
+      var next = merge.apply(state)
+      if first, !state.libraryHasAllBadges, !next.items.isEmpty, next.itemsIdentity === state.itemsIdentity {
+        next.replaceCatalogItems(merge.snapshot.items)
+      }
+      return next
+    }
   }
 
   /// An import or a removal publishes its own list at once (`updateLibraryState`), so a snapshot read before it

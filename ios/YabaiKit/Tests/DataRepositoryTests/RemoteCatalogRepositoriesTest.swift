@@ -292,6 +292,8 @@ final class FakeRemoteCatalogDao: RemoteCatalogStore {
   struct State: Sendable {
     var libraries: [LibraryEntity]
     var items: [ReadableItemEntity]
+    var libraryObservations = 0
+    var itemObservations = 0
     var getLibrariesCalls = 0
     var getLibraryItemsCalls = 0
     var getLibraryItemsForSourceTypeCalls: [String] = []
@@ -338,12 +340,14 @@ final class FakeRemoteCatalogDao: RemoteCatalogStore {
     return snapshot.items.map { $0.toCatalogTestLibraryEntity() }
   }
   func observeLibraries() -> ModelFlow<[LibraryEntity]> {
+    state.update { $0.libraryObservations += 1 }
     if let error = state.value.observeLibrariesFailure {
       return ModelFlow { AsyncThrowingStream { $0.finish(throwing: error) } }
     }
     return observedLibrariesState.flow
   }
   func observeLibraryItems() -> ModelFlow<[ReadableItemLibraryEntity]> {
+    state.update { $0.itemObservations += 1 }
     if let error = state.value.observeItemsFailure {
       return ModelFlow { AsyncThrowingStream { $0.finish(throwing: error) } }
     }

@@ -62,8 +62,8 @@ import Testing
     let previous = AppUiState(items: snapshot.items)
     let next = AppCatalogSnapshotMerge(snapshot).apply(previous)
     #expect(previous.items == next.items)
-    #expect(previous.libraryDerivedStateSignature != next.libraryDerivedStateSignature)
-    #expect(previous.libraryShelvesStateSignature != next.libraryShelvesStateSignature)
+    #expect(previous.libraryDerivedStateSignature == next.libraryDerivedStateSignature)
+    #expect(previous.libraryShelvesStateSignature == next.libraryShelvesStateSignature)
   }
 
   @Test func addedObservationFailureStopsRemainingHotFlows() async throws {

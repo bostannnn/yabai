@@ -252,6 +252,46 @@ struct RemoteCatalogRepositoriesAddedTests {
     }
   }
 
+  @Test func coldStartSharesObservedReadsAndMapping() async throws {
+    let library = remoteCatalogLibrary(.KAVITA, "library", "Library")
+    let book = remoteCatalogItem(.KAVITA, "a", "Alpha")
+    let dao = FakeRemoteCatalogDao(libraries: [library], items: [book])
+    let maps = Recorder(0)
+    let repository = DatabaseRemoteCatalogRepository(remoteCatalogDao: dao) { rows in
+      maps.update { $0 += 1 }
+      return rows.compactMap { $0.toDomainOrNull() }
+    }
+    let observer = Task { await repository.observeCatalog() }
+    defer { observer.cancel() }
+    try await waitForCatalog(repository, libraries: [#require(library.toDomainOrNull())],
+      items: [#require(book.toDomainOrNull())])
+    #expect(!repository.isHydratedFlow.value)
+    try await repository.hydrate()
+    #expect(repository.isHydratedFlow.value)
+    let reads = dao.state.value
+    #expect(reads.libraryObservations + reads.getLibrariesCalls == 1)
+    #expect(reads.itemObservations + reads.getLibraryItemsCalls == 1)
+    #expect(maps.value == 1)
+    dao.observedItemsState.set([])
+    try await waitForCatalog(repository, libraries: [#require(library.toDomainOrNull())], items: [])
+    #expect(maps.value == 2)
+  }
+
+  @Test(arguments: [false, true])
+  func hydrationSharesEvenEmptyFirstReadAndFallsBackOnlyOnFailure(failItems: Bool) async throws {
+    let dao = FakeRemoteCatalogDao()
+    if failItems { dao.state.update { $0.observeItemsFailure = TestError("items") } }
+    let repository = DatabaseRemoteCatalogRepository(remoteCatalogDao: dao)
+    let observe = repository.catalogObservation()
+    let hydration = Task { try await repository.hydrate() }
+    let observer = Task { await observe() }
+    defer { observer.cancel() }
+    try await hydration.value
+    #expect(repository.isHydratedFlow.value)
+    #expect(dao.state.value.getLibrariesCalls == 0)
+    #expect(dao.state.value.getLibraryItemsCalls == (failItems ? 1 : 0))
+  }
+
   @Test func hydrateReadsOnceForConcurrentCallers() async throws {
     let dao = FakeRemoteCatalogDao(
       libraries: [remoteCatalogLibrary(.KAVITA, "library", "Library")],

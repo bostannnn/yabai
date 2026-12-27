@@ -46,9 +46,21 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
   private let librariesState = RepositoryStateFlow<[Library]>([])
   private let itemsState = RepositoryStateFlow<[ReadableItem]>([])
   private let hydrationMutex = AsyncMutex()
+  private enum InitialRead { case idle, waiting, published }
+  private let libraryRead = RepositoryStateFlow(InitialRead.idle)
+  private let itemRead = RepositoryStateFlow(InitialRead.idle)
   public let isHydratedFlow = RepositoryStateFlow(false)
 
-  public init(remoteCatalogDao: any RemoteCatalogStore) {
+  private let mapItems: @Sendable ([ReadableItemLibraryEntity]) -> [ReadableItem]
+
+  public convenience init(remoteCatalogDao: any RemoteCatalogStore) {
+    self.init(remoteCatalogDao: remoteCatalogDao) { $0.compactMap { $0.toDomainOrNull() } }
+  }
+
+  init(remoteCatalogDao: any RemoteCatalogStore,
+    mapItems: @escaping @Sendable ([ReadableItemLibraryEntity]) -> [ReadableItem]
+  ) {
+    self.mapItems = mapItems
     self.remoteCatalogDao = remoteCatalogDao
   }
 
@@ -56,20 +68,33 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
   /// cancellation returns normally. A failed collector is logged and ends independently of the other.
   /// Initialization itself performs no work.
   public func observeCatalog() async {
-    await observeCatalog(remoteCatalogDao)
+    let observe = catalogObservation()
+    await observe()
   }
-  private func observeCatalog<Store: RemoteCatalogStore>(_ dao: Store) async {
-    await withTaskGroup(of: Void.self) { group in
-      group.addTask { [self] in await collectLibraries(dao) }
-      group.addTask { [self] in await collectItems(dao) }
+
+  /// Register before launching: hydration may otherwise run before the observation task starts.
+  package func catalogObservation() -> @Sendable () async -> Void {
+    libraryRead.set(.waiting)
+    itemRead.set(.waiting)
+    return catalogObservation(remoteCatalogDao)
+  }
+
+  private func catalogObservation<Store: RemoteCatalogStore>(_ dao: Store) -> @Sendable () async -> Void {
+    { [self] in
+      await withTaskGroup(of: Void.self) { group in
+        group.addTask { [self] in await collectLibraries(dao) }
+        group.addTask { [self] in await collectItems(dao) }
+      }
     }
   }
 
   private func collectLibraries<Store: RemoteCatalogStore>(_ dao: Store) async {
+    defer { libraryRead.set(.idle) }
     do {
       for try await rows in dao.observeLibraries() {
         try Task.checkCancellation()
         librariesState.set(rows.compactMap { $0.toDomainOrNull() })
+        libraryRead.set(.published)
       }
     } catch is CancellationError {
     } catch {
@@ -77,10 +102,12 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
     }
   }
   private func collectItems<Store: RemoteCatalogStore>(_ dao: Store) async {
+    defer { itemRead.set(.idle) }
     do {
       for try await rows in dao.observeLibraryItems() {
         try Task.checkCancellation()
-        itemsState.set(rows.compactMap { $0.toDomainOrNull() })
+        itemsState.set(mapItems(rows))
+        itemRead.set(.published)
       }
     } catch is CancellationError {
     } catch {
@@ -88,26 +115,38 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
     }
   }
 
+  // An empty emission also counts. A collector that ends without publishing releases
+  // hydration to use the same direct read as a standalone caller.
+  private func observed(_ read: RepositoryStateFlow<InitialRead>) async throws -> Bool {
+    let result = try await read.first { $0 != .waiting }
+    try Task.checkCancellation()
+    return result == .published
+  }
+
   public func hydrate() async throws {
     if isHydratedFlow.value { return }
     try await hydrationMutex.withLock { [self] in
       if isHydratedFlow.value { return }
       defer { isHydratedFlow.set(true) }
-      do {
-        let libraries = try await remoteCatalogDao.getLibraries().compactMap { $0.toDomainOrNull() }
-        try Task.checkCancellation()
-        librariesState.set(libraries)
-      } catch {
-        try rethrowCancellation(error)
-        logSeedFailure("Unable to seed remote catalog libraries.", error)
+      if try await !observed(libraryRead) {
+        do {
+          let libraries = try await remoteCatalogDao.getLibraries().compactMap { $0.toDomainOrNull() }
+          try Task.checkCancellation()
+          librariesState.set(libraries)
+        } catch {
+          try rethrowCancellation(error)
+          logSeedFailure("Unable to seed remote catalog libraries.", error)
+        }
       }
-      do {
-        let items = try await remoteCatalogDao.getLibraryItems().compactMap { $0.toDomainOrNull() }
-        try Task.checkCancellation()
-        itemsState.set(items)
-      } catch {
-        try rethrowCancellation(error)
-        logSeedFailure("Unable to seed remote catalog items.", error)
+      if try await !observed(itemRead) {
+        do {
+          let items = mapItems(try await remoteCatalogDao.getLibraryItems())
+          try Task.checkCancellation()
+          itemsState.set(items)
+        } catch {
+          try rethrowCancellation(error)
+          logSeedFailure("Unable to seed remote catalog items.", error)
+        }
       }
     }
   }

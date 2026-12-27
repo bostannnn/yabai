@@ -62,9 +62,15 @@ struct AppCatalogSnapshotMerge: Sendable {
       return result
     }
     var next = state
-    next.libraries = snapshot.libraries
-    // Renew the scheduling token for every snapshot, even when the array is shared.
-    next.replaceCatalogItems(snapshot.items)
+    if state.libraries != snapshot.libraries { next.libraries = snapshot.libraries }
+    // With a saved startup window, hydration changes the effective list even when the
+    // stored rows match. The ordered scope isn't otherwise in the scheduling signature.
+    let windowChanged = state.isSelectedSourceHydrated != snapshot.hydratedSources.contains(state.selectedSource)
+      && !state.isSeriesBrowseActive
+      && state.coldStartOrderedItemIdsBySource[state.selectedSource]?.isEmpty == false
+    if windowChanged || state.items != snapshot.items {
+      next.replaceCatalogItems(snapshot.items)
+    }
     next.progressByItemId = snapshot.progressByItemId
     next.downloadedRemoteItemIds = merge(
       state.downloadedRemoteItemIds, ids, knownItems, snapshot.downloadedRemoteItemIds)

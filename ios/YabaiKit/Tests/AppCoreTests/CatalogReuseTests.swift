@@ -16,7 +16,7 @@ struct CatalogReuseTests {
       snapshot.items = snapshot.items.map { $0 }
       let rebuilt = AppCatalogSnapshotMerge(snapshot).apply(initial)
       #expect(sharesCatalogStorage(initial.items, rebuilt.items))
-      #expect(initial.itemsIdentity !== rebuilt.itemsIdentity)
+      #expect(initial.itemsIdentity === rebuilt.itemsIdentity)
       #expect(initial == rebuilt)
       snapshot.items[0].title = "Second edition"
       let changed = AppCatalogSnapshotMerge(snapshot).apply(rebuilt)

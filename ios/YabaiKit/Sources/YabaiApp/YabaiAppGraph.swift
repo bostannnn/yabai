@@ -77,15 +77,24 @@ import YabaiUI
   }
 
   public func start() async throws {
+    try await start(clearArchives: RarComicArchiveCodec.clearLocalArchiveCache)
+  }
+
+  func start(clearArchives: @escaping @Sendable (URL) async throws -> Void) async throws {
     guard !started, !applicationScope.isCancelled else { return }
     try Task.checkCancellation()
     // A previous process may have died between invalidation and deletion.
-    // Share the preparation across concurrent start calls, before any reader can open.
+    // Close the reader gate before publishing the graph. Only the optional seed delays startup.
     if preparation == nil {
-      preparation = applicationScope.launch { [caches, seed, owner, stores] in
+      preparation = applicationScope.launch { [applicationScope, caches, seed, owner, stores] in
         try Task.checkCancellation()
+        let gate = RarComicArchiveCodec.startupLock(cacheDirectory: caches)
+        try await gate.lock()
         RarComicArchiveCodec.invalidateLocalArchiveCache(cacheDirectory: caches)
-        try await RarComicArchiveCodec.clearLocalArchiveCache(cacheDirectory: caches)
+        applicationScope.launch {
+          defer { gate.unlock() }
+          try await clearArchives(caches)
+        }
         try await seed?.run(stores: stores, owner: owner)
       }
     }
@@ -97,7 +106,7 @@ import YabaiUI
     scope.launch { [sessions = stores.sessions, toasts] in
       try await AppToasts.observeReaderWrites(sessions, toasts: toasts)
     }
-    scope.launch { [catalog = stores.remoteCatalog] in await catalog.observeCatalog() }
+    scope.launch(stores.remoteCatalog.catalogObservation())
     scope.launch { [lists] in await lists.observeLists() }
     scope.launch { [tags] in try await tags.observeSortings() }
     scope.launch { [startup = stores.startup] in try await startup.initialize() }
