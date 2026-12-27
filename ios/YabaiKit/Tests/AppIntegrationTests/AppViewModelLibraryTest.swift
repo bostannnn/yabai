@@ -679,9 +679,9 @@ import Testing
     let initialItems = model.uiState.itemsIdentity
     // An empty lookup publishes nothing. TaskScope removes the lookup only after
     // StoredSessionObservation has returned, including any MainActor update.
-    // 12 startup observers + two session listeners + catalog and capture upstreams
+    // 13 startup observers + two session listeners + catalog and capture upstreams
     // + the pending progress debounce remain for this empty, idle graph.
-    let observers = 12 + 2 + 2 + 1
+    let observers = 13 + 2 + 2 + 1
     try await waitForUiState {
       guard let result = cache.firstRead.value, model.uiState.itemsIdentity !== initialItems,
             graph.clock.isWaiting(1_500), scope.trackedTaskCount == observers else { return false }

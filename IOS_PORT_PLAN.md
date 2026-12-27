@@ -33,6 +33,9 @@ change, and the reviewer applies it.
 - **Left as on Android:** Filters inside a series offers "Save as list", and the list then holds the filter for the whole library, not for the series.
 - **Checked** on an iPhone simulator, with a series of 25 issues: opened from In progress and from a search, a filter picked in it, Back; the button from All titles and from
   Not started, also after Lists and after a series; In progress scrolled down, search, Show all (no covers stay behind).
+- **After `main` with part 2 was merged in:** the callers of `AppProgressSummaries` need no change, "finished" is decided in one place (`isComplete`). All Swift unit tests once
+  (4,406, the 9 known theme issues) and a build of `YabaiUITests`. Four failed: three counted the app's startup observers, one more since the first sync's fix (corrected, the suite
+  passes), and part 2's `graphiteStageFromDrawerToGrid`, by 0.0005 at the start of the flight on a busy Mac; it passed four times after that. Its check could allow such a jitter.
 - **Not checked:** a real iPhone and a real server's sync, VoiceOver by ear, an iPad, "See all" in the running app (the test library has no such series; a package test covers it).
 - **Seen once, not explained:** in one of ten presses the list stayed down when the button opened In progress. It should come up, and did in all the others.
 - **App tests to run before the version** (none ran): `testLibraryViewsAndFinished`, `testSeriesHasItsOwnPileAndBackInPlaceOfTheSource`, `testTheNumberShowsTheBooksInProgress`,
