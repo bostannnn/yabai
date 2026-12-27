@@ -69,7 +69,9 @@ internal fun libraryGridBottomInset(): Dp {
     return libraryGridBottomInset(system, LocalLibraryEdges.current.calculateBottomPadding(), LocalLibraryDockInset.current)
 }
 
-internal fun libraryGridBottomInset(system: Dp, viewport: Dp, dock: Dp): Dp = maxOf(dock, system - viewport)
+fun libraryGridBottomInset(system: Dp, viewport: Dp, dock: Dp): Dp = maxOf(dock, system - viewport)
+
+internal fun libraryAlphabetBottomPadding(bottomInset: Dp): Dp = AppLayout.headingGap + bottomInset
 
 /** What lies over the list: its letters at the edge, and the button back to the top. */
 @Composable
@@ -89,7 +91,6 @@ internal fun BoxScope.LibraryGridOverlays(
     bottomInset: Dp,
     onBackToTop: suspend () -> Unit,
 ) {
-    val dockInset = LocalLibraryDockInset.current
     val scope = rememberCoroutineScope()
     val spread = LocalLibrarySpread.current
     // The rail names places in All titles, so it waits until that row reaches the top instead of running
@@ -129,7 +130,7 @@ internal fun BoxScope.LibraryGridOverlays(
                     scope.launch { grid.scrollToItem(leadingContentItemCount + item, -headingHeight) }
                 }
             },
-            modifier = Modifier.padding(top = top, bottom = AppLayout.headingGap + dockInset),
+            modifier = Modifier.padding(top = top, bottom = libraryAlphabetBottomPadding(bottomInset)),
         )
     }
     AnimatedVisibility(

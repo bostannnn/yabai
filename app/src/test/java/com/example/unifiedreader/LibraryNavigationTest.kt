@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -16,6 +18,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryNavigationTest {
+    @Test
+    fun `toasts clear navigation once across rail, dock and selection layouts`() {
+        val full = PaddingValues()
+        val navigation = 60.dp
+        val selection = 128.dp
+        assertEquals(navigation, full.toastBottomInset(system = navigation, dock = 0.dp))
+        assertEquals(112.dp, full.toastBottomInset(system = 24.dp, dock = 112.dp))
+        assertEquals(0.dp, PaddingValues(bottom = navigation).toastBottomInset(system = navigation, dock = 0.dp))
+        assertEquals(0.dp, PaddingValues(bottom = selection).toastBottomInset(system = navigation, dock = 0.dp))
+    }
+
     @Test
     fun `dock search returns to the lists field without changing tab or query`() {
         val lists = ListsRouteState(openListId = "weekend", searchQuery = "Travel", filter = ListsFilter.Yours)

@@ -41,6 +41,17 @@ class LibraryNavigationControlsTest {
     }
 
     @Test
+    fun `the alphabet ends a heading gap above navigation or the dock`() {
+        fun padding(viewport: Int, dock: Int) =
+            libraryAlphabetBottomPadding(libraryGridBottomInset(system = 60.dp, viewport = viewport.dp, dock = dock.dp))
+
+        assertEquals(AppLayout.headingGap + 60.dp, padding(viewport = 0, dock = 0))
+        assertEquals(AppLayout.headingGap + 36.dp, padding(viewport = 24, dock = 0))
+        assertEquals(AppLayout.headingGap, padding(viewport = 112, dock = 0))
+        assertEquals(AppLayout.headingGap + 112.dp, padding(viewport = 0, dock = 112))
+    }
+
+    @Test
     fun `last grid menu clears the back to top target and keeps its touch margin`() {
         assertEquals(AppLayout.contentBottom, libraryGridBottomPadding(showBackToTop = false))
         val clearance = libraryGridBottomPadding(showBackToTop = true) - AppLayout.contentBottom

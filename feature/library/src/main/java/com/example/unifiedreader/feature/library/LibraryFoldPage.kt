@@ -48,6 +48,9 @@ internal class LibraryFoldPage(
     fun lift(density: Density): Float = with(density) { sheet.at(this).y - LibraryFoldBar.toPx() - fold.listTop }
 }
 
+/** The viewport's bottom in grid coordinates. Undo the extra measured height and the sheet's translation. */
+internal fun libraryFoldContentBottom(height: Float, hangs: Int, lift: Float): Float = height - hangs - lift
+
 /** The books you are reading as they lie on each other, and what is done with the one in front. */
 @Stable
 internal class LibraryPiledBooks(

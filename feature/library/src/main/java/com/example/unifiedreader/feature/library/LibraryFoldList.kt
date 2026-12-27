@@ -24,11 +24,13 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -124,9 +126,15 @@ internal fun rememberLibraryFoldSheet(
 internal fun Modifier.libraryListOver(page: LibraryFoldPage?, hangs: Dp): Modifier {
     if (page == null) return this
     val colors = LocalLoopColors.current
+    val picking = libraryPickingBar() > 0.dp
     return libraryPushedList {
-        padding(top = LibraryFoldBar).hangingBy(hangs).graphicsLayer { translationY = page.lift(this) }
+        val sheet = padding(top = LibraryFoldBar).hangingBy(hangs).graphicsLayer { translationY = page.lift(this) }
             .libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
+        // Only the paper continues behind the selection bar, even while the sheet is moving.
+        if (!picking) sheet else sheet.drawWithContent {
+            val bottom = libraryFoldContentBottom(size.height, hangs.roundToPx(), page.lift(this))
+            clipRect(bottom = bottom) { this@drawWithContent.drawContent() }
+        }
     }
 }
 

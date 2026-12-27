@@ -3,6 +3,7 @@ package com.example.unifiedreader.ui.components
 import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -11,6 +12,18 @@ class SheetChangeTest {
     private val change = SheetChange()
     private val library = AppSheetPlace().apply { edge = { Offset(300f, 0f) } }
     private val lists = AppSheetPlace()
+
+    @Test
+    fun `the lists sheet keeps its paper only when no pane covers it`() {
+        val corner = Offset(88f, 24f)
+        assertEquals(corner, lists.paperAt(corner))
+        lists.edge = { Offset(300f, 0f) }
+        assertNull(lists.paperAt(corner))
+        lists.edge = { Offset(72f, 0f) }
+        assertNull(lists.paperAt(corner))
+        lists.edge = { Offset.Zero }
+        assertEquals(corner, lists.paperAt(corner))
+    }
 
     @Test
     fun `the first page is there at once`() {
