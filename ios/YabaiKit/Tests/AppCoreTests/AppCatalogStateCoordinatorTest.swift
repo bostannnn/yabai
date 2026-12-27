@@ -265,12 +265,17 @@ import Testing
     let d = try LibraryStateDriver(filtered(book, downloaded: true))
     h.refresh(d)
     try await libraryWait { h.downloads.started.opened.value }
+    // The paused scan already captured the book. A fresh scan must see the deletion.
+    h.downloads.stored.withLock { $0 = [] }
     d.update {
       $0.withRemoteItemLocalState(
         downloadedRemoteItemIds: [], locallyAvailableRemoteItemIds: [], isKnown: true)
     }
+    d.published = []
     h.downloads.gate.open()
     try await d.drain()
+    #expect(h.downloads.calls.withLock { $0 } == 2)
+    #expect(d.published.allSatisfy { $0.downloadedRemoteItemIds.isEmpty && $0.locallyAvailableRemoteItemIds.isEmpty })
     #expect(d.state.downloadedRemoteItemIds.isEmpty)
     #expect(d.state.locallyAvailableRemoteItemIds.isEmpty)
     #expect(d.state.visibleItems.isEmpty)

@@ -61,8 +61,8 @@ private struct RemoteItemLocalStateRefreshAnchor: Hashable, Sendable {
         var retry = false
         updateState { state in
           guard RemoteItemLocalStateRefreshAnchor(state) == anchor else {
-            // A completed replacement (e.g. a deletion) has already settled its own marks.
-            guard state.isRemoteItemLocalStateRefreshing else { return state }
+            // A deletion can clear refreshing with marks from an older catalog.
+            // The retry captures a new anchor, so another retry needs another change.
             retry = true
             var next = state
             next.isRemoteItemLocalStateRefreshing = false

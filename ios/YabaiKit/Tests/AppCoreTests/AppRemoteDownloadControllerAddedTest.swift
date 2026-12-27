@@ -266,6 +266,40 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
     d.toast = nil
   }
 
+  @Test func oldCatalogDeletionRetriesNewCatalogScanOnce() async throws {
+    let d = try DownloadActions()
+    let scanScope = TaskScope()
+    defer { d.scope.cancel(); scanScope.cancel(); d.books.gate.open(); d.comics.gate.open(); d.toast = nil }
+    let removed = libraryBook("removed"), added = libraryBook("added")
+    d.state = AppUiState(items: [removed], downloadedRemoteItemIds: [removed.id],
+                         locallyAvailableRemoteItemIds: [removed.id])
+    d.comics.stored.withLock { $0 = [removed.id, added.id] }
+
+    // Hold the deletion on the second source after it read the old list from the first.
+    d.books.gate.opened.set(false)
+    try d.remove(removed).onDismissed?()
+    try await libraryWait { d.books.started.opened.value }
+
+    d.state.replaceCatalogItems([removed, added])
+    d.comics.gate.opened.set(false)
+    let assembler = AppLibraryStateAssembler(
+      localDocumentRepository: LibraryTestDocuments(), remoteDownloadDataSources: [d.comics, d.books])
+    let refresh = AppCatalogAvailabilityRefresh()
+    refresh.start(scope: scanScope, assembler: assembler, updateState: d.update)
+    try await libraryWait { d.comics.calls.withLock { $0 } == 2 }
+    d.books.gate.open()
+    try await drainReaderScope(d.scope)
+    #expect(d.state.isRemoteItemLocalStateKnown)
+    #expect(!d.state.isRemoteItemLocalStateRefreshing)
+
+    d.comics.gate.open()
+    try await drainReaderScope(scanScope)
+    #expect(d.comics.calls.withLock { $0 } == 3)
+    #expect(d.state.downloadedRemoteItemIds == [added.id])
+    #expect(d.state.locallyAvailableRemoteItemIds == [added.id])
+    #expect(!d.state.isRemoteItemLocalStateRefreshing)
+  }
+
   @Test func refusedRemovalDoesNotQueueOrReportAFreshCopy() async throws {
     let d = try DownloadActions()
     defer { d.scope.cancel() }
