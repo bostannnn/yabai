@@ -38,10 +38,10 @@ import WebKit
 
     private weak var driver: ReadiumEpubNavigatorDriver?
     private let publication: Publication
-    private var model: EpubPublicationModel
+    private let model: EpubPublicationModel
     private var config: EPUBNavigatorViewController.Configuration
     private let scroll = ReadingScrollView()
-    private var chapterStarts: Set<Int>
+    private let chapterStarts: Set<Int>
     private var edges = EpubScrollEdges(height: 0, safeArea: .init())
     // Store positions at the readable line below the Island, in document coordinates.
     private var readingY: CGFloat { scroll.contentOffset.y + edges.top }
@@ -82,13 +82,6 @@ import WebKit
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { return nil }
-
-    func refreshProgress(_ model: EpubPublicationModel, entries: [EpubTocEntry]) {
-        self.model = model
-        chapterStarts = model.scrollChapterStarts(entries: entries)
-        // Keep the same measured chapter and offset, including during a fling.
-        if layout != nil { rebuild() }
-    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
