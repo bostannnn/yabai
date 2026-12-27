@@ -56,6 +56,9 @@ public struct ReaderZoomLayout: Hashable, Sendable {
     self.doubleTapScale = doubleTapScale
     self.frameClock = frameClock
   }
+  package var window: ReaderZoomWindow {
+    readerZoomWindow(viewportSize: layout.viewportSize, contentSize: layout.contentSize, scale: scale, offset: offset)
+  }
   public var isZoomed: Bool { scale > minimumScale + 0.01 }
   public var normalizedOffset: ReaderOffset {
     pendingNormalizedOffset ?? normalized(offset, layout.maxOffsets(scale: scale))

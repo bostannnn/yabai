@@ -56,8 +56,6 @@ fun LibraryCoverActionCard(
     showReadBadge: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    // Holding the cover opens the book's page, on a shelf too small for a ⋯.
-    onOpenDetails: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     coverModifier: Modifier = Modifier.fillMaxWidth(),
     titleStyle: TextStyle = MaterialTheme.typography.labelMedium,
@@ -79,29 +77,27 @@ fun LibraryCoverActionCard(
     progressFraction: Float? = null,
     // A comic series: its issues lie under the cover (LibraryCover's pile).
     coverPile: Boolean = false,
+    pileToStart: Boolean = false,
+    stack: LibrarySeriesStack? = null,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     coverOverlay: (@Composable BoxScope.() -> Unit)? = null,
     emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     // Pressing the cover shrinks it a little.
     val coverInteractionSource = remember { MutableInteractionSource() }
     val jacket = remember(item.id) { BookJacket(item.id) }
-    val captionTitle = title.takeIf { showTitle && captionStyle != LibraryCaptionStyle.ReadingShelf }
+    val captionTitle = title.takeIf { showTitle }
     val catalog = captionStyle != LibraryCaptionStyle.Standard
-    val onHold = onLongClick ?: onOpenDetails?.let { open -> rememberBookDetails(jacket, open) }
     val presence by animateFloatAsState(if (outOfReach) OutOfReachAlpha else 1f, AppMotion.effects(), label = "outOfReach")
-    val reach = if (outOfReach) Modifier.semantics { stateDescription = "Not on this device" } else Modifier
+    val spoken = coverStateDescription(outOfReach, stack?.front)
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { alpha = presence }
-                .then(reach)
+                .then(if (spoken != null) Modifier.semantics { stateDescription = spoken } else Modifier)
                 .appPressScale(coverInteractionSource)
-                .libraryCoverClickable(
-                    interactionSource = coverInteractionSource,
-                    onClick = onClick,
-                    onLongClick = onHold,
-                )
+                .libraryCoverClickable(coverInteractionSource, onClick = onClick, onLongClick = onLongClick)
                 .then(
                     if (captionTitle != null && !item.coverUrl.isNullOrBlank()) Modifier
                     else Modifier.semantics { contentDescription = title },
@@ -117,6 +113,9 @@ fun LibraryCoverActionCard(
                 modifier = coverModifier.then(jacket.modifier),
                 showReadBadge = showReadBadge,
                 pile = coverPile,
+                pileToStart = pileToStart,
+                stack = stack,
+                onCoverVisible = onCoverVisible,
                 jacketOverlay = coverOverlay.takeIf { catalog },
                 emptyCoverContent = emptyCoverContent ?: catalogPlaceholder(item, catalog, isRead || isDownloaded),
             )
@@ -126,22 +125,29 @@ fun LibraryCoverActionCard(
             if (catalog) {
                 CatalogCaption(
                     title = captionTitle,
-                    onClick = onClick, onLongClick = onHold,
+                    onClick = onClick, onLongClick = onLongClick,
                     byline = supportingText,
                     progress = trailingText,
-                    fraction = progressFraction, style = captionStyle,
+                    fraction = progressFraction,
                     variant = imageVariant,
                     menuContent = menuContent,
                 )
             } else {
                 StandardCaption(
-                    title, onClick, onHold, showTitle, titleStyle, titleColor,
+                    title, onClick, onLongClick, showTitle, titleStyle, titleColor,
                     supportingText, supportingStyle, supportingColor, trailingText, trailingStyle, trailingColor,
                     metadataTopPadding, metadataVerticalSpacing, reserveTrailingLine, menuContent,
                 )
             }
         }
     }
+}
+
+internal fun coverStateDescription(outOfReach: Boolean, front: ReadableItem?): String? {
+    val reach = if (outOfReach) "Not on this device" else null
+    if (front == null) return reach
+    val issue = itemSeriesBrowsePrimaryText(front).substringBefore(" - ")
+    return listOfNotNull(reach, "next: $issue").joinToString(", ")
 }
 
 private fun catalogPlaceholder(

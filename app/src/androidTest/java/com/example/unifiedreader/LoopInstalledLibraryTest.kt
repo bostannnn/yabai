@@ -34,9 +34,9 @@ class LoopInstalledLibraryTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             open("Library")
             node(hasContentDescription("Filters"))
-            // Only a tablet on its side has shelves.
-            val hide = hasContentDescription("Hide shelves") or hasText("Hide shelves")
-            val show = hasContentDescription("Show shelves") or hasText("Show shelves")
+            // Only a tablet on its side has a reading pane.
+            val hide = hasContentDescription("Hide reading pane") or hasText("Hide reading pane")
+            val show = hasContentDescription("Show reading pane") or hasText("Show reading pane")
             val visible = compose.onAllNodes(hide).fetchSemanticsNodes().isNotEmpty()
             if (visible) node(hide).performClick()
             block()

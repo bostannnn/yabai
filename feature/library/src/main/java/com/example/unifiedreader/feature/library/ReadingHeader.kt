@@ -9,6 +9,8 @@ import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
 /** Height measured by the scaffold. Insets only the end of the scroll range and floating actions. */
@@ -24,18 +25,18 @@ val LocalLibraryDockInset = staticCompositionLocalOf { 0.dp }
 
 internal class HeaderAction(val label: String, val open: () -> Unit)
 
-/** The button for the shelves beside the list. */
-class ReadingShelfAction(val hidden: Boolean, val open: () -> Unit) {
+/** The button that slides the list over the books beside it, and back. */
+internal class ReadingPaneAction(val hidden: Boolean, val toggle: () -> Unit) {
     val icon: ImageVector
         @Composable get() = if (hidden) LoopIcons.ShowPane else LoopIcons.HidePane
-    val label get() = if (hidden) "Show shelves" else "Hide shelves"
+    val label get() = if (hidden) "Show reading pane" else "Hide reading pane"
 }
 
-internal class HeaderState {
+internal class HeaderState(val strip: MutableState<Boolean> = mutableStateOf(false)) {
     var tools by mutableStateOf<TabletLibraryTools?>(null)
     val toolsHosts = TabletToolsHosts()
     var bookOrigin: BookJacket? = null
-    var shelfToggle by mutableStateOf<ReadingShelfAction?>(null)
+    var paneToggle by mutableStateOf<ReadingPaneAction?>(null)
     var sort by mutableStateOf<HeaderAction?>(null)
     var home by mutableStateOf<LibraryHome?>(null)
 }
@@ -43,17 +44,17 @@ internal class HeaderState {
 internal val LocalHeader = staticCompositionLocalOf<HeaderState?> { null }
 
 @Composable
-fun readingShelfAction(): ReadingShelfAction? = LocalHeader.current?.shelfToggle
+internal fun readingPaneAction(): ReadingPaneAction? = LocalHeader.current?.paneToggle
 
 @Composable
-fun ReadingShelfButton(tint: Color, modifier: Modifier = Modifier) {
-    val action = readingShelfAction() ?: return
+internal fun ReadingPaneButton(tint: Color, modifier: Modifier = Modifier) {
+    val action = readingPaneAction() ?: return
     LoopIconButton(
         icon = action.icon,
         label = action.label,
-        onClick = action.open,
+        onClick = action.toggle,
         modifier = modifier,
-        style = if (action.hidden) LoopIconStyle.Active else LoopIconStyle.Plain,
+        style = if (action.hidden) LoopIconStyle.Active else LoopIconStyle.Raised,
         surfaceSize = 44.dp,
         tint = if (action.hidden) MaterialTheme.colorScheme.onPrimaryContainer else tint,
     )
@@ -62,7 +63,8 @@ fun ReadingShelfButton(tint: Color, modifier: Modifier = Modifier) {
 /** Outside the grid clip and status inset, but inside the navigation rail. */
 @Composable
 fun ReadingHeaderHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val state = remember { HeaderState() }
+    val strip = rememberSaveable { mutableStateOf(false) }
+    val state = remember { HeaderState(strip) }
     CompositionLocalProvider(LocalHeader provides state) {
         Box(modifier.fillMaxSize()) { content() }
     }

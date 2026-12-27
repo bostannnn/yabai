@@ -69,14 +69,14 @@ private fun ItemProgressSummary.namedPlace(): String? {
 private fun ItemProgressSummary.chapterLabel(): String? {
     val chapter = chapter ?: return null
     val count = chapterCount?.takeIf { it > 0 } ?: return null
-    return "Chapter $chapter of $count"
+    return "Chapter ${formatCount(chapter)} of ${formatCount(count)}"
 }
 
 /** "Page 47 of 73", when the page count is known. */
 private fun ItemProgressSummary.pageLabel(): String? {
     val count = pageCount?.takeIf { it > 0 } ?: return null
     val page = (currentPage ?: (fraction.coerceIn(0f, 1f) * count).toInt().coerceAtLeast(1)).coerceIn(1, count)
-    return "Page $page of $count"
+    return "Page ${formatCount(page)} of ${formatCount(count)}"
 }
 
 // A title that only numbers the chapter ("Chapter 4", "Part II", "IV."), which the label already does.

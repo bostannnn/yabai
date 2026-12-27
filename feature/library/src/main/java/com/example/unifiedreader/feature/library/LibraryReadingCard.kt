@@ -5,16 +5,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -162,67 +158,10 @@ object LibraryReadingCardDefaults {
     /** The bar's track: the text colour this faint. */
     internal const val trackAlpha: Float = 0.14f
 
-    /** On its own (above the shelves, at the top of a series): an 80 dp cover inside the inset. */
+    /** On its own: an 80 dp cover inside the inset. */
     val height: Dp = 160.dp
     val coverGap: Dp = 16.dp
 
     /** The overline and the title keep this clear of the •••. */
     internal val menuClearance: Dp = 28.dp
-}
-
-/**
- * At this many grid columns or more the reading card sits beside the shelf tabs on the home, over
- * [LibraryReadingCardBesideColumns] of them, and spans half of them above a series' issues.
- */
-const val LibraryReadingCardSideBySideColumns = 6
-
-/** Beside the shelves the card takes 2 of the 6 columns, about a third; the shelves take the rest. */
-const val LibraryReadingCardBesideColumns = 2
-
-/** The width of [cells] grid cells and the gaps between them. */
-private fun LibraryGridColumns.span(cells: Int, spacing: Dp): Dp = cellWidth * cells + spacing * (cells - 1)
-
-/** The card's width beside the home's shelves, or null below [LibraryReadingCardSideBySideColumns] (above them, the full row). */
-fun LibraryGridColumns.readingCardBesideWidth(spacing: Dp): Dp? =
-    if (count >= LibraryReadingCardSideBySideColumns) span(LibraryReadingCardBesideColumns, spacing) else null
-
-/** The card's width above a series' issues: half the row from [LibraryReadingCardSideBySideColumns] columns, else null (the full row). */
-fun LibraryGridColumns.readingCardWidth(spacing: Dp): Dp? =
-    if (count >= LibraryReadingCardSideBySideColumns) span(LibraryReadingCardSideBySideColumns / 2, spacing) else null
-
-/**
- * The top of a series: the reading card for [next], the issue being read or the next one to
- * start. On wide windows it spans half the row ([gridMetrics] gives the columns), nothing beside it.
- */
-@Composable
-fun LibrarySeriesReadingCard(
-    next: LibrarySeriesNext,
-    progress: ItemProgressSummary?,
-    gridMetrics: LibraryGridMetrics,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
-    onItemSelected: (ReadableItem) -> Unit,
-    modifier: Modifier = Modifier,
-    actionContext: LibraryItemActionContext = LibraryItemActionContext(),
-    // An opened reading list names its own place ("Up next in this list · 3 of 5").
-    overline: String? = null,
-    timeLeftMillis: Long? = null,
-) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val columns = with(LocalDensity.current) { libraryGridColumns(availableWidth = maxWidth, metrics = gridMetrics) }
-        val cardWidth = columns.readingCardWidth(gridMetrics.spacing)
-        LibraryReadingCard(
-            item = next.item,
-            progress = progress,
-            overline = overline ?: if (next.inProgress) "Continue reading" else "Up next in this series",
-            continueLabel = if (next.inProgress) "Continue" else "Start",
-            coverImageUrlProvider = coverImageUrlProvider,
-            onCoverVisible = onCoverVisible,
-            imageVariant = gridMetrics.coverImageVariant,
-            onContinue = { onItemSelected(next.item) },
-            actionContext = actionContext,
-            timeLeftMillis = timeLeftMillis,
-            modifier = if (cardWidth != null) Modifier.width(cardWidth) else Modifier.fillMaxWidth(),
-        )
-    }
 }

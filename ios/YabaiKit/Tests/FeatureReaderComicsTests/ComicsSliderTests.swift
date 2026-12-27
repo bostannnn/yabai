@@ -20,7 +20,7 @@ import Testing
     let layout = ComicReaderSpreadLayout(screen: screen, reader: reader, window: .init(width: 393, height: 852))
     for (index, offset) in [(0, Float(0.4)), (39, Float(1))] {
       try reader.onContinuousPositionSettled(pageIndex: index, offsetRatio: offset)
-      let slider = ComicsReaderChrome(screen: screen, currentPageIndexes: [reader.currentPage], layout: layout).slider
+      let slider = ComicDock(screen: screen, layout: layout)
       slider.adjust(index == 0 ? .decrement : .increment)
       #expect(reader.resumeScrollOffsetRatio == offset)
       screen.leave(.Close)
@@ -54,16 +54,16 @@ import Testing
     func settle() throws {
       try surface.configure(spreads: layout.spreads, size: size, canvas: TestCanvasColor)
     }
-    func slider() throws -> ReaderDockProgress {
+    func slider() throws -> ComicDock {
       let index = surface.pager.settledPage
       try #require(layout.spreads.indices.contains(index))
-      return ComicsReaderChrome(screen: screen, currentPageIndexes: Set(layout.spreads[index].pageIndexes), layout: layout).slider
+      return ComicDock(screen: screen, layout: ComicReaderSpreadLayout(screen: screen, reader: reader, window: layout.window))
     }
     try settle()
     let start = surface.pager.settledPage
     #expect(reader.currentPage == 11)
-    #expect(try slider().pageValue == (mode == .Double ? "Pages 12–13 of 17" : "Page 12 of 17"))
-    #expect(try slider().positionLabel == (mode == .Double ? "12–13 / 17" : "12 / 17"))
+    #expect(try slider().layout.position.pageValue == (mode == .Double ? "Pages 12–13 of 17" : "Page 12 of 17"))
+    #expect(try slider().layout.position.positionLabel == (mode == .Double ? "12–13 / 17" : "12 / 17"))
 
     func turn(_ step: Int) throws {
       let origin = surface.pager.settledPage

@@ -97,13 +97,14 @@ object AppCoverShape {
         gap: Color,
         step: ComicPileStep = ComicPileStep.Close,
         issues: List<Painter?> = emptyList(),
+        towardStart: Boolean = false,
     ): Modifier = drawWithContent {
         val outline = comicShape.createOutline(size, layoutDirection, this)
-        val toEnd = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
+        val side = pileSide(layoutDirection, towardStart)
         val edge = Stroke(width = pileEdge.toPx())
         for (under in pileShades.indices.reversed()) {
             val issue = issues.getOrNull(under)
-            translate(left = step.aside.toPx() * (under + 1) * toEnd, top = step.down.toPx() * (under + 1)) {
+            translate(left = step.aside.toPx() * (under + 1) * side, top = step.down.toPx() * (under + 1)) {
                 // The shadow comes with the cover's own art, so it is drawn under a real cover too.
                 this@drawWithContent.drawContent()
                 if (issue != null) clipPath(Path().apply { addOutline(outline) }) { drawCropped(issue) }
@@ -113,6 +114,9 @@ object AppCoverShape {
         }
         drawContent()
     }
+
+    internal fun pileSide(direction: LayoutDirection, towardStart: Boolean): Float =
+        if ((direction == LayoutDirection.Ltr) == towardStart) -1f else 1f
 
     // Fills the cover from its middle, as the covers' own images do.
     private fun DrawScope.drawCropped(image: Painter) {

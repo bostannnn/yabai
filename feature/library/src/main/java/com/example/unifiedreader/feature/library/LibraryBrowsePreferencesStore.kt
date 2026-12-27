@@ -32,6 +32,7 @@ data class LibraryBrowsePreferences(
     val fadeReadItems: Boolean = false,
     // Covers as printed: each in its own proportions, on the bottom of the 2:3 slot, instead of cropped.
     val coverAsPrinted: Boolean = false,
+    val seriesUnreadFirst: Boolean = true,
 )
 
 interface LibraryBrowsePreferencesStore {
@@ -60,6 +61,8 @@ interface LibraryBrowsePreferencesStore {
     suspend fun setFadeReadItems(
         fadeReadItems: Boolean,
     )
+
+    suspend fun setSeriesUnreadFirst(unreadFirst: Boolean) = Unit
 
     suspend fun setCoverAsPrinted(
         coverAsPrinted: Boolean,
@@ -176,6 +179,13 @@ class DataStoreLibraryBrowsePreferencesStore(
         )
         latestPreferences.set(updatedPreferences)
         writeStartupPreferences(updatedPreferences)
+    }
+
+    override suspend fun setSeriesUnreadFirst(unreadFirst: Boolean) {
+        dataStore.edit { it.writeSeriesUnreadFirst(unreadFirst) }
+        val updated = latestPreferences.get().copy(seriesUnreadFirst = unreadFirst)
+        latestPreferences.set(updated)
+        writeStartupPreferences(updated)
     }
 
     override suspend fun setCoverAsPrinted(

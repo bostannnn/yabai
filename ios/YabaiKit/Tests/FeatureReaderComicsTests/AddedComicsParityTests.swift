@@ -287,7 +287,7 @@ import Testing
     #expect(try comicRoundToInt(Float(-1.5)) == -1)
     #expect(try comicRoundToInt(Float(1.5)) == 2)
     #expect(comicDockPositionLabel(pageIndexes: [1, 2], pageCount: 8) == "2–3 / 8")
-    #expect(comicPagesSubtitle(issueLabel: "  Title  ", pageCount: 1) == "Title · 1 page")
+    #expect(ComicDockPosition(spreadIndex: 0, indexes: [0], pageCount: 1).footer == "Page 1 of 1 · 100%")
   }
   @Test("added: spread planning degrades at three failures and ignores later metadata")
   func retries() throws {

@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import org.junit.Assert.assertEquals
@@ -69,7 +70,10 @@ class LibraryTileProgressTest {
             issues[2].id to ItemProgressSummary(label = "", fraction = 0.125f, currentPage = 1, pageCount = 8),
         )
 
-        assertEquals("3 issues · 1 read · 1 in progress", librarySeriesSummary(issues, progress))
+        assertEquals(
+            listOf(LibraryReadingStatus.FINISHED, LibraryReadingStatus.IN_PROGRESS, LibraryReadingStatus.NOT_STARTED),
+            issues.map { progress[it.id].readingStatus() },
+        )
     }
 }
 

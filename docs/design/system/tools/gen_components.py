@@ -170,7 +170,7 @@ comp("AppTopBar", "Navigation", 300, """
 The floating top bar every screen shares: 56 tall, 12 below the status bar, its glass edge on the gutter line.
 
 - Kit: `AppTopBar(surfaceVisible, onDrawerClick, ...)` in `AppTopBar.kt`; `AppTopBarDefaults.contentInset` (76) is the inset content starts under, plus `content-top` 8.
-- **At rest it has no glass.** `surfaceVisible` turns true only once content has scrolled under the bar, on every screen: settings and journal report it with `onScrolledChanged`, the shelf browser through `LibraryShelfBrowserViewState.scrolled`.
+- **At rest it has no glass.** `surfaceVisible` turns true only once content has scrolled under the bar, on every screen: the library, settings and journal report it with `onScrolledChanged`.
 - **Its sides follow the gutter** (`appGutter()`): 16 on Compact, 24 from Medium.
 - **On the iPhone** a top-level screen has no bar of this kind: its controls are the system's separate glass buttons (the source button at the start, the screen's actions grouped at the end), matching the tab bar (`AppTabBar`). A page you opened has Back, its name and its actions the same way. Decided 2026-12-07.
 - Contents by screen: a source's library has the menu, the search field ("Search Kavita"), Downloads and •••. **The library's search field is centred on the bar**, which is centred on the page, so the field shares one centre with the grid under it; it is 640 at most, and where the bar is too narrow for that it fills the space between the buttons (never closer than 4 to them). A top-level screen without search (journal, settings hub) has only the menu, and only while the drawer is the navigation. A page you opened has Back and its name. See Names and titles.
@@ -321,7 +321,7 @@ The heading on the page ground above a grid or a list: `section-heading`, 20 at 
 - Kit: `AppSectionHeading(text, count)`; the caller puts actions (Filters, sort, Hide finished) after it in the same row.
 - **A heading that is a menu** (`onClick`, `onClickLabel`; `onChoose` on iPhone): the library's heading names what the grid shows, and a tap opens a [LoopMenu](../LoopMenu/README.md) that changes it. A 16-unit arrow in `on-surface-variant` follows the count, the target is 48 high, and TalkBack and VoiceOver read it as a heading and a button with the count as its value and what a tap does ("Choose what shows"). A heading without a choice has no arrow (decided 2026-12-26).
 - It sits **on the gutter line**, flush with the grid under it, `heading-gap` 8 above it.
-- Use it for the library's All books, a search's Results, the shelf browser, and the Lists screen's sections (Your lists, Kavita reading lists) and a list page's books.
+- Use it for the library's All books, a search's Results, and the Lists screen's sections (Your lists, Kavita reading lists) and a list page's books.
 - Not inside panels (a panel's title is its own) and not in sheets (`AppPanelHeader`, then `sheet-label`s).
 - **Count under the text** when the row is too narrow for the heading, its count and the actions at their whole labels: the count (and a menu's arrow) moves onto a line of its own under the text, still one heading, and the actions keep their labels (the iPhone's All books row; see LibraryHome; decided 2026-12-13).
 """, f"""
@@ -351,8 +351,7 @@ A list's cover: its first four books' covers in a 2×2 mosaic, at a cover's 2:3 
 
 - Kit: `AppListCover(count, cell = { index, modifier -> ... })`; the caller draws each cover (the library's cover composable) filling the modifier it gets.
 - Four books or more make the mosaic. One to three books show the first book's cover, whole: a mosaic with empty cells reads as broken. An empty list is three outlined jackets, fanned: a place for books, not a missing picture.
-- Used for list tiles on the Lists screen (the grid's cover width), `AppListRow` (40) and the list page's header (132).
-- A list that updates itself (Stalled) adds a 32 round badge with the `tune` icon at its top end, on `surface-container-high`.
+- Used by `AppListRow` (40) and the Journal's finished lists. On the Lists screen a list is an [AppListFolder](../AppListFolder/README.md) since December 2026; the iPhone's tiles keep the mosaic until it has the drawer.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:520px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
   <div>{list_cover([0, 3, 5, 6])}<div class="yb-book-title" style="margin-top:6px">The Long Eclipse</div><div class="yb-caption">6 of 14 read</div></div>
@@ -403,7 +402,7 @@ def letter_strip(current, line=17, letters="#ABCDEFGHIJKLMNOPQRSTUVWXYZ", missin
 comp("AppListRow", "Lists", 420, """
 # AppListRow
 
-A list as a row, for a page that holds many lists: a place on Lists (Kavita, Grimmory), Lists' search, and a list's place in What Lists shows. Names come first in a row; covers of story-arc lists and genre shelves look alike.
+A list as a row: in Lists' search, under Read through and Hidden, and while selecting several. Everywhere else on Lists a list is an [AppListFolder](../AppListFolder/README.md).
 
 - Kit: `AppListRow(name, line, cover, progress, pinned, updatesItself, selection, onClick, onLongClick)`; `cover` draws the list's `AppListCover` 40 wide.
 - `AppBookRow`'s shape: `inset` 20 at the start, 12 at the end, 76 tall at least, the cover 40 wide and 14 from the text; the name in 15 SemiBold and one line under it in 13 `on-surface-variant`, each on one line with an ellipsis.
@@ -435,7 +434,7 @@ The index down the end edge of a long list sorted by name, to jump to a letter: 
 - Kit: `AppLetterStrip(letters, current, onLetter)`. 18 wide, one letter per 17 (15 on Compact), 11 SemiBold `on-surface-variant`, over the gutter at the end edge, from the first letter group's top down.
 - A letter with no group is drawn at 38% and moves to the next letter that has one.
 - Tap or drag: the list jumps to that letter's group label, and a 60 bubble in `primary` shows the letter beside the finger while it is down. The letter of the group at the top of the window sits on `primary-container`.
-- Only while the section is sorted by name and holds more than 20 lists. Under the strip the group labels (`AppGroupLabel`, `on-surface-variant`) mark the letters.
+- Only while the section is sorted by name and holds more than 20 lists. On Lists it brings the letter's first folder to the front of the pile.
 - TalkBack: "Jump to a letter", each letter an action; the group labels are headings, so heading navigation does the same.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:460px;height:470px;position:relative">
@@ -480,6 +479,7 @@ Use the adaptive sheet for modal content, including Library options, Downloads, 
 - **Edges.** Use an 11% foreground outline and fine inner top highlight. A soft black shadow follows the silhouette. On phone reading panels it falls toward the page above the sheet. Retain the solid OLED and High Contrast surfaces with visible outlines. Docked filters remain part of the tablet layout.
 - **From its edge.** The sheet comes from the bottom on a phone and from the side on a tablet, on Loop's springs (`AppMotion.SheetInStiffness` 112 with damping .94 in, 125 without overshoot out), and leaves the same way. While it comes, the page behind steps back: on a phone to 92.5% of its size around its middle, on a tablet to 95.5% towards the rail, with rounded corners. It is at rest when the sheet is 80% of the way in and moves in every second frame, so the sheet itself stays smooth: the two are separate windows. In a dark theme black shows behind it, in a light one a deeper shade of the paper. The header leads and the rows follow it, the lower ones a little later (`Modifier.followsSheet()` on each row, or the whole body as one block). A sheet over a sheet pushes the lower one back the same way. Over an open book nothing steps back: the passage keeps its place. Try it on the [motion page](../../../../loop-system/motion/index.html).
 - **In your hand.** Drag it back to its edge from the handle or from the top of its list: the page behind follows the finger. A flick, or a third of the way, closes it; anything less springs back.
+- **On the iPhone** (built 2026-12-26) the page's top edge comes to rest just under the status bar: with Android's 4 below its middle position the edge would cut through the clock. The page and the sheet move on one clock, so the page needs no head start and no skipped frames. Only its picture moves: the page keeps its real place, because safe areas, touches and VoiceOver are measured from it. A closing sheet is a picture that slides away, so the page takes touches at once. Once a sheet follows the finger, the button under the finger is no longer pressed. The book page keeps its zoom out of the cover, over a page that stays still.
 - **Animations switched off** in the system: the sheet only fades, and the page behind stays still. High Contrast keeps the page still too.
 - **Compact.** Extend the surface to the bottom of the window with 34-unit top corners and a centred 38 × 4 handle. Apply the bottom safe inset inside the surface. Keep controls above the home indicator and system navigation. Fit short menus and scroll longer content.
 - **Wide.** Use a side panel, with Contents at the leading edge and reading settings at the trailing edge. The Android presets include 395 dp for reading settings, 440 dp for Library options and Contents, 474 dp for Downloads and 540 dp for book details. Allow space for system bars.
@@ -647,7 +647,7 @@ comp("AppTabPill", "Actions", 160, """
 A tab as a pill: 36 tall, 16 inside, text only until selected, then on `surface-container-high` with `on-surface` text. An optional count follows in Regular at 80%, in tabular figures. Quieter than an `AppChip`, so a row of tabs reads as "which list" and chips under it as "which value".
 
 - Kit: `AppTabPill(label, selected, onClick, count)`; 4 apart in a row that scrolls when it doesn't fit.
-- The library home's shelf tabs (In progress, Up next, Finished) and See all's.
+- The iPhone's shelf tabs (In progress, Up next, Finished) and See all's, until it has the new Library. Android no longer has them.
 - **Segmented**, two or three tabs fill one track (`AppTabTrack`): each takes an equal share while every label fits its share, then a share by the length of its label, and at very large text a line of its own. A label never breaks, and the selected pill always reaches its track's edge inset.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:16px;width:520px">
@@ -719,7 +719,7 @@ Search in the middle of the screen, like Spotlight: the library bar's field grow
   - **No row is highlighted.** The keyboard's search key opens the first one, once the results belong to the words typed.
   - **Footer**, only while something is typed: "Show all 446 in All books" with an arrow, in `primary`: closes the panel and leaves the search on All books, as covers, with the filters set aside until the search is cleared, so the page shows the number the button promised. The bar's field then shows the words; tapping it opens the panel again.
   - No match: `LoopEmptyMessage` "No matches" with Clear search. Nothing opened yet: one quiet line saying what search looks in.
-- **On the iPhone** (decided 2026-12-07) there is no floating panel: the tab bar's round button (`AppTabBar`) opens search on the whole screen, the field at the bottom above the keyboard. The content is the same and in the same order: Filter by, Books, then "Show all 446 in All books" as the last row. Close in the field, or the tab's icon beside it, puts the search back as it was. It searches the current source on Library, the series on a series page, the lists on Lists, and the current source's library on Journal and Settings.
+- **On the iPhone** (decided 2026-12-07) there is no floating panel: the tab bar's round button (`AppTabBar`) opens search as a page of its own, the field at its top and Close beside the title. The content is the same and in the same order: Recently read, or Filter by and Books, with "Show all 446 in All books" above the keyboard. A drag on the results puts the keyboard away. Close, or the tab's icon, puts the search back as it was. It searches the current source on Library, the series on a series page, the lists on Lists, and the current source's library on Journal and Settings.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:560px;background:color-mix(in srgb, var(--background) 60%, black)">
   <div class="yb-search-panel">
@@ -766,7 +766,7 @@ comp("AppProgressBar", "Feedback", 160, """
 [Loop Downloads](../../../../loop-system/screens/Yabai.html?view=downloads&mode=graphite) uses a four-unit meter. Use the action colour over the line colour. Clamp determinate values to the available range. Keep unknown progress indeterminate. Announce progress and respect reduced motion.
 
 - In the Library grid the three-unit track beneath a jacket shows reading progress. Use the primary colour over surfaceContainerHigh. Do not mix transfer progress into this track.
-- The Continue reading card has its own six-unit track and position marker.
+- The iPhone's Continue reading card has its own six-unit track and position marker, until it has the new Library.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:14px;width:420px">
   <div class="yb-progress"><i style="width:4%"></i></div>
@@ -845,8 +845,11 @@ The books you are reading as covers lying on each other, the one in front on a g
 - On the iPhone the pieces have the same names in `YabaiUI`. `AppCoverPile(state:count:…)` takes the number of books itself, so a list that just got shorter is never asked for a book it no longer has. The touches are `appCoverPileSwipe`, what VoiceOver reads is `appCoverPileAccessibility`.
 - **At rest** the cover in front is whole. Its neighbours lie 60% of a cover aside at 80% of the size and 30% darker, the next two 82% aside at 67% and 52% darker. Never more than five. A cover has a light edge (white, 18%) and a soft shadow that is weaker behind.
 - **From three books on it goes round.** Two lie side by side and give way a little at the ends. One lies alone and doesn't swipe.
-- **A swipe** of four fifths of a cover brings the next book; a flick (250 a second) brings one at any distance. It goes on with the finger's speed (`AppMotion.coverTurn`: damping .86, stiffness 170). Half way both covers are clear of each other. From right to left the next book lies on the left. With animations off in Android's settings nothing travels: the book changes when the finger lets go. With Reduce Motion on the iPhone the covers fade out (90 ms) and the new ones in (210 ms), and the ground goes from one colour to the other over both.
-- **On the iPhone** a finger that comes down on a moving pile stops it there, and a drag up or down that begins on the covers scrolls the page.
+- **A swipe** keeps the cover in front under the finger, one to one, all the way. For that the pile opens within the first half cover: the covers stand clear of each other, 102% of a cover from one to the next, and lie back together on the book it ends at. A slow drag ends at the nearest book. A flick (250 a second) brings the next one at any distance, and a throw faster than 800 runs through several: the way its speed takes it in a third of a second, six books at most and none twice. Swipes one after another add up. The movement goes on with the finger's speed and never swings past its book. The values are `coverPile` in tokens.json.
+- **Each book that a swipe brings to the front is a light tick** in the hand. Taps, keys, TalkBack and VoiceOver turn the pile without one.
+- **A finger takes a moving pile where it is**, as open as it is. Until the finger's direction is clear the pile goes on by itself. On Android a tap on a pile that is still on its way opens nothing.
+- **A thumb's arc still turns the pile.** Only a steep drag, less than 6 across for 10 up or down, scrolls the page.
+- From right to left the next book lies on the left. With animations off in Android's settings nothing travels: the book changes when the finger lets go. With Reduce Motion on the iPhone the covers fade out (90 ms) and the new ones in (210 ms), and the ground goes from one colour to the other over both.
 - **The ground** (`loopCoverTones`) is three tones of the cover's leading colour: `deep` at the top, `night` at the bottom, and `glow` falling in from the top end. The values are `coverTones` in tokens.json. Deep and night go darker until white has a contrast of 8, glow until 5.8, for every hue. The next book's ground comes in evenly over the whole swipe.
   - The leading colour is the cover's, not its smallest vivid spot: the two main colours count by their size, vivid ones count more, neighbouring hues count together. Paper and near black are no colours. Two orange berries leave a green book green; a large coral sun does lead on a navy one.
   - A quiet cover (sage, fog, slate blue) gets a quieter ground of its hue. A cover without colour, and one not read yet, gets a neutral slate. Yellow and orange go towards copper, or they turn into mud.
@@ -857,15 +860,60 @@ The books you are reading as covers lying on each other, the one in front on a g
 """, f"""
 <div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;gap:20px;max-width:390px">
   {pile(TONES["Violet"], "Glass Meridian", "J. R. Okafor", [(3, -.82, .67, .52, 1), (0, .82, .67, .52, 1), (1, -.6, .8, .3, 2), (6, .6, .8, .3, 2), (4, 0, 1, 0, 3)])}
-  {pile(HALFWAY, "The Salt Orchard", "Ines Marlow", [(1, -.71, .735, .41, 1), (0, .71, .735, .41, 1), (4, -.53, .9, .15, 2), (6, .53, .9, .15, 3)])}
+  {pile(HALFWAY, "The Salt Orchard", "Ines Marlow", [(1, -1.53, .735, .41, 1), (0, 1.53, .735, .41, 1), (4, -.51, .9, .15, 2), (6, .51, .9, .15, 3)])}
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">{TONE_TILES}</div>
+</div>""")
+
+
+def folder(name, line, indices, tones, height=112, pitch=None, icon=None, style="", width=None):
+    """An AppListFolder: the colour of the first book, name and line, three covers fanned out. [pitch] is what shows under the next one."""
+    ink = "color:var(--on-surface)" if tones is None else "color:#fff"
+    ground = "background:var(--surface-container)" if tones is None else tone_field(TONES[tones])
+    fan = "".join(
+        f'<span style="position:absolute;right:{18 + 24 * i}px;top:{20 + 9 * i}px;width:76px">'
+        + (cover(indices[i], 76, 9) if i < len(indices) else '<i style="display:block;aspect-ratio:2/3;border-radius:5px;background:var(--surface-container);box-shadow:inset 0 0 0 1px var(--outline-variant)"></i>')
+        + (f'<i style="position:absolute;inset:0;border-radius:5px;background:rgb(0 0 0/{.14 * i})"></i>' if indices else "") + "</span>"
+        for i in (2, 1, 0))
+    mark = f'<span style="display:inline-flex;vertical-align:-2px;margin-right:5px">{ic(icon, 14)}</span>' if icon else ""
+    shown = f"margin-bottom:{pitch - 196}px;" if pitch else ""
+    size = f"width:{width}px;" if width else ""
+    return (f'<div style="position:relative;height:196px;{size}{shown}{ground};{ink};border-radius:26px;overflow:hidden;'
+            f'box-shadow:0 -10px 22px -10px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.24);{style}">{fan}'
+            f'<div style="position:absolute;left:20px;top:19px;right:154px"><b style="display:block;font:800 22px/1.1 var(--font-sans);letter-spacing:-1.1px">{name}</b>'
+            f'<span style="display:block;margin-top:6px;font:640 13px/17px var(--font-sans);opacity:.86">{mark}{line}</span></div></div>')
+
+
+def drawer(folders, pitch=112):
+    """Folders lying over each other; the last one shows whole."""
+    return "".join(folder(*f[:4], pitch=None if n == len(folders) - 1 else pitch, icon=f[4] if len(f) > 4 else None) for n, f in enumerate(folders))
+
+
+comp("AppListFolder", "Lists", 900, """
+# AppListFolder
+
+A list as a folder in a drawer. Loop's scene is Lists in the [motion prototype](../../../../loop-system/motion/index.html?idea=lists). Android has it since December 2026; the iPhone follows.
+
+- Kit: `AppListFolder(words, tones, covers, onClick, size, places, dim, cover)`; `AppListFolderWords` holds the name, one line and small marks, `loopCoverTones` of the list's first book gives the colour. `AppFolderPlaces` tells a page that grows out of the folder where its name and covers are.
+- **Size.** 196 high and 112 apart on a phone, 236 and 132 in a tablet's columns (`AppListFolderDefaults.phone()` and `.tablet()`), corner 26, a light upper edge, a shadow that falls up on the folder behind. Larger text gets up to 64 more of both.
+- **Words.** The name 20 from the start and 19 from the top, 22 ExtraBold (20 on a tablet), two lines at most. Under it one line of 13: how much is in it or how far you are, then where it lives or what it is: "5 books · Your lists", "9 of 22 read · Kavita", "13 titles · Fills itself". A list with a series in it counts titles, because a series isn't a book. `keep` stands before the line of a pinned list, `tune` before one that fills itself.
+- **Covers.** The first three books, 76 wide, 18 from the end and 20 from the top, each 24 further in, 9 lower and 14% darker than the one before it. They load in the small size and only for folders near the screen. A press lifts them by 7.
+- **An empty list** is calm: the plain raised surface, "Empty", and the outlines of three books.
+- **In a drawer** (`AppFolderDrawerMetrics`) folders slide over each other as the page scrolls: 8 of a covered one stay in view, each sinks back by 3.4% and gets darker. Four edges stay at most, however many lists there are, so four hundred lists cost as much as ten and there is no second, plain layout for long places. The prototype lets the pile grow by 8 for each list.
+- **High Contrast:** no colour and no shadow, an outline in the ink. A focused folder has an outline of 2.
+- **TalkBack** reads a folder as one button: "Winter evenings, Pinned, 1 of 9 read · Your lists". A long press, "More for this list", opens its menu.
+- With animations off nothing sinks or slides; the folders still lie over each other.
+""", f"""
+<div class="yb yb-ground" style="padding:24px;max-width:414px">
+  {drawer([("Saga in order", "22 issues · Kavita", [4, 1, 3], "Copper", "keep"), ("Want to read", "1 of 5 read · Your lists", [1, 6, 0], "Slate blue"),
+           ("Winter evenings", "9 books · Your lists", [3, 2, 5], "Violet"), ("Later", "Empty · Your lists", [], None),
+           ("Finished", "13 titles · Fills itself", [6, 4, 2], "Green", "tune")])}
 </div>""")
 
 
 comp("LoopJackets", "Selection", 420, """
 # LoopJackets
 
-Books as a small group of covers that overlap, so a choice can be told by what is in it. The Library's reading card and Loop's [Filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite) share the idea: the covers are the interface.
+Books as a small group of covers that overlap, so a choice can be told by what is in it. The Library's [pile](../AppCoverPile/README.md) and Loop's [Filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite) share the idea: the covers are the interface.
 
 - Kit: `LoopJackets(count, width, slots, picked, cover)`; `LoopJacketChoice` for a grid of values, `LoopJacketRow` for a way on. Widths in `LoopJacketDefaults`: 22 in a header and a grid, 26 in a list, 31 in search results.
 - The first cover is whole and in front; each next one shows a strip of 44% of the width at its side. Covers are 2:3 with corners of 3. `slots` keeps the room of a full group, so names line up and nothing moves when covers arrive. No book: one soft empty cover.

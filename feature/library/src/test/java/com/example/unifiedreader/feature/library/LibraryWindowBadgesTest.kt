@@ -104,33 +104,17 @@ class LibraryWindowBadgesTest {
     }
 
     @Test
-    fun `withWindowBadges fills empty base maps and unions download sets, base wins for progress`() {
-        val base = LibraryItemActionContext(
-            progressByItemId = mapOf("i1" to ItemProgressSummary(label = "Base", fraction = 0.5f)),
-            locallyAvailableItemIds = emptySet(),
-            downloadableItemIds = emptySet(),
-            deletableDownloadedItemIds = emptySet(),
-            downloadingItemIds = emptySet(),
+    fun `the grid keeps recomputed progress and fills missing badges from the window`() {
+        val progress = mapOf("i1" to ItemProgressSummary(label = "Base", fraction = 0.5f))
+        val window = mapOf(
+            "i1" to ItemProgressSummary(label = "Window", fraction = 1f, isFinished = true),
+            "i2" to ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true),
         )
-        val window = LibraryWindowBadges(
-            displayProgressByItemId = mapOf(
-                "i1" to ItemProgressSummary(label = "Window", fraction = 1f, isFinished = true),
-                "i2" to ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true),
-            ),
-            locallyAvailableItemIds = setOf("i2"),
-            downloadActionAvailability = RemoteDownloadActionAvailability(
-                deletableDownloadedItemIds = setOf("i2"),
-            ),
-        )
-
-        val effective = base.withWindowBadges(window)
-
-        // Base (the late recompute) wins where it already has a value; the window fills the gaps.
-        assertEquals("Base", effective.progressByItemId["i1"]?.label)
-        assertEquals("Finished", effective.progressByItemId["i2"]?.label)
-        // Download sets union, so the window's early downloaded state shows immediately.
-        assertTrue("i2" in effective.locallyAvailableItemIds)
-        assertTrue("i2" in effective.deletableDownloadedItemIds)
+        val effective = window.overlaidBy(progress)
+        assertEquals("Base", effective["i1"]?.label)
+        assertEquals("Finished", effective["i2"]?.label)
+        assertEquals(setOf("i1", "i2"), setOf("i1").unionWith(setOf("i2")))
+        assertEquals(setOf("i2"), emptySet<String>().unionWith(setOf("i2")))
     }
 
     @Test

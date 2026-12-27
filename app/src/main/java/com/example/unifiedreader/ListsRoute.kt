@@ -1,83 +1,73 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.feature.lists.SmartListDraft
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.feature.lists.ListLibraryMode
-import com.example.unifiedreader.core.model.LibraryFilterState
-import com.example.unifiedreader.feature.lists.toSmartDraft
-import com.example.unifiedreader.feature.lists.SmartListEditor
-import com.example.unifiedreader.ui.components.AppMenuItem
-import com.example.unifiedreader.ui.components.AppMenu
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import com.example.unifiedreader.ui.components.appGutter
-import androidx.compose.foundation.layout.padding
-import com.example.unifiedreader.ui.components.AppSettingsRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import com.example.unifiedreader.feature.lists.ListEditorFrame
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.inRailOrder
-import com.example.unifiedreader.core.model.displayName
-import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.SourceListKind
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.core.model.inRailOrder
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchField
+import com.example.unifiedreader.feature.library.LocalLibraryDockInset
+import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
 import com.example.unifiedreader.feature.lists.ListCover
+import com.example.unifiedreader.feature.lists.ListEditorFrame
+import com.example.unifiedreader.feature.lists.ListFlightStage
+import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.lists.ListsCatalog
 import com.example.unifiedreader.feature.lists.ListsFilter
+import com.example.unifiedreader.feature.lists.ListsRecency
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.ListsScreen
 import com.example.unifiedreader.feature.lists.ListsScreenActions
-import com.example.unifiedreader.feature.lists.WhatListsShowsSheet
 import com.example.unifiedreader.feature.lists.NewListDialog
-import com.example.unifiedreader.feature.lists.NewListMenuButton
 import com.example.unifiedreader.feature.lists.NewListServer
+import com.example.unifiedreader.feature.lists.SmartListDraft
+import com.example.unifiedreader.feature.lists.SmartListEditor
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.UserListBook
 import com.example.unifiedreader.feature.lists.UserListEditor
 import com.example.unifiedreader.feature.lists.UserListKind
-import com.example.unifiedreader.feature.lists.UserListPage
+import com.example.unifiedreader.feature.lists.WhatListsShowsSheet
 import com.example.unifiedreader.feature.lists.books
-import com.example.unifiedreader.feature.lists.keepDownloadedLine
-import com.example.unifiedreader.feature.lists.nextToKeepDownloaded
 import com.example.unifiedreader.feature.lists.orderedForScreen
 import com.example.unifiedreader.feature.lists.readingOrderUnderWay
 import com.example.unifiedreader.feature.lists.sortedEntries
 import com.example.unifiedreader.feature.lists.toDraft
-import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.feature.lists.toSmartDraft
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppIconButton
-import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppToastIcon
+import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppToastMessage
 import com.example.unifiedreader.ui.components.AppTonalButton
 import com.example.unifiedreader.ui.components.LocalAppToastState
+import com.example.unifiedreader.ui.components.appGutter
 import kotlinx.coroutines.delay
 
 /**
@@ -114,7 +104,11 @@ internal fun ListsRoute(
     SideEffect { listsViewModel.catalog = itemsById }
     val progress = uiState.progressByItemId
     val onDevice = uiState.locallyAvailableRemoteItemIds
-    val lists = remember(catalogData) { orderedForScreen(catalogData.stored, catalogData.stalled, catalogData.finished.list) }
+    // A list you open keeps its place in the drawer until you leave Lists, so Back finds its folder where it was.
+    var recency by remember { mutableStateOf(ListsRecency()) }
+    val lists = remember(catalogData, recency) {
+        orderedForScreen(catalogData.stored, catalogData.stalled, catalogData.finished.list, recency)
+    }
     val connected = connectedListServers(uiState)
     val shelves = catalogData.shelves
     LaunchedEffect(connected) { if (connected.isNotEmpty()) listsViewModel.refreshShelves() }
@@ -132,17 +126,22 @@ internal fun ListsRoute(
             state.back()
         }
     }
-    BackHandler(enabled = state.canGoBack) { state.back() }
+    // The page's own Back moves with the finger ([ListFlightStage]).
+    val backClosesPage = openList != null && !state.isEditing && !state.saving && state.bookSelection == null
+    BackHandler(enabled = state.canGoBack && !backClosesPage) { state.back() }
     // A server's list reads its books again as its page opens, and every list's page opening puts it first in Recent.
     LaunchedEffect(openList?.id) {
         openList?.takeIf { it.server != null }?.let(listsViewModel::refreshList)
-        openList?.let { listsViewModel.markPageOpened(it.id) }
+        openList?.let { list ->
+            recency = recency.holding(list, preferences[list.id])
+            listsViewModel.markPageOpened(list.id)
+        }
     }
-    val catalog = remember(lists, shelves, preferences, choices.showing, progress, uiState.sourceOrder) {
+    val catalog = remember(lists, shelves, preferences, choices.showing, progress, uiState.sourceOrder, recency) {
         ListsCatalog(
             own = lists, server = shelves, preferences = preferences, showing = choices.showing,
             progressByItemId = progress, sourceOrder = uiState.sourceOrder,
-        )
+        ).holding(recency)
     }
     // Select all picks what the current place shows.
     SideEffect { state.selectableIds = catalog.visibleOf(state.filter).map(UserList::id) }
@@ -212,19 +211,22 @@ internal fun ListsRoute(
         }
     }
 
+    val edges = LocalLibraryEdges.current
+    val bottomInset = edges.calculateBottomPadding() + LocalLibraryDockInset.current
+    val below = modifier.padding(edges)
     val draft = state.editDraft
     val smartDraft = state.smartDraft
     when {
         state.saving -> AppSettingsRow(
             title = "Saving changes…",
             supporting = smartDraft?.name ?: draft?.name,
-            modifier = modifier.padding(top = contentTopInset + AppLayout.contentTop),
+            modifier = below.padding(top = contentTopInset + AppLayout.contentTop),
         )
         smartDraft != null -> ListEditorFrame(
             saveLabel = if (smartDraft.onServer == null) "Save list" else "Save shelf",
             canSave = smartDraft.canSave,
             onSave = { listsViewModel.saveListEditor(state, onShelfFailure) },
-            modifier = modifier,
+            modifier = below,
         ) {
             SmartListEditor(
                 draft = smartDraft,
@@ -260,7 +262,7 @@ internal fun ListsRoute(
             saveLabel = "Done",
             canSave = draft.name.isNotBlank(),
             onSave = { listsViewModel.saveListEditor(state, onShelfFailure) },
-            modifier = modifier,
+            modifier = below,
         ) {
             UserListEditor(
                 draft = draft,
@@ -282,43 +284,6 @@ internal fun ListsRoute(
                 showsBooks = openList.kind != UserListKind.Smart,
             )
         }
-        openList != null -> {
-            val books = remember(openList, itemsById, progress) { openList.books(itemsById, progress) }
-            UserListPage(
-                list = openList,
-                books = books,
-                cover = cover,
-                onOpenBook = { book -> openBook(openList, book) },
-                onSetOrder = { order -> listsViewModel.setOrder(openList, order) },
-                onSetHideFinished = { hide -> listsViewModel.setHideFinished(openList, hide) },
-                onEdit = { editList(openList) },
-                contentTopInset = contentTopInset,
-                onScrolledChanged = { scrolled -> state.scrolled = scrolled },
-                modifier = modifier,
-                cellSizeDp = uiState.libraryGridCellSizeDp,
-                onAddBooks = if (openList.takesBooksByHand) ({ addBooks(openList) }) else null,
-                canSelect = openList.takesBooksByHand,
-                selection = state.bookSelection,
-                onSelectionChange = { picked -> state.bookSelection = picked },
-                libraryTitlesById = remember(uiState.libraries) { uiState.libraries.associate { library -> library.id to library.title } },
-                onDeviceItemIds = uiState.locallyAvailableRemoteItemIds,
-                tagKindOf = tagKindOf,
-                ratingByItemId = remember(openList.kind, catalogData, uiState.journalSnapshot) {
-                    val finished = catalogData.finished.takeIf { openList.kind == UserListKind.Finished }
-                    finished?.ratings(uiState.journalRatingByItemId()).orEmpty()
-                },
-                keepDownloadedLine = if (openList.kind == UserListKind.User || openList.kind == UserListKind.WantToRead) {
-                    keepDownloadedLine(
-                        next = remember(openList, itemsById, progress) { openList.nextToKeepDownloaded(itemsById, progress) },
-                        onDevice = uiState.locallyAvailableRemoteItemIds,
-                        keeping = openList.keepNextDownloaded,
-                    )
-                } else {
-                    null
-                },
-                onSetKeepDownloaded = { keep -> listsViewModel.setKeepNextDownloaded(openList, keep) },
-            )
-        }
         else -> {
             val underWay = remember(stored, itemsById, progress) { readingOrderUnderWay(stored, itemsById, progress) }
             val actions = remember(state, listsViewModel, onOpenBookPage) {
@@ -335,41 +300,68 @@ internal fun ListsRoute(
                     onShowWhatListsShows = { state.isWhatListsShowsOpen = true },
                 )
             }
-            Column(modifier.padding(top = contentTopInset)) {
-                if (state.selection == null) {
-                    LibraryBrowseTopBarSearchField(
-                        query = state.searchQuery,
-                        onQueryChanged = { query -> state.searchQuery = query },
-                        placeholder = "Search lists and books",
-                        queryContentDescription = "Search lists",
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = appGutter()),
+            val art = rememberListFolderArt(viewModel)
+            ListFlightStage(
+                flight = state.flight, open = openList, itemsById = itemsById, art = art,
+                backEnabled = backClosesPage, onBack = { state.back() }, modifier = modifier,
+                drawer = {
+                    val sides = Modifier.padding(
+                        start = edges.calculateStartPadding(LocalLayoutDirection.current),
+                        end = edges.calculateEndPadding(LocalLayoutDirection.current),
+                        top = edges.calculateTopPadding() + contentTopInset,
                     )
-                }
-                ListsScreen(
-                    catalog = catalog,
-                    underWay = underWay.takeIf { state.searchQuery.isBlank() && state.filter == ListsFilter.All },
-                    itemsById = itemsById,
-                    searchQuery = state.searchQuery,
-                    filter = state.filter,
-                    choices = choices,
-                    selection = state.selection,
-                    cellSizeDp = uiState.libraryGridCellSizeDp,
-                    cover = cover,
-                    actions = actions,
-                    contentTopInset = 0.dp,
-                    onScrolledChanged = { scrolled -> state.scrolled = scrolled },
-                    modifier = Modifier.weight(1f),
-                    gridState = state.gridState,
-                )
-                state.selection?.let { selection ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = appGutter(), vertical = AppLayout.headingGap),
-                        horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
-                    ) {
-                        ListsSelectionBar(state, selection, listsViewModel)
+                    Column(sides.fillMaxSize()) {
+                        if (state.selection == null) {
+                            LibraryBrowseTopBarSearchField(
+                                query = state.searchQuery,
+                                onQueryChanged = { query -> state.searchQuery = query },
+                                placeholder = "Search lists and books",
+                                queryContentDescription = "Search lists",
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = appGutter()),
+                            )
+                        }
+                        ListsScreen(
+                            catalog = catalog,
+                            underWay = underWay.takeIf { state.searchQuery.isBlank() && state.filter == ListsFilter.All },
+                            itemsById = itemsById,
+                            searchQuery = state.searchQuery,
+                            filter = state.filter,
+                            choices = choices,
+                            selection = state.selection,
+                            cover = cover,
+                            actions = actions,
+                            contentTopInset = Dp.Hairline,
+                            onScrolledChanged = { scrolled -> state.scrolled = scrolled },
+                            modifier = Modifier.weight(1f),
+                            gridState = state.gridState,
+                            art = art,
+                            flight = state.flight,
+                            contentBottomInset = if (state.selection == null) bottomInset else Dp.Hairline,
+                        )
+                        state.selection?.let { selection ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = appGutter(), vertical = AppLayout.headingGap)
+                                    .padding(bottom = bottomInset),
+                                horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+                            ) {
+                                ListsSelectionBar(state, selection, listsViewModel)
+                            }
+                        }
                     }
-                }
-            }
+                },
+                page = { list ->
+                    ListPageRoute(
+                        list = list, state = state, uiState = uiState, catalogData = catalogData,
+                        cover = cover, art = art, tagKindOf = tagKindOf,
+                        actions = ListPageActions(
+                            onOpenBook = ::openBook, onEdit = ::editList, onAddBooks = ::addBooks,
+                            onSetOrder = listsViewModel::setOrder, onSetHideFinished = listsViewModel::setHideFinished,
+                            onSetKeepDownloaded = listsViewModel::setKeepNextDownloaded,
+                        ),
+                        insets = ListPageInsets(top = edges.calculateTopPadding() + contentTopInset, bottom = bottomInset),
+                    )
+                },
+            )
         }
     }
     if (state.isWhatListsShowsOpen) {
@@ -439,104 +431,6 @@ internal fun ListsRoute(
     }
 }
 
-/**
- * The Lists bar: the menu, "Search lists", New (List, Smart list, Import a reading order) and ⋯
- * (What Lists shows, Select several) on the lists; Close, how many are picked, Select all, Pin
- * and Hide while several are selected; Back on a list; Cancel or Discard in the editor.
- * Both editors keep their save action in the footer. No glass until
- * something scrolls under it.
- */
-@Composable
-internal fun ListsTopBar(
-    state: ListsRouteState,
-    listsViewModel: AppListsViewModel,
-    onDrawerClick: (() -> Unit)?,
-    // The library's books, for Undo after Remove.
-    catalog: List<ReadableItem> = emptyList(),
-) {
-    val onShelfFailure = rememberShelfFailureToast()
-    ThemedTopBarContainer(surfaceVisible = state.scrolled) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val draft = state.editDraft
-            val smartDraft = state.smartDraft
-            val selection = state.selection
-            when {
-                selection != null && state.openListId == null -> ListsSelectionHeader(state, selection)
-                smartDraft != null -> {
-                    AppIconButton(onClick = { state.smartDraft = null }) {
-                        Icon(imageVector = AppIcons.Close, contentDescription = if (smartDraft.isNew) "Cancel the new smart list" else "Cancel editing")
-                    }
-                    Text(
-                        text = when {
-                            smartDraft.isNew -> "New smart list"
-                            smartDraft.onServer != null -> "Edit magic shelf"
-                            else -> "Edit smart list"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    AppTextButton(onClick = { state.smartDraft = null }, enabled = !state.saving) {
-                        Text("Discard", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                draft != null -> {
-                    AppIconButton(onClick = { state.editDraft = null }) {
-                        Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Cancel editing")
-                    }
-                    Text(
-                        text = when (draft.kind) {
-                            UserListKind.ServerShelf -> "Edit shelf"
-                            UserListKind.ServerCollection -> "Edit collection"
-                            UserListKind.ServerReadingList -> "Edit reading list"
-                            else -> "Edit list"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    AppTextButton(onClick = { state.editDraft = null }, enabled = !state.saving) {
-                        Text("Cancel", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                state.openListId != null && state.bookSelection != null -> ListBooksSelectionBar(state, listsViewModel, catalog, onShelfFailure)
-                state.openListId != null -> {
-                    AppIconButton(onClick = { state.back() }) {
-                        Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Back to lists")
-                    }
-                    Text(
-                        "Lists", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    state.openListId?.let { listId -> ListPageMoreButton(listId, state, listsViewModel) }
-                }
-                else -> {
-                    if (onDrawerClick != null) DrawerMenuButton(onClick = onDrawerClick)
-                    Text(
-                        "Lists", modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                    NewListMenuButton(
-                        onList = { state.isNewListOpen = true },
-                        onSmartList = { state.isSmartSourcePickOpen = true },
-                        onImport = { state.isImportRequested = true },
-                    )
-                    ListsMoreMenuButton(
-                        onWhatListsShows = { state.isWhatListsShowsOpen = true },
-                        onSelect = { state.selection = emptySet() },
-                    )
-                }
-            }
-        }
-    }
-}
-
 /** The library's cover, with its cache, for list tiles and rows. */
 @Composable
 internal fun rememberListCover(viewModel: AppViewModel): ListCover = remember(viewModel) {
@@ -600,172 +494,10 @@ internal fun newListServers(
         }
     }
 
-/**
- * ⋯ on a list's page: Change filters (a smart list), Add books and Select books (a list you pick),
- * Rename, Pin to the top (or Unpin), Hide from Lists (or Show again), then Delete list.
- */
-@Composable
-private fun ListPageMoreButton(listId: String, state: ListsRouteState, listsViewModel: AppListsViewModel) {
-    val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
-    val preference = preferences[listId]
-    val list = state.openListSnapshot?.takeIf { it.id == listId }
-    var open by remember { mutableStateOf(false) }
-    Box {
-        AppIconButton(onClick = { open = true }) {
-            Icon(imageVector = AppIcons.MoreVert, contentDescription = "More for this list")
-        }
-        AppMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (list != null && list.isEditable && list.smart != null) {
-                AppMenuItem(
-                    text = { Text("Change filters") },
-                    supporting = if (list.changesInFilters) "Opens Filters with this list's picks" else "Its rules",
-                    leadingIcon = { Icon(imageVector = AppIcons.Tune, contentDescription = null) },
-                    onClick = { open = false; state.isChangeFiltersRequested = true },
-                )
-            }
-            if (list != null && list.takesBooksByHand) {
-                AppMenuItem(
-                    text = { Text("Add books") },
-                    supporting = "Pick them in the library",
-                    leadingIcon = { Icon(imageVector = AppIcons.Add, contentDescription = null) },
-                    onClick = { open = false; state.isAddBooksRequested = true },
-                )
-                AppMenuItem(
-                    text = { Text("Select books") },
-                    supporting = "To remove them or move them up",
-                    leadingIcon = { Icon(imageVector = AppIcons.Checklist, contentDescription = null) },
-                    onClick = { open = false; state.bookSelection = emptySet() },
-                )
-            }
-            if (list != null && list.isEditable && list.kind != UserListKind.WantToRead) {
-                AppMenuItem(
-                    text = { Text("Rename") },
-                    leadingIcon = { Icon(imageVector = AppIcons.Edit, contentDescription = null) },
-                    onClick = { open = false; state.isRenameOpen = true },
-                )
-            }
-            val pinned = preference?.isPinned == true
-            AppMenuItem(
-                text = { Text(if (pinned) "Unpin" else "Pin to the top") },
-                leadingIcon = { Icon(imageVector = if (pinned) AppIcons.KeepOff else AppIcons.Keep, contentDescription = null) },
-                onClick = { open = false; listsViewModel.setPinned(listOf(listId), pinned = !pinned) },
-            )
-            val hidden = preference?.hidden == true
-            AppMenuItem(
-                text = { Text(if (hidden) "Show again" else "Hide from Lists") },
-                leadingIcon = { Icon(imageVector = AppIcons.VisibilityOff, contentDescription = null) },
-                onClick = { open = false; listsViewModel.setHidden(listOf(listId), hidden = !hidden) },
-            )
-            if (list != null && list.isEditable && (list.kind == UserListKind.User || list.kind == UserListKind.Smart || list.server != null)) {
-                AppMenuItem(
-                    text = { Text("Delete list", color = MaterialTheme.colorScheme.error) },
-                    supporting = "Its books stay in your library",
-                    leadingIcon = { Icon(imageVector = AppIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                    onClick = { open = false; state.isDeleteOpen = true },
-                )
-            }
-        }
-    }
-}
-
-/**
- * The bar while books are picked on a list's page: Close, how many, Move to the top (a list with
- * an order of its own) and Remove, each saved at once.
- */
-@Composable
-private fun RowScope.ListBooksSelectionBar(
-    state: ListsRouteState,
-    listsViewModel: AppListsViewModel,
-    catalog: List<ReadableItem>,
-    onFailure: (String) -> Unit,
-) {
-    val picked = state.bookSelection.orEmpty()
-    val list = state.openListSnapshot
-    val toasts = LocalAppToastState.current
-    // Each change is saved at once; its toast takes it back.
-    fun change(remove: Boolean) {
-        if (list == null) return
-        val undo = changeListBooks(list, picked, remove = remove, listsViewModel = listsViewModel, catalog = catalog, onFailure = onFailure)
-        state.bookSelection = null
-        val count = if (picked.size == 1) "1 book" else "${picked.size} books"
-        toasts?.show(
-            AppToastMessage(
-                text = if (remove) "$count removed" else "$count moved to the top",
-                icon = if (remove) AppToastIcon.Removed else AppToastIcon.Done,
-                actionLabel = "Undo",
-                onAction = undo,
-            ),
-        )
-    }
-    AppIconButton(onClick = { state.bookSelection = null }) {
-        Icon(imageVector = AppIcons.Close, contentDescription = "Stop selecting")
-    }
-    Text(
-        text = "${picked.size} selected",
-        style = MaterialTheme.typography.titleMedium,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
-    if (list != null && picked.size < list.entries.size) {
-        AppIconButton(onClick = { state.bookSelection = list.entries.mapTo(LinkedHashSet()) { entry -> entry.itemId } }) {
-            Icon(AppIcons.SelectAll, "Select all")
-        }
-    }
-    if (list != null && list.kind != UserListKind.ServerShelf && list.kind != UserListKind.ServerCollection) {
-        AppIconButton(onClick = { change(remove = false) }, enabled = picked.isNotEmpty()) {
-            Icon(AppIcons.VerticalAlignTop, "Move to the top")
-        }
-    }
-    AppButton(onClick = { change(remove = true) }, enabled = list != null && picked.isNotEmpty()) {
-        Text(text = "Remove", fontWeight = FontWeight.SemiBold)
-    }
-}
-
 /** The libraries a smart list can come from: the connected servers and this device. */
 internal fun smartListSources(uiState: AppUiState): List<SourceType> =
     SourceType.entries.inRailOrder(uiState.sourceOrder)
         .filter { source -> source != SourceType.LOCAL && uiState.connection(source).hasStoredSession } + SourceType.LOCAL
-
-/** ⋯ on the lists: What Lists shows, and Select several. */
-@Composable
-private fun ListsMoreMenuButton(onWhatListsShows: () -> Unit, onSelect: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        AppIconButton(onClick = { open = true }) {
-            Icon(imageVector = AppIcons.MoreVert, contentDescription = "More")
-        }
-        AppMenu(expanded = open, onDismissRequest = { open = false }) {
-            AppMenuItem(
-                text = { Text("What Lists shows") },
-                leadingIcon = { Icon(imageVector = AppIcons.VisibilityOff, contentDescription = null) },
-                onClick = { open = false; onWhatListsShows() },
-            )
-            AppMenuItem(
-                text = { Text("Select several") },
-                leadingIcon = { Icon(imageVector = AppIcons.SelectAll, contentDescription = null) },
-                onClick = { open = false; onSelect() },
-            )
-        }
-    }
-}
-
-@Composable
-private fun RowScope.ListsSelectionHeader(state: ListsRouteState, selection: Set<String>) {
-    AppIconButton(onClick = { state.selection = null }) {
-        Icon(imageVector = AppIcons.Close, contentDescription = "Stop selecting")
-    }
-    Text(
-        text = if (selection.isEmpty()) "Select lists" else "${selection.size} selected",
-        style = MaterialTheme.typography.titleMedium,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
-    AppIconButton(onClick = { state.selection = state.selectableIds.toSet() }) {
-        Icon(imageVector = AppIcons.SelectAll, contentDescription = "Select all")
-    }
-}
 
 /** Multi-list actions stay below the picker so the selection count has room in the header. */
 @Composable

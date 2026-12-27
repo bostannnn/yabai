@@ -35,19 +35,21 @@ extension LoopAcceptanceTests {
     open("Reading settings")
     open("Right to left")
     attachScreen("comic-settings")
-    open("Close")
+    open("Done")
     XCTAssertTrue(readingPosition(page).waitForExistence(timeout: 10))
     attachScreen("comic-rtl")
     let center = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
     center.doubleTap()
     center.press(forDuration: 0.2, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.68, dy: 0.62)))
+    XCTAssertTrue(readerElement("reader-whole-page").waitForExistence(timeout: 10))
     attachScreen("comic-zoom")
     center.doubleTap()
     XCTAssertTrue(readingPosition(page).waitForExistence(timeout: 10))
+    XCTAssertTrue(readerElement("reader-whole-page").waitForNonExistence(timeout: 10))
     attachScreen("comic-reset")
     open("Reading settings")
     open("Left to right")
-    open("Close")
+    open("Done")
     open("Back to library")
     XCTAssertTrue(element("More options").waitForExistence(timeout: 15))
   }
@@ -155,6 +157,8 @@ extension LoopAcceptanceTests {
       return XCTFail("No second page in the comic page picker")
     }
     attachScreen(tag + "-pages")
+    XCTAssertTrue(readerElement("comic-pages-panel-close").isHittable)
+    XCTAssertTrue(readerElement("comic-pages-current").exists)
     XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Close'")).count, 1)
     second.tap()
     XCTAssertTrue(readingPosition(2).waitForExistence(timeout: 12))
@@ -335,7 +339,7 @@ extension LoopAcceptanceTests {
     setReaderBars(visible: true)
     open("Reading settings")
     open(mode)
-    open("Close")
+    open("Done")
   }
 
   @MainActor private func openComicPage(_ page: Int) {
@@ -353,6 +357,7 @@ extension LoopAcceptanceTests {
   @MainActor private func assertLastComicPageStaysOpen() {
     setReaderBars(visible: true)
     XCTAssertTrue(readingPosition(4).waitForExistence(timeout: 12))
+    XCTAssertTrue(readerElement("comic-finish").waitForExistence(timeout: 12))
     Thread.sleep(forTimeInterval: 2)
     XCTAssertFalse(element("Your rating").exists)
   }

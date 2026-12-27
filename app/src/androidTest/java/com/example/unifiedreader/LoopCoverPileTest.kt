@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,15 +42,20 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -111,8 +119,8 @@ class LoopCoverPileTest {
                 ) {
                     AppCoverPile(pile, DpSize(160.dp, 240.dp), Modifier.drawBehind {
                         if (pile.position >= 0f) drawn.incrementAndGet()
-                    }) {
-                        Box(Modifier.fillMaxSize().onPlaced { placed.incrementAndGet() })
+                    }) { index ->
+                        Box(Modifier.fillMaxSize().testTag("cover-$index").onPlaced { placed.incrementAndGet() })
                     }
                 }
             }
@@ -123,6 +131,7 @@ class LoopCoverPileTest {
         // A slow drag moves the covers with the finger. Less than half a book: the same covers, in the same layout.
         rule.waitForIdle()
         val (placedAtRest, drawnAtRest) = placed.get() to drawn.get()
+        val lay = middleOf(cover = 0)
         window.performTouchInput {
             down(center)
             repeat(10) { moveBy(Offset(-5.dp.toPx(), 0f), delayMillis = 40) }
@@ -132,6 +141,8 @@ class LoopCoverPileTest {
             assertEquals("placed again", placedAtRest, placed.get())
             assertTrue("drawn $drawnAtRest, then $drawn", drawn.get() > drawnAtRest)
         }
+        // The cover went exactly as far as the finger.
+        assertEquals(-50f, middleOf(cover = 0) - lay, 1f)
         window.performTouchInput {
             advanceEventTime(200)
             up()
@@ -152,14 +163,133 @@ class LoopCoverPileTest {
         window.assert(hasStateDescription("Book 2, 2 of 8"))
     }
 
+    @Test
+    fun aHardThrowRunsThroughSeveralBooksAndEachIsFelt() {
+        val ticks = AtomicInteger()
+        val hand = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                ticks.incrementAndGet()
+            }
+        }
+        val taps = AtomicInteger()
+        rule.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides hand) {
+                pile = rememberAppCoverPileState(count = 8)
+                Box(
+                    Modifier.fillMaxSize().testTag("window").appCoverPileSwipe(pile, 160.dp)
+                        .pointerInput(Unit) { detectTapGestures { taps.incrementAndGet() } },
+                ) {
+                    AppCoverPile(pile, DpSize(160.dp, 240.dp)) { Box(Modifier.fillMaxSize()) }
+                }
+            }
+        }
+        val window = rule.onNodeWithTag("window")
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        throwIt()
+        rule.mainClock.advanceTimeBy(100)
+        rule.runOnUiThread {
+            assertEquals(5, pile.settled)
+            assertTrue("${pile.position}", pile.isMoving && pile.position in 1f..4.5f)
+        }
+        // A tap on the way neither stops the pile nor opens the book it is heading for.
+        window.performTouchInput { click(center) }
+        rule.mainClock.advanceTimeBy(100)
+        rule.runOnUiThread { assertTrue(pile.isMoving) }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(5f, pile.position, 0f)
+        assertEquals(0, taps.get())
+        assertEquals(5, ticks.get())
+        window.performTouchInput { click(center) }
+        rule.waitForIdle()
+        assertEquals(1, taps.get())
+    }
+
+    @Test
+    fun aThumbsArcTurnsThePileAndASteepDragScrollsThePage() {
+        val list = LazyListState()
+        rule.setContent {
+            pile = rememberAppCoverPileState(count = 8)
+            LazyColumn(Modifier.fillMaxSize(), list) {
+                item {
+                    Box(Modifier.fillMaxWidth().height(400.dp).testTag("window").appCoverPileSwipe(pile, 160.dp)) {
+                        AppCoverPile(pile, DpSize(160.dp, 240.dp)) { Box(Modifier.fillMaxSize()) }
+                    }
+                }
+                items(40) { Text("Row $it", Modifier.height(48.dp)) }
+            }
+        }
+        fun drag(x: Float, y: Float) {
+            rule.onNodeWithTag("window").performTouchInput {
+                down(center)
+                repeat(20) { moveBy(Offset(x.dp.toPx() / 20, y.dp.toPx() / 20), delayMillis = 16) }
+                advanceEventTime(200)
+                up()
+            }
+            rule.waitForIdle()
+        }
+        drag(-120f, -110f)
+        assertEquals(1, pile.settled)
+        assertEquals(0, list.firstVisibleItemScrollOffset)
+        drag(-50f, -120f)
+        assertEquals(1, pile.settled)
+        assertTrue(list.firstVisibleItemScrollOffset > 0)
+    }
+
+    /** A slow drag, picture by picture every 30 dp, and a hard throw every 80 ms. */
+    @Test
+    fun stills() {
+        rule.setContent {
+            UnifiedReaderTheme(theme) {
+                val books = rememberGalleryBooks()
+                pile = rememberAppCoverPileState(count = books.size)
+                PileScene(pile, books)
+            }
+        }
+        rule.waitForIdle()
+        val window = rule.onNodeWithTag("window")
+        window.captureLoop("pile-drag-0")
+        window.performTouchInput { down(center) }
+        for (still in 1..5) {
+            window.performTouchInput { repeat(6) { moveBy(Offset(-5.dp.toPx(), 0f), delayMillis = 16) } }
+            window.captureLoop("pile-drag-$still")
+        }
+        window.performTouchInput {
+            advanceEventTime(200)
+            up()
+        }
+        rule.waitForIdle()
+        window.captureLoop("pile-drag-6")
+        rule.mainClock.autoAdvance = false
+        throwIt()
+        for (still in 0..12) {
+            window.captureLoop("pile-throw-$still")
+            rule.mainClock.advanceTimeBy(80)
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(6, pile.settled)
+    }
+
+    private fun middleOf(cover: Int): Float = rule.onNodeWithTag("cover-$cover", useUnmergedTree = true).fetchSemanticsNode()
+        .boundsInRoot.center.x / rule.density.density
+
     /** [way] is where the finger goes: 1 to the right. */
     private fun flick(way: Int) {
         rule.onNodeWithTag("window").performTouchInput {
             down(center)
-            repeat(4) { moveBy(Offset(way * 15.dp.toPx(), 0f), delayMillis = 12) }
+            repeat(4) { moveBy(Offset(way * 15.dp.toPx(), 0f), delayMillis = 25) }
             up()
         }
         rule.waitForIdle()
+    }
+
+    /** 2,700 dp a second to the left: five books on. */
+    private fun throwIt() = rule.onNodeWithTag("window").performTouchInput {
+        down(center)
+        repeat(5) { moveBy(Offset(-27.dp.toPx(), 0f), delayMillis = 10) }
+        up()
     }
 
     @Test
@@ -190,8 +320,9 @@ class LoopCoverPileTest {
             rule.onRoot().captureLoop("$name-rest")
             rule.onNodeWithTag("window").performTouchInput {
                 down(center)
-                val half = if (size == "phone") 64.dp else 94.dp
-                moveBy(Offset(-(half.toPx() + viewConfiguration.touchSlop), 0f), delayMillis = 100)
+                // Half of the 1.02 covers from one book to the next.
+                val half = (if (size == "phone") 160.dp else 236.dp) * 0.51f
+                moveBy(Offset(-half.toPx(), 0f), delayMillis = 100)
             }
             rule.onRoot().captureLoop("$name-half")
             rule.runOnIdle { assertEquals(0.5f, pile.position, 0.05f) }
@@ -223,7 +354,7 @@ private fun rememberGalleryBooks(): List<GalleryBook> {
 }
 
 /** Read by the Library's own function, which only its module can see. */
-private fun swatches(picture: Bitmap): AppCoverSwatches? {
+internal fun swatches(picture: Bitmap): AppCoverSwatches? {
     val small = Bitmap.createScaledBitmap(picture, 60, 90, true)
     val pixels = IntArray(small.width * small.height).also { small.getPixels(it, 0, small.width, 0, 0, small.width, small.height) }
     return Class.forName("com.example.unifiedreader.feature.library.LibraryCoverPaletteKt")
@@ -297,7 +428,7 @@ private fun CoversScene(books: List<GalleryBook>) {
                         ) {
                             Box(
                                 Modifier.fillMaxWidth(if (phone) 0.62f else 0.55f).aspectRatio(2f / 3)
-                                    .loopCoverDepth(book.shape(), null).clip(book.shape()),
+                                    .loopCoverDepth(book.shape()).clip(book.shape()),
                             ) { GalleryCover(book) }
                             Text(
                                 book.title, Modifier.padding(top = 6.dp), color = colors.coverInk, fontSize = if (phone) 10.sp else 13.sp,
@@ -338,7 +469,7 @@ private fun IssuesScene(books: List<GalleryBook>) {
                         Box(
                             Modifier.width(width).aspectRatio(2f / 3).padding(end = step.aside * 2, bottom = step.down * 2)
                                 .comicPile(colors.background, step, issues)
-                                .loopCoverDepth(AppCoverShape.comicShape, null).clip(AppCoverShape.comicShape),
+                                .loopCoverDepth(AppCoverShape.comicShape).clip(AppCoverShape.comicShape),
                         ) { GalleryCover(next) }
                         Text(label, Modifier.padding(top = 8.dp), color = colors.muted, fontSize = 13.sp)
                     }

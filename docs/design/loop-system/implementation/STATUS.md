@@ -4,14 +4,14 @@
 
 ## Comics and PDF
 
-26 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, awaiting the owner's review. Open `output/captures/loop-comics-pdf/Compare.html` in the working tree (landscape tablet and phone, before, now and Loop). The rules are in the design system's [Comics and PDF in the reader](../../system/project/components/ReaderPages/README.md).
+26 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android and iPhone, awaiting the owner's review. Open `output/captures/loop-comics-pdf/Compare.html` (Android: landscape tablet and phone, before, now and Loop) and `output/captures/loop-comics-pdf-ios/Compare.html` (iPhone: before, now, Android and Loop) in the working tree. The rules are in the design system's [Comics and PDF in the reader](../../system/project/components/ReaderPages/README.md).
 
 - **One set of controls.** The EPUB reader's bars, dock, slider, panels and settings moved into `feature:reader-core`, unchanged, and comics and PDF now use them. The older bars are gone.
 - **The page strip** marks the page you are on with a ring around picture and number, glides to it, and fades out at the ends. Pages you see side by side are one tile. The whole tile takes a tap; before, a tap on the number did nothing.
 - **The slider** moves the strip and the numbers while you drag; the page turns when you let go. On the last page a ✓ slides in and finishes the book.
 - **Pages** has four columns on a tablet and opens at your page. The strip folds away meanwhile, so the grid gets the height. PDFs have it too now.
 - **Comic settings** use Loop's panel. While it is open the comic is a small live copy beside it, so spreads, direction and fit are seen at once. The copy is sized by the page, not by the screen with its black bars.
-- **A tap between a bar's buttons** stays on the bar. It used to reach the page underneath and turn it. EPUB's bars still have that gap by their code; it was left alone, because EPUB was not to change here.
+- **A tap between a bar's buttons** stays on the bar, in all three readers. It used to reach the page underneath and turn it.
 - **Zoomed in,** a pill shows a small map of the page, the page number and Whole page, the way back. Comics have it too.
 - **Behind a PDF page** is the near-black surround comics have. In Paper a white page had no edge before.
 - **Kept or changed on purpose.**
@@ -23,7 +23,39 @@
   - Loop shows only the page number over a zoomed page. The pill is ours: without it nothing on the screen said how to get back.
   - Under the title stands the writer (or the issue's own title, or the volume), not "Star Courier · issue 2" under "Star Courier #2".
 - **Values for the iPhone.** Bars: 14 from the sides, 47 from the top on a phone (32 on a tablet), 22 from the bottom, 56 high, corner 26. Tile: padding 4, corner 9, picture corner 5, number 12/690, ring 2, gap 8, strip padding 6 at the sides and 9 on top, end fade 22. Pictures 66 high on phones, 97 on tablets; two pages of a spread 1 apart. Picker: gap 10, padding 18, 440 wide with three columns, 560 with four from 840; on a phone 73% of the height from the start, with the footer. Settings: 395 wide or 61% of a phone's height; the miniature is the page scaled into the space that is left (8 from the edges on phones; 16 beside a tablet's panel), moved as one layer, never laid out again. In Scroll only Direction stays beside Layout. Zoom pill: the bars' glass, map 30 high, number 13, 1 pt divider, "Whole page" in the accent. Slider position = page index / (pages − 1), percentage = (last page in sight + 1) / pages. Canvas: the theme's `readerCanvas`, near-black everywhere (dark themes: their lowest surface, #0B0D0F in Graphite; light themes: their scrim, #1B1C1F in Paper).
-- **Left.** Motion was not judged on a device. The shared panel dims the page by 22% also while the settings are open; Loop keeps it bright there. On a phone with a camera cutout the top bar stands 47 below the cutout, where Loop's 47 includes it, in EPUB too. A double page is paired with its neighbour in the strip ("12–13") until the reader has met it once.
+- **On the iPhone** everything above is built the same way, from the same values. The EPUB reader moved onto the shared controls and looks as before. What differs, on purpose:
+  - In landscape there is no strip, a PDF page fits the width and scrolls, and Pages and the settings come in at the right edge, 360 wide. The page grid keeps three columns there.
+  - A swipe turns a PDF page while it is not zoomed, and a swipe from the left edge leaves the book.
+  - The page stays clear of the camera; the status bar goes with the bars.
+  - Finish is not there at all for VoiceOver until the last page. A step of the slider with VoiceOver is one page or spread, and "Reset zoom" does what Whole page does.
+- **Found on the iPhone by running it, fixed.** With a comic in Scroll, a touch of VoiceOver on the new bars found the page below instead of the buttons. The bars were one accessibility group that reached above the safe area; without the group each button is found. Never in `main`.
+- **Left.** Motion was not judged on a device. In Scroll with Right to left the strip runs from the right and the slider from the left, on both platforms. The shared panel dims the page by 22% also while the settings are open; Loop keeps it bright there. On a phone with a camera cutout the top bar stands 47 below the cutout, where Loop's 47 includes it, in EPUB too. A double page is paired with its neighbour in the strip ("12–13") until the reader has met it once.
+
+## Lists as folders
+
+27 December 2026 · [The plan from here, stage 4](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, awaiting the owner's review. Open `output/captures/loop-lists/Compare.html` in the working tree (phone and landscape tablet, Graphite and Paper, beside the [prototype](../motion/index.html?idea=lists)). The rules are in the design system: [AppListFolder](../../system/project/components/AppListFolder/README.md) and [ListsScreen](../../system/project/components/ListsScreen/README.md); the numbers for the iPhone are `listFolder` in [tokens.json](../../system/project/tokens.json).
+
+- **The drawer.** Every list is a folder in the colour of its first book, with its name, one line and three real covers. On a phone they lie in one pile and slide over each other; on a tablet each place has its column. Finished is the last of your lists. An empty list is a quiet surface with three outlines.
+- **Opening.** The folder you touch grows to the whole screen, its covers and its name fly to their places, the sheet with the books comes up. Back is the same way in reverse, and a swipe back moves it with the finger. With animations off it simply changes.
+- **The page.** The colour of the first book at the back, the books on a sheet in front. All that Lists could do is still there: search, sort, kinds, What Lists shows, New, the editors, moving, adding and removing books, selecting, the servers' lists and the offline states.
+- **Kept or changed on purpose.**
+  - The pile keeps four edges at most. The prototype's grows by 8 for each list: with 40 lists it would fill half a phone. So only the folders on the screen and five under them exist, 400 lists cost what 10 do, and no number is needed from which the drawer gives up the overlap.
+  - On a phone All has no headings, because a folder's line says where the list lives. The rows that ended with See all are gone; the tabs do that.
+  - The reading order under way is one slim row, not a card: the page it leads to shows the rest.
+  - The search field stays under the title, and results, Read through, Hidden and the picker for several lists stay rows.
+  - A name may take two lines. With larger text a folder's height and the distance to the next one both grow, by 64 at double size and evenly up to there, so the words never run under the next folder.
+  - An empty folder is the plain raised surface with a hairline, the outlines of three books and "Empty · Your lists"; no colour, the same shadow as the others.
+  - On a phone the servers' lists lie in the same pile: pinned ones first, then yours with Finished last, then each server's, the ones opened lately first. On a tablet each place has a column with its heading.
+  - Under a tab (Your lists, a server) Recent and the main list are piles of their own, each with its heading. There are no letter headings between folders; a letter on the strip brings its first folder to the front.
+  - Finished's stars are under the books on its page, not on the folder.
+  - A list you open keeps its place in the drawer until you leave Lists. By "opened last" it would jump to the front while its page is open, and Back would lead somewhere else.
+  - The folder's corners become square as it nears the edges. The prototype's grow from 26 to 46 on a phone, for a screen with round corners: the iPhone keeps that.
+  - The page keeps the Library's cover size, so on a phone the first books are two or three in a row, as you set it.
+- **On the iPhone** (being built) the same rules and numbers hold. At the accessibility text sizes the covers go under the words, a folder is as high as its content and the folders no longer overlap.
+- **Left.** The page's second layer is a simple sheet of its own. The Library's (the pile, the pane and strip on a tablet, the fold on a phone) comes after slice 5, once these are public in `feature:library`: `LibraryGround`; `LibraryFoldPage` with `rememberLibraryFoldPage`, `LibraryFoldState`, `rememberLibraryFold`, `rememberLibraryFoldFling` and `libraryFoldMetrics`; `LibraryPiledBooks` with `rememberLibraryPiledBooks` and `pileTones`; `LibraryPane`, `LibrarySlide` and `libraryListSheet`; `observeLibraryDock`. The dock stays in place on Lists until then. Smoothness is to be judged on the owner's devices; nothing was timed on the emulator.
+- **Found and fixed: a folder that wasn't there.** After a jump to the end of the drawer one folder could be missing and stay missing, now and then. Compose gives all layers one shared scope. While a folder that was laid out ahead of time read how far the drawer is scrolled, a hidden folder could be laid in between, and its transparency stayed behind in the scope. So a `graphicsLayer` block that reads state must read first and then write every value, also the ones that are "still at their default". In four logged runs this happened five times, and every folder was drawn. `LoopListsDrawerTest#noFolderIsMissingAfterAJump` looks for the gap.
+- **Android checks.** The full unit suite (2,439 tests, 46 skipped, none failed), detekt and lint pass, without a new baseline entry. On an Android 13 emulator `LoopListsDrawerTest` passes at phone and at tablet size, and the walks `catalog` and `write` pass on the phone. **Not checked:** TalkBack by ear, High Contrast in the running app, the largest text sizes, and the owner's own devices.
+- **App tests before the version:** `LoopListsDrawerTest`, `LoopListsOverviewTest`, `LoopListsReviewTest`, `LoopListEditorTest`, and the walks `catalog` and `write`.
 
 ## Search, filters and sort
 

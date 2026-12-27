@@ -1,15 +1,13 @@
 package com.example.unifiedreader
 
-import androidx.compose.foundation.layout.Box
+import android.animation.ValueAnimator
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,25 +27,16 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.LibraryGridMetrics
-import com.example.unifiedreader.feature.library.LibraryHeader
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 import com.example.unifiedreader.feature.library.LibraryItemListMembership
 import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
 import com.example.unifiedreader.feature.library.LibraryScreen
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
-import com.example.unifiedreader.feature.library.LibrarySeriesReadingCard
+import com.example.unifiedreader.feature.library.LibrarySourcePush
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.LibraryWindowBadges
 import com.example.unifiedreader.feature.library.libraryCatalogKind
-import com.example.unifiedreader.feature.library.librarySeriesNextIssue
-import com.example.unifiedreader.feature.library.librarySeriesSummary
-import com.example.unifiedreader.feature.library.shelves.LibraryShelfBrowserKind
-import com.example.unifiedreader.feature.library.shelves.LibraryShelfBrowserViewState
-import com.example.unifiedreader.feature.library.shelves.LibraryShelfItemsBrowser
-import com.example.unifiedreader.feature.library.shelves.LibraryShelvesTopSlot
-import com.example.unifiedreader.feature.library.shelves.rememberLibraryShelfBrowserViewState
-import com.example.unifiedreader.feature.library.withWindowBadges
+import com.example.unifiedreader.feature.library.rememberPreviousLibrary
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.journal.readingTimeLeftMillis
@@ -55,11 +44,12 @@ import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppScreenTransition
 import kotlinx.coroutines.flow.Flow
 
+@Suppress("LongMethod") // The existing detekt exemption for this route is tied to its old signature.
 @Composable
 internal fun LibraryRoute(
     uiState: AppUiState,
     viewMode: LibraryViewMode,
-    pagedGridFlow: Flow<PagingData<ReadableItem>>? = null,
+    pagedGridFlow: Flow<PagingData<ReadableItem>>? = null, seriesStackResolver: SeriesStackResolver? = null,
     pagedWindowBadgeResolver: (suspend (List<ReadableItem>) -> LibraryWindowBadges)? = null,
     pagedAlphabetSectionsProvider: ((LibrarySortMode) -> Flow<List<LibraryAlphabetSection>>)? = null,
     browseContextKey: String,
@@ -83,6 +73,8 @@ internal fun LibraryRoute(
     onSeriesReaderModeSelected: (ReadableItem, ComicReaderMode) -> Unit,
     onDeleteImportedItem: (ReadableItem) -> Unit,
     onDownloadRemoteItem: (ReadableItem) -> Unit,
+    onDownloadSeries: (List<ReadableItem>) -> Unit = {},
+    sizeOf: suspend (List<ReadableItem>) -> Long? = { null },
     onDeleteRemoteLocalFile: (ReadableItem) -> Unit,
     onSetReadStatus: (ReadableItem, Boolean) -> Unit,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
@@ -100,11 +92,6 @@ internal fun LibraryRoute(
     onFadeReadItemsChanged: (Boolean) -> Unit,
     onCoverAsPrintedChanged: (Boolean) -> Unit = {},
     showSortControl: Boolean,
-    activeShelfBrowserKind: LibraryShelfBrowserKind? = null,
-    onActiveShelfBrowserKindChanged: (LibraryShelfBrowserKind?) -> Unit = {},
-    shelfSearchQuery: String = "",
-    onShelfSearchQueryChanged: (String) -> Unit = {},
-    shelfBrowserViewState: LibraryShelfBrowserViewState? = null,
     // The library's search, cleared when a tag it names becomes a filter.
     onLibrarySearchQueryChanged: (String) -> Unit = {},
     // A book page asked for from elsewhere (the journal), opened once the book is in this library.
@@ -113,7 +100,7 @@ internal fun LibraryRoute(
     // The book page's In your lists, and opening one of them.
     listsContaining: (ReadableItem) -> List<LibraryItemListMembership> = { emptyList() },
     onOpenList: (String) -> Unit = {},
-    // The home's card when it follows a reading order.
+    // The pile puts the reading order's next book first.
     readingOrderCard: LibraryReadingOrderCard? = null,
     // Save as list in Filters.
     onSaveFiltersAsList: ((LibraryFilterState) -> Unit)? = null,
@@ -130,7 +117,7 @@ internal fun LibraryRoute(
     LaunchedEffect(uiState.selectedSource) {
         onPrepareCoverSource(uiState.selectedSource)
     }
-    // The book page opened by a cover's "•••" or the reading card's Details, with the pages opened
+    // The book page opened by a cover's "•••" or the pile's Details, with the pages opened
     // from its rows of covers on top: Back returns to the book before, × closes them all.
     var bookPageStack by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     val bookPageItemId = bookPageStack.lastOrNull()
@@ -160,7 +147,6 @@ internal fun LibraryRoute(
         onAddToList = onAddToList,
         listsContaining = listsContaining,
         onOpenList = onOpenList,
-        readingOrderCard = readingOrderCard,
         onOpenDownloads = onOpenDownloads?.let { show ->
             {
                 bookPageStack = emptyList()
@@ -168,9 +154,8 @@ internal fun LibraryRoute(
             }
         },
     )
-    // One screen for See all whichever shelf it shows: its tabs switch in place.
-    val homeShelves = shelfBrowserViewState ?: rememberLibraryShelfBrowserViewState(browseContextKey)
-    val screen = libraryScreenKey(uiState, shelvesOpen = activeShelfBrowserKind != null)
+    val screen = libraryScreenKey(uiState)
+    val previous = rememberPreviousLibrary(screen.source)
     val currentFrame = LibraryRouteFrame(
         uiState = uiState,
         viewMode = viewMode,
@@ -181,237 +166,136 @@ internal fun LibraryRoute(
         isDownloadSelectionMode = isDownloadSelectionMode,
         selectedDownloadItemIds = selectedDownloadItemIds,
         showSortControl = showSortControl,
-        activeShelfBrowserKind = activeShelfBrowserKind,
-        shelfSearchQuery = shelfSearchQuery,
     )
-    // The scaffold draws the ground behind both the toolbar and grid.
-    Box(modifier.fillMaxSize()) {
-        // A series, a shelf or a list slides in over the library and back out; another source
-        // fades through. The screen that is leaving keeps drawing its own frame.
-        AppScreenHost(
-            screen = screen,
-            frame = currentFrame,
-            transitionFor = ::libraryScreenTransition,
-            modifier = Modifier.fillMaxSize(),
-        ) { shownScreen, frame -> LibraryPage { listSlidesUp ->
-            // The shelves (and the "See all" browser) render from this context. Its download/read maps come
-            // from the late in-memory recompute, so at cold start the shelves' badges lag ~1 s behind the grid.
-            // Resolve the bounded shelf item set's badges from the same early window resolver as the grid and
-            // overlay them, so the shelf badges commit early too.
-            val shelfItems = remember(frame.uiState.libraryShelvesState) { frame.uiState.libraryShelvesState.allItems() }
-            val latestShelfBadgeResolver by rememberUpdatedState(pagedWindowBadgeResolver)
-            val shelfWindowBadges by produceState(LibraryWindowBadges(), shelfItems) {
-                val resolver = latestShelfBadgeResolver
-                value = if (resolver != null && shelfItems.isNotEmpty()) resolver(shelfItems) else LibraryWindowBadges()
+    AppScreenHost(
+        screen = screen,
+        frame = currentFrame,
+        transitionFor = { from, to -> libraryScreenTransition(from, to, ValueAnimator.areAnimatorsEnabled()) },
+        modifier = modifier.fillMaxSize(),
+    ) { shownScreen, frame -> LibraryPage { listSlidesUp ->
+        LibrarySourcePush(previous, screen.source, uiState.sourceOrder, listSlidesUp) {
+            val journalSnapshot = frame.uiState.journalSnapshot
+            val readingTimeLeftMillis = remember(journalSnapshot) {
+                { item: ReadableItem, progress: ItemProgressSummary ->
+                    journalSnapshot.readingTimeLeftMillis(item.id, progress.fraction)
+                }
             }
-            val itemActionContext = itemActionContextFor(frame.uiState).withWindowBadges(shelfWindowBadges)
-            if (frame.activeShelfBrowserKind != null && shelfBrowserViewState != null) {
-                LibraryShelfItemsBrowser(
-                    shelves = frame.uiState.libraryShelvesState,
-                    kind = frame.activeShelfBrowserKind,
-                    onKindSelected = onActiveShelfBrowserKindChanged,
-                    viewState = shelfBrowserViewState,
-                    browseContextKey = "${frame.browseContextKey}:shelves",
-                    itemActionContext = itemActionContext,
-                    coverImageUrlProvider = coverImageUrlProvider,
-                    coverPrefetchKeyProvider = coverPrefetchKeyProvider,
-                    gridCellSizeDp = frame.uiState.libraryGridCellSizeDp,
-                    onGridCellSizeDpChanged = onGridCellSizeDpChanged,
-                    searchQuery = frame.shelfSearchQuery,
-                    onSearchQueryChanged = onShelfSearchQueryChanged,
-                    contentTopInset = contentTopInset,
-                    onCoverVisible = onCoverVisible,
-                    onCoverViewportScrollingChanged = onCoverViewportScrollingChanged,
-                    onBack = { onActiveShelfBrowserKindChanged(null) },
-                    onItemSelected = { item ->
-                        onActiveShelfBrowserKindChanged(null)
-                        onItemSelected(item)
-                    },
-                )
-            } else {
-                val header = remember(
-                    frame.uiState.selectedLibrarySearchQuery.isBlank(),
-                    frame.uiState.isSeriesBrowseActive,
-                    frame.uiState.selectedLibraryContextTitle,
-                    frame.uiState.locallyAvailableRemoteItemIds,
-                    frame.uiState.visibleItems,
-                    frame.uiState.displayProgressByItemId,
-                ) { frame.uiState.libraryHeader() }
-                // The reading card's "About 25 min left", from the journal's sessions of that book.
-                val journalSnapshot = frame.uiState.journalSnapshot
-                val readingTimeLeftMillis = remember(journalSnapshot) {
-                    { item: ReadableItem, progress: ItemProgressSummary ->
-                        journalSnapshot.readingTimeLeftMillis(item.id, progress.fraction)
-                    }
-                }
-                val catalogKind = remember(
-                    frame.uiState.isSeriesBrowseActive,
-                    frame.uiState.sourceItems,
-                ) { frame.uiState.libraryCatalogKind() }
-                val seriesNext = remember(
-                    frame.uiState.isSeriesBrowseActive,
-                    frame.uiState.visibleItems,
-                    frame.uiState.displayProgressByItemId,
-                ) {
-                    if (frame.uiState.isSeriesBrowseActive) {
-                        librarySeriesNextIssue(frame.uiState.visibleItems, frame.uiState.displayProgressByItemId)
-                    } else {
-                        null
-                    }
-                }
-                val pile = if (listSlidesUp) rememberLibraryPile(frame.uiState, readingOrderCard, readingTimeLeftMillis) else null
-                DisposableEffect(frame.browseContextKey) {
-                    onDispose { onScrolledChanged(frame.browseContextKey, null) }
-                }
-                LibraryScreen(
-                    contentTopInset = contentTopInset,
-                    header = header,
-                    onScrolledChanged = { scrolled -> onScrolledChanged(frame.browseContextKey, scrolled) },
-                    selectedSource = frame.uiState.selectedSource,
-                    browseContextKey = frame.browseContextKey,
-                    gridIdentityKey = shownScreen,
-                    items = frame.uiState.visibleItems,
-                    viewMode = frame.viewMode,
-                    progressByItemId = frame.uiState.displayProgressByItemId,
-                    ratingByItemId = frame.uiState.displayRatingByItemId,
-                    pageCountByItemId = frame.uiState.displayPageCountByItemId,
-                    readingStatusByItemId = frame.uiState.displayReadingStatusByItemId,
-                    fadeReadItems = frame.uiState.libraryFadeReadItems,
-                    locallyAvailableItemIds = frame.uiState.locallyAvailableRemoteItemIds,
-                    downloadableItemIds = frame.uiState.remoteDownloadActionAvailability.downloadableItemIds,
-                    deletableDownloadedItemIds = frame.uiState.remoteDownloadActionAvailability.deletableDownloadedItemIds,
-                    downloadingItemIds = frame.uiState.remoteDownloadActionAvailability.activeDownloadingItemIds,
-                    isLoadingSource = !frame.uiState.isSelectedSourceHydrated ||
-                        frame.uiState.isSelectedLibraryLocalAvailabilityPending || frame.uiState.isEmptyCatalogSyncing(),
-                    filterState = frame.uiState.selectedLibraryFilters,
-                    filterPanels = frame.uiState.selectedLibraryFilterPanels,
-                    filterFacets = frame.uiState.selectedLibraryFilterFacets,
-                    filterPool = if (catalogKind != null) frame.uiState.sourceItems else emptyList(),
-                    libraryTitlesById = frame.uiState.selectedSourceLibraryTitlesById,
-                    totalItemCount = frame.uiState.sourceItems.size,
-                    catalogKind = catalogKind,
-                    // At a cold start the items are the grid's first rows until the catalog has loaded.
-                    catalogCountKnown = frame.uiState.isSelectedSourceHydrated,
-                    searchQuery = frame.uiState.selectedLibrarySearchQuery,
-                    sortMode = frame.uiState.selectedLibrarySortMode,
-                    sortReversed = frame.uiState.selectedLibrarySortReversed,
-                    gridCellSizeDp = frame.uiState.libraryGridCellSizeDp,
-                    showSortControl = frame.showSortControl,
-                    preferIssueLabels = frame.uiState.isSeriesBrowseActive,
-                    coverImageUrlProvider = coverImageUrlProvider,
-                    coverPrefetchKeyProvider = coverPrefetchKeyProvider,
-                    onCoverVisible = onCoverVisible,
-                    onCoverViewportScrollingChanged = onCoverViewportScrollingChanged,
-                    pile = pile,
-                    topContent = if (pile == null && frame.uiState.shouldShowLibraryShelves) {
-                        @Composable { gridMetrics: LibraryGridMetrics ->
-                            LibraryShelvesTopSlot(
-                                browseContextKey = frame.browseContextKey,
-                                shouldReserveSlot = frame.uiState.shouldReserveLibraryShelvesSlot,
-                                state = frame.uiState.libraryShelvesState,
-                                selection = homeShelves,
-                                gridMetrics = gridMetrics,
-                                itemActionContext = itemActionContext,
-                                coverImageUrlProvider = coverImageUrlProvider,
-                                coverPrefetchKeyProvider = coverPrefetchKeyProvider,
-                                onCoverVisible = onCoverVisible,
-                                onItemSelected = onItemSelected,
-                                onBrowseShelf = onActiveShelfBrowserKindChanged,
-                                readingTimeLeftMillis = readingTimeLeftMillis,
-                            )
-                        }
-                    } else if (seriesNext != null) {
-                        @Composable { gridMetrics: LibraryGridMetrics ->
-                            val seriesNextProgress = frame.uiState.displayProgressByItemId[seriesNext.item.id]
-                            val seriesNextTimeLeftMillis = remember(seriesNext.item, seriesNextProgress, readingTimeLeftMillis) {
-                                seriesNextProgress?.let { progress -> readingTimeLeftMillis(seriesNext.item, progress) }
-                            }
-                            LibrarySeriesReadingCard(
-                                next = seriesNext,
-                                progress = seriesNextProgress,
-                                gridMetrics = gridMetrics,
-                                coverImageUrlProvider = coverImageUrlProvider,
-                                onCoverVisible = onCoverVisible,
-                                onItemSelected = onItemSelected,
-                                actionContext = itemActionContext,
-                                timeLeftMillis = seriesNextTimeLeftMillis,
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    onFilterStateChanged = onFilterStateChanged,
-                    onClearFilters = onClearFilters,
-                    onClearSearch = { onLibrarySearchQueryChanged("") },
-                    onSaveFiltersAsList = onSaveFiltersAsList,
-                    filterListMode = filterListMode,
-                    filterPanelRequest = filterPanelRequest,
-                    selectAnyItem = selectAnyItem,
-                    sourceUnreachable = sourceUnreachable,
-                    sourceNotConnected = !frame.uiState.hasStoredSessionFor(frame.uiState.selectedSource),
-                    onImportLocalFile = onImportLocalFile,
-                    onConnectServer = { onConnectSource(frame.uiState.selectedSource.takeIf { it != SourceType.LOCAL }) },
-                    onRetrySource = onRetrySourceConnection,
-                    onSyncLibrary = frame.uiState.availableLibrarySync(onSyncLibrary),
-                    onSortModeChanged = onSortModeChanged,
-                    onViewModeChanged = onViewModeChanged,
-                    onGridCellSizeDpChanged = onGridCellSizeDpChanged,
-                    onFadeReadItemsChanged = onFadeReadItemsChanged,
-                    onCoverAsPrintedChanged = onCoverAsPrintedChanged,
-                    initialScrollPosition = frame.initialScrollPosition,
-                    scrollToTopRequest = frame.scrollToTopRequest,
-                    onScrollPositionChanged = onScrollPositionChanged,
-                    isDownloadSelectionMode = frame.isDownloadSelectionMode,
-                    selectedDownloadItemIds = frame.selectedDownloadItemIds,
-                    onDownloadSelectionModeChanged = onDownloadSelectionModeChanged,
-                    onSelectedDownloadItemIdsChanged = onSelectedDownloadItemIdsChanged,
-                    onSelectableDownloadItemsChanged = onSelectableDownloadItemsChanged,
-                    onItemSelected = onItemSelected,
-                    seriesReadingDirectionFor = seriesReadingDirectionFor,
-                    onSeriesDirectionSelected = onSeriesDirectionSelected,
-                    seriesReaderModeFor = seriesReaderModeFor,
-                    onSeriesReaderModeSelected = onSeriesReaderModeSelected,
-                    onOpenItemPage = { item -> bookPageStack = listOf(item.id) },
-                    searchPool = frame.uiState.sourceItems,
-                    // A tag the search names becomes a filter on the library, and the search makes way.
-                    onFilterByTag = { chip: LibraryBrowseChip ->
-                        if (chip.filterPanel in frame.uiState.selectedLibraryFilterPanels) {
-                            onFilterStateChanged(frame.uiState.selectedLibraryFilters.filteringBy(chip))
-                            onLibrarySearchQueryChanged("")
-                        }
-                    }.takeUnless { frame.uiState.isSeriesBrowseActive },
-                    onDownloadItem = onDownloadRemoteItem,
-                    onDeleteDownloadedItem = onDeleteRemoteLocalFile,
-                    onSetReadStatus = onSetReadStatus,
-                    onAddToList = onAddToList,
-                    onOpenDownloads = onOpenDownloads,
-                    pagedGridItems = frame.pagedGridFlow,
-                    pagedWindowBadgeResolver = pagedWindowBadgeResolver,
-                    pagedAlphabetSectionsProvider = pagedAlphabetSectionsProvider,
-                    // Series browse is non-paged but bounded (one series' issues); resolve its badges early
-                    // too so download status commits with the grid instead of waiting for the async recompute.
-                    resolveWindowBadgesForVisibleItems = frame.uiState.isSeriesBrowseActive,
-                    windowBadgesNeeded = !frame.uiState.libraryHasAllBadges,
-                )
+            val catalogKind = remember(
+                frame.uiState.isSeriesBrowseActive,
+                frame.uiState.sourceItems,
+            ) { frame.uiState.libraryCatalogKind() }
+            val series = rememberLibrarySeriesPage(frame.uiState, onDownloadSeries, sizeOf, onOpenDownloads)
+            val pile = rememberLibraryPile(frame.uiState, readingOrderCard, readingTimeLeftMillis)
+            DisposableEffect(frame.browseContextKey) {
+                onDispose { onScrolledChanged(frame.browseContextKey, null) }
             }
-        } }
-    }
+            LibraryScreen(
+                contentTopInset = contentTopInset,
+                series = series,
+                onScrolledChanged = { scrolled -> onScrolledChanged(frame.browseContextKey, scrolled) },
+                selectedSource = frame.uiState.selectedSource,
+                browseContextKey = frame.browseContextKey,
+                gridIdentityKey = shownScreen,
+                items = frame.uiState.visibleItems,
+                viewMode = frame.viewMode,
+                progressByItemId = frame.uiState.displayProgressByItemId,
+                ratingByItemId = frame.uiState.displayRatingByItemId,
+                pageCountByItemId = frame.uiState.displayPageCountByItemId,
+                readingStatusByItemId = frame.uiState.displayReadingStatusByItemId,
+                fadeReadItems = frame.uiState.libraryFadeReadItems,
+                locallyAvailableItemIds = frame.uiState.locallyAvailableRemoteItemIds,
+                downloadableItemIds = frame.uiState.remoteDownloadActionAvailability.downloadableItemIds,
+                deletableDownloadedItemIds = frame.uiState.remoteDownloadActionAvailability.deletableDownloadedItemIds,
+                downloadingItemIds = frame.uiState.remoteDownloadActionAvailability.activeDownloadingItemIds,
+                isLoadingSource = series?.loading == true || !frame.uiState.isSelectedSourceHydrated ||
+                    frame.uiState.isSelectedLibraryLocalAvailabilityPending || frame.uiState.isEmptyCatalogSyncing(),
+                filterState = frame.uiState.selectedLibraryFilters,
+                filterPanels = frame.uiState.selectedLibraryFilterPanels,
+                filterFacets = frame.uiState.selectedLibraryFilterFacets,
+                filterPool = if (catalogKind != null) frame.uiState.sourceItems else emptyList(),
+                libraryTitlesById = frame.uiState.selectedSourceLibraryTitlesById,
+                totalItemCount = frame.uiState.sourceItems.size,
+                catalogKind = catalogKind,
+                // At a cold start the items are the grid's first rows until the catalog has loaded.
+                catalogCountKnown = frame.uiState.isSelectedSourceHydrated,
+                searchQuery = frame.uiState.selectedLibrarySearchQuery,
+                sortMode = frame.uiState.selectedLibrarySortMode,
+                sortReversed = frame.uiState.selectedLibrarySortReversed,
+                gridCellSizeDp = frame.uiState.libraryGridCellSizeDp,
+                showSortControl = frame.showSortControl,
+                preferIssueLabels = frame.uiState.isSeriesBrowseActive,
+                coverImageUrlProvider = coverImageUrlProvider,
+                coverPrefetchKeyProvider = coverPrefetchKeyProvider,
+                onCoverVisible = onCoverVisible,
+                onCoverViewportScrollingChanged = onCoverViewportScrollingChanged,
+                pile = pile,
+                pileBeside = !listSlidesUp,
+                onFilterStateChanged = onFilterStateChanged,
+                onClearFilters = onClearFilters,
+                onClearSearch = { onLibrarySearchQueryChanged("") },
+                onSaveFiltersAsList = onSaveFiltersAsList,
+                filterListMode = filterListMode,
+                filterPanelRequest = filterPanelRequest,
+                selectAnyItem = selectAnyItem,
+                sourceUnreachable = sourceUnreachable,
+                sourceNotConnected = !frame.uiState.hasStoredSessionFor(frame.uiState.selectedSource),
+                onImportLocalFile = onImportLocalFile,
+                onConnectServer = { onConnectSource(frame.uiState.selectedSource.takeIf { it != SourceType.LOCAL }) },
+                onRetrySource = onRetrySourceConnection,
+                onSyncLibrary = frame.uiState.availableLibrarySync(onSyncLibrary),
+                onSortModeChanged = onSortModeChanged,
+                onViewModeChanged = onViewModeChanged,
+                onGridCellSizeDpChanged = onGridCellSizeDpChanged,
+                onFadeReadItemsChanged = onFadeReadItemsChanged,
+                onCoverAsPrintedChanged = onCoverAsPrintedChanged,
+                initialScrollPosition = frame.initialScrollPosition,
+                scrollToTopRequest = frame.scrollToTopRequest,
+                onScrollPositionChanged = onScrollPositionChanged,
+                isDownloadSelectionMode = frame.isDownloadSelectionMode,
+                selectedDownloadItemIds = frame.selectedDownloadItemIds,
+                onDownloadSelectionModeChanged = onDownloadSelectionModeChanged,
+                onSelectedDownloadItemIdsChanged = onSelectedDownloadItemIdsChanged,
+                onSelectableDownloadItemsChanged = onSelectableDownloadItemsChanged,
+                onItemSelected = onItemSelected,
+                seriesReadingDirectionFor = seriesReadingDirectionFor,
+                onSeriesDirectionSelected = onSeriesDirectionSelected,
+                seriesReaderModeFor = seriesReaderModeFor,
+                onSeriesReaderModeSelected = onSeriesReaderModeSelected,
+                onOpenItemPage = { item -> bookPageStack = listOf(item.id) },
+                searchPool = frame.uiState.sourceItems,
+                // A tag the search names becomes a filter on the library, and the search makes way.
+                onFilterByTag = { chip: LibraryBrowseChip ->
+                    if (chip.filterPanel in frame.uiState.selectedLibraryFilterPanels) {
+                        onFilterStateChanged(frame.uiState.selectedLibraryFilters.filteringBy(chip))
+                        onLibrarySearchQueryChanged("")
+                    }
+                }.takeUnless { frame.uiState.isSeriesBrowseActive },
+                onDownloadItem = onDownloadRemoteItem,
+                onDeleteDownloadedItem = onDeleteRemoteLocalFile,
+                onSetReadStatus = onSetReadStatus,
+                onAddToList = onAddToList,
+                onOpenDownloads = onOpenDownloads,
+                pagedGridItems = frame.pagedGridFlow,
+                pagedWindowBadgeResolver = pagedWindowBadgeResolver, seriesStackResolver = seriesStackResolver,
+                pagedAlphabetSectionsProvider = pagedAlphabetSectionsProvider,
+                // Series browse is non-paged but bounded (one series' issues); resolve its badges early
+                // too so download status commits with the grid instead of waiting for the async recompute.
+                resolveWindowBadgesForVisibleItems = frame.uiState.isSeriesBrowseActive,
+                windowBadgesNeeded = !frame.uiState.libraryHasAllBadges,
+            )
+        }
+    } }
     bookPageItemId?.let { itemId ->
         LibraryBookPageHost(
             uiState = uiState,
             itemId = itemId,
             actionContext = itemActionContextFor(uiState),
             coverImageUrlProvider = coverImageUrlProvider,
-            onItemSelected = { item ->
-                onActiveShelfBrowserKindChanged(null)
-                onItemSelected(item)
-            },
+            onItemSelected = onItemSelected,
             onShowItem = { item -> bookPageStack = bookPageStack + item.id },
             onBack = { bookPageStack = bookPageStack.dropLast(1) }.takeIf { bookPageStack.size > 1 },
             onDeleteImportedItem = onDeleteImportedItem,
             onFilterStateChanged = onFilterStateChanged,
-            // A tag filters the library by it, as it did before Browse; See all makes way for it.
-            onFilterByTag = { onActiveShelfBrowserKindChanged(null) },
             onDismiss = { bookPageStack = emptyList() },
         )
     }
@@ -421,30 +305,20 @@ internal fun LibraryRoute(
 internal data class LibraryScreenKey(
     val source: SourceType,
     val seriesKey: String?,
-    /** See all, whichever shelf its tabs show. */
-    val shelves: Boolean,
 ) {
     val depth: Int
-        get() = listOfNotNull(seriesKey).size + (if (shelves) 1 else 0)
+        get() = if (seriesKey == null) 0 else 1
 }
 
-internal fun libraryScreenKey(
-    uiState: AppUiState,
-    shelvesOpen: Boolean,
-): LibraryScreenKey {
-    val source = uiState.selectedSource
-    return LibraryScreenKey(
-        source = source,
-        seriesKey = uiState.selectedSeriesKeys[source],
-        shelves = shelvesOpen,
-    )
-}
+internal fun libraryScreenKey(uiState: AppUiState): LibraryScreenKey =
+    LibraryScreenKey(uiState.selectedSource, uiState.selectedSeriesKeys[uiState.selectedSource])
 
 internal fun libraryScreenTransition(
     from: LibraryScreenKey,
     to: LibraryScreenKey,
+    motion: Boolean = true,
 ): AppScreenTransition = when {
-    from.source != to.source -> AppScreenTransition.FadeThrough
+    from.source != to.source -> if (motion) AppScreenTransition.Within else AppScreenTransition.FadeThrough
     to.depth > from.depth -> AppScreenTransition.Forward
     to.depth < from.depth -> AppScreenTransition.Backward
     else -> AppScreenTransition.FadeThrough
@@ -461,30 +335,8 @@ private class LibraryRouteFrame(
     val isDownloadSelectionMode: Boolean,
     val selectedDownloadItemIds: List<String>,
     val showSortControl: Boolean,
-    val activeShelfBrowserKind: LibraryShelfBrowserKind?,
-    val shelfSearchQuery: String,
 )
 
-/**
- * The large title over a series (its name and how far through it you are). None on a source's
- * home, where the search field names the source, and none while searching.
- */
-internal fun AppUiState.libraryHeader(): LibraryHeader? {
-    if (selectedLibrarySearchQuery.isNotBlank()) return null
-    val title = selectedLibraryContextTitle ?: return null
-    return when {
-        isSeriesBrowseActive -> LibraryHeader(
-            title = title,
-            summary = librarySeriesSummary(visibleItems, displayProgressByItemId, locallyAvailableRemoteItemIds),
-        )
-        else -> null
-    }
-}
-
-/**
- * What the source's catalog holds, for the heading over its grid ("All books 1,474"); null in a
- * series, whose header names it.
- */
 internal fun AppUiState.libraryCatalogKind(): LibraryCatalogKind? =
     if (isSeriesBrowseActive) null else libraryCatalogKind(sourceItems)
 

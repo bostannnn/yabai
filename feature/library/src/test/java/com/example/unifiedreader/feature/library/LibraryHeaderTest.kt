@@ -2,26 +2,44 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import java.text.NumberFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LibraryHeaderTest {
     @Test
-    fun `series summary counts issues read and in progress`() {
-        val issues = listOf(item("1", FormatType.CBZ), item("2", FormatType.CBZ), item("3", FormatType.CBZ))
-        val progress = mapOf(
-            "1" to finished(),
-            "2" to started(fraction = 0.4f, lastRead = 10),
-        )
+    fun `the phone counts issues or volumes while the pane names the series`() {
+        val issue = item("1", FormatType.CBZ)
+        val volume = issue.copy(comicMetadata = ComicMetadata(series = "Series", issueNumber = "v1"))
+        val page = LibrarySeriesPage("Series", librarySeriesKind(listOf(issue)), listOf(issue))
+        val manga = LibrarySeriesPage("Series", librarySeriesKind(listOf(volume)), listOf(volume), unreadFirst = false)
+        val books = LibrarySeriesPage("Series", LibrarySeriesKind.Books, listOf(item("book", FormatType.EPUB)))
 
-        assertEquals("3 issues · 1 read · 1 in progress", librarySeriesSummary(issues, progress))
-        assertEquals(
-            "3 issues · 1 read · 1 in progress · 1 of 3 on device",
-            librarySeriesSummary(issues, progress, setOf("2", "other")),
-        )
+        assertEquals(LibraryGridHeading("Issues", "1"), page.heading(beside = false, counted = true))
+        assertEquals("Volumes", manga.heading(beside = false, counted = true).title)
+        assertEquals("Series", books.heading(beside = false, counted = true).title)
+        assertEquals("Series", page.heading(beside = true, counted = true).title)
+        assertNull(page.heading(beside = false, counted = false).count)
+        assertEquals(listOf("Unread first", "Issue order"), page.sortOptions().map { it.label })
+        assertEquals("Volume order", manga.sortOptions().single { it.selected }.label)
+        assertEquals("Unread first", page.sortOptions().single { it.selected }.label)
+        assertEquals(listOf(null, null), manga.sortOptions().map { it.order })
+    }
+
+    @Test
+    fun `series and progress counts use the same local thousands separator`() {
+        val format = NumberFormat.getIntegerInstance()
+        val issue = item("1", FormatType.CBZ)
+        val page = LibrarySeriesPage("Series", LibrarySeriesKind.Issues, List(1474) { issue })
+        val button = libraryInProgress(SourceType.KAVITA, LibraryFilterState(), mapOf(LibraryView.InProgress to 1001), 12) {}
+        assertEquals(format.format(1474), page.heading(beside = true, counted = true).count)
+        assertEquals(format.format(1001), button?.compact)
+        assertEquals("${format.format(1001)} in progress", button?.label)
     }
 
     @Test

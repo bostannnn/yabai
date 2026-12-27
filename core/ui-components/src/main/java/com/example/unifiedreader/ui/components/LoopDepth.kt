@@ -17,27 +17,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** The spotlight jacket responds to pressure. Its mask stays fixed as the
- * press shortens the throw. Scrolling grids keep a single platform elevation layer. */
 @Composable
-fun Modifier.loopCoverDepth(shape: Shape, pressure: (() -> Float)?): Modifier {
+fun Modifier.loopCoverDepth(shape: Shape): Modifier {
     val colors = LocalLoopColors.current
     if (colors.highContrast) return border(1.dp, colors.onBackground, shape)
-    val raised = if (pressure == null) {
-        shadow(AppCoverShape.elevation, shape, clip = false)
-    } else {
-        dropShadow(shape) {
-            val lift = 1f - pressure().coerceIn(0f, 1f)
-            radius = 14.dp.toPx()
-            offset = Offset(2.dp.toPx() * lift, (3.dp + 7.dp * lift).toPx())
-            alpha = 0.12f + 0.17f * lift
-        }.dropShadow(shape) {
-            radius = 3.dp.toPx()
-            offset = Offset(0f, 2.dp.toPx())
-            alpha = 0.25f
-        }
-    }
-    return raised.drawWithCache {
+    return shadow(AppCoverShape.elevation, shape, clip = false).drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val light = Brush.linearGradient(
             0f to Color.White.copy(alpha = 0.32f),

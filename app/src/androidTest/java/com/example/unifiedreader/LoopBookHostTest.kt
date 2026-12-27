@@ -60,7 +60,7 @@ class LoopBookHostTest {
                         onShowItem = { stack.value += it.id },
                         onBack = { stack.value = stack.value.dropLast(1) }.takeIf { stack.value.size > 1 },
                         onDeleteImportedItem = { removed.add(it.id) },
-                        onFilterStateChanged = { applied = it }, onFilterByTag = {}, onDismiss = { stack.value = emptyList() },
+                        onFilterStateChanged = { applied = it }, onDismiss = { stack.value = emptyList() },
                     )
                 }
             }

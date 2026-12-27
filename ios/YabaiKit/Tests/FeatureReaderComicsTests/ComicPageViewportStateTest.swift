@@ -11,6 +11,19 @@ import Testing
 @MainActor struct ComicPageViewportStateTest {
   let containerSize = ReaderIntSize(width: 1000, height: 1000)
   let squareImageSize = ReaderIntSize(width: 1000, height: 1000)
+  @Test("the zoom map follows a fitted landscape spread through a pan and reset")
+  func zoomWindow() throws {
+    let state = try viewportState()
+    let spread = ReaderIntSize(width: 2000, height: 1000)
+    state.zoomTo(targetScale: 2, focalPoint: containerSize.center, resetOffsetAtMinimum: false,
+      containerSize: containerSize, imageSize: spread, fitMode: .FitPage)
+    #expect(state.window == ReaderZoomWindow(pageAspect: 2, left: 0.25, top: 0, right: 0.75, bottom: 1))
+    state.onPan(panChange: .init(x: -500, y: 0), containerSize: containerSize, imageSize: spread, fitMode: .FitPage)
+    #expect(state.window == ReaderZoomWindow(pageAspect: 2, left: 0.5, top: 0, right: 1, bottom: 1))
+    state.reset()
+    #expect(state.window == ReaderZoomWindow(pageAspect: 2, left: 0, top: 0, right: 1, bottom: 1))
+  }
+
   @Test("zoom keeps focal content point stationary") func test0() throws {
 
     let state = try viewportState()

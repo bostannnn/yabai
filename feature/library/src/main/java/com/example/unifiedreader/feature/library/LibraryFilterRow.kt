@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,7 +44,8 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 @Composable
 internal fun LibraryFilterRow(
     heading: LibraryGridHeading? = null,
-    tools: TabletLibraryTools? = null,
+    series: LibrarySeriesPage? = null,
+    frame: LibraryListFrame? = null,
     showConnectionStatus: Boolean = true,
     scaleJacket: (@Composable (Modifier) -> Unit)? = null,
     filterPanels: List<LibraryFilterPanel>,
@@ -75,56 +77,82 @@ internal fun LibraryFilterRow(
     val filtersEnabled = remember(filterPanels, filterState, filterFacets, libraryTitlesById) {
         !filterState.isEmpty || filterPanels.any { it.isEnabled(filterState, filterFacets, libraryTitlesById) }
     }
+    val commands = @Composable {
+        CompositionLocalProvider(LocalScaleJacket provides scaleJacket) {
+            LoopCatalogCommands(
+                filter = {
+                    LibraryFiltersChip(
+                        appliedCount = appliedFilters.size, enabled = filtersEnabled, selected = filtersOpen,
+                        onClick = { onOpenFilterPanel(null) },
+                    )
+                },
+                order = {
+                    LibraryBrowseOptionsSelector(
+                        series = series,
+                        sortMode = sortMode,
+                        sortReversed = sortReversed,
+                        gridCellSizeDp = gridCellSizeDp,
+                        fadeReadItems = fadeReadItems,
+                        showSortOptions = showSortControl,
+                        availableSortModes = availableSortModes,
+                        lockedSortLabel = lockedSortLabel,
+                        onSortModeChanged = onSortModeChanged,
+                        onGridCellSizeDpChanged = onGridCellSizeDpChanged,
+                        onFadeReadItemsChanged = onFadeReadItemsChanged,
+                        onCoverAsPrintedChanged = onCoverAsPrintedChanged,
+                    )
+                },
+            )
+        }
+    }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        LibraryHeadingCommands(frame, showConnectionStatus, heading, series != null, onFilterStateChanged, commands)
+        if (appliedFilters.isNotEmpty() && !filtersOpen) {
+            // What hangs out of the window beside the pane holds no chips.
+            val room = if (frame?.slide == null) Modifier else Modifier.width(frame.commandRoom)
+            AppliedFilterChips(appliedFilters, onOpenFilterPanel, onFilterStateChanged, room)
+        }
+    }
+}
+
+@Composable
+private fun LibraryHeadingCommands(
+    frame: LibraryListFrame?,
+    showConnectionStatus: Boolean,
+    heading: LibraryGridHeading?,
+    inSeries: Boolean,
+    onFilterStateChanged: (LibraryFilterState) -> Unit,
+    commands: @Composable () -> Unit,
+) {
+    val tools = frame?.tools
+    val title = @Composable {
+        if (heading != null) {
+            val gap = Modifier.padding(end = AppLayout.headingGap)
+            if (inSeries) SeriesHeading(heading, gap) else LibraryViewHeading(heading, onFilterStateChanged, gap)
+        }
+    }
+    if (tools != null) {
+        LibraryListCommands(
+            frame, tools, showConnectionStatus, commands = commands,
+            heading = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (inSeries) tools.back()
+                    title()
+                }
+            },
+        )
+    } else {
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            if (heading != null) {
-                LibraryViewHeading(heading, onFilterStateChanged, Modifier.padding(end = AppLayout.headingGap))
-            }
-            CompositionLocalProvider(LocalScaleJacket provides scaleJacket) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                    verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    tools?.search?.invoke(showConnectionStatus)
-                    LoopCatalogCommands(
-                        filter = {
-                            LibraryFiltersChip(
-                                appliedCount = appliedFilters.size, enabled = filtersEnabled, selected = filtersOpen,
-                                onClick = { onOpenFilterPanel(null) },
-                            )
-                        },
-                        order = {
-                            LibraryBrowseOptionsSelector(
-                                sortMode = sortMode,
-                                sortReversed = sortReversed,
-                                gridCellSizeDp = gridCellSizeDp,
-                                fadeReadItems = fadeReadItems,
-                                showSortOptions = showSortControl,
-                                availableSortModes = availableSortModes,
-                                lockedSortLabel = lockedSortLabel,
-                                onSortModeChanged = onSortModeChanged,
-                                onGridCellSizeDpChanged = onGridCellSizeDpChanged,
-                                onFadeReadItemsChanged = onFadeReadItemsChanged,
-                                onCoverAsPrintedChanged = onCoverAsPrintedChanged,
-                            )
-                        },
-                    )
-                    tools?.actions?.invoke()
-                }
-            }
-        }
-        if (appliedFilters.isNotEmpty() && !filtersOpen) {
-            AppliedFilterChips(appliedFilters, onOpenFilterPanel, onFilterStateChanged)
+            title()
+            commands()
         }
     }
 }
-
 
 /** Filter command with the number of active values. */
 @Composable

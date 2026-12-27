@@ -302,7 +302,7 @@ class LoopListsReviewTest {
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 ListsScreen(
-                    catalog, null, mapOf(book.id to book), "", ListsFilter.Server(SourceType.GRIMMORY), ListsChoices(), selected.value, 128,
+                    catalog, null, mapOf(book.id to book), "", ListsFilter.Server(SourceType.GRIMMORY), ListsChoices(), selected.value,
                     cover = { item, modifier -> LibraryCover(item, modifier = modifier) }, actions = actions,
                     contentTopInset = 0.dp, onScrolledChanged = {},
                     modifier = Modifier.fillMaxSize().background(LocalLoopColors.current.background),

@@ -1,7 +1,7 @@
 # Screen mocks for the yabai design system (dp = px). Run after gen_components.py.
 import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES  # noqa: E402
+from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES, folder, drawer  # noqa: E402
 
 TOGGLE_SCRIPT = """<script>
 (function(){
@@ -430,20 +430,82 @@ LIBRARY_FOLD = "".join(
     ]
 )
 
-comp("LibraryHome", "Screens", 2000, """
+# The Library on a wide tablet, 1280 x 800 with the rail of 88: the list beside the pane, on its way, beside the strip.
+TW, TH, TRAIL, TSTATUS = 1280, 800, 88, 30
+
+
+def library_slide(progress, tones, paper=False):
+    """[progress] 0 is beside the open pane, 1 beside the strip."""
+    pane = 400 + (108 - 400) * progress
+    rise, size = fold_ramp(progress, .1, 1), 236 + (60 - 236) * fold_ramp(progress, 0, 1)
+    middle, top = (400 + (108 - 400) * rise) / 2, 82 + (74 - 82) * rise
+    near, words = 1 - fold_ramp(progress, 0, .5), 1 - fold_ramp(progress, .03, .45)
+    covers = ""
+    for book, place in reversed(FOLD_COVERS):
+        side = (place > 0) - (place < 0)
+        aside, scale, shade = {0: (0, 1, 0), 1: (.6, .8, .3), 2: (.82, .67, .52)}[abs(place)]
+        if place and near <= 0:
+            continue
+        covers += (f'<span style="position:absolute;left:{middle - size / 2 + side * aside * near * size:.1f}px;top:{top:.1f}px;width:{size:.1f}px;'
+                   f'opacity:{1 if not place else near:.2f};transform:scale({scale});border-radius:{max(3, size / 32):.0f}px;overflow:hidden;'
+                   f'box-shadow:0 2px 5px rgb(0 0 0/.3),0 16px 20px -6px rgb(0 0 0/.5)">{cover(book, round(size), max(5, round(size / 11)))}'
+                   f'<i style="position:absolute;inset:0;background:rgb(10 8 16/{shade})"></i></span>')
+    track = "linear-gradient(90deg,#fff 33%,rgb(255 255 255/.24) 0)"
+    glass = "display:inline-flex;align-items:center;gap:8px;border-radius:27px;background:rgb(255 255 255/.13)"
+    ground, ink, chip = ("#fff", "#17191e", "rgb(23 25 30/.07)") if paper else ("#101318", "#f1f2f5", "rgb(255 255 255/.08)")
+    columns, laid = (6, 1036) if progress > .5 else (4, 744)
+    cell = (laid - 20 * (columns - 1)) / columns
+    tiles = "".join(
+        f'<div style="opacity:{1 if n < columns or progress in (0, 1) else .1}">{cover(n % len(COVERS), round(cell), 13)}'
+        f'<div style="font:500 14px/20px var(--font-book);margin-top:8px">{COVERS[n % len(COVERS)][0]}</div></div>' for n in range(columns * 3))
+    button = f"display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:20px;background:{chip}"
+    rail = "".join(f'<span style="display:grid;justify-items:center;gap:6px;font:640 11px/14px var(--font-sans);opacity:{1 if not n else .7}">{ic(icon, 22)}{label}</span>'
+                   for n, (icon, label) in enumerate([("menu_book", "Kavita"), ("folder", "Local"), ("list", "Lists"), ("history", "Journal"), ("settings", "Settings")]))
+    return f"""<div style="width:{TW * .72:.0f}px;height:{TH * .72:.0f}px;flex:none"><div style="position:relative;width:{TW}px;height:{TH}px;overflow:hidden;border-radius:24px;transform:scale(.72);transform-origin:0 0;color:#fff;{tone_field(tones)}">
+  <div style="position:absolute;left:20px;top:7px;font:700 13px/16px var(--font-sans)">10:48</div>
+  <div style="position:absolute;left:0;top:{TSTATUS}px;bottom:0;width:{TRAIL}px;background:{ground};color:{ink};display:flex;flex-direction:column;gap:30px;padding-top:24px">{rail}</div>
+  <div style="position:absolute;left:{TRAIL}px;top:{TSTATUS}px;right:0;bottom:0;overflow:hidden">
+    <span style="{glass};position:absolute;left:246px;top:14px;height:40px;padding:0 14px;font:740 14.5px/1 var(--font-sans);opacity:{1 - fold_ramp(progress, .05, .5):.2f}">{PILE_ICON}8 in progress</span>
+    {covers}
+    <div style="position:absolute;left:{-90 * progress:.0f}px;top:460px;width:400px;text-align:center;opacity:{words:.2f}">
+      <b style="font:800 31px/35px var(--font-sans);letter-spacing:-1.6px">Glass Meridian</b>
+      <div style="font:650 16px/23px var(--font-sans);opacity:.86">J. R. Okafor</div>
+      <i style="display:block;margin:18px auto 7px;width:280px;height:5px;border-radius:3px;background:{track}"></i>
+      <div style="width:280px;margin:auto;display:flex;justify-content:space-between;font:620 12.5px/17px var(--font-sans)"><span>33%</span><span>Page 66 of 200</span><span>1 h left</span></div>
+      <span style="{glass};margin-top:22px;width:240px;height:54px;padding:0 20px;font:740 16px/1 var(--font-sans)">{ic("menu_book", 20)}<span style="flex:1;text-align:start">Continue</span>{ic("arrow_forward", 20)}</span></div>
+    <div style="position:absolute;left:0;top:178px;width:108px;text-align:center;opacity:{fold_ramp(progress, .72, .96):.2f}"><b style="font:780 14px/19px var(--font-sans)">33%</b>
+      <i style="display:block;margin:6px auto;width:60px;height:3px;border-radius:2px;background:{track}"></i></div>
+    <div style="position:absolute;left:{pane:.0f}px;top:0;bottom:0;width:1200px;background:{ground};color:{ink};border-radius:28px 0 0 28px;box-shadow:-10px 0 44px rgb(0 0 0/.42)">
+      <i style="position:absolute;left:8px;top:361px;width:4px;height:48px;border-radius:2px;background:currentColor;opacity:.24"></i>
+      <div style="position:absolute;left:24px;top:14px;width:{TW - TRAIL - pane - 48:.0f}px;display:flex;align-items:center;gap:8px;height:40px"><b style="flex:1;font:800 22px/30px var(--font-sans);letter-spacing:-.9px">All books <span style="opacity:.6">1,474</span></b>
+        <span style="{button};width:40px">{ic("search", 20)}</span><span style="{button};padding:0 14px;font:700 13px/1 var(--font-sans)">{ic("filter_list", 18)}Filter&nbsp;&nbsp;{ic("tune", 18)}Last read</span><span style="{button};width:40px">{ic("more_horiz", 20)}</span></div>
+      <div style="position:absolute;left:24px;top:74px;width:{laid}px;display:grid;grid-template-columns:repeat({columns},1fr);gap:20px">{tiles}</div></div>
+  </div>
+</div></div>"""
+
+
+LIBRARY_SLIDE = "".join(
+    f'<div style="display:flex;flex-direction:column;gap:8px"><span class="yb-caption">{label}</span>{library_slide(at, TONES[tone], paper)}</div>'
+    for label, at, tone, paper in [
+        ("Beside the pane", 0, "Violet", False), ("Half way: the lower rows are faint while the columns change", .5, "Violet", False),
+        ("Beside the strip", 1, "Violet", False), ("Beside the pane, Paper", 0, "Green", True),
+    ]
+)
+
+comp("LibraryHome", "Screens", 4500, """
 # Library home
 
-Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the layout. Use the top bar, Continue reading, shelf strip and catalogue grid. On a landscape tablet, keep the navigation rail at the edge, Continue reading and shelves in the left pane and the scrolling catalogue in the right pane. The older static previews show legacy Shelf spacing only.
+Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the layout. Use the top bar, the pile of books you are reading and the catalogue grid. On a landscape tablet, keep the navigation rail at the edge, the pile in the left pane and the scrolling catalogue beside it. The older static previews show legacy Shelf spacing only.
 
 - **Gutters.** Use 16 on phones and 24 from Medium. The phone reading header extends to the window edges behind the toolbar while its text and controls stay inside the gutters.
 - **Spacing.** Use a 16-unit grid gap. At the end of the grid leave the last row clear of system bars, the expanded dock and Back to top.
-- **Cover size.** Tiny, Small, Medium, Large and Huge use nominal widths of 70, 96, 140, 176 and 240. Start at Large when there is no saved choice. Preserve existing preferences. Compare the [default Library](../../../../loop-system/screens/Yabai.html?view=library&os=iOS&size=0) and [Small](../../../../loop-system/screens/Yabai.html?view=small&os=iOS&size=0) separately. Changing the density resizes the catalogue and See all. The reading card and shelf keep their size.
-- **See all as a list** uses `AppBookRow`'s measures, on the ground inside the gutter: `inset` 20 at the row's sides, 14 from the cover to the text. While a shelf loads, the strip's placeholder covers stand `grid-gap` 16 apart, where the loaded covers will be. The shelves have no spacing of their own.
-- **Cover shape** (the sort menu's View, under Cover size): an `AppSegmentedRow` with All the same (the default) and As printed. All the same crops every cover to 2:3. As printed keeps each cover's own proportions: the 2:3 slot stays, so the grid and its rows don't move, and the cover sits on the slot's bottom edge, centred, as wide as the slot when it is wider than 2:3 and as tall when it is taller. Its corners, hairline and badges follow the printed cover; a cover without art (the generated one) fills the slot. It applies everywhere a library cover is drawn: the grid, the shelves, the reading card, the book page, Lists and the journal.
+- **Cover size.** Tiny, Small, Medium, Large and Huge use nominal widths of 70, 96, 140, 176 and 240. Start at Large when there is no saved choice. Preserve existing preferences. Compare the [default Library](../../../../loop-system/screens/Yabai.html?view=library&os=iOS&size=0) and [Small](../../../../loop-system/screens/Yabai.html?view=small&os=iOS&size=0) separately. Changing the density resizes the catalogue. The books you are reading keep their size.
+- **See all as a list** (the iPhone only, until it has the new Library; Android has In progress in the list and Finished in Lists) uses `AppBookRow`'s measures, on the ground inside the gutter: `inset` 20 at the row's sides, 14 from the cover to the text. While a shelf loads, the strip's placeholder covers stand `grid-gap` 16 apart, where the loaded covers will be. The shelves have no spacing of their own.
+- **Cover shape** (the sort menu's View, under Cover size): an `AppSegmentedRow` with All the same (the default) and As printed. All the same crops every cover to 2:3. As printed keeps each cover's own proportions: the 2:3 slot stays, so the grid and its rows don't move, and the cover sits on the slot's bottom edge, centred, as wide as the slot when it is wider than 2:3 and as tall when it is taller. Its corners, hairline and badges follow the printed cover; a cover without art (the generated one) fills the slot. It applies everywhere a library cover is drawn: the grid, the pile, the card on a series' page, the book page, Lists and the journal.
 - **Catalogue controls.** Place Filter and Sort in a common capsule with a one-unit divider. Give each its own accessible action. Use Filter with the active count, Sort on phones and the active sort key on a wide tablet. Keep applied values available for removal.
-- **Shelves.** Use one button for Hide shelves and Show shelves. On Android with a rail, place it before Search. On phones, place it before Downloads. Keep it reachable while scrolling. Omit it when the source has no shelves.
-- **More options.** Use the [Library options sheet or panel](../AppMenu/README.md). Offer shelf visibility, sort and display, selection, import and server refresh where available. Keep Sort and display available even when the catalogue heading has scrolled off screen. Show the current sort and cover size. Closing the menu without changing either should preserve the grid position.
-- **Parallel layout.** Keep the rail and reading pane in place during catalogue scrolling. In the landscape tablet reference, Filters temporarily replaces the reading pane and leaves the catalogue visible. Restore the saved shelf preference and scroll positions on dismissal.
+- **The reading pane's button.** One button, Hide reading pane and Show reading pane, before Search in the catalogue's row on a wide tablet. Keep it reachable while scrolling. Omit it where no books lie beside the list.
+- **More options.** Use the [Library options sheet or panel](../AppMenu/README.md). Offer sort and display, selection, import and server refresh where available. Keep Sort and display available even when the catalogue heading has scrolled off screen. Show the current sort and cover size. Closing the menu without changing either should preserve the grid position.
+- **Parallel layout.** Keep the rail and the reading pane in place during catalogue scrolling. Filters lies in the pane's place, on its colour, and leaves the catalogue visible. When it closes, the pane or the strip is back as it was, and the list where it was.
 - **On a phone the books you are reading lie behind the list** (decided 2026-12-26; Android has it, the iPhone follows). They are an [AppCoverPile](../AppCoverPile/README.md) on the deep colour of the one in front, which goes on under the status bar; the list is a sheet that slides up over them. A tablet standing up gets the same page. All sizes are `libraryFold` in tokens.json, all heights count from the status bar.
   - **One position.** The list's scroll position moves everything: the sheet, the covers, the words and the bar can't come apart. A scroll never stops half way: a flick decides by its direction, a slow drag by whether it is 42% of the way (`AppMotion.listFold`: damping 1, stiffness 190). The list goes on with the speed it was thrown with.
   - **Open**, the header takes 57% of the window's height, 420 to 540 high, status bar included, and never more than its cover and words need. The cover is 41% of the width, 180 at most (200 × 300 from 600 wide), 65 below the status bar. Under it stand the title (one line of 27 that gets smaller to 20 for a long name, then two lines), the author or "Issue 7 of 22", a line of 250 × 5, and the percentage, the place and the time left. A series has one part of the line for each issue, up to 24.
@@ -457,14 +519,26 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
   - **A few books** in the list leave room below them, so the list can still come all the way up.
   - **Searching and selecting** bring the list up by itself and keep it there; it opens again after them if that is where it was. The colour stays. A picked filter brings the list up too. Another sort leaves everything where it is.
   - **Offline** stands beside the library's name in white; a tap tries again.
-  - **Large text:** from 1.3 the header may be 640 high and the cover makes room for the words, from 1.6 the percentage, the place and the time stand below each other.
+  - **Large text:** from 1.3 the header may be 640 high, and the cover gets smaller only when the words need its room; from 1.6 the percentage, the place and the time stand below each other.
   - **A window under 480 high** (a phone on its side, a split screen) opens with the list up. The books are a pull away.
   - **Keyboard:** Left and Right turn the pile, Enter reads. The front cover has a ring of 3.
   - **TalkBack** finds one adjustable element, "In progress. Glass Meridian, J. R. Okafor, 33%, page 66 of 200, 1 of 8", with Continue and Details as its actions. With the list up there is a button "Continue: Glass Meridian…".
   - **Animations off:** nothing travels. The header changes into the bar when the list is half way.
-- **On a landscape tablet** the colour will fill the whole window and the list lie on it, 408 from the rail, with the cover 236 × 354. Until then the reading card stays as described next.
-- **Continue reading.** Tint only the reading header using the displayed jacket. When artwork is missing, use the generated jacket’s colour. For a neutral cover use silver or ivory light. Keep a solid surface in High Contrast and stop ambient motion for reduced motion or when hidden. Preserve contrast for text, controls and progress. Only show a time estimate when the reading history supports one.
-  - At standard text size the phone reference uses a 124 × 186 jacket on the right, a 42-unit title and a 34-unit bottom radius. Allow for the system safe area. On a landscape tablet, align the reading card with the first grid cover and target a 264-unit card with a 133-unit jacket. Treat these as reference sizes and let the card grow with its text.
+- **On a wide tablet the books lie beside the list** (decided 2026-12-26, Android). The same [AppCoverPile](../AppCoverPile/README.md) on the same deep colour, and the list is a sheet with round corners of 28 on their side. All sizes are `librarySlide` in tokens.json. It needs 840 beside the rail, more width than height and text up to 1.3; any other window gets the phone's page.
+  - **The pane** takes a third of the width (33.6%, 350 to 420). The cover is 58% of it, 236 × 354 at 1280 × 800, and gets smaller where the height is short. Under it: the title at 31, the author, the line and the facts of 280, and Continue, 54 high on glass. The number of books in progress stands above, at the list's side.
+  - **The strip** is 108: the front cover at 60 × 90, how far it is read, and a line. A tap goes on reading.
+  - **The slide.** The button moves the list, and a finger can take it by its edge (20 before it, 20 behind it; a handle of 4 × 48 shows where), from the strip anywhere on it. It goes without a bounce (`AppMotion.listSlide`: damping 1, stiffness 110) and can be turned round at any time. Let go, it goes where it was thrown (250 a second), or to the nearer place.
+  - **The covers change columns once,** half way. The first row goes along to its new places when it is at the top of the list; every other row fades to 10% before the change and comes back after it. Further down the first visible book stays the first, and sliding back brings the list to exactly where it was. The number of columns stays the reader's cover size.
+  - **The row over the covers** keeps its buttons at the window's edge while the list slides; only the heading goes along. With less than 720 beside the open pane Filter and Sort have a row of their own, beside the strip too, so the covers don't change their height on the way.
+  - **The number button** shows the books in progress in the list beside the pile; a second tap goes back to what the list showed.
+  - **One colour for the whole status bar.** Android gives the clock and the battery one colour, so the deep colour runs along the whole top edge, over the rail too. The rail and the list start below it.
+  - **Filters open:** the list goes to its place beside the pane, the panel lies there with 14 around it, and the edge can't be dragged. The pane's button closes Filters and goes to the strip.
+  - **Picking books:** the pane stays where it is, at 38%, and takes no touches.
+  - **Nothing in progress:** "Nothing in progress", "Open any book to start", on the quiet colour. The list can still be pushed over it.
+  - **Animations off:** the list is at its new place at once.
+  - **Not as in the prototype:** the colour over the rail (there the rail goes up to the edge), the round corners below the status bar, and Filter and Sort in a second row in a narrow window.
+- **Continue reading** (the iPhone's card until it has the new Library; on Android the pile took its place). Tint only the reading header using the displayed jacket. When artwork is missing, use the generated jacket’s colour. For a neutral cover use silver or ivory light. Keep a solid surface in High Contrast and stop ambient motion for reduced motion or when hidden. Preserve contrast for text, controls and progress. Only show a time estimate when the reading history supports one.
+  - At standard text size the phone reference uses a 124 × 186 jacket on the right, a 42-unit title and a 34-unit bottom radius. Allow for the system safe area. Treat these as reference sizes and let the card grow with its text.
   - Show progress with a six-unit track and a circular marker. Keep the percentage and remaining time clear of one another.
   - Use the Loop display heading on the card. Let it wrap and grow with text size. Reserve space for the details action. Tap the card to resume, and tap the ellipsis to open details.
   - Keep a series’ current issue or next issue on the card when appropriate. Keep the active book on its native shelf in shelf order even if it is the only one in progress.
@@ -492,8 +566,8 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
   - **[The issue browser](../../../../loop-system/screens/Yabai.html?view=issues&mode=graphite)** lives inside Library. Keep Back, the series name and summary, and search by title or number. In the Phase 2 builds an untouched series opens directly on its issues. A reader who has started the series can also continue from Up next. Keep per-issue progress and availability separate from the series total.
   - **[Book details](../../../../loop-system/screens/Yabai.html?view=book&mode=graphite)** uses a full-height phone sheet or a 540-unit trailing panel on a landscape tablet. The header has a source or content label, Back for a related title and Close for the entire stack. Leave the underlying shelf in place. At the reference sizes the upright jacket takes 40% of the content width (158 on phone, 196 on tablet). Beside it are format and length, the serif title, creators and a series link when available.
   - **Below the jacket**, place progress and read status above the applicable item actions. Follow with series preferences where relevant, the serif synopsis, linked metadata, facts, lists, related covers and removal for local imports. Let the title and controls wrap at large sizes. Keep the 56-unit reading action above the bottom safe area while content scrolls. Its label follows the state of the book or series. See the [Phase 2 review](../../../../loop-system/implementation/STATUS.md#book-details).
-- **Toolbar Search on Android.** On wide landscape tablets put the Search button alongside the catalogue heading, shelf toggle, Filters, Sort, Downloads and More. Keep this row visible when the grid scrolls. Use the separate Search field when space is constrained, filters are docked or the connection status needs space. Both entry points open the search panel. Show all opens the results grid.
-- **Offline and recovery.** In [Loop](../../../../loop-system/screens/Yabai.html?view=library&mode=graphite), Offline · Retry sits over the reading card. Checking temporarily replaces the books with placeholders. If the source is unreachable and there are no cached books, the empty state provides Try again.
+- **Toolbar Search on Android.** On a wide landscape tablet Search is a button in the catalogue's row, between the pane's button and Filter. The row stays while the grid scrolls. Once there is a search, its field takes the heading's place, and the heading with Filter and Sort goes to a row below it. Other windows have the separate Search field. Both entry points open the search panel. Show all opens the results grid.
+- **Offline and recovery.** In [Loop](../../../../loop-system/screens/Yabai.html?view=library&mode=graphite), Offline · Retry sits over the books you are reading. Checking temporarily replaces the books with placeholders. If the source is unreachable and there are no cached books, the empty state provides Try again.
   - **Native proposal under [1.7 review](../../../../loop-system/implementation/STATUS.md#library-motion-and-recovery).** Keep cached books visible while checking. Place the status next to the iPhone source name when space permits or in the joined catalogue toolbar on wide Android. Keep the neutral status pill at the end of the separate Android search field where that layout applies. While the server is out of reach the books that are not on this device fade to 60%, covers and marks alike, and a book's page says "Not on this device" in place of its Read button. Downloaded books keep their full colour, so what can be read now is plain. In the reviewed layouts, avoid a second retry control when the empty state offers the same action.
 - **The jump rail** runs down the right edge for a sort that groups by letter: Title, Author and Series. From 600 wide it stands in the end gutter, so the grid keeps its width with or without it. Only letters with books show. It appears once the titles are on screen and goes while the reading card or the shelves are, so it never lies over them. Pages, Date added, Last read and Issues have none: nobody jumps to "150 pages", and every cover already says its length.
 - **Sorted by Pages** (shortest first, unknown lengths last), the line under each cover gives its length instead of its progress: "212 pages", a series "212 pages · 8 issues". A series' length is all its issues together, for the sort and the Pages filter alike.
@@ -505,6 +579,8 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
   {TOGGLE}
   <div class="yb-caption" style="margin-bottom:8px">On a phone, 390 &#215; 844: the list slides up over the books you are reading.</div>
   <div style="display:flex;gap:24px;overflow-x:auto;margin-bottom:32px">{LIBRARY_FOLD}</div>
+  <div class="yb-caption" style="margin-bottom:8px">On a wide tablet, 1280 &#215; 800: the list slides over the books beside it.</div>
+  <div style="display:grid;gap:24px;margin-bottom:32px">{LIBRARY_SLIDE}</div>
   <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Legacy Shelf spacing study · 800 wide. See Loop for current Library layouts.</div>{library}
   <div class="yb-caption" style="margin:24px 0 8px">Legacy Shelf spacing study · 1280 &#215; 800. See Loop for Parallel.</div>{library_wide}</div>
 </div>""", width=1312, page=True, script=TOGGLE_SCRIPT)
@@ -682,7 +758,7 @@ One way to narrow a source's library: by anything its books carry, the places, t
 - **Opening it.** The Filters chip in All books' row (with the number of applied values); an applied value's chip (opens Filters at its section); a tag on the book page or in the search suggestions, which applies that value to All books and shows its chip.
 - **Sheet or docked.** On phones it is the shared bottom sheet, with Save as list and "Show 72 books" in the foot. On [landscape tablets](../../../../loop-system/screens/Yabai.html?view=filters&size=2&os=Android&mode=graphite) it takes the reading pane's place: at 1280 × 800 the panel is 360 wide, inset 14 from the top and bottom. Keep the catalogue aligned when the panes swap. Every tap changes the books at once, so the docked panel has no Show button. The Filters chip shows and hides it.
 - **Back** goes one step at a time: from a section's page to the overview, from the overview out of Filters (docked: hides the panel), then out of the Library.
-- **The books stay in view.** While the panel is docked open, the library leaves out the reading card and the shelves (as a search does): All books' row starts at content top, with the books under it. They come back when the panel closes, even with picks still applied. Every change of picks scrolls the library to All books' row, unless that combination was scrolled further down before; it opens where it was left.
+- **The books stay in view.** While the panel is docked open, it lies in the place of the books you are reading, on their colour, and the list stays beside it. They come back when the panel closes, even with picks still applied. Every change of picks scrolls the library to All books' row, unless that combination was scrolled further down before; it opens where it was left.
 - **Header:** "Filters", on a phone with three covers of the books it leaves beside the title (`LoopJackets`), and Close. Docked, Save as list stands between the title and Close and works once something is picked; at large text it moves to the foot.
 - **What is picked** stands in one row under the find field: a chip per value with a × on it, and Clear all at the end. The row scrolls sideways.
 - **Find:** a search field ("Find a place, tag, mood or author") at the top. While it holds text, the sections give way to the matches from every text section (a word starting with what you typed: "war" finds Cold War and Ruth Ware, not Edward), grouped under their section's label, picked ones first, each an `AppCheckRow` with the matched letters marked and the count.
@@ -702,7 +778,7 @@ One way to narrow a source's library: by anything its books carry, the places, t
 - **Counts narrow.** Each section counts the books every other section leaves. Two picks in one section mean either one (Japan or France); picks in different sections narrow (Japan and Dark).
 - **A saved list** (Save as list, or a smart list's Filters) shows its name in the reading serif on a thin line, how many books it finds, what it asks for as label and value lines, Change filters, then Discard and Save changes in the foot.
 - **Large text:** the Genre grid and the foot stack, names wrap to two lines, and nothing is cut.
-- **On the iPhone** (decided 2026-12-07) Filters is a full-height sheet with the same sections in the same order. A section's page opens inside the same sheet with Back.
+- **On the iPhone** (decided 2026-12-07, rebuilt 2026-12-26) Filters is a full-height sheet with the same sections in the same order. A section's page, Length too, opens inside the same sheet with Back, and the sheet keeps its height, so nothing jumps when you go in and out. The foot stands above the number keyboard, so Done is the only way out of a field that the reader needs.
 """, f"""
 <div class="yb" style="padding:16px">
   {TOGGLE}
@@ -1042,13 +1118,6 @@ Not built. These four were drawn before Loop and need a Loop mock first:
 
 
 # ------------------------------------------------------------------ Lists (Expanded landscape)
-def list_tile(name, caption, indices, smart=False):
-    badge = (f'<span style="position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;background:var(--surface-container-high);'
-             f'display:flex;align-items:center;justify-content:center">{ic("tune", 18)}</span>') if smart else ""
-    return (f'<div><div style="position:relative">{list_cover(indices)}{badge}</div>'
-            f'<div class="yb-book-title" style="margin-top:6px;font-size:14px">{name}</div><div class="yb-caption">{caption}</div></div>')
-
-
 def check_box(on):
     if on:
         return (f'<span style="width:22px;height:22px;border-radius:6px;background:var(--primary);color:var(--on-primary);'
@@ -1068,11 +1137,7 @@ def filter_chip(label, count=None, selected=False):
     return f'<span class="yb-chip{" is-selected" if selected else ""}">{label}{n}</span>'
 
 
-def grid(tiles, cols=6):
-    return f'<div style="display:grid;grid-template-columns:repeat({cols},1fr);gap:16px">{"".join(tiles)}</div>'
-
-
-LISTS_H = 2040  # All, the whole page
+LISTS_H = 1000
 
 
 def place_row(selected, counts=(("All", None), ("Your lists", 5), ("Kavita", 64), ("Grimmory", 61)), style=""):
@@ -1089,46 +1154,6 @@ def lists_heading(title, count, more=None):
             f'<h2 class="yb-section-heading">{title} <span class="yb-count">{count}</span></h2>{end}</div>')
 
 
-def strip(tiles):
-    # One sideways row: tiles at the grid's cover width; the last one peeks past the gutter.
-    return (f'<div style="display:grid;grid-auto-flow:column;grid-auto-columns:176px;gap:16px;margin-right:-24px;overflow:hidden">'
-            f'{"".join(tiles)}</div>')
-
-
-def kind_tabs(tabs, selected):
-    return ('<div class="yb-tabs">' + "".join(
-        f'<span class="yb-tab{" is-selected" if t == selected else ""}">{t}{f" <span class=yb-count>{c}</span>" if c is not None else ""}</span>'
-        for t, c in tabs) + '</div>')
-
-
-def show_as(rows=True):
-    return (f'<div class="yb-seg" style="flex:none"><span class="{"is-selected" if rows else ""}" style="flex:none;padding:0 10px">{ic("view_list", 20)}</span>'
-            f'<span class="{"" if rows else "is-selected"}" style="flex:none;padding:0 10px">{ic("grid_view", 20)}</span></div>')
-
-
-def sort_chip(label):
-    return f'<span class="yb-chip">{ic("swap_vert", 18)}{label}</span>'
-
-
-def letter_group(letter, rows, cols=2):
-    grid_style = f"display:grid;grid-template-columns:repeat({cols},1fr);" if cols > 1 else ""
-    return (f'<div class="yb-group"><h3 class="yb-group-label" style="color:var(--on-surface-variant)">{letter}</h3>'
-            f'<div class="yb-panel" style="{grid_style}padding:4px 0">{"".join(rows)}</div></div>')
-
-
-def under_way_card():
-    return f"""<div class="yb-panel" style="padding:20px;display:flex;gap:20px;align-items:center">
-          {cover(5, width=88)}
-          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
-            <span class="yb-caption" style="font-weight:600">Reading order · book 3 of 5 · read yesterday</span>
-            <span style="font:600 24px/30px var(--font-sans)">Night Run</span>
-            <span class="yb-supporting">Next: Star Courier #2</span>
-            <div class="yb-progress" style="margin-top:8px"><i style="width:40%"></i></div>
-          </div>
-          <button class="yb-btn is-filled">Continue</button>
-        </div>"""
-
-
 def bar(menu=False):
     lead = f'<button class="yb-icon-btn">{ic("menu")}</button>' if menu else ""
     # On a phone the search field takes the bar's room; on wider windows it stops at its maximum and a spacer follows.
@@ -1137,92 +1162,31 @@ def bar(menu=False):
             f'<button class="yb-icon-btn">{ic("add")}</button><button class="yb-icon-btn">{ic("more_vert")}</button></div>')
 
 
+def folder_column(title, count, folders):
+    return f'<div style="min-width:0">{lists_heading(title, count)}<div style="margin-top:8px">{drawer(folders, pitch=132)}</div></div>'
+
+
+def lists_bar():
+    return (f'<div class="yb-bar"><b style="font:800 28px/34px var(--font-sans);letter-spacing:-1px">Lists</b><span class="yb-spacer"></span>'
+            f'<button class="yb-icon-btn">{ic("add")}</button><button class="yb-icon-btn">{ic("more_vert")}</button></div>')
+
+
+lists_field = f'<div class="yb-search" style="max-width:none">{ic("search")}<span>Search lists and books</span></div>'
+
 lists = f"""
 <div class="yb-device" style="width:{W}px;height:{LISTS_H}px">
   {statusbar()}
   <div class="yb-device-body">
     {rail("Lists")}
     <div class="yb-pane" style="--yb-gutter:24px">
-      {bar()}
+      {lists_bar()}
       <div class="yb-scroll">
-        {place_row("All", style="margin-bottom:-8px")}
-        {under_way_card()}
-        <div class="yb-group">
-          {lists_heading("Pinned", 5)}
-          {grid([
-              list_tile("Eclipse War", "Kavita · 9 of 22 read", [0, 4, 5, 3]),
-              list_tile("Harbor Lights, in order", "Kavita · 12 of 32 read", [5, 5, 5, 5]),
-              list_tile("Short Russian classics", "Grimmory · magic shelf · 44", [1, 1, 1, 1], smart=True),
-              list_tile("Russian Classics", "Grimmory · 55 books", [1, 7, 1, 2]),
-              list_tile("Want to read", "This device · 9 books", [1, 2, 4, 7]),
-          ])}
-        </div>
-        <div class="yb-group">
-          {lists_heading("Your lists", 5)}
-          {grid([
-              list_tile("Night Run", "2 of 5 read", [0, 3, 5, 6]),
-              list_tile("Stalled", "Updates itself · 4", [3, 0, 6, 2], smart=True),
-              list_tile("Book club picks", "1 book", [6]),
-              list_tile("Short reads", "Updates itself · 23", [7, 1, 2, 3], smart=True),
-              list_tile("Crossover", "4 books", [5, 0, 5, 4]),
-          ])}
-        </div>
-        <div class="yb-group">
-          {lists_heading("Kavita", 64, more=64)}
-          {strip([
-              list_tile("Neon Ronin: Year One", "3 of 14 read", [5, 3, 5, 0]),
-              list_tile("Eisner winners", "Collection · 9 series", [4, 1, 3, 0]),
-              list_tile("Blood Moon Rising", "2 of 18 read", [4, 7, 2, 0]),
-              list_tile("Clockwork Saints", "Reading list · 31 issues", [3, 3, 0, 6]),
-              list_tile("Black Tide", "Reading list · 24 issues", [3, 0, 6, 2]),
-              list_tile("Dead Signal", "Reading list · 8 issues", [0, 5, 6, 4]),
-              list_tile("Deep Water", "Reading list · 15 issues", [5, 0, 4, 3]),
-          ])}
-        </div>
-        <div class="yb-group">
-          {lists_heading("Grimmory", 61, more=61)}
-          {strip([
-              list_tile("Cinema", "46 books · 5 read", [7, 3, 0, 5]),
-              list_tile("Poetry", "70 books · 12 read", [2, 6, 1, 4]),
-              list_tile("European Fiction", "50 books", [0, 2, 7, 6]),
-              list_tile("Biographies", "49 books", [0, 7, 3, 2]),
-              list_tile("American Fiction", "42 books", [6, 2, 4, 1]),
-              list_tile("33 1/3", "64 books", [3, 0, 6, 2]),
-              list_tile("Art", "18 books", [2, 4, 7, 1]),
-          ])}
-        </div>
-        <span class="yb-caption" style="margin-top:-8px;font-size:13px">11 lists hidden · <span style="color:var(--primary);font-weight:600">What Lists shows</span></span>
-      </div>
-      <div class="yb-spec">{g(24)}<span class="t" style="left:28px;top:30px">24 gutter</span>{h(84)}<span class="t" style="left:520px;top:62px">84 content top</span></div>
-    </div>
-  </div>
-</div>"""
-
-kavita_place = f"""
-<div class="yb-device" style="width:{W}px;height:1120px">
-  {statusbar()}
-  <div class="yb-device-body">
-    {rail("Lists")}
-    <div class="yb-pane" style="--yb-gutter:24px">
-      {bar()}
-      {letter_strip("B", style="right:3px;top:330px")}
-      <div class="yb-scroll">
-        {place_row("Kavita", style="margin-bottom:-8px")}
-        <div style="display:flex;align-items:center;gap:8px;margin-top:-8px">{kind_tabs([("All", 64), ("Reading lists", 48), ("Collections", 16)], "All")}<span class="yb-spacer" style="flex:1"></span>{sort_chip("Name")}{show_as(True)}</div>
-        <div class="yb-group">
-          {lists_heading("Recent", 4)}
-          <div class="yb-panel" style="display:grid;grid-template-columns:1fr 1fr;padding:4px 0">
-            {list_row("Eclipse War", "Reading list · 9 of 22 read · 2019–2020", [0, 4, 5, 3], progress=41, pinned=True)}
-            {list_row("Harbor Lights, in order", "Reading list · 12 of 32 read · 2016–2018", [5, 5, 5, 5], progress=38, pinned=True)}
-            {list_row("Neon Ronin: Year One", "Reading list · 3 of 14 read · 2021", [5, 3, 5, 0], progress=21)}
-            {list_row("Eisner winners", "Collection · 9 series", [4, 1, 3, 0])}
-          </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:16px">
-          {lists_heading("A to Z", 59)}
-          {letter_group("A", [list_row("Absolute Zero", "Reading list · 18 issues · 2014", [5, 3, 0, 4]), list_row("After the Flood", "Reading list · 7 issues · 2022", [2, 6, 1, 0]), list_row("Ashfall", "Reading list · 11 issues · 2017–2018", [6, 2, 4, 1])])}
-          {letter_group("B", [list_row("Best of the decade", "Collection · 14 series", [1, 4, 0, 7]), list_row("Black Tide", "Reading list · 24 issues · 2012–2013", [3, 0, 6, 2]), list_row("Blood Moon Rising", "Reading list · 2 of 18 read · 2020", [4, 7, 2, 0], progress=11), list_row("Broken Crown", "Reading list · 6 issues · 2023", [6, 1, 3, 5])])}
-          {letter_group("C", [list_row("Cinder Road", "Reading list · 9 issues · 2019", [1, 5, 2, 7]), list_row("Clockwork Saints", "Reading list · 31 issues · 2008–2010", [3, 3, 0, 6]), list_row("Crime and noir", "Collection · 7 series", [3, 1, 6, 0]), list_row("Crossfire", "Reading list · 12 issues · 2016", [7, 4, 0, 2])])}
+        {lists_field}
+        {place_row("All")}
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start">
+          {folder_column("Your lists", 5, [("Want to read", "1 of 5 read", [1, 6, 0], "Slate blue"), ("Winter evenings", "1 of 9 read", [3, 2, 5], "Copper"), ("Short nights", "4 books · Smart list", [0, 4, 7], "Violet", "tune"), ("Later", "Empty", [], None), ("Finished", "13 titles · Fills itself", [6, 4, 2], "Green", "tune")])}
+          {folder_column("Kavita", 3, [("Saga in order", "22 issues · Reading list", [4, 1, 3], "Copper", "keep"), ("Eisner winners", "9 series · Collection", [5, 0, 6], "Violet"), ("Black Tide", "24 issues · Reading list", [3, 5, 1], "Slate blue")])}
+          {folder_column("Grimmory", 2, [("Book club", "6 books · Shelf", [2, 7, 4], "Green"), ("Coastlines", "5 books · Shelf", [7, 1, 0], "Sage")])}
         </div>
       </div>
       <div class="yb-spec">{g(24)}<span class="t" style="left:28px;top:30px">24 gutter</span>{h(84)}<span class="t" style="left:520px;top:62px">84 content top</span></div>
@@ -1230,52 +1194,34 @@ kavita_place = f"""
   </div>
 </div>"""
 
-grimmory_phone = f"""
+lists_phone = f"""
 <div class="yb-device yb-compact" style="width:{PW}px;height:{PH}px">
   {statusbar()}
   <div class="yb-device-body" style="flex-direction:column">
     <div class="yb-pane">
-      {bar(menu=True)}
-      {letter_strip("A", line=15, style="right:0;top:470px")}
+      {lists_bar()}
       <div class="yb-scroll">
-        <div style="margin:0 -16px -8px;overflow:hidden">{place_row("Grimmory", style="padding:0 16px;transform:translateX(-56px)")}</div>
-        <div style="display:flex;align-items:center;gap:4px;margin-top:-8px"><div style="flex:1;min-width:0;overflow:hidden">{kind_tabs([("All", None), ("Magic shelves", 12), ("Shelves", 49)], "All")}</div><button class="yb-icon-btn">{ic("swap_vert")}</button><button class="yb-icon-btn">{ic("grid_view")}</button></div>
-        <div class="yb-group">
-          {lists_heading("Recent", 3)}
-          <div class="yb-panel" style="padding:4px 0">
-            {list_row("Short Russian classics", "Magic shelf · 44 books", [1, 1, 1, 1], smart=True, pinned=True)}
-            {list_row("Russian Classics", "Shelf · 55 books · 21 read", [1, 7, 1, 2], pinned=True)}
-            {list_row("Cinema", "Shelf · 46 books", [7, 3, 0, 5])}
-          </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:16px">
-          {lists_heading("A to Z", 57)}
-          {letter_group("#", [list_row("33 1/3", "Shelf · 64 books", [3, 0, 6, 2])], cols=1)}
-          {letter_group("A", [list_row("American Fiction", "Shelf · 42 books", [6, 2, 4, 1]), list_row("Art", "Shelf · 18 books", [2, 4, 7, 1])], cols=1)}
-        </div>
+        {lists_field}
+        <div style="margin:0 -16px;overflow:hidden">{place_row("All", style="padding:0 16px")}</div>
+        <div>{drawer([("Saga in order", "22 issues · Kavita", [4, 1, 3], "Copper", "keep"), ("Want to read", "1 of 5 read · Your lists", [1, 6, 0], "Slate blue"), ("Winter evenings", "1 of 9 read · Your lists", [3, 2, 5], "Violet"), ("Later", "Empty · Your lists", [], None), ("Finished", "13 titles · Fills itself", [6, 4, 2], "Green", "tune"), ("Book club", "6 books · Grimmory", [2, 7, 4], "Sage")])}</div>
       </div>
     </div>
   </div>
 </div>"""
 
-grimmory_phone_end = f"""
-<div class="yb-device yb-compact" style="width:{PW}px;height:{PH}px">
-  {statusbar()}
-  <div class="yb-device-body" style="flex-direction:column">
-    <div class="yb-pane">
-      <div class="yb-bar is-glass" style="z-index:1"><button class="yb-icon-btn">{ic("menu")}</button><div class="yb-search">{ic("search")}<span>Search lists</span></div><button class="yb-icon-btn">{ic("add")}</button><button class="yb-icon-btn">{ic("more_vert")}</button></div>
-      {letter_strip("W", line=15, style="right:0;top:250px")}
-      <div class="yb-scroll" style="top:40px;gap:16px">
-        {letter_group("T", [list_row("Translated fiction", "Shelf · 38 books", [0, 6, 2, 5]), list_row("Travel", "Shelf · 21 books", [6, 0, 7, 2])], cols=1)}
-        {letter_group("U", [list_row("Unread gifts", "Shelf · 9 books", [2, 5, 1, 4])], cols=1)}
-        {letter_group("W", [list_row("War", "Shelf · 17 books", [3, 6, 0, 1]), list_row("Westerns", "Shelf · 6 books", [7, 0, 2, 3]), list_row("World history", "Magic shelf · 52 books", [0, 3, 3, 1], smart=True)], cols=1)}
-        {letter_group("Y", [list_row("Young adult", "Shelf · 13 books", [4, 2, 6, 7])], cols=1)}
-        <div class="yb-panel" style="margin-top:8px">
-          {row("Finished <span class='yb-count' style='color:var(--on-surface-variant)'>4</span>", "Every book read: Poetry 2024, Plays, Noir, Stoics", icon="check")}{DIV}
-          {row("Hidden <span class='yb-count' style='color:var(--on-surface-variant)'>5</span>", "Kobo, and 4 public shelves of other people", icon="visibility_off")}
-        </div>
-      </div>
-    </div>
+glass = "background:rgb(255 255 255/.14);box-shadow:inset 0 0 0 1px rgb(255 255 255/.12)"
+list_page_phone = f"""
+<div class="yb-device yb-compact" style="width:{PW}px;height:{PH}px;position:relative;{tone_field(TONES["Violet"])}">
+  <div style="padding:92px 16px 0;color:#fff">
+    <b style="display:block;font:800 32px/1.12 var(--font-sans);letter-spacing:-1.6px">Winter evenings</b>
+    <div style="margin-top:6px;font:600 15px/20px var(--font-sans);opacity:.86">Your list · on this device</div>
+    <div style="margin-top:8px;font:600 15px/20px var(--font-sans)"><b>9 books</b> <span style="opacity:.86">· 1 read</span></div>
+    <div style="margin-top:16px;{glass};border-radius:16px;padding:8px 16px;display:flex;align-items:center;gap:16px">{cover(2, 36, 6)}<span style="flex:1"><small style="opacity:.86">Continue · Page 80 of 200</small><br><b>Juniper</b></span>{chev()}</div>
+    <div style="margin-top:16px;display:flex;gap:8px"><span style="{glass};border-radius:99px;padding:12px 16px;font-weight:700">Add books</span><span style="{glass};border-radius:99px;padding:12px 16px;font-weight:700">Edit</span></div>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:360px;bottom:0;background:var(--background);border-radius:26px 26px 0 0;padding:20px 16px">
+    {lists_heading("Books", 9)}
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px">{"".join(cover(n) for n in (3, 2, 5, 0, 1, 6))}</div>
   </div>
 </div>"""
 
@@ -1608,36 +1554,35 @@ list_finished = f"""
 </div>"""
 
 
-comp("ListsScreen", "Screens", 11500, """
+comp("ListsScreen", "Screens", 9200, """
 # Lists
 
-Every list in one place, beside the sources in the rail and the drawer. All is a short overview that stays the same length however many lists the servers hold; a place's chip shows all its lists, as rows you can sort, narrow and jump through.
+Every list in one place, as folders in a drawer ([AppListFolder](../AppListFolder/README.md); chosen by the owner on 26 December 2026, built on Android first). The one you touch comes out and becomes its page. A place's chip shows its lists alone, to sort, narrow and jump through.
 
-- **No screen title.** The rail says Lists; the bar holds "Search lists", New (`add`) and a menu (`more_vert`: What Lists shows, Select several).
+- **The bar** says Lists and holds New (`add`) and a menu (`more_vert`: What Lists shows, Select several); under it "Search lists and books".
 - **New** opens an `AppMenu` of three: Smart list ("Filters in a library, kept up to date"), List ("You pick the books, in your order") and Import a reading order ("From a .cbl file"), each with its icon and line (`AppMenuItem` with `supporting`).
 - **The place row** sits at the content top: `AppChip`s All, Your lists, then one per connected server that has lists (Kavita, Grimmory), each with the count of lists it shows (hidden ones aside); one is picked at a time and the pick is kept in the route's saved state. There is no Smart chip: smart lists and magic shelves are a kind inside their place. Back from a place returns to All; Back on All leaves Lists.
-- **All**, the overview, `section-gap` 24 between its parts:
-  - **The card**: the reading order opened most recently that still has an unread book: "Reading order · book 3 of 5", its name, what is next, an `AppProgressBar`, and Continue. An `AppPanel` with `inset` 20; not shown when no order is under way, nor under a place.
-  - **Pinned**, while something is pinned: every pinned list from every place, in the order they were pinned, as tiles in the grid; the caption names the place ("Kavita · 9 of 22 read", "Grimmory · magic shelf · 44", "This device · 9 books"). A pinned list shows here and not again in its place's row.
-  - **Your lists**: Want to read first, then Stalled while it holds a book (books in progress and not opened for 21 days), then your lists and smart lists, most recently opened first, and **Finished** after them all while it holds a book (every book you have read to the end, from every source, the last one first). One row of tiles at most; with more, the heading ends with See all N.
-  - **One row per server** (Kavita, then Grimmory): an `AppSectionHeading` with the count and See all N at its end (a text button with `navigate_next` that picks the place's chip), over one row of tiles that scrolls sideways: the place's lists opened most recently first, then the rest by name, twelve at most. Tiles are the grid's cover width and the last one in view runs past the gutter, so the row reads as one that scrolls.
+- **All** holds every list that isn't hidden or read through:
+  - **On a phone** they lie in one drawer: the pinned ones in the order they were pinned, then Want to read, Stalled while it holds a book, your lists and smart lists, the latest opened first, **Finished** after them (every book you have read to the end, from every source, the last one first), then each server's, the latest opened first and the rest by name. Every folder's line names its place, so there are no headings.
+  - **On a tablet** each place has a column under its heading, its pinned lists first. As many columns as fit with folders of at least 300, three at most; a spare column goes to the place with the most lists.
+  - **The next book** of the reading order opened last is one slim row above them: a small cover, "Continue · Night Run", the book, "Book 3 of 5". Not shown when no order is under way, nor under a place.
+  - A list you open keeps its place in the drawer until you leave Lists, so Back finds the folder where it was.
   - While lists are hidden, a caption closes the page: "11 lists hidden · What Lists shows" (the link opens the sheet).
 - **A place** (its chip, or See all):
   - **The tool row** under the chips: the kinds as `AppTabPill`s with counts (Your lists: All, Smart while one exists; Kavita: All, Reading lists, Collections; Grimmory: All, Magic shelves, Shelves), then at the end the Sort chip (`swap_vert` and the sort: Name, Recently opened, Most books, and Year for Kavita, from the reading lists' first year). On Compact, Sort is an icon button and the kinds scroll.
-  - Every place shows covers: lists are tiles in the grid (the library's cover width and gap), never rows. Each place keeps its kind and sort on this device. There is no Show as.
+  - Every place shows folders, in one pile on a phone and in lines over all columns on a tablet. Each place keeps its kind and sort on this device. There is no Show as.
   - **Recent** first while the sort is not Recently opened: up to six of the place's lists you opened lately, newest first.
-  - Then every list that is not finished, in the sort's order, under a heading that names it ("A to Z 59", "Most books", "By year"). Finished stays last in every sort, after the letters and under none. By name, the lists sit under a group label per first letter (# for a digit or sign) and the `AppLetterStrip` runs down the end edge while the section holds more than 20 lists.
-  - A tile is the list's `AppListCover`, its name and one line; a reading order under way adds an `AppProgressBar` under the line.
+  - Then every list that is not finished, in the sort's order, under a heading that names it ("A to Z 59", "Most books", "By year"). Finished stays last in every sort, after the letters and under none. By name, the `AppLetterStrip` runs down the end edge while the section holds more than 20 lists; a letter brings its first folder to the front.
   - **Read through and Hidden** fold at the end, in one `AppPanel` of two `AppSettingsRow`s (`check`, `visibility_off`): "Read through 4" (the lists whose books are all read; not the list Finished, which never folds away) with the first names, "Hidden 5" with what they are; a tap opens their rows in place.
-- **A list's menu** (`AppMenu`, from a long-press on a tile or a row, or ⋯ on its page): Pin to the top ("First on All and on Kavita"; Unpin with `keep_off` once pinned), Hide from Lists ("Stays on Kavita. Hidden brings it back."; Show again once hidden), Select several, then Edit, greyed with its reason when the list is someone else's ("Promoted by someone else: read-only"). The row or tile takes `surface-container-highest` while its menu is open.
-- **Select several** turns the bar into the selection bar (`surface-container-high`): Close, "5 selected", Select all, then Pin (tonal) and Hide (filled). Rows and tiles get an `AppRoundCheck` at their start and a picked one takes `primary-container`. Hide or Pin ends the selection; Hide's toast says "5 lists hidden" with Undo.
+- **A list's menu** (`AppMenu`, from a long-press on a folder or a row, or ⋯ on its page): Pin to the top ("First on All and on Kavita"; Unpin with `keep_off` once pinned), Hide from Lists ("Stays on Kavita. Hidden brings it back."; Show again once hidden), Select several, then Edit, greyed with its reason when the list is someone else's ("Promoted by someone else: read-only"). A row takes `surface-container-highest` while its menu is open.
+- **Select several** turns the bar into the selection bar (`surface-container-high`): Close, "5 selected", Select all, then Pin (tonal) and Hide (filled). The lists become rows with an `AppRoundCheck` at their start and a picked one takes `primary-container`. Hide or Pin ends the selection; Hide's toast says "5 lists hidden" with Undo.
 - **Pinned, hidden, Recent and each place's choices live on this device only.** Nothing changes on Kavita or Grimmory, and a list hidden here still shows in their web apps.
 - **What Lists shows** (`AppSideSheet` from the bar's menu, `AppPanelHeader` with the line "On this device only. Nothing changes on the servers."): Kavita: Lists other people share (promoted by someone else), Collections. Grimmory: Public shelves of other people, Empty shelves. Everywhere: Lists you have read through (`AppSegmentedRow` At the end, Hide, With the rest). Hidden · N: a row per hidden list (its place, kind and size) with Show, the first five, then See all N hidden. A switch that is off takes that whole group out of All, the place and its chip's count.
 - **Search** narrows the picked place in two sections: Lists (names that match, as `AppListRow`s with the match in `primary`), then Books in your lists (`AppBookRow`s: the book, its author or series, and the lists holding it: "In Blood Moon Rising, 2 of 18 · Night Run"). A book's row opens its book page, where In your lists opens a list. Hidden lists are left out. "No list or book in a list matches “Moon”." when both are empty.
 - The servers' lists show while that server is connected; the app reads them again when Lists opens (at most every five minutes) and keeps the last copy for offline. Captions name the kind on All and under a place's All: "Reading list · 32 issues", "Collection · 9 series", "Magic shelf · 44 books", "Shelf · 55 books".
-- **Tiles** are `AppListCover` in the library grid's columns and gap, the name at 14 SemiBold and one caption line: "9 books"; "2 of 5 read" for a reading order with something read; "Updates itself · 23" with the `tune` badge for a list that works itself out.
+- **Opening.** The folder grows to the whole screen (spring, stiffness 78, no bounce): its three covers fly to their places in the grid, 5% of the way after each other and in a low arc, its name grows from 22 to 32 and lands as the page's name, the sheet with the books comes up from below, and what the folder doesn't have fades in last. Back is the same way in reverse, a little faster (125), and a swipe back moves it with the finger, 60% of the way; let go early and the page opens again. If the folder isn't on the screen, or the page is scrolled past its header, the page fades. With animations off it simply changes.
 - **Finished** is worked out, never kept: nothing is added to it, it can't be edited, and a book's page doesn't name it. A Kavita comic series is one entry, once its last issue is read. On its page "12 books · 2 series" is the summary, no cover is faded or checked, and the line under a title starts with your stars ("4.5 ★ · Ursula K. Le Guin"). There is no Hide finished (decided 2026-12-26).
-- **A list's page** is the library grid: `AppListCover` 96 (72 on phones), a caption saying what it is and where it lives ("Your list · on this device", "Smart list · Grimmory · updates itself"), the name in `display-title`, "14 books · 3 read", a smart list's filters as small pills ("Fantasy or Horror"), then Continue (or Read) and, for a smart list, Change filters, for a list you pick, Add books. Then "Books 14" with Filters, the Order chip and Hide finished (on Compact the chips wrap under the heading), and the books as covers in the library's grid, its cover size and gap. A list in Your order puts its number on each cover (a pill at the top start, white on black at 62%); a finished book wears the check at the top end and fades to 70%; a book that is gone is a grey cover; Filters opens the library's panel over the list's own books (their counts, the panels of their sources) and narrows what shows ("Books 17 of 64"), kept on this page only; on a smart list saved from Filters, the chip carries its picks' count and opens Change filters; in Your order the next unread book's line starts "Next ·" in `primary`. An empty list you pick is an invitation: three outlined jackets, the name, "No books yet. Pick titles from your library." once, and one Add books, at most 360 wide beside the jackets. Edit, the Order chip and Keep the next 3 downloaded wait for the first book. The bar's ••• holds: Change filters (a smart list), Add books and Select books (a list you pick), Rename, Pin to the top, Hide from Lists, then Delete list in `error`. Rename is an `AppDialogCard` with Name, and Description for a list you pick on this device.
+- **A list's page** has two layers. At the back the colour of the list's first book, up under the status bar, with the name (32 ExtraBold, three lines at most), what it is and where it lives ("Your list · on this device", "Smart list · Grimmory · updates itself"), "**14 books** · 3 read", a smart list's filters as small pills ("Fantasy or Horror"), then one glass row with the book to go on with ("Continue · Page 80 of 200") and, for a smart list, Change filters, for a list you pick, Add books and Edit. On a wide tablet that row stands beside the words. In front a sheet (the page's ground, corner 26) that goes up over the colour as you scroll; once the header is gone the bar gets its glass and the list's name. On the sheet "Books 14" with Filters, the Order chip and Hide finished (on Compact the chips wrap under the heading), and the books as covers in the library's grid, its cover size and gap. A list in Your order puts its number on each cover (a pill at the top start, white on black at 62%); a finished book wears the check at the top end and fades to 70%; a book that is gone is a grey cover; Filters opens the library's panel over the list's own books (their counts, the panels of their sources) and narrows what shows ("Books 17 of 64"), kept on this page only; on a smart list saved from Filters, the chip carries its picks' count and opens Change filters; in Your order the next unread book's line starts "Next ·" in `primary`. An empty list you pick is an invitation on the plain raised surface: the name, "No books yet. Pick titles from your library." once, and one Add books, at most 360 wide. Edit, the Order chip and Keep the next 3 downloaded wait for the first book. The bar's ••• holds: Change filters (a smart list), Add books and Select books (a list you pick), Rename, Pin to the top, Hide from Lists, then Delete list in `error`. Rename is an `AppDialogCard` with Name, and Description for a list you pick on this device.
 - **On the iPhone** (decided 2026-12-07):
   - **Top:** New list and ••• as one glass group at the end; search is the tab bar's round button and searches the lists.
   - **Content:** the reading order under way, the source chips, then the kinds and the Sort chip on one row that scrolls sideways, then the rows.
@@ -1663,10 +1608,9 @@ Every list in one place, beside the sources in the rail and the drawer. All is a
 """, f"""
 <div class="yb" style="padding:16px">
   {TOGGLE}
-  <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Expanded, 1280 wide: All, the whole page</div>{lists}
-  <div class="yb-caption" style="margin:24px 0 8px">Expanded: Kavita picked (or See all 64), rows, Recent, then A to Z with the letter strip</div>{kavita_place}
-  <div class="yb-caption" style="margin:24px 0 8px">Compact, 412: Grimmory picked, and the end of it with Finished and Hidden folded</div>
-  <div style="display:flex;gap:40px;align-items:flex-start">{grimmory_phone}{grimmory_phone_end}</div></div>
+  <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Expanded, 1280 wide: All, a column for each place</div>{lists}
+  <div class="yb-caption" style="margin:24px 0 8px">Compact, 412: All in one drawer, and a list's page</div>
+  <div style="display:flex;gap:40px;align-items:flex-start">{lists_phone}{list_page_phone}</div></div>
   <div class="yb-caption" style="margin:24px 0 8px">A list's menu, Select several, and What Lists shows</div>
   <div class="yb-ground" style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;padding:24px">{list_menu}{what_lists_shows}{select_bar}</div>
   <div class="yb-caption" style="margin:24px 0 8px">Search: lists by name, then the books in your lists</div>

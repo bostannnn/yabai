@@ -2,9 +2,9 @@ package com.example.unifiedreader
 
 import android.os.Build
 import android.graphics.Bitmap
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.onFirst
@@ -24,13 +24,14 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextReplacement
@@ -57,18 +58,20 @@ class LoopOfflineServerTest {
         }
     }
 
+    private val reader = LoopServerReader(rule, ::waitFor, ::capture, ::fixture)
+
     private fun capture(scene: String) {
         rule.waitForIdle()
         // The destination may be mounted before the outgoing screen leaves the surface.
         // Wait for the settled window before using the platform screenshot API.
         if (scene in setOf("account", "credentials", "cache", "defaults", "end", "next-issue", "reopened", "chapters")) {
-            android.os.SystemClock.sleep(650)
+            rule.letAppRun(650)
             rule.waitForIdle()
         }
         val test = InstrumentationRegistry.getInstrumentation()
         if (scene == "chapters") {
             test.uiAutomation.waitForIdle(500, 5_000)
-            rule.onNodeWithText("Late crossing").assertIsDisplayed()
+            rule.onNode(reader.lateCrossing).assertIsDisplayed()
             check(test.uiAutomation.rootInActiveWindow?.packageName?.toString() == test.targetContext.packageName) {
                 "The system is obscuring Contents"
             }
@@ -182,13 +185,12 @@ class LoopOfflineServerTest {
         waitFor("No books yet")
         waitFor("Sync now")
         capture("vacant")
-        open("Settings")
+        rule.openTab("Settings")
         waitFor("Reading progress sync")
-        rule.onNodeWithText("Reading progress sync").performScrollTo().performClick()
+        rule.openSettingsRow("Reading progress sync")
         waitFor("Everything is uploaded")
         capture("synced")
-        back()
-        open("Kavita")
+        rule.openKavitaFromSync()
         waitFor("Sync now")
         fixture("slow-no-art")
         rule.onNodeWithText("Sync now").performScrollTo().performClick()
@@ -197,11 +199,11 @@ class LoopOfflineServerTest {
         capture("refresh")
         // A successful Settings sync opens the refreshed source.
         waitFor("Island Notes")
-        open("Settings")
-        if (rule.onAllNodesWithContentDescription("Edit account").fetchSemanticsNodes().isEmpty()) open("Kavita")
+        rule.openTab("Settings")
+        rule.openSettingsRow("Kavita")
         waitFor("Sync now")
         rule.onNodeWithText("Cached covers").performScrollTo().performClick()
-        open("Preload covers")
+        clickScrollable(hasText("Preload covers"))
         // Each book has multiple variants. Offline emulator networking can serialize retries.
         rule.waitUntil(150_000) {
             rule.onAllNodesWithText("Retry failed covers").fetchSemanticsNodes().isNotEmpty()
@@ -209,15 +211,18 @@ class LoopOfflineServerTest {
         capture("coverfail")
         back()
         fixture("ready")
-        open("Lists")
+        rule.openTab("Lists")
         openServerLists()
+        rule.openTab("Journal")
+        back()
+        waitFor("Island Notes")
     }
 
     private fun openServerLists() {
-        val place = rule.onAllNodesWithText("Kavita ", substring = true)
-        rule.waitUntil(20_000) { place.fetchSemanticsNodes().isNotEmpty() }
+        val place = hasText("Kavita ", substring = true) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        rule.waitUntil(20_000) { rule.onAllNodes(place).fetchSemanticsNodes().isNotEmpty() }
         capture("lists-home")
-        place.onFirst().performClick()
+        rule.onNode(place).performClick()
         waitFor("Harbor crossing")
         capture("place-lists")
         open("Harbor crossing")
@@ -231,6 +236,10 @@ class LoopOfflineServerTest {
             rule.onAllNodes(hasContentDescription("Back to lists")).fetchSemanticsNodes().isNotEmpty()
         }
         capture("shared")
+        open("Back to lists")
+        waitFor("Collections")
+        rule.letAppRun(1_500)
+        capture("lists-again")
     }
 
     @Test
@@ -290,30 +299,27 @@ class LoopOfflineServerTest {
         open("Open library")
         waitFor("Can't reach Kavita")
         capture("unreachable")
-        open("Settings")
-        open("Kavita")
+        rule.openTab("Settings")
+        rule.openSettingsRow("Kavita")
         waitFor("Cached covers")
         rule.openAccount()
-        val password = rule.onAllNodes(hasSetTextAction()).onLast()
+        val password = rule.onNode(hasSetTextAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
         password.performTextReplacement("fixture")
         password.performTextReplacement("")
         // The system's back would only put the keyboard away.
-        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithContentDescription("Back").performSemanticsAction(SemanticsActions.OnClick)
         waitFor("Cached covers")
         rule.openLibraryTab()
-        open("Kavita")
-        waitFor("Source order")
-        // The modal drawer also contains this label behind the source picker.
-        rule.onAllNodesWithText("Add a server").onLast().assertIsDisplayed().performClick()
+        rule.openAddServer()
         waitFor("Files on this device")
         capture("resume-choices")
-        open("Finish first sync")
+        clickScrollable(hasText("Kavita") and hasText("Finish first sync"))
         waitFor("Your first sync")
         capture("pending")
         open("Edit details")
         rule.waitUntil(12_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size >= 3 }
         capture("pending-edit")
-        open("Cancel")
+        clickScrollable(hasText("Cancel"))
         waitFor("Your first sync")
         fixture("ready")
         open("Sync now")
@@ -321,7 +327,7 @@ class LoopOfflineServerTest {
     }
 
     private fun inspectEmptyStates() {
-        open("Journal")
+        rule.openTab("Journal")
         waitFor("Your first page awaits")
         capture("newlog")
         open("Open library")
@@ -357,43 +363,10 @@ class LoopOfflineServerTest {
         waitFor("Your library is here")
         rule.onNodeWithText("Open library").performScrollTo().performClick()
         waitFor("Island Notes")
-        remoteBookFailure("Island Notes", "expired", "Sign in again", "signedout")
-        remoteBookFailure("Small Craft", "unreachable", "Server unavailable", "timeout")
-    }
-
-    private fun remoteBookFailure(title: String, mode: String, heading: String, scene: String) {
-        fixture(mode)
-        // On a phone the second row's titles lie under the bottom bar, and a tap would land on the bar.
-        rule.onNodeWithText(title).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        waitFor(heading)
-        capture(scene)
-        fixture("ready")
-        if (scene == "timeout") {
-            open("Try again")
-            rule.waitUntil(30_000) {
-                rule.onAllNodes(hasTestTag("epub-reader-viewport"), useUnmergedTree = true)
-                    .fetchSemanticsNodes().isNotEmpty()
-            }
-            rule.waitUntil(30_000) {
-                rule.onAllNodes(hasTestTag("reader-opening"), useUnmergedTree = true)
-                    .fetchSemanticsNodes().isEmpty()
-            }
-            check(rule.onAllNodes(hasTestTag("reader-error"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            capture("reopened")
-            rule.onNodeWithContentDescription("Table of contents").performClick()
-            waitFor("Contents")
-            waitFor("Chapter 1 of 2")
-            waitFor("Late crossing")
-            capture("chapters")
-        } else {
-            open("Reconnect")
-            rule.waitUntil(12_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size >= 3 }
-            check(rule.onAllNodesWithText("Your library is here").fetchSemanticsNodes().isEmpty())
-            waitFor(HTTP_WARNING_MESSAGE)
-            capture("reader-reconnect")
-            back()
-            waitFor("Island Notes")
-        }
+        reader.bookFailure("Island Notes", "expired", "Sign in again", "Reconnect", "signedout")
+        reader.inspectReconnect()
+        reader.bookFailure("Small Craft", "unreachable", "Server unavailable", "Try again", "timeout")
+        reader.inspectReopenedEpub()
     }
 
     @Test
@@ -491,8 +464,8 @@ class LoopOfflineServerTest {
         waitFor("Your library is here")
         rule.onNodeWithText("Open library").performScrollTo().performClick()
         waitFor("Island Notes")
-        open("Settings")
-        open("Kavita")
+        rule.openTab("Settings")
+        rule.openSettingsRow("Kavita")
         waitFor("Sync now")
         fixture("unreachable")
         rule.onNodeWithText("Sync now").performScrollTo().performClick()
@@ -545,9 +518,7 @@ class LoopOfflineServerTest {
         waitFor("Retry")
     }
 
-    private fun islandNotesCard() = SemanticsMatcher("Library grid card") {
-        it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("library-grid-card-") == true
-    } and hasAnyDescendant(hasText("Island Notes"))
+    private fun islandNotesCard() = gridCard and hasAnyDescendant(hasText("Island Notes"))
 
     private fun enqueueIslandNotes() {
         val gridCell = islandNotesCard()
@@ -555,9 +526,7 @@ class LoopOfflineServerTest {
         rule.onNode(item, useUnmergedTree = true).performTouchInput { longClick() }
         waitFor("Download")
         rule.onNodeWithText("Download").performClick()
-        val downloads = rule.onAllNodes(hasContentDescription("Downloads", substring = true))
-        rule.waitUntil(15_000) { downloads.fetchSemanticsNodes().isNotEmpty() }
-        downloads.onFirst().performClick()
+        rule.openDownloadsQueue(15_000)
     }
 
     private fun downloadAndRetry() {
@@ -588,8 +557,8 @@ class LoopOfflineServerTest {
     }
 
     private fun inspectAccount() {
-        open("Settings")
-        open("Kavita")
+        rule.openTab("Settings")
+        rule.openSettingsRow("Kavita")
         waitFor("Cached covers")
         capture("account")
         rule.openAccount()
@@ -603,8 +572,10 @@ class LoopOfflineServerTest {
         waitFor("Reading defaults")
         rule.onNodeWithText("Reading defaults").performScrollTo().performClick()
         waitFor("Local Test")
-        rule.onAllNodesWithText("Local Test").onFirst().performScrollTo()
-        rule.onAllNodesWithText("Paged").onFirst().performScrollTo()
+        val library = hasText("Local Test") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        val paged = hasText("Paged") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        rule.onNode(library).performScrollTo().assertIsDisplayed()
+        rule.onNode(paged).performScrollTo().assertIsDisplayed()
         capture("defaults")
         back()
     }
@@ -619,19 +590,14 @@ class LoopOfflineServerTest {
         open("Start reading")
         val strip = hasAnyAncestor(hasTestTag("comic-page-preview-strip"))
         val fourth = hasContentDescription(" page 4", substring = true) and strip and hasClickAction()
-        rule.waitUntil(30_000) { rule.onAllNodes(fourth).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(30_000) {
+            rule.onAllNodes(fourth).fetchSemanticsNodes().isNotEmpty() &&
+                rule.onAllNodes(hasTestTag("reader-opening"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        }
         InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(500, 5_000)
         rule.onNode(fourth).performClick()
         turnPastLastComicPage(rule, "4 / 4")
-        waitFor("Your rating")
-        waitFor("Review")
-        rule.onNode(hasSetTextAction()).assertIsDisplayed()
-        waitFor("Connected services can sync reviews.")
-        waitFor("Read next")
-        rule.onNodeWithText("Up next in Tidal Atlas").assertIsDisplayed()
-        rule.onNodeWithText("Headlands").assertIsDisplayed()
-        capture("end")
-        open("Read next")
+        reader.inspectFinishedIssue()
         // The dismissed sheet briefly uncovers issue 1's preview strip before the new reader mounts.
         waitFor("Tidal Atlas #2")
         rule.waitUntil(30_000) {
@@ -646,12 +612,9 @@ class LoopOfflineServerTest {
 
     private fun inspectSeries(leaveFirstIssueOpen: Boolean = false) {
         // This series sorts past the first viewport on the compact emulator.
-        val grid = rule.onAllNodes(hasScrollToIndexAction()).onFirst()
-        grid.performScrollToNode(hasText("Tidal Atlas"))
-        val series = SemanticsMatcher("Tidal Atlas grid card") {
-            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("library-grid-card-") == true
-        } and hasAnyDescendant(hasText("Tidal Atlas"))
+        val series = gridCard and hasAnyDescendant(hasText("Tidal Atlas"))
         val issue = hasTestTag("library-grid-card-kavita:item:11")
+        rule.scrollToCard(series)
         showBookPage(series)
         waitFor("Show issues")
         capture("series-empty")
@@ -663,9 +626,9 @@ class LoopOfflineServerTest {
         showBookPage(issue)
         waitFor("Start reading")
         capture("unread")
-        open("Download")
+        clickScrollable(hasText("Download") and hasAnyAncestor(isDialog()))
         rule.waitUntil(30_000) {
-            rule.onAllNodesWithText("On device", substring = true).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodes(hasText("On device") and hasAnyAncestor(isDialog())).fetchSemanticsNodes().isNotEmpty()
         }
         rule.waitUntil(10_000) {
             rule.onAllNodesWithText("Downloading", substring = true).fetchSemanticsNodes().isEmpty()
@@ -675,7 +638,7 @@ class LoopOfflineServerTest {
         open("Close book page")
         rule.waitUntil(10_000) { rule.onAllNodesWithText("Start reading").fetchSemanticsNodes().isEmpty() }
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
-        grid.performScrollToNode(hasText("Tidal Atlas"))
+        rule.scrollToCard(series)
         showBookPage(series)
         waitFor("1 of 3 issues on device")
         capture("series")
@@ -687,7 +650,16 @@ class LoopOfflineServerTest {
         val actions = hasContentDescription("More actions") and hasAnyAncestor(card)
         rule.onNode(actions, useUnmergedTree = true).performScrollTo().performSemanticsAction(SemanticsActions.OnLongClick)
         open("Book details")
-        waitFor("About")
+        val book = isDialog() and hasAnyDescendant(hasContentDescription("Close book page"))
+        val list = hasScrollToIndexAction() and hasAnyAncestor(book) and
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        rule.waitUntil(60_000) { rule.onAllNodes(list).fetchSemanticsNodes().isNotEmpty() }
+        // About is a lazy item below the reading choices. Return to the book actions for the next step.
+        val page = rule.onNode(list)
+        page.performScrollToKey("about")
+        val about = hasText("About") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        rule.onNode(about and hasAnyAncestor(list)).assertIsDisplayed()
+        page.performScrollToIndex(0)
     }
 
     private fun open(label: String) {
@@ -695,17 +667,16 @@ class LoopOfflineServerTest {
         rule.waitUntil(20_000) { buttons.fetchSemanticsNodes().isNotEmpty() }
         buttons.onFirst().performClick()
     }
+
+    private fun clickScrollable(matcher: SemanticsMatcher) {
+        val button = matcher and hasClickAction()
+        rule.waitUntil(20_000) { rule.onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(button).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+    }
 }
 
 private fun ComposeTestRule.openAccount() {
     onNodeWithContentDescription("Edit account").performScrollTo().performClick()
     // The button says Reconnect, or Try again after a failure.
     onNodeWithText("Server URL").assertExists()
-}
-
-/** A server's page has a Library heading too, and the tabs come back only when the keyboard has gone. */
-private fun ComposeTestRule.openLibraryTab() {
-    val tab = (hasText("Library") or hasContentDescription("Library")) and hasClickAction()
-    waitUntil(10_000) { onAllNodes(tab).fetchSemanticsNodes().isNotEmpty() }
-    onNode(tab).performClick()
 }

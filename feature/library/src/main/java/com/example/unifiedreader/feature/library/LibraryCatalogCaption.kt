@@ -13,11 +13,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppBookType
@@ -38,25 +39,16 @@ internal fun CatalogCaption(
     byline: String?,
     progress: String?,
     fraction: Float?,
-    style: LibraryCaptionStyle,
     variant: LibraryCoverImageVariant,
     menuContent: (@Composable () -> Unit)?,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
 ) {
-    if (style == LibraryCaptionStyle.ReadingShelf) {
-        CompactShelfProgress(progress, fraction)
-        return
-    }
     val small = variant == LibraryCoverImageVariant.Grid
     val largeText = LocalDensity.current.fontScale >= LibraryLargeFontScale
     // The ⋯ stands beside the title; a narrow tile gives the title its whole width and keeps it on the line below.
     val titleMenu = menuContent.takeIf { title != null && !small }
-    Column(Modifier.fillMaxWidth()) {
-        CaptionTrack(fraction, title != null)
-        if (title != null) {
-            CaptionTitle(title, small, titleMenu, onClick, onLongClick)
-        }
+    val details: @Composable () -> Unit = {
         CaptionDetails(
             byline = byline.takeIf { title != null && it != title },
             progress = progress,
@@ -64,6 +56,10 @@ internal fun CatalogCaption(
             largeText = largeText,
             menuContent = menuContent.takeIf { titleMenu == null },
         )
+    }
+    Column(Modifier.fillMaxWidth()) {
+        CaptionTrack(fraction, title != null)
+        if (title == null) details() else CaptionTitle(title, small, titleMenu, onClick, onLongClick, details)
     }
 }
 
@@ -74,19 +70,39 @@ private fun CaptionTitle(
     menuContent: (@Composable () -> Unit)?,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
+    details: @Composable () -> Unit,
 ) {
+    val style = catalogTitleStyle(title, small)
     val reserveTwoLines = !small && !isLibraryCompactWindow()
-    Row(Modifier.fillMaxWidth().padding(top = AppLayout.headingGap)) {
-        Text(
-            text = title,
-            modifier = Modifier.libraryCoverClickable(null, onClick, onLongClick).weight(1f),
-            style = catalogTitleStyle(title, small),
-            color = LocalLoopColors.current.onBackground,
-            minLines = if (reserveTwoLines) 2 else 1,
-            maxLines = if (LocalDensity.current.fontScale >= LibraryLargeFontScale) 3 else 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (menuContent != null) TileMenu(menuContent)
+    Layout(
+        modifier = Modifier.fillMaxWidth().padding(top = AppLayout.headingGap),
+        content = {
+            Text(
+                text = title,
+                modifier = Modifier.fillMaxWidth().libraryCoverClickable(null, onClick, onLongClick),
+                style = style,
+                color = LocalLoopColors.current.onBackground,
+                maxLines = if (LocalDensity.current.fontScale >= LibraryLargeFontScale) 3 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            details()
+            if (menuContent != null) TileMenu(menuContent)
+        },
+    ) { children, constraints ->
+        val room = constraints.copy(minWidth = 0, minHeight = 0)
+        val menu = children.getOrNull(2)?.measure(room)
+        val besideMenu = room.copy(maxWidth = (room.maxWidth - (menu?.width ?: 0)).coerceAtLeast(0))
+        val heading = children[0].measure(besideMenu)
+        val menuHeight = menu?.height ?: 0
+        val lines = children[1].measure(if (heading.height < menuHeight) besideMenu else room)
+        // The spare line belongs below the author. A third line at large type still takes its full height.
+        val reserved = if (reserveTwoLines) style.lineHeight.roundToPx() * 2 else 0
+        val height = maxOf(menuHeight, maxOf(heading.height, reserved) + lines.height)
+        layout(room.maxWidth, constraints.constrainHeight(height)) {
+            heading.placeRelative(0, 0)
+            lines.placeRelative(0, heading.height)
+            menu?.placeRelative(room.maxWidth - menu.width, 0)
+        }
     }
 }
 
@@ -94,31 +110,6 @@ private fun CaptionTitle(
 @Composable
 private fun TileMenu(menuContent: @Composable () -> Unit) {
     Box(Modifier.appOverhang(end = MenuReach)) { menuContent() }
-}
-
-@Composable
-private fun CompactShelfProgress(label: String?, fraction: Float?) {
-    if (label == null && fraction == null) return
-    val style = MaterialTheme.typography.labelMedium.copy(
-        fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum",
-    )
-    val inline = label == null || LocalDensity.current.fontScale <= 1.15f && label.length <= PercentMaxLength
-    Column(Modifier.fillMaxWidth()) {
-        if (!inline && fraction != null) {
-            LoopReadingProgressBar(fraction, Modifier.fillMaxWidth().padding(top = CaptionGap))
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(top = AppLayout.headingGap),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap, Alignment.CenterHorizontally),
-        ) {
-            if (inline && fraction != null) LoopReadingProgressBar(fraction, Modifier.weight(1f))
-            if (label != null) {
-                Text(label, style = style, color = LocalLoopColors.current.action, maxLines = 2,
-                    textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
 }
 
 // Short percentages can share an author line. Page, issue and next-in-series labels need the width.

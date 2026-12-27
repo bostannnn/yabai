@@ -2,29 +2,11 @@ package com.example.unifiedreader.feature.library
 
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ParallelLibraryBodyTest {
-    @Test
-    fun readingJacketReservesRoomForTheSummaryAndCapsItsWidth() {
-        assertEquals(133.dp, readingJacketWidth(324.dp))
-        assertEquals(124.dp, readingJacketWidth(300.dp))
-        assertEquals(102.dp, readingJacketWidth(200.dp))
-    }
-
-    @Test
-    fun largeTypeStillFitsBesideTheJacketOnWideCards() {
-        assertTrue(stackReadingJacket(245.dp, 1f))
-        assertFalse(stackReadingJacket(360.dp, 1f))
-        assertTrue(stackReadingJacket(360.dp, 1.6f))
-        assertTrue(stackReadingJacket(510.dp, 2f))
-        assertFalse(stackReadingJacket(650.dp, 2f))
-        assertFalse(stackReadingJacket(1024.dp, 1.6f))
-    }
-
     @Test
     fun landscapeTabletFitsFourLargeCoversWithoutChangingTheSavedSize() {
         val content = 1192.dp // 1280 dp display minus the navigation rail.
@@ -43,15 +25,7 @@ class ParallelLibraryBodyTest {
     }
 
     @Test
-    fun dockReservesSpaceForTheGridBeforePlacingShelvesBesideIt() {
-        assertEquals(350.dp, readingPaneWidth(1192.dp, 800.dp, 1f, 424.dp))
-        assertNull(readingPaneWidth(1080.dp, 800.dp, 1f, 424.dp))
-        assertNull(readingPaneWidth(1192.dp, 800.dp, 1.5f, 424.dp))
-        assertNull(readingPaneWidth(1192.dp, 1280.dp, 1f, 424.dp))
-    }
-
-    @Test
-    fun onlyWideLandscapePutsShelvesBesideTheGrid() {
+    fun onlyAWideWindowOnItsSideHasAPane() {
         assertNull(readingPaneWidth(390.dp, 844.dp, 1f))
         assertNull(readingPaneWidth(960.dp, 1280.dp, 1f))
         assertNull(readingPaneWidth(839.dp, 650.dp, 1f))

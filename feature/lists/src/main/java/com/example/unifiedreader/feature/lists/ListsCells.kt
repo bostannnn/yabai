@@ -21,23 +21,32 @@ internal sealed interface ListsCell {
         override val key = "card"
     }
 
+    /** A section's name; beside others it takes only its own [columns]. */
     data class Heading(
         val id: String,
         val title: String,
         val count: Int?,
-        val seeAll: ListsFilter? = null,
-        val seeAllCount: Int = 0,
+        val columns: Int? = null,
+        val startsLine: Boolean = true,
     ) : ListsCell {
         override val key = "heading:$id"
     }
 
-    data class Tile(val section: String, val list: UserList, val caption: String) : ListsCell {
-        override val key = "tile:$section:${list.id}"
+    /** One list of a [section], the [index]th of [count]; [last] on the drawer's lowest line. */
+    data class Folder(
+        val section: String,
+        val list: UserList,
+        val line: String,
+        val index: Int,
+        val count: Int,
+        val last: Boolean,
+        val startsLine: Boolean = true,
+    ) : ListsCell {
+        override val key = "folder:$section:${list.id}"
     }
 
-    data class Strip(val row: ListsServerRow) : ListsCell {
-        override val key = "strip:${row.filter.key}"
-    }
+    /** The place beside a section's last folders that the ones next to it need. */
+    data class Blank(override val key: String, val startsLine: Boolean) : ListsCell
 
     /**
      * One line of a panel of rows (one list, or two side by side on Expanded, each column its own
@@ -66,10 +75,6 @@ internal sealed interface ListsCell {
         }
     }
 
-    data class Letter(val letter: Char) : ListsCell {
-        override val key = "letter:$letter"
-    }
-
     data class Books(val books: List<ListsFoundBook>, val top: Boolean, val bottom: Boolean, val nextCount: Int) : ListsCell {
         override val key = "books:${books.first().entry.itemId}"
     }
@@ -96,8 +101,8 @@ internal data class PlacedListsCell(
 
 /**
  * The screen's cells: the place row, then the search's results while there is a [query]; else
- * All's overview, or [page] for a place. [columns] is how many tiles a grid row holds (Your
- * lists' one row on All), [rowColumns] how many list rows sit side by side.
+ * All's drawer, or [page] for a place. [columns] is how many folders lie side by side,
+ * [rowColumns] how many list rows do.
  */
 internal fun buildListsCells(
     catalog: ListsCatalog,
@@ -108,115 +113,147 @@ internal fun buildListsCells(
     openFold: ListsFold?,
     columns: Int,
     rowColumns: Int,
-): List<PlacedListsCell> {
-    val progress = catalog.progressByItemId
-    val cells = buildList {
-        add(ListsCell.Places(catalog.places))
+): List<PlacedListsCell> = withGaps(
+    ListsCellBuilder(catalog.progressByItemId, columns, rowColumns).apply {
+        cells += ListsCell.Places(catalog.places)
+        when {
+            query.isNotEmpty() -> found(catalog.search(query, filter), query, filter)
+            page == null -> all(catalog, underWay)
+            else -> place(page, openFold)
+        }
+    }.cells,
+)
 
-        fun rows(section: String, lists: List<UserList>, withKind: Boolean = true, withPlace: Boolean = false, highlight: String? = null) {
-            val lines = lists.chunked(rowColumns)
+private class ListsCellBuilder(
+    private val progress: Map<String, ItemProgressSummary>,
+    private val columns: Int,
+    private val rowColumns: Int,
+) {
+    val cells = mutableListOf<ListsCell>()
+
+    fun found(found: ListsSearchResult, query: String, filter: ListsFilter) {
+        if (found.lists.isEmpty() && found.books.isEmpty()) cells += ListsCell.NoMatch(query)
+        if (found.lists.isNotEmpty()) {
+            cells += ListsCell.Heading("found-lists", "Lists", found.lists.size)
+            rows("found", found.lists, withPlace = filter == ListsFilter.All, highlight = query)
+        }
+        if (found.books.isNotEmpty()) {
+            cells += ListsCell.Heading("found-books", "Books in your lists", found.books.size)
+            val lines = found.books.chunked(rowColumns)
             lines.forEachIndexed { index, line ->
                 val nextCount = lines.getOrNull(index + 1)?.size ?: 0
-                add(ListsCell.Rows(section, line, top = index == 0, bottom = index == lines.lastIndex, nextCount, withKind, withPlace, highlight))
+                cells += ListsCell.Books(line, top = index == 0, bottom = index == lines.lastIndex, nextCount)
             }
         }
+    }
 
-        when {
-            query.isNotEmpty() -> {
-                val found = catalog.search(query, filter)
-                if (found.lists.isEmpty() && found.books.isEmpty()) {
-                    add(ListsCell.NoMatch(query))
-                }
-                if (found.lists.isNotEmpty()) {
-                    add(ListsCell.Heading("found-lists", "Lists", found.lists.size))
-                    rows("found", found.lists, withPlace = filter == ListsFilter.All, highlight = query)
-                }
-                if (found.books.isNotEmpty()) {
-                    add(ListsCell.Heading("found-books", "Books in your lists", found.books.size))
-                    val lines = found.books.chunked(rowColumns)
-                    lines.forEachIndexed { index, line ->
-                        val nextCount = lines.getOrNull(index + 1)?.size ?: 0
-                        add(ListsCell.Books(line, top = index == 0, bottom = index == lines.lastIndex, nextCount))
-                    }
+    fun all(catalog: ListsCatalog, underWay: UserListUnderWay?) {
+        underWay?.let { cells += ListsCell.Card(it) }
+        drawerBands(catalog.drawer(columns), columns).forEach { band ->
+            if (columns > 1) {
+                band.forEachIndexed { index, (section, width) ->
+                    cells += ListsCell.Heading(section.id, section.title, section.lists.size, columns = width, startsLine = index == 0)
                 }
             }
-            page == null -> {
-                underWay?.let { add(ListsCell.Card(it)) }
-                val overview = catalog.overview()
-                if (overview.pinned.isNotEmpty()) {
-                    add(ListsCell.Heading("pinned", "Pinned", overview.pinned.size))
-                    overview.pinned.forEach { list -> add(ListsCell.Tile("pinned", list, list.placeCaption(progress))) }
-                }
-                if (overview.yours.isNotEmpty()) {
-                    val more = overview.yours.size > columns
-                    val count = catalog.visibleOf(ListsFilter.Yours).size
-                    add(ListsCell.Heading("yours", "Your lists", count, seeAll = ListsFilter.Yours.takeIf { more }, seeAllCount = count))
-                    overview.yours.take(columns).forEach { list -> add(ListsCell.Tile("yours", list, list.tileCaption(progress))) }
-                }
-                overview.servers.forEach { row ->
-                    add(ListsCell.Heading(row.filter.key, row.filter.label(), row.count, seeAll = row.filter, seeAllCount = row.count))
-                    if (row.lists.isNotEmpty()) add(ListsCell.Strip(row))
-                }
-                if (overview.hiddenCount > 0) add(ListsCell.Hidden(overview.hiddenCount))
-            }
-            else -> {
-                add(ListsCell.Tools(page))
-                val asRows = page.choice.view == ListsView.Rows
-                val withKind = page.choice.kind == ListsKind.All
-                fun lists(section: String, lists: List<UserList>) {
-                    if (asRows) rows(section, lists, withKind) else lists.forEach { add(ListsCell.Tile(section, it, it.tileCaption(progress))) }
-                }
-                if (page.recent.isNotEmpty()) {
-                    add(ListsCell.Heading("recent", "Recent", page.recent.size))
-                    lists("recent", page.recent)
-                }
-                add(ListsCell.Heading("main", page.heading, page.count))
-                if (asRows && page.groups.any { it.letter != null }) {
-                    page.groups.forEach { group ->
-                        group.letter?.let { add(ListsCell.Letter(it)) }
-                        rows("letter:${group.letter}", group.lists, withKind)
+            folders(band, withPlace = columns == 1)
+        }
+        val hidden = catalog.listsOf(ListsFilter.All).count(catalog::isLeftOut)
+        if (hidden > 0) cells += ListsCell.Hidden(hidden)
+    }
+
+    fun place(page: ListsPlacePage, openFold: ListsFold?) {
+        cells += ListsCell.Tools(page)
+        section("recent", "Recent", page.recent)
+        section("main", page.heading, page.groups.flatMap(ListsGroup::lists))
+        if (page.finished.isEmpty() && page.hidden.isEmpty()) return
+        cells += ListsCell.Folds(page.finished, page.hidden)
+        val withKind = page.choice.kind == ListsKind.All
+        when (openFold) {
+            ListsFold.Finished -> rows("finished", page.finished, withKind)
+            ListsFold.Hidden -> rows("hidden", page.hidden, withKind)
+            null -> Unit
+        }
+    }
+
+    private fun section(id: String, title: String, lists: List<UserList>) {
+        if (lists.isEmpty()) return
+        cells += ListsCell.Heading(id, title, lists.size)
+        folders(listOf(ListsDrawerSection(id, title, lists) to columns), withPlace = false)
+    }
+
+    /** The sections of one band, line by line: a section's own columns, then the next one's. */
+    private fun folders(band: List<Pair<ListsDrawerSection, Int>>, withPlace: Boolean) {
+        val lines = band.maxOf { (section, width) -> rowsIn(section.lists.size, width) }
+        repeat(lines) { line ->
+            var column = 0
+            band.forEach { (section, width) ->
+                repeat(width) { across ->
+                    val index = line * width + across
+                    val list = section.lists.getOrNull(index)
+                    cells += if (list == null) {
+                        ListsCell.Blank("blank:${section.id}:$index", startsLine = column == 0)
+                    } else {
+                        ListsCell.Folder(
+                            section.id, list, list.folderLine(progress, withPlace), index, section.lists.size,
+                            last = line == lines - 1, startsLine = column == 0,
+                        )
                     }
-                } else {
-                    lists("main", page.groups.flatMap(ListsGroup::lists))
-                }
-                if (page.finished.isNotEmpty() || page.hidden.isNotEmpty()) {
-                    add(ListsCell.Folds(page.finished, page.hidden))
-                    when (openFold) {
-                        ListsFold.Finished -> rows("finished", page.finished, withKind)
-                        ListsFold.Hidden -> rows("hidden", page.hidden, withKind)
-                        null -> Unit
-                    }
+                    column++
                 }
             }
         }
     }
-    var previous: ListsCell? = null
-    return cells.map { cell ->
-        PlacedListsCell(cell, top = gapBefore(previous, cell), bottom = gapAfter(cell)).also { previous = cell }
+
+    private fun rows(
+        section: String,
+        lists: List<UserList>,
+        withKind: Boolean = true,
+        withPlace: Boolean = false,
+        highlight: String? = null,
+    ) {
+        val lines = lists.chunked(rowColumns)
+        lines.forEachIndexed { index, line ->
+            val nextCount = lines.getOrNull(index + 1)?.size ?: 0
+            cells += ListsCell.Rows(
+                section, line, top = index == 0, bottom = index == lines.lastIndex, nextCount, withKind, withPlace, highlight,
+            )
+        }
     }
+}
+
+/** Cells of one line get the same space above them. */
+private fun withGaps(cells: List<ListsCell>): List<PlacedListsCell> {
+    var previous: ListsCell? = null
+    var above = Dp.Hairline
+    return cells.map { cell ->
+        if (cell.startsLine()) above = gapBefore(previous, cell)
+        previous = cell
+        PlacedListsCell(cell, top = above, bottom = gapAfter(cell))
+    }
+}
+
+private fun ListsCell.startsLine(): Boolean = when (this) {
+    is ListsCell.Heading -> startsLine
+    is ListsCell.Folder -> startsLine
+    is ListsCell.Blank -> startsLine
+    else -> true
 }
 
 /**
- * The space above [cell]: none at the top, inside a panel, under a heading or a letter (they keep
- * their own gap below) or between tiles; a grid gap after the place row and before a letter; a
- * section gap otherwise (less the gap a tile keeps below it).
+ * The space above [cell]: none at the top, inside a panel or a pile of folders, or under a heading (it keeps
+ * its own gap below); a section gap above a heading; a grid gap after the place row.
  */
 private fun gapBefore(previous: ListsCell?, cell: ListsCell): Dp = when {
-    previous == null -> Dp.Hairline
-    previous is ListsCell.Heading || previous is ListsCell.Letter -> Dp.Hairline
+    previous == null || previous is ListsCell.Heading -> Dp.Hairline
     cell is ListsCell.Rows && !cell.top -> Dp.Hairline
     cell is ListsCell.Books && !cell.top -> Dp.Hairline
-    cell is ListsCell.Tile && previous is ListsCell.Tile -> Dp.Hairline
-    previous is ListsCell.Places -> AppLayout.gridGap
-    previous is ListsCell.Folds -> AppLayout.headingGap
-    cell is ListsCell.Letter -> AppLayout.gridGap
-    previous is ListsCell.Tile -> AppLayout.sectionGap - AppLayout.gridGap
-    cell is ListsCell.Hidden -> AppLayout.headingGap
+    cell.isInDrawer() && previous.isInDrawer() -> Dp.Hairline
+    cell is ListsCell.Heading -> AppLayout.sectionGap
+    previous is ListsCell.Places || previous is ListsCell.Card -> AppLayout.gridGap
+    previous is ListsCell.Folds || cell is ListsCell.Hidden -> AppLayout.headingGap
     else -> AppLayout.sectionGap
 }
 
-private fun gapAfter(cell: ListsCell): Dp = when (cell) {
-    is ListsCell.Heading, is ListsCell.Letter -> AppLayout.headingGap
-    is ListsCell.Tile -> AppLayout.gridGap
-    else -> Dp.Hairline
-}
+private fun ListsCell.isInDrawer() = this is ListsCell.Folder || this is ListsCell.Blank
+
+private fun gapAfter(cell: ListsCell): Dp = if (cell is ListsCell.Heading) AppLayout.headingGap else Dp.Hairline

@@ -1,6 +1,6 @@
 # LoopJackets
 
-Books as a small group of covers that overlap, so a choice can be told by what is in it. The Library's reading card and Loop's [Filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite) share the idea: the covers are the interface.
+Books as a small group of covers that overlap, so a choice can be told by what is in it. The Library's [pile](../AppCoverPile/README.md) and Loop's [Filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite) share the idea: the covers are the interface.
 
 - Kit: `LoopJackets(count, width, slots, picked, cover)`; `LoopJacketChoice` for a grid of values, `LoopJacketRow` for a way on. Widths in `LoopJacketDefaults`: 22 in a header and a grid, 26 in a list, 31 in search results.
 - The first cover is whole and in front; each next one shows a strip of 44% of the width at its side. Covers are 2:3 with corners of 3. `slots` keeps the room of a full group, so names line up and nothing moves when covers arrive. No book: one soft empty cover.

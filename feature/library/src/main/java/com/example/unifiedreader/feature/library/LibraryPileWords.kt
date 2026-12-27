@@ -77,7 +77,7 @@ internal fun Modifier.sweptWith(pile: AppCoverPileState, index: Int, far: Dp): M
 }
 
 @Composable
-internal fun BookWords(words: LibraryPileWords, metrics: LibraryFoldMetrics, modifier: Modifier = Modifier) {
+internal fun BookWords(words: LibraryPileWords, metrics: LibraryPilePlace, modifier: Modifier = Modifier) {
     val colors = LocalLoopColors.current
     Column(modifier.widthIn(max = WidestWords).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth()) {
@@ -89,33 +89,33 @@ internal fun BookWords(words: LibraryPileWords, metrics: LibraryFoldMetrics, mod
             )
         }
         words.line?.let { PileLine(it, Modifier.padding(horizontal = WordsInset)) }
-        val width = Modifier.width(FactsWidth * LocalDensity.current.fontScale.coerceIn(1f, MostFactsScale))
-        PileProgress(words, Modifier.padding(top = ProgressGap).then(width).height(ProgressHeight))
-        PileFacts(words.facts, metrics.stacked)
+        val width = metrics.factsWidth * LocalDensity.current.fontScale.coerceIn(1f, MostFactsScale)
+        PileProgress(words, Modifier.padding(top = metrics.progressGap).width(width).height(ProgressHeight))
+        PileFacts(words.facts, metrics)
     }
 }
 
 /** One line that gets smaller for a long title; two lines when that isn't enough. */
 @Composable
-private fun PileTitle(title: String, metrics: LibraryFoldMetrics, modifier: Modifier = Modifier) {
-    val style = pileTitleStyle()
+private fun PileTitle(title: String, metrics: LibraryPilePlace, modifier: Modifier = Modifier) {
+    val style = pileTitleStyle(metrics.titleSize)
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val room = with(LocalDensity.current) { (min(metrics.width, WidestWords) - TitleInset * 2).toPx() }
     val share = remember(title, room, measurer, style) {
         room / measurer.measure(title, style, softWrap = false, maxLines = 1).size.width.coerceAtLeast(1)
     }
-    val size = TitleSize * share.coerceIn(LeastTitle / TitleSize, 1f)
+    val least = LeastTitle / metrics.titleSize
     Text(
         title, modifier.padding(horizontal = TitleInset),
-        style = style.copy(fontSize = size.sp, lineHeight = TitleLeading.em),
-        maxLines = if (share < LeastTitle / TitleSize) 2 else 1,
+        style = style.copy(fontSize = (metrics.titleSize * share.coerceIn(least, 1f)).sp, lineHeight = TitleLeading.em),
+        maxLines = if (share < least) 2 else 1,
         overflow = TextOverflow.Ellipsis,
     )
 }
 
 @Composable
-private fun pileTitleStyle() = MaterialTheme.typography.headlineSmall.copy(
-    color = LocalLoopColors.current.coverInk, fontWeight = FontWeight.ExtraBold, fontSize = TitleSize.sp,
+private fun pileTitleStyle(size: Float) = MaterialTheme.typography.headlineSmall.copy(
+    color = LocalLoopColors.current.coverInk, fontWeight = FontWeight.ExtraBold, fontSize = size.sp,
     lineHeight = TitleLeading.em, letterSpacing = (-0.052).em, textAlign = TextAlign.Center,
 )
 
@@ -138,12 +138,14 @@ internal fun PileProgress(words: LibraryPileWords, modifier: Modifier = Modifier
     val track = ink.copy(alpha = TrackAlpha)
     Spacer(
         modifier.drawBehind {
-            val parts = words.series?.read ?: listOf(words.share)
+            // On a short line many parts would be a row of dots: there the series is one line.
+            val series = words.series?.takeIf { size.width / it.count >= ShortestPart.toPx() }
+            val parts = series?.read ?: listOf(words.series?.overallShare(words.share) ?: words.share)
             val gap = PartGap.toPx()
             val part = (size.width - gap * (parts.size - 1)) / parts.size
             val corner = CornerRadius(size.height / 2)
             parts.forEachIndexed { index, read ->
-                val share = if (index == words.series?.index) words.share else read
+                val share = if (index == series?.index) words.share else read
                 val place = index * (part + gap)
                 fun start(width: Float) = if (layoutDirection == LayoutDirection.Ltr) place else size.width - place - width
                 drawRoundRect(track, Offset(start(part), 0f), Size(part, size.height), corner)
@@ -155,7 +157,7 @@ internal fun PileProgress(words: LibraryPileWords, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun PileFacts(facts: List<String>, stacked: Boolean, modifier: Modifier = Modifier) {
+private fun PileFacts(facts: List<String>, metrics: LibraryPilePlace, modifier: Modifier = Modifier) {
     val text = @Composable { index: Int, modifier: Modifier ->
         Text(
             facts[index], modifier,
@@ -169,33 +171,35 @@ private fun PileFacts(facts: List<String>, stacked: Boolean, modifier: Modifier 
     }
     val place = Modifier.padding(top = FactsGap)
     when {
-        stacked -> Column(place.padding(horizontal = WordsInset), horizontalAlignment = Alignment.CenterHorizontally) {
+        metrics.stacked -> Column(place.padding(horizontal = WordsInset), horizontalAlignment = Alignment.CenterHorizontally) {
             facts.indices.forEach { text(it, Modifier) }
         }
         facts.size == 1 -> text(0, place.padding(horizontal = WordsInset))
         // As wide as the line above, or a little wider for a long "Under a minute left".
-        else -> Row(place.widthIn(min = FactsWidth).width(IntrinsicSize.Max), horizontalArrangement = Arrangement.SpaceBetween) {
+        else -> Row(place.widthIn(min = metrics.factsWidth).width(IntrinsicSize.Max), horizontalArrangement = Arrangement.SpaceBetween) {
             facts.indices.forEach { text(it, if (it == 0) Modifier else Modifier.padding(start = FactsGap)) }
         }
     }
 }
 
-/** Nothing in progress: the header is short, and says what to do. */
+/** Nothing in progress, and what to do about it. */
 @Composable
-internal fun BareWords(metrics: LibraryFoldMetrics) {
-    Column(Modifier.widthIn(max = WidestWords).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+internal fun BareWords(metrics: LibraryPilePlace, invitation: String, modifier: Modifier = Modifier) {
+    Column(modifier.widthIn(max = WidestWords).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         PileTitle(NothingInProgress, metrics)
-        PileLine(OpenAnything, Modifier.padding(horizontal = WordsInset), lines = 2)
+        PileLine(invitation, Modifier.padding(horizontal = WordsInset), lines = 2)
     }
 }
 
 @Composable
-internal fun QuietWords(metrics: LibraryFoldMetrics) {
+internal fun QuietWords(metrics: LibraryPilePlace, modifier: Modifier = Modifier) {
     val quiet = Modifier.background(LocalLoopColors.current.coverInk.copy(alpha = QuietAlpha), CircleShape)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+    Column(
+        modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+    ) {
         Spacer(Modifier.width(metrics.cover.width).height(QuietTitle).then(quiet))
         Spacer(Modifier.width(metrics.cover.width * NeighbourSize).height(QuietLine).then(quiet))
-        Spacer(Modifier.width(FactsWidth).height(ProgressHeight).then(quiet))
+        Spacer(Modifier.width(metrics.factsWidth).height(ProgressHeight).then(quiet))
     }
 }
 
@@ -207,18 +211,17 @@ private const val WordsGone = 0.34f
 private const val WordsRise = 0.42f
 private const val SweepStart = 0.08f
 private const val SweepEnd = 0.55f
-private const val TitleSize = 27f
 private const val LeastTitle = 20f
 private const val TitleLeading = 1.12f
 private val TitleInset = 48.dp
 internal val MoreInset = 24.dp
 internal val MoreIcon = 20.dp
 private val LineGap = 3.dp
-private val ProgressGap = 12.dp
 private val ProgressHeight = 5.dp
 private val FactsGap = 7.dp
 private const val MostFactsScale = 1.3f
 private val PartGap = 2.dp
+private val ShortestPart = 7.dp
 private const val TrackAlpha = 0.24f
 private val QuietTitle = 22.dp
 private val QuietLine = 14.dp

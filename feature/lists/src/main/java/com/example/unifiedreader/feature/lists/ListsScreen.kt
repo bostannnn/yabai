@@ -1,25 +1,14 @@
 package com.example.unifiedreader.feature.lists
 
-import com.example.unifiedreader.ui.components.LoopLayout
+import android.animation.ValueAnimator
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.ui.unit.IntOffset
-import com.example.unifiedreader.ui.theme.AppMotion
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -27,9 +16,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -41,28 +27,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.feature.library.LibraryCoverSize
-import com.example.unifiedreader.feature.library.LibraryGridMetrics
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.draw.drawBehind
-import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.components.AppFolderDrawerMetrics
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppLetterStrip
 import com.example.unifiedreader.ui.components.AppLetterStripDefaults
-import com.example.unifiedreader.ui.components.AppListRowDefaults
-import com.example.unifiedreader.ui.components.AppListRowDivider
-import com.example.unifiedreader.ui.components.AppPanelDefaults
-import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.AppListFolderDefaults
+import com.example.unifiedreader.ui.components.AppListFolderSize
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.AppMotion
 import kotlinx.coroutines.launch
 
 /** Draws a book's cover filling the modifier it is given (the library's cover, with its cache). */
@@ -83,11 +63,11 @@ class ListsScreenActions(
 )
 
 /**
- * Every list in one place. The place row at the top; on All, the overview (the reading order under
- * way, Pinned, Your lists, a row per server); under a place, its tool row and all its lists, as rows
- * (Recent, then A to Z under letters with the letter strip) or covers, then Finished and Hidden
- * folded. [searchQuery] turns it into the search: lists by name, then the books in your lists.
- * [selection] is non-null while several lists are being picked.
+ * Every list in one place, as folders in a drawer. The place row at the top; on All, the reading order under way and
+ * every list; under a place, its tool row and its lists (Recent first), then the ones read through and Hidden, folded.
+ * On a phone the folders slide over each other; on a tablet they lie in columns, one per place on All.
+ * [searchQuery] turns it into the search: lists by name, then the books in your lists. [selection] is non-null while
+ * several lists are being picked.
  */
 @Composable
 fun ListsScreen(
@@ -98,15 +78,16 @@ fun ListsScreen(
     filter: ListsFilter,
     choices: ListsChoices,
     selection: Set<String>?,
-    cellSizeDp: Int,
     cover: ListCover,
     actions: ListsScreenActions,
     contentTopInset: Dp,
     onScrolledChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     gridState: LazyGridState = rememberLazyGridState(),
+    art: ListFolderArt = ListFolderArt(cover),
+    flight: ListFlight? = null,
+    contentBottomInset: Dp = Dp.Hairline,
 ) {
-    val query = searchQuery.trim()
     val places = catalog.places
     // A server's chip goes when its lists do (disconnected); the row falls back to All.
     val shown = filter.takeIf { chosen -> places.any { it.first == chosen } } ?: ListsFilter.All
@@ -114,298 +95,199 @@ fun ListsScreen(
         ListsPicker(catalog, shown, selection, actions.onSelectionChange, modifier.padding(top = contentTopInset))
         return
     }
-    val rowColumns = if (currentAppWindowWidth() == AppWindowWidth.Expanded) 2 else 1
-    var openFold by remember(shown) { mutableStateOf<ListsFold?>(null) }
-    var menuFor by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val scrolled by remember {
-        derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
-    }
+    var menuFor by remember { mutableStateOf<UserList?>(null) }
+    val scrolled by remember { derivedStateOf { gridState.canScrollBackward } }
     LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
-    // Back at the top when the place changes here; coming back from a list's page keeps the place.
-    var shownBefore by rememberSaveable { mutableStateOf(shown.key) }
-    LaunchedEffect(shown) {
-        if (shown.key != shownBefore) {
-            shownBefore = shown.key
-            gridState.scrollToItem(0)
-        }
+    BackToTopOnNewPlace(shown, gridState)
+    val page = remember(catalog, shown, choices) {
+        if (shown == ListsFilter.All) null else catalog.placePage(shown, choices.placeChoice(shown))
     }
-    val gutter = appGutter()
-    val gap = AppLayout.gridGap
-    BoxWithConstraints(modifier = modifier) {
-        val available = maxWidth - gutter * 2
-        // Overview tiles represent collections. Keep the saved book size on individual pages.
-        val tileSize = if (shown == ListsFilter.All && available < 600.dp) minOf(
-            cellSizeDp, LibraryCoverSize.Small.cellSizeDp,
-        ) else LibraryGridMetrics(cellSizeDp).minimumWidth(available.value)
-        val columns = ((available + gap) / (tileSize.dp + gap)).toInt().coerceAtLeast(1)
-        val cellWidth = (available - gap * (columns - 1)) / columns
-        val page = remember(catalog, shown, choices) {
-            if (shown == ListsFilter.All) null else catalog.placePage(shown, choices.placeChoice(shown))
-        }
-        val cells = remember(catalog, underWay, shown, page, query, openFold, columns, rowColumns) {
-            buildListsCells(catalog, shown, page, underWay, query, openFold, columns, rowColumns)
-        }
-        val progress = catalog.progressByItemId
-
-        @Composable
-        fun WithMenu(menuKey: String, list: UserList, content: @Composable (onLongClick: (() -> Unit)?, pressed: Boolean) -> Unit) {
-            Box {
-                content({ menuFor = menuKey }, menuFor == menuKey)
-                ListMenu(
-                    list = list,
-                    preference = catalog.preference(list),
-                    expanded = menuFor == menuKey,
-                    itemsById = itemsById, cover = cover,
-                    onDismiss = { menuFor = null },
-                    actions = actions,
-                )
-            }
-        }
-
-        @Composable
-        fun Tile(section: String, list: UserList, caption: String, modifier: Modifier = Modifier) {
-            WithMenu("$section:${list.id}", list) { onLongClick, _ ->
-                ListTile(
-                    list = list,
-                    caption = caption,
-                    itemsById = itemsById,
-                    cover = cover,
-                    onClick = { actions.onOpenList(list) },
-                    onLongClick = onLongClick,
-                    selected = null,
-                    modifier = modifier,
-                )
-            }
-        }
-
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            state = gridState,
-            contentPadding = PaddingValues(
-                start = gutter,
-                end = gutter,
-                top = contentTopInset + AppLayout.contentTop,
-                bottom = AppLayout.contentBottom,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            items(
-                items = cells,
-                key = { placed -> placed.cell.key },
-                span = { placed -> if (placed.cell is ListsCell.Tile) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
-                contentType = { placed -> placed.cell::class },
-            ) { placed ->
-                // Folds, sorts, places and pins move the lists to their new places instead of cutting.
-                val cellModifier = Modifier
-                    .animateItem(
-                        fadeInSpec = AppMotion.effects(),
-                        placementSpec = AppMotion.spatial(IntOffset.VisibilityThreshold),
-                        fadeOutSpec = AppMotion.effects(),
-                    )
-                    .padding(top = placed.top, bottom = placed.bottom)
-                when (val cell = placed.cell) {
-                    is ListsCell.Places -> Row(
-                        modifier = cellModifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                    ) {
-                        cell.places.forEach { (place, count) ->
-                            val colors = LocalLoopColors.current
-                            val selected = place == shown
-                            Text(
-                                listOfNotNull(place.label(), count).joinToString(" "),
-                                color = if (selected) colors.action else colors.muted,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.selectable(selected, role = Role.Tab) { actions.onFilterChange(place) }
-                                    .drawBehind {
-                                        if (selected) drawLine(
-                                            colors.action, androidx.compose.ui.geometry.Offset(0f, size.height),
-                                            androidx.compose.ui.geometry.Offset(size.width, size.height), 3.dp.toPx(),
-                                        )
-                                    }.padding(horizontal = AppLayout.headingGap, vertical = LoopLayout.tabVerticalInset),
-                            )
-                        }
-                    }
-                    is ListsCell.Tools -> ListsToolRow(
-                        page = cell.page,
-                        onChoiceChange = { choice -> actions.onPlaceChoiceChange(shown, choice) },
-                        modifier = cellModifier,
-                    )
-                    is ListsCell.Card -> ListUnderWayCard(
-                        underWay = cell.underWay,
-                        cover = cover,
-                        onContinue = { actions.onContinue(cell.underWay) },
-                        onOpen = { actions.onOpenList(cell.underWay.list) },
-                        modifier = cellModifier,
-                    )
-                    is ListsCell.Heading -> ListsHeading(
-                        title = cell.title,
-                        count = cell.count,
-                        seeAll = cell.seeAll?.let { place -> { actions.onFilterChange(place) } },
-                        seeAllCount = cell.seeAllCount,
-                        modifier = cellModifier,
-                    )
-                    is ListsCell.Tile -> Tile(cell.section, cell.list, cell.caption, cellModifier)
-                    is ListsCell.Strip -> LazyRow(
-                        // Runs past the end gutter, so the row reads as one that scrolls.
-                        modifier = cellModifier.layout { measurable, constraints ->
-                            val wide = constraints.maxWidth + gutter.roundToPx()
-                            val placeable = measurable.measure(constraints.copy(minWidth = wide, maxWidth = wide))
-                            layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(0, 0) }
-                        },
-                        horizontalArrangement = Arrangement.spacedBy(gap),
-                        contentPadding = PaddingValues(end = gutter),
-                    ) {
-                        items(cell.row.lists, key = { list -> list.id }) { list ->
-                            Tile("strip", list, list.tileCaption(progress), Modifier.width(cellWidth))
-                        }
-                    }
-                    is ListsCell.Rows -> PanelSegment(cell.top, cell.nextCount, rowColumns, cell.lists.size, cellModifier) { index ->
-                        val list = cell.lists[index]
-                        WithMenu("${cell.section}:${list.id}", list) { onLongClick, pressed ->
-                            ListRow(
-                                list = list,
-                                line = cell.lineOf(list, progress),
-                                itemsById = itemsById,
-                                cover = cover,
-                                onClick = { actions.onOpenList(list) },
-                                onLongClick = onLongClick,
-                                progress = list.readFraction(progress),
-                                pinned = catalog.preference(list).isPinned,
-                                selected = null,
-                                pressed = pressed,
-                                highlight = cell.highlight,
-                            )
-                        }
-                    }
-                    is ListsCell.Books -> PanelSegment(
-                        cell.top, cell.nextCount, rowColumns, cell.books.size, cellModifier, flat = true,
-                    ) { index ->
-                        val book = cell.books[index]
-                        FoundBookRow(
-                            book = book,
-                            itemsById = itemsById,
-                            cover = cover,
-                            onClick = { actions.onOpenBook(itemsById[book.entry.itemId] ?: book.entry.asReadableItem()) },
-                        )
-                    }
-                    is ListsCell.Letter -> Text(
-                        text = cell.letter.toString(),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = cellModifier,
-                    )
-                    is ListsCell.Folds -> ListsFolds(
-                        finished = cell.finished,
-                        hidden = cell.hidden,
-                        openFold = openFold,
-                        onToggle = { fold -> openFold = if (openFold == fold) null else fold },
-                        modifier = cellModifier,
-                    )
-                    is ListsCell.Hidden -> Row(modifier = cellModifier, verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = if (cell.count == 1) "1 list hidden" else "${cell.count} lists hidden",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        AppTextButton(onClick = actions.onShowWhatListsShows) {
-                            Text(text = "What Lists shows", fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    is ListsCell.NoMatch -> Text(
-                        text = "No list or book in a list matches “${cell.query}”.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = cellModifier,
-                    )
-                }
-            }
-            if (query.isNotEmpty()) {
-                item(key = "search-visibility", span = { GridItemSpan(maxLineSpan) }) {
-                    ListsVisibilityLink(catalog, actions.onShowWhatListsShows)
-                }
-            }
-        }
-
-        val letters = page?.letters
-        if (letters != null && query.isEmpty() && page.choice.view == ListsView.Rows) {
-            val letterCells = remember(cells) {
-                cells.mapIndexedNotNull { index, placed -> (placed.cell as? ListsCell.Letter)?.let { index to it.letter } }
-            }
-            val current by remember(letterCells) {
-                derivedStateOf {
-                    val first = gridState.firstVisibleItemIndex
-                    letterCells.lastOrNull { (index, _) -> index <= first }?.second
-                }
-            }
-            val strip = remember(letters) { AppLetterStripDefaults.lettersFor(letters) }
-            val top = contentTopInset + AppLayout.contentTop
-            val fitted = (maxHeight - top - AppLayout.contentBottom) / strip.size
-            val wanted = if (currentAppWindowWidth() == AppWindowWidth.Compact) AppLetterStripDefaults.letterHeightCompact else AppLetterStripDefaults.letterHeight
-            // The strip sits in the end gutter, centred in it where it fits.
-            val stripEnd = ((gutter - AppLetterStripDefaults.width) / 2).coerceAtLeast(Dp.Hairline)
-            AppLetterStrip(
-                letters = strip,
-                present = letters,
-                current = current,
-                onLetter = { letter ->
-                    letterCells.firstOrNull { it.second == letter }?.let { (index, _) -> scope.launch { gridState.scrollToItem(index) } }
-                },
-                letterHeight = minOf(wanted, fitted),
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = top, end = stripEnd),
-            )
-        }
+    val content = ListsContent(
+        catalog, itemsById, ListsShown(shown, page, searchQuery.trim(), underWay), ListsLook(cover, art, flight), actions,
+    ) { menuFor = it }
+    val openMenu = menuFor
+    BoxWithConstraints(modifier.clipToBounds()) {
+        ListsDrawer(content, gridState, openMenu?.id, contentTopInset, contentBottomInset)
+    }
+    if (openMenu != null) {
+        ListMenu(
+            list = openMenu, preference = catalog.preference(openMenu), itemsById = itemsById, cover = cover,
+            onDismiss = { menuFor = null }, actions = actions,
+        )
     }
 }
 
-/**
- * One line of panels of rows split over lazy items: [count] of [columns] slots filled, each column
- * its own panel, a [gap] apart. A panel has its corners only where it starts ([top]) and where it
- * ends: on the last line, or where the next line ([nextCount]) leaves its column empty. Rows below
- * the first are divided.
- */
+/** What the drawer shows and what a tap in it does. */
+internal class ListsContent(
+    val catalog: ListsCatalog,
+    val itemsById: Map<String, ReadableItem>,
+    val shown: ListsShown,
+    val look: ListsLook,
+    val actions: ListsScreenActions,
+    val onMenu: (UserList) -> Unit,
+)
+
+/** Which lists: a [place]'s ([page] is null on All), or the ones a [query] finds. */
+internal class ListsShown(val place: ListsFilter, val page: ListsPlacePage?, val query: String, val underWay: UserListUnderWay?)
+
+internal class ListsLook(val cover: ListCover, val art: ListFolderArt, val flight: ListFlight?)
+
+/** Back at the top when the place changes here; coming back from a list's page keeps the place. */
 @Composable
-private fun PanelSegment(
-    top: Boolean,
-    nextCount: Int,
-    columns: Int,
-    count: Int,
-    modifier: Modifier,
-    gap: Dp = AppLayout.gridGap,
-    flat: Boolean = false,
-    row: @Composable (index: Int) -> Unit,
+private fun BackToTopOnNewPlace(shown: ListsFilter, gridState: LazyGridState) {
+    var before by rememberSaveable { mutableStateOf(shown.key) }
+    LaunchedEffect(shown) {
+        if (shown.key == before) return@LaunchedEffect
+        before = shown.key
+        gridState.scrollToItem(0)
+    }
+}
+
+@Composable
+private fun BoxWithConstraintsScope.ListsDrawer(
+    content: ListsContent,
+    gridState: LazyGridState,
+    menuFor: String?,
+    contentTopInset: Dp,
+    contentBottomInset: Dp,
 ) {
-    // Both columns as tall as the line: one may end its panel (padding below) while the other runs on.
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
+    val gutter = appGutter()
+    val gap = AppLayout.inset
+    val columns = ((maxWidth - gutter * 2 + gap) / (NarrowestFolder + gap)).toInt().coerceIn(1, MostColumns)
+    val slides = columns == 1
+    val size = if (slides) AppListFolderDefaults.phone() else AppListFolderDefaults.tablet()
+    val shown = content.shown
+    var openFold by remember(shown.place) { mutableStateOf<ListsFold?>(null) }
+    val rowColumns = if (currentAppWindowWidth() == AppWindowWidth.Expanded) 2 else 1
+    val cells = remember(content.catalog, shown.underWay, shown.place, shown.page, shown.query, openFold, columns, rowColumns) {
+        with(content.shown) { buildListsCells(content.catalog, place, page, underWay, query, openFold, columns, rowColumns) }
+    }
+    val piles = if (slides) rememberPiles(cells, gridState, size) else emptyMap()
+    // Folders under the ones in front have to stay laid out, however far their own places have gone.
+    val above = if (slides) size.pitch * (AppFolderDrawerMetrics.Edges + 1) + size.height else size.overhang
+    val top = contentTopInset + AppLayout.contentTop
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(columns),
+        state = gridState,
+        modifier = Modifier.reachingAbove(above),
+        contentPadding = PaddingValues(
+            start = gutter, end = gutter, top = above + top, bottom = AppLayout.contentBottom + contentBottomInset,
+        ),
         horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
-        repeat(columns) { index ->
-            if (index >= count) {
-                Spacer(modifier = Modifier.weight(1f))
-                return@repeat
+        items(
+            items = cells,
+            key = { placed -> placed.cell.key },
+            span = { placed -> GridItemSpan(placed.cell.columns() ?: maxLineSpan) },
+            contentType = { placed -> placed.cell::class },
+        ) { placed ->
+            // Folds, sorts, places and pins move the lists to their new places instead of cutting.
+            val place = Modifier.animateItem(
+                fadeInSpec = AppMotion.effects(),
+                placementSpec = AppMotion.spatial(IntOffset.VisibilityThreshold),
+                fadeOutSpec = AppMotion.effects(),
+            ).padding(top = placed.top, bottom = placed.bottom)
+            when (val cell = placed.cell) {
+                is ListsCell.Folder -> DrawerFolder(cell, content, size, piles[cell.section], place)
+                else -> ListsCellContent(cell, content, rowColumns, menuFor, openFold, { openFold = it }, place)
             }
-            val bottom = index >= nextCount
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .then(
-                        if (flat) Modifier else Modifier
-                            .clip(AppListRowDefaults.segmentShape(top, bottom))
-                            .background(AppPanelDefaults.containerColor),
-                    )
-                    .padding(
-                        top = if (top) AppListRowDefaults.panelPadding else Dp.Hairline,
-                        bottom = if (bottom) AppListRowDefaults.panelPadding else Dp.Hairline,
-                    ),
-            ) {
-                if (!top) AppListRowDivider()
-                row(index)
+        }
+        if (shown.query.isNotEmpty()) {
+            item(key = "search-visibility", span = { GridItemSpan(maxLineSpan) }) {
+                ListsVisibilityLink(content.catalog, content.actions.onShowWhatListsShows)
             }
         }
     }
+    if (shown.query.isEmpty()) DrawerLetters(shown.page, cells, piles, gridState, top, contentBottomInset)
 }
+
+private fun ListsCell.columns(): Int? = when (this) {
+    is ListsCell.Folder, is ListsCell.Blank -> 1
+    is ListsCell.Heading -> columns
+    else -> null
+}
+
+/** One pile per section, by the section's id. */
+@Composable
+private fun rememberPiles(cells: List<PlacedListsCell>, grid: LazyGridState, size: AppListFolderSize): Map<String, ListsPile> {
+    val density = LocalDensity.current
+    return remember(cells, grid, size, density) {
+        val metrics = with(density) {
+            AppFolderDrawerMetrics(size.pitch.roundToPx().toFloat(), AppListFolderDefaults.edge.toPx())
+        }
+        val sinks = ValueAnimator.areAnimatorsEnabled()
+        cells.withIndex().mapNotNull { (index, placed) ->
+            (placed.cell as? ListsCell.Folder)?.takeIf { it.index == 0 }?.let { first ->
+                first.section to ListsPile(grid, index, first.count, metrics, sinks)
+            }
+        }.toMap()
+    }
+}
+
+@Composable
+private fun DrawerFolder(cell: ListsCell.Folder, content: ListsContent, size: AppListFolderSize, pile: ListsPile?, modifier: Modifier) {
+    val list = cell.list
+    val flight = content.look.flight
+    ListFolder(
+        list = list,
+        line = cell.line,
+        pinned = content.catalog.preference(list).isPinned,
+        itemsById = content.itemsById,
+        art = content.look.art,
+        size = size,
+        flight = flight,
+        onClick = { content.actions.onOpenList(list) },
+        onLongClick = { content.onMenu(list) },
+        modifier = modifier.folderSlot(size, cell.last) {
+            val away = flight?.hidesFolder(list.id) == true
+            if (pile == null) alpha = if (away) 0f else 1f else pile.run { lay(cell.index, away) }
+        },
+        dim = { pile?.dim(cell.index) ?: 0f },
+    )
+}
+
+/** The letters down the edge of a long place sorted by name; one brings its first folder to the front. */
+@Composable
+private fun BoxWithConstraintsScope.DrawerLetters(
+    page: ListsPlacePage?,
+    cells: List<PlacedListsCell>,
+    piles: Map<String, ListsPile>,
+    gridState: LazyGridState,
+    top: Dp,
+    bottomInset: Dp,
+) {
+    val letters = page?.letters ?: return
+    val scope = rememberCoroutineScope()
+    val first = remember(cells) { cells.indexOfFirst { (it.cell as? ListsCell.Folder)?.section == "main" } }
+    val starts = remember(page) {
+        var index = 0
+        page.groups.mapNotNull { group -> group.letter?.let { it to index }.also { index += group.lists.size } }
+    }
+    val pile = piles["main"]
+    val current by remember(starts, pile, first) {
+        derivedStateOf {
+            val front = pile?.front ?: (gridState.firstVisibleItemIndex - first)
+            starts.lastOrNull { (_, start) -> start <= front }?.first
+        }
+    }
+    val strip = remember(letters) { AppLetterStripDefaults.lettersFor(letters) }
+    val fitted = (maxHeight - top - AppLayout.contentBottom - bottomInset) / strip.size
+    val wanted = if (currentAppWindowWidth() == AppWindowWidth.Compact) AppLetterStripDefaults.letterHeightCompact else AppLetterStripDefaults.letterHeight
+    // The strip sits in the end gutter, centred in it where it fits.
+    val stripEnd = ((appGutter() - AppLetterStripDefaults.width) / 2).coerceAtLeast(Dp.Hairline)
+    AppLetterStrip(
+        letters = strip,
+        present = letters,
+        current = current,
+        onLetter = { letter ->
+            starts.firstOrNull { it.first == letter }?.let { (_, index) ->
+                scope.launch { gridState.scrollToItem(first + index, pile?.offsetFor(index) ?: 0) }
+            }
+        },
+        letterHeight = minOf(wanted, fitted),
+        modifier = Modifier.align(Alignment.TopEnd).padding(top = top, end = stripEnd),
+    )
+}
+
+private val NarrowestFolder = 300.dp
+private const val MostColumns = 3

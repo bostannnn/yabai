@@ -256,16 +256,20 @@ internal fun Modifier.libraryFoldWindow(fold: LibraryFoldState, gap: Dp): Modifi
     layout(placeable.width, height) { placeable.place(0, 0) }
 }
 
-/** Takes a pile as wide as the header, with its front cover in the middle, along the cover's way into the bar. */
+/** Takes a pile as wide as its [place], with the front cover in the middle, along the cover's way into its small place. */
 @Composable
-internal fun Modifier.libraryFoldedCover(fold: LibraryFoldState, metrics: LibraryFoldMetrics): Modifier {
+internal fun Modifier.libraryFoldedCover(
+    place: LibraryPilePlace,
+    progress: () -> Float,
+    coverAt: (Float) -> LibraryFoldedCover,
+): Modifier {
     val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     return graphicsLayer {
-        val at = metrics.coverAt(fold.pose)
+        val at = coverAt(progress())
         scaleX = at.scale
         scaleY = at.scale
-        translationX = toEnd * (at.centerX - metrics.width / 2).toPx()
-        translationY = (at.centerY - metrics.coverCenterY).toPx()
+        translationX = toEnd * (at.centerX - place.width / 2).toPx()
+        translationY = (at.centerY - place.coverCenterY).toPx()
         // The covers' shadows reach out of it.
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }

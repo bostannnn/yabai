@@ -30,16 +30,6 @@ public func comicSpreadPageSignature(spread: ComicPageSpread) -> String {
   spread.pages.map { "\($0.spec.id):\($0.spec.pageIndex):\($0.segment.idSuffix)" }.joined(
     separator: "|")
 }
-public func previewItemWidth(
-  spread: ComicPageSpread, previewResults: ModelStringMap<ComicPagePreviewResult>,
-  previewHeight: Float
-) -> Float {
-  spread.pages.reduce(Float(0)) {
-    $0
-      + previewPageWidth(
-        spreadPage: $1, result: previewResults[$1.spec.id], previewHeight: previewHeight)
-  } + 4 * Float(max(0, spread.pages.count - 1))
-}
 extension ComicPageSpread {
   public func previewLabel() throws -> String {
     let indexes = Set(pageIndexes).sorted()

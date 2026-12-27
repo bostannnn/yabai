@@ -44,10 +44,10 @@ private val ControlSize = 44.dp
 /** The header and the dock float on the same glass, even when the dock holds a strip. */
 @Composable
 fun Modifier.readerGlassBar(): Modifier =
-    fillMaxWidth().heightIn(min = Reader.barHeight).loopReaderBar().padding(Reader.barPadding)
+    fillMaxWidth().heightIn(min = Reader.barHeight).loopReaderBar().keepTapsOnBar().padding(Reader.barPadding)
 
 /** A tap between a bar's buttons stays on the bar. Without this it lands on the page below and turns it. */
-fun Modifier.keepTapsOnBar(): Modifier = pointerInput(Unit) { detectTapGestures { } }
+internal fun Modifier.keepTapsOnBar(): Modifier = pointerInput(Unit) { detectTapGestures { } }
 
 @Composable
 fun ReaderControlIcon(

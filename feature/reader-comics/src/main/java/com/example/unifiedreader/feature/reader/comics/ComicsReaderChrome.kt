@@ -19,7 +19,6 @@ import com.example.unifiedreader.feature.reader.core.ReaderHeader
 import com.example.unifiedreader.feature.reader.core.ReaderLoopDock
 import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
-import com.example.unifiedreader.feature.reader.core.keepTapsOnBar
 import com.example.unifiedreader.feature.reader.core.readerSeekPage
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.ui.components.AppWindowHeight
@@ -103,7 +102,7 @@ internal fun ComicsReaderChrome(
 @Composable
 private fun ComicHeader(titles: ComicReaderTitles, onBack: () -> Unit, onSettings: () -> Unit) {
     ReaderBarsOverDark {
-        ReaderHeader(titles.title, titles.subtitle, onBack, Modifier.keepTapsOnBar()) {
+        ReaderHeader(titles.title, titles.subtitle, onBack) {
             ReaderControlIcon(LoopIcons.RefineY, "Reading settings", onSettings, tint = LocalLoopColors.current.action)
         }
     }
@@ -130,7 +129,7 @@ private fun ComicDock(
     }
     val density = LocalDensity.current
     ReaderLoopDock(
-        modifier = Modifier.keepTapsOnBar().onSizeChanged { onDockHeightChanged(with(density) { it.height.toDp() }) },
+        modifier = Modifier.onSizeChanged { onDockHeightChanged(with(density) { it.height.toDp() }) },
         strip = { strip(shown.spreadIndex) },
         stripVisible = !pagesOpen && currentAppWindowHeight() != AppWindowHeight.Compact,
     ) {

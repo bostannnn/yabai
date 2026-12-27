@@ -23,26 +23,49 @@ public struct PdfReaderScreen: View {
   public var body: some View {
     ReaderSessionLifecycleEffect(lifecycle: state.lifecycle) {
       ZStack {
-        readerOverlayTokens(theme: theme).colors.fallbackPage.color.ignoresSafeArea()
         GeometryReader { proxy in
+          let insets = proxy.safeAreaInsets
+          let safeArea = ReaderFrameInsets(top: insets.top, bottom: insets.bottom,
+                                           leading: insets.leading, trailing: insets.trailing)
           ImmersiveReaderOverlay(overlayState: state.overlay, autoHideDelayMillis: 0, pageIndicator: {
-            if state.pageNumbersVisible && state.pageCount > 0 {
-              ReaderPageNumberPills(numbers: [.init(label: "\(state.safePageIndex + 1) / \(state.pageCount)")])
+            if state.showsPageNumber {
+              ReaderPageNumberPills(numbers: [.init(label: state.position.label)])
             }
+          }, sheet: {
+            PdfZoomPill(screen: state, safeArea: safeArea)
           }, content: { PdfPageViewport(screen: state, window: proxy.size, displayScale: Float(displayScale)) },
-          overlay: { PdfReaderChrome(screen: state, window: proxy.size) })
+          overlay: { PdfReaderChrome(screen: state, window: proxy.size, safeArea: safeArea) })
           .accessibilityElement(children: .contain).accessibilityIdentifier("pdf-reader-viewport")
         }
-        ReportReaderOpening(status: state.openingStatus, retry: state.retry)
+        ReportReaderOpening(status: state.openingStatus, colors: theme.comicReaderPageColors, retry: state.retry)
       }
     }
     .task(id: state.openAttempt) { try? await state.loadDocument() }
     .task(id: state.documentRevision) { try? await state.inspect() }
     .task(id: state.renderKey) { try? await state.render() }
     .task { try? await state.observeStores() }
+    .onChange(of: state.overlay.isVisible) { _, visible in
+      if !visible { state.dismissPages() }
+    }
     .onDisappear { state.dispose() }
   }
 }
+private struct PdfZoomPill: View {
+  let screen: PdfReaderScreenState
+  let safeArea: ReaderFrameInsets
+  @Environment(\.accessibilityReduceMotion) private var reduced
+
+  var body: some View {
+    ReaderZoomPillPlace(barsVisible: screen.overlay.isVisible, safeArea: safeArea, darkBars: false) {
+      if screen.showsZoomPill {
+        ReaderZoomPill(position: screen.position.label, window: { screen.zoomWindow }, onWholePage: screen.wholePage)
+          .transition(.opacity)
+      }
+    }
+    .animation(reduced ? nil : AppMotion.effects, value: screen.showsZoomPill)
+  }
+}
+
 struct PdfPageViewport: View {
   let screen: PdfReaderScreenState
   let window: CGSize
@@ -57,16 +80,17 @@ struct PdfPageViewport: View {
             if let previous = screen.page.ready, previous.pageIndex != index {
               // A new settled page may use its preview until the full render arrives.
               PdfNeighbourPage(screen: screen, index: index, window: size)
-            } else { pageContent(screen.page, active: true) }
+            } else { pageContent(screen.page) }
           } else { PdfNeighbourPage(screen: screen, index: index, window: size) }
         }.offset(x: CGFloat(screen.pager.translation(for: index)))
       }
     }.frame(width: window.width, height: window.height).clipped().contentShape(Rectangle())
+      .background(theme.comicReaderPageColors.page.color.ignoresSafeArea())
       .modifier(ReaderTouchSource(onSamples: screen.touch.receive, onCancel: screen.touch.cancel))
       .accessibilityValue("\(Int(((screen.viewport?.scale ?? 1) * 100).rounded()))% zoom")
       .accessibilityAction(named: Text("Zoom in")) { screen.viewport?.animateZoomBy(coroutineScope: screen.scope, zoomFactor: 1.5, focalPoint: size.center) }
       .accessibilityAction(named: Text("Zoom out")) { screen.viewport?.animateZoomBy(coroutineScope: screen.scope, zoomFactor: 1 / 1.5, focalPoint: size.center) }
-      .accessibilityAction(named: Text("Reset zoom")) { screen.viewport?.animateReset(coroutineScope: screen.scope) }
+      .accessibilityAction(named: Text("Reset zoom")) { screen.wholePage() }
       .onChange(of: Configuration(size: size, landscape: window.width > window.height, scale: displayScale), initial: true) { _, value in
         screen.configureViewport(size: value.size, landscape: value.landscape, displayScale: value.scale)
       }
@@ -74,17 +98,17 @@ struct PdfPageViewport: View {
         try? await screen.requestRender()
       }
   }
-  @ViewBuilder private func pageContent(_ state: PdfPageRenderState, active: Bool) -> some View {
+  @ViewBuilder private func pageContent(_ state: PdfPageRenderState) -> some View {
     switch state {
     case .Empty: PdfStatus(message: "No PDF document available.")
-    case .Loading: AppCircularProgress()
+    case .Loading: AppCircularProgress(color: nil).foregroundStyle(theme.comicReaderPageColors.text.color)
     case .Error(let message): PdfStatus(message: message)
     case .Ready(let page):
       let layout = screen.zoomLayout
       Image(page.bitmap, scale: 1, label: Text(page.contentDescription)).resizable().interpolation(.high)
         .frame(width: CGFloat(layout.contentSize.width), height: CGFloat(layout.contentSize.height))
-        .scaleEffect(CGFloat(active ? screen.viewport?.scale ?? 1 : 1))
-        .offset(x: CGFloat(active ? screen.viewport?.offset.x ?? 0 : 0), y: CGFloat(active ? screen.viewport?.offset.y ?? 0 : 0))
+        .scaleEffect(CGFloat(screen.viewport?.scale ?? 1))
+        .offset(x: CGFloat(screen.viewport?.offset.x ?? 0), y: CGFloat(screen.viewport?.offset.y ?? 0))
         .accessibilityIdentifier("pdf-page-image-\(page.pageIndex + 1)")
     }
   }
@@ -99,14 +123,17 @@ struct PdfNeighbourPage: View {
   @Environment(\.appTheme) private var theme
   var body: some View {
     ZStack {
-      readerOverlayTokens(theme: theme).colors.fallbackPage.color
+      theme.comicReaderPageColors.page.color
       if let page = preview.result.ready {
         let layout = pdfPhonePageZoomLayout(viewportSize: window,
           imageSize: .init(width: page.bitmap.width, height: page.bitmap.height), landscape: screen.landscape)
         Image(decorative: page.bitmap, scale: 1).resizable().interpolation(.high)
           .frame(width: CGFloat(layout.contentSize.width), height: CGFloat(layout.contentSize.height))
           .offset(y: CGFloat(pdfPhonePanLayout(pageLayout: layout, landscape: screen.landscape).maxOffsets(scale: 1).y)).accessibilityLabel(page.contentDescription)
-      } else { PdfPreviewFallback(pageIndex: index) }
+      } else {
+        Text("\(index + 1)").appTextStyle(DesignTokens.Typography.labelMedium)
+          .foregroundStyle(theme.comicReaderPageColors.text.color)
+      }
     }.frame(width: CGFloat(window.width), height: CGFloat(window.height)).clipped()
       .task(id: PreviewKey(revision: screen.documentRevision, index: index)) { try? await preview.load(screen: screen, index: index) }
       .onDisappear { preview.clear() }
@@ -118,6 +145,6 @@ private struct PdfStatus: View {
   @Environment(\.appTheme) private var theme
   var body: some View {
     Text(message).appTextStyle(DesignTokens.Typography.bodyLarge)
-      .foregroundStyle(theme.colors.onSurfaceVariant.color).frame(maxWidth: .infinity, maxHeight: .infinity)
+      .foregroundStyle(theme.comicReaderPageColors.text.color).frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }

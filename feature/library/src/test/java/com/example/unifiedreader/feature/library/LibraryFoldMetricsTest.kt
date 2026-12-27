@@ -42,6 +42,15 @@ class LibraryFoldMetricsTest {
     }
 
     @Test
+    fun `room for Back shifts the folded cover only`() {
+        val plain = libraryFoldMetrics(390.dp, 844.dp, 47.dp, 1f)
+        val series = plain.copy(leadingRoom = FoldBackRoom)
+        assertEquals(plain.coverAt(0f), series.coverAt(0f))
+        near(plain.coverAt(1f).centerX + FoldBackRoom, series.coverAt(1f).centerX)
+        assertEquals(plain.range, series.range)
+    }
+
+    @Test
     fun `the header never leaves the window without a list`() {
         val windows = (320..900 step 20).flatMap { width -> (360..1400 step 20).map { height -> width to height } }
         for (scale in listOf(0.85f, 1f, 1.15f, 1.3f, 1.6f, 2f)) {

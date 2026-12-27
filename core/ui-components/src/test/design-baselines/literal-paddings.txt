@@ -3,10 +3,8 @@
 8 feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/DownloadsSheet.kt
 2 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalFinishedScreen.kt
 5 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalSheet.kt
-1 feature/library-shelves/src/main/java/com/example/unifiedreader/feature/library/shelves/LibraryShelvesPlaceholders.kt
 4 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookDescription.kt
 7 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookPage.kt
-1 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryHeader.kt
 4 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryNavigationControls.kt
 2 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryReadingCardText.kt
 10 feature/navigation/src/main/java/com/example/unifiedreader/feature/navigation/SourceNavigationDrawer.kt

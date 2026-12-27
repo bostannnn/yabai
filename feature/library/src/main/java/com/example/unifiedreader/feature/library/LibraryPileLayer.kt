@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -18,24 +16,18 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppCoverPile
 import com.example.unifiedreader.ui.components.AppCoverShape
-import com.example.unifiedreader.ui.components.LoopCoverField
 import com.example.unifiedreader.ui.components.LoopCoverTones
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.components.loopCoverTones
@@ -55,45 +47,64 @@ internal fun LibraryPileLayer(
     touch: LibraryPileTouch,
 ) {
     val metrics = page.metrics
-    val tones = page.books.map { book -> key(book.item.id) { pileTones(book.item, coverImageUrlProvider) } }
+    val reading = page.reading
     Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-        LoopCoverField(
-            page.pile, tones.ifEmpty { listOf(loopCoverTones(null)) },
-            Modifier.underLibraryEdges().aboveTheList(page.fold),
-        )
-        Box(Modifier.fillMaxSize().graphicsLayer {
+        val ground = Modifier.libraryPushedGround { Offset(0f, LibraryFoldBar.toPx() + page.fold.listTop) }
+        LibraryGround(reading.pile, pileTones(reading.books, coverImageUrlProvider), ground) {
+            Size(size.width, (LibraryFoldBar + LibraryListRadius).toPx() + page.fold.listTop)
+        }
+        val books = Modifier.fillMaxSize().libraryPushedBooks { LibraryFoldBar.toPx() + page.fold.listTop }
+        Box(books.graphicsLayer {
             alpha = page.fold.presence()
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }) {
-            val place = Modifier.padding(top = LibraryFoldMetrics.CoverTop).fillMaxWidth().height(metrics.cover.height)
-                .libraryFoldedCover(page.fold, metrics)
+            val place = Modifier.padding(top = metrics.coverTop).fillMaxWidth().height(metrics.cover.height)
+                .libraryFoldedCover(metrics, { page.fold.pose }, metrics::coverAt)
             when {
-                page.books.isNotEmpty() -> {
-                    val size = if (touch.pressed) AppMotion.pressedScale else 1f
-                    val press by animateFloatAsState(size, AppMotion.spatial(), label = "pilePress")
-                    AppCoverPile(
-                        page.pile, metrics.cover,
-                        place.graphicsLayer {
-                            scaleX = press
-                            scaleY = press
-                            compositingStrategy = CompositingStrategy.ModulateAlpha
-                        },
-                        gathered = { page.fold.pose * 2 },
-                    ) { index -> PiledBook(page, index, touch, coverImageUrlProvider, onCoverVisible) }
-                    PileWordsLayer(page) {
-                        page.near().forEach { index ->
-                            key(index) { BookWords(page.words[index], metrics, Modifier.sweptWith(page.pile, index, WordsTravel)) }
-                        }
-                    }
+                reading.books.isNotEmpty() -> {
+                    PiledBooks(reading, metrics, touch, { page.fold.pose }, coverImageUrlProvider, onCoverVisible, place)
+                    PileWordsLayer(page) { SweptWords(reading, metrics) }
                 }
-                page.isLoading -> {
+                reading.isLoading -> {
                     QuietPile(metrics, place)
                     PileWordsLayer(page) { QuietWords(metrics) }
                 }
-                else -> PileWordsLayer(page) { BareWords(metrics) }
+                else -> PileWordsLayer(page) { BareWords(metrics, OpenAnything) }
             }
         }
-        Spacer(Modifier.fillMaxSize().listShade(page.fold))
+        Spacer(Modifier.fillMaxSize().libraryPushedList().listShade(page.fold))
+    }
+}
+
+/** The pile itself, [folded] so far into its small place: the neighbours gather behind the front cover on the way. */
+@Composable
+internal fun PiledBooks(
+    reading: LibraryPiledBooks,
+    place: LibraryPilePlace,
+    touch: LibraryPileTouch,
+    folded: () -> Float,
+    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val size = if (touch.pressed) AppMotion.pressedScale else 1f
+    val press by animateFloatAsState(size, AppMotion.spatial(), label = "pilePress")
+    AppCoverPile(
+        reading.pile, place.cover,
+        modifier.graphicsLayer {
+            scaleX = press
+            scaleY = press
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        },
+        gathered = { folded() * 2 },
+    ) { index -> PiledBook(reading, index, touch, coverImageUrlProvider, onCoverVisible) }
+}
+
+/** The words of the book in front and of its neighbours, each beside its cover. */
+@Composable
+internal fun SweptWords(reading: LibraryPiledBooks, place: LibraryPilePlace) {
+    reading.near().forEach { index ->
+        key(index) { BookWords(reading.words[index], place, Modifier.sweptWith(reading.pile, index, WordsTravel)) }
     }
 }
 
@@ -106,6 +117,14 @@ private fun Modifier.listShade(fold: LibraryFoldState): Modifier = drawBehind {
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, shade), from, to), Offset(0f, from), Size(size.width, to - from))
 }
 
+/** The colours of the books' covers, slate where no book lies. */
+@Composable
+internal fun pileTones(
+    books: List<LibraryPileBook>,
+    provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+): List<LoopCoverTones> =
+    books.map { book -> key(book.item.id) { pileTones(book.item, provider) } }.ifEmpty { listOf(loopCoverTones(null)) }
+
 @Composable
 private fun pileTones(item: ReadableItem, provider: (ReadableItem, LibraryCoverImageVariant) -> String?): LoopCoverTones =
     key(LocalLibraryCoverGeneration.current) {
@@ -116,15 +135,15 @@ private fun pileTones(item: ReadableItem, provider: (ReadableItem, LibraryCoverI
 
 @Composable
 private fun BoxScope.PiledBook(
-    page: LibraryFoldPage,
+    reading: LibraryPiledBooks,
     index: Int,
     touch: LibraryPileTouch,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
 ) {
-    val item = page.books.getOrNull(index)?.item ?: return
+    val item = reading.books.getOrNull(index)?.item ?: return
     val jacket = remember(item.id) { BookJacket(item.id) }
-    val front = page.pile.settled == index
+    val front = reading.pile.settled == index
     if (front) SideEffect { touch.jacket = jacket }
     VisibleResolvedLibraryCover(
         item = item,
@@ -141,7 +160,7 @@ private fun BoxScope.PiledBook(
 
 /** The places of the covers while the books are read from the device. */
 @Composable
-private fun QuietPile(metrics: LibraryFoldMetrics, modifier: Modifier = Modifier) {
+internal fun QuietPile(metrics: LibraryPilePlace, modifier: Modifier = Modifier) {
     val ink = LocalLoopColors.current.coverInk
     Spacer(
         modifier.drawBehind {
@@ -157,28 +176,6 @@ private fun QuietPile(metrics: LibraryFoldMetrics, modifier: Modifier = Modifier
             place(0f, 1f, QuietAlpha)
         },
     )
-}
-
-/** Reaches out from the library's page under the status bar and a cutout beside it. */
-@Composable
-internal fun Modifier.underLibraryEdges(): Modifier {
-    val edges = LocalLibraryEdges.current
-    return layout { measurable, constraints ->
-        val top = edges.calculateTopPadding().roundToPx()
-        val left = edges.calculateLeftPadding(layoutDirection).roundToPx()
-        val right = edges.calculateRightPadding(layoutDirection).roundToPx()
-        val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth + left + right, constraints.maxHeight + top))
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
-    }
-}
-
-/** Leaves out what the list covers: the colour is three gradients, and nobody sees them under the covers. */
-@Composable
-private fun Modifier.aboveTheList(fold: LibraryFoldState): Modifier {
-    val statusBar = LocalLibraryEdges.current.calculateTopPadding()
-    return drawWithContent {
-        clipRect(bottom = (statusBar + LibraryFoldBar + LibraryListRadius).toPx() + fold.listTop) { this@drawWithContent.drawContent() }
-    }
 }
 
 /** The list's round upper edge. */

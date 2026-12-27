@@ -43,6 +43,15 @@ class LibraryPileEntriesTest {
     }
 
     @Test
+    fun `an issue that was only opened is still the next one, and alone it puts no series on the pile`() {
+        val issues = listOf(issue("ronin", 1), issue("ronin", 2), issue("ronin", 3))
+        val opened = progress(0.02f, at = 300L).copy(currentPage = 1, pageCount = 50)
+
+        assertEquals(listOf("ronin2"), pile(issues, "ronin1" to progress(1f, at = 100L), "ronin2" to opened).map { it.item.id })
+        assertEquals(emptyList<String>(), pile(issues, "ronin1" to opened).map { it.item.id })
+    }
+
+    @Test
     fun `the last read lies in front, twelve at most`() {
         val books = List(20) { book("book$it") }
         val pile = pile(books, *Array(20) { "book$it" to progress(0.5f, at = it.toLong() + 1) })
