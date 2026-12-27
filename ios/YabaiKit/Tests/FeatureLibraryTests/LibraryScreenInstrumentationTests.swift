@@ -78,7 +78,7 @@ import YabaiUI
     #expect(try columns(.Small, largeText: true) == 2)
     #expect(try columns(.Small, largeText: false) == 3)
     #expect(try columns(.Tiny, largeText: true) == 4)
-    #expect(try columns(.Huge, largeText: true) == 2)
+    #expect(try columns(.Huge, largeText: true) == 1)
   }
 
   @Test func smallGridKeepsTheProgressTrackAndFullSpokenValue() {

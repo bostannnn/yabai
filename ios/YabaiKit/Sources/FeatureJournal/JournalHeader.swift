@@ -4,6 +4,12 @@ import YabaiUI
 struct JournalHeader: View {
     @Environment(\.loopColors) private var colors
     @Environment(\.accessibilityReduceMotion) private var reduced
+    #if os(macOS)
+    @Environment(\.dynamicTypeSize) private var type
+    private var scale: CGFloat { type.phoneBodyPoints / DynamicTypeSize.large.phoneBodyPoints }
+    #else
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    #endif
     let state: JournalScreenState
     let wide: Bool
 
@@ -12,13 +18,15 @@ struct JournalHeader: View {
             : AnyLayout(VStackLayout(spacing: AppLayout.headingGap))
         layout {
             HStack(spacing: AppLayout.headingGap) {
-                let name = Text(state.periodName).font(AppJournalTypography.period.font)
+                let name = Text(state.periodName)
                 let year = Text(" " + journalDateText(state.selected, "yyyy", state.time.timeZone))
-                    .font(AppJournalTypography.year.font).foregroundStyle(colors.muted)
+                    .font(LoopType.scaled(AppJournalTypography.year, by: scale).font).foregroundStyle(colors.muted)
                 Text("\(name)\(state.saved.yearSelected ? Text("") : year)")
-                    .appTextStyle(AppJournalTypography.period).foregroundStyle(colors.onBackground)
-                    .lineLimit(1).minimumScaleFactor(0.55).accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // SwiftUI shrinks the glyphs to fit, but keeps explicit tracking and line height.
+                    .font(LoopType.scaled(AppJournalTypography.period, by: scale).font)
+                    .tracking(AppJournalTypography.period.letterSpacing).foregroundStyle(colors.onBackground)
+                    .lineLimit(1).minimumScaleFactor(0.3).accessibilityAddTraits(.isHeader)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 arrow(.KeyboardArrowLeft, "Previous period", state.canPrevious, -1)
                 arrow(.KeyboardArrowRight, "Next period", state.canNext, 1)
             }

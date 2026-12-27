@@ -10,6 +10,31 @@ import YabaiUI
 @testable import FeatureJournal
 
 @MainActor struct JournalScreenRendersAddedTest {
+  @Test func periodScalesOnOneLineBesideBothArrows() async throws {
+    let width = 375 - 2 * AppLayout.gutter
+    func periodWidth(_ month: Int, _ type: DynamicTypeSize) async throws -> CGFloat {
+      let time = JournalCurrentTimeState(timeZone: journalTestZone, clock: { jDate(month, 1) })
+      let state = JournalScreenState(snapshot: .init(sessions: []), time: time)
+      let probe = JournalTextProbe()
+      let header = JournalHeader(state: state, wide: false).dynamicTypeSize(type)
+        .overlayPreferenceValue(Text.LayoutKey.self) { layouts in
+          GeometryReader { proxy in
+            let _ = probe.record(layouts, in: proxy)
+            Color.clear
+          }
+        }
+      try await render(header, name: "header-\(month)-\(type)", minimumHeight: 1, width: width)
+      #expect(probe.lineStarts[state.title.utf16.count] == [0])
+      let title = try #require(probe.frames.min { $0.minY < $1.minY })
+      #expect(title.maxX <= width - 2 * (AppLayout.iconButtonSize + AppLayout.headingGap) + 1)
+      return title.width
+    }
+    let normal = try await periodWidth(5, .large)
+    let largest = try await periodWidth(5, .accessibility5)
+    #expect(largest > normal)
+    _ = try await periodWidth(9, .accessibility5)
+  }
+
   @Test func addedJournalTopAt393() async throws {
     let state = JournalScreenState(snapshot: journalScreenSnapshot(), time: JournalCurrentTimeState(timeZone: journalTestZone, clock: { jDate(10, 25) }))
     // Mount the exact production content that JournalScreen places in its ScrollView. ImageRenderer

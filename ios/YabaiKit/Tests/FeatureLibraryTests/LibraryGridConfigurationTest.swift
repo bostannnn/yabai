@@ -3,9 +3,9 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryGridConfigurationTest {
-  @Test("every cover size fits at least twice on a 375 pt phone")
+  @Test("cover sizes through Large fit at least twice on a 375 pt phone")
   func narrowPhone() throws {
-    for size in LibraryCoverSize.allCases {
+    for size in LibraryCoverSize.allCases where size != .Huge {
       let presentation = libraryGridPresentation(
         maxWidth: 375, startPadding: 16, endPadding: 16, requestedGridCellSizeDp: size.cellSizeDp)
       for scale: Float in [2, 3] {
@@ -47,11 +47,11 @@ struct LibraryGridConfigurationTest {
       #expect(columns(.Tiny, width) == 4)
       #expect(columns(.Small, width) == 3)
       #expect(columns(.Medium, width) == 2)
-      #expect(columns(.Huge, width) == (width == 360 ? 1 : 2))
+      #expect(columns(.Huge, width) == 1)
     }
     #expect(columns(.Large, 360) == 1)
     #expect(columns(.Large, 393) == 2)
-    #expect(columns(.Huge, 393) == 2)
+    #expect(columns(.Huge, 393) == 1)
     #expect(columns(.Large, 411) == 2)
   }
   @Test("only Tiny tiles leave the title out") func titles() {
