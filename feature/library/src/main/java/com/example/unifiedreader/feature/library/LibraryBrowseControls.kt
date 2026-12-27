@@ -89,8 +89,9 @@ fun LibraryBrowseOptionsMenu(
     sortOrder: String? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    var choosing by rememberSaveable { mutableStateOf(false) }
     val asMenu = catalogCommand && optionSections.isNotEmpty() && librarySortIsMenu()
+    // Not saved: a window that got too narrow for the menu doesn't open it again when it grows.
+    var choosing by remember(asMenu) { mutableStateOf(false) }
     val open = { if (asMenu) choosing = true else expanded = true }
     val coverSize = LibraryCoverSize.of(gridCellSizeDp)
     Box(modifier = modifier) {

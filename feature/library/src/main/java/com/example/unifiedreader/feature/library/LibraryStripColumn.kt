@@ -19,11 +19,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -55,23 +57,28 @@ import com.example.unifiedreader.ui.components.loopReadingGlass
 import com.example.unifiedreader.ui.components.pileRamp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /**
  * The books of the pile as one column of small covers, the front one first, for the list beside them. The front cover of
  * the pile gets small on its way here, and the column has it from there on. Nothing is composed while it scrolls.
+ * Until it is seen it takes no touch, and TalkBack doesn't read it.
  */
 @Composable
 internal fun LibraryStripColumn(slide: LibrarySlide, content: LibraryPaneContent, scroll: ScrollState, modifier: Modifier = Modifier) {
     val reading = content.reading
     val rests = slide.laid == LibraryWidth.Strip
+    val seen by remember(slide) { derivedStateOf { slide.toStrip > ColumnComes } }
     // Beside the open pane nobody sees them: they wait until the page is there, and are ready before a finger comes.
+    // Under a list that lies over all the books they wait until it goes back.
     var ready by remember { mutableStateOf(rests) }
-    LaunchedEffect(Unit) {
-        delay(ReadyAfter)
+    LaunchedEffect(slide) {
+        snapshotFlow { slide.hidesBooks }.first { hidden -> !hidden }
+        if (slide.toStrip == 0f) delay(ReadyAfter)
         ready = true
     }
     if (reading.books.isEmpty() || !(ready || rests)) return
-    val used = rests && !slide.cover.covers && !content.setAside
+    val used = rests && seen && !slide.cover.covers && !content.setAside
     val foot = LocalLibraryEdges.current.calculateBottomPadding()
     Box(modifier.then(if (used) Modifier else Modifier.clearAndSetSemantics {})) {
         Column(

@@ -158,9 +158,10 @@ private fun ListOrderCommand(
     onSetOrder: (UserListOrder) -> Unit,
     onSetHideFinished: (Boolean) -> Unit,
 ) {
-    var expanded by remember(list.id) { mutableStateOf(false) }
-    val colors = LocalLoopColors.current
     val asMenu = librarySortIsMenu()
+    // A window that is resized closes it: the menu and the sheet don't turn into each other.
+    var expanded by remember(list.id, asMenu) { mutableStateOf(false) }
+    val colors = LocalLoopColors.current
     Box {
         LoopCatalogCommand(
             onClick = { expanded = true }, active = list.hideFinished, onClickLabel = "Open the list's order",

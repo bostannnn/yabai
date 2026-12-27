@@ -81,6 +81,8 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
                 if (content.presence() < 1f) size else Size((slide.edge + LibraryListRadius).toPx(), size.height)
             }
         }
+        // With nothing to read, the list lies over all of this for good: only the colour stays.
+        if (content.host == null && content.reading.isEmpty && slide.cover.isThere) return@Box
         // As one picture: covers that fade one by one show through each other.
         Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer {
             alpha = if (slide.hidesBooks) 0f else there * content.presence()

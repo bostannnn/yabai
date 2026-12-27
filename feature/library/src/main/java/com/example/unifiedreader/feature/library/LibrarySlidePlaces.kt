@@ -145,8 +145,8 @@ internal fun librarySettles(places: LibrarySlidePlaces, x: Dp, velocity: Float, 
 }
 
 /**
- * Keeps the first visible book in the first row when the columns change, and brings the list back to exactly where it
- * was when they change back before anybody scrolled.
+ * Keeps the first visible book in the first row through all widths until somebody scrolls, and brings the list back to
+ * exactly where it was in every width it has been to since then.
  */
 internal class LibrarySlideAnchor {
     private var first: LibraryScrollPosition? = null

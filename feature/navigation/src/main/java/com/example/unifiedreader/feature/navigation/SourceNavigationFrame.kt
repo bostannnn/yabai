@@ -11,16 +11,21 @@ import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -102,8 +107,9 @@ fun SourceNavigationFrame(
 }
 
 /**
- * The rail lies above the screens, for its touches, and is only seen where their sheet hasn't come over it. It goes with
- * the sheet a little and fades. With the sheet all over it the rail isn't there, for a finger and for TalkBack too.
+ * The rail lies above the screens, for its touches, and is only there where their sheet hasn't come over it: what is
+ * hidden takes no touch from the list. It goes with the sheet a little and fades. With the sheet all over it the rail
+ * isn't there, for a finger and for TalkBack too.
  */
 @Composable
 private fun Modifier.underSheet(layer: AppBackLayer): Modifier {
@@ -114,15 +120,23 @@ private fun Modifier.underSheet(layer: AppBackLayer): Modifier {
         val rail = measurable.measure(constraints)
         width[0] = rail.width
         layout(rail.width, rail.height) { if (!covered) rail.place(0, 0) }
-    }.drawWithContent {
+    }.graphicsLayer {
         val over = layer.sheetOverRail()
-        if (over <= 0f) return@drawWithContent drawContent()
-        val left = if (toEnd > 0f) 0f else over
-        clipRect(left, 0f, left + (size.width - over).coerceAtLeast(0f), size.height) { this@drawWithContent.drawContent() }
+        clip = over > 0f
+        shape = if (over > 0f) BesideSheet(over) else RectangleShape
     }.graphicsLayer {
         val share = (layer.sheetOverRail() / size.width).coerceIn(0f, 1f)
         alpha = 1f - share
         translationX = -toEnd * share * RailShift.toPx()
+    }
+}
+
+/** What a sheet that has come [over] it leaves of the rail. A layer cut to it gets no touches outside it either. */
+@Immutable
+private data class BesideSheet(val over: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val left = if (layoutDirection == LayoutDirection.Ltr) 0f else over
+        return Outline.Rectangle(Rect(left, 0f, left + (size.width - over).coerceAtLeast(0f), size.height))
     }
 }
 

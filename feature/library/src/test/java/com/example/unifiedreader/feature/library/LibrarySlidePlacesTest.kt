@@ -2,7 +2,6 @@ package com.example.unifiedreader.feature.library
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,6 +13,12 @@ class LibrarySlidePlacesTest {
     private val all = places.reach(bare = false)
     private val open = librarySlideColumns(count = 4, start = 24.dp, room = 744.dp, gap = 16.dp)
     private val strip = librarySlideColumns(count = 6, start = 24.dp, room = 1036.dp, gap = 16.dp)
+    private val columns = mapOf(
+        LibraryWidth.Pane to open,
+        LibraryWidth.Strip to strip,
+        LibraryWidth.Rail to librarySlideColumns(count = 7, start = 24.dp, room = 1144.dp, gap = 16.dp),
+        LibraryWidth.Full to librarySlideColumns(count = 7, start = 24.dp, room = 1232.dp, gap = 16.dp),
+    )
     private val beforeTurn = LibraryDeal(open, strip, isWide = false)
     private val afterTurn = LibraryDeal(open, strip, isWide = true)
 
@@ -94,27 +99,48 @@ class LibrarySlidePlacesTest {
 
     @Test
     fun noCardJumpsBetweenTwoFrames() {
-        (0..12).forEach { book ->
-            assertStaysSmooth(book, travels = true)
-            assertStaysSmooth(book, travels = false)
+        val ways = LibraryWidth.entries.zipWithNext()
+        (ways + ways.map { (wide, tight) -> tight to wide }).forEach { (from, to) ->
+            (0..12).forEach { book ->
+                assertStaysSmooth(book, from, to, travels = true)
+                assertStaysSmooth(book, from, to, travels = false)
+            }
         }
     }
 
-    private fun assertStaysSmooth(book: Int, travels: Boolean) {
-        var span = LibrarySpan(LibraryWidth.Pane, LibraryWidth.Pane)
-        var last: Float? = null
-        for (step in 0..200) {
-            val x = 400.dp - 292.dp * (step / 200f)
+    /**
+     * The card as the window shows it, from its first frame to its last. The rows that don't go along are other rows
+     * after the columns have changed: they are the same faint shapes then, and may be anywhere.
+     */
+    private fun assertStaysSmooth(book: Int, from: LibraryWidth, to: LibraryWidth, travels: Boolean) {
+        var span = LibrarySpan(from, from)
+        var last = drawn(book, span, places.edge(from), travels)
+        for (step in 1..Steps) {
+            val x = places.edge(from) + (places.edge(to) - places.edge(from)) * (step / Steps.toFloat())
             val next = span.at(places, x, all)
-            val alpha = LibraryDeal(open, strip, isWide = next.laid == LibraryWidth.Strip)
-                .card(book, if (step == 0) 0f else next.progress(places, x), travels).alpha
-            val same = next.laid == span.laid || travels && book < open.count
-            val change = last?.takeIf { same }?.let { abs(it - alpha) } ?: 0f
-            assertTrue("book $book at $x", change < 0.03f)
-            last = alpha
+            val now = drawn(book, next, x, travels)
+            val goesAlong = travels && book < minOf(columns.getValue(from).count, columns.getValue(to).count)
+            val where = "book $book from $from to $to at $x, travels $travels"
+            assertEquals(where, last.alpha, now.alpha, 0.03f)
+            if (next.laid == span.laid || goesAlong) {
+                // The list itself goes three dp between two of these frames at most.
+                assertEquals(where, last.x, now.x, 8f)
+                assertEquals(where, last.scale, now.scale, 2f)
+            }
+            last = now
             span = next
         }
-        assertEquals(LibraryWidth.Strip, span.laid)
+        assertEquals(to, span.laid)
+        val cell = columns.getValue(to)
+        assertEquals(LibrarySlidCard(places.edge(to).value + cell.x(book), cell.cell), last)
+    }
+
+    /** Its start edge in the window, its width in dp, and how much of it is seen. */
+    private fun drawn(book: Int, span: LibrarySpan, x: Dp, travels: Boolean): LibrarySlidCard {
+        val deal = LibraryDeal(columns.getValue(span.tight), columns.getValue(span.wide), isWide = span.laid == span.wide)
+        val card = deal.card(book, span.progress(places, x), travels)
+        val laid = columns.getValue(span.laid)
+        return LibrarySlidCard(x.value + laid.x(book) + card.x, laid.cell * card.scale, card.alpha)
     }
 
     @Test
@@ -203,5 +229,9 @@ class LibrarySlidePlacesTest {
         assertTrue(libraryFirstRowShows(LibraryScrollPosition(1, 80), leading = 1, slack = 80))
         assertFalse(libraryFirstRowShows(LibraryScrollPosition(1, 81), leading = 1, slack = 80))
         assertFalse(libraryFirstRowShows(LibraryScrollPosition(5, 0), leading = 1, slack = 80))
+    }
+
+    private companion object {
+        const val Steps = 200
     }
 }
