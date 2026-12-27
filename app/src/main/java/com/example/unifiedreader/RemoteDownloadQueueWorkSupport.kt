@@ -25,6 +25,9 @@ class WorkManagerDownloadScheduler(
 ) : DownloadWorkScheduler {
     override suspend fun scheduleEntry(entryId: String) = enqueue(entryId, ExistingWorkPolicy.KEEP)
 
+    // Let the old worker persist its last file before its successor reads the same queue row.
+    override suspend fun resumeEntry(entryId: String) = enqueue(entryId, ExistingWorkPolicy.APPEND_OR_REPLACE)
+
     override suspend fun retryEntry(entryId: String) = enqueue(entryId, ExistingWorkPolicy.REPLACE)
 
     private suspend fun enqueue(entryId: String, policy: ExistingWorkPolicy) {

@@ -308,12 +308,9 @@ fun LibraryScreen(
     val availableSortModes = remember(renderedItems, sortMode, pageCountByItemId, showSortControl) {
         if (showSortControl) librarySortModesAvailableFor(renderedItems, sortMode, pageCountByItemId) else emptyList()
     }
-    val itemAlphabetSections = remember(items, sortMode, showSortControl) {
-        if (!showSortControl || !sortMode.usesAlphabetRail) {
-            emptyList()
-        } else {
-            items.map { item -> item.sortFilterLetter(sortMode) }
-        }
+    val alphabetItems = libraryAlphabetItems(items, sortMode, showSortControl, isPaged)
+    val itemAlphabetSections = remember(alphabetItems, sortMode) {
+        alphabetItems.map { item -> item.sortFilterLetter(sortMode) }
     }
     // On the paged path the ordered set isn't in memory, so the rail comes from SQL (present letters +
     // the grid offset of each section's first root). Resolved off-thread and followed as the grid roots
@@ -341,26 +338,25 @@ fun LibraryScreen(
     )
     val listSelection = if (selectAnyItem) LocalLibraryListSelection.current else null
     val selectionItems = if (isPaged) renderedItems else items
-    val selectableDownloadItems = remember(selectionItems, selectedSource, downloadableItemIds, downloadingItemIds, selectAnyItem) {
-        selectionItems.filter { item ->
-            if (selectAnyItem) {
-                // A whole series goes in as its issues (the list's mode opens them out on Done).
-                true
-            } else {
-                item.canSelectInLibrary(selectedSource, downloadableItemIds, downloadingItemIds)
-            }
+    fun canSelect(item: ReadableItem) = selectAnyItem || item.canSelectInLibrary(selectedSource, downloadableItemIds, downloadingItemIds)
+
+    val selectedDownloadItemIdSet = if (isDownloadSelectionMode) {
+        val selectable = remember(selectionItems, selectedSource, downloadableItemIds, downloadingItemIds, selectAnyItem) {
+            if (selectAnyItem) selectionItems else selectionItems.filter(::canSelect)
         }
-    }
-    val selectableDownloadItemIds = remember(selectableDownloadItems) {
-        selectableDownloadItems.mapTo(mutableSetOf(), ReadableItem::id)
-    }
-    val renderedItemIds = remember(selectionItems) { selectionItems.mapTo(mutableSetOf(), ReadableItem::id) }
-    val selectedDownloadItemIdSet = sanitizeLibraryDownloadSelection(
-        selectedIds = selectedDownloadItemIds,
-        renderedIds = renderedItemIds,
-        selectableIds = selectableDownloadItemIds,
-        isPaged = isPaged,
-    ).toSet()
+        val selectableIds = remember(selectable) { selectable.mapTo(mutableSetOf(), ReadableItem::id) }
+        val renderedIds = remember(selectionItems) { selectionItems.mapTo(mutableSetOf(), ReadableItem::id) }
+        val sanitized = sanitizeLibraryDownloadSelection(selectedDownloadItemIds, renderedIds, selectableIds, isPaged)
+        LaunchedEffect(browseContextKey, selectable) { onSelectableDownloadItemsChanged(selectable) }
+        LaunchedEffect(browseContextKey, sanitized, selectedDownloadItemIds, selectableIds.isEmpty(), isPaged, listSelection) {
+            // An empty filter or a page leaving the window must never end or edit Add books.
+            if (listSelection != null) return@LaunchedEffect
+            if (sanitized != selectedDownloadItemIds) onSelectedDownloadItemIdsChanged(sanitized)
+            // Only the host knows whether a paged view has picks beyond its window.
+            if (selectableIds.isEmpty() && !isPaged) onDownloadSelectionModeChanged(false)
+        }
+        sanitized.toSet()
+    } else emptySet()
     val leadingContentItemCount = if (behind != null) 2 else 1
     val contextPicks = remember { LibraryContextPicks() }
     val readingHeader = LocalHeader.current
@@ -471,30 +467,8 @@ fun LibraryScreen(
             onCoverViewportScrollingChanged(false)
         }
     }
-    LaunchedEffect(browseContextKey, selectableDownloadItems) {
-        onSelectableDownloadItemsChanged(selectableDownloadItems)
-    }
-    LaunchedEffect(browseContextKey, selectableDownloadItemIds, selectedDownloadItemIds, isDownloadSelectionMode, listSelection) {
-        // An empty filter or a page leaving the window must never end or edit Add books.
-        if (listSelection != null) return@LaunchedEffect
-        val sanitizedSelection = sanitizeLibraryDownloadSelection(
-            selectedIds = selectedDownloadItemIds,
-            renderedIds = renderedItemIds,
-            selectableIds = selectableDownloadItemIds,
-            isPaged = isPaged,
-        )
-        if (sanitizedSelection != selectedDownloadItemIds) {
-            onSelectedDownloadItemIdsChanged(sanitizedSelection)
-        }
-        // A paged window can lack selectable roots while picks remain elsewhere; the host ends the
-        // mode once the whole view has none.
-        if (selectableDownloadItemIds.isEmpty() && isDownloadSelectionMode && !isPaged) {
-            onDownloadSelectionModeChanged(false)
-        }
-    }
-
     fun toggleDownloadSelection(item: ReadableItem) {
-        if (item.id !in selectableDownloadItemIds) return
+        if (!canSelect(item)) return
         onSelectedDownloadItemIdsChanged(
             orderLibraryDownloadSelection(
                 selectedIds = selectedDownloadItemIdSet.toggle(item.id),
@@ -505,17 +479,11 @@ fun LibraryScreen(
     }
 
     fun startDownloadSelection(item: ReadableItem) {
-        if (item.id !in selectableDownloadItemIds) return
+        if (!canSelect(item)) return
+        // A long-press while selecting adds to the picks; it never starts over.
+        if (isDownloadSelectionMode) return if (item.id in selectedDownloadItemIdSet) Unit else toggleDownloadSelection(item)
         onDownloadSelectionModeChanged(true)
-        if (item.id !in selectedDownloadItemIdSet) {
-            onSelectedDownloadItemIdsChanged(
-                orderLibraryDownloadSelection(
-                    selectedIds = selectedDownloadItemIdSet + item.id,
-                    renderedIds = selectionItems.map(ReadableItem::id),
-                    isPaged = isPaged,
-                ),
-            )
-        }
+        onSelectedDownloadItemIdsChanged(listOf(item.id))
     }
 
     // The paged grid's own item count is only the pages loaded so far.
@@ -530,7 +498,7 @@ fun LibraryScreen(
         )
     }
 
-    val dockInset = LocalLibraryDockInset.current
+    val bottomInset = libraryGridBottomInset()
     val dockScroll = LocalLibraryDockScroll.current
     val gutter = appGutter()
     val libraryPage = catalogKind != null || series != null
@@ -579,7 +547,7 @@ fun LibraryScreen(
             deal.Play(frame.slide)
             val settled by rememberLibrarySettled(tools != null)
             val gridCard: @Composable LazyGridItemScope.(ReadableItem, Int) -> Unit = { item, place ->
-                val select: (() -> Unit)? = if (item.id in selectableDownloadItemIds) {
+                val select: (() -> Unit)? = if (canSelect(item)) {
                     { startDownloadSelection(item) }
                 } else null
                 GridCoverCard(
@@ -693,7 +661,9 @@ fun LibraryScreen(
             // Keep the existing logical top and summary grid items for saved positions and paging.
             // Their spacing already contributes one or two grid gaps before the first cover.
             val page = behind?.let {
-                rememberLibraryFoldPage(it, gridState, width, height, held, cover ?: LibrarySheetCover(alone))
+                rememberLibraryFoldPage(
+                    it, gridState, width, height, held, cover ?: LibrarySheetCover(alone), gridLoading = gridIsEmpty && showGridLoading,
+                )
             }
             val sheet = page?.let {
                 LibraryFoldMoves(it, browseContextKey, picksChanged, held || alone, backToPile = change?.out == false)
@@ -732,7 +702,7 @@ fun LibraryScreen(
                     start = rows.start,
                     top = gridInset,
                     end = rows.end,
-                    bottom = libraryGridBottomPadding(reserveBack) + dockInset + hangs + pillRoom,
+                    bottom = libraryGridBottomPadding(reserveBack) + bottomInset + hangs + pillRoom,
                 ),
                 verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
                 horizontalArrangement = Arrangement.spacedBy(libraryGridHorizontalSpacingDp),
@@ -784,7 +754,7 @@ fun LibraryScreen(
                             ).librarySlideRow(frame.slide),
                         ) {
                             if (showGridLoading) {
-                                LoadingLibraryState(columns = gridPresentation.selectedGridSize.columnCount)
+                                LoadingLibraryState(gridPresentation.selectedGridSize.columnCount, coverSize)
                             } else {
                                 LibraryEmptyState(
                                     reason = emptyReason,
@@ -808,7 +778,7 @@ fun LibraryScreen(
                     ) { index ->
                         // Placeholders are on for rail sorts (for the jump rail); a not-yet-loaded slot
                         // renders a sized stand-in so the row keeps its height instead of collapsing.
-                        pagedItems[index]?.let { item -> gridCard(item, index) } ?: LibraryGridPlaceholderCard()
+                        pagedItems[index]?.let { item -> gridCard(item, index) } ?: LibraryGridPlaceholderCard(coverSize)
                     }
                 } else {
                     itemsIndexed(
@@ -833,7 +803,9 @@ fun LibraryScreen(
             val scrolled by remember(gridState) {
                 derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
             }
-            if (phoneSeries) LibraryReadPill(series!!, shown = !isDownloadSelectionMode, series.onRead, coverImageUrlProvider)
+            if (phoneSeries) {
+                LibraryReadPill(series!!, shown = !isDownloadSelectionMode, series.onRead, coverImageUrlProvider, onCoverVisible)
+            }
             LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
             LaunchedEffect(scrolled, dockScroll) { if (!scrolled) dockScroll?.reveal() }
             Box(Modifier.matchParentSize().librarySlideStays(frame.slide)) {
@@ -841,7 +813,7 @@ fun LibraryScreen(
                     gridState, alphabet, alphabetRailVisible, railBesideGrid, showBackToTop, leadingContentItemCount,
                     top = sheet?.lettersTop() ?: (contentTopInset + AppLayout.contentTop),
                     headingHeight = sheet?.pinned() ?: 0,
-                    gutter = gutter, foot = pillRoom,
+                    gutter = gutter, foot = pillRoom, bottomInset = bottomInset,
                     onBackToTop = {
                         when {
                             page != null -> page.fold.open()

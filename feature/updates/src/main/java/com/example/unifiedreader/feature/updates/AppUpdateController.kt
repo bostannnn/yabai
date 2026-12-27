@@ -3,12 +3,16 @@ package com.example.unifiedreader.feature.updates
 import com.example.unifiedreader.core.model.runSuspendCatching
 import android.content.Intent
 import java.io.File
+import java.util.logging.Logger
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +20,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -50,8 +57,7 @@ class AppUpdateController(
     val installConfirmations: Flow<Intent> = pendingConfirmation.filterNotNull()
         .filter { pendingConfirmation.compareAndSet(it, null) }
 
-    private val ready = CompletableDeferred<Unit>()
-    private var started = false
+    private var startup: Deferred<Boolean>? = null
     private var installedApp: InstalledAppInfo? = null
     private var preferences = AppUpdatePreferences()
     private var isFirstRun = false
@@ -60,16 +66,26 @@ class AppUpdateController(
     private var downloadedFile: File? = null
     private var checkJob: Job? = null
     private var downloadJob: Job? = null
+    private val downloadMutex = Mutex()
 
     /** Reads what the updater remembers and clears old downloads. Safe to call again. */
     fun start() {
-        if (started) return
-        started = true
-        scope.launch {
-            val installed = withContext(ioDispatcher) { packageInspector.installedApp() }
-            val stored = withContext(ioDispatcher) {
-                runSuspendCatching { downloadDirectory().deleteRecursively() }
-                preferencesStore.read()
+        startIfNeeded()
+    }
+
+    private fun startIfNeeded(): Deferred<Boolean> {
+        startup?.takeUnless { it.isCancelled }?.let { return it }
+        val attempt = scope.async(start = CoroutineStart.LAZY) {
+            val (installed, stored) = runSuspendCatching {
+                withContext(ioDispatcher) {
+                    val app = packageInspector.installedApp()
+                    runSuspendCatching { downloadDirectory().deleteRecursively() }
+                    app to preferencesStore.read()
+                }
+            }.getOrElse { error ->
+                startup = null
+                Logger.getLogger("AppUpdateController").warning("Could not start updater (${error.javaClass.simpleName})")
+                return@async false
             }
             installedApp = installed
             preferences = stored
@@ -94,11 +110,12 @@ class AppUpdateController(
                     currentRelease = cached?.takeIf { current != null && it.version == current },
                 )
             }
-            ready.complete(Unit)
+            scope.launch { installEvents.collect(::onInstallEvent) }
+            true
         }
-        scope.launch {
-            installEvents.collect(::onInstallEvent)
-        }
+        startup = attempt
+        attempt.start()
+        return attempt
     }
 
     /**
@@ -107,7 +124,7 @@ class AppUpdateController(
      */
     fun onLibraryShown() {
         scope.launch {
-            ready.await()
+            if (!startIfNeeded().await()) return@launch
             if (isAutoCheckDue()) {
                 check(manual = false)
             } else {
@@ -126,8 +143,7 @@ class AppUpdateController(
 
     fun checkNow() {
         scope.launch {
-            ready.await()
-            check(manual = true)
+            if (startIfNeeded().await()) check(manual = true) else fail(AppUpdateFailure.CheckFailed, null)
         }
     }
 
@@ -151,22 +167,33 @@ class AppUpdateController(
         mutableState.update { it.copy(dialog = AppUpdateDialog.None) }
     }
 
+    // A replacement may reuse the same APK path only after cancellation cleanup finishes.
+    private fun launchDownload(block: suspend () -> Unit): Job = scope.launch {
+        downloadMutex.withLock { block() }
+    }
+
     fun startDownload() {
         val release = mutableState.value.newerRelease ?: return
         if (downloadJob?.isActive == true) return
         val installed = installedApp ?: return
-        mutableState.update { it.copy(dialog = AppUpdateDialog.Update) }
-        downloadJob = scope.launch {
+        checkJob?.cancel()
+        mutableState.update {
+            it.copy(
+                status = AppUpdateStatus.Downloading(release, 0, release.apk.sizeBytes),
+                dialog = AppUpdateDialog.Update,
+                pendingOffer = null,
+            )
+        }
+        downloadJob = launchDownload {
             val directory = withContext(ioDispatcher) { downloadDirectory().apply { mkdirs() } }
             val neededBytes = release.apk.sizeBytes * INSTALL_SPACE_FACTOR
             val freeBytes = withContext(ioDispatcher) { freeSpaceBytes(directory) }
             if (freeBytes < neededBytes) {
                 fail(AppUpdateFailure.NotEnoughSpace(neededBytes, freeBytes), release)
-                return@launch
+                return@launchDownload
             }
             val file = File(directory, release.apk.fileName())
             var lastReported = 0L
-            setStatus(AppUpdateStatus.Downloading(release, 0, release.apk.sizeBytes))
             try {
                 val sha256 = withContext(ioDispatcher) {
                     downloader.download(release.apk, file) { downloaded, total ->
@@ -176,7 +203,7 @@ class AppUpdateController(
                             // Only while still downloading: a read finishing after Cancel must
                             // not bring the progress back.
                             mutableState.update { state ->
-                                if (state.status is AppUpdateStatus.Downloading) {
+                                if (isActive && state.status is AppUpdateStatus.Downloading) {
                                     state.copy(status = AppUpdateStatus.Downloading(release, downloaded, total))
                                 } else {
                                     state
@@ -196,7 +223,7 @@ class AppUpdateController(
                 if (refusal != null) {
                     withContext(ioDispatcher) { file.delete() }
                     fail(refusal, release)
-                    return@launch
+                    return@launchDownload
                 }
                 downloadedFile = file
                 setStatus(AppUpdateStatus.Downloaded(release))
@@ -325,6 +352,8 @@ class AppUpdateController(
             } catch (error: Throwable) {
                 Result.failure(error)
             }
+            // A transfer can supersede this check even if the request returns a late error.
+            ensureActive()
             result.fold(
                 onSuccess = { release ->
                     val current = AppVersion.parse(installed.versionName)

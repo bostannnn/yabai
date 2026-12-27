@@ -93,11 +93,28 @@ internal fun recentLibraryTitles(
     items: List<ReadableItem>,
     source: SourceType,
     progress: Map<String, ItemProgressSummary>,
-): List<ReadableItem> = items.asSequence()
-    .filter { it.sourceType == source && (progress[it.id]?.lastReadAtEpochMillis ?: 0L) > 0L }
-    .sortedByDescending { progress[it.id]?.lastReadAtEpochMillis }
-    .take(RecentTitleLimit)
-    .toList()
+    checkActive: () -> Unit = {},
+): List<ReadableItem> {
+    val recent = ArrayList<ReadableItem>(RecentTitleLimit)
+    val times = LongArray(RecentTitleLimit)
+    for (item in items) {
+        checkActive()
+        if (item.sourceType != source) continue
+        val time = progress[item.id]?.lastReadAtEpochMillis ?: 0L
+        // Strictly newer only: equal timestamps keep catalog order, even at the cutoff.
+        if (time > times.last()) {
+            var slot = recent.size.coerceAtMost(RecentTitleLimit - 1)
+            while (slot > 0 && time > times[slot - 1]) {
+                times[slot] = times[slot - 1]
+                slot--
+            }
+            if (recent.size == RecentTitleLimit) recent.removeAt(recent.lastIndex)
+            recent.add(slot, item)
+            times[slot] = time
+        }
+    }
+    return recent
+}
 
 /** The panel lists this many; Show all has the rest. */
 internal const val LibrarySearchPanelMaxRows = 50

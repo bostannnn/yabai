@@ -32,6 +32,7 @@ import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.journal.JournalSnapshot
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LocalAppDockInset
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -131,7 +132,7 @@ private fun JournalPageColumn(
                 // Half of it beside the menu button puts the two on one line.
                 top = topInset + if (besideMenuButton) AppLayout.contentTop / 2 else AppLayout.contentTop,
                 end = sidePadding,
-                bottom = AppLayout.contentBottom,
+                bottom = AppLayout.contentBottom + LocalAppDockInset.current,
             ),
         ) {
             val firstAt = page.snapshot.firstJournalAtEpochMillis()

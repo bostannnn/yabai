@@ -43,6 +43,7 @@ internal fun BoxScope.LibraryReadPill(
     shown: Boolean,
     onRead: (ReadableItem) -> Unit,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val read = page.read
@@ -66,8 +67,8 @@ internal fun BoxScope.LibraryReadPill(
         if (read != null) {
             LendListFoot(LibraryReadPillRoom)
             AppReadPill(read.action, onClick = { onRead(read.item) }) { bounds ->
-                ResolvedLibraryCover(
-                    read.item, coverImageUrlProvider, imageVariant = LibraryCoverImageVariant.ShelfRow,
+                VisibleResolvedLibraryCover(
+                    read.item, coverImageUrlProvider, onCoverVisible, imageVariant = LibraryCoverImageVariant.ShelfRow,
                     showReadBadge = false, modifier = bounds,
                 )
             }

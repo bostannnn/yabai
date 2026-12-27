@@ -506,8 +506,9 @@ private fun resolveUnifiedReaderTheme(
     themeMode: ThemeMode,
     systemDarkTheme: Boolean,
 ): UnifiedReaderResolvedTheme {
-    val colorScheme = wallpaperColorScheme(context, dark = systemDarkTheme).takeIf { themeMode.usesDynamicColor }
-        ?: staticUnifiedReaderColorScheme(themeMode, systemDarkTheme)
+    val colorScheme = unifiedReaderColorScheme(themeMode, systemDarkTheme) {
+        wallpaperColorScheme(context, dark = systemDarkTheme)
+    }
     val isDark = if (themeMode.followsDeviceAppearance) systemDarkTheme else themeMode.isDark
     return UnifiedReaderResolvedTheme(
         colorScheme = colorScheme,
@@ -515,6 +516,13 @@ private fun resolveUnifiedReaderTheme(
         isDark = isDark,
     )
 }
+
+internal inline fun unifiedReaderColorScheme(
+    themeMode: ThemeMode,
+    systemDarkTheme: Boolean,
+    wallpaper: () -> ColorScheme?,
+): ColorScheme = (if (themeMode.usesDynamicColor) wallpaper() else null)
+    ?: staticUnifiedReaderColorScheme(themeMode, systemDarkTheme)
 
 /** [themeMode]'s own colours; wallpaper colours before Android 12 are Paper or Graphite, as the device is. */
 internal fun staticUnifiedReaderColorScheme(

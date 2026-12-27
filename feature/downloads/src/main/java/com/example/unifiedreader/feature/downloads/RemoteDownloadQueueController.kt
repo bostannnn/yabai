@@ -18,6 +18,8 @@ data class DownloadQueueActionResult(
     val outcome: DownloadQueueOutcome = DownloadQueueOutcome.Queued,
     /** Only a newly inserted entry can identify this request, even if it already finished. */
     val entryId: String? = null,
+    /** Files actually accepted, excluding already stored or unsupported selections. */
+    val queuedItemIds: List<String> = emptyList(),
 )
 
 enum class DownloadQueueOutcome { Queued, AlreadyQueued, AlreadyAvailable, MixedSources, NothingSelected, SchedulingFailed }
@@ -27,6 +29,9 @@ interface DownloadWorkScheduler {
     suspend fun scheduleEntry(
         entryId: String,
     )
+
+    /** A worker finishing the current file may still own the unique work when connectivity returns. */
+    suspend fun resumeEntry(entryId: String) = scheduleEntry(entryId)
 
     /** A user retry can arrive before the previous worker has finished returning its failure. */
     suspend fun retryEntry(entryId: String) = scheduleEntry(entryId)
@@ -174,6 +179,7 @@ class RemoteDownloadQueueController(
         if (rejection != null) return rejection
         return DownloadQueueActionResult(
             entryId = entry.id,
+            queuedItemIds = entry.actionItemIds,
             message = if (waitingForServer) {
                 "Waiting for ${sourceType.displayName()}"
             } else if (actionItems.size == 1 && selectedItems.size == 1) {
@@ -323,7 +329,10 @@ class RemoteDownloadQueueController(
                 // Earlier submissions suspend. A later entry may have finished or gone offline.
                 val current = store.getEntry(entry.id) ?: return@forEntry false
                 current.status in SchedulableDownloadStatuses && canScheduleSource(current.sourceType) &&
-                    store.schedulePendingEntry(current, canScheduleSource, scheduler::scheduleEntry)
+                    store.schedulePendingEntry(current, canScheduleSource) { id ->
+                        if (current.status == DownloadEntryStatus.PausedConnectivity) scheduler.resumeEntry(id)
+                        else scheduler.scheduleEntry(id)
+                    }
             }
         }
     }

@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.feature.library.LocalLibraryDockInset
 import com.example.unifiedreader.feature.library.LocalLibraryDockScroll
+import com.example.unifiedreader.feature.library.libraryGridBottomInset
 import com.example.unifiedreader.feature.library.rememberLibraryDockScroll
 import com.example.unifiedreader.ui.components.LocalAppRailRoom
 import com.example.unifiedreader.ui.components.appSystemBars
@@ -24,7 +26,7 @@ import com.example.unifiedreader.ui.components.appSystemBars
 internal fun LibraryViewport(
     floating: Boolean,
     bottomBar: @Composable () -> Unit,
-    content: @Composable (PaddingValues, Dp) -> Unit,
+    content: @Composable (viewport: PaddingValues, toastInset: Dp) -> Unit,
 ) {
     val scroll = if (floating) rememberLibraryDockScroll() else null
     // The scaffold is as wide as the window, or it would keep the library's sheet from going over the rail.
@@ -42,11 +44,16 @@ internal fun LibraryViewport(
                 } else insets
             }
             CompositionLocalProvider(LocalLibraryDockInset provides bottom) {
-                Box(Modifier.padding(start = rail)) { content(viewport, bottom) }
+                val system = WindowInsets.appSystemBars.asPaddingValues().calculateBottomPadding()
+                Box(Modifier.padding(start = rail)) { content(viewport, viewport.toastBottomInset(system, bottom)) }
             }
         }
     }
 }
+
+/** The toast sits inside the viewport. An empty scaffold bar can leave navigation entirely inside it too. */
+internal fun PaddingValues.toastBottomInset(system: Dp, dock: Dp): Dp =
+    libraryGridBottomInset(system, calculateBottomPadding(), dock)
 
 internal fun TopLevelDestination.allowsDock(editingLibrary: Boolean, editingLists: Boolean): Boolean = when (this) {
     TopLevelDestination.Library -> !editingLibrary

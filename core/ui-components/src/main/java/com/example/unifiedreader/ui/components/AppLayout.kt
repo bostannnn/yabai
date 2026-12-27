@@ -4,9 +4,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+/** Height of the floating dock including navigation insets, reserved only at the end of scrolling content. */
+val LocalAppDockInset = staticCompositionLocalOf { 0.dp }
 
 /**
  * The frame every screen sits on, from the design system (`docs/design/system/project/layout.md`).

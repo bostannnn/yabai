@@ -1,16 +1,73 @@
 package com.example.unifiedreader
 
+import android.net.Uri
+import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
+import com.example.unifiedreader.feature.library.covers.VisibleLibraryCoverRegistry
 import com.example.unifiedreader.feature.settings.CoverPreloadSummary
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppCoverPreloadControllerTest {
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `cancelling before dispatch and during a download leaves preload idle and restartable`() = runTest {
+        val source = SourceType.KAVITA
+        val dataSource = object : KavitaCoverDataSource by FakeKavitaCoverRepository() {
+            override suspend fun getCoverUri(item: ReadableItem, variant: LibraryCoverImageVariant): Uri? =
+                awaitCancellation()
+        }
+        val preloader = RemoteCoverPreloader(
+            coverDataSources = mapOf(source to dataSource),
+            remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy().apply { markReachable(source) },
+            appDispatchers = AppDispatchers(io = StandardTestDispatcher(testScheduler)),
+        )
+        val controller = AppCoverPreloadController(
+            remoteCoverPreloader = preloader,
+            remoteCoverController = RemoteCoverController(
+                coverDataSources = mapOf(source to dataSource),
+                coverAccess = emptyMap(),
+                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
+                applicationScope = backgroundScope,
+            ),
+        )
+        var state = AppUiState(items = listOf(kavitaIssue("Journey", "1", "Journey")))
+        val update: AppUiStateUpdater = { change -> state = change(state) }
+
+        controller.preloadCovers(source, { state }, update, this)
+        controller.cancelPreload(source, update)
+        runCurrent()
+        val early = state.connection(source).coverPreload
+        assertFalse(early.isRunning)
+        assertFalse(early.isError)
+        assertEquals("Cover preload cancelled.", early.message)
+
+        controller.preloadCovers(source, { state }, update, this)
+        runCurrent()
+        val running = state.connection(source).coverPreload
+        assertTrue(running.isRunning)
+        assertTrue(running.progressLabel.orEmpty().startsWith("0 / "))
+        controller.cancelPreload(source, update)
+        runCurrent()
+        val cancelled = state.connection(source).coverPreload
+        assertFalse(cancelled.isRunning)
+        assertFalse(cancelled.isError)
+        assertEquals(running.progressFraction, cancelled.progressFraction)
+        assertTrue(cancelled.message.orEmpty().startsWith("Cover preload cancelled at 0 of "))
+    }
+
     @Test
     fun `a skipped preload does not replace the offline message with an empty result`() {
         assertNull(RemoteCoverPreloadResult(totalCount = 5, succeededCount = 0).toPreloadSummary())

@@ -27,6 +27,7 @@ class AppCatalogStateCoordinator @Inject constructor(
     private var catalogItems = readableItemRepository.getItems()
     private var remoteItemLocalStateRefreshRequestId = 0L
     private var remoteItemLocalStateRefreshJob: Job? = null
+    private var pendingCompletions = emptySet<String>()
 
     fun catalogItems(): List<ReadableItem> = catalogItems
 
@@ -64,23 +65,26 @@ class AppCatalogStateCoordinator @Inject constructor(
         updateState: AppUiStateUpdater,
     ) {
         scope.launch {
+            var previousItems: List<ReadableItem>? = null
+            var previousImports: List<ReadableItem>? = null
             observeAppCatalogSnapshotsUseCase.observe().collect { readSnapshot ->
-                val snapshot = readSnapshot.withCurrentImports()
-                catalogLibraries = snapshot.libraries
-                catalogItems = snapshot.catalogItems
-                val remoteItemLocalStateItemIds = snapshot.items.remoteItemLocalStateScopeItemIds()
-                val remoteItemLocalAvailabilityScopeIds = snapshot.items.remoteItemLocalAvailabilityScopeIds()
-                val remoteItemLocalStateSourceLibraryScopeIds =
-                    snapshot.items.remoteItemLocalStateSourceLibraryScopeIds()
+                catalogLibraries = readSnapshot.libraries
+                catalogItems = readSnapshot.catalogItems
+                val imports = localDocumentRepository.importedItemsFlow.value
+                if (previousItems === readSnapshot.items && previousImports === imports) {
+                    applyCatalogMetadata(readSnapshot, scope, stateProvider, updateState)
+                    return@collect
+                }
+                val snapshot = readSnapshot.withCurrentImports(imports)
+                previousItems = snapshot.items
+                previousImports = imports
+                val remoteItemLocalStateItemIds = snapshot.scopes.itemIds
+                val remoteItemLocalAvailabilityScopeIds = snapshot.scopes.availabilityIds
+                val remoteItemLocalStateSourceLibraryScopeIds = snapshot.scopes.libraryIds
                 val snapshotKnownSourceLibraryScopeIds = snapshot.remoteItemLocalStateKnownSourceLibraryScopeIds
-                val snapshotKnownScopes = snapshot.items.remoteItemLocalStateCacheScopes()
-                    .filter { scope -> scope.sourceLibraryScopeId in snapshotKnownSourceLibraryScopeIds }
-                val snapshotKnownItemIds = snapshotKnownScopes
-                    .flatMapTo(linkedSetOf()) { scope -> scope.itemIds }
-                val snapshotKnownAvailabilityScopeIds = snapshotKnownScopes
-                    .flatMapTo(linkedSetOf()) { scope -> scope.availabilityScopeIds }
-                val activeItemIds = snapshot.items.mapTo(mutableSetOf(), ReadableItem::id)
-                remoteCoverController.removeMissingItems(activeItemIds)
+                val snapshotKnownItemIds = snapshot.scopes.knownItemIds
+                val snapshotKnownAvailabilityScopeIds = snapshot.scopes.knownAvailabilityIds
+                remoteCoverController.removeMissingItems(snapshot.scopes.activeIds)
                 updateState { state ->
                     val hasCompatibleRemoteItemLocalStateScope =
                         state.remoteItemLocalStateItemIds == remoteItemLocalStateItemIds &&
@@ -162,12 +166,27 @@ class AppCatalogStateCoordinator @Inject constructor(
         }
     }
 
+    // Every snapshot used to start the scan again, which also repaired one that had failed.
+    private fun applyCatalogMetadata(
+        snapshot: AppCatalogSnapshot,
+        scope: CoroutineScope,
+        stateProvider: AppUiStateProvider,
+        updateState: AppUiStateUpdater,
+    ) {
+        var scanIsOwed = false
+        updateState { state ->
+            scanIsOwed = !state.isRemoteItemLocalStateKnown && !state.isRemoteItemLocalStateRefreshing &&
+                state.remoteItemLocalStateItemIds.isNotEmpty()
+            state.withCatalogMetadata(snapshot)
+        }
+        if (scanIsOwed) refreshDownloadedRemoteItemIdsAsync(scope, stateProvider, updateState, snapshot.items)
+    }
+
     /**
      * An import or a removal publishes its own list at once ([updateLibraryState]), so a snapshot read before it can
      * arrive after it. Such a snapshot keeps its remote half and takes the books on the device as they are now.
      */
-    private fun AppCatalogSnapshot.withCurrentImports(): AppCatalogSnapshot {
-        val currentImports = localDocumentRepository.importedItemsFlow.value
+    private fun AppCatalogSnapshot.withCurrentImports(currentImports: List<ReadableItem>): AppCatalogSnapshot {
         val readImports = items.subList(catalogItems.size, items.size)
         if (readImports == currentImports) return this
         return copy(
@@ -182,6 +201,7 @@ class AppCatalogStateCoordinator @Inject constructor(
         stateProvider: AppUiStateProvider,
         updateState: AppUiStateUpdater,
         items: List<ReadableItem>,
+        completedItemIds: Set<String> = emptySet(),
     ) {
         val requestedItemIds = items.remoteItemLocalStateScopeItemIds()
         val requestedAvailabilityScopeIds = items.remoteItemLocalAvailabilityScopeIds()
@@ -197,25 +217,25 @@ class AppCatalogStateCoordinator @Inject constructor(
             ).also { pendingState -> refreshAnchor = pendingState.remoteItemLocalStateRefreshAnchor() }
         }
         val anchor = refreshAnchor ?: return
-        // A newer refresh replaces this one: its scan of every downloaded file and its cache write
-        // would only be thrown away.
+        val additions = nextCompletions(anchor.isKnown, completedItemIds)
         remoteItemLocalStateRefreshJob?.cancel()
         remoteItemLocalStateRefreshJob = scope.launch {
             val remoteItemLocalState = try {
                 // Off the main thread: besides the file checks it walks the catalog and writes the cache.
-                withContext(appDispatchers.default) { libraryStateAssembler.loadRemoteItemLocalState(items) }
+                if (additions.isEmpty()) {
+                    withContext(appDispatchers.default) { libraryStateAssembler.loadRemoteItemLocalState(items) }
+                } else {
+                    withContext(appDispatchers.io) {
+                        libraryStateAssembler.addCompletedDownloads(items, anchor.downloadedRemoteItemIds, additions)
+                    }
+                }
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
-                settleFailedRemoteItemLocalStateRefresh(
-                    requestId = requestId,
-                    refreshAnchor = anchor,
-                    requestedItemIds = requestedItemIds,
-                    requestedAvailabilityScopeIds = requestedAvailabilityScopeIds,
-                    updateState = updateState,
-                )
+                settleFailedRemoteItemLocalStateRefresh(requestId, anchor, requestedItemIds, requestedAvailabilityScopeIds, updateState)
                 return@launch
             }
             if (requestId != remoteItemLocalStateRefreshRequestId) return@launch
+            pendingCompletions = emptySet()
             // The anchor holds the requested scope: a catalog change since then moved it, and the
             // catalog's own refresh follows.
             updateState { state ->
@@ -234,6 +254,17 @@ class AppCatalogStateCoordinator @Inject constructor(
                 }
             }
         }
+    }
+
+    // Carry unfinished additions over a cancellation. A full scan may still be establishing the baseline.
+    private fun nextCompletions(known: Boolean, completed: Set<String>): Set<String> {
+        val fullScanPending = remoteItemLocalStateRefreshJob?.isActive == true && pendingCompletions.isEmpty()
+        pendingCompletions = if (known && !fullScanPending && completed.isNotEmpty()) {
+            pendingCompletions + completed
+        } else {
+            emptySet()
+        }
+        return pendingCompletions
     }
 
     private fun settleFailedRemoteItemLocalStateRefresh(

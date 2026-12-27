@@ -40,7 +40,9 @@ internal data class AppCatalogSnapshot(
     val progressByItemId: Map<String, ItemProgressSummary>,
     val hydratedSources: Set<SourceType>,
     val themeMode: ThemeMode,
-)
+) {
+    val scopes by lazy { CatalogSnapshotScopes(items, remoteItemLocalStateKnownSourceLibraryScopeIds) }
+}
 
 enum class TopLevelDestination {
     Library,
@@ -167,8 +169,8 @@ data class AppUiState(
         get() = selectedSource.profile.seriesGrouping != null && selectedSeriesKeys[selectedSource] != null
 
     val selectedItem: ReadableItem?
-        get() = items.firstOrNull { it.id == selectedItemId } ?: selectedReaderItem?.takeIf { item ->
-            item.id == selectedItemId
+        get() = selectedItemId?.let { id ->
+            items.firstOrNull { it.id == id } ?: selectedReaderItem?.takeIf { it.id == id }
         }
 
     fun selectedSeriesTitle(sourceType: SourceType): String? = selectedSeriesKeys[sourceType]?.let { seriesKey ->
@@ -280,6 +282,7 @@ internal fun List<ReadableItem>.remoteItemLocalAvailabilityScopeIds(): Set<Strin
 internal class RemoteItemScopeIds private constructor(
     val items: List<ReadableItem>,
 ) {
+    val cacheScopes by lazy { items.computeRemoteItemLocalStateCacheScopes() }
     val itemIds: Set<String> by lazy { items.computeRemoteItemLocalStateScopeItemIds() }
     val availabilityScopeIds: Set<String> by lazy { items.computeRemoteItemLocalAvailabilityScopeIds(itemIds) }
     val sourceLibraryScopeIds: Set<String> by lazy {

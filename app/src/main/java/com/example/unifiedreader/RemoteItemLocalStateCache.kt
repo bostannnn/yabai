@@ -130,15 +130,19 @@ internal data class RemoteItemLocalStateCacheScope(
 )
 
 internal fun List<ReadableItem>.remoteItemLocalStateCacheScopes(): List<RemoteItemLocalStateCacheScope> =
-    filter { item -> item.sourceType != SourceType.LOCAL }
+    RemoteItemScopeIds.of(this).cacheScopes
+
+internal fun List<ReadableItem>.computeRemoteItemLocalStateCacheScopes(): List<RemoteItemLocalStateCacheScope> =
+    asSequence().filter { item -> item.sourceType != SourceType.LOCAL }
         .groupBy(ReadableItem::remoteItemLocalStateSourceLibraryScopeId)
         .entries
         .sortedBy(Map.Entry<String, List<ReadableItem>>::key)
         .map { (sourceLibraryScopeId, items) ->
+            val ids = items.computeRemoteItemLocalStateScopeItemIds()
             RemoteItemLocalStateCacheScope(
                 sourceLibraryScopeId = sourceLibraryScopeId,
-                itemIds = items.computeRemoteItemLocalStateScopeItemIds(),
-                availabilityScopeIds = items.computeRemoteItemLocalAvailabilityScopeIds(),
+                itemIds = ids,
+                availabilityScopeIds = items.computeRemoteItemLocalAvailabilityScopeIds(ids),
             )
         }
 

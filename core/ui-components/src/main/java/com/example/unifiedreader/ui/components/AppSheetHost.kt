@@ -53,6 +53,9 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 class AppSheetPlace {
     var edge by mutableStateOf<(() -> Offset)?>(null)
     internal val at: Offset get() = edge?.invoke() ?: Offset.Zero
+
+    // A pane beside the list paints its own ground. Even the fill would show through its smoothed corner.
+    internal fun paperAt(corner: Offset): Offset? = if (at.x > 0f) null else corner
 }
 
 val LocalAppSheetPlace = staticCompositionLocalOf<AppSheetPlace?> { null }
@@ -103,7 +106,8 @@ fun <S> AppSheetHost(
         val sheet = when {
             layer == null -> Modifier
             hasOwnSheet(shown) -> Modifier.besideSheet(change, place, start, top)
-            else -> Modifier.besideSheet(change, place, start, top).paper { start + Offset(0f, top) }
+            else -> Modifier.besideSheet(change, place, start, top)
+                .paper { place.paperAt(start + Offset(0f, top)) }
                 .clip(remember(start, top) { SheetShape(start + Offset(0f, top)) })
         }
         CompositionLocalProvider(LocalAppSheetPlace provides place) {

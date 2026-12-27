@@ -1,10 +1,12 @@
 package com.example.unifiedreader
 
 import android.net.Uri
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -88,6 +90,9 @@ class AppViewModel @Inject constructor(
     internal val seriesSizeOf: suspend (List<ReadableItem>) -> Long? = { seriesDownloadSize?.of(it) }
     var uiState by mutableStateOf(initialUiStateFactory.create())
         private set
+    // The cover folders are listed while the library is read, so the first grid finds its covers in memory.
+    // Nothing waits for it: a cover the list has not reached yet arrives through the usual request.
+    internal val initialCoverWarmup = libraryActionsCoordinator.prepareCoverSource(uiState.selectedSource)
     var downloadsSnapshot by mutableStateOf(DownloadEntriesSnapshot(emptyList()))
         private set
     var isDownloadsSheetVisible by mutableStateOf(false)
@@ -337,12 +342,10 @@ class AppViewModel @Inject constructor(
         )
     }
 
-    fun seriesReadingDirectionFor(
-        item: ReadableItem,
-    ): ComicReadingDirection? = comicReadingDirectionController.effectiveSeriesDirection(
-        item = item,
-        currentPreferences = uiState.comicReadingDirectionPreferences,
-    )
+    private val directionPreferences by derivedStateOf(structuralEqualityPolicy()) { uiState.comicReadingDirectionPreferences }
+
+    fun seriesReadingDirectionFor(item: ReadableItem): ComicReadingDirection? =
+        comicReadingDirectionController.effectiveSeriesDirection(item, directionPreferences)
 
     fun onLibraryReaderModeSelected(
         libraryId: String,
@@ -998,14 +1001,13 @@ class AppViewModel @Inject constructor(
                         downloadingRemoteItemIds = snapshot.activeTrackedItemIds,
                     )
                 }
-                val availabilitySignature = snapshot.completionSignature
-                if (lastDownloadedAvailabilitySignature != availabilitySignature) {
-                    lastDownloadedAvailabilitySignature = availabilitySignature
+                val previous = lastDownloadedAvailabilitySignature
+                val signature = snapshot.completionSignature
+                if (previous != signature) {
+                    lastDownloadedAvailabilitySignature = signature
                     catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(
-                        scope = viewModelScope,
-                        stateProvider = { uiState },
-                        updateState = ::updateUiState,
-                        items = uiState.items,
+                        viewModelScope, { uiState }, ::updateUiState, uiState.items,
+                        completedItemIds = snapshot.newlyCompletedItemIds(previous, signature),
                     )
                 }
             }

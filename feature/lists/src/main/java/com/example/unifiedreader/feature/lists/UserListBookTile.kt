@@ -13,16 +13,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +40,6 @@ import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 /**
  * A book in a list as a cover, like the library's: its number on the cover in Your order, a check
@@ -68,14 +66,15 @@ internal fun UserListBookTile(
     val title = book.item?.libraryBookTitle() ?: book.entry.title
     Column(
         modifier = modifier
-            .alpha(
-                when {
+            .graphicsLayer {
+                alpha = when {
                     book.isMissing -> 0.55f
                     book.isFinished && selected == null && !everyBookIsRead -> 0.7f
                     else -> 1f
-                },
-            )
-            .clip(RoundedCornerShape(UnifiedReaderThemeTokens.presentation.controlCornerRadius))
+                }
+                // The cover clips its own artwork. Let its shadow extend past even a faded tile.
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .semantics { if (selected != null) this.selected = selected },
         verticalArrangement = Arrangement.spacedBy(UserListPageDefaults.titleGap),

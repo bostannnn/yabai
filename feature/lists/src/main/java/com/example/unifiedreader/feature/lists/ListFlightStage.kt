@@ -49,6 +49,7 @@ import com.example.unifiedreader.ui.components.FlyingCover
 import com.example.unifiedreader.ui.components.flightPileShade
 import com.example.unifiedreader.ui.components.flightRamp
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
+import com.example.unifiedreader.ui.components.LocalAppSheetPlace
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopColors
 import kotlin.coroutines.cancellation.CancellationException
@@ -90,7 +91,9 @@ fun ListFlightStage(
             // The flight outlives the screen, its page doesn't.
             DisposableEffect(flight) { onDispose(flight.page::clear) }
             Box(Modifier.fillMaxSize().flyingPage(flight)) {
-                CompositionLocalProvider(LocalListFlight provides flight) { page(shown) }
+                // While the drawer is still visible it needs its paper, even if the page already has a pane.
+                val sheet = if (flight.isFlying) null else LocalAppSheetPlace.current
+                CompositionLocalProvider(LocalListFlight provides flight, LocalAppSheetPlace provides sheet) { page(shown) }
             }
             flight.plan?.let { plan -> FlyingParts(flight, plan, shown, art) }
         }

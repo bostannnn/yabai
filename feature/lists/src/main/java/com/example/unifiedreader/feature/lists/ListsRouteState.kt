@@ -27,6 +27,15 @@ class ListsRouteState(
     var openListId: String? by mutableStateOf(openListId)
     var searchQuery: String by mutableStateOf(searchQuery)
     var filter: ListsFilter by mutableStateOf(filter)
+    var isSearchRequested by mutableStateOf(false)
+    val shouldFocusSearch: Boolean get() = isSearchRequested && openListId == null && flight.shown == null
+
+    /** The drawer owns search. Let the open page land back in its folder before focusing the field. */
+    fun requestSearch() {
+        if (openListId != null) back()
+        isSearchRequested = true
+    }
+
     private var manual by mutableStateOf<UserListDraft?>(null)
     var editDraft: UserListDraft?
         get() = manual

@@ -718,16 +718,18 @@ private class RecordingJournalRepository(
     override suspend fun getDirtyReadingSessionsForSource(sourceType: SourceType): List<JournalReadingSession> =
         dirtySessions.filter { session -> session.sourceType == sourceType }
 
-    override suspend fun markJournalEntrySyncState(itemId: String, syncState: SyncState) {
-        markedSyncStates[itemId] = syncState
+    override suspend fun settleJournalEntryIfCurrent(
+        expected: ItemJournalEntry,
+        syncState: SyncState,
+        remoteReviewNoteId: String?,
+    ) {
+        if (expected !in dirtyEntries) return
+        markedSyncStates[expected.itemId] = syncState
+        if (syncState == SyncState.CLEAN) remoteReviewNoteIds[expected.itemId] = remoteReviewNoteId
     }
 
     override suspend fun markReadingSessionSyncState(sessionId: String, syncState: SyncState) {
         markedSessionSyncStates[sessionId] = syncState
-    }
-
-    override suspend fun updateJournalEntryRemoteReviewNoteId(itemId: String, remoteReviewNoteId: String?) {
-        remoteReviewNoteIds[itemId] = remoteReviewNoteId
     }
 }
 

@@ -85,6 +85,34 @@ class DownloadsSheetModelTest {
     }
 
     @Test
+    fun `the ring counts a live file as one share of the batch across file boundaries`() {
+        val first = entry("a", DownloadEntryStatus.Running, files = 4).copy(currentItemId = "a-1")
+        val half = TransferProgress("a-1", 50, 100)
+        val full = half.copy(received = 100)
+        val committed = first.copy(completedItemIds = setOf("a-1"))
+        val second = committed.copy(currentItemId = "a-2")
+
+        assertEquals(0.125f, first.fileProgressFraction(half))
+        assertEquals(0.25f, first.fileProgressFraction(full))
+        assertEquals(0.25f, committed.fileProgressFraction(full))
+        assertEquals(0.25f, second.fileProgressFraction())
+        assertEquals(0.25f, second.fileProgressFraction(half.copy(itemId = "a-2", received = 0)))
+        assertEquals(0.375f, second.fileProgressFraction(half.copy(itemId = "a-2")))
+    }
+
+    @Test
+    fun `unknown file size keeps completed progress and stale bytes do not count`() {
+        val several = entry("a", DownloadEntryStatus.Running, files = 4, done = 1).copy(currentItemId = "a-2")
+        val unknown = TransferProgress("a-2", 50, null)
+
+        assertEquals(0.25f, several.fileProgressFraction(unknown))
+        assertEquals(0.25f, several.fileProgressFraction(TransferProgress("a-3", 50, 100)))
+        val one = entry("b", DownloadEntryStatus.Running).copy(currentItemId = "b-1")
+        assertNull(one.fileProgressFraction(unknown.copy(itemId = "b-1")))
+        assertEquals(0.5f, one.fileProgressFraction(TransferProgress("b-1", 50, 100)))
+    }
+
+    @Test
     fun `the running line names the file, or says it is stopping`() {
         assertEquals(
             "Downloading Neon Ronin #13",

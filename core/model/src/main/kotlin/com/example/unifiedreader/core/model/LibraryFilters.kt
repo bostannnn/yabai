@@ -1,6 +1,5 @@
 package com.example.unifiedreader.core.model
 
-import java.text.Normalizer
 import java.util.Locale
 
 data class LibraryFilterState(
@@ -145,50 +144,6 @@ fun applyLibraryFilters(
     }
 }
 
-fun applyLibrarySearch(
-    items: List<ReadableItem>,
-    query: String,
-    tieBreaker: Comparator<ReadableItem>? = null,
-    preserveInputOrder: Boolean = false,
-): List<ReadableItem> {
-    val tokens = query.normalizedSearchText()
-        .split(Regex("\\s+"))
-        .filter(String::isNotBlank)
-    if (tokens.isEmpty()) return items
-    val phrase = tokens.joinToString(" ")
-    val matches = items
-        .mapIndexedNotNull { index, item ->
-            item.librarySearchRank(tokens, phrase)?.let { rank ->
-                LibrarySearchMatch(
-                    item = item,
-                    rank = rank,
-                    originalIndex = index,
-                )
-            }
-        }
-    if (preserveInputOrder) {
-        return matches.map(LibrarySearchMatch::item)
-    }
-    return matches
-        .sortedWith(librarySearchMatchComparator(tieBreaker))
-        .map(LibrarySearchMatch::item)
-}
-
-private fun librarySearchMatchComparator(
-    tieBreaker: Comparator<ReadableItem>?,
-): Comparator<LibrarySearchMatch> = Comparator { left, right ->
-    left.rank.compareTo(right.rank)
-        .takeIf { it != 0 }
-        ?: tieBreaker?.compare(left.item, right.item)?.takeIf { it != 0 }
-        ?: if (tieBreaker == null) {
-            left.item.libraryDisplayLabel().compareTo(right.item.libraryDisplayLabel(), ignoreCase = true)
-                .takeIf { it != 0 }
-                ?: left.originalIndex.compareTo(right.originalIndex)
-        } else {
-            left.originalIndex.compareTo(right.originalIndex)
-        }
-}
-
 /** [reversed] turns the sort's own order round. Books without the sorted value stay last, and ties stay by title. */
 fun applyLibrarySort(
     items: List<ReadableItem>,
@@ -263,39 +218,36 @@ fun buildContextualLibraryFilterFacets(
     // Where each tag goes (Settings › Tags): places to Set in, times to When, the rest to About.
     tagKindOf: (String) -> LibraryTagKind = { LibraryTagKind.THEME },
 ): LibraryFilterFacets {
-    // Each dimension's values (and their counts) come from the items every *other* filter leaves.
-    fun itemsWithout(dimensionCleared: LibraryFilterState): List<ReadableItem> = applyLibraryFilters(
-        items = items,
-        filters = dimensionCleared,
-        downloadedRemoteItemIds = downloadedRemoteItemIds,
-        readingStatusProvider = readingStatusProvider,
-        pageCountProvider = pageCountProvider,
-    )
-    val fileLocationOf = { item: ReadableItem -> item.fileLocation(downloadedRemoteItemIds) }
-    val formatItems = itemsWithout(filters.copy(formats = emptySet()))
-    val locationItems = itemsWithout(filters.copy(fileLocations = emptySet()))
-    val libraries = tallyTextFacet(itemsWithout(filters.copy(libraries = emptySet()))) { item -> listOf(item.libraryId) }
-    val authors = tallyTextFacet(itemsWithout(filters.copy(authors = emptySet()))) { item -> item.facetMetadata().authors }
-    val series = tallyTextFacet(itemsWithout(filters.copy(series = emptySet()))) { item -> item.facetMetadata().series }
-    val publishers = tallyTextFacet(itemsWithout(filters.copy(publishers = emptySet()))) { item -> item.facetMetadata().publishers }
-    val genres = tallyTextFacet(itemsWithout(filters.copy(genres = emptySet()))) { item -> item.facetMetadata().genres }
-    val tags = tallyTextFacet(itemsWithout(filters.copy(tags = emptySet()))) { item ->
-        item.facetMetadata().tags.filter { tag -> tagKindOf(tag) == LibraryTagKind.THEME }
+    val tally = ContextualFacetTally(tagKindOf)
+    items.forEach { item ->
+        val location = item.fileLocation(downloadedRemoteItemIds)
+        val status = readingStatusProvider(item)
+        val pages = pageCountProvider(item)
+        val metadata = item.facetMetadata()
+        tally.check(LibraryFilterPanel.Format, filters.formats.matches(item.format))
+        tally.check(LibraryFilterPanel.Library, filters.libraries.matches(item.libraryId))
+        tally.check(LibraryFilterPanel.Location, filters.fileLocations.matches(location))
+        tally.check(LibraryFilterPanel.ReadingStatus, filters.readingStatuses.matches(status))
+        tally.check(LibraryFilterPanel.Pages, filters.pages?.matches(pages) ?: true)
+        tally.check(LibraryFilterPanel.Author, filters.authors.matchesAny(metadata.authors))
+        tally.check(LibraryFilterPanel.Series, filters.series.matchesAny(metadata.series))
+        tally.check(LibraryFilterPanel.Publisher, filters.publishers.matchesAny(metadata.publishers))
+        tally.check(LibraryFilterPanel.Genre, filters.genres.matchesAny(metadata.genres))
+        tally.check(LibraryFilterPanel.Tag, filters.tags.matchesAny(metadata.tags))
+        tally.check(LibraryFilterPanel.Language, filters.languages.matchesAny(metadata.languages))
+        tally.check(LibraryFilterPanel.SetIn, filters.places.matchesPlace(metadata))
+        tally.check(LibraryFilterPanel.When, filters.times.matchesTime(metadata.tags))
+        tally.check(LibraryFilterPanel.Mood, filters.moods.matchesAny(metadata.moods))
+        tally.add(item, location, status, pages, metadata)
     }
-    val languages = tallyTextFacet(itemsWithout(filters.copy(languages = emptySet()))) { item ->
-        item.facetMetadata().languages
-    }
-    val places = tallyTextFacet(itemsWithout(filters.copy(places = emptySet()))) { item ->
-        item.facetMetadata().libraryFilterPlaces(tagKindOf)
-    }
-    val times = tallyTextFacet(itemsWithout(filters.copy(times = emptySet()))) { item ->
-        item.facetMetadata().libraryFilterTimes(tagKindOf)
-    }
-    val moods = tallyTextFacet(itemsWithout(filters.copy(moods = emptySet()))) { item -> item.facetMetadata().moods }
-    return LibraryFilterFacets(
-        formats = formatItems.map(ReadableItem::format).distinctByEnumOrder(),
+    return tally.facets()
+}
+
+private fun ContextualFacetTally.facets(): LibraryFilterFacets =
+    LibraryFilterFacets(
+        formats = formats.filterValues { it > 0 }.keys.toList(),
         libraries = libraries.values.distinctByTextOrder(),
-        fileLocations = locationItems.map(fileLocationOf).distinctByEnumOrder(),
+        fileLocations = fileLocations.filterValues { it > 0 }.keys.toList(),
         authors = authors.values.distinctByAuthorOrder(),
         series = series.values.distinctByTextOrder(),
         publishers = publishers.values.distinctByTextOrder(),
@@ -306,13 +258,9 @@ fun buildContextualLibraryFilterFacets(
         times = times.values.distinctByTextOrder(),
         moods = moods.values.distinctByTextOrder(),
         counts = LibraryFilterFacetCounts(
-            formats = tallyEnumFacet(formatItems, items.mapTo(HashSet(), ReadableItem::format)) { item -> item.format },
-            fileLocations = tallyEnumFacet(locationItems, items.mapTo(HashSet(), fileLocationOf), fileLocationOf),
-            readingStatuses = tallyEnumFacet(
-                items = itemsWithout(filters.copy(readingStatuses = emptySet())),
-                domain = LibraryReadingStatus.entries,
-                valueOf = readingStatusProvider,
-            ),
+            formats = formats,
+            fileLocations = fileLocations,
+            readingStatuses = readingStatuses,
             libraries = libraries.counts,
             authors = authors.counts,
             series = series.counts,
@@ -323,11 +271,10 @@ fun buildContextualLibraryFilterFacets(
             places = places.counts,
             times = times.counts,
             moods = moods.counts,
-            views = countLibraryViews(items, downloadedRemoteItemIds, readingStatusProvider),
+            views = views.counts(),
         ),
-        pages = buildLibraryPageHistogram(itemsWithout(filters.copy(pages = null)), pageCountProvider),
+        pages = pages.histogram(),
     )
-}
 
 /** The filter section a tag of the book page or the search stands in; null for one Filters has no section for. */
 val LibraryBrowseChip.filterPanel: LibraryFilterPanel?
@@ -442,72 +389,6 @@ fun ReadableItemFacetMetadata.libraryFilterPlaces(tagKindOf: (String) -> Library
 fun ReadableItemFacetMetadata.libraryFilterTimes(tagKindOf: (String) -> LibraryTagKind): List<String> =
     tags.filter { tag -> tagKindOf(tag) == LibraryTagKind.ERA }
         .map { tag -> libraryEraSlot(tag)?.label ?: tag }
-
-private fun ReadableItem.librarySearchRank(
-    tokens: List<String>,
-    phrase: String,
-): Int? {
-    val primaryValues = listOfNotNull(
-        title,
-        libraryDisplayLabel(),
-        libraryPrimaryText(),
-        comicMetadata?.series,
-        bookMetadata?.seriesName,
-    ).normalizedSearchValues()
-    val secondaryValues = listOfNotNull(
-        librarySecondaryText(),
-        comicMetadata?.issueTitle,
-        bookMetadata?.primaryAuthor(),
-    )
-        .plus(facetMetadata().authors)
-        .normalizedSearchValues()
-    val metadataValues = listOfNotNull(
-        description,
-        format.name,
-        comicMetadata?.volume,
-        comicMetadata?.issueNumber,
-    )
-        .plus(facetMetadata().publishers)
-        .plus(facetMetadata().genres)
-        .plus(facetMetadata().tags)
-        .plus(facetMetadata().languages)
-        .normalizedSearchValues()
-
-    return when {
-        primaryValues.any { value -> value == phrase } -> 0
-        primaryValues.any { value -> value.containsWordPrefixSequence(tokens) } -> 1
-        primaryValues.any { value -> tokens.all(value::contains) } -> 2
-        secondaryValues.any { value -> tokens.all(value::contains) } -> 3
-        metadataValues.any { value -> tokens.all(value::contains) } -> 4
-        else -> null
-    }
-}
-
-private fun Iterable<String>.normalizedSearchValues(): List<String> = map(String::normalizedSearchText)
-    .filter(String::isNotBlank)
-
-private fun String.containsWordPrefixSequence(
-    tokens: List<String>,
-): Boolean {
-    if (tokens.isEmpty()) return true
-    val words = split(Regex("\\s+"))
-        .filter(String::isNotBlank)
-    if (tokens.size > words.size) return false
-    return words.windowed(tokens.size).any { candidate ->
-        candidate.zip(tokens).all { (word, token) -> word.startsWith(token) }
-    }
-}
-
-private data class LibrarySearchMatch(
-    val item: ReadableItem,
-    val rank: Int,
-    val originalIndex: Int,
-)
-
-private fun String.normalizedSearchText(): String =
-    Normalizer.normalize(trim(), Normalizer.Form.NFKC)
-        .lowercase(Locale.ROOT)
-        .replace('ё', 'е')
 
 internal fun ReadableItem.fileLocation(
     downloadedRemoteItemIds: Set<String>,

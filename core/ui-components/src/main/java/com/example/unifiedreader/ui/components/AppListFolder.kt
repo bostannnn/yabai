@@ -32,12 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -56,6 +54,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.loopColors
 
 /** What a folder says: the list's name, its count and place, and small marks before that line. */
 @Immutable
@@ -191,7 +190,11 @@ private fun Modifier.folderSurface(quiet: Boolean, dim: () -> Float, interaction
         colors.highContrast -> Modifier.border(1.dp, colors.onBackground, shape)
         else -> Modifier.border(1.dp, if (quiet) Brush.verticalGradient(listOf(colors.hair, colors.hair)) else folderEdge, shape)
     }
-    return then(if (colors.highContrast) Modifier else Modifier.dropShadow(shape, FolderCast))
+    val shadow = if (colors.highContrast) Modifier else Modifier.longCast(
+        shape, blur = FolderBlur, insetBy = FolderInset, drop = -FolderInset,
+        shadowColor = if (colors == loopColors("paper", MaterialTheme.colorScheme)) PaperCast else FolderCast,
+    )
+    return then(shadow)
         .clip(shape)
         .drawBehind { drawRect(colors.raised) }
         .then(edge)
@@ -260,7 +263,11 @@ private val FanEnd = 18.dp
 private val FanTop = 20.dp
 private val FanLift = 7.dp
 private val FanStep = DpOffset(24.dp, 9.dp)
-private val FolderCast = Shadow(radius = 22.dp, spread = (-10).dp, color = Color.Black, offset = DpOffset(0.dp, (-10).dp), alpha = 0.55f)
+// Loop's 22 dp CSS blur is an 11 dp sigma. The cast falls up onto the folder behind.
+private val FolderBlur = 11.dp
+private val FolderInset = 10.dp
+private val PaperCast = Color(0x4D483018)
+private val FolderCast = Color.Black.copy(alpha = 0.5f)
 private val folderEdge = Brush.verticalGradient(
     0f to Color.White.copy(alpha = 0.29f),
     0.12f to Color.White.copy(alpha = 0.11f),

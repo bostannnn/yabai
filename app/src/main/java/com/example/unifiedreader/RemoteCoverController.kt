@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
 import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -121,7 +122,6 @@ class RemoteCoverController @Inject constructor(
         val coverVariant = variant.toCoverAssetVariant()
         val coverIdentity = item.displayCoverIdentity()
         sourceTypeByItemId[item.id] = item.sourceType
-        val canFetchRemoteCover = remoteSourceConnectivityPolicy.canFetchCover(item.sourceType)
         scheduleCacheWarmup(item.sourceType)
         val dataSource = coverDataSources[item.sourceType] ?: return
         if (item.sourceType in sourcesBeingReset) return
@@ -131,7 +131,7 @@ class RemoteCoverController @Inject constructor(
             coverIdentity = coverIdentity,
         )
         val snapshot = item.isListSnapshot()
-        val cachedCover = if (snapshot) null else dataSource.cachedCover(item, variant)
+        val cachedCover = if (snapshot) null else dataSource.indexedCover(item, variant)
         cachedCover?.uri?.toString()
             ?.takeIf(String::isNotBlank)
             ?.let { cachedUri ->
@@ -141,10 +141,7 @@ class RemoteCoverController @Inject constructor(
                     return
                 }
             }
-        if (!canFetchRemoteCover && !snapshot) {
-            waitForConnection(item.sourceType)
-            return
-        }
+        // Even offline, a cold index miss can be a disk hit. Check connectivity after the IO lookup.
         if (requestKey in pendingCoverKeys) return
         pendingCoverKeys += requestKey
         val requestNonce = nextRequestNonce++
@@ -238,10 +235,12 @@ class RemoteCoverController @Inject constructor(
         ready.forEach(::retryVisibleCovers)
     }
 
-    fun prepareSource(
-        sourceType: SourceType,
-    ) {
-        scheduleCacheWarmup(sourceType)
+    fun prepareSource(sourceType: SourceType): Job? {
+        val indexed = CompletableDeferred<Unit>()
+        val warmup = scheduleCacheWarmup(sourceType) { indexed.complete(Unit) } ?: return null
+        // Also release on failure, cancellation or joining a scan already started by a card.
+        warmup.invokeOnCompletion { indexed.complete(Unit) }
+        return indexed
     }
 
     fun onLibraryViewportScrollingChanged(
@@ -258,8 +257,9 @@ class RemoteCoverController @Inject constructor(
         waitingForConnection -= sourceType
         sourceWarmupJobs.remove(sourceType)?.cancel()
         bumpSourceResetVersion(sourceType)
-        cancelRequestsForSource(sourceType)
-        clearCachedUrisForSource(sourceType)
+        val itemIds = itemIdsForSource(sourceType)
+        cancelRequestsForItems(itemIds)
+        visibleLibraryCoverRegistry.removeAll(itemIds)
         try {
             dataSource.clearCachedCovers()
         } finally {
@@ -279,52 +279,34 @@ class RemoteCoverController @Inject constructor(
     fun removeMissingItems(
         activeItemIds: Set<String>,
     ) {
-        val missingItemIds = sourceTypeByItemId.keys
-            .toList()
-            .filterNot(activeItemIds::contains)
+        val missingItemIds = sourceTypeByItemId.keys.filterNotTo(mutableSetOf(), activeItemIds::contains)
         missingItemIds.forEach(sourceTypeByItemId::remove)
-        missingItemIds.forEach(visibleLibraryCoverRegistry::remove)
-        missingItemIds.forEach { itemId ->
-            activeRequestNonceByKey.keys.removeAll { key -> key.itemId == itemId }
-            coverRequestJobsByKey.entries
-                .filter { (key, _) -> key.itemId == itemId }
-                .forEach { (key, job) ->
-                    job.cancel()
-                    coverRequestJobsByKey.remove(key)
-                }
-        }
+        visibleLibraryCoverRegistry.removeAll(missingItemIds)
+        activeRequestNonceByKey.keys.removeAll { key -> key.itemId in missingItemIds }
+        cancelRequestsForItems(missingItemIds)
         pendingCoverKeys.removeAll { key -> key.itemId !in activeItemIds }
     }
 
     fun clearSource(
         sourceType: SourceType,
     ) {
-        val itemIdsForSource = sourceTypeByItemId.entries
-            .filter { (_, itemSourceType) -> itemSourceType == sourceType }
-            .mapTo(mutableSetOf()) { (itemId, _) -> itemId }
-        coverRequestJobsByKey.entries
-            .filter { (key, _) -> key.itemId in itemIdsForSource }
-            .forEach { (key, job) ->
-                job.cancel()
-                coverRequestJobsByKey.remove(key)
-            }
-        itemIdsForSource.forEach(visibleLibraryCoverRegistry::remove)
-        itemIdsForSource.forEach(sourceTypeByItemId::remove)
-        activeRequestNonceByKey.keys.removeAll { key -> key.itemId in itemIdsForSource }
-        pendingCoverKeys.removeAll { key -> key.itemId in itemIdsForSource }
+        val itemIds = itemIdsForSource(sourceType)
+        cancelRequestsForItems(itemIds)
+        visibleLibraryCoverRegistry.removeAll(itemIds)
+        itemIds.forEach(sourceTypeByItemId::remove)
+        activeRequestNonceByKey.keys.removeAll { key -> key.itemId in itemIds }
+        pendingCoverKeys.removeAll { key -> key.itemId in itemIds }
         lastErrorMessageBySource.remove(sourceType)
     }
 
-    private fun scheduleCacheWarmup(
-        sourceType: SourceType,
-    ) {
-        if (sourceType == SourceType.LOCAL || sourceType in sourcesBeingReset) return
-        val dataSource = coverDataSources[sourceType] ?: return
-        // Warmup only reads local storage. Keep the successful job until reset, and let
+    private fun scheduleCacheWarmup(sourceType: SourceType, onIndexed: () -> Unit = {}): Job? {
+        val dataSource = coverDataSources[sourceType]
+        if (sourceType == SourceType.LOCAL || sourceType in sourcesBeingReset || dataSource == null) return null
+        // Warmup only uses local storage. Keep the successful job until reset, and let
         // failures retry. Completion runs on IO and can race reset or a new request.
         val job = sourceWarmupJobs.computeIfAbsent(sourceType) {
             backgroundScope.launch(start = CoroutineStart.LAZY) {
-                runSuspendCatching { dataSource.warmCacheIndexes() }
+                runSuspendCatching { dataSource.warmCacheIndexes(onIndexed) }
                     .onFailure { throwable ->
                         sourceWarmupJobs.remove(sourceType, requireNotNull(coroutineContext[Job]))
                         Log.w(LOG_TAG, "Unable to warm ${sourceType.name.lowercase()} cover cache indexes.", throwable)
@@ -332,6 +314,7 @@ class RemoteCoverController @Inject constructor(
             }
         }
         job.start()
+        return job
     }
 
     private fun isActiveRequest(
@@ -359,40 +342,26 @@ class RemoteCoverController @Inject constructor(
         _coverResetGeneration.update { generation -> generation + 1L }
     }
 
-    private fun cancelRequestsForSource(
-        sourceType: SourceType,
-    ) {
+    private fun itemIdsForSource(sourceType: SourceType): Set<String> =
         sourceTypeByItemId.entries
             .asSequence()
             .filter { (_, itemSourceType) -> itemSourceType == sourceType }
-            .map { (itemId, _) -> itemId }
-            .toList()
-            .forEach { itemId ->
-                coverRequestJobsByKey.entries
-                    .filter { (key, _) -> key.itemId == itemId }
-                    .forEach { (key, job) ->
-                        job.cancel()
-                        coverRequestJobsByKey.remove(key)
-                    }
-            }
-    }
+            .mapTo(mutableSetOf()) { (itemId, _) -> itemId }
 
-    private fun clearCachedUrisForSource(
-        sourceType: SourceType,
-    ) {
-        sourceTypeByItemId.entries
-            .asSequence()
-            .filter { (_, itemSourceType) -> itemSourceType == sourceType }
-            .map { (itemId, _) -> itemId }
-            .toList()
-            .forEach(visibleLibraryCoverRegistry::remove)
+    private fun cancelRequestsForItems(itemIds: Set<String>) {
+        coverRequestJobsByKey.entries
+            .filter { (key, _) -> key.itemId in itemIds }
+            .forEach { (key, job) ->
+                job.cancel()
+                coverRequestJobsByKey.remove(key)
+            }
     }
 
     private fun cachedCoverUri(
         item: ReadableItem,
         variant: LibraryCoverImageVariant,
     ): String? = coverDataSources[item.sourceType]
-        ?.cachedCover(item, variant)
+        ?.indexedCover(item, variant)
         ?.uri
         ?.toString()
         ?.takeIf(String::isNotBlank)

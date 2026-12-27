@@ -50,13 +50,20 @@ fun buildLibraryPageHistogram(
     items: List<ReadableItem>,
     pageCountOf: (ReadableItem) -> Int?,
 ): LibraryPageHistogram {
-    val bars = IntArray(LibraryPageStops.size - 1)
-    var unknown = 0
-    items.forEach { item ->
-        val pageCount = pageCountOf(item)
+    val tally = LibraryPageTally()
+    items.forEach { item -> tally.add(pageCountOf(item)) }
+    return tally.histogram()
+}
+
+internal class LibraryPageTally {
+    private val bars = IntArray(LibraryPageStops.size - 1)
+    private var unknown = 0
+
+    fun add(pageCount: Int?) {
         if (pageCount == null) unknown++ else bars[libraryPageBarIndex(pageCount)]++
     }
-    return LibraryPageHistogram(bars = bars.toList(), unknown = unknown)
+
+    fun histogram() = LibraryPageHistogram(bars = bars.toList(), unknown = unknown)
 }
 
 /** The histogram bar a page count falls in. */

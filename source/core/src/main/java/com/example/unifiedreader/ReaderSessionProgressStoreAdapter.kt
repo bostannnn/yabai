@@ -87,6 +87,10 @@ class ReaderSessionProgressStoreAdapter(
     ) {
         readerSessionStore.clearItem(itemId)
     }
+
+    override fun restoreItem(itemId: String) {
+        pull.applyIfCurrent(itemId) { readerSessionStore.restoreItem(itemId) }
+    }
 }
 
 /** Capture before fetching, and release even if the request fails or is cancelled. */

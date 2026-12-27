@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,11 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.libraryPrimaryText
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.ResolvedLibraryCover
-import com.example.unifiedreader.ui.components.AppBookRow
-import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopSecondaryAction
@@ -49,19 +44,19 @@ internal fun EmptyDownloads(
     val colors = LocalLoopColors.current
     LazyColumn(
         Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(AppLayout.inset, AppLayout.headingGap, AppLayout.inset, AppLayout.inset),
+        contentPadding = PaddingValues(top = AppLayout.headingGap, bottom = AppLayout.inset),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
             Column(
-                Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
             ) {
                 Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
                     if (books.isEmpty()) {
                         Icon(AppIcons.MenuBook, null, Modifier.size(72.dp), tint = colors.action)
                     }
-                    books.take(3).forEach { OfflineCover(it, context) }
+                    books.take(3).forEach { DownloadCover(it, entry = null, context = context, width = 56.dp) }
                 }
                 Text("Nothing in the queue", style = LoopType.title.copy(fontSize = 30.sp, lineHeight = 34.sp),
                     color = colors.onBackground, textAlign = TextAlign.Center)
@@ -79,21 +74,11 @@ internal fun EmptyDownloads(
         }
         if (expanded) {
             items(books, key = ReadableItem::id) { book ->
-                AppBookRow(
-                    title = book.libraryPrimaryText(), titleStyle = LoopType.title.copy(fontSize = 22.sp, lineHeight = 26.sp),
-                    cover = { OfflineCover(book, context) }, onClick = { onOpen(book.id, book.sourceType) },
-                    supporting = { AppBookRowLine("Available offline", color = colors.positive) },
+                DownloadRow(
+                    entry = null, item = book, line = "Available offline", context = context,
+                    onClick = { onOpen(book.id, book.sourceType) },
                 ) { Icon(AppIcons.NavigateNext, null) }
             }
         }
     }
-}
-
-@Composable
-private fun OfflineCover(book: ReadableItem, context: DownloadRowContext) {
-    LaunchedEffect(book.id) { context.onCoverVisible(book, LibraryCoverImageVariant.ShelfRow) }
-    ResolvedLibraryCover(
-        item = book, coverImageUrlProvider = context.coverImageUrlProvider, imageVariant = LibraryCoverImageVariant.ShelfRow,
-        showReadBadge = false, modifier = Modifier.size(56.dp, 84.dp),
-    )
 }

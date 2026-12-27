@@ -18,6 +18,7 @@ internal fun LibraryDock(
     onSearch: () -> Unit,
     hasLists: Boolean,
     settingsBadge: String?,
+    onListsSearch: () -> Unit = onSearch,
 ) {
     SourceNavigationDock(
         modifier = Modifier.dockPlacement(),
@@ -37,13 +38,20 @@ internal fun LibraryDock(
                 },
             )
         },
-        onSearch = {
-            if (destination != TopLevelDestination.Library) onSelect(TopLevelDestination.Library)
-            onSearch()
-        },
+        onSearch = { destination.searchFromDock(onSelect, onSearch, onListsSearch) },
         hasLists = hasLists,
         settingsBadge = settingsBadge,
     )
+}
+
+internal fun TopLevelDestination.searchFromDock(
+    onSelect: (TopLevelDestination) -> Unit,
+    onSearch: () -> Unit,
+    onListsSearch: () -> Unit,
+) {
+    if (this == TopLevelDestination.Lists) return onListsSearch()
+    if (this != TopLevelDestination.Library) onSelect(TopLevelDestination.Library)
+    onSearch()
 }
 
 /** Keep the inset stable. When the dock is fully hidden it is no longer placed,

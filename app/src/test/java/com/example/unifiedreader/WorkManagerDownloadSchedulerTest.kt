@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.await
 import com.example.unifiedreader.core.model.SourceType
@@ -62,6 +63,15 @@ class WorkManagerDownloadSchedulerTest {
                 manager.enqueueUniqueWork(name, ExistingWorkPolicy.KEEP, previous).await()
                 queue.ensureScheduled()
                 assertEquals(previous.id, currentId())
+                // Simulate a worker still finishing a file. Reconnection must leave a successor
+                // waiting on that same work, even if the worker has already decided to exit.
+                store.updateStatus(entry.id, DownloadEntryStatus.Running)
+                queue.ensureScheduled { false }
+                assertEquals(DownloadEntryStatus.PausedConnectivity, store.getEntry(entry.id)?.status)
+                queue.ensureScheduled { true }
+                val work = manager.getWorkInfosForUniqueWork(name).get(5, TimeUnit.SECONDS)
+                assertEquals(previous.id, work.single { it.state == WorkInfo.State.ENQUEUED }.id)
+                assertEquals(1, work.count { it.state == WorkInfo.State.BLOCKED })
                 // Room records failure before the old worker has returned its result to WorkManager.
                 store.updateStatus(entry.id, DownloadEntryStatus.Failed)
                 queue.retry(entry.id)

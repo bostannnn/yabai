@@ -52,8 +52,8 @@ import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.LocalLibraryCoverAsPrinted
 import com.example.unifiedreader.feature.library.LocalLibraryListSelection
 import com.example.unifiedreader.feature.library.ReadingHeaderHost
-import com.example.unifiedreader.feature.library.canSelectInLibrary
 import com.example.unifiedreader.feature.library.libraryDownloadSelectableItems
+import com.example.unifiedreader.feature.library.librarySelectionRoots
 import com.example.unifiedreader.feature.library.libraryListFoot
 import com.example.unifiedreader.feature.library.overLibraryList
 import com.example.unifiedreader.feature.library.rememberLibrarySelectionTip
@@ -134,15 +134,6 @@ fun UnifiedReaderScaffold(
     val selectionKey = uiState.selectedSeriesKeys[uiState.selectedSource] ?: uiState.libraryBrowseContextKey
     var selectingDownloads by rememberSaveable(selectionKey) { mutableStateOf(false) }
     var selectedDownloadItemIds by rememberSaveable(selectionKey) { mutableStateOf<List<String>>(emptyList()) }
-    // The rendered downloadable items reported up by the active library screen (paged snapshot or
-    // in-memory). For the paged path that's only the loaded window, so select-all/download add the
-    // recompute's [AppUiState.visibleItems] (see libraryDownloadSelectableItems).
-    var selectableDownloadItems by remember(uiState.libraryBrowseContextKey) {
-        mutableStateOf<List<ReadableItem>>(emptyList())
-    }
-    var hasScreenSelectableDownloadItems by remember(uiState.libraryBrowseContextKey) {
-        mutableStateOf(false)
-    }
     // Which library screens (by browse context) have scrolled their grid under the bar.
     val libraryScrolled = remember { mutableStateMapOf<String, Boolean>() }
     var settingsPage by rememberSaveable(stateSaver = SettingsPageSaver) {
@@ -199,59 +190,39 @@ fun UnifiedReaderScaffold(
     }
     // The library's search panel, opened from the bar's field.
     val librarySearchPanel = rememberLibrarySearchPanelController()
-    // The whole view's selectable roots, once the recompute has landed: the fallback before the
-    // screen reports, and the rest of a paged view beyond its loaded window.
-    val visibleDownloadableItems = remember(
-        uiState.visibleItems,
-        uiState.selectedSource,
-        uiState.remoteDownloadActionAvailability.downloadableItemIds,
-        uiState.remoteDownloadActionAvailability.activeDownloadingItemIds,
+    // A paged screen reports only its window. Select all also includes the rest of the view.
+    var selectableDownloadItems by remember(uiState.libraryBrowseContextKey, isLibraryDownloadSelectionMode) {
+        mutableStateOf<List<ReadableItem>?>(null)
+    }
+    val availability = uiState.remoteDownloadActionAvailability
+    val roots = remember(
+        uiState.visibleItems, uiState.selectedSource, availability.downloadableItemIds, availability.activeDownloadingItemIds,
+        isLibraryDownloadSelectionMode, adding != null,
     ) {
-        uiState.visibleItems.filter { item ->
-            item.canSelectInLibrary(
-                uiState.selectedSource,
-                uiState.remoteDownloadActionAvailability.downloadableItemIds,
-                uiState.remoteDownloadActionAvailability.activeDownloadingItemIds,
-            )
+        librarySelectionRoots(uiState.visibleItems, uiState.selectedSource, availability, isLibraryDownloadSelectionMode, adding != null)
+    }
+    val effectiveSelectableDownloadItems = if (isLibraryDownloadSelectionMode) {
+        val isPagedLibrary = LibraryPagingFeature.isPageable(uiState)
+        remember(selectableDownloadItems, roots, isPagedLibrary) {
+            libraryDownloadSelectableItems(selectableDownloadItems, roots.items, isPagedLibrary)
         }
-    }
-    val isPagedLibrary = LibraryPagingFeature.isPageable(uiState)
-    val effectiveSelectableDownloadItems = remember(
-        hasScreenSelectableDownloadItems,
-        selectableDownloadItems,
-        visibleDownloadableItems,
-        isPagedLibrary,
-    ) {
-        libraryDownloadSelectableItems(
-            screenSelectableItems = selectableDownloadItems.takeIf { hasScreenSelectableDownloadItems },
-            viewDownloadableItems = visibleDownloadableItems,
-            isPaged = isPagedLibrary,
-        )
-    }
-    val effectiveSelectableDownloadItemIds = remember(effectiveSelectableDownloadItems) {
-        effectiveSelectableDownloadItems.mapTo(mutableSetOf(), ReadableItem::id)
-    }
-    val selectedDownloadItemIdSet = selectedDownloadItemIds
-        .filter { itemId -> itemId in effectiveSelectableDownloadItemIds }
-        .toSet()
+    } else emptyList()
+    val effectiveSelectableDownloadItemIds = if (isLibraryDownloadSelectionMode) {
+        remember(effectiveSelectableDownloadItems) { effectiveSelectableDownloadItems.mapTo(mutableSetOf(), ReadableItem::id) }
+    } else emptySet()
+    val selectedDownloadItemIdSet = if (selectingDownloads) {
+        selectedDownloadItemIds.filterTo(mutableSetOf()) { it in effectiveSelectableDownloadItemIds }
+    } else emptySet()
 
-    LaunchedEffect(
-        effectiveSelectableDownloadItemIds,
-        selectedDownloadItemIds,
-        selectingDownloads,
-    ) {
-        val sanitizedSelection = selectedDownloadItemIds
-            .filter { itemId -> itemId in effectiveSelectableDownloadItemIds }
-        if (sanitizedSelection != selectedDownloadItemIds) {
-            selectedDownloadItemIds = sanitizedSelection
-        }
-        if (effectiveSelectableDownloadItemIds.isEmpty() && selectingDownloads) {
-            selectingDownloads = false
-            selectedDownloadItemIds = emptyList()
+    // Wait for the first window before pruning the long-press that started selection.
+    if (selectingDownloads && selectableDownloadItems != null) {
+        LaunchedEffect(effectiveSelectableDownloadItemIds, selectedDownloadItemIds) {
+            val sanitized = selectedDownloadItemIds.filter { it in effectiveSelectableDownloadItemIds }
+            if (sanitized != selectedDownloadItemIds) selectedDownloadItemIds = sanitized
+            if (effectiveSelectableDownloadItemIds.isEmpty()) selectingDownloads = false
         }
     }
-    // Selection starts with a long-press and has no button of its own, so the tip in the "•••"
-    // menu explains it until the first time.
+    // The options menu explains long-press until the first selection.
     val librarySelectionTip = rememberLibrarySelectionTip()
 
     fun updateLibraryDownloadSelectionMode(enabled: Boolean) {
@@ -398,7 +369,7 @@ fun UnifiedReaderScaffold(
         StatusIconsOver(colour = usesRail)
         ReadingHeaderHost(widths = rememberLibraryWidthStore()) {
         LibraryViewport(
-            floating = showDock && uiState.topLevel.reachesEdges,
+            floating = showDock,
             bottomBar = {
                 if (isLibraryDownloadSelectionMode && uiState.topLevel == TopLevelDestination.Library && listMode == null) {
                     LibrarySelectionBottomBar(
@@ -431,6 +402,7 @@ fun UnifiedReaderScaffold(
                             viewModel.onTopLevelSelected(destination)
                         },
                         onSearch = { librarySearchPanel.open(uiState.selectedLibrarySearchQuery) },
+                        onListsSearch = listsState::requestSearch,
                         hasLists = listsViewModel != null,
                         settingsBadge = waitingUpdateVersion,
                     )
@@ -500,10 +472,7 @@ fun UnifiedReaderScaffold(
                             selectedDownloadItemIds = selectedDownloadItemIds,
                             onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
                             onSelectedDownloadItemIdsChanged = { selectedDownloadItemIds = it },
-                            onSelectableDownloadItemsChanged = { selectableItems ->
-                                hasScreenSelectableDownloadItems = true
-                                selectableDownloadItems = selectableItems
-                            },
+                            onSelectableDownloadItemsChanged = { selectableDownloadItems = it },
                             onItemSelected = viewModel::onItemSelected,
                             seriesReadingDirectionFor = viewModel::seriesReadingDirectionFor,
                             onSeriesDirectionSelected = viewModel::onSeriesDirectionSelected,
@@ -666,6 +635,7 @@ fun UnifiedReaderScaffold(
                                         isSelectionMode = isLibraryDownloadSelectionMode,
                                         selectedCount = adding?.selection?.selectedCount ?: selectedDownloadItemIdSet.size,
                                         selectableCount = effectiveSelectableDownloadItemIds.size,
+                                        canStartSelection = roots.canStart,
                                     ),
                                     refreshState = uiState.libraryRefreshTopBarState(),
                                     onSourceConnectivityClick = viewModel::retrySelectedSourceConnection,

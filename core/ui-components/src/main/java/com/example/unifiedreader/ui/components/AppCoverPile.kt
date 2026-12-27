@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
@@ -152,15 +153,21 @@ private fun PiledCover(state: AppCoverPileState, index: Int, shape: Shape, cover
  * The soft shadow under a cover. `dropShadow` stops at its blur radius, where this wide a blur still shows: on a
  * coloured ground that is a hard edge around the cover. This one is drawn once, small, with room to fade out.
  */
-private fun Modifier.longCast(shape: Shape) = drawWithCache {
-    val spread = CastBlur * CastReach
+internal fun Modifier.longCast(
+    shape: Shape,
+    blur: Dp = CastBlur,
+    insetBy: Dp = CastInset,
+    drop: Dp = CastDrop,
+    shadowColor: Color = Color.Black.copy(alpha = CastAlpha),
+) = drawWithCache {
+    val spread = blur * CastReach
     val picture = Size(size.width + 2 * spread.toPx(), size.height + 2 * spread.toPx())
     val image = ImageBitmap(ceil(picture.width / CastDetail).toInt(), ceil(picture.height / CastDetail).toInt())
-    val inset = CastInset.toPx()
+    val inset = insetBy.toPx()
     val cast = Paint().apply {
-        alpha = CastAlpha
+        color = shadowColor
         // The blur's sigma is 0.577 of the radius a mask filter takes.
-        asFrameworkPaint().maskFilter = BlurMaskFilter(CastBlur.toPx() / SigmaOfRadius, BlurMaskFilter.Blur.NORMAL)
+        asFrameworkPaint().maskFilter = BlurMaskFilter(blur.toPx() / SigmaOfRadius, BlurMaskFilter.Blur.NORMAL)
     }
     Canvas(image).apply {
         scale(image.width / picture.width, image.height / picture.height)
@@ -168,7 +175,7 @@ private fun Modifier.longCast(shape: Shape) = drawWithCache {
         drawOutline(shape.createOutline(Size(size.width - 2 * inset, size.height - 2 * inset), layoutDirection, this@drawWithCache), cast)
     }
     onDrawBehind {
-        translate(-spread.toPx(), CastDrop.toPx() - spread.toPx()) {
+        translate(-spread.toPx(), drop.toPx() - spread.toPx()) {
             drawImage(image, dstSize = IntSize(picture.width.roundToInt(), picture.height.roundToInt()))
         }
     }

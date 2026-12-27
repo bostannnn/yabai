@@ -17,6 +17,12 @@ interface RemoteCoverDataSource {
     val usesRemoteDisplayFallback: Boolean
         get() = true
 
+    /** Synchronous display lookup. Only in-memory sources can use the default. */
+    fun indexedCover(
+        item: ReadableItem,
+        variant: LibraryCoverImageVariant,
+    ): CachedRemoteCover? = cachedCover(item, variant)
+
     fun cachedCover(
         item: ReadableItem,
         variant: LibraryCoverImageVariant,
@@ -28,6 +34,12 @@ interface RemoteCoverDataSource {
     ): Uri?
 
     suspend fun warmCacheIndexes() = Unit
+
+    /** Release the first grid as soon as the index is usable, before any cache housekeeping. */
+    suspend fun warmCacheIndexes(onIndexed: () -> Unit) {
+        warmCacheIndexes()
+        onIndexed()
+    }
 
     suspend fun clearCachedCovers()
 }

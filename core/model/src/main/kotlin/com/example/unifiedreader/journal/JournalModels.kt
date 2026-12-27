@@ -379,9 +379,10 @@ interface JournalRepository : JournalEventRecorder {
         syncState: SyncState,
     ) = Unit
 
-    suspend fun updateJournalEntryRemoteReviewNoteId(
-        itemId: String,
-        remoteReviewNoteId: String?,
+    suspend fun settleJournalEntryIfCurrent(
+        expected: ItemJournalEntry,
+        syncState: SyncState,
+        remoteReviewNoteId: String? = expected.remoteReviewNoteId,
     ) = Unit
 
     suspend fun markReadingSessionSyncState(
