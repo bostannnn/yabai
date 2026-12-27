@@ -4,24 +4,11 @@ import FeatureLibrary
 import SwiftUI
 
 extension PhoneFrame {
-  var nativeSearchQuery: Binding<String> {
-    let lists = library.lists
-    let session = searchSession
-    if lists.searching {
-      return Binding(
-        get: { lists.state.searchQuery },
-        set: { [weak self] value in
-          if self?.searchSession == session && lists.searching { lists.query(value) }
-        })
-    }
-    return .constant("")
-  }
-
   func openSearch() {
     let owner = graph.owner
     let ui = owner.uiState
     let source = ui.selectedSource
-    let crossTab = ui.topLevel == .Journal || ui.topLevel == .Settings
+    let crossTab = ui.topLevel != .Library
     let page = crossTab ? ui.withFiltersBack() : ui
     sourceSearch = SourceSearch()
     let origin = ui.topLevel
@@ -47,7 +34,7 @@ extension PhoneFrame {
       panels: ui.selectedLibraryFilterPanels,
       sorting: graph.tags.sortings?[ui.selectedSource] ?? .init(),
       progress: ui.displayProgressByItemId, localIDs: ui.locallyAvailableRemoteItemIds,
-      resultsReady: false, picks: picks,
+      resultsReady: false, picks: picks, lists: origin == .Lists ? library.lists.search(while: current) : nil,
       coverURL: owner.coverImageUrlFor, onCoverVisible: owner.ensureCoverCached, library: library.home,
       onQueryChanged: { [weak self] _ in
         if current() { self?.updateSearch(owner.uiState) }
@@ -84,7 +71,6 @@ extension PhoneFrame {
   }
 
   func cancelSearch() {
-    library.lists.leaveSearch()
     guard let search else { return }
     // A previous leave(.Open) cannot be overwritten by leave(.Cancel). Detach
     // first so finishing a displaced panel cannot replay its pending action.
@@ -94,7 +80,6 @@ extension PhoneFrame {
   }
 
   func updateSearch(_ ui: AppUiState) {
-    if ui.topLevel != .Lists || ui.isReading { library.lists.leaveSearch() }
     guard let search else { return }
     guard search.source == ui.selectedSource, searchOrigin == ui.topLevel, !ui.isReading else {
       cancelSearch()

@@ -20,6 +20,49 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, evening: the owner's first look at build 33 and one round of fixes for build 34**
+
+The owner had build 33 on their phone for an afternoon: "all look pretty much correct". That is a first impression, not an acceptance of any screen. Then five things that were wrong:
+
+1. **"Journal cards are also supposed to stack one on top of the other like lists."** Built. While the Journal scrolls, a card stays under the clock and the next one slides over it; the covered one sinks and darkens. Kit piece
+   `AppCardPile` (`docs/design/system/project/components/JournalScreen/README.md`). A card higher than the screen first scrolls to its end. With accessibility text sizes and in the wide layout with columns the page only
+   scrolls. **Not built:** months that slide sideways as in the prototype.
+2. **"Tapping on search on list menu looped to the same list menu."** The Search button on Lists opened the drawer of Lists again, with a field. Now there is one search page for the whole app; opened from Lists it finds lists
+   first and then books. The drawer keeps its own field.
+3. **"Search on lists menu is very slow."** Every letter started an animation of all folders and worked out things that do not depend on the words. Both are gone.
+4. **"Main page is also slow, everything is still loading and races are happening everywhere."** and 5. **"I expect them to load only if there are changes on the server."** Measured on the owner's phone with two recordings of
+   90 seconds. It never froze (one pause of 330 ms), it worked in the background all the time:
+   - After every sync, also one without changes, the app forgot where each saved cover lies, and all covers on the screen loaded again. Now it keeps those that are saved on the phone; their file is named after the picture.
+   - Decoded covers had 40 MB, about a dozen of the pile's size, so going from one tab to the other and back loaded them again: 79 times, 3.7 s. Now a share of the phone's memory, as on Android (about 340 MB on an 8 GB phone), given
+     back in the background and when the system asks.
+   - Another library started empty each time it was chosen. Each one keeps its books now.
+   - The files of the downloaded books were looked up one by one after every update of the library: 4.5 s. Now the folder is read once.
+   - The tags for Settings were counted at every opening of Settings: 1.7 s in five visits. Now only when the library changed.
+   - **At a fresh start:** a cover waited until every saved cover of the library was listed, which took more than 2 s on the phone, the full-size originals before the small pictures the screens draw. Now the first covers look for
+     their own file, the list is 8 times faster (5,000 covers: 0.25 to 0.42 s before, 0.035 s after, on the Mac) and starts with the small pictures. The covers prepared for Lists had the wrong size since the folders came, so
+     none of them was used; now the first 24 folders are prepared, those of the servers too.
+   Left as it is: the moving light on the Journal takes about a fifth of one core while the Journal is open and stops on every other page.
+
+New app tests: `LoopJournalListsWalkthrough/testSearchFromLists` and `testJournalPile`. The second needs a simulator named "Loop QA Catalog …" with an empty app; elsewhere the Journal has no reading and it is skipped.
+
+**The review of this round and its fixes.** One fresh Codex session ([brief](ios/reviews/iphone-build-34-review-brief.md), [report](ios/reviews/iphone-build-34-review.md)): 14 findings, no P1. Twelve are fixed, each with a unit test where it can have one:
+
+- The Library: one that became smaller than the place that was open looked empty after a sync; leaving during a refresh kept the old books until the next change on the server. Both are older than build 34.
+- Covers: a tile kept the old picture when the server had a new one that wasn't here yet; a cover found before a sync could replace a saved one after a scroll; a decode under way filled the memory again that had just been given back.
+- Search from Lists: a list that arrives, is renamed or deleted while its name is searched; a tap on a row of the word before; a search that was put aside could still open its list.
+- The start: covers for Lists were prepared for a screen with one pixel in a point, so a phone didn't use them; the first folders are now taken in the drawer's own order (`AppListsViewModel.startDrawer`), and each folder's colour
+  is prepared with its covers. Without own lists the start no longer waits for them.
+- The Journal: buttons of a card that lies under a shorter one could still be tapped. With VoiceOver or Switch Control the page only scrolls.
+
+**Left, on purpose:** at the start each cover on the screen looks for its own file on the main thread, one short question per cover, until the folder is read (about 0.3 s). Asking elsewhere would show an empty jacket first.
+
+**Left for both apps:** a cover replaced in Kavita under the same address is never fetched again, on Android as on the iPhone; only "Remove cached covers" in Settings helps. It needs one answer for both, for example the server's date of change.
+
+**Checked on the final code of build 34:** 4,441 unit tests in 28 bundles, none failed; the app tests of the changed screens (`testListSearch`, `testSearchFromLists`, `testJournalPile`, `testListActions`,
+`testLeavesTheResultsOfASearch`, `testTheListComesUpAndTheFrontBookStaysInTheBar`), 6 of 6, with a look at their pictures; all walks with the pretend server, 23 of 23 in 27 minutes without a stall.
+**Build 34 is on the owner's phone** since 27 December 2026, over build 33, with its data, from `4cdc7b68`. The signing still ends on 2 January 2027, 22:47 (this install didn't move it); `install.sh --renew` works from 31 December, 22:47.
+**Not checked:** a fresh start on the owner's phone with build 34 (the simulator with 5,000 books shows the full Library after about 1.3 s, in a debug build); the Journal's pile under their finger; VoiceOver by ear.
+
 **2026-12-27, what Android 0.56.0 decided that the iPhone and iPad don't have yet (nothing of it is started)**
 
 Decided by the owner for Android, with mockups in `docs/design/loop-system/polish/` and the record in [ANDROID_POLISH_PLAN.md](docs/plans/ANDROID_POLISH_PLAN.md). They judge it on their tablet first. Ask before building it here.
@@ -31,6 +74,17 @@ Decided by the owner for Android, with mockups in `docs/design/loop-system/polis
 4. **iPad: Filters as a side sheet from the right edge,** 540 points wide, not in the pane's place.
 
 The values are in `docs/design/system/project/tokens.json` (`appFrame`, `librarySheet`, `readPill`; new keys only).
+
+**And what Android 0.57.0 added the same evening (round 2 in that plan; released, the owner judges it on their tablet now). For the iPad, nothing started:**
+
+5. **The list's handle has four widths:** the whole window, the rail, the rail with a strip of covers, the rail with the full pane. One width for the whole app. In the whole window the handle is a button of 48.
+6. **In the whole window the status bar is a solid band in the list's own colour,** the clock in the theme's ink. Nothing lies or scrolls under the clock and battery.
+7. **The strip shows every book in progress** in one column, 12 and then "+N"; a tap continues the book. With nothing in progress there is no strip and no pane.
+8. **In the pane Continue stands at one height:** the title always has the room of two lines.
+9. **Sort is a menu that hangs from its button,** 280 wide. The phone keeps its sheet.
+
+The one point that also concerns the iPhone: **under a cover the title always has the room of two lines,** so the line below it stands at one height in a whole row. The design system says "iPhone to follow". Today the iPhone keeps that room only at the two largest cover sizes (`LibraryCoverActionCard`).
+Values: `widths`, `strip`, `paneWords` and `commands` inside `librarySheet`.
 
 **2026-12-27, one review of everything since 0.54.0 and its fixes (for the next version)**
 
@@ -5248,3 +5302,12 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   the times between the pictures, the stall that nobody was looking for.
 - A setting on `xcodebuild`'s command line replaces what the packages set for themselves. `SWIFT_ACTIVE_COMPILATION_CONDITIONS` broke Readium;
   `OTHER_SWIFT_FLAGS='$(inherited) -D …'` adds a condition without that.
+
+**2026-12-27, evening: build 33 in the owner's hands (iPhone, for build 34)**
+
+- The owner found by using it what no test, review or side-by-side picture had shown: a Search button that led back to the same page, and an app that is always loading something. The tests start with an empty app and a pretend server
+  with few books; the phone has thousands and a week of saved covers.
+- "Slow" became clear only in a recording on their phone (Instruments, 90 seconds of use): the frames were fine, the work behind them was not. A guess told to the owner before it (covers
+  are first asked from the server) was wrong.
+- When they looked again the slowness was gone: "I think races are over and everything loaded". So a fresh start has to be recorded, not an app that has been open for a while.
+- `test9SearchLocalBooks` can only pass on a simulator where somebody has put "Field Notes.pdf" into the app by hand.

@@ -75,20 +75,63 @@ import Testing
     }
   }
 
-  @Test func searchIsScopedToListsAndOpensTheMatch() async throws {
+  @Test func searchFromListsFindsListsFirstAndOpensTheMatch() async throws {
     try await withFrame { frame, _ in
       let match = try await own(frame, name: "Лунная ночь")
       _ = try await own(frame, name: "Daylight")
-      let screen = try await showLists(frame)
-      frame.select(.search)
+      _ = try await showLists(frame)
       let host = frame.library.lists
-      #expect(frame.searchingLists && frame.search == nil)
-      host.query("ЛУННАЯ")
-      #expect(screen.searchResult.lists.map(\.id) == [match.id])
-      screen.tap(try #require(screen.searchResult.lists.first))
+      frame.select(.search)
+      let panel = try #require(frame.search)
+      #expect(frame.tab == .search && panel.placeholder.hasPrefix("Search lists and "))
+      // Before a word is typed the panel isn't the drawer once more.
+      #expect(!panel.sections.contains(.lists))
+      panel.setQuery("ЛУННАЯ")
+      try await eventually { panel.foundLists.map(\.id) == [match.id] }
+      #expect(panel.sections.first == .lists && !panel.sections.contains(.noMatches))
+      // A list that arrives while its name is on the screen is found as well.
+      let later = try await own(frame, name: "Лунная пыль")
+      try await frame.graph.lists.refreshCatalog(frame.graph.lists.catalogInputs(frame.graph.owner.uiState))
       host.update()
-      #expect(frame.tab == .lists && host.page?.list.id == match.id)
+      panel.refreshLists()
+      #expect(panel.foundLists.map(\.id) == [match.id, later.id])
+      // The row of an earlier word no longer answers.
+      panel.openList(match.id, forQuery: "ЛУНА")
+      #expect(!panel.isClosing)
+      panel.submit()
+      panel.finishClosing()
+      host.update()
+      #expect(frame.tab == .lists && frame.search == nil && host.page?.list.id == match.id)
       #expect(host.state.searchQuery.isEmpty)
+    }
+  }
+
+  @Test func aSearchPutAsideOpensNoList() async throws {
+    try await withFrame { frame, _ in
+      let match = try await own(frame, name: "Voyages")
+      _ = try await showLists(frame)
+      let host = frame.library.lists
+      frame.select(.search)
+      let panel = try #require(frame.search)
+      panel.setQuery("voy")
+      try await eventually { panel.foundLists.map(\.id) == [match.id] }
+      panel.submit()
+      #expect(panel.isClosing)
+      // Another place was chosen before the panel was gone.
+      frame.cancelSearch()
+      panel.finishClosing()
+      host.update()
+      #expect(host.state.openListId == nil && frame.search == nil)
+    }
+  }
+
+  @Test func searchFromTheLibraryHasNoLists() async throws {
+    try await withFrame { frame, _ in
+      _ = try await own(frame, name: "Daylight")
+      frame.select(.search)
+      let panel = try #require(frame.search)
+      panel.setQuery("day")
+      #expect(panel.foundLists.isEmpty && !panel.placeholder.contains("lists"))
     }
   }
 
@@ -132,7 +175,6 @@ import Testing
       let second = try await own(frame, name: "Second")
       let screen = try await showLists(frame)
       let host = frame.library.lists
-      frame.select(.search)
       host.query("First")
       let match = try #require(screen.searchResult.lists.first)
       try #require(screen.menu(match).first { $0.id == "edit" }).action()
@@ -164,18 +206,14 @@ import Testing
       let stale = try #require(screen.menu(second).first { $0.id == "select" })
       screen.tap(first)
       host.update()
-      frame.select(.search)
       host.query("Second")
       let result = try #require(screen.searchResult.lists.first)
       let covered = screen.menu(result).first { $0.id == "select" }
       #expect(covered == nil)
       stale.action()
       #expect(host.state.selection == nil && host.page?.list.id == first.id)
-      frame.select(.lists)
       #expect(host.state.back() && !host.pagePushed)
       host.update()
-      frame.select(.search)
-      host.query("Second")
       let match = try #require(screen.searchResult.lists.first)
       try #require(screen.menu(match).first { $0.id == "select" }).action()
       host.update()
@@ -260,10 +298,9 @@ import Testing
         let fan = AppListFolderDefaults.phone().cover(0, width: 393 - 2 * appGutter())
         #expect(abs(overview.minX - appGutter() - fan.minX) < 1 && abs(overview.width - fan.width) < 1)
 
-        frame.select(.search)
         frame.library.lists.query(want.name)
         let result = try await coverFrame { cover in
-          ListsSearchResults(state: screen, contentTopInset: .zero, cover: cover)
+          ListsScreen(state: screen, contentTopInset: .zero, cover: cover)
         }
         #expect(abs(result.minX - appGutter() - AppListRowDefaults.contentPadding.leading) < 1)
       }

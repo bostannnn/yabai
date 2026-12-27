@@ -285,7 +285,9 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
 
   public func refreshSourceAfterCatalogSync(sourceType: SourceType) {
     bumpSourceResetVersion(sourceType)
-    clearSource(sourceType: sourceType)
+    // The files are named after the cover's identity, so a sync can't have changed the ones that are already here.
+    removeItems(forgetSource: false, keepingSaved: true) { _, source in source == sourceType }
+    lastErrorMessageBySource[sourceType] = nil
   }
 
   public func removeMissingItems(activeItemIds: ModelStringSet) {
@@ -297,7 +299,9 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
     lastErrorMessageBySource[sourceType] = nil
   }
 
-  private func removeItems(forgetSource: Bool, matching: (String, SourceType) -> Bool) {
+  private func removeItems(
+    forgetSource: Bool, keepingSaved: Bool = false, matching: (String, SourceType) -> Bool
+  ) {
     var removed = Set<[UInt16]>()
     var keptSources = ModelStringMap<SourceType>()
     for (id, source) in sourceTypeByItemId {
@@ -320,7 +324,7 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
     }
     requests = keptRequests
     if !retries.isEmpty { retries = retries.filter { !removed.contains($0.key.itemId) } }
-    registry.removeAll(where: removed.contains)
+    registry.removeAll(keepingSaved: keepingSaved, where: removed.contains)
     // Cancellation handlers can run inline. Detach the old requests before invoking them.
     for request in cancelled { request.task.cancel() }
   }

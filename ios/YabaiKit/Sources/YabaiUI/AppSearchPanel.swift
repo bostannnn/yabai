@@ -14,6 +14,7 @@ public enum AppSearchPanelDefaults {
     public static let recentTitle = LoopControlType.style(14, AppWeight.strong, -0.3).adjusted(lineHeight: 17)
     public static let recentLine = DesignTokens.Typography.labelMedium.adjusted(size: 13, lineHeight: 17)
     public static let listBottom: CGFloat = 8
+    public static let prompt = "Title, author or tag"
 }
 /// Full-screen phone content. For the native searchable tab use `showsField: false`;
 /// for the scoped search header use AppTabBar's `usesNativeSearchField: false`.
@@ -23,13 +24,13 @@ public struct AppSearchPanel<Results: View, Footer: View>: View {
     @State private var initialQuery: String
     @Environment(\.loopColors) private var loop
     let autoFocus: Bool; let queryContentDescription: String?; let fieldIdentifier: String?; let scrollReset: Int; let onCancel: (() -> Void)?
-    let placeholder: String; let onDismissRequest: () -> Void; let onSearch: (() -> Void)?
+    let placeholder, prompt: String; let onDismissRequest: () -> Void; let onSearch: (() -> Void)?
     let suppliedState: AppSearchPanelState?; let showsField: Bool; let results: Results; let footer: Footer
-    public init(query: Binding<String>, placeholder: String, onDismissRequest: @escaping () -> Void,
+    public init(query: Binding<String>, placeholder: String, prompt: String = AppSearchPanelDefaults.prompt, onDismissRequest: @escaping () -> Void,
                 state: AppSearchPanelState? = nil, autoFocus: Bool = true, queryContentDescription: String? = nil, fieldIdentifier: String? = nil, scrollReset: Int = 0, onCancel: (() -> Void)? = nil, onSearch: (() -> Void)? = nil, showsField: Bool = true,
                 @ViewBuilder content: () -> Results, @ViewBuilder footer: () -> Footer = { EmptyView() }) {
         self.autoFocus = autoFocus; self.queryContentDescription = queryContentDescription; self.fieldIdentifier = fieldIdentifier; self.scrollReset = scrollReset; self.onCancel = onCancel
-        _query = query; _initialQuery = State(initialValue: query.wrappedValue); self.placeholder = placeholder
+        _query = query; _initialQuery = State(initialValue: query.wrappedValue); self.placeholder = placeholder; self.prompt = prompt
         self.onDismissRequest = onDismissRequest; suppliedState = state; self.onSearch = onSearch; self.showsField = showsField
         results = content(); self.footer = footer()
     }
@@ -59,7 +60,7 @@ public struct AppSearchPanel<Results: View, Footer: View>: View {
     }
     /// Also used by static gallery snapshots because ImageRenderer cannot rasterize native scroll views.
     public var fieldRow: some View {
-        AppSearchPanelFieldRow(query: $query, placeholder: placeholder, autoFocus: autoFocus, queryContentDescription: queryContentDescription, fieldIdentifier: fieldIdentifier, onSearch: onSearch, onClose: close)
+        AppSearchPanelFieldRow(query: $query, placeholder: placeholder, prompt: prompt, autoFocus: autoFocus, queryContentDescription: queryContentDescription, fieldIdentifier: fieldIdentifier, onSearch: onSearch, onClose: close)
     }
     private func close() { if let onCancel { onCancel() } else { query = initialQuery; state.dismiss() } }
 }
@@ -68,14 +69,14 @@ public struct AppSearchPanelFieldRow: View {
     @Environment(\.loopColors) private var loop
     @Binding var query: String
     let autoFocus: Bool; let queryContentDescription: String?; let fieldIdentifier: String?
-    let placeholder: String; let onSearch: (() -> Void)?; let onClose: () -> Void
-    public init(query: Binding<String>, placeholder: String, autoFocus: Bool = true, queryContentDescription: String? = nil, fieldIdentifier: String? = nil, onSearch: (() -> Void)? = nil, onClose: @escaping () -> Void) {
-        _query = query; self.autoFocus = autoFocus; self.queryContentDescription = queryContentDescription; self.fieldIdentifier = fieldIdentifier; self.placeholder = placeholder; self.onSearch = onSearch; self.onClose = onClose
+    let placeholder, prompt: String; let onSearch: (() -> Void)?; let onClose: () -> Void
+    public init(query: Binding<String>, placeholder: String, prompt: String = AppSearchPanelDefaults.prompt, autoFocus: Bool = true, queryContentDescription: String? = nil, fieldIdentifier: String? = nil, onSearch: (() -> Void)? = nil, onClose: @escaping () -> Void) {
+        _query = query; self.autoFocus = autoFocus; self.queryContentDescription = queryContentDescription; self.fieldIdentifier = fieldIdentifier; self.placeholder = placeholder; self.prompt = prompt; self.onSearch = onSearch; self.onClose = onClose
     }
     public var body: some View {
         VStack(spacing: 0) {
             AppPanelHeader(placeholder, onClose: onClose, closeContentDescription: "Close search")
-            AppSearchField(query: $query, placeholder: "Title, author or tag", autoFocus: autoFocus,
+            AppSearchField(query: $query, placeholder: prompt, autoFocus: autoFocus,
                            contentDescription: queryContentDescription ?? placeholder,
                            onSearch: onSearch, showActiveEdge: false)
                 .accessibilityIdentifier(fieldIdentifier ?? "search-panel-field")

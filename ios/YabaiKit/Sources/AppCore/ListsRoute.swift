@@ -85,10 +85,7 @@ public func smartListSources(_ uiState: AppUiState) -> [SourceType] {
     if let kept, kept.key == key {
       catalog = kept.catalog
     } else {
-      catalog = ListsCatalog(
-        own: orderedForScreen(data.stored, data.stalled, data.finished.list), server: data.shelves,
-        preferences: key.preferences, showing: key.showing, progressByItemId: ui.progressByItemId,
-        sourceOrder: ui.sourceOrder)
+      catalog = model.drawer(data, ui)
       kept = (key, catalog)
     }
     let open = state.openListId.flatMap { id in

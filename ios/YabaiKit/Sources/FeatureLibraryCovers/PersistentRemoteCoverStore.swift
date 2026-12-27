@@ -14,15 +14,7 @@ public struct CachedRemoteCoverFile: Hashable, Sendable {
 }
 
 /// The one predicate used for originals, thumbnails, migration and indexing.
-internal func isNonemptyCoverFile(_ file: URL) -> Bool {
-  var directory: ObjCBool = false
-  guard FileManager.default.fileExists(atPath: file.path, isDirectory: &directory),
-    !directory.boolValue,
-    let attributes = try? FileManager.default.attributesOfItem(atPath: file.path),
-    let size = attributes[.size] as? NSNumber
-  else { return false }
-  return size.int64Value > 0
-}
+internal func isNonemptyCoverFile(_ file: URL) -> Bool { isNonemptyRegularFile(file) }
 
 public final class PersistentRemoteCoverStore: Sendable {
   // Identity prevents a failed validation from evicting a newer write at the same path.
@@ -64,10 +56,13 @@ public final class PersistentRemoteCoverStore: Sendable {
     return !warmed && isNonemptyCoverFile(file)
       ? CachedRemoteCoverFile(file: file, isPersistent: false) : nil
   }
-  /// A display hint only. Never probes the filesystem, including for a cold directory.
+  /// A display hint. Once the folder has been read, memory alone answers. Until then it looks for this one file,
+  /// or the first covers after opening the app would wait for thousands of others.
   func indexedThumbnailFile(thumbnailDirectoryName: String, fileName: String) -> URL? {
     let key = textKey(thumbnailDirectoryName), name = textKey(fileName)
-    return state.withLock { $0.persistent[key]?[name]?.url }
+    let (indexed, warmed) = state.withLock { ($0.persistent[key]?[name], $0.warmed.contains(key)) }
+    if let indexed { return indexed.url }
+    return warmed ? nil : cachedThumbnailFile(thumbnailDirectoryName: thumbnailDirectoryName, fileName: fileName)
   }
   public func cachedThumbnailFile(thumbnailDirectoryName: String, fileName: String) -> URL? {
     let key = textKey(thumbnailDirectoryName), name = textKey(fileName)
@@ -246,9 +241,12 @@ public final class PersistentRemoteCoverStore: Sendable {
     return children.map { directory.appendingPathComponent($0.lastPathComponent) }
   }
   private func indexFiles(_ directory: URL) -> [[UInt16]: URL] {
-    Dictionary(
-      listFiles(directory).filter(isNonemptyCoverFile).map { (textKey($0.lastPathComponent), $0) },
-      uniquingKeysWith: { _, last in last })
+    var files: [[UInt16]: URL] = [:]
+    for name in storedFileNames(directory) {
+      let file = directory.appendingPathComponent(name, isDirectory: false)
+      if isNonemptyCoverFile(file) { files[textKey(name)] = file }
+    }
+    return files
   }
   private func storageDirectory(_ name: String) -> URL {
     let directory = existingStorageDirectory(name)

@@ -40,7 +40,6 @@ extension ListHosts {
     state.openListId = previous.openListId
     state.filter = previous.filter
     state.searchQuery = previous.searchQuery
-    searching = graph.owner.uiState.topLevel == .Lists && !trimmed(previous.searchQuery).isEmpty
     state.gridState = .init(
       firstVisibleItemIndex: value.index, firstVisibleItemScrollOffset: value.offset)
     state.editDraft = value.manual.map(UserListEditorState.restoreDraft)

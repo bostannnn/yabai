@@ -43,7 +43,7 @@ and a book that opens. The prototype is the drawing to build from. Each built sc
 | [ ] | 3 · The new Library | Slices 2 to 4: the deep colour and the pile, the phone, the tablet. Before slice 3, today's scrolling is measured on the owner's devices. iPhone may be released after slice 3, Android only after slice 4 | 0.55.0 |
 | [ ] | 4 · Kavita and Lists | Slice 5, then Lists as folders in a drawer | 0.56.0 |
 | [ ] | 5 · Comics and PDF, opening a book | Loop's look for both readers; a cover slips into its details (with slice 6); the book opens, after a trial on the owner's tablet | 0.57.0 |
-| [ ] | 6 · Final check | The owner's devices, speed, TalkBack and VoiceOver, what is left over; the Journal as a pile of cards if the owner still wants it | |
+| [ ] | 6 · Final check | The owner's devices, speed, TalkBack and VoiceOver, what is left over; the Journal as a pile of cards (**the owner asked for it again on 27 December; built on the iPhone**, Android open) | |
 
 **How a stage runs** (the faster way, agreed with the owner on 26 December 2026, 21:55)
 

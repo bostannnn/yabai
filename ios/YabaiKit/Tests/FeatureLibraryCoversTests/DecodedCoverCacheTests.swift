@@ -73,4 +73,45 @@ struct DecodedCoverCacheTests {
     #expect(try await resolver.repairThumbnail(foreign, failed: revision) == false)
     #expect(CoverFileRevision(foreign) == revision)
   }
+
+  @Test func budgetFollowsTheDeviceAndHoldsMoreThanOneScreen() {
+    let gigabyte: UInt64 = 1 << 30, megabyte = 1 << 20
+    #expect(DecodedCoverCache.budget(physicalMemory: 8 * gigabyte) == 341 * megabyte + megabyte / 3)
+    #expect(DecodedCoverCache.budget(physicalMemory: 4 * gigabyte) > 160 * megabyte)
+    #expect(DecodedCoverCache.budget(physicalMemory: gigabyte) == 64 * megabyte)
+    #expect(DecodedCoverCache.budget(physicalMemory: 64 * gigabyte) == 384 * megabyte)
+  }
+
+  @Test func aDecodeUnderWayDoesNotUndoATrim() async throws {
+    let files = CoverTestFiles()
+    let file = files.files.appendingPathComponent("book.jpg")
+    try files.image(file)
+    let image = try coverImage(file)
+    let cache = DecodedCoverCache()
+    let result = try await cache.image(file: file, width: 50, height: 100, resolver: nil) {
+      cache.trim(toFraction: 0)
+      return image
+    }
+    #expect(result === image)
+    #expect(cache.hint(file: file, width: 50, height: 100) == nil)
+  }
+
+  @Test func trimmingKeepsTheCoversSeenLast() async throws {
+    let files = CoverTestFiles()
+    let file = files.files.appendingPathComponent("book.jpg")
+    try files.image(file)
+    let image = try coverImage(file)
+    let cache = DecodedCoverCache(budget: image.height * image.bytesPerRow * 200)
+    func load(_ width: Int) async throws {
+      _ = try await cache.image(file: file, width: width, height: 100, resolver: nil) { image }
+    }
+    // More than the 96 covers that used to fit.
+    for width in 1...200 { try await load(width) }
+    #expect((1...200).allSatisfy { cache.hint(file: file, width: $0, height: 100) != nil })
+    try await load(1)
+    cache.trim(toFraction: 0.1)
+    #expect((1...200).filter { cache.hint(file: file, width: $0, height: 100) != nil } == [1] + Array(182...200))
+    cache.trim(toFraction: 1)
+    #expect(cache.hint(file: file, width: 200, height: 100) != nil)
+  }
 }

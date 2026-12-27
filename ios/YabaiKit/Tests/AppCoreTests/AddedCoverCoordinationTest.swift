@@ -209,4 +209,21 @@ struct AddedCoverCoordinationTest {
     source.cache.withLock { $0 = .init(uri: coverFile, isPersistent: true) }
     #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == coverFile.absoluteString)
   }
+
+  @Test @MainActor func aSyncKeepsTheCoversThatAreSavedOnTheDevice() {
+    let registry = VisibleLibraryCoverRegistry()
+    let controller = RemoteCoverController(coverDataSources: [:], coverAccess: [:],
+      visibleLibraryCoverRegistry: registry, applicationScope: TaskScope())
+    let saved = coverItem("issue:1"), remote = coverItem("issue:2")
+    for (item, uri) in [(saved, "file:///covers/1.jpg"), (remote, "https://server.example/2")] {
+      _ = controller.coverImageUrlFor(item: item, variant: .Grid)
+      registry.promoteResolvedUriImmediately(itemId: item.id, variant: .Grid, uri: uri, coverIdentity: item.coverIdentityFileSegment())
+    }
+    controller.refreshSourceAfterCatalogSync(sourceType: .KAVITA)
+    #expect(controller.coverImageUrlFor(item: saved, variant: .Grid) == "file:///covers/1.jpg")
+    #expect(controller.coverImageUrlFor(item: remote, variant: .Grid) == nil)
+    // A book that left the library and a cleared cache still take the cover with them.
+    controller.removeMissingItems(activeItemIds: [])
+    #expect(controller.coverImageUrlFor(item: saved, variant: .Grid) == nil)
+  }
 }

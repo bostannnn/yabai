@@ -10,13 +10,17 @@ public typealias ListCover = @MainActor (ReadableItem) -> AnyView
 }
 
 /// Short lists overlap two or three jackets. Four books fill the standard mosaic.
-struct ListJackets: View {
+package struct ListJackets: View {
   @Environment(\.loopColors) private var colors
   let items: [ReadableItem]
   let cover: ListCover
   private let jacketFraction: CGFloat = 0.76
+  package init(items: [ReadableItem], cover: @escaping ListCover) {
+    self.items = items
+    self.cover = cover
+  }
 
-  var body: some View {
+  package var body: some View {
     if items.isEmpty {
       GeometryReader { bounds in
         let shape = RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover)

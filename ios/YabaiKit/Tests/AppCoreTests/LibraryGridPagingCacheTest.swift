@@ -142,4 +142,33 @@ final class RecordingLibraryGridPager: LibraryGridPager {
     try await drainReaderScope(screen)
     #expect(running.withLock { $0 } == 0)
   }
+
+  @Test func aSourceKeepsItsBooksWhileAnotherIsOpen() async throws {
+    let scope = TaskScope()
+    defer { scope.cancel() }
+    let pager = try RecordingLibraryGridPager()
+    let cache = LibraryGridPagingCache(scope: scope, pager: pager)
+    func replace(_ title: String) async throws {
+      try await pager.repository.replaceSourceCatalog(
+        sourceType: .KAVITA, libraries: [comicsLibrary.toEntity()],
+        items: [libraryBook(title, title).toEntity(updatedAtEpochMillis: 1)])
+    }
+    try await replace("Dune")
+    let kavita = cache.pagingData(source: .KAVITA, sortMode: .TITLE, filters: .init())
+    let screen = Task { try await kavita.observe() }
+    try await libraryWait { kavita.item(at: 0)?.title == "Dune" }
+    screen.cancel()
+    _ = await screen.result
+
+    _ = cache.pagingData(source: .GRIMMORY, sortMode: .TITLE, filters: .init())
+    let back = cache.pagingData(source: .KAVITA, sortMode: .TITLE, filters: .init())
+    #expect(back === kavita && back.itemCount == 1 && !back.isRefreshing)
+    #expect(pager.requests.withLock { $0 } == 2)
+    // What the server changed meanwhile still arrives, and until then the old books stay.
+    try await replace("Foundation")
+    let returned = Task.immediate { try await back.observe() }
+    defer { returned.cancel() }
+    #expect(back.itemCount == 1)
+    try await libraryWait { back.item(at: 0)?.title == "Foundation" }
+  }
 }

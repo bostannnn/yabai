@@ -103,9 +103,6 @@ public final class RemoteCoverCacheResolver: Sendable {
     storage: RemoteCoverStorageDirectory,
     variants: [LibraryCoverVariant] = LibraryCoverVariant.allCases
   ) async throws {
-    try await coverStore.warmStorageDirectoryIndex(
-      storageDirectoryName: storage.storageDirectoryName,
-      legacyDirectoryName: storage.legacyDirectoryName)
     let directories = distinctText(
       variants.map {
         thumbnailDirectoryName(storageDirectoryName: storage.storageDirectoryName, variant: $0)
@@ -113,9 +110,13 @@ public final class RemoteCoverCacheResolver: Sendable {
     try await coverStore.deleteStorageDirectoriesWithPrefix(
       prefix: thumbnailDirectoryPrefix(storageDirectoryName: storage.storageDirectoryName),
       keep: directories)
+    // The thumbnails are what the screens draw, so the originals come last.
     for directory in directories {
       try await coverStore.warmStorageDirectoryIndex(storageDirectoryName: directory)
     }
+    try await coverStore.warmStorageDirectoryIndex(
+      storageDirectoryName: storage.storageDirectoryName,
+      legacyDirectoryName: storage.legacyDirectoryName)
   }
   @concurrent public func clearCachedCovers(
     storage: RemoteCoverStorageDirectory,

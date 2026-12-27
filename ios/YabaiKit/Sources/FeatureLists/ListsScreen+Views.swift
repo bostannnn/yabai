@@ -41,6 +41,8 @@ public struct ListsScreen: View {
       catalogue.appDynamicType()
     }
   }
+  // Rows that change with every letter don't glide: each spring would start over before the last one ends.
+  private var filtering: Bool { !trimmed(state.route.searchQuery).isEmpty }
   private var catalogue: some View {
     GeometryReader { geometry in
       let columns = drawerColumns(width: geometry.size.width)
@@ -72,7 +74,7 @@ public struct ListsScreen: View {
             let count = state.catalog.listsOf(.All).filter { state.catalog.preference($0).hidden }.count
             AppSettingsRow("What Lists shows", supporting: "\(count) hidden", onClick: state.actions.onShowWhatListsShows)
           }
-        }.animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision).scrollTargetLayout()
+        }.animation(reduceMotion || filtering ? nil : AppMotion.spatial, value: state.revision).scrollTargetLayout()
           .padding(.bottom, bottomSpace(size: size, viewport: geometry.size.height))
           .coordinateSpace(name: scroll.content)
       }
@@ -316,23 +318,6 @@ public struct ListsToolbarItems: View {
             .init(id: "select", title: "Select several", icon: .SelectAll, action: onSelect),
           ])
       ])
-  }
-}
-
-/// The host uses this content with its tab-bar search role and the same route owner.
-public struct ListsSearchResults: View {
-  private let state: ListsScreenState
-  private let contentTopInset: CGFloat
-  private let cover: ListCover
-  public init(
-    state: ListsScreenState, contentTopInset: CGFloat, cover: @escaping ListCover = libraryListCover
-  ) {
-    self.state = state
-    self.contentTopInset = contentTopInset
-    self.cover = cover
-  }
-  public var body: some View {
-    ListsScreen(state: state, contentTopInset: contentTopInset, cover: cover)
   }
 }
 

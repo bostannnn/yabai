@@ -78,7 +78,12 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
   }
   public func storedDocumentItemIds(items: [ReadableItem]) async throws -> ModelStringSet {
     try Task.checkCancellation()
-    return ModelStringSet(items.filter { storedDocumentUri(item: $0) != nil }.map(\.id))
+    // Asked for the whole library after each of its changes: read the folder once, then look only at the books in it.
+    let stored = Set(storedFileNames(directory))
+    guard !stored.isEmpty else { return ModelStringSet() }
+    return ModelStringSet(items.lazy.filter { [self] item in
+      supports(item: item) && stored.contains(fileName(item: item)) && storedDocumentUri(item: item) != nil
+    }.map(\.id))
   }
   public func deleteStoredDocument(item: ReadableItem) async throws -> Bool {
     try Task.checkCancellation()
@@ -92,10 +97,10 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
       return true
     }
   }
+  private var directory: URL { filesDirectory.appendingPathComponent(storageDirectoryName, isDirectory: true) }
+  private func fileName(item: ReadableItem) -> String { cacheFileName(item, rootLower(item.format.rawValue)) }
   private func localFileFor(item: ReadableItem) -> URL {
-    filesDirectory.appendingPathComponent(storageDirectoryName, isDirectory: true)
-      .appendingPathComponent(
-        cacheFileName(item, rootLower(item.format.rawValue)), isDirectory: false)
+    directory.appendingPathComponent(fileName(item: item), isDirectory: false)
   }
 }
 extension ReadableItem {

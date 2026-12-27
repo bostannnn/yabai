@@ -16,7 +16,6 @@ import YabaiUI
   let picker = FilesImportState()
   let adding = ListAddingSession()
   var state: ListsRouteState { route.state }
-  var searching = false
   var pickedURL: URL?
   var readingOrder: LibraryReadingOrderCard?
   var add: AddPresentation?
@@ -63,14 +62,7 @@ import YabaiUI
     } catch { showError(error) }
   }
 
-  func leaveSearch() {
-    guard searching else { return }
-    searching = false
-    query("")
-  }
-
   func open(_ id: String) {
-    leaveSearch()
     graph.owner.hideDownloadsSheet()
     // Returning to the edited list must not reinitialize its draft.
     if !state.isEditing || state.openListId.map(textKey) != textKey(id) {
@@ -83,30 +75,12 @@ import YabaiUI
     var actions = route.actions
     let original = actions
     actions.onOpenList = { [weak self] list in
-      self?.leaveSearch()
       guard self?.state.isEditing == false else { return }
       original.onOpenList(list)
     }
-    actions.onOpenBook = { [weak self] book in
-      self?.leaveSearch()
-      original.onOpenBook(book)
-    }
-    actions.onContinue = { [weak self] order in
-      self?.leaveSearch()
-      original.onContinue(order)
-    }
     actions.onEdit = { [weak self] list in
-      self?.leaveSearch()
       guard self?.state.isEditing == false else { return }
       original.onEdit(list)
-    }
-    actions.onSelectionChange = { [weak self] selection in
-      if selection != nil { self?.leaveSearch() }
-      original.onSelectionChange(selection)
-    }
-    actions.onShowWhatListsShows = { [weak self] in
-      self?.leaveSearch()
-      original.onShowWhatListsShows()
     }
     return actions
   }
@@ -256,6 +230,19 @@ import YabaiUI
       panels: page.filterPanels, filters: page.narrowing, facets: facets,
       libraryTitlesById: presentation.libraryTitlesById, shownCount: page.shown.count,
       totalCount: page.books.count)
+  }
+
+  /// What the shared search finds here by name. A list opens on its own page.
+  func search(while current: @escaping () -> Bool) -> LibrarySearchPanelState.Lists {
+    .init(find: { [weak self] query in
+      guard let self, let screen else { return [] }
+      return screen.catalog.named(query).map { list in
+        let presentation = screen.presentations[list.id]
+        return .init(id: list.id, name: list.name, line: presentation?.folderPlaceLine ?? "") {
+          AnyView(ListJackets(items: presentation?.coverItems ?? [], cover: self.cover))
+        }
+      }
+    }, open: { [weak self] in if current() { self?.open($0) } })
   }
 
   func importOrder(_ url: URL) async throws {

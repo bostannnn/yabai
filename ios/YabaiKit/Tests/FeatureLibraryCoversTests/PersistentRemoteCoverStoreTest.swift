@@ -51,6 +51,23 @@ struct PersistentRemoteCoverStoreTest {
       store.cachedThumbnailFile(thumbnailDirectoryName: THUMBNAIL_DIRECTORY, fileName: FILE_NAME)
         == file)
   }
+  /// The first covers after opening the app may not wait for the whole folder to be read.
+  @Test func displayFindsAnUnreadFolderAndThenTrustsMemory() async throws {
+    let files = CoverTestFiles()
+    let store = files.store
+    let folder = files.files.appendingPathComponent(THUMBNAIL_DIRECTORY)
+    let file = folder.appendingPathComponent(FILE_NAME)
+    func shown(_ name: String) -> URL? {
+      store.indexedThumbnailFile(thumbnailDirectoryName: THUMBNAIL_DIRECTORY, fileName: name)
+    }
+    #expect(shown(FILE_NAME) == nil)
+    try files.write(file, Data([7, 7, 7]))
+    #expect(shown(FILE_NAME) == file)
+    try await store.warmStorageDirectoryIndex(storageDirectoryName: THUMBNAIL_DIRECTORY)
+    #expect(shown(FILE_NAME) == file)
+    try files.write(folder.appendingPathComponent("later.jpg"), Data([7]))
+    #expect(shown("later.jpg") == nil)
+  }
   @Test("warmStorageDirectoryIndex indexes existing persistent and legacy covers") func warm()
     async throws
   {

@@ -12,22 +12,25 @@ private final class PagingSourceFake: LibraryGridRootsPagingSource, Sendable {
   struct State {
     var requests: [Request] = []
     var fail = false
+    var count = 1_000
+    var held = false
     var listeners: [AsyncThrowingStream<Void, Error>.Continuation] = []
   }
   let state = Mutex(State())
   func load(key: Int?, loadSize: Int) async throws -> LibraryGridRootsPage {
-    let fail = state.withLock { s in
+    let (fail, count, held) = state.withLock { s in
       s.requests.append(.init(key: key, size: loadSize))
       let fail = s.fail
       s.fail = false
-      return fail
+      return (fail, s.count, s.held)
     }
+    if held { try await Task.sleep(for: .seconds(60)) }
     if fail { throw Failure.expected }
-    let start = min(1_000, max(0, key ?? 0))
-    let end = min(1_000, start + loadSize)
+    let start = min(count, max(0, key ?? 0))
+    let end = min(count, start + loadSize)
     return .init(
       data: (start..<end).map { screenItem(String($0)) }, prevKey: start > 0 ? start : nil,
-      nextKey: end < 1_000 ? end : nil, itemsBefore: start, itemsAfter: 1_000 - end)
+      nextKey: end < count ? end : nil, itemsBefore: start, itemsAfter: count - end)
   }
   func invalidations() -> AsyncThrowingStream<Void, Error> {
     AsyncThrowingStream { continuation in
@@ -107,6 +110,43 @@ private final class PagingSourceFake: LibraryGridRootsPagingSource, Sendable {
     #expect(source.state.withLock { $0.requests.last } == .init(key: 320, size: 180))
     task.cancel()
     _ = await task.result
+  }
+  @Test func aSmallerLibraryIsShownFromItsStart() async throws {
+    let source = PagingSourceFake()
+    let window = LibraryGridPagingWindow(config: .init(sortMode: .TITLE), makeSource: { source })
+    try await window.refresh()
+    window.setFirstVisibleIndex(700)
+    try await window.access(700)
+    source.state.withLock { $0.count = 40 }
+    try await window.refresh(invalidated: true)
+    #expect(window.itemCount == 40 && window.loadedStart == 0)
+    #expect(window.item(at: 39) != nil)
+  }
+  @Test func leavingDuringARefreshIsMadeUpForOnTheWayBack() async throws {
+    let source = PagingSourceFake()
+    let window = LibraryGridPagingWindow(config: .init(sortMode: .TITLE), makeSource: { source })
+    try await window.refresh()
+    let visit = Task { try await window.observe() }
+    while source.state.withLock({ $0.listeners.isEmpty }) { await Task.yield() }
+    source.state.withLock { $0.count = 500; $0.held = true }
+    source.invalidate()
+    while source.state.withLock({ $0.requests.count }) < 2 { await Task.yield() }
+    visit.cancel()
+    _ = await visit.result
+    #expect(window.itemCount == 1_000)
+    source.state.withLock { $0.held = false }
+    let back = Task { try await window.observe() }
+    for _ in 0..<10_000 where window.itemCount != 500 { await Task.yield() }
+    #expect(window.itemCount == 500)
+    let asked = source.state.withLock { $0.requests.count }
+    back.cancel()
+    _ = await back.result
+    // Nothing changed since: the pages that are there are enough.
+    let again = Task { try await window.observe() }
+    for _ in 0..<200 { await Task.yield() }
+    #expect(source.state.withLock { $0.requests.count } == asked)
+    again.cancel()
+    _ = await again.result
   }
   @Test func added_without_placeholders_reports_only_loaded_count() async throws {
     let source = PagingSourceFake()

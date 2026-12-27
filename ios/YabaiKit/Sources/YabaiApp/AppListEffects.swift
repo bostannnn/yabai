@@ -24,13 +24,16 @@ private struct ListChanges: Equatable {
     data = model.catalogData.map(ObjectIdentifier.init)
     preferences = model.preferences
     choices = model.choices
-    route = state.save()
+    var saved = state.save()
+    // The drawer answers the field by itself. Nothing below depends on its words.
+    saved.searchQuery = nil
+    route = saved
     manual = state.editDraft
     smart = state.smartDraft
     books = state.bookSelection
     requests = [
       state.isAddBooksRequested, state.isChangeFiltersRequested, state.isImportRequested,
-      state.isRenameOpen, state.isDeleteOpen, state.isWhatListsShowsOpen,
+      state.isRenameOpen, state.isDeleteOpen, state.isWhatListsShowsOpen, !trimmed(state.searchQuery).isEmpty,
     ]
   }
 }
@@ -73,7 +76,7 @@ struct AppListEffects: ViewModifier {
         lists: model.lists, source: ui.selectedSource, items: ui.items,
         progress: ui.progressByItemId) : nil
     let scene = SceneKey(
-      route: changes.route, manual: changes.manual, smart: changes.smart,
+      route: model.routeState.save(), manual: changes.manual, smart: changes.smart,
       grid: lists.state.gridState, newList: lists.state.isNewListOpen,
       smartSource: lists.state.isSmartSourcePickOpen)
     let observed =
@@ -97,6 +100,7 @@ struct AppListEffects: ViewModifier {
       }
       .onLatest(of: changes, initial: true) {
         lists.update()
+        frame.search?.refreshLists()
         lists.updateAdd()
         lists.updateFinished(ui)
         lists.downloads.update(ui, onQueue: graph.owner.onKeepDownloaded)

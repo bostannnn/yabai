@@ -4,10 +4,11 @@ import DataRepository
 import FeatureLibrary
 
 /// The screen calls observe() on the returned window. A retained window keeps its pages across
-/// subscriptions. Replacing it also stops active repository work even if the old screen is alive.
+/// subscriptions. Every source keeps the view it was left in, so going back to it shows its books at once; a write
+/// made meanwhile replaces them when the screen observes again. Replacing a view also stops its active repository
+/// work even if the old screen is alive.
 @MainActor public final class LibraryGridPagingCache {
   private struct ViewKey: Sendable, Hashable {
-    let source: SourceType
     let sortMode: LibrarySortMode
     let filters: LibraryFilterState
   }
@@ -18,7 +19,7 @@ import FeatureLibrary
   }
   private let scope: TaskScope
   private let pager: any LibraryGridPager
-  private var view: CachedView?
+  private var views: [SourceType: CachedView] = [:]
   public init(scope: TaskScope, pager: any LibraryGridPager) {
     self.scope = scope
     self.pager = pager
@@ -26,9 +27,9 @@ import FeatureLibrary
   public func pagingData(source: SourceType, sortMode: LibrarySortMode, filters: LibraryFilterState)
     -> LibraryGridPagingWindow
   {
-    let key = ViewKey(source: source, sortMode: sortMode, filters: filters)
-    if let view, view.key == key { return view.window }
-    view?.lifetime.cancel()
+    let key = ViewKey(sortMode: sortMode, filters: filters)
+    if let view = views[source], view.key == key { return view.window }
+    views[source]?.lifetime.cancel()
     let lifetime = PagingLifetime(parent: scope)
     let paging = pager.gridRootsPagingData(source: source, sortMode: sortMode, filters: filters)
     let c = paging.config
@@ -41,7 +42,7 @@ import FeatureLibrary
       let source = try await lifetime.run { try await paging.makeSource() }
       return try await GridSource(source: source, lifetime: lifetime)
     }
-    view = CachedView(key: key, window: window, lifetime: lifetime)
+    views[source] = CachedView(key: key, window: window, lifetime: lifetime)
     return window
   }
 }

@@ -80,8 +80,10 @@ public struct LibraryCover: View {
           width: proxy.size.width - (piled ? AppCoverShape.pileDepth : 0), height: available.height,
           alignment: .bottom)
         .offset(x: piled && pileToStart ? AppCoverShape.pileDepth : 0)
-    }.task(latest: CoverLoadKey(identity: textKey(jacketID), request: request, waiting: waitingForFront)) {
-      try? await state.load(identity: jacketID, request: request, loader: loader, waitingForFront: waitingForFront)
+    }.task(latest: CoverLoadKey(identity: textKey(jacketID), request: request, waiting: waitingForFront,
+                                 missing: request == nil ? item.coverUrl.map(textKey) : nil)) {
+      try? await state.load(identity: jacketID, artwork: item.coverUrl, request: request, loader: loader,
+                            waitingForFront: waitingForFront)
     }
   }
   private var face: some View {
@@ -124,6 +126,7 @@ private struct CoverLoadKey: Hashable {
   let identity: [UInt16]
   let request: LibraryCoverImageRequest?
   let waiting: Bool
+  let missing: [UInt16]?
 }
 
 /// Resolve the two previews once, outside the three copies drawn by ComicPile.

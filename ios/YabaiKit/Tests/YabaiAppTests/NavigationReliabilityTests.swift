@@ -122,19 +122,17 @@ import YabaiUI
     }
   }
 
-  @Test func nativeListSearchAlsoRejectsLateFieldEvents() async throws {
+  @Test func searchFromListsLeavesTheDrawerAlone() async throws {
     try await withFrame { frame, _ in
       frame.select(.lists)
       frame.select(.search)
-      let field = frame.nativeSearchQuery
-      field.wrappedValue = "mountain"
-      #expect(frame.library.lists.state.searchQuery == "mountain")
-      frame.select(.lists)
-      field.wrappedValue = "late"
+      let panel = try #require(frame.search)
+      panel.setQuery("mountain")
       #expect(frame.library.lists.state.searchQuery.isEmpty)
-      frame.select(.search)
-      field.wrappedValue = "stale"
-      #expect(frame.nativeSearchQuery.wrappedValue.isEmpty)
+      frame.select(.lists)
+      #expect(frame.tab == .lists && frame.search == nil)
+      panel.setQuery("late")
+      #expect(panel.query.isEmpty)
     }
   }
 

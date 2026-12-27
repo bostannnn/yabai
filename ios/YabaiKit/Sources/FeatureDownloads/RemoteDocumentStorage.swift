@@ -31,13 +31,7 @@ package enum RemoteDocumentStorage {
     return try await lock.withLock(operation)
   }
 
-  package static func hasContent(_ file: URL) -> Bool {
-    guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path),
-      attributes[.type] as? FileAttributeType == .typeRegular,
-      let size = attributes[.size] as? NSNumber
-    else { return false }
-    return size.int64Value > 0
-  }
+  package static func hasContent(_ file: URL) -> Bool { isNonemptyRegularFile(file) }
 
   /// Call under the destination lock. No transfer writes directly to a reader-visible URL.
   package static func store(

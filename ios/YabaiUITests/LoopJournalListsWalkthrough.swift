@@ -284,6 +284,53 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     open("Clear search")
   }
 
+  /// The round button beside the tabs is the same search everywhere. From Lists it finds the lists first.
+  @MainActor func testSearchFromLists() {
+    start("lists")
+    XCTAssertTrue(app.textFields["Search lists and books"].firstMatch.waitForExistence(timeout: 12))
+    tab("Search").tap()
+    let field = app.descendants(matching: .any)["library-search-field"].firstMatch
+    let typed = field.exists ? field : app.textFields.firstMatch
+    XCTAssertTrue(typed.wait(for: \.isHittable, toEqual: true, timeout: 12))
+    XCTAssertFalse(app.textFields["Search lists and books"].firstMatch.isHittable, "The drawer must not come back as its own search")
+    attachScreen("search-from-lists")
+    typed.tap()
+    typed.typeText("Want")
+    capture("search-from-lists-found", showing: "Want to read")
+    open("Want to read")
+    XCTAssertTrue(button("Back").waitForExistence(timeout: 12), "A found list opens on its own page")
+    attachScreen("search-from-lists-opened")
+  }
+
+  /// The cards lie on each other at the top, like the folders on Lists.
+  @MainActor func testJournalPile() throws {
+    // Only a library seeded on a "Loop QA Catalog" simulator has reading in its Journal.
+    app.launchEnvironment = ["YABAI_JOURNAL_ID": UUID().uuidString]
+    defer { app.launchEnvironment = [:] }
+    start("journal")
+    try XCTSkipIf(named("Your first page awaits").waitForExistence(timeout: 3), "This library has no reading")
+    open("Year")
+    XCTAssertTrue(named("Previous period").waitForExistence(timeout: 12))
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
+    attachScreen("pile-0")
+    let window = app.windows.firstMatch
+    let from = window.coordinate(withNormalizedOffset: .init(dx: 0.03, dy: 0.72))
+    for step in 1...9 {
+      from.press(forDuration: 0.05, thenDragTo: from.withOffset(.init(dx: 0, dy: -210)), withVelocity: .default, thenHoldForDuration: 0.2)
+      attachScreen("pile-\(step)")
+    }
+    XCTAssertFalse(named("Previous period").isHittable, "The heading leaves before the cards pile up")
+    let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Details, ' OR label BEGINSWITH 'See all, '"))
+      .allElementsBoundByIndex.last(where: \.isHittable)
+    more?.tap()
+    if more != nil { capture("pile-opened", showing: "Close"); backOrClose() }
+    app.swipeDown(velocity: .fast)
+    app.swipeDown(velocity: .fast)
+    app.swipeDown(velocity: .fast)
+    attachScreen("pile-back")
+    XCTAssertTrue(named("Previous period").wait(for: \.isHittable, toEqual: true, timeout: 10))
+  }
+
   @MainActor private func pickGenre(_ title: String) {
     let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title + ", ")).firstMatch
     XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 12))
