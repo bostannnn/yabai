@@ -59,11 +59,12 @@ struct AppCoverPilePoseTest {
     @Test func twoBooksLieSideBySideAndNeverGoRound() {
         #expect(pileDistance(1, 0, 2) == 1)
         #expect(pileDistance(0, 1, 2) == -1)
-        #expect(pileGoal(0, -0.3, -5, 2, 2) == 0)
-        #expect(pileGoal(1, 1.3, 5, 2, 2) == 1)
-        #expect(abs(pileDragged(0, -0.1, 2) + 0.03) <= 0.001)
-        #expect(abs(pileDragged(1, 4, 2) - 1.4) <= 0.001)
-        #expect(abs(pileDragged(0, -0.1, 3) + 0.1) <= 0.001)
+        let landing = PileLanding(flick: 2, gentle: 5)
+        #expect(landing.book(goal: 0, start: 0, position: -0.3, speed: -5, count: 2) == 0)
+        #expect(landing.book(goal: 1, start: 1, position: 1.3, speed: 5, count: 2) == 1)
+        #expect(abs(pileHeld(-0.1, 2) + 0.03) <= 0.001)
+        #expect(abs(pileHeld(5, 2) - 1.4) <= 0.001)
+        #expect(abs(pileHeld(-0.1, 3) + 0.1) <= 0.001)
         #expect(pileBook(-1, 2) == 0)
         #expect(pileBook(-1, 3) == 2)
     }
@@ -71,17 +72,21 @@ struct AppCoverPilePoseTest {
     @Test func oneBookStaysWhereItIs() {
         #expect(pileDistance(0, 0.7, 1) == 0)
         #expect(pileAlpha(0, 1) == 1)
-        #expect(pileGoal(0, 0.6, 5, 2, 1) == 0)
+        #expect(PileLanding(flick: 2, gentle: 5).book(goal: 0, start: 0, position: 0.6, speed: 5, count: 1) == 0)
     }
 
     @Test func aFlickGoesOnByOneBookAndASlowDragToTheNearest() {
-        func goal(_ from: Int, _ position: Float, _ speed: Float) -> Int { pileGoal(from, position, speed, 2, 8) }
+        func goal(_ from: Int, _ position: Float, _ speed: Float) -> Int {
+            PileLanding(flick: 2, gentle: 5).book(goal: from, start: Float(from), position: position, speed: speed, count: 8)
+        }
         #expect(goal(0, 0.1, 4) == 1)
         #expect(goal(0, -0.1, -4) == -1)
         #expect(goal(0, 0.4, 1) == 0)
         #expect(goal(0, 0.6, -1) == 1)
         #expect(goal(0, 1.7, 4) == 2)
-        #expect(goal(1, 0.5, 4) == 2)
+        #expect(goal(1, 0.5, 4) == 1)
+        // Catch a throw to book one on the way there and flick on to book two.
+        #expect(PileLanding(flick: 2, gentle: 5).book(goal: 1, start: 0.4, position: 0.5, speed: 4, count: 8) == 2)
         #expect(goal(1, 0.5, -4) == 0)
     }
 

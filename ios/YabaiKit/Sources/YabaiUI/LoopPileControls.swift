@@ -21,11 +21,13 @@ package enum LoopPileType {
 
 /// The art is in a separate layer. Only the system button owns the press.
 package struct LoopPileHit: View {
+    let pile: AppCoverPileState
     let press: (Bool) -> Void
     let action: () -> Void
     @State private var tap = PileTap()
 
-    package init(press: @escaping (Bool) -> Void = { _ in }, action: @escaping () -> Void) {
+    package init(pile: AppCoverPileState, press: @escaping (Bool) -> Void = { _ in }, action: @escaping () -> Void) {
+        self.pile = pile
         self.press = press
         self.action = action
     }
@@ -38,9 +40,7 @@ package struct LoopPileHit: View {
         }
         .buttonStyle(ReportPress(report: press))
         .focusable(false)
-        #if os(iOS)
-        .gesture(TapObserver(tap: tap))
-        #endif
+        .observePileTap(tap, pile: pile)
     }
 
     private struct ReportPress: ButtonStyle {
@@ -54,15 +54,26 @@ package struct LoopPileHit: View {
 }
 
 /// A quick flick may have only a down and an up, both inside a large button.
-@MainActor final class PileTap {
+@MainActor package final class PileTap {
     private var start = CGPoint.zero
-    private(set) var stayed = true
-    func begin(_ point: CGPoint) {
+    package init() {}
+    package private(set) var stayed = true
+    func begin(_ point: CGPoint, pile: AppCoverPileState) {
         start = point
-        stayed = true
+        stayed = !pile.isUnderWay
     }
     func sample(_ point: CGPoint) {
         if pileDirection(point.x - start.x, point.y - start.y) != .undecided { stayed = false }
+    }
+}
+
+package extension View {
+    @MainActor func observePileTap(_ tap: PileTap, pile: AppCoverPileState) -> some View {
+        #if os(iOS)
+        gesture(TapObserver(tap: tap, pile: pile))
+        #else
+        self
+        #endif
     }
 }
 
@@ -72,10 +83,17 @@ import UIKit
 /// Never recognizes or delays a touch. The pile and the scroll view still arbitrate the pan.
 private struct TapObserver: UIGestureRecognizerRepresentable {
     let tap: PileTap
+    let pile: AppCoverPileState
+
+    func updateUIGestureRecognizer(_ observer: Observer, context: Context) {
+        observer.tap = tap
+        observer.pile = pile
+    }
 
     func makeUIGestureRecognizer(context: Context) -> Observer {
         let observer = Observer(target: nil, action: nil)
         observer.tap = tap
+        observer.pile = pile
         observer.cancelsTouchesInView = false
         observer.delaysTouchesEnded = false
         return observer
@@ -83,8 +101,9 @@ private struct TapObserver: UIGestureRecognizerRepresentable {
 
     final class Observer: UIGestureRecognizer {
         var tap: PileTap?
+        weak var pile: AppCoverPileState?
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-            if let point = touches.first?.location(in: nil) { tap?.begin(point) }
+            if let pile, let point = touches.first?.location(in: nil) { tap?.begin(point, pile: pile) }
         }
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
             if let point = touches.first?.location(in: nil) { tap?.sample(point) }

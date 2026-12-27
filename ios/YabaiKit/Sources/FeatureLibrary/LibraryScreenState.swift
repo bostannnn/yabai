@@ -124,7 +124,7 @@ public struct LibraryScrollCommand: Equatable {
   public let prefetch = LibraryVisibleCoverPrefetcherState()
   public let refresh = LibraryRefreshState()
   var shelvesHidden = false
-  let foldMoves = LibraryFoldMoves()
+  package var pileBadges = LibraryWindowBadges()
   public private(set) var selectionMode = false
   public private(set) var selectedIds: [String] = []
   public private(set) var scrollPosition = LibraryScrollPosition() {
@@ -417,7 +417,7 @@ public struct LibraryScrollCommand: Equatable {
     if input.selectAnyItem { callbacks.onSelectionWindowChanged?() }
   }
   package func canSelect(_ item: ReadableItem) -> Bool {
-    // Same union as allSelectableItems, without materializing the full catalog for every shelf tile.
+    // Same union as allSelectableItems, without materializing the full catalog for a pile book.
     guard isSelectable(item) || paging != nil else { return false }
     let matches: (ReadableItem) -> Bool = { textEquals($0.id, item.id) }
     guard let paging else { return input.items.contains(where: matches) }

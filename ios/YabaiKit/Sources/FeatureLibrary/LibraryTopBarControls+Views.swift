@@ -8,19 +8,17 @@ public struct LibraryTopBarMoreMenu: View {
   let onImportFile: () -> Void
   let refresh: LibraryRefreshAction?
   let onSelect: () -> Void
-  let shelvesHidden: Binding<Bool>?
   let browse: LibraryBrowseControlsState?
   @State private var expanded = false
   @State private var sorting: LibraryBrowseControlsState?
   @State private var pending: (() -> Void)?
   public init(
     onImportFile: @escaping () -> Void, refresh: LibraryRefreshAction? = nil,
-    shelvesHidden: Binding<Bool>? = nil, browse: LibraryBrowseControlsState? = nil,
+    browse: LibraryBrowseControlsState? = nil,
     onSelect: @escaping () -> Void
   ) {
     self.onImportFile = onImportFile
     self.refresh = refresh
-    self.shelvesHidden = shelvesHidden
     self.browse = browse
     self.onSelect = onSelect
   }
@@ -48,7 +46,7 @@ public struct LibraryTopBarMoreMenu: View {
       } else {
         AppSheetLayout(title: "Library options", height: .content) {
           LibraryOptionRows(refresh: refresh, onImportFile: onImportFile, onSelect: onSelect,
-            shelvesHidden: shelvesHidden, browse: browse, showSort: { sorting = $0 }) { action in
+            browse: browse, showSort: { sorting = $0 }) { action in
               pending = action
               expanded = false
             }
@@ -66,19 +64,12 @@ struct LibraryOptionRows: View {
   let refresh: LibraryRefreshAction?
   let onImportFile: () -> Void
   let onSelect: () -> Void
-  var shelvesHidden: Binding<Bool>? = nil
   var browse: LibraryBrowseControlsState? = nil
   var showSort: ((LibraryBrowseControlsState) -> Void)? = nil
   let choose: (@escaping () -> Void) -> Void
 
   var body: some View {
     VStack(spacing: .zero) {
-      if let shelvesHidden {
-        LoopMenuLink(shelvesHidden.wrappedValue ? "Show Continue reading" : "Hide Continue reading", key: "book") {
-          choose { shelvesHidden.wrappedValue.toggle() }
-        }
-        AppDivider()
-      }
       if let browse, let showSort {
         LoopMenuLink("Sort and display", key: "sequenceY", supporting: "\(browse.label) · \(browse.coverSize.label) covers") {
           showSort(browse)

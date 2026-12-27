@@ -45,7 +45,9 @@ import Testing
     #expect(ui.orderedRemoteConnections().allSatisfy { !$0.hasStoredSession })
     #expect(ui.libraryCatalogKind() == .Books)
     #expect(ui.shouldShowLibraryShelves)
-    #expect(ui.libraryShelvesState.recentlyFinished.count == 97)
+    let finished = ui.sourceItems.filter { ui.progressByItemId[$0.id].readingStatus() == .FINISHED }
+    #expect(finished.count == 97)
+    #expect(ui.libraryShelvesState.pile.count == libraryPileMost)
     let reading = ui.libraryShelvesState.continueReading
     #expect(reading.first?.item.title == "The Lighthouse at the Far End of the Northern Passage")
     #expect(reading.dropFirst().first?.item.title.hasPrefix("A Natural History of the Islands") == true)
@@ -107,7 +109,7 @@ import Testing
     try await stop(graph)
   }
 
-  @Test func localBooksOpenFromTheInProgressShelf() async throws {
+  @Test func localBooksOpenFromThePile() async throws {
     let box = Sandbox()
     var config = box.config
     config.syntheticLibraryCount = 9
@@ -118,7 +120,8 @@ import Testing
     try await eventually(timeout: .seconds(30)) { graph.owner.uiState.libraryShelvesState.continueReading.count == 3 }
     let ui = graph.owner.uiState
     #expect(ui.selectedSource == .LOCAL && ui.shouldShowLibraryShelves)
-    let books = ui.libraryShelvesState.continueReading.map(\.item)
+    let books = ui.libraryShelvesState.pile.map(\.item)
+    #expect(books == ui.libraryShelvesState.continueReading.map(\.item))
     #expect(books.allSatisfy { $0.isLocalImport && $0.sourceType == .LOCAL })
     #expect(books.map(\.id) == ["comic-bceb809c", "document-f60b1a8c", "document-ec275520"])
     let comic = try #require(books.first)

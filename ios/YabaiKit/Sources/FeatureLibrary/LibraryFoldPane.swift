@@ -97,13 +97,12 @@ struct LibraryFoldPane: View {
       ZStack(alignment: .top) {
         LibraryPileLayer(page: page, touch: touch, art: art, inPane: true)
           .offset(y: -libraryFoldBar)
-        LibraryPileWindow(page: page, touch: touch, gap: .zero, art: art, state: state)
+        LibraryPileWindow(page: page, touch: touch, gap: .zero, art: art, bookActions: state.pileActions)
       }
       .frame(height: page.fold.range)
       .padding(.bottom, bottom)
     }
     .scrollBounceBehavior(.basedOnSize)
-    .environment(\.loopReadingPane, true)
   }
 
   private func list(window: LibraryFoldWindow, width: CGFloat, bottom: CGFloat, art: LibraryPileArt) -> some View {

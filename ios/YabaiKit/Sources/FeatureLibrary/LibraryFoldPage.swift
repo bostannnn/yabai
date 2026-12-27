@@ -32,7 +32,6 @@ import YabaiUI
     metrics = initial
     fold = LibraryFoldState(range: initial.range)
     pile = AppCoverPileState(count: 0)
-    pile.swipe = .standard
   }
 
   public var front: LibraryPileBook? {
@@ -53,6 +52,16 @@ import YabaiUI
     guard count > 2 else { return Array(books.indices) }
     let middle = pile.front
     return [(middle + count - 1) % count, middle, (middle + 1) % count]
+  }
+
+  /// Keep the caller's order. A list has no series grouping or shelf selection.
+  package func update(items: [ReadableItem], progressByItemId: ModelStringMap<ItemProgressSummary>) {
+    let entries = items.prefix(libraryPileMost).map { item in
+      let progress = progressByItemId[item.id]
+      return LibraryPileEntry(item: item, progress: progress,
+                              lastReadAtEpochMillis: progress?.lastReadAtEpochMillis ?? 0)
+    }
+    update(libraryPileOf(entries: entries, order: nil))
   }
 
   public func update(_ next: LibraryPile) {

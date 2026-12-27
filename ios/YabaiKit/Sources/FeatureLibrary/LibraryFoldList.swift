@@ -80,33 +80,82 @@ struct LibraryFoldList: View {
   let bottom: CGFloat
 
   var body: some View {
+    @Bindable var fold = page.fold
+    FoldList(page: page, art: art, touch: touch, range: rows.range, beside: rows.beside,
+             held: screen.state.holdsFold, sticky: rows.sticky, headingHeight: $heading,
+             height: height, bottom: bottom, bookActions: screen.state.pileActions) {
+      screen.catalogHeading
+    } rows: {
+      screen.catalogRows(columns: columns)
+    }
+    .modifier(LibraryScrollTracking(state: screen.state, viewport: screen.viewport,
+                                    contentTopInset: 0, rows: rows, scroll: $fold.scroll))
+  }
+}
+
+package struct FoldList<Heading: View, Rows: View>: View {
+  let page: LibraryFoldPage
+  let art: LibraryPileArt
+  let touch: LibraryPileTouch
+  let range: CGFloat
+  let beside: Bool
+  let held: Bool
+  let sticky: Bool
+  @Binding var headingHeight: CGFloat
+  let height: CGFloat
+  let bottom: CGFloat
+  let bookActions: ((ReadableItem, @escaping () -> Void) -> [AppContextAction])?
+  let heading: Heading
+  let rows: Rows
+
+  package init(page: LibraryFoldPage, art: LibraryPileArt, touch: LibraryPileTouch,
+               range: CGFloat, beside: Bool = false, held: Bool = false, sticky: Bool = true,
+               headingHeight: Binding<CGFloat>, height: CGFloat, bottom: CGFloat,
+               bookActions: ((ReadableItem, @escaping () -> Void) -> [AppContextAction])? = nil,
+               @ViewBuilder heading: () -> Heading, @ViewBuilder rows: () -> Rows) {
+    self.page = page
+    self.art = art
+    self.touch = touch
+    self.range = range
+    self.beside = beside
+    self.held = held
+    self.sticky = sticky
+    _headingHeight = headingHeight
+    self.height = height
+    self.bottom = bottom
+    self.bookActions = bookActions
+    self.heading = heading()
+    self.rows = rows()
+  }
+
+  package var body: some View {
     let gap = AppLayout.gridGap
     let foot = AppLayout.contentBottom + bottom + AppLayout.iconTouchSize + gap + AppLayout.smallGap
-    let room = max(0, height - rows.heading - gap - foot)
+    let room = max(0, height - headingHeight - gap - foot)
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: gap, pinnedViews: rows.sticky ? [.sectionHeaders] : []) {
-        if !rows.beside {
-          LibraryPileWindow(page: page, touch: touch, gap: gap, art: art, state: screen.state)
+      LazyVStack(alignment: .leading, spacing: gap, pinnedViews: sticky ? [.sectionHeaders] : []) {
+        if !beside {
+          LibraryPileWindow(page: page, touch: touch, gap: gap, art: art, bookActions: bookActions)
             .id(LibraryRowID.top)
         }
         Section {
-          screen.catalogRows(columns: columns)
+          rows
             .padding(.horizontal, AppLayout.gutter)
             .frame(minHeight: room, alignment: .top)
         } header: {
-          LibraryFoldHeading { screen.catalogHeading }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heading = $0 }
+          LibraryFoldHeading { heading }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headingHeight = $0 }
             .id(LibraryRowID.heading)
         }
       }
       .scrollTargetLayout()
       .coordinateSpace(name: "library-content")
       .padding(.bottom, foot)
-      .libraryFoldGround(range: rows.range)
+      .libraryFoldGround(range: range)
     }
     // A release can scroll in this very update, before onChange has copied held into the art.
-    .scrollTargetBehavior(LibraryFoldSnap(range: rows.range, held: !rows.beside && screen.state.holdsFold))
-    .modifier(LibraryScrollTracking(state: screen.state, viewport: screen.viewport, contentTopInset: 0, rows: rows))
+    .scrollTargetBehavior(LibraryFoldSnap(range: range, held: !beside && held))
+    .modifier(LibraryFoldScroll(fold: page.fold, range: range, beside: beside, held: held))
   }
 }
 

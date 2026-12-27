@@ -3,7 +3,6 @@ import AppKit
 import CoreModel
 import FeatureDownloads
 import FeatureLibrary
-import FeatureLibraryShelves
 import FeatureNavigation
 import SwiftUI
 import Testing
@@ -19,40 +18,41 @@ struct LoopConnectivityReviewTests {
         bookMetadata: BookMetadata(author: "A. Rivers"))
     }
     let progress = ItemProgressSummary(label: "Resume", fraction: 0.4, currentPage: 120, pageCount: 300)
-    let reading = books.prefix(3).map { ContinueReadingShelfItem(item: $0, progress: progress) }
     let actions = LibraryItemActionContext(
-      progressByItemId: ModelStringMap(reading.map { ($0.item.id, $0.progress) }),
+      progressByItemId: ModelStringMap(books.prefix(3).map { ($0.id, progress) }),
       locallyAvailableItemIds: [books[1].id])
-    let zone = LibraryShelvesZoneState(state: .init(continueReading: reading), actionContext: actions)
-    let shelves = LibraryShelvesTopSlotState(shouldReserveSlot: true, zone: zone)
     var slots = LibraryScreenSlots()
-    slots.homeShelves = true
-    slots.topContent = { metrics in
-      AnyView(LibraryShelvesTopSlot(state: shelves, gridMetrics: metrics,
-        coverImageUrlProvider: { _, _ in nil }, onCoverVisible: { _, _ in }))
-    }
     var retries = 0
     var checking = Data()
     for offline in [false, true] {
       var input = LibraryScreenInput(source: .GRIMMORY, browseContextKey: "cached", items: books)
-      input.hasTopContent = true
+      let page = LibraryFoldPage()
+      page.update(items: Array(books.prefix(3)), progressByItemId: actions.progressByItemId)
+      input.foldPage = page
+      #expect(page.books.count == 3)
       input.actionContext = actions
-      input.sourceUnreachable = offline
+      // Match LibraryScreenBinding. The empty state and the grid read different inputs.
+      input.actionContext.sourceUnreachable = offline
+      input.sourceUnreachable = input.actionContext.sourceUnreachable
       input.totalItemCount = books.count
       input.gridCellSizeDp = 140
       let state = LibraryScreenState(input: input, callbacks: .init())
+      #expect(state.effectiveContext.isOutOfReach(item: books[0]) == offline)
+      #expect(!state.effectiveContext.isOutOfReach(item: books[1]))
       let retry: (() -> Void)? = offline ? { retries += 1 } : nil
       let badge = LibraryConnectionBadge(name: SourceType.GRIMMORY.displayName(), retry: retry)
       #expect(badge.word == (offline ? "Offline" : "Checking"))
       #expect(badge.announcement == (offline
         ? "Grimmory connection is offline. Downloaded and cached content only. Retry connection."
         : "Grimmory connection is checking"))
-      let top = LibraryPhoneTopBar(state: state, downloads: AnyView(DownloadsButton(state: .init(), open: {}))) {
-        LibrarySourceHeading(badge: badge, menu:
-          SourceNavigationMenu(sourceOrder: [.GRIMMORY, .LOCAL], currentSource: .GRIMMORY) { _ in }, screen: state)
+      slots.foldTools = { screen, pane in
+        AnyView(LibraryFoldTools(state: screen, pane: pane,
+          downloads: AnyView(DownloadsButton(state: .init(), open: {}))) {
+            LibrarySourceHeading(badge: badge, menu:
+              SourceNavigationMenu(sourceOrder: [.GRIMMORY, .LOCAL], currentSource: .GRIMMORY) { _ in }, screen: screen)
+          })
       }
-      let image = try await mount(
-        LibraryScreen(state: state, slots: slots).modifier(top), offline ? "offline" : "checking")
+      let image = try await mount(LibraryScreen(state: state, slots: slots), offline ? "offline" : "checking")
       if offline { #expect(!checking.elementsEqual(image)) }
       else { checking = image }
       #expect(state.input.items == books)

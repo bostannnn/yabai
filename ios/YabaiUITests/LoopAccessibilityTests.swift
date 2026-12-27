@@ -19,7 +19,6 @@ extension LoopAcceptanceTests {
     wait(for: [ready], timeout: 60)
     XCTAssertTrue(button("loop-dock-library").wait(for: \.isHittable, toEqual: true, timeout: 25))
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 20))
-    if button("Show shelves").exists { open("Show shelves") }
     RunLoop.current.run(until: Date().addingTimeInterval(1))
   }
 
@@ -28,13 +27,15 @@ extension LoopAcceptanceTests {
     try checkLibraryCommands("standard")
   }
 
-  @MainActor func testLibraryShelfAndGrid() throws {
+  @MainActor func testLibraryPileAndGrid() throws {
     try startAccessibilityCatalog()
-    let shelf = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'In progress'")).firstMatch
-    XCTAssertTrue(shelf.wait(for: \.isSelected, toEqual: true, timeout: 10))
-    XCTAssertTrue(shelf.label.contains("3"))
+    expectFront("Signal Flags")
+    let number = readerElement("library-in-progress")
+    XCTAssertTrue(number.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertFalse(number.isSelected)
+    XCTAssertEqual(number.value as? String, "3")
     attachScreen("phase134-home")
-    app.swipeUp()
+    foldLibraryList()
     let last = gridBook("Channel Markers")
     XCTAssertTrue(last.wait(for: \.isHittable, toEqual: true, timeout: 10))
     attachScreen("phase134-grid")
@@ -49,17 +50,14 @@ extension LoopAcceptanceTests {
     app.coordinate(withNormalizedOffset: .init(dx: 0.04, dy: 0.1)).tap()
     XCTAssertTrue(element("Book page").waitForNonExistence(timeout: 10))
     app.swipeDown()
-    XCTAssertTrue(button("See all").wait(for: \.isHittable, toEqual: true, timeout: 10))
-    open("See all")
-    let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sort and view'")).firstMatch
-    XCTAssertTrue(options.wait(for: \.isHittable, toEqual: true, timeout: 15))
-    RunLoop.current.run(until: Date().addingTimeInterval(2))
-    attachScreen("phase134-see-all")
+    showBooksInProgress()
+    XCTAssertTrue(grid.wait(for: \.isHittable, toEqual: true, timeout: 15))
+    attachScreen("phase134-in-progress")
   }
 
   @MainActor func testLibraryGridDensities() throws {
     try startAccessibilityCatalog()
-    open("Hide shelves")
+    foldLibraryList()
     let grid = app.buttons.matching(NSPredicate(
       format: "identifier BEGINSWITH 'library-grid-card-' AND label == 'Signal Flags'"
     )).firstMatch
@@ -77,13 +75,11 @@ extension LoopAcceptanceTests {
     }
   }
 
-  @MainActor func testShelfBrowserLargeType() throws {
+  @MainActor func testInProgressLargeType() throws {
     try startAccessibilityCatalog(textSize: .accessibilityExtraLarge)
-    open("See all")
-    let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sort and view'")).firstMatch
-    XCTAssertTrue(options.wait(for: \.isHittable, toEqual: true, timeout: 15))
-    RunLoop.current.run(until: Date().addingTimeInterval(2))
-    attachScreen("phase134-see-all-large")
+    showBooksInProgress()
+    XCTAssertTrue(gridBook("Signal Flags").wait(for: \.isHittable, toEqual: true, timeout: 15))
+    attachScreen("phase134-in-progress-large")
   }
 
   @MainActor func testLibraryControlStates() throws {
@@ -96,7 +92,7 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(button("Close").wait(for: \.isHittable, toEqual: true, timeout: 10))
     attachScreen("controls-filters")
     open("Close")
-    open("Hide shelves")
+    foldLibraryList()
     let card = gridBook("Signal Flags")
     openGridBookActions(card)
     XCTAssertTrue(button("Book details").waitForExistence(timeout: 10))
@@ -116,16 +112,16 @@ extension LoopAcceptanceTests {
   }
 
   @MainActor private func checkLibraryCommands(_ size: String) throws {
-    let hide = button("Hide shelves")
-    XCTAssertTrue(hide.waitForExistence(timeout: 10))
-    let original = hide.frame
+    let downloads = button("Downloads")
+    XCTAssertTrue(downloads.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    let original = downloads.frame
     attachScreen("controls-" + size + "-home")
-    hide.tap()
-    let show = button("Show shelves")
-    XCTAssertTrue(show.wait(for: \.isHittable, toEqual: true, timeout: 10))
-    XCTAssertEqual(original.midX, show.frame.midX, accuracy: 1)
-    XCTAssertEqual(original.midY, show.frame.midY, accuracy: 1)
-    XCTAssertGreaterThanOrEqual(show.frame.width, 44)
+    foldLibraryList()
+    let small = readerElement("library-continue")
+    XCTAssertTrue(small.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertEqual(original.midX, downloads.frame.midX, accuracy: 1)
+    XCTAssertEqual(original.midY, downloads.frame.midY, accuracy: 1)
+    XCTAssertGreaterThanOrEqual(small.frame.width, 44)
     attachScreen("controls-" + size + "-hidden")
     open("More options")
     XCTAssertTrue(element("Import a file").waitForExistence(timeout: 10))
@@ -135,8 +131,8 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(element("Cover size").waitForExistence(timeout: 10))
     attachScreen("controls-" + size + "-sort")
     open("Done")
-    open("Show shelves")
-    XCTAssertTrue(hide.waitForExistence(timeout: 10))
+    app.swipeDown()
+    expectFront("Signal Flags")
   }
 
   @MainActor func testLoopLibraryLaunch() throws {
@@ -160,7 +156,7 @@ extension LoopAcceptanceTests {
     measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: waitUntilResponsive)], options: options) {
       application.launch()
       let action = application.descendants(matching: .any).matching(
-        NSPredicate(format: "label == 'Continue' OR label BEGINSWITH 'Continue, Signal Flags'")
+        NSPredicate(format: "identifier == 'library-pile' AND value CONTAINS 'Signal Flags'")
       ).firstMatch
       XCTAssertTrue(action.wait(for: \.isHittable, toEqual: true, timeout: 25))
       XCTAssertTrue(application.buttons["loop-dock-library"].firstMatch.isSelected)
@@ -326,8 +322,8 @@ extension LoopAcceptanceTests {
     try audit("filters")
     open("Close")
     XCTAssertTrue(element("Not started").waitForNonExistence(timeout: 10))
-    XCTAssertTrue(button("Hide shelves").exists)
-    let actions = element("Book actions")
+    foldLibraryList()
+    let actions = gridBook("Channel Markers")
     // The dock can be fully hidden by either scroll above.
     let dock = app.tabBars.firstMatch
     func bottomEdge() -> CGFloat { dock.exists ? dock.frame.minY : app.frame.maxY }
@@ -346,7 +342,7 @@ extension LoopAcceptanceTests {
       XCTAssertLessThanOrEqual(actions.frame.maxY, up.frame.minY)
     }
     attachScreen("library-last-row")
-    actions.tap()
+    openGridBookActions(actions)
     open("Book details")
     XCTAssertTrue(button("book-page-primary").wait(for: \.isHittable, toEqual: true, timeout: 10))
     try audit("book")
@@ -431,7 +427,7 @@ extension LoopAcceptanceTests {
 
   @MainActor func testAccessibilityReader() throws {
     try startAccessibilityCatalog()
-    open("Continue")
+    tapReaderControl("library-pile")
     XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 30))
     XCTAssertTrue(readerElement("reader-opening").waitForNonExistence(timeout: 30))
     setReaderBars(visible: true)
@@ -444,8 +440,8 @@ extension LoopAcceptanceTests {
 
   @MainActor func testAccessibilityContents() throws {
     try startAccessibilityCatalog()
-    let cover = readerElement("library-shelf-card-document-f60b1a8c")
-    if !cover.exists && element("In progress").exists { open("In progress") }
+    foldLibraryList()
+    let cover = readerElement("library-grid-card-document-f60b1a8c")
     XCTAssertTrue(cover.wait(for: \.isHittable, toEqual: true, timeout: 15))
     cover.tap()
     XCTAssertTrue(readerElement("epub-reader-viewport").waitForExistence(timeout: 40))
@@ -473,11 +469,12 @@ extension LoopAcceptanceTests {
 
   @MainActor func testReadingDetailsReturn() throws {
     try startAccessibilityCatalog()
-    let details = button("Details")
+    let details = libraryPileElement
     XCTAssertTrue(details.wait(for: \.isHittable, toEqual: true, timeout: 10))
     let start = details.frame
     attachScreen("origin")
-    details.tap()
+    pressFrontBook()
+    tapReaderControl("Book page")
     let close = button("Close book page")
     XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 10))
     XCTAssertTrue(element("Signal Flags").waitForExistence(timeout: 10))
@@ -491,7 +488,8 @@ extension LoopAcceptanceTests {
 
   @MainActor func testReadingHeaderWalk() throws {
     try startAccessibilityCatalog(monochrome: true)
-    let resume = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Continue, Signal Flags'")).firstMatch
+    let resume = libraryPileElement
+    expectFront("Signal Flags")
     XCTAssertTrue(resume.waitForExistence(timeout: 10))
     let source = button("Downloads")
     let original = source.frame
@@ -501,26 +499,26 @@ extension LoopAcceptanceTests {
     attachScreen("banner-start")
     RunLoop.current.run(until: Date().addingTimeInterval(1.7))
     attachScreen("banner-later")
-    // Begin between the shelf and the commands. Cross the dock's 24pt threshold
-    // without flinging the shorter header or the first grid row past the sample.
+    // A short pull hides the dock and snaps back to the open pile.
     let start = app.coordinate(withNormalizedOffset: .init(dx: 0.6, dy: 0.72))
     start.press(forDuration: 0.1, thenDragTo: start.withOffset(.init(dx: 0, dy: -52)),
                 withVelocity: .init(rawValue: 125), thenHoldForDuration: 0.8)
     XCTAssertTrue(source.isHittable)
     XCTAssertEqual(original.midY, source.frame.midY, accuracy: 1)
-    XCTAssertLessThan(resume.frame.minY, original.maxY)
-    XCTAssertGreaterThan(resume.frame.maxY, original.maxY)
+    XCTAssertTrue(resume.isHittable)
     XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
     XCTAssertFalse(button("loop-dock-search").exists)
     attachScreen("banner-partial")
     try assertLibraryUnderDock(originalBar)
-    app.swipeUp()
+    foldLibraryList()
+    XCTAssertTrue(readerElement("library-continue").waitForExistence(timeout: 10))
     XCTAssertTrue(source.isHittable)
     attachScreen("banner-away")
     XCTAssertFalse(bar.exists)
     let last = gridBook("Channel Markers")
     XCTAssertTrue(last.wait(for: \.isHittable, toEqual: true, timeout: 5))
-    XCTAssertLessThanOrEqual(last.frame.maxY, button("library-back-to-top").frame.minY)
+    let up = button("library-back-to-top")
+    XCTAssertLessThanOrEqual(last.frame.maxY, up.exists ? up.frame.minY : originalBar.minY)
     app.swipeDown()
     let journal = button("loop-dock-journal")
     XCTAssertTrue(journal.wait(for: \.isHittable, toEqual: true, timeout: 10))
@@ -783,7 +781,7 @@ extension LoopAcceptanceTests {
         app.activate()
       }
       XCTAssertTrue(button("Downloads").waitForExistence(timeout: 10))
-      XCTAssertTrue(element("Continue").waitForExistence(timeout: 10))
+      XCTAssertTrue(libraryPileElement.waitForExistence(timeout: 10))
       for index in 1...2 {
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         attachScreen(name + "-\(index)")

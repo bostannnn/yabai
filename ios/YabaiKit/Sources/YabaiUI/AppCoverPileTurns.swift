@@ -22,25 +22,6 @@ func pileDistance(_ index: Int, _ position: Float, _ count: Int) -> Float {
 // Kotlin rounds ties toward positive infinity, even at -0.5.
 func pileRound(_ value: Float) -> Int { Int(exactly: floor(Double(value) + 0.5)) ?? 0 }
 
-func pileGoal(_ from: Int, _ position: Float, _ speed: Float, _ flick: Float, _ count: Int) -> Int {
-    let goal: Int
-    if speed > flick {
-        goal = from &+ max(1, pileRound(ceil(position - Float(from) - 0.4)))
-    } else if speed < -flick {
-        goal = from &- max(1, pileRound(ceil(Float(from) - position - 0.4)))
-    } else {
-        goal = pileRound(position)
-    }
-    return pileGoesRound(count) ? goal : pileBook(goal, count)
-}
-
-func pileDragged(_ position: Float, _ books: Float, _ count: Int) -> Float {
-    let to = position + books
-    let last = Float(count) - 1
-    let past = (to < 0 && books < 0) || (to > last && books > 0)
-    return past && !pileGoesRound(count) ? min(last + 0.4, max(-0.4, position + books * 0.3)) : to
-}
-
 func pileAdjusted(_ front: Int, _ value: Float, _ count: Int) -> Int {
     let to = value > Float(front) ? ceil(value - 0.01) : floor(value + 0.01)
     return min(max(1, count) - 1, max(0, pileRound(to)))
@@ -98,8 +79,8 @@ func pileFree(_ position: Float, _ count: Int) -> Float {
 struct PileLanding {
     /// Faster than this a swipe turns a book even if the finger moved it only a little.
     let flick: Float
-    /// Up to this speed a flick is one book. `nil`: at every speed.
-    let gentle: Float?
+    /// Up to this speed a flick is one book.
+    let gentle: Float
 
     /// `goal` is where the pile was going when the finger took it at `start`.
     func book(goal: Int, start: Float, position: Float, speed: Float, count: Int) -> Int {
@@ -110,7 +91,7 @@ struct PileLanding {
         // Swipes one after another add up. A finger that came back only finishes the book it went back from.
         let onward = Float(from) - start * Float(way) > 0.01 || at >= start * Float(way)
         var to = onward ? max(from + 1, pileRound(ceil(at - 0.25))) : pileRound(ceil(at - 0.02))
-        if let gentle { to += max(0, pileRound((abs(speed) - gentle) * Self.seconds)) }
+        to += max(0, pileRound((abs(speed) - gentle) * Self.seconds))
         // Six at most, and no book twice.
         to = min(to, pileRound(at) + max(1, min(6, count - 1)))
         return within(to * way, count)

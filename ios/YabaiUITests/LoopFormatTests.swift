@@ -382,8 +382,7 @@ extension LoopAcceptanceTests {
     app.launch()
     wait(for: [ready], timeout: 60)
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 20))
-    if button("Show shelves").isHittable { open("Show shelves") }
-    open("Continue")
+    tapReaderControl("library-pile")
     let viewport = readerElement("comic-reader-viewport")
     let opening = readerElement("reader-opening")
     let slider = readerElement("reader-page-slider")

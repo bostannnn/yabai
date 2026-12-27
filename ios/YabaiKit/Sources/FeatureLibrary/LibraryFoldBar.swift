@@ -159,8 +159,7 @@ package struct LibraryFoldTools<Source: View>: View {
   }
 
   private func tools(_ page: LibraryFoldPage) -> some View {
-    let hidden = Binding(get: { state.shelvesHidden }, set: { state.shelvesHidden = $0 })
-    return HStack(spacing: .zero) {
+    HStack(spacing: .zero) {
       if state.holdsFold || page.books.isEmpty {
         source
       } else {
@@ -182,7 +181,7 @@ package struct LibraryFoldTools<Source: View>: View {
       downloads.modifier(ReadingAction())
       LibraryTopBarMoreMenu(onImportFile: { state.callbacks.onImportFile?() },
         refresh: state.input.source == .LOCAL ? nil : state.refresh.action,
-        shelvesHidden: pane ? hidden : nil, browse: state.browseControls
+        browse: state.browseControls
       ) { state.startSelection() }.modifier(ReadingAction())
     }
     .padding(.horizontal, AppLayout.inset)

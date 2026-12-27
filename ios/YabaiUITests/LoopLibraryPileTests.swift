@@ -156,7 +156,7 @@ final class LoopLibraryPileTests: XCTestCase {
     let rest = heading.frame.minY
     tap(button("Filters"))
     tap(button("PDF"))
-    tap(button("Close filters"))
+    tap(button("Close"))
     visible(small)
     XCTAssertLessThan(heading.frame.minY, rest / 2)
     visible(gridBook("Channel Markers"))

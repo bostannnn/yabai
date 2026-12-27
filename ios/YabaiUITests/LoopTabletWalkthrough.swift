@@ -39,13 +39,14 @@ extension LoopAcceptanceTests {
   @MainActor func testTabletLibrary() throws {
     try startTabletCatalog()
     defer { XCUIDevice.shared.orientation = .portrait }
-    let details = button("Details")
+    let details = libraryPileElement
     XCTAssertTrue(details.wait(for: \.isHittable, toEqual: true, timeout: 15))
     // Let the launch transition finish before taking the matching pair of motion frames.
     RunLoop.current.run(until: Date().addingTimeInterval(1.5))
     tabletScreen("portrait-library")
     tabletScreen("portrait-later")
-    details.tap()
+    pressFrontBook()
+    tapReaderControl("Book page")
     let closeBook = button("Close book page")
     XCTAssertTrue(closeBook.waitForExistence(timeout: 10))
     let primary = button("book-page-primary")

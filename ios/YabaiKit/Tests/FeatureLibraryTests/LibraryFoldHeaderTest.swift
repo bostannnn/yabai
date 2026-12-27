@@ -77,15 +77,16 @@ private final class MissingPixels: LibraryCoverPixelSource {
     page.fold.move(to: 0)
     frame()
     let open = probe.titles
-    for _ in 1...30 {
-      page.pile.drag(0.014)
+    page.pile.take()
+    for step in 1...30 {
+      page.pile.pull(Float(step) * 0.014)
       frame()
     }
     #expect(page.pile.position > 0.4 && page.pile.front == 0)
     #expect(try mount.pixels() != rest)
     #expect(probe.covers == covers)
     #expect(probe.titles == open)
-    page.pile.drag(0.3)
+    page.pile.pull(0.72)
     frame()
     #expect(page.pile.front == 1)
     #expect(probe.titles["Title 2"] != nil)

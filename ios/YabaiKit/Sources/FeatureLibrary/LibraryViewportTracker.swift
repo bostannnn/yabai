@@ -155,9 +155,9 @@ struct LibraryMeasure: ViewModifier {
       visible.append(row.index)
     }
     guard let first = visible.first else { return }
-    // Selection may hide both the shelf and heading. Persisting the first visible
+    // Selection may hide the series card. Persisting the first visible
     // tile instead of the leading edge would restore past them on the next visit.
-    let atHiddenTop = (state.shelvesHidden || state.selectionMode) && state.input.hasTopContent && geometry.offset <= 0
+    let atHiddenTop = state.selectionMode && state.input.hasTopContent && geometry.offset <= 0
     state.reportViewport(
       position: atHiddenTop ? .init() : .init(index: first, offset: max(0, Int(((top - firstY) * scale).rounded()))),
       visible: visible, scrolling: moving,
@@ -182,7 +182,7 @@ struct LibraryMeasure: ViewModifier {
     } else if pending.index > 0 {
       // A whole row was asked for: a letter's first book, or the heading after a filter. The top
       // edge is behind the bar, so rest the row under it. Hold the row, not a distance in points:
-      // selecting takes the shelf away above it.
+      // selecting takes the card away above it.
       let covered = inset + AppLayout.contentTop, room = (geometry?.height ?? 0) - frame.frame.height
       guard room > covered else { return }
       scroll.wrappedValue.scrollTo(id: row, anchor: UnitPoint(x: 0.5, y: covered / room))

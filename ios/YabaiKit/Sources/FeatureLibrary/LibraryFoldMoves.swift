@@ -40,7 +40,7 @@ extension LibraryScreenState {
     let picked = picks.changedFor(contextKey: input.browseContextKey, filters: input.filters)
     // Clearing a query can change the context in the same pass that releases a held list.
     // Do not enqueue a second trip to row one after the books have opened again.
-    if input.foldPage != nil, foldMoves.cameUp, !holdsFold, !picked,
+    if input.foldPage?.fold.cameUp == true, !holdsFold, !picked,
        before == .init(index: 1), input.initialScrollPosition.index == 0 { return .init() }
     return libraryStartScrollPosition(saved: input.initialScrollPosition, picksChanged: picked,
       resultsRowIndex: leadingCount - 1, before: input.foldPage == nil ? nil : before)
@@ -48,30 +48,6 @@ extension LibraryScreenState {
 
   var holdsFold: Bool {
     selectionMode || input.addingToList != nil || input.filterListMode != nil || !trimmed(input.searchQuery).isEmpty
-  }
-}
-
-/// Lives with the screen, including while its tab is away. No second scroll position.
-@MainActor final class LibraryFoldMoves {
-  var cameUp = false
-  var started = false
-  var phase = ScrollPhase.idle
-  var trip = 0
-
-  func stop() {
-    trip &+= 1
-    phase = .idle
-  }
-
-  func hold(_ held: Bool, fold: LibraryFoldState, atFirst: Bool) -> Bool {
-    guard held != fold.held else { return false }
-    fold.held = held
-    if held {
-      cameUp = !fold.isUp
-      return false
-    }
-    defer { cameUp = false }
-    return cameUp && atFirst
   }
 }
 
@@ -91,22 +67,20 @@ struct LibraryScrollTracking: ViewModifier {
   let viewport: LibraryViewportTracker
   let contentTopInset: CGFloat
   var rows: LibraryFoldRows? = nil
-  @State private var scroll = ScrollPosition(idType: LibraryRowID.self)
-  private var moves: LibraryFoldMoves { state.foldMoves }
+  @Binding var scroll: ScrollPosition
   private var fold: LibraryFoldState? { state.input.foldPage?.fold }
 
   func body(content: Content) -> some View {
     let viewportID = state.viewportID
     let folding = rows != nil
-    content.scrollPosition($scroll)
+    content
       .onAppear {
         attach()
         if let page = state.input.foldPage {
           let saved = state.pendingScrollRestore ?? state.scrollPosition
-          let start = libraryFoldStart(saved: saved, before: moves.started ? saved : nil,
+          let start = libraryFoldStart(saved: saved, before: page.fold.started ? saved : nil,
                                        startsUp: page.metrics.startsUp)
-          moves.started = true
-          hold(state.holdsFold)
+          page.fold.started = true
           if start.index < state.leadingCount { place(start) }
           else if state.pendingScrollRestore == nil { restore(start, animated: false) }
         }
@@ -117,7 +91,6 @@ struct LibraryScrollTracking: ViewModifier {
         attach()
       }
       .onDisappear {
-        moves.stop()
         viewport.dockTravel.begin(at: nil)
         hiddenDock?.wrappedValue = false
         viewport.detach(state)
@@ -139,28 +112,20 @@ struct LibraryScrollTracking: ViewModifier {
         .init(id: viewportID, geometry: geometry, folding: folding)
       } action: { _, value in
         guard value.id == state.viewportID else { return }
-        if let rows, !rows.beside, let fold {
-          fold.move(to: value.offset)
-          if moves.phase == .idle { rest() }
-        }
         viewport.pendingDock = hiddenDock
         viewport.geometry = value
         viewport.schedule(state, inset: contentTopInset, scale: scale)
       }
       .onScrollPhaseChange { old, phase in
         if phase == .tracking || (phase == .interacting && old != .tracking) {
-          moves.stop()
           viewport.pendingRestore = nil
           viewport.dockTravel.begin(at: viewport.geometry?.offset)
         } else if phase != .interacting {
           viewport.dockTravel.begin(at: nil)
         }
-        moves.phase = phase
         viewport.moving = phase == .interacting || phase == .decelerating
         viewport.schedule(state, inset: contentTopInset, scale: scale)
-        if phase == .idle { rest() }
       }
-      .onChange(of: state.holdsFold) { _, held in hold(held) }
       .onChange(of: state.scrollCommand) { _, command in if let command { execute(command) } }
       .onChange(of: state.selectionMode) { _, selecting in
         if !folding, selecting, state.input.header == nil, state.input.hasTopContent,
@@ -169,75 +134,13 @@ struct LibraryScrollTracking: ViewModifier {
   }
 
   private func attach() {
-    moves.stop()
     viewport.foldRows = rows
     viewport.attach(state, inset: contentTopInset, scale: scale)
   }
 
-  private func hold(_ held: Bool) {
-    guard let fold, let rows else { return }
-    let atFirst = (viewport.geometry?.offset ?? 0) <= rows.range + 0.5 / max(1, scale)
-    let reopen = moves.hold(held, fold: fold, atFirst: atFirst)
-    guard !rows.beside, reopen || (held && fold.scrolled < rows.range) else { return }
-    // Let the scroll view install the new snap policy. A command in the same update
-    // (query change, saved row or tab tap) takes precedence over this automatic move.
-    moves.trip &+= 1
-    let ticket = moves.trip
-    DispatchQueue.main.async {
-      guard moves.trip == ticket, state.holdsFold == held, fold.held == held else { return }
-      if reopen { open() }
-      else { bringUp() }
-    }
-  }
-
   private func travel(to y: CGFloat, animated: Bool = true) {
     viewport.pendingRestore = nil
-    withAnimation(animated && !reduceMotion ? AppMotion.listFold : nil) { scroll.scrollTo(y: y) }
-  }
-
-  private func bringUp() { travel(to: rows?.range ?? 0) }
-
-  private func open() {
-    guard let fold, let rows else { return }
-    let destination = fold.held ? rows.range : 0
-    if fold.held && state.scrollPosition.index > 80 {
-      travel(to: destination, animated: false)
-      return
-    }
-    guard !reduceMotion, !rows.beside, !fold.held,
-          (viewport.geometry?.offset ?? 0) > rows.range else {
-      travel(to: destination)
-      return
-    }
-    viewport.pendingRestore = nil
-    let ticket = moves.trip
-    let finish: @MainActor @Sendable () -> Void = {
-      guard moves.trip == ticket, !fold.held else { return }
-      travel(to: 0)
-    }
-    if state.scrollPosition.index > 80 {
-      travel(to: rows.range, animated: false)
-      DispatchQueue.main.async { finish() }
-    } else {
-      withAnimation(AppMotion.listFold, completionCriteria: .removed) {
-        scroll.scrollTo(y: rows.range)
-      } completion: { Task { @MainActor in finish() } }
-    }
-  }
-
-  private func rest() {
-    guard let rows, !rows.beside, let fold, fold.held == state.holdsFold, fold.offset >= 0 else { return }
-    let target = fold.goal(velocity: 0)
-    guard abs(fold.scrolled - target) > 0.5 / max(1, scale) else { return }
-    // A native animation can publish geometry just before its phase. Let it take ownership first.
-    let ticket = moves.trip
-    let offset = fold.offset
-    DispatchQueue.main.async {
-      guard moves.trip == ticket, moves.phase == .idle, fold.offset == offset,
-            fold.held == state.holdsFold, fold.goal(velocity: 0) == target,
-            viewport.foldRows?.range == rows.range else { return }
-      travel(to: target)
-    }
+    fold?.travel(to: y, animated: animated)
   }
 
   private func place(_ position: LibraryScrollPosition) {
@@ -265,13 +168,15 @@ struct LibraryScrollTracking: ViewModifier {
   }
 
   private func execute(_ command: LibraryScrollCommand) {
-    moves.trip &+= 1
-    if let rows, command.position.index < state.leadingCount {
-      if command.targetsTopEdge { open() }
-      else if command.position == .init(index: 1) { bringUp() }
+    fold?.interrupt()
+    if let rows, let fold, command.position.index < state.leadingCount {
+      viewport.pendingRestore = nil
+      if command.targetsTopEdge {
+        fold.open(range: rows.range, beside: rows.beside, far: state.scrollPosition.index > 80)
+      } else if command.position == .init(index: 1) { fold.bringUp(range: rows.range) }
       else if command.position == .init() { travel(to: state.holdsFold ? rows.range : 0) }
       else { place(command.position) }
-    } else if command.targetsTopEdge || (rows == nil && state.shelvesHidden && command.position == .init()) {
+    } else if command.targetsTopEdge {
       Logger(subsystem: "com.example.unifiedreader", category: "library").debug("Library handling scroll to top")
       restAtTop()
     } else {

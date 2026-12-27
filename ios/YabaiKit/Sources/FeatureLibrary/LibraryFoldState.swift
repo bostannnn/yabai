@@ -1,6 +1,26 @@
 import SwiftUI
+import YabaiUI
 
 @MainActor @Observable public final class LibraryFoldState {
+  // SwiftUI writes the position back during layout. Publishing that write rebuilds the
+  // heading and can start the same layout again. Only commands invalidate the modifier.
+  @ObservationIgnored private var position = ScrollPosition(idType: LibraryRowID.self)
+
+  var scroll: ScrollPosition {
+    get { position }
+    set { withMutation(keyPath: \.scroll) { position = newValue } }
+  }
+
+  var scrollBinding: Binding<ScrollPosition> {
+    access(keyPath: \.scroll)
+    return Binding(get: { self.position }, set: { self.position = $0 })
+  }
+
+  @ObservationIgnored var started = false
+  @ObservationIgnored var cameUp = false
+  @ObservationIgnored var phase = ScrollPhase.idle
+  @ObservationIgnored var trip = 0
+
   public private(set) var offset: CGFloat = 0
   public private(set) var isUp: Bool
   private var travel: CGFloat

@@ -30,7 +30,8 @@ struct LoopPileGallery: View {
         books = galleryTitles.map { GalleryBook($0, directory: directory) }
         let state = AppCoverPileState(count: books.count)
         if let position = argument("-YabaiPilePosition").flatMap(Float.init), position.isFinite {
-            state.drag(position)
+            state.take()
+            state.pull(position)
         }
         _pile = State(initialValue: state)
     }

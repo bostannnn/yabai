@@ -84,8 +84,7 @@ struct LibraryTopBar: ViewModifier {
         .toolbar(.hidden, for: .navigationBar)
         #endif
     } else {
-      content.modifier(LibraryPhoneTopBar(state: screen, downloads: route.downloadsButton,
-                                         allowsShelfToggle: false) { heading })
+      content.modifier(LibraryPhoneTopBar(state: screen, downloads: route.downloadsButton) { heading })
     }
   }
 

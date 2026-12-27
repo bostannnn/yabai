@@ -56,13 +56,6 @@ import QuartzCore
     #endif
 }
 
-/// How the pile answers a finger. The trial app compares them on a phone; one stays.
-public enum AppCoverPileSwipe: Sendable {
-    case old, deck, throwing
-    /// The app's. The owner's choice goes here.
-    public static let standard = AppCoverPileSwipe.throwing
-}
-
 @MainActor @Observable public final class AppCoverPileState {
     public private(set) var count: Int
     public private(set) var front: Int
@@ -86,11 +79,9 @@ public enum AppCoverPileSwipe: Sendable {
 
     private let clock: any PileClock
     @ObservationIgnored private var goal: Int
-    @ObservationIgnored private var held: Float
-    @ObservationIgnored private var dragging = false
-    @ObservationIgnored public var swipe = AppCoverPileSwipe.old {
-        didSet { if oldValue != swipe { show(settled) } }
-    }
+    /// Sample at touch-down only. The last, imperceptible part of a landing accepts taps.
+    package var isUnderWay: Bool { isMoving && finger == nil && abs(Float(goal) - position) > 0.05 }
+
     private struct Finger {
         let hold: PileHold
         let from: Float
@@ -117,7 +108,6 @@ public enum AppCoverPileSwipe: Sendable {
         settled = book
         goal = book
         position = Float(book)
-        held = Float(book)
     }
 
     // A disappearing pile must also remove its link or timer from the run loop.
@@ -158,26 +148,8 @@ public enum AppCoverPileSwipe: Sendable {
         show(keep)
     }
 
-    package func drag(_ books: Float) {
-        guard count > 1 else { return }
-        if !dragging {
-            clock.stop()
-            dragging = true
-            held = position
-            if !isMoving { isMoving = true }
-        }
-        held = pileDragged(held, books, count)
-        if !reduceMotion { place(held) }
-    }
-
-    func release(speed: Float, flick: Float) {
-        guard dragging else { return }
-        let to = pileGoal(goal, held, speed, flick, count)
-        settle(to, speed: to == goal ? 0 : min(9, max(-9, speed)))
-    }
-
     /// The finger takes the pile where it is and as open as it is. Until now it went on by itself.
-    func take() { take(at: 0) }
+    package func take() { take(at: 0) }
 
     private func take(at travel: Float) {
         guard count > 1 else { return }
@@ -215,24 +187,21 @@ public enum AppCoverPileSwipe: Sendable {
         let book = around(pileRound(value))
         guard front != book else { return }
         front = book
-        if swiped && swipe != .old { ticks += 1 }
+        if swiped { ticks += 1 }
     }
 
     private func finish() {
         clock.stop()
-        dragging = false
         goal = around(goal)
         if settled != goal { settled = goal }
-        held = Float(goal)
         spread = 0
-        place(held)
+        place(Float(goal))
         fade = nil
         opacity = 1
         if isMoving { isMoving = false }
     }
 
     private func settle(_ to: Int, speed: Float) {
-        dragging = false
         goal = to
         let destination = around(to)
         if settled != destination { settled = destination }
@@ -254,21 +223,19 @@ public enum AppCoverPileSwipe: Sendable {
         let end = Double(to)
         guard start != end || speed != 0 || spread != 0 else { return finish() }
         let way = Float(end - start)
-        let (spring, speed) = swipe == .old ? (AppMotion.coverTurn, speed) : pileSpring(way: way, speed: speed)
+        let (spring, speed) = pileSpring(way: way, speed: speed)
         var open = PileSpread(value: spread)
         var last: TimeInterval = 0
         // Closer than half a pixel nobody sees the end of a long way.
-        let near = swipe == .old ? 0.001 : 0.002
-        let slow = swipe == .old ? 0.001 : 0.02
+        let near = 0.002
+        let slow = 0.02
         clock.start { [weak self] elapsed in
             guard let self else { return }
             let value = spring.value(fromValue: start, toValue: end, initialVelocity: Double(speed), time: elapsed)
             let velocity = spring.velocity(fromValue: start, toValue: end, initialVelocity: Double(speed), time: elapsed)
-            if swipe != .old {
-                // Open until the last book is the front one, then the pile lies back together.
-                open.follow(abs(value - end) > 0.5 ? 1 : 0, Float(elapsed - last))
-                last = elapsed
-            }
+            // Open until the last book is the front one, then the pile lies back together.
+            open.follow(abs(value - end) > 0.5 ? 1 : 0, Float(elapsed - last))
+            last = elapsed
             if abs(value - end) <= near && abs(velocity) <= slow && Double(open.value) <= near {
                 finish()
             } else {

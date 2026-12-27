@@ -32,28 +32,22 @@ private struct PileSwipe: ViewModifier {
         content.contentShape(Rectangle()).modifier(AppHorizontalScrub(began: { start in
             track.axis = .undecided
             track.previous = start.x
-            // A fade has nothing to catch, and holding it would keep the covers half faded.
-            if state.swipe == .old && state.isMoving && !state.reduceMotion { state.drag(0) }
         }, moved: { start, point in
             // One book doesn't turn. Its window gives the drag to the page at once.
             guard state.count > 1 else { return .vertical }
-            return state.swipe == .old ? step(start, point) : pull(start, point)
+            return pull(start, point)
         }, ended: { _, velocity in
-            guard state.swipe != .old else {
-                return state.release(speed: track.axis == .horizontal ? covers(velocity) / 0.8 : 0, flick: Float(250 / (width * 0.8)))
-            }
             // UIKit keeps the last speed of a finger that then lay still.
             let still = ProcessInfo.processInfo.systemUptime - track.moved > 0.08
             state.letGo(speed: still ? 0 : covers(velocity) / pileStep, landing: landing)
         }, cancelled: {
-            if state.swipe == .old { state.release(speed: 0, flick: Float(250 / (width * 0.8))) }
-            else { state.letGo(speed: 0, landing: landing) }
+            state.letGo(speed: 0, landing: landing)
         }))
     }
 
     private func books(_ points: CGFloat) -> Float { Float(points / width) / pileStep }
     private var landing: PileLanding {
-        PileLanding(flick: books(250), gentle: state.swipe == .throwing ? books(800) : nil)
+        PileLanding(flick: books(250), gentle: books(800))
     }
 
     private func pull(_ start: CGPoint, _ point: CGPoint) -> AppScrubDirection {
@@ -73,17 +67,6 @@ private struct PileSwipe: ViewModifier {
         return .horizontal
     }
 
-    private func step(_ start: CGPoint, _ point: CGPoint) -> AppScrubDirection {
-        if track.axis == .undecided {
-            track.axis = SliderScrub.direction(track.axis, from: start, to: point)
-            track.previous = point.x
-        }
-        if track.axis == .horizontal {
-            state.drag(covers(point.x - track.previous) / 0.8)
-            track.previous = point.x
-        }
-        return track.axis
-    }
 }
 
 /// Apart from the gesture: a tick must not build it again under the finger.

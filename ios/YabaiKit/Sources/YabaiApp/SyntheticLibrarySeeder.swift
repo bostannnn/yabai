@@ -123,7 +123,7 @@ struct SyntheticLibrarySeeder: Sendable {
       let volume = index % 4 + 1
       let name = Self.seriesName(series, kavita: kavita)
       let profile = Self.profile(series)
-      let stamp = Self.epoch - Int64(index) * 60_000
+      var stamp = Self.epoch - Int64(index) * 60_000
       var item = ReadableItem(
         id: source.remoteItemId("synthetic-" + number), sourceType: source, libraryId: library.id,
         remoteId: number, remoteFileId: number, remoteFileType: kavita ? String(series + 1) : "EPUB",
@@ -155,8 +155,8 @@ struct SyntheticLibrarySeeder: Sendable {
       }
       if includeFacets {
         if (28..<52).contains(index) {
-          // Keep the seeder's normal progress pattern. Volumes after a finished
-          // issue will populate the real next-in-series resolver.
+          // Finish issue 3 most recently so its successor leads the twelve-book pile.
+          if index == 30 { stamp = Self.epoch + 1 }
           item.kind = .COMIC
           item.format = .CBZ
           item.bookMetadata = nil
@@ -177,7 +177,7 @@ struct SyntheticLibrarySeeder: Sendable {
     return (libraries, items, progress)
   }
 
-  // W9 uses these long titles in the Kavita shelf.
+  // W9 uses these long titles in the Kavita pile.
   private static func title(_ index: Int, kavita: Bool) -> String? {
     switch (kavita, index) {
     case (true, 0): "The Lighthouse at the Far End of the Northern Passage"

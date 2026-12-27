@@ -6,7 +6,6 @@ public enum AppMotion {
     public static let spatialFast = Animation.interpolatingSpring(mass: 1, stiffness: 800, damping: 2 * 0.6 * sqrt(800))
     public static let effects = Animation.interpolatingSpring(mass: 1, stiffness: 1600, damping: 80)
     public static let listFold = Animation.interpolatingSpring(mass: 1, stiffness: 190, damping: 2 * sqrt(190))
-    public static let coverTurn = Spring(mass: 1, stiffness: 170, damping: 2 * 0.86 * sqrt(170))
     public static let screenFadeOutMillis = 90
     public static let screenFadeInMillis = 210
     public static let fadeThroughInitialScale: CGFloat = 0.96

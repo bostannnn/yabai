@@ -4,8 +4,41 @@ import Testing
 @testable import YabaiUI
 
 @MainActor struct AppCoverPileSwipeTest {
-    private let landing = PileLanding(flick: 1.5, gentle: nil)
     private let throwing = PileLanding(flick: 1.5, gentle: 4.9)
+
+    @Test func onlyTheVisiblePartOfAThrowRefusesANewTouch() {
+        let clock = ManualPileClock()
+        let pile = AppCoverPileState(count: 12, front: 10, clock: clock)
+        let tap = PileTap()
+        #expect(!pile.isUnderWay)
+        pile.take()
+        pile.pull(0.35)
+        #expect(pile.isMoving && !pile.isUnderWay)
+        pile.letGo(speed: 13.5, landing: throwing)
+        #expect(pile.isUnderWay && pile.settled == 2)
+        tap.begin(.zero, pile: pile)
+        var halfway = false
+        var near = false
+        for step in 1...240 {
+            clock.frame?(Double(step) / 120)
+            if abs(pile.position - 12) < 0.1 {
+                halfway = true
+                #expect(pile.isUnderWay)
+            }
+            if pile.isMoving && abs(pile.position - 14) <= 0.05 {
+                near = true
+                #expect(!pile.isUnderWay)
+                let late = PileTap()
+                late.begin(.zero, pile: pile)
+                #expect(late.stayed)
+            }
+        }
+        #expect(halfway && near && pile.position == 2 && !pile.isMoving && !pile.isUnderWay)
+        tap.sample(.zero)
+        #expect(!tap.stayed)
+        tap.begin(.zero, pile: pile)
+        #expect(tap.stayed)
+    }
 
     @Test func aCoverIsFoundWhereItLies() {
         for spread: Float in [0, 0.1, 0.5, 1] {
@@ -65,28 +98,6 @@ import Testing
         #expect(pileDirection(0, -10) == .vertical)
     }
 
-    @Test func deckTurnsOneBookASwipe() {
-        func book(_ goal: Int, _ start: Float, _ position: Float, _ speed: Float, _ count: Int = 8) -> Int {
-            landing.book(goal: goal, start: start, position: position, speed: speed, count: count)
-        }
-        for speed: Float in [2, 5, 30] {
-            #expect(book(0, 0, 0.1, speed) == 1)
-            #expect(book(0, 0, 0.9, speed) == 1)
-            #expect(book(0, 0, 1.2, speed) == 1)
-            #expect(book(0, 0, -0.1, -speed) == -1)
-        }
-        #expect(book(0, 0, 1.4, 5) == 2)
-        #expect(book(0, 0, 0.4, 1) == 0)
-        #expect(book(0, 0, 2.6, 0) == 3)
-        // The second of two quick swipes adds a book, a swipe back takes one off.
-        #expect(book(1, 0.4, 0.7, 5) == 2)
-        #expect(book(1, 0.4, 0.2, -5) == 0)
-        // A finger that went back and flicks forward again only returns.
-        #expect(book(1, 1, 0.5, 5) == 1)
-        #expect(book(0, 0, -0.2, -5, 2) == 0)
-        #expect(book(1, 1, 1.2, 5, 2) == 1)
-    }
-
     @Test func aThrowGoesAsFarAsItsSpeed() {
         func books(_ points: Float, _ count: Int = 12) -> Int {
             throwing.book(goal: 0, start: 0, position: 0.35, speed: points / 163.2, count: count)
@@ -106,17 +117,15 @@ import Testing
         for position: Float in [0.05, 0.35, 0.7, 0.95, 1.2] {
             for points: Float in [0, 300, 800, 1500, 2500, 5000] {
                 let speed = points / 163.2
-                for rule in [landing, throwing] {
-                    let goal = rule.book(goal: 0, start: 0, position: position, speed: speed, count: 12)
-                    let (spring, start) = pileSpring(way: Float(goal) - position, speed: speed)
-                    var furthest = 0.0
-                    for step in 1...1000 {
-                        let at = spring.value(fromValue: Double(position), toValue: Double(goal),
-                                              initialVelocity: Double(start), time: Double(step) / 500)
-                        furthest = max(furthest, at - Double(goal))
-                    }
-                    #expect(furthest < max(0.1, Double(position) - Double(goal) + 0.2), "\(position) at \(points) to \(goal)")
+                let goal = throwing.book(goal: 0, start: 0, position: position, speed: speed, count: 12)
+                let (spring, start) = pileSpring(way: Float(goal) - position, speed: speed)
+                var furthest = 0.0
+                for step in 1...1000 {
+                    let at = spring.value(fromValue: Double(position), toValue: Double(goal),
+                                          initialVelocity: Double(start), time: Double(step) / 500)
+                    furthest = max(furthest, at - Double(goal))
                 }
+                #expect(furthest < max(0.1, Double(position) - Double(goal) + 0.2), "\(position) at \(points) to \(goal)")
             }
         }
     }
@@ -142,12 +151,11 @@ import Testing
     @Test func aPileThatTravelsIsTakenWhereItIs() {
         let clock = ManualPileClock()
         let pile = AppCoverPileState(count: 8, clock: clock)
-        pile.swipe = .deck
         pile.take()
         pile.pull(0.4)
         #expect(pile.front == 0 && pile.spread > 0.8 && pile.isMoving)
         #expect(abs(pileOffset(pile.distance(0), pile.spread) + 0.4) < 0.001)
-        pile.letGo(speed: 5, landing: landing)
+        pile.letGo(speed: 5, landing: throwing)
         #expect(pile.settled == 1 && pile.front == 0)
         clock.frame?(1.0 / 60)
         clock.frame?(2.0 / 60)
@@ -158,7 +166,7 @@ import Testing
         pile.pull(0)
         #expect(abs(pile.position - position) < 0.0001 && pile.spread == spread)
         pile.pull(0.3)
-        pile.letGo(speed: 5, landing: landing)
+        pile.letGo(speed: 5, landing: throwing)
         #expect(pile.settled == 2)
         for step in 1...120 { clock.frame?(Double(step) / 60) }
         #expect(pile.position == 2 && pile.spread == 0 && pile.front == 2 && !pile.isMoving && clock.frame == nil)
@@ -168,7 +176,6 @@ import Testing
     @Test func aThrowRunsThroughTheBooksOpenAndLiesDownOnOne() {
         let clock = ManualPileClock()
         let pile = AppCoverPileState(count: 12, front: 10, clock: clock)
-        pile.swipe = .throwing
         pile.take()
         pile.pull(0.35)
         pile.letGo(speed: 13.5, landing: throwing)
@@ -196,7 +203,6 @@ import Testing
     @Test func reduceMotionCountsTheFingerAndOnlyFades() {
         let clock = ManualPileClock()
         let pile = AppCoverPileState(count: 8, clock: clock)
-        pile.swipe = .throwing
         pile.reduceMotion = true
         pile.take()
         pile.pull(0.7)
@@ -219,7 +225,6 @@ import Testing
     @Test func aListThatChangesUnderTheFingerKeepsItsBook() {
         let clock = ManualPileClock()
         let pile = AppCoverPileState(count: 8, front: 3, clock: clock)
-        pile.swipe = .deck
         pile.take()
         pile.pull(0.6)
         pile.counts(9)
@@ -230,7 +235,7 @@ import Testing
         #expect(pile.position > 3.1 && pile.position < 3.3)
         pile.counts(1)
         pile.pull(1)
-        pile.letGo(speed: 5, landing: landing)
+        pile.letGo(speed: 5, landing: throwing)
         #expect(pile.position == 0 && !pile.isMoving && clock.frame == nil)
     }
 }

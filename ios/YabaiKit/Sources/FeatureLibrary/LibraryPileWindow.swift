@@ -12,15 +12,16 @@ package struct LibraryPileWindow: View {
   let touch: LibraryPileTouch
   let gap: CGFloat
   let art: LibraryPileArt
-  let state: LibraryScreenState?
+  @State private var sideTap = PileTap()
+  let bookActions: ((ReadableItem, @escaping () -> Void) -> [AppContextAction])?
 
   package init(page: LibraryFoldPage, touch: LibraryPileTouch, gap: CGFloat,
-               art: LibraryPileArt, state: LibraryScreenState? = nil) {
+               art: LibraryPileArt, bookActions: ((ReadableItem, @escaping () -> Void) -> [AppContextAction])? = nil) {
     self.page = page
     self.touch = touch
     self.gap = gap
     self.art = art
-    self.state = state
+    self.bookActions = bookActions
   }
 
   package var body: some View {
@@ -53,7 +54,9 @@ package struct LibraryPileWindow: View {
     let side = min(metrics.width, LoopPileType.widest) / 2 - wordsInset - AppLayout.fieldIcon / 2
     return ZStack(alignment: .top) {
       Rectangle().fill(colors.coverInk.opacity(0)).contentShape(Rectangle())
+        .observePileTap(sideTap, pile: page.pile)
         .onTapGesture { point in
+          guard sideTap.stayed else { return }
           let x = (point.x - metrics.width / 2) * (direction == .rightToLeft ? -1 : 1)
           if let step = metrics.booksAside(aside: x, down: point.y + libraryFoldBar), step != 0 {
             page.pile.turnBy(step)
@@ -67,7 +70,7 @@ package struct LibraryPileWindow: View {
           }
         readButton
       }.padding(.top, top)
-      LoopPileHit(action: details)
+      LoopPileHit(pile: page.pile, action: details)
         .frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize)
         .offset(x: side, y: metrics.wordsTop - libraryFoldBar + (metrics.titleLine - AppLayout.iconTouchSize) / 2)
         .accessibilityLabel("Details")
@@ -95,8 +98,8 @@ package struct LibraryPileWindow: View {
   }
 
   private var readButton: some View {
-    LoopPileHit(press: { touch.pressed = $0 }) {
-      if !page.pile.isMoving && !page.fold.held { page.readFront() }
+    LoopPileHit(pile: page.pile, press: { touch.pressed = $0 }) {
+      if !page.fold.held { page.readFront() }
     }
   }
 
@@ -107,17 +110,8 @@ package struct LibraryPileWindow: View {
   }
 
   private func menu(_ item: ReadableItem) -> [AppContextAction] {
-    let entries = libraryItemMenuEntries(
-      item: item, context: state?.effectiveContext ?? LibraryItemActionContext(),
-      canSelect: state?.isSelectable(item) == true, canDeleteImported: state?.callbacks.onDeleteImported != nil)
-    var actions: [AppContextAction] = []
-    if let state {
-      actions.append(AppContextAction(id: "book-actions", title: "Book actions") { state.quickBook = item })
-    }
-    return actions + libraryContextActions(entries) { action in
-      if action == .bookPage { details() }
-      else { state?.perform(action, item: item) }
-    }
+    if let bookActions { return bookActions(item, details) }
+    return [AppContextAction(id: "book-page", title: "Book page", action: details)]
   }
 }
 

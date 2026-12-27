@@ -2,6 +2,17 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
+/// Black swatches reflect silver in LoopLight. Only a missing jacket uses the generated ink.
+func libraryReadingSwatches(_ item: ReadableItem, artwork: AppCoverSwatches?, loading: Bool = false) -> AppCoverSwatches {
+  if let artwork { return artwork }
+  if loading {
+    let black = Int32(bitPattern: 0xff000000)
+    return AppCoverSwatches(ambient: black, ambientSecond: black, accent: nil)
+  }
+  let color = libraryCoverPlaceholderSpec(item).palette.container.toArgb()
+  return AppCoverSwatches(ambient: color, ambientSecond: color, accent: nil)
+}
+
 /// The layer and its transparent window share the same cover, including the menu preview.
 @MainActor package struct LibraryPileArt {
   let provider: LibraryCoverURLProvider
