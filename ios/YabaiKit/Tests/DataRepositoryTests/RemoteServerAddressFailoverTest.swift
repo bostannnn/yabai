@@ -127,7 +127,7 @@ struct RemoteServerAddressFailoverTest {
     store.sessionFlow.set(inactive)
     let value = try await runWithStoredSessionAddressFailover(sessionStore: store, session: inactive, createApi: { $0 }) { api, candidate in
       #expect(candidate.activeBaseUrl == api)
-      store.sessionFlow.set(inactive.copy { $0.accessToken = "renewed" })
+      try await store.commit(inactive.copy { $0.accessToken = "renewed" }, replacing: inactive, rotated: true)
       return "ok"
     }
     #expect(value == "ok")

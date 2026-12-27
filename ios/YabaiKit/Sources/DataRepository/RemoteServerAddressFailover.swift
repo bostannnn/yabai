@@ -42,6 +42,20 @@ public func rethrowIfServerAddressUnreachable(_ error: any Error) throws {
   try Task.checkCancellation()
   if isRemoteServerAddressRetryableFailure(error) { throw error }
 }
+// Failover passes a copy with the candidate address to the request. Compare against
+// the original stored value, including its original active address, when saving.
+private struct AddressAttempt<Session: StoredSourceSession>: Sendable {
+  let original: Session
+  let candidate: Session
+}
+private let addressAttempt = TaskLocal<(any Sendable)?>(wrappedValue: nil)
+
+package func storedSnapshot<Session: StoredSourceSession>(for session: Session) -> Session {
+  guard let attempt = addressAttempt.get() as? AddressAttempt<Session>,
+        attempt.candidate == session else { return session }
+  return attempt.original
+}
+
 public func runWithStoredSessionAddressFailover<Session: AddressedSession, Api, T: Sendable>(
   sessionStore: any SourceSessionStore<Session>, session: Session,
   createApi: (String) -> Api, block: (Api, Session) async throws -> T
@@ -49,9 +63,16 @@ public func runWithStoredSessionAddressFailover<Session: AddressedSession, Api, 
   let result = try await runWithServerAddressFailover(
     baseUrl: session.baseUrl, backupBaseUrl: session.backupBaseUrl, activeBaseUrl: session.activeBaseUrl
   ) { selected in
-    try await block(createApi(selected), session.withActiveBaseUrl(selected))
+    let attempt = AddressAttempt(original: session, candidate: session.withActiveBaseUrl(selected))
+    return try await addressAttempt.withValue(attempt) {
+      try await block(createApi(selected), attempt.candidate)
+    }
   }
-  try await sessionStore.update(for: session) { current in
+  guard let stored = sessionStore.sessionFlow.value,
+        stored.activeBaseUrl.map({ textEquals($0, result.activeBaseUrl) }) != true,
+        stored.configuredBaseUrlCandidates().contains(where: { textEquals($0, result.activeBaseUrl) })
+  else { return result.value }
+  try await sessionStore.update(for: session, rotating: false) { current in
     guard current.configuredBaseUrlCandidates().contains(where: { textEquals($0, result.activeBaseUrl) }),
           current.activeBaseUrl.map({ textEquals($0, result.activeBaseUrl) }) != true else { return nil }
     return current.withActiveBaseUrl(result.activeBaseUrl)

@@ -111,3 +111,22 @@ struct AppGrimmoryCoordinatorTest {
     #expect(store.sessionFlow.value == nil)
   }
 }
+
+extension AppGrimmoryCoordinatorTest {
+  @Test func syncCannotRestoreOldDetailsAfterSameAccountSignIn() async throws {
+    let old = savedGrimmorySession()
+    let replacement = old.copy {
+      $0.accessToken = "login"; $0.requiredRefreshToken = "login-refresh"
+      $0.displayName = "New name"; $0.backupBaseUrl = "https://other.example"
+    }
+    let store = FakeGrimmoryCredentialStore(old)
+    let subject = coordinator(.init(syncGate: {
+      try await store.clear()
+      try await store.save(session: replacement)
+    }), store)
+    let preparation = try ready(subject.prepareRefresh(connection: connection))
+    guard case .success = try await subject.executeSync(preparation: preparation, clearCoverState: {})
+    else { Issue.record("Expected success"); return }
+    #expect(store.sessionFlow.value == replacement)
+  }
+}

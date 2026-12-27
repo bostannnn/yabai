@@ -149,15 +149,14 @@ public final class AppGrimmoryCoordinator: Sendable {
       }
       if let stored {
         // Renewals have already been saved. A later request may have renewed again.
-        try await store.update(for: stored.initial) { current in
-          current.copy {
-            $0.displayName = request.displayName
-            $0.baseUrl = request.baseUrl
-            $0.backupBaseUrl = request.backupBaseUrl
-            $0.activeBaseUrl = result.activeBaseUrl ?? request.activeBaseUrl
-            $0.username = request.username
-          }
-        }
+        let expected = store.afterRenewal(stored.initial)
+        try await store.commit(expected.copy {
+          $0.displayName = request.displayName
+          $0.baseUrl = request.baseUrl
+          $0.backupBaseUrl = request.backupBaseUrl
+          $0.activeBaseUrl = result.activeBaseUrl ?? request.activeBaseUrl
+          $0.username = request.username
+        }, replacing: expected)
       } else {
         try await store.saveAfterRun(
           preparation: preparation, session: result.session, activeBaseUrl: result.activeBaseUrl)

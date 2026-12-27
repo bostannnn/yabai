@@ -1,6 +1,7 @@
 import CoreModel
 import Foundation
 import Security
+import Synchronization
 import os
 
 public protocol SessionSecureStorage: Sendable {
@@ -67,30 +68,77 @@ public struct SessionPersistenceError: Error, LocalizedError, CustomNSError, Sen
   }
 }
 
-// All request runners for a source share the same renewal and address lock.
-private let sessionLocks = Dictionary(uniqueKeysWithValues: SourceType.allCases.map { ($0, AsyncMutex()) })
-// Carry the guard through the credential store wrappers to the serial Keychain queue.
-// A direct sign-in or clear can already be queued when the request calls save.
+// Credential-store wrappers share one flow. Keep its coordination state only as long
+// as that flow lives. A password sign-in waits for a commit, never for a network call.
+private final class SessionWrites<Session: Equatable & Sendable>: Sendable {
+  let commit = AsyncMutex()
+  let renewal = AsyncMutex()
+  // Recognise a pair actually rotated by us, including successive renewals in a batch.
+  // Direct sign-in and clear invalidate this record on the serial Keychain queue.
+  let rotation = Mutex<(initial: Session, previous: Session, latest: Session)?>(nil)
+}
+
+private let stores = Mutex(NSMapTable<AnyObject, AnyObject>.weakToStrongObjects())
+private func writes<S>(for flow: CurrentValueFlow<S?>) -> SessionWrites<S> {
+  stores.withLock { stores in
+    if let existing = stores.object(forKey: flow) as? SessionWrites<S> { return existing }
+    let writes = SessionWrites<S>()
+    stores.setObject(writes, forKey: flow)
+    return writes
+  }
+}
 private let mayCommitSession = TaskLocal<(@Sendable () -> Bool)?>(wrappedValue: nil)
 
 extension SourceSessionStore {
+  package func afterRenewal(_ session: Session) -> Session {
+    guard let rotation = writes(for: sessionFlow).rotation.withLock({ $0 }),
+          rotation.initial == session || rotation.previous == session,
+          sessionFlow.value == rotation.latest else { return session }
+    return rotation.latest
+  }
+
+  @discardableResult
+  package func update(for session: Session, _ change: @Sendable (Session) -> Session?) async throws -> Session? {
+    guard sessionFlow.value == session else { return nil }
+    guard let next = change(session) else { return session }
+    return try await commit(next, replacing: session)
+  }
+
   @discardableResult
   package func update(
-    for session: Session, _ change: @Sendable (Session) async throws -> Session?
+    for session: Session, rotating: Bool = true, _ change: @Sendable (Session) async throws -> Session?
   ) async throws -> Session? {
-    guard let lock = sessionLocks[session.sourceType] else { return nil }
-    return try await lock.withLock {
-      @Sendable func matchingSession() -> Session? {
-        guard let current = sessionFlow.value, current.sourceType == session.sourceType else { return nil }
-        return current.matchesServerIdentity(
-          baseUrl: session.baseUrl, backupBaseUrl: session.backupBaseUrl, username: session.username) ? current : nil
-      }
-      guard let current = matchingSession() else { return nil }
-      guard let next = try await change(current) else { return current }
-      guard matchingSession() != nil else { return nil }
-      try await mayCommitSession.withValue({ matchingSession() != nil }) { try await save(session: next) }
-      return next
+    try await writes(for: sessionFlow).renewal.withLock {
+      let expected = afterRenewal(storedSnapshot(for: session))
+      guard sessionFlow.value == expected else { return nil }
+      guard let next = try await change(expected) else { return expected }
+      return try await commit(next, replacing: expected, rotated: rotating)
     }
+  }
+
+  // Once a server has rotated the pair, finish both the lock acquisition and the
+  // Keychain write before reporting cancellation to the caller.
+  @discardableResult
+  package func commit(_ next: Session, replacing expected: Session, rotated: Bool = false) async throws -> Session? {
+    let state = writes(for: sessionFlow)
+    @Sendable func write() async throws -> Session? {
+      try await state.commit.withLock {
+        guard sessionFlow.value == expected else { return nil }
+        try await mayCommitSession.withValue({ sessionFlow.value == expected }) { try await save(session: next) }
+        guard sessionFlow.value == next else { return nil }
+        if rotated {
+          state.rotation.withLock {
+            let initial = $0?.latest == expected ? $0?.initial ?? expected : expected
+            $0 = (initial, expected, next)
+          }
+        }
+        return next
+      }
+    }
+    guard rotated else { return try await write() }
+    let saved = try await Task { try await write() }.value
+    try Task.checkCancellation()
+    return saved
   }
 }
 
@@ -128,18 +176,31 @@ public final class KeychainSourceSessionStore<Session: Equatable & Sendable>: Se
     sessionFlow = CurrentValueFlow(loaded)
   }
   public func save(session: Session) async throws {
-    let mayCommit = mayCommitSession.get()
+    if let mayCommit = mayCommitSession.get() {
+      try await write(session, mayCommit: mayCommit)
+    } else {
+      try await writes(for: sessionFlow).commit.withLock { [self] in
+        try await write(session, mayCommit: nil)
+      }
+    }
+  }
+  private func write(_ session: Session, mayCommit: (@Sendable () -> Bool)?) async throws {
     try await performIO(message: saveErrorMessage) { [self] in
       guard mayCommit?() != false else { return }
       let fields = writeSession(session).compactMapValues { $0 }
       try storage.write(account: account, data: JSONEncoder().encode(fields))
+      if mayCommit == nil { writes(for: sessionFlow).rotation.withLock { $0 = nil } }
       sessionFlow.set(session)
     }
   }
   public func clear() async throws {
-    try await performIO(message: clearErrorMessage) { [self] in
-      try storage.delete(account: account)
-      sessionFlow.set(nil)
+    let state = writes(for: sessionFlow)
+    try await state.commit.withLock { [self] in
+      try await performIO(message: clearErrorMessage) { [self] in
+        try storage.delete(account: account)
+        state.rotation.withLock { $0 = nil }
+        sessionFlow.set(nil)
+      }
     }
   }
   private func performIO(message: String, operation: @escaping @Sendable () throws -> Void) async throws {

@@ -78,7 +78,7 @@ struct KavitaAdditionsTest {
     #expect(store.sessionFlow.value == initial.withTokens(fresh))
     let newest = KavitaSession(
       accessToken: "reader", refreshToken: "reader-refresh", apiKey: "reader-key")
-    try await store.save(session: initial.withTokens(newest))
+    try await store.saveRenewedTokens(renewed: newest, runSession: initial.withTokens(fresh))
     try await store.saveAfterRun(
       preparation: preparation, session: fresh, activeBaseUrl: "https://new.example")
     #expect(
@@ -218,5 +218,22 @@ extension KavitaAdditionsTest {
     let store = FakeStore(other)
     try await store.saveAfterRun(preparation: ready(), session: nil, activeBaseUrl: nil)
     #expect(store.sessionFlow.value == other)
+  }
+}
+
+extension KavitaAdditionsTest {
+  @Test func staleRunCannotChangeSameAccountSignIn() async throws {
+    let replacement = initial.copy {
+      $0.accessToken = "login"; $0.refreshToken = "login-refresh"
+      $0.displayName = "New name"; $0.backupBaseUrl = "https://other.example"
+    }
+    let store = FakeStore(initial)
+    let save = store.renewedTokensSaver(preparation: ready())
+    try await store.clear()
+    try await store.save(session: replacement)
+    try await save(fresh)
+    #expect(store.sessionFlow.value == replacement)
+    try await store.saveAfterRun(preparation: ready(), session: fresh, activeBaseUrl: nil)
+    #expect(store.sessionFlow.value == replacement)
   }
 }

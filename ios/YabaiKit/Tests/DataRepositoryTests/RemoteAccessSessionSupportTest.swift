@@ -238,3 +238,67 @@ extension RemoteAccessSessionSupportTest {
     })
   }
 }
+
+extension RemoteAccessSessionSupportTest {
+  @Test func renewalCannotReplaceSameAccountSignIn() async throws {
+    let old = AccessSession()
+    let replacement = old.copy { $0.accessToken = "login"; $0.refreshToken = "login-refresh" }
+    let store = credentialStore(MemorySecureStorage())
+    try await store.save(session: old)
+    let runner = AccessTokenSessionRequestRunner<AccessSession, Void>(
+      credentialStore: store, isUnauthorized: { $0 is Unauthorized }, refreshSession: { _, session in
+        try await store.clear()
+        try await store.save(session: replacement)
+        return session.copy { $0.accessToken = "late"; $0.refreshToken = "late-refresh" }
+      })
+    await #expect(throws: Unauthorized.self) {
+      try await runner.run(api: (), session: old) { if $0 == old { throw Unauthorized() } }
+    }
+    #expect(store.sessionFlow.value == replacement)
+  }
+
+  @Test func unchangedAddressFinishesDuringRenewal() async throws {
+    let old = AccessSession(activeBaseUrl: "https://example.com")
+    let store = AccessStore(old)
+    let started = AccessGate(), release = AccessGate()
+    let runner = AccessTokenSessionRequestRunner<AccessSession, Void>(
+      credentialStore: store, isUnauthorized: { _ in true }, refreshSession: { _, session in
+        await started.open()
+        await release.wait()
+        return session.copy { $0.accessToken = "fresh" }
+      })
+    let renewal = Task {
+      try await runner.run(api: (), session: old) { if $0 == old { throw Unauthorized() } }
+    }
+    await started.wait()
+    // Break the deadlock on regression. The assertion checks ordering, not elapsed time.
+    let watchdog = Task {
+      try await Task.sleep(for: .seconds(3))
+      Issue.record("Unchanged address waited for renewal")
+      await release.open()
+    }
+    try await runWithStoredSessionAddressFailover(sessionStore: store, session: old, createApi: { $0 }) { _, _ in }
+    #expect(store.saves.value.isEmpty)
+    watchdog.cancel()
+    await release.open()
+    try await renewal.value
+  }
+
+  @Test func cancelledAtRotationStillCommitsPair() async throws {
+    let storage = MemorySecureStorage()
+    let store = credentialStore(storage)
+    let old = AccessSession(), fresh = AccessSession(accessToken: "fresh", refreshToken: "rotated")
+    try await store.save(session: old)
+    let runner = AccessTokenSessionRequestRunner<AccessSession, Void>(
+      credentialStore: store, isUnauthorized: { _ in true }, refreshSession: { _, _ in
+        withUnsafeCurrentTask { $0?.cancel() }
+        return fresh
+      })
+    let task = Task {
+      try await runner.run(api: (), session: old) { if $0 == old { throw Unauthorized() } }
+    }
+    await #expect(throws: CancellationError.self) { try await task.value }
+    #expect(store.sessionFlow.value == fresh)
+    #expect(credentialStore(storage).sessionFlow.value == fresh)
+  }
+}

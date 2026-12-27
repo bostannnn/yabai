@@ -97,11 +97,9 @@ struct AppKavitaCoordinatorTest {
           libraryCount: 0, itemCount: 0, supportedFormatCounts: [:],
           activeBaseUrl: "https://kavita.example")), store)
     let preparation = try ready(subject.prepareRefresh(connection: .init(source: .KAVITA)))
-    try await store.save(
-      session: savedKavitaSession().copy {
-        $0.accessToken = "covers-access-token"
-        $0.refreshToken = "covers-refresh-token"
-      })
+    try await store.saveRenewedTokens(
+      renewed: .init(accessToken: "covers-access-token", refreshToken: "covers-refresh-token", apiKey: nil),
+      runSession: savedKavitaSession())
     let result = try await subject.executeFastSync(preparation: preparation, clearCoverState: {})
     guard case .success = result else {
       Issue.record("Expected success")
