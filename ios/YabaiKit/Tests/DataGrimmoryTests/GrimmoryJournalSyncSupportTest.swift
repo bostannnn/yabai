@@ -7,6 +7,30 @@ import Testing
 @testable import DataGrimmory
 
 struct GrimmoryJournalSyncSupportTest {
+  @Test(arguments: [false, true])
+  func cancellationAfterAcceptanceDoesNotResendUpload(review: Bool) async throws {
+    let item = readableItem(remoteId: "88", format: .EPUB)
+    let repository = RecordingJournalRepository(
+      dirtyEntries: review ? [journalEntry(item: item, rating: 8, reviewText: "Review")] : [],
+      dirtySessions: review ? [] : [journalSession(item: item)])
+    let api = FakeGrimmoryApi()
+    await api.cancelAfterNextUpload()
+    let sync = Task {
+      try await pushDirtyGrimmoryJournalEntries(
+        api: api, accessToken: "sync", entries: [item], journalRepository: repository,
+        itemsAreWholeCatalog: true)
+    }
+    await #expect(throws: CancellationError.self) { try await sync.value }
+    try await pushDirtyGrimmoryJournalEntries(
+      api: api, accessToken: "background", entries: [item], journalRepository: repository)
+    if review {
+      #expect(await api.createdNoteCount == 1)
+      #expect(await repository.remoteReviewNoteIds[item.id] == "2")
+    } else {
+      #expect(await api.createdReadingSessions.count == 1)
+    }
+  }
+
   @Test func concurrentUploadsSendFirstReviewAndReadingSessionOnce() async throws {
     let item = readableItem(sourceType: .GRIMMORY, remoteId: "88", format: .EPUB)
     let repository = RecordingJournalRepository(

@@ -230,8 +230,12 @@ private let uploadingJournals = CurrentValueFlow<Set<ObjectIdentifier>>([])
         try await repository.settleJournalEntry(uploaded: entry, syncState: .FAILED, note: .unchanged)
         continue
       }
-      // Repository success writes are outside the caught block, matching Result.onSuccess.
-      try await repository.settleJournalEntry(uploaded: entry, syncState: .CLEAN, note: .replace(syncedNote))
+      // Finish the accepted upload's write under the lock before propagating cancellation.
+      try await Task { [syncedNote] in
+        try await repository.settleJournalEntry(
+          uploaded: entry, syncState: .CLEAN, note: .replace(syncedNote))
+      }.value
+      try Task.checkCancellation()
     }
   }
   if pushReadingSessions {
@@ -250,7 +254,10 @@ private let uploadingJournals = CurrentValueFlow<Set<ObjectIdentifier>>([])
         try await repository.markReadingSessionSyncState(sessionId: session.id, syncState: .FAILED)
         continue
       }
-      try await repository.markReadingSessionSyncState(sessionId: session.id, syncState: .CLEAN)
+      try await Task {
+        try await repository.markReadingSessionSyncState(sessionId: session.id, syncState: .CLEAN)
+      }.value
+      try Task.checkCancellation()
     }
   }
   return failures

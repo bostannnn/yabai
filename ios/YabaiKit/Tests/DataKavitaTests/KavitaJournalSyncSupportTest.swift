@@ -5,6 +5,25 @@ import Testing
 @testable import DataKavita
 
 struct KavitaJournalSyncSupportTest {
+  @Test func cancellationAfterAcceptanceDoesNotResendReview() async throws {
+    let item = readableItem(sourceType: .KAVITA, remoteId: "42")
+    let repository = PendingReview(journalEntry(item: item, rating: 7, reviewText: "Review"))
+    let first = FakeKavitaApi(chapterInfo: KavitaChapterInfoDto(seriesId: 77))
+    first.cancelAfterReview = true
+    let sync = Task {
+      try await pushDirtyKavitaJournalEntries(
+        api: first, accessToken: "sync", entries: [item], journalRepository: repository,
+        itemsAreWholeCatalog: true)
+    }
+    await #expect(throws: CancellationError.self) { try await sync.value }
+    let second = FakeKavitaApi(chapterInfo: KavitaChapterInfoDto(seriesId: 77))
+    try await pushDirtyKavitaJournalEntries(
+      api: second, accessToken: "background", entries: [item], journalRepository: repository,
+      itemsAreWholeCatalog: false)
+    #expect(first.updatedReviewBody == "Review")
+    #expect(second.calls.isEmpty)
+  }
+
   @Test func concurrentUploadsSendReviewOnce() async throws {
     let item = readableItem(sourceType: .KAVITA, remoteId: "42")
     let repository = PendingReview(journalEntry(item: item, rating: 7, reviewText: "Review"))
@@ -36,6 +55,7 @@ struct KavitaJournalSyncSupportTest {
     }
     func markJournalEntrySyncState(itemId: String, syncState: SyncState) async throws {
       for _ in 0..<50 { await Task.yield() }
+      try Task.checkCancellation()
       if syncState == .CLEAN { pending = nil }
     }
   }

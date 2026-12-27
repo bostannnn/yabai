@@ -1,4 +1,5 @@
 import CoreModel
+import DataGrimmory
 import DataRepository
 import Foundation
 import Synchronization
@@ -18,6 +19,30 @@ private final class MemoryStorage: SessionSecureStorage {
 }
 
 struct GrimmoryCredentialStoreTest {
+  private struct CancelOnRefresh: StubGrimmoryApi {
+    func refreshSession(refreshToken: String) async throws -> GrimmorySession {
+      let pair = GrimmorySession(accessToken: "renewed", refreshToken: "rotated")
+      withUnsafeCurrentTask { $0?.cancel() }
+      return pair
+    }
+  }
+
+  @Test func catalogRotationSurvivesCancellationAtRefreshResponse() async throws {
+    let storage = MemoryStorage()
+    let store = KeychainGrimmoryCredentialStore(storage: storage)
+    try await store.save(session: session)
+    let run = GrimmoryCatalogSession(store: store, initial: session)
+    let sync = Task {
+      try await GrimmoryCatalogSession.$current.withValue(run) {
+        try await CancelOnRefresh().catalogRenewal.refreshSession(session.requiredRefreshToken)
+      }
+    }
+    await #expect(throws: CancellationError.self) { try await sync.value }
+    let expected = session.withTokens(.init(accessToken: "renewed", refreshToken: "rotated"))
+    #expect(store.sessionFlow.value == expected)
+    #expect(KeychainGrimmoryCredentialStore(storage: storage).sessionFlow.value == expected)
+  }
+
   private let account = "unified_reader_grimmory_credentials"
   private let session = GrimmoryStoredSession(
     displayName: "Home Grimmory", baseUrl: "https://grimmory.example",

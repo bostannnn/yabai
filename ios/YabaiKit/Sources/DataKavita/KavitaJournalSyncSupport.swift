@@ -172,7 +172,11 @@ private let uploadingJournals = CurrentValueFlow<Set<ObjectIdentifier>>([])
       try await repository.settleJournalEntry(uploaded: entry, syncState: .FAILED, note: .unchanged)
       continue
     }
-    try await repository.settleJournalEntry(uploaded: entry, syncState: .CLEAN, note: .unchanged)
+    // Finish the accepted upload's write under the lock before propagating cancellation.
+    try await Task {
+      try await repository.settleJournalEntry(uploaded: entry, syncState: .CLEAN, note: .unchanged)
+    }.value
+    try Task.checkCancellation()
   }
   return failures
 }

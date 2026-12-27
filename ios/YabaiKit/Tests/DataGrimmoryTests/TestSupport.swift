@@ -64,6 +64,7 @@ actor RecordingJournalRepository: JournalRepository {
     -> [JournalReadingSession]
   { dirtySessions.filter { $0.sourceType == sourceType && markedSessionSyncStates[$0.id] != .CLEAN } }
   func markReadingSessionSyncState(sessionId: String, syncState: SyncState) async throws {
+    try Task.checkCancellation()
     markedSessionSyncStates[sessionId] = syncState
   }
 
@@ -95,6 +96,7 @@ actor RecordingJournalRepository: JournalRepository {
     dirtyEntries.filter { $0.sourceType == sourceType && markedSyncStates[$0.itemId] != .CLEAN }
   }
   func markJournalEntrySyncState(itemId: String, syncState: SyncState) async throws {
+    try Task.checkCancellation()
     markedSyncStates[itemId] = syncState
   }
   func updateJournalEntryRemoteReviewNoteId(itemId: String, remoteReviewNoteId: String?)
@@ -160,6 +162,13 @@ actor FakeGrimmoryApi: GrimmoryApi {
   var requestedNotebookTypes: [String] = [], requestedNotebookSearch: String?
   var createdReadingSessions: [GrimmoryReadingSessionRequest] = []
   var createdNoteCount = 0
+  private var cancelOnAcceptance = false
+  func cancelAfterNextUpload() { cancelOnAcceptance = true }
+  private func uploadAccepted() {
+    guard cancelOnAcceptance else { return }
+    cancelOnAcceptance = false
+    withUnsafeCurrentTask { $0?.cancel() }
+  }
   var overlapUploads = false
   func allowOverlap() { overlapUploads = true }
   func login(username: String, password: String) async throws -> GrimmorySession {
@@ -193,6 +202,7 @@ actor FakeGrimmoryApi: GrimmoryApi {
   {
     if overlapUploads { for _ in 0..<50 { await Task.yield() } }
     createdReadingSessions.append(session)
+    uploadAccepted()
   }
   func getBookNotesV2(accessToken: String, bookId: String) async throws -> [GrimmoryBookNoteV2Dto] {
     requestedNotesForBooks.append(bookId)
@@ -221,6 +231,7 @@ actor FakeGrimmoryApi: GrimmoryApi {
     if overlapUploads { for _ in 0..<50 { await Task.yield() } }
     createdNoteCount += 1
     createdNoteContent = noteContent
+    uploadAccepted()
     return GrimmoryBookNoteV2Dto(
       id: createdNoteId, noteContent: noteContent, chapterTitle: chapterTitle)
   }

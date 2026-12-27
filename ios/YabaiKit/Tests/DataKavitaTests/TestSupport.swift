@@ -120,6 +120,7 @@ final class FakeKavitaApi: TestKavitaApi, @unchecked Sendable {
     requestedChapterDetailIds: [Int] = [], calls: [String] = []
   var updatedRatingSeriesId: Int?, updatedRatingChapterId: Int?, updatedRating: Float?,
     updatedReviewBody: String?, deletedReviewChapterId: Int?
+  var cancelAfterReview = false
   override func getCurrentUserId(accessToken: String) async throws -> Int? { currentUserId }
   override func getChapterInfo(accessToken: String, chapterId: String, includeDimensions: Bool)
     async throws -> KavitaChapterInfoDto
@@ -147,6 +148,7 @@ final class FakeKavitaApi: TestKavitaApi, @unchecked Sendable {
   ) async throws -> KavitaUserReviewDto {
     calls.append("update-review:\(chapterId):\(body ?? "")")
     updatedReviewBody = body
+    if cancelAfterReview { withUnsafeCurrentTask { $0?.cancel() } }
     return KavitaUserReviewDto(body: body, seriesId: seriesId, chapterId: chapterId)
   }
   override func deleteChapterReview(accessToken: String, chapterId: Int) async throws {
