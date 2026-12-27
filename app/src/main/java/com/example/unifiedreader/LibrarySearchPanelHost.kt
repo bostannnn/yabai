@@ -120,6 +120,7 @@ internal fun LibrarySearchPanelHost(
         resultsAreCurrent = query.isBlank() || found.query == query,
         selectedSource = source,
         tagPool = tagPool,
+        filterPanels = uiState.selectedLibraryFilterPanels,
         progressByItemId = uiState.displayProgressByItemId,
         locallyAvailableItemIds = uiState.locallyAvailableRemoteItemIds,
         coverImageUrlProvider = coverImageUrlProvider,

@@ -112,6 +112,7 @@ class AppViewModel @Inject constructor(
         }
         observeAppState()
         coldStartLibraryViewCoordinator.startCapture(viewModelScope, snapshotFlow { uiState })
+        viewModelScope.launch { refreshAfterSyncs(snapshotFlow { uiState }, ::refreshProgress) }
         viewModelScope.launch { initialUiStateFactory.hydrateAfterInitialState() }
         viewModelScope.launch { libraryGridPager.rebuildGridRootsIfEmpty() }
     }

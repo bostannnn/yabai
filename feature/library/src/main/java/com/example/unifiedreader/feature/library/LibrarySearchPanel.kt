@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import com.example.unifiedreader.core.model.LibraryBrowseChip
+import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
@@ -62,6 +63,8 @@ fun LibrarySearchPanel(
     locallyAvailableItemIds: Set<String>,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onClosed: (LibrarySearchPanelOutcome) -> Unit,
+    // The sections Filters has here; a tag for any other is not offered. Null offers them all.
+    filterPanels: List<LibraryFilterPanel>? = null,
     anchor: Rect? = null,
     // False while [results] still belong to the words before these: they show, but the search key waits.
     resultsAreCurrent: Boolean = true,
@@ -77,7 +80,7 @@ fun LibrarySearchPanel(
         if (picks != null) picks.toggle(item) else leave(LibrarySearchPanelOutcome.Open(item))
     }
     val searching = query.isNotBlank()
-    val tagSuggestions = searchSuggestions(query, tagPool, selectedSource)
+    val tagSuggestions = searchSuggestions(query, tagPool, filterPanels, selectedSource)
     val covers = rememberLibraryFilterCovers(tagPool, progressByItemId, coverImageUrlProvider, onCoverVisible)
     if (searching) PrepareLibraryFilterCovers(covers)
     val shown = shownTitles(searching, results, selectedSource, progressByItemId)
@@ -136,14 +139,15 @@ fun LibrarySearchPanel(
 private fun searchSuggestions(
     query: String,
     tagPool: List<ReadableItem>,
+    filterPanels: List<LibraryFilterPanel>?,
     selectedSource: SourceType,
 ): List<LibrarySearchTagSuggestion> {
     val tagSorting = LocalLibraryTagSorting.current.sortingFor(selectedSource) ?: LibraryTagSorting()
-    val tagSuggestions by produceState(emptyList<LibrarySearchTagSuggestion>(), query, tagPool, tagSorting) {
+    val tagSuggestions by produceState(emptyList<LibrarySearchTagSuggestion>(), query, tagPool, tagSorting, filterPanels) {
         value = if (query.isBlank() || tagPool.isEmpty()) {
             emptyList()
         } else {
-            withContext(Dispatchers.Default) { librarySearchTagSuggestions(tagPool, query, tagSorting) }
+            withContext(Dispatchers.Default) { librarySearchTagSuggestions(tagPool, query, tagSorting, panels = filterPanels) }
         }
     }
     return if (query.isBlank()) emptyList() else tagSuggestions

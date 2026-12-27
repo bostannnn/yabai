@@ -6,6 +6,17 @@ import org.junit.Test
 
 class LibraryFiltersTest {
     @Test
+    fun `a picked genre takes the books that spell it with other capitals`() {
+        val upper = item(id = "upper", title = "Upper").copy(bookMetadata = BookMetadata(genres = listOf("Фэнтези", "Fantasy")))
+        val lower = item(id = "lower", title = "Lower").copy(bookMetadata = BookMetadata(genres = listOf("фэнтези", "fantasy")))
+        val other = item(id = "other", title = "Other").copy(bookMetadata = BookMetadata(genres = listOf("Humour")))
+
+        listOf("Fantasy", "фэнтези").forEach { genre ->
+            assertEquals(listOf(upper, lower), applyLibraryFilters(listOf(upper, lower, other), LibraryFilterState(genres = setOf(genre))))
+        }
+    }
+
+    @Test
     fun `date added sort orders newest first and puts missing dates last`() {
         val older = item(id = "older", title = "Older").copy(addedAtEpochMillis = 1_000L)
         val missing = item(id = "missing", title = "Missing")

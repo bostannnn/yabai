@@ -426,11 +426,12 @@ fun LibraryScreen(
         searchPool,
         onFilterByTag != null,
         tagSorting,
+        filterPanels,
     ) {
         value = if (onFilterByTag == null || searchQuery.isBlank()) {
             emptyList()
         } else {
-            withContext(Dispatchers.Default) { librarySearchTagSuggestions(searchPool, searchQuery, tagSorting) }
+            withContext(Dispatchers.Default) { librarySearchTagSuggestions(searchPool, searchQuery, tagSorting, panels = filterPanels) }
         }
     }
     // Reveal a new leading row before measurement when the grid is still at the top.

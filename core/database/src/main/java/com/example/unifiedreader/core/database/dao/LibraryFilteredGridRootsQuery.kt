@@ -60,10 +60,17 @@ private fun StringBuilder.appendDimension(
     values: List<String>,
 ) {
     if (values.isEmpty()) return
-    val placeholders = values.joinToString(separator = ",") { "?" }
+    val spellings = values.flatMapTo(LinkedHashSet(), ::spellingsOf)
+    val placeholders = spellings.joinToString(separator = ",") { "?" }
     append(
         " AND EXISTS (SELECT 1 FROM library_root_facets f WHERE f.rootId = r.id " +
-            "AND f.dimension = '${dimension.name}' AND f.value IN ($placeholders))",
+            "AND f.dimension = '${dimension.name}' AND f.value COLLATE NOCASE IN ($placeholders))",
     )
-    args.addAll(values)
+    args.addAll(spellings)
+}
+
+/** A pick means its name however a book spells it. NOCASE knows only the English letters, so the usual other spellings go along. */
+private fun spellingsOf(value: String): List<String> {
+    val lower = value.lowercase()
+    return listOf(value, lower, lower.replaceFirstChar(Char::titlecase), value.uppercase())
 }

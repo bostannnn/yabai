@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.library
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.holdsName
 import com.example.unifiedreader.core.model.libraryPlaceCountry
 
 // What the filter sheet's richer sections show, apart from how they draw it: Set in's places and When's
@@ -37,14 +38,14 @@ internal fun libraryFilterPlaceRows(
             country == null || country !in values || (value in picked && country !in picked)
         }
         .sortedWith(byCount)
-    val shown = (tops.take(limit) + tops.filter { it in picked }).distinct().sortedWith(byCount)
+    val shown = (tops.take(limit) + tops.filter(picked::holdsName)).distinct().sortedWith(byCount)
     return shown.flatMap { value ->
-        val row = LibraryFilterPlaceRow(value = value, count = countOf(value), selected = value in picked, city = false)
-        if (value !in picked) return@flatMap listOf(row)
+        val row = LibraryFilterPlaceRow(value = value, count = countOf(value), selected = picked.holdsName(value), city = false)
+        if (!picked.holdsName(value)) return@flatMap listOf(row)
         listOf(row) + values
             .filter { city -> libraryPlaceCountry(city) == value }
             .sortedWith(byCount)
-            .map { city -> LibraryFilterPlaceRow(value = city, count = countOf(city), selected = city in picked, city = true) }
+            .map { city -> LibraryFilterPlaceRow(value = city, count = countOf(city), selected = picked.holdsName(city), city = true) }
     }
 }
 
@@ -67,12 +68,12 @@ internal fun libraryFilterTopChips(
     } else {
         offered.sortedWith(compareByDescending<String> { value -> counts?.countOf(panel, value) ?: 0 }.thenBy(String::lowercase))
     }
-    return (values.take(limit) + values.filter { it in selected }).distinct().map { value ->
+    return (values.take(limit) + values.filter(selected::holdsName)).distinct().map { value ->
         LibraryFilterChipOption(
             key = value.lowercase(),
             label = panel.valueLabel(value, libraryTitlesById),
             count = counts?.countOf(panel, value),
-            selected = value in selected,
+            selected = selected.holdsName(value),
             toggled = state.toggling(panel, value),
         )
     }
@@ -124,7 +125,7 @@ internal fun libraryFilterFindGroups(
                 value = value,
                 label = label,
                 count = counts?.countOf(panel, value),
-                selected = value in selected,
+                selected = selected.holdsName(value),
                 matchStart = start,
                 matchEnd = start + needle.length,
             )
@@ -153,3 +154,7 @@ internal const val PlaceRowLimit = 6
 /** How many values an open section shows before "All N". */
 internal const val OpenValueLimit = 6
 private const val FindPerSection = 8
+
+/** [toggle] for names, which count as the same however they are spelled ("Fantasy", "fantasy"). */
+internal fun Set<String>.toggleName(name: String): Set<String> =
+    if (holdsName(name)) filterNotTo(LinkedHashSet()) { it.equals(name, ignoreCase = true) } else this + name

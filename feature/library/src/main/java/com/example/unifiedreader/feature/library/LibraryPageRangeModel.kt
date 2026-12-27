@@ -98,7 +98,13 @@ internal fun libraryPageRangeText(range: LibraryPageRange?): String {
 }
 
 /** The applied chip above the grid: "150–300 pages", "Up to 50 pages or unknown". */
-internal fun libraryPageRangeChipLabel(range: LibraryPageRange): String = buildString {
+internal fun libraryPageRangeChipLabel(range: LibraryPageRange): String = if (range.min == null && range.max == null) {
+    "Known lengths"
+} else {
+    libraryPageRangeBoundsLabel(range)
+}
+
+private fun libraryPageRangeBoundsLabel(range: LibraryPageRange): String = buildString {
     append(libraryPageRangeText(range))
     append(" pages")
     if (range.includeUnknown) append(" or unknown")

@@ -6,6 +6,7 @@ import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.authorFacetKey
+import com.example.unifiedreader.core.model.holdsName
 import com.example.unifiedreader.ui.components.appCount
 
 // What the filter sheet shows, apart from how it draws it: the open sections' values, the rows'
@@ -114,15 +115,15 @@ internal fun LibraryFilterState.selectedValues(panel: LibraryFilterPanel): Set<S
 /** The state with one value of a facet page's panel toggled. */
 internal fun LibraryFilterState.toggling(panel: LibraryFilterPanel, value: String): LibraryFilterState = when (panel) {
     LibraryFilterPanel.Library -> copy(libraries = libraries.toggle(value))
-    LibraryFilterPanel.Author -> copy(authors = authors.toggle(value))
-    LibraryFilterPanel.Series -> copy(series = series.toggle(value))
-    LibraryFilterPanel.Publisher -> copy(publishers = publishers.toggle(value))
-    LibraryFilterPanel.Genre -> copy(genres = genres.toggle(value))
-    LibraryFilterPanel.Tag -> copy(tags = tags.toggle(value))
-    LibraryFilterPanel.Language -> copy(languages = languages.toggle(value))
-    LibraryFilterPanel.SetIn -> copy(places = places.toggle(value))
-    LibraryFilterPanel.When -> copy(times = times.toggle(value))
-    LibraryFilterPanel.Mood -> copy(moods = moods.toggle(value))
+    LibraryFilterPanel.Author -> copy(authors = authors.toggleName(value))
+    LibraryFilterPanel.Series -> copy(series = series.toggleName(value))
+    LibraryFilterPanel.Publisher -> copy(publishers = publishers.toggleName(value))
+    LibraryFilterPanel.Genre -> copy(genres = genres.toggleName(value))
+    LibraryFilterPanel.Tag -> copy(tags = tags.toggleName(value))
+    LibraryFilterPanel.Language -> copy(languages = languages.toggleName(value))
+    LibraryFilterPanel.SetIn -> copy(places = places.toggleName(value))
+    LibraryFilterPanel.When -> copy(times = times.toggleName(value))
+    LibraryFilterPanel.Mood -> copy(moods = moods.toggleName(value))
     LibraryFilterPanel.Format,
     LibraryFilterPanel.Location,
     LibraryFilterPanel.ReadingStatus,
@@ -214,7 +215,7 @@ internal fun libraryFacetPageGroups(
                 value = value,
                 label = label(value),
                 count = counts?.countOf(panel, value),
-                selected = value in selectedValues,
+                selected = selectedValues.holdsName(value),
             )
         }
     val (picked, rest) = values.partition(LibraryFacetPageValue::selected)

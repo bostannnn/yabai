@@ -6,6 +6,9 @@ import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -55,6 +58,22 @@ class AppLibraryProgressRefreshCoordinator @Inject constructor(
         }
     }
 }
+
+/**
+ * A sync saves the catalog first and the progress of its books after it, one by one, so the library can be read
+ * in between and would show the progress of the first few only. It is read again when the sync ends, and when a
+ * catalog arrives after that.
+ */
+internal suspend fun refreshAfterSyncs(states: Flow<AppUiState>, refresh: () -> Unit) {
+    var hasSynced = false
+    states.map { state -> SyncedCatalog(state.isAnySourceSyncing(), state.items) }
+        .distinctUntilChanged { old, new -> old.isSyncing == new.isSyncing && old.items === new.items }
+        .collect { catalog ->
+            if (catalog.isSyncing) hasSynced = true else if (hasSynced) refresh()
+        }
+}
+
+private class SyncedCatalog(val isSyncing: Boolean, val items: List<ReadableItem>)
 
 private fun List<ReadableItem>.hasSameIdsAs(other: List<ReadableItem>): Boolean =
     mapTo(hashSetOf(), ReadableItem::id) == other.mapTo(hashSetOf(), ReadableItem::id)

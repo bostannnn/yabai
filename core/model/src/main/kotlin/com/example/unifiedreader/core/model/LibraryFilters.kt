@@ -420,15 +420,18 @@ fun LibraryFilterFacets.withTagFacets(tagged: LibraryFilterFacets): LibraryFilte
 )
 
 private fun <T> Set<T>.matches(value: T?): Boolean = isEmpty() || value in this
-private fun Set<String>.matchesAny(values: List<String>): Boolean = isEmpty() || values.any(this::contains)
+private fun Set<String>.matchesAny(values: List<String>): Boolean = isEmpty() || values.any(::holdsName)
+
+/** Whether a name is picked, however it is spelled: the counts take "Fantasy" and "fantasy" for one genre, so a pick does too. */
+fun Set<String>.holdsName(name: String): Boolean = name in this || any { picked -> picked.equals(name, ignoreCase = true) }
 
 // A picked country takes its cities: "Japan" matches a book tagged "Tokyo".
 private fun Set<String>.matchesPlace(metadata: ReadableItemFacetMetadata): Boolean = isEmpty() ||
-    (metadata.tags + metadata.locations).any { value -> value in this || libraryPlaceCountry(value) in this }
+    (metadata.tags + metadata.locations).any { value -> holdsName(value) || libraryPlaceCountry(value)?.let(::holdsName) == true }
 
 // A picked pile takes the era tags in it: "1800s" matches "19th century" and "1850s".
 private fun Set<String>.matchesTime(tags: List<String>): Boolean = isEmpty() ||
-    tags.any { tag -> tag in this || libraryEraSlot(tag)?.label in this }
+    tags.any { tag -> holdsName(tag) || libraryEraSlot(tag)?.label in this }
 
 /** A book's places for Set in: the tags sorted as places and its Locations, each city's country with it. */
 fun ReadableItemFacetMetadata.libraryFilterPlaces(tagKindOf: (String) -> LibraryTagKind): List<String> =

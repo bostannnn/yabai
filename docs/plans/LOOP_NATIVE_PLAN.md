@@ -85,10 +85,13 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`.
 - **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
   Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
-- Small things seen on the way, for a later session: a Kavita series without an author says "1 issue" twice under its cover; both
-  apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
-  behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a
-  Grimmory server shows progress for only one book until the app starts again.
+- Small things seen on the way. **Fixed on Android (27 December 2026):** "All 1 read" for an unread book with Format filtered (a
+  series now says how many are read only while all its books are in view); a genre, author, tag or language spelled with other
+  capitals is one name, in the count and in the books it finds; Short and Very long together, and all four lengths, show their pick;
+  Search no longer offers a tag, genre or author whose Filters section is hidden; and the progress of a server's first sync shows
+  at once. The library was read while the sync was still saving the progress, book by book, and not again until the next start.
+  **Still open on the iPhone:** the first three, there since its [search review](../../ios/reviews/loop-search-4-review.md); whether
+  a first sync has the same gap there was not looked at. The caption "1 issue" twice belongs to slice 5.
 - The owner looked at the pictures of search and filters (Android) and of the Library menu (iPhone) on 26 December: "they look
   alright". Trying them on the devices is still open.
 - Slice 2 was planned as one session for both platforms. It is split, because the iPhone's search needs `YabaiUI` at the same time:
