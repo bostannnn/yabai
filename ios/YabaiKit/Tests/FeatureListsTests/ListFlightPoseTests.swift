@@ -7,7 +7,7 @@ import Testing
   let folder = CGRect(x: 20, y: 600, width: 360, height: 196)
   let screen = CGRect(x: 0, y: 0, width: 400, height: 900)
   let covers = (0..<3).map { index in
-    ListFlightCover(itemID: "book\(index)", index: index,
+    ListFlightCover(item: listBook("book\(index)"), index: index,
       from: CGRect(x: 200 + index * 24, y: 620, width: 76, height: 114),
       to: CGRect(x: 20 + index * 125, y: 420, width: 115, height: 172))
   }

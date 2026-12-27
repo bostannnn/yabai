@@ -14,6 +14,7 @@ public protocol UserListStore: Sendable {
   func setHideFinished(listId: String, hideFinished: Bool) async throws
   func setKeepNextDownloaded(listId: String, keep: Bool) async throws
   func addItems(listId: String, items: [ReadableItem]) async throws
+  func restoreEntries(list: UserList, removed: [UserListEntry]) async throws
   func removeItems(listId: String, itemIds: [String]) async throws
   func reorder(listId: String, orderedItemIds: [String]) async throws
   func deleteList(listId: String) async throws
@@ -41,6 +42,9 @@ public protocol UserListsDao: Sendable {
   func getList(listId: String) async throws -> UserListEntity?
   func upsertList(list: UserListEntity) async throws
   func insertListIfMissing(list: UserListEntity) async throws
+  func restoreEntries(
+    listId: String, removed: [UserListEntryEntity], positions: ModelStringMap<Int>, atEpochMillis: Int64
+  ) async throws
   func addEntries(listId: String, entries: [UserListEntryEntity], atEpochMillis: Int64) async throws
   func deleteEntries(listId: String, itemIds: [String]) async throws
   func deleteAllEntries(listId: String) async throws
@@ -157,6 +161,11 @@ public final class RoomUserListStore<D: UserListsDao>: UserListStore {
     try await dao.addEntries(
       listId: listId, entries: items.map { $0.toListEntity(at) }, atEpochMillis: at)
   }
+  public func restoreEntries(list: UserList, removed: [UserListEntry]) async throws {
+    try await dao.restoreEntries(
+      listId: list.id, removed: removed.map { $0.toEntity(listId: list.id) },
+      positions: ModelStringMap(list.entries.map { ($0.itemId, $0.position) }), atEpochMillis: now())
+  }
   public func removeItems(listId: String, itemIds: [String]) async throws {
     try await dao.deleteEntries(listId: listId, itemIds: itemIds)
   }
@@ -189,12 +198,16 @@ func wantToReadList(_ at: Int64) -> UserListEntity {
 }
 extension ReadableItem {
   fileprivate func toListEntity(_ at: Int64) -> UserListEntryEntity {
-    let e = toUserListEntry(position: 0, addedAtEpochMillis: at)
-    return UserListEntryEntity(
-      listId: "", itemId: e.itemId, position: e.position, addedAtEpochMillis: e.addedAtEpochMillis,
-      sourceType: e.sourceType.rawValue, libraryId: e.libraryId, itemTitle: e.title,
-      itemPrimaryText: e.primaryText, itemSecondaryText: e.secondaryText, coverUrl: e.coverUrl,
-      itemKind: e.kind.rawValue, format: e.format.rawValue)
+    toUserListEntry(position: 0, addedAtEpochMillis: at).toEntity(listId: "")
+  }
+}
+extension UserListEntry {
+  func toEntity(listId: String) -> UserListEntryEntity {
+    UserListEntryEntity(
+      listId: listId, itemId: itemId, position: position, addedAtEpochMillis: addedAtEpochMillis,
+      sourceType: sourceType.rawValue, libraryId: libraryId, itemTitle: title,
+      itemPrimaryText: primaryText, itemSecondaryText: secondaryText, coverUrl: coverUrl,
+      itemKind: kind.rawValue, format: format.rawValue)
   }
 }
 extension UserListEntity {

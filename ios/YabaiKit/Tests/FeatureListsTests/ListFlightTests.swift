@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import SwiftUI
 import Testing
 import YabaiUI
 @testable import FeatureLists
@@ -31,7 +32,11 @@ import YabaiUI
     let places = ListPagePlaces()
     layout(places)
     func plan(_ y: CGFloat, _ ids: [String] = ["a", "b"]) throws -> ListFlightPlan? {
-      places.plan(key: key, from: try #require(place(y)), inside: bounds, items: ids)
+      let list = testList(entries: ids.enumerated().map { entry($0.element, $0.offset) })
+      let state = try UserListPageState(list: list, books: list.books([:], [:]),
+        onOpenBook: { _ in }, onEdit: {}, onFilters: { _ in })
+      return places.plan(key: key, from: FolderSnapshot(place: try #require(place(y)), ids: ids),
+                         inside: bounds, page: state)
     }
     let full = try #require(try plan(240))
     #expect(full.folder == CGRect(x: 16, y: 240, width: 361, height: 196))
@@ -47,7 +52,13 @@ import YabaiUI
     #expect(try plan(632) != nil)
     #expect(try plan(671) != nil)
     #expect(try plan(672) == nil)
-    #expect(try plan(240, [])?.covers.isEmpty == true)
+    let empty = try #require(try plan(240, []))
+    #expect(empty.covers.isEmpty)
+    var environment = EnvironmentValues()
+    environment.appTheme = DesignTokens.paper
+    let colors = environment.loopColors
+    #expect(empty.nameInk(colors) == colors.onBackground)
+    #expect(full.nameInk(colors) == colors.coverInk)
     places.covers[textKey("a")] = nil
     places.covers[textKey("c")] = CGRect(x: 20, y: 731, width: 100, height: 150)
     #expect(try plan(240, ["a", "b", "c"])?.covers.map(\.index) == [1])
@@ -59,6 +70,7 @@ import YabaiUI
     let flight = ListFlight()
     flight.bounds = bounds
     flight.folders[key] = place()
+    flight.reportBooks(["a", "b"], for: key)
     flight.tap(key)
     flight.folders[key] = place(400)
     flight.request(try page())
@@ -228,5 +240,109 @@ extension ListFlightTests {
     #expect(flight.colorUnderClock)
     flight.colorAtTop = false
     #expect(!flight.colorUnderClock)
+  }
+}
+
+extension ListFlightTests {
+  @Test func onlyTheFirstThreeBooksInPageOrderDecideThePath() throws {
+    let entries = ["d", "c", "b", "a"].enumerated().map { entry($0.element, 4 - $0.offset) }
+    let list = testList(entries: entries)
+    let page = try UserListPageState(list: list, books: entries.map {
+      UserListBook(entry: $0, item: $0.asReadableItem(), progress: nil)
+    }, onOpenBook: { _ in }, onEdit: {}, onFilters: { _ in })
+    #expect(page.flightIDs == ["d", "c", "b"])
+    let flight = ListFlight()
+    flight.bounds = bounds
+    flight.folders[key] = place()
+    flight.reportBooks(["d", "c", "b"], for: key)
+    flight.tap(key)
+    flight.request(page)
+    layout(flight.page)
+    flight.measured()
+    #expect(flight.plan != nil)
+    try page.update(list: list, books: Array(page.books.prefix(3)))
+    #expect(flight.plan != nil)
+  }
+
+  @Test func aFolderWithOtherBooksAtTheTapCanOnlyFade() throws {
+    let flight = ListFlight()
+    flight.bounds = bounds
+    flight.folders[key] = place()
+    flight.reportBooks(["b", "a"], for: key)
+    flight.tap(key)
+    flight.reportBooks(["a", "b"], for: key)
+    flight.request(try page())
+    layout(flight.page)
+    flight.measured()
+    #expect(flight.plan == nil && flight.spring != nil)
+    try landed(flight, open: true)
+  }
+
+  @Test func refreshedFolderOrChangedPageOrderDropsOnlyThePath() throws {
+    for sourceChanges in [false, true] {
+      let flight = try opening()
+      let move = try #require(flight.spring)
+      flight.presented(0.42, during: move)
+      if sourceChanges {
+        flight.reportBooks(["a", "replacement"], for: key)
+      } else {
+        let page = try #require(flight.shown)
+        try page.update(list: page.list, books: page.books.reversed())
+      }
+      #expect(flight.plan == nil && flight.spring == move && flight.isFlying)
+      #expect(flight.presentedProgress == 0.42)
+      #expect(!flight.hidesCover("a"))
+      try landed(flight, open: true)
+    }
+  }
+
+  @Test func changedTitleAndFinishedMarkLeaveFlyingBooksAsTheyWere() throws {
+    let flight = try opening()
+    let page = try #require(flight.shown)
+    let original = try #require(flight.plan)
+    var refreshed = items("a", "b")
+    refreshed["a"] = listBook("a").copy { $0.title = "New name" }
+    let list = page.list.copy { $0.name = "Renamed"; $0.order = .Title }
+    try page.update(list: list, books: list.books(refreshed, ["a": finished()]))
+    let frozen = try #require(flight.plan)
+    #expect(frozen.title == original.title && frozen.covers == original.covers)
+    let cover = try #require(frozen.covers.first)
+    #expect(cover.item.title == "Book a" && !cover.finished && cover.number == 1)
+    #expect(page.shown.first?.book.isFinished == true && page.shown.first?.number == nil)
+  }
+
+  @Test func reopeningThroughAnotherFolderStartsANewFlightFromTheDrawer() throws {
+    let flight = try opening()
+    try landed(flight, open: true)
+    let places = flight.page
+    flight.request(nil)
+    let old = try #require(flight.spring)
+    flight.presented(0.6, during: old)
+    let recent = ListFolderKey("list:a", "recent")
+    flight.folders[recent] = place(180)
+    flight.reportBooks(["a", "b"], for: recent)
+    flight.tap(recent)
+    flight.folders[recent] = place(360)
+    flight.request(try page())
+    flight.land(old)
+    // The spring waits until the window has been drawn at the folder.
+    flight.presented(0.5, during: nil)
+    flight.layoutChanged()
+    #expect(flight.measuring && !flight.ready && flight.spring == nil)
+    flight.presented(0, during: nil)
+    #expect(flight.ready)
+    flight.measured()
+    #expect(flight.page === places && flight.progress < 0.001 && !flight.measuring)
+    #expect(flight.spring?.opening == true && flight.plan?.origin == recent)
+    #expect(flight.plan?.folder.minY == 180 && flight.plan?.name?.to == places.name)
+    #expect(flight.plan?.covers.map(\.itemID) == ["a", "b"])
+    try landed(flight, open: true)
+    flight.request(nil)
+    #expect(flight.plan?.folder.minY == 360)
+    flight.standStill(at: 0.6)
+    flight.tap(recent)
+    flight.request(try page())
+    #expect(flight.progress == 0.6 && flight.plan?.origin == recent)
+    try landed(flight, open: true)
   }
 }

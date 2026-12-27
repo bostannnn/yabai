@@ -29,15 +29,12 @@ import CoreModel
     let endedAt = nowEpochMillis()
     startedAtEpochMillis = nil
     if endedAt &- startedAt <= 0 { return }
-    scope.launch { [self] in
+    let input = sessionInput(
+      startedAt: startedAt, endedAt: endedAt, page: page, percent: percent, pageCount: pageCount)
+    scope.launch { [recorder] in
       try Task.checkCancellation()
-      // Kotlin reads these mutable fields inside launch, not when scheduling the work.
-      let input = await sessionInput(
-        startedAt: startedAt, endedAt: endedAt, page: page, percent: percent, pageCount: pageCount)
       try await recorder.recordReadingSession(input: input)
     }
-    fromPage = page
-    fromPercent = percent
   }
   private func sessionInput(
     startedAt: Int64, endedAt: Int64, page: Int?, percent: Double?, pageCount: Int?

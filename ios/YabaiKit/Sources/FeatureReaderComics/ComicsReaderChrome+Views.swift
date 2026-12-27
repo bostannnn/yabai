@@ -19,7 +19,7 @@ struct ComicsReaderChrome: View {
     } dock: {
       ComicDock(screen: screen, layout: layout)
     } panels: { slot in
-      ComicPagesPanel(screen: screen, position: layout.position, slot: slot)
+      ComicPagesPanel(screen: screen, position: layout.position, slot: slot, spreads: layout.spreads)
       ComicsReaderPreferencesSheet(reader: reader, pageNumbersVisible: screen.pageNumbersVisible,
         isOpen: screen.panel == .settings, slot: slot, onDismiss: { screen.panel = .none },
         onPageNumbersVisibleChanged: { screen.pageNumbers.setVisible(visible: $0) })
@@ -90,7 +90,7 @@ struct ComicDock: View {
   }
 
   func seek(_ fraction: Float) {
-    try? screen.selectPage(readerSeekPage(fraction, layout.position.pageCount))
+    try? screen.selectPage(readerSeekPage(fraction, layout.position.pageCount), spreads: layout.spreads)
   }
 
   func adjust(_ direction: AccessibilityAdjustmentDirection) {

@@ -17,9 +17,6 @@ public func comicDockPositionLabel(pageIndexes: Set<Int>, pageCount: Int) -> Str
   guard let first = sorted.first, let last = sorted.last else { return "\(pageCount)" }
   return sorted.count == 1 ? "\(first+1) / \(pageCount)" : "\(first+1)–\(last+1) / \(pageCount)"
 }
-public func comicPercentLabel(progress: Float) throws -> String {
-  "\(try comicRoundToInt(clamped(progress,0,1)*100))%"
-}
 // Math.round(Float): ties toward positive infinity, Int32 saturation, NaN throws in roundToInt.
 func comicRoundToInt(_ value: Float) throws -> Int { try comicRoundToInt(Double(value)) }
 func comicRoundToInt(_ value: Double) throws -> Int {

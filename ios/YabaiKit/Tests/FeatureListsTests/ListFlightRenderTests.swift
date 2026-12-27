@@ -99,6 +99,38 @@ import YabaiUI
     for _ in 0..<25 where flight.focus != .name { try await draw() }
     #expect(flight.shown === page && !flight.isFlying && flight.plan == nil)
     #expect(flight.focus == .name)
+
+    // Reopened from the list's other folder halfway back: the window grows out of that folder. It must not go on
+    // closing from where the old one was. A busy Mac can miss the middle of the way, then it opens and closes again.
+    let recent = ListFolderKey(list.id, "recent")
+    flight.folders[recent] = slot
+    flight.reportBooks(page.flightIDs, for: recent)
+    var left: CGFloat = 0
+    for _ in 0..<12 where left < 0.2 {
+      host.rootView = scene(false, pause: false)
+      for _ in 0..<400 where flight.shown != nil && (flight.presentedProgress ?? 1) > 0.9 {
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(4))
+      }
+      left = flight.presentedProgress ?? 0
+      if left < 0.2 {
+        for _ in 0..<25 where flight.shown != nil { try await draw() }
+        flight.tap(key)
+        host.rootView = scene(true, pause: false)
+        for _ in 0..<25 where flight.focus != .name { try await draw() }
+      }
+    }
+    try #require(left >= 0.2)
+    flight.tap(recent)
+    host.rootView = scene(true, pause: false)
+    var seen: [CGFloat] = []
+    for _ in 0..<800 where flight.focus != .name {
+      host.layoutSubtreeIfNeeded()
+      try await Task.sleep(for: .milliseconds(4))
+      if flight.plan?.origin == recent, let value = flight.presentedProgress { seen.append(value) }
+    }
+    #expect(!seen.isEmpty && seen == seen.sorted(), "Left at \(left), then \(seen.prefix(8))")
+    #expect(flight.focus == .name && flight.plan == nil)
   }
 }
 #endif

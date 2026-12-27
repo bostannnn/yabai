@@ -65,7 +65,7 @@ struct ListsPile: View {
               return effect.scaleEffect(sinks ? AppFolderDrawerMetrics.scale(depth: depth) : 1, anchor: .top)
                 .offset(y: top - y).opacity(depth > AppFolderDrawerMetrics.hidden ? 0 : 1)
             }
-            .modifier(FlightOrigin(key: slot.id, size: size, viewport: space, line: line, count: count,
+            .modifier(FlightOrigin(key: slot.id, size: size, ids: presentation.folderBooks.map(\.id), viewport: space, line: line, count: count,
                                    slides: slides, sinks: sinks))
             .offset(x: CGFloat(slot.column) * (width + AppListFolderDefaults.gap), y: own)
             .zIndex(Double(line))

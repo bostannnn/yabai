@@ -159,6 +159,23 @@ extension UserListDao {
     }
   }
 
+  public func restoreEntries(
+    listId: String, removed: [UserListEntryEntity], positions: ModelStringMap<Int>, atEpochMillis: Int64
+  ) async throws {
+    try await database.write { db in
+      guard var list = try Self.getList(db, listId: listId) else { return }
+      var next = Int32(truncatingIfNeeded: positions.values.max() ?? -1) &+ 1
+      let restored = try Self.getEntries(db, listId: listId).map { entry in
+        if let position = positions[entry.itemId] { return entry.copy { $0.position = position } }
+        defer { next &+= 1 }
+        return entry.copy { $0.position = Int(next) }
+      }
+      try Self.upsertEntries(db, entries: restored + removed)
+      list.updatedAtEpochMillis = atEpochMillis
+      try Self.upsertList(db, list: list)
+    }
+  }
+
   public func addEntries(listId: String, entries: [UserListEntryEntity], atEpochMillis: Int64)
     async throws
   {

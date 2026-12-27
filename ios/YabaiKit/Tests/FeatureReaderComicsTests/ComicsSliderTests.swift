@@ -6,6 +6,46 @@ import Testing
 @testable import FeatureReaderComics
 
 @MainActor struct ComicsSliderTests {
+  @Test(arguments: [ComicReadingDirection.ltr, .rtl])
+  func reselectingTheFinalThumbnailOrEitherPageKeepsProgressAndPairAnchor(
+    direction: FeatureReaderPreferences.ComicReadingDirection
+  ) throws {
+    let scope = TaskScope()
+    defer { scope.cancel() }
+    let screen = ComicsReaderScreenState(item: screenItem(count: 5), pageSource: try ScreensPageSource(count: 5),
+      progressStore: ScreensProgress(initial: 4), preferencesStore: ScreensPreferences(spread: .Double),
+      scope: scope, onBack: {})
+    try screen.installPages()
+    let reader = try #require(screen.reader)
+    reader.onReadingDirectionChanged(direction: direction)
+    let layout = ComicReaderSpreadLayout(screen: screen, reader: reader, window: .init(width: 852, height: 393))
+    for page in [try #require(layout.spreads.last).resumePageIndex, 4, 3] {
+      try screen.selectPage(page, spreads: layout.spreads)
+      #expect(reader.currentPage == 4 && reader.resumeAnchorPage == 3 && screen.finished)
+    }
+    try screen.selectPage(2, spreads: layout.spreads)
+    #expect(reader.currentPage == 2 && reader.resumeAnchorPage == 1 && !screen.finished)
+  }
+
+  @Test func twoPageVoiceOverAndLongSpreadLabels() throws {
+    let scope = TaskScope()
+    defer { scope.cancel() }
+    let screen = ComicsReaderScreenState(item: screenItem(count: 2), pageSource: try ScreensPageSource(count: 2),
+      progressStore: ScreensProgress(), preferencesStore: ScreensPreferences(spread: .Single), scope: scope, onBack: {})
+    try screen.installPages()
+    let reader = try #require(screen.reader)
+    let dock = ComicDock(screen: screen, layout: .init(screen: screen, reader: reader, window: .init(width: 393, height: 852)))
+    dock.adjust(.increment)
+    #expect(reader.currentPage == 1)
+    dock.adjust(.decrement)
+    #expect(reader.currentPage == 0)
+    for (last, label) in [(198, "99%"), (199, "100%")] {
+      let position = ComicDockPosition(spreadIndex: 99, indexes: [last - 1, last], pageCount: 200)
+      #expect(position.percentLabel == label)
+      #expect(position.footer.hasSuffix(label))
+    }
+  }
+
   @Test func continuousBoundariesPreserveOffsetAndSavedCompletion() async throws {
     let scope = TaskScope(), progress = ScreensProgress()
     defer { scope.cancel() }

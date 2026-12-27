@@ -79,8 +79,11 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Built, 27 December | [A cover slips into its details](../design/loop-system/implementation/STATUS.md#a-cover-slips-into-its-details) on the tablet, from stage 5; in `main`, awaits the owner's look | Later: the iPhone's own zoom opens the details; the iPad's panel can follow this |
 | Built, 27 December | The fixes after the review of everything since 0.54.0 (below); in `main` | The Library and series: [compared and fixed](../../ios/reviews/iphone-review-round.md) on 27 December. Lists, the readers and the Journal are part 2 |
 | Built, 27 December | [Slice 6](../design/loop-system/implementation/STATUS.md#covers-that-travel), the covers that travel, with the review's last three findings: on trial, `PileSpreadEnabled` switches the spreading pile off; in `main`, awaits the owner's look | Later, from `coverTravel` in tokens.json, once the owner has judged it on the tablet. "4 volumes" in the grid and "The only issue" (`comicCountLabel`, `LibraryPileModel.kt`) |
-| Now | The Library's six slices are built, reviewed and tested ("Checked for 0.55.0 on Android", below). Waiting for the owner: their look, then the word for 0.55.0 | [What the Android reviews changed](../../ios/reviews/iphone-review-round.md): Lists, readers and Journal with session `comics-and-pdf`, the Library and series with session `iphone-pile`. Then one review, its fixes, the app tests and walks |
+| Now | The Library's six slices are built, reviewed and tested ("Checked for 0.55.0 on Android", below). Out as 0.55.0 since 27 December; the owner tries it on their devices | [What the Android reviews changed](../../ios/reviews/iphone-review-round.md): Lists, readers and Journal with session `comics-and-pdf`, the Library and series with session `iphone-pile`. Then one review, its fixes, the app tests and walks |
 
+- **0.55.0 is out for Android** (27 December 2026, the owner's word after looking at the pictures: "All looks correct, it is hard to judge like this"). They judge it on their own
+  devices: speed, the feel of the swipe, and which of the three movements on trial stay (the pile that spreads, the book that opens, the cover that slips into its details).
+  The iPhone's build follows when what the Android reviews changed is in.
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
 - Every walk with the pretend server ran on it. They found two faults: on Android, covers stayed blank after a server's first
@@ -92,7 +95,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
 - **The review of everything since 0.54.0 on Android** (27 December 2026, two fresh Codex sessions, 22 findings, none a blocker).
   Nineteen are fixed in `main` (`f556b89b`); three concerned the covers that travel to a list's page and were fixed with slice 6. What was
-  decided on the way, for the iPhone too, where none of it has been looked at yet: a series lies on the pile while there is an
+  decided on the way, for the iPhone too, where only the lists' part is done (Select all, Remove and the count, 27 December): a series lies on the pile while there is an
   issue being read or one after the last finished; an earlier gap alone doesn't bring it back. Select all and Remove mean the books
   that are shown. The count says "24 of 48" as soon as anything is left out. Download names only what nobody has asked for yet. Only
   the issue you looked for is remembered over a rotation; the first one makes room for what was read since. A series' own cover
@@ -100,7 +103,8 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - **The review of what came after it on Android** (night of 27 December 2026, two fresh Codex sessions over `911ae3ae..` slice 6 and the
   change of library: 20 findings, 10 important). In `main`: the second session's eleven (Lists, readers, Journal) and two of the first
   session's nine. The other seven (the pile that spreads: Back in the first moment, taps on covers that aren't there yet, a jump by
-  letter, the cost of planning) are fixed too, see "The review of the covers that travel". What changed for the reader, and what the iPhone has to be compared with:
+  letter, the cost of planning) are fixed too, see "The review of the covers that travel". What changed for the reader follows. **On the iPhone, Lists, the readers and the
+  Journal have been compared with it and corrected** (27 December, [`IOS_PORT_PLAN.md`](../../IOS_PORT_PLAN.md#status)); the points about the Library and series are still open there.
   - **The Library closed when a book left the pile** while In progress stood behind it (new with slice 6, never on a device). The app
     test `LoopLibraryPileTest` found it, not the review.
   - Undo in a list puts back the entries as they were, with their dates and places, also books whose server is off

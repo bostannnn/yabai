@@ -32,7 +32,7 @@ import YabaiUI
         icon: .Checklist
       ) { onSelect() })
   }
-  if let list, !list.entries.isEmpty, let line = keepDownloadedLine, let onSetKeepDownloaded {
+  if let list, list.showsDownloadSwitch, let line = keepDownloadedLine, let onSetKeepDownloaded {
     let keeping = list.keepNextDownloaded
     result.append(.init(
       id: "keep", title: "Keep the next \(KeepDownloadedCount) downloaded",

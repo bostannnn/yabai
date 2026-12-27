@@ -69,7 +69,7 @@ struct ComicSpreadTile: View {
     _state = State(initialValue: ComicPreviewState(sleep: screen.sleep))
   }
 
-  func select() { try? screen.selectPage(spread.resumePageIndex) }
+  func select() { try? screen.selectPage(spread.resumePageIndex, spreads: [spread]) }
 
   var body: some View {
     let height = LoopPageLayout.thumbHeight

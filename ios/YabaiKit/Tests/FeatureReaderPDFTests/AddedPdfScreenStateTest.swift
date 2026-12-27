@@ -66,7 +66,7 @@ import Testing
       actual.navigateToPage(-99); #expect(actual.currentPageIndex == 0)
     }
   }
-  @Test("Added: Next at last page saves finished, flushes tracker and store, then completes")
+  @Test("Added: Next saves Finish and keeps timing through a turn back until leave")
   func addedFinish() async throws {
     let scope = ReaderTaskScope(); defer { scope.cancel() }
     let store = PdfStore(), recorder = PdfRecorder()
@@ -81,8 +81,14 @@ import Testing
     screen.navigateNext()
     #expect(screen.currentPageIndex == 1 && completions == 1)
     #expect(store.writes.withLock { $0.last?.percent } == 1)
+    screen.navigatePrevious()
+    try await Task.sleep(for: .milliseconds(5))
+    #expect(recorder.inputs.withLock { $0.isEmpty })
+    screen.leave()
     try await pdfEventually { recorder.inputs.withLock { $0.count } == 1 }
-    #expect(recorder.inputs.withLock { $0.last?.toPage } == 2)
+    let record = try #require(recorder.inputs.withLock { $0.first })
+    #expect(record.fromPage == 1 && record.toPage == 1)
+    #expect(record.endedAtEpochMillis - record.startedAtEpochMillis >= 10)
   }
   @Test("Added: lifecycle leave flushes tracker and saves current position; unopened leaves never save")
   func addedLeave() async throws {

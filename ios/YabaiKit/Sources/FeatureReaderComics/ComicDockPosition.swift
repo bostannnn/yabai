@@ -8,7 +8,7 @@ struct ComicDockPosition: Hashable, Sendable {
 
   private var last: Int { indexes.max() ?? 0 }
   var position: Float { readerPagePosition(last, pageCount) }
-  var percentLabel: String { (try? comicPercentLabel(progress: readerPagePercent(last, pageCount))) ?? "" }
+  var percentLabel: String { readerPagePercentLabel(last, pageCount) }
   var positionLabel: String { comicDockPositionLabel(pageIndexes: indexes, pageCount: pageCount) }
   var pageValue: String { comicPagesPositionLabel(pageIndexes: indexes, pageCount: pageCount) }
   var footer: String { "\(pageValue) · \(percentLabel)" }

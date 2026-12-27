@@ -136,16 +136,4 @@ extension AppListsViewModel {
       applyDraft(draft, onFailure: onFailure)
     }
   }
-
-  public func changeListBooks(
-    _ list: UserList, picked: ModelStringSet, remove: Bool, catalog: [ReadableItem],
-    onFailure: @escaping ListCallback
-  ) -> @MainActor @Sendable () -> Void {
-    let before = list.toDraft()
-    applyDraft(list.changingBooks(picked, remove: remove), onFailure: onFailure)
-    return { [self] in
-      let readded = remove ? catalog.filter { picked.contains($0.id) } : []
-      restoreDraft(list, before: before, readded: readded, onFailure: onFailure)
-    }
-  }
 }
