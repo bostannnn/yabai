@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.reader.core
 
 import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -106,12 +107,14 @@ fun ImmersiveReaderOverlay(
     content: @Composable BoxScope.() -> Unit,
     overlay: @Composable BoxScope.() -> Unit,
 ) {
+    val quiet = LocalReaderStage.current?.isQuiet == true
     LaunchedEffect(
+        quiet,
         overlayState.isVisible,
         overlayState.interactionTick,
         autoHideDelayMillis,
     ) {
-        if (!overlayState.isVisible || autoHideDelayMillis <= 0L) return@LaunchedEffect
+        if (quiet || !overlayState.isVisible || autoHideDelayMillis <= 0L) return@LaunchedEffect
         delay(autoHideDelayMillis)
         overlayState.hide()
     }
@@ -129,9 +132,9 @@ fun ImmersiveReaderOverlay(
 
             if (pageIndicator != null) {
                 AnimatedVisibility(
-                    visible = !overlayState.isVisible,
+                    visible = !quiet && !overlayState.isVisible,
                     enter = fadeIn(AppMotion.effects()),
-                    exit = fadeOut(AppMotion.effects()),
+                    exit = if (quiet) ExitTransition.None else fadeOut(AppMotion.effects()),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), content = pageIndicator)
@@ -139,9 +142,9 @@ fun ImmersiveReaderOverlay(
             }
 
             AnimatedVisibility(
-                visible = overlayState.isVisible,
+                visible = !quiet && overlayState.isVisible,
                 enter = fadeIn(AppMotion.effects()),
-                exit = fadeOut(AppMotion.effects()),
+                exit = if (quiet) ExitTransition.None else fadeOut(AppMotion.effects()),
                 modifier = Modifier
                     .fillMaxSize()
                     .zIndex(1f),

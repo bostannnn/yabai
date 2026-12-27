@@ -70,7 +70,7 @@ internal class LibraryPileTouch {
     var focused by mutableStateOf(false)
 
     /** Where the front cover is on the screen, for the page of its book to grow out of. */
-    var jacket: BookJacket? = null
+    var jacket by mutableStateOf<BookJacket?>(null)
 }
 
 /** Whether this window is too low for the books and the list together. */

@@ -417,6 +417,7 @@ fun EpubReaderScreen(
             ReportReaderOpening(
                 status = if (initialRestoreLocked) ReaderOpenStatus.Open else ReaderOpenStatus.Opening(ReaderOpeningStep.FindingPage),
                 colors = theme.colors,
+                pages = if (isLandscape && state.publication.isEpubReflowableSpread(layoutMode)) 2 else 1,
             )
 
             val finishBook: () -> Unit = {

@@ -71,10 +71,12 @@ fun ReaderHost(
     item: ReadableItem,
     factories: List<ReaderScreenFactory>,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     navigationActions: ReaderNavigationActions = ReaderNavigationActions(),
     readerWorkCoordinator: ReaderWorkCoordinator? = null,
     cover: (@Composable (ReadableItem, Modifier) -> Unit)? = null,
     downloadAgain: ReaderDownloadAgain? = null,
+    stage: ReaderStage? = null,
 ) {
     val factory = factories.firstOrNull { it.supports(item) }
     val chrome = factory?.chrome ?: ReaderChrome.Immersive
@@ -86,6 +88,51 @@ fun ReaderHost(
     val coordinatedNavigationActions = navigationActions.copy(
         readerWorkCoordinator = readerWorkCoordinator,
     )
+    val opening = rememberOpening(item, factory, stage)
+    CompositionLocalProvider(LocalReaderStage provides stage) {
+        Box(modifier = modifier.fillMaxSize()) {
+            val currentCover = remember(item, cover) { readerCover(item, cover) }
+            CompositionLocalProvider(LocalReaderOpening provides opening, LocalReaderCover provides currentCover) {
+                when {
+                    factory == null -> Unit
+                    chrome == ReaderChrome.Immersive -> factory.Content(
+                        item = item,
+                        onBack = onBack,
+                        navigationActions = coordinatedNavigationActions,
+                    )
+                    else -> Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(WindowInsets.appSystemBars),
+                    ) {
+                        ReaderHeader(
+                            title = item.title,
+                            subtitle = null,
+                            onBack = onBack,
+                            modifier = Modifier.padding(horizontal = LoopReaderDefaults.barMargin),
+                        ) {}
+                        factory.Content(
+                            item = item,
+                            onBack = onBack,
+                            navigationActions = coordinatedNavigationActions,
+                        )
+                    }
+                }
+            }
+            ReaderOpeningLayer(
+                state = opening,
+                item = item,
+                cover = cover,
+                downloadAgain = downloadAgain,
+                navigationActions = navigationActions,
+                onBack = onBack,
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberOpening(item: ReadableItem, factory: ReaderScreenFactory?, stage: ReaderStage?): ReaderOpeningState {
     val opening = remember(item.id, factory) {
         ReaderOpeningState(
             initialStatus = if (factory == null) {
@@ -96,44 +143,11 @@ fun ReaderHost(
         )
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        val currentCover = remember(item, cover) { readerCover(item, cover) }
-        CompositionLocalProvider(LocalReaderOpening provides opening, LocalReaderCover provides currentCover) {
-            when {
-                factory == null -> Unit
-                chrome == ReaderChrome.Immersive -> factory.Content(
-                    item = item,
-                    onBack = onBack,
-                    navigationActions = coordinatedNavigationActions,
-                )
-                else -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.appSystemBars),
-                ) {
-                    ReaderHeader(
-                        title = item.title,
-                        subtitle = null,
-                        onBack = onBack,
-                        modifier = Modifier.padding(horizontal = LoopReaderDefaults.barMargin),
-                    ) {}
-                    factory.Content(
-                        item = item,
-                        onBack = onBack,
-                        navigationActions = coordinatedNavigationActions,
-                    )
-                }
-            }
-        }
-        ReaderOpeningLayer(
-            state = opening,
-            item = item,
-            cover = cover,
-            downloadAgain = downloadAgain,
-            navigationActions = navigationActions,
-            onBack = onBack,
-        )
+    DisposableEffect(stage, opening) {
+        stage?.opening = opening
+        onDispose { if (stage?.opening === opening) stage.opening = null }
     }
+    return opening
 }
 
 @Composable

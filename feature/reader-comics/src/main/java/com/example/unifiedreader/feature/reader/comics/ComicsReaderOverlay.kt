@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,10 @@ internal fun ComicsReaderOverlay(
     val position = remember(pagedSpreads, state.currentPage, state.resumeAnchorPage, state.resumeSegment, pages.size, paged) {
         if (paged) pagedSpreads.comicDockPosition(pagedSpreads.resumeSpreadIndex(state), pages.size)
         else ComicDockPosition(state.currentPage, setOf(state.currentPage), pages.size)
+    }
+    // A wide page or the cover can occupy a whole spread alone.
+    SideEffect {
+        state.openingPages = if (containerSize.width > containerSize.height && position.indexes.size == 2) 2 else 1
     }
     var dockHeight by remember(item.id) { mutableStateOf(LoopReaderDefaults.barHeight) }
     val pill = remember(state) { MutableTransitionState(false) }

@@ -31,6 +31,37 @@
 - **Found on the iPhone by running it, fixed.** With a comic in Scroll, a touch of VoiceOver on the new bars found the page below instead of the buttons. The bars were one accessibility group that reached above the safe area; without the group each button is found. Never in `main`.
 - **Left.** Motion was not judged on a device. In Scroll with Right to left the strip runs from the right and the slider from the left, on both platforms. The shared panel dims the page by 22% also while the settings are open; Loop keeps it bright there. On a phone with a camera cutout the top bar stands 47 below the cutout, where Loop's 47 includes it, in EPUB too. A double page is paired with its neighbour in the strip ("12–13") until the reader has met it once.
 
+## The book opens
+
+27 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, on trial until the owner has judged it on their tablet. Open `output/captures/loop-book-opens/Compare.html` in the working tree (phone and landscape tablet, Graphite and Paper, beside the [prototype](../motion/index.html?idea=open)). The rules are in the design system's [AppBookFilm](../../system/project/components/AppBookFilm/README.md), the numbers for the iPhone are `bookFilm` in [tokens.json](../../system/project/tokens.json).
+
+- **What it does.** From Continue, the front cover of the pile, a cover in the grid and Read on the book page, the cover rises, its board swings round the spine, title page and two leaves follow, and the right-hand page grows into the reader. Back closes the same book into the same place. Opening and closing can be turned round at any moment.
+- **To switch it off:** `BookFilmEnabled = false` in `AppBookFilm.kt`. Every book then opens with the fade it had.
+- **The page is the reader itself,** drawn through the turning sheet, not a picture of it. So no bitmap of the page exists, an EPUB, a PDF and a comic all show their real first page, and a slow book shows blank paper in the reader's own colour until it comes.
+- **Opening doesn't take longer.** The time from the tap until the reader has its page, median of 5 (comic: 10), debug builds on the emulator, before and after:
+
+  | | Phone | Tablet |
+  |---|---|---|
+  | Comic | 136 → 122 ms | 130 → 114 ms |
+  | PDF | 235 → 175 ms | 225 → 173 ms |
+  | EPUB | 354 → 348 ms | 354 → 350 ms |
+
+  The EPUB had single slower openings after the change (up to 780 ms on the phone, 475 on the tablet; 367 at most before on the tablet). The film itself ends 0.95 s after the tap, and 0.67 s on the first page of a comic or a PDF. So the words are at full size later than with the short fade before: that is what the owner judges.
+- **Kept or changed on purpose.**
+  - 0.9 s to open and 0.6 back, where the prototype takes 1.6 and 1.1.
+  - The library stays where it is and gets darker. In the prototype its parts slide away and the book's colour fills the screen; here you see at every moment where the book will go back to.
+  - On the first page of a comic or a PDF the cover doesn't turn: under it would lie the same picture. It dissolves while it grows.
+  - On a black page the leaves are a little lighter than the page. In the prototype they are light paper and turn black at the end.
+  - The leaves carry the title and grey lines, not the book's words: they are not known yet.
+  - Manga opens from the other side when the reader is set to Right to left. The mark a file carries for it (ComicInfo) isn't read by the app, so such a file opens like any other comic until you set the direction once.
+  - Opened from a search result, a book rises from its cover on the shelf under the search, if it is on the screen.
+  - From the book page the cover rises from there. The same cover also stands in the pile behind the page, and stays there.
+  - The space around a PDF page while it opens is near-black, as in the reader itself. It was the app's ground.
+- **Found by running it, fixed.** The cover came back blank: Android throws away the drawing of a layer that no frame shows, so the film draws it into nothing while it can't be seen. The cover appeared mirrored for a moment before it stood upright, because the whole book is turned and the board's own angle doesn't tell which side you see. A dark frame stayed in the pile where the cover had been. A tap on another cover while a book was closing opened the closing book again; now only a tap on the book does.
+- **Looked at,** in a build ten times slower: EPUB, comic and PDF on the phone, EPUB and comic as two pages on the tablet, both ways, in Paper and Graphite; Right to left; the book page's Read; Back while it opens; a tap on a closing book; High Contrast and animations off (the fade).
+- **Not checked:** how smooth it is, which only the owner's devices can tell; a real swipe back (the emulator is Android 13, so the steps of the gesture were sent by hand); TalkBack by ear; a link, Recents or a notification as the way in; a server's book on a slow line.
+- **App tests before the version:** `LoopReaderReviewTest`, `LoopReaderCompletionTest`, `UnifiedReaderAppFlowTest`, `LoopCoverPileTest`, `LoopLibraryPileTest`, and the walks `reader` and `resume`. No new app test was written.
+
 ## Lists as folders
 
 27 December 2026 · [The plan from here, stage 4](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, awaiting the owner's review. Open `output/captures/loop-lists/Compare.html` in the working tree (phone and landscape tablet, Graphite and Paper, beside the [prototype](../motion/index.html?idea=lists)). The rules are in the design system: [AppListFolder](../../system/project/components/AppListFolder/README.md) and [ListsScreen](../../system/project/components/ListsScreen/README.md); the numbers for the iPhone are `listFolder` in [tokens.json](../../system/project/tokens.json).

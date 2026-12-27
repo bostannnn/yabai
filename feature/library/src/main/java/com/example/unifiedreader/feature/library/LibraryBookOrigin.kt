@@ -4,25 +4,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionOnScreen
-import androidx.compose.ui.unit.toSize
+import com.example.unifiedreader.ui.components.AppBookPlace
+import com.example.unifiedreader.ui.components.LocalAppBookPlaces
 
 // The same book may appear in Continue, a shelf and the grid. Bind the button to
 // its own jacket and resolve screen pixels only when the button is activated.
 internal val LocalBookJacket = staticCompositionLocalOf<BookJacket?> { null }
 
-internal class BookJacket(val id: String) {
-    private var coordinates: LayoutCoordinates? = null
-    val modifier = Modifier.onGloballyPositioned { coordinates = it }
+internal class BookJacket(val id: String, kind: String) {
+    val place = AppBookPlace(id, kind)
+    val modifier get() = place.modifier
+    fun bounds() = place.bounds()
+}
 
-    fun bounds(): Rect? {
-        val node = coordinates?.takeIf { it.isAttached } ?: return null
-        return Rect(node.positionOnScreen(), node.size.toSize()).takeUnless { it.isEmpty }
-    }
+@Composable
+internal fun rememberBookJacket(id: String, kind: String): BookJacket {
+    val jacket = remember(id, kind) { BookJacket(id, kind) }
+    LocalAppBookPlaces.current?.Register(jacket.place)
+    return jacket
 }
 
 @Composable
