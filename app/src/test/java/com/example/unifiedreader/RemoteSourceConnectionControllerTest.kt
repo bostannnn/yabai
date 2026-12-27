@@ -1,8 +1,10 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
+import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -10,10 +12,49 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemoteSourceConnectionControllerTest {
+    @Test
+    fun `a failed library cache write keeps the successful sign-in and its libraries`() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        val returned = listOf(Library("kavita-library", SourceType.KAVITA, "Comics"))
+        val syncer = FakeKavitaCatalogSyncer(connectionResult = KavitaCatalogConnectionResult(1, returned))
+        val source = AppKavitaRemoteSource(
+            AppKavitaCoordinator(syncer, fixture.kavitaCredentials, RemoteSourceConnectivityPolicy()),
+            fixture.kavitaCredentials,
+        )
+        var attempted: List<Library>? = null
+        val cache = object : RemoteLibraryCacheStore by fixture.libraries {
+            override suspend fun replaceCachedLibraries(
+                sourceType: SourceType,
+                baseUrl: String,
+                username: String,
+                libraries: List<Library>,
+            ) {
+                attempted = libraries
+                throw IOException("Disk full")
+            }
+        }
+        val controller = RemoteSourceConnectionControllerFactory(
+            fixture.covers, SourceSyncTimeStore { null }, cache, fixture.pages,
+        ).create(source)
+
+        controller.connect(fixture.stateProvider, fixture.updateState, this)
+        advanceUntilIdle()
+
+        val connection = fixture.state.connection(SourceType.KAVITA)
+        assertEquals(returned, attempted)
+        assertTrue(connection.hasStoredSession)
+        assertFalse(connection.isConnecting)
+        assertFalse(connection.isError)
+        assertNull(connection.activeAction)
+        assertEquals(returned, connection.availableLibraries)
+        assertEquals(listOf(SourceType.KAVITA), fixture.pages.clearedSourceTypes)
+    }
+
     @Test
     fun `Kavita full sync opens library and closes only its series`() = runTest {
         val fixture = RemoteSourceTestFixture(this)
