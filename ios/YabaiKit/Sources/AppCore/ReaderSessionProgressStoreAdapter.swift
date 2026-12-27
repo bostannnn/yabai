@@ -1,8 +1,9 @@
 import CoreModel
+import DataRepository
 import FeatureReaderComics
 import FeatureReaderCore
 
-public final class ReaderSessionProgressStoreAdapter: ProgressSyncStore {
+public final class ReaderSessionProgressStoreAdapter: ProgressSyncStore, RemoteCatalogItemRestoring {
   private let readerSessionStore: any ReaderSessionStore
   private let baseline: ModelStringMap<ReaderProgressSnapshot>?
 
@@ -86,6 +87,7 @@ public final class ReaderSessionProgressStoreAdapter: ProgressSyncStore {
     }
   }
   public func clearItem(itemId: String) { readerSessionStore.clearItem(itemId: itemId) }
+  package func restoreItem(itemId: String) { readerSessionStore.restoreItem(itemId: itemId) }
 }
 
 private actor ProgressIterator {
