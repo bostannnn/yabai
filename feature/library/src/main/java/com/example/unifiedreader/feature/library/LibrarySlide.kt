@@ -69,9 +69,6 @@ internal class LibrarySlide(
     /** How much of the band behind the clock has the list's colour: the book's own has nowhere else to show then. */
     val clockBand: Float get() = pileRamp(overRail, BandComes, BandThere)
 
-    /** The list fills the window, and the clock stands on its colour. */
-    val fillsWindow: Boolean by derivedStateOf { overRail > ClockTurns }
-
     /** The columns at every width, and the width the grid was laid out for last. */
     var columns by mutableStateOf<Map<LibraryWidth, LibrarySlideColumns>>(emptyMap())
         internal set
@@ -85,7 +82,6 @@ internal class LibrarySlide(
     }
 
     private companion object {
-        const val ClockTurns = 0.5f
         const val BandComes = 0.3f
         const val BandThere = 0.7f
     }

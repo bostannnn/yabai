@@ -34,7 +34,7 @@ import com.example.unifiedreader.feature.library.LibrarySelectionTools
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
 import com.example.unifiedreader.feature.library.bindTabletLibraryTools
-import com.example.unifiedreader.feature.library.libraryFillsWindow
+import com.example.unifiedreader.feature.library.libraryClockIsWhite
 import com.example.unifiedreader.feature.library.libraryFoldTools
 import com.example.unifiedreader.feature.library.libraryHomeIsThere
 import com.example.unifiedreader.feature.library.libraryListHoldsBar
@@ -43,7 +43,6 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppStatusPill
 import com.example.unifiedreader.ui.components.AppStatusTone
 import com.example.unifiedreader.ui.components.AppTopBarCentredRow
-import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
@@ -341,7 +340,7 @@ private fun SourceControls(
 
 @Composable
 private fun LibraryTopBarEffects(searchQuery: String, onColour: Boolean, onSearchQueryChanged: (String) -> Unit) {
-    StatusIconsOver(colour = (onColour || LocalAppBackLayer.current != null) && !libraryFillsWindow())
+    StatusIconsOver(colour = libraryClockIsWhite(onColour))
     val focusManager = LocalFocusManager.current
     // Back clears a query before it leaves the screen.
     BackHandler(enabled = searchQuery.isNotBlank()) {
