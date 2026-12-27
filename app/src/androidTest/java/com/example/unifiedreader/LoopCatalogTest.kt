@@ -260,8 +260,7 @@ class LoopCatalogTest {
         heading.assertTextContains("In progress").assertTextContains("3")
         // The heading says it, so there is no chip to take away and nothing counted on Filter.
         rule.onNodeWithText("Clear all").assertDoesNotExist()
-        // On a tablet the docked Filters has the status itself, which toggles.
-        rule.onAllNodes(hasText("In progress") and !isToggleable()).assertCountEquals(1)
+        rule.onAllNodes(hasText("In progress")).assertCountEquals(1)
         rule.onNodeWithText(books[3].title).assertDoesNotExist()
         rule.onRoot().captureLoop("view")
         heading.performClick()

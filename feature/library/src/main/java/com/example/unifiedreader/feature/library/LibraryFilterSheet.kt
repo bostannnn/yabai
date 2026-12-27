@@ -1,7 +1,6 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,31 +8,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
-import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.followsSheet
 import com.example.unifiedreader.ui.theme.AppMotion
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * Filters opened on a list's behalf: [title] in the header ("New smart list", the list's name),
@@ -52,10 +42,11 @@ data class LibraryFilterListMode(
 )
 
 /**
- * Every library filter in one side sheet (a bottom sheet on phones). What is asked most stands open: how far you have
- * read, six genres told by their covers, library, format and place. Every longer list is a row with what is picked in
- * it, and opens its own page inside the sheet; the search finds a value in any of them. Filters apply as they are
- * tapped; "Show 36 books" closes the sheet. [shownCount] is what the grid shows now, of [totalCount] in this view.
+ * Every library filter in one sheet: from the right on a tablet, from the bottom on a phone. What is asked most
+ * stands open: how far you have read, six genres told by their covers, library, format and place. Every longer list
+ * is a row with what is picked in it, and opens its own page inside the sheet; the search finds a value in any of
+ * them. Filters apply as they are tapped; "Show 36 books" closes the sheet. [shownCount] is what the grid shows now,
+ * of [totalCount] in this view.
  */
 @Composable
 fun LibraryFilterSheet(
@@ -90,7 +81,6 @@ fun LibraryFilterSheet(
         }
         val close = { if (saved == null) dismiss() else editing = false }
         LibraryFilterContent(
-            docked = false,
             filterPanels = filterPanels,
             filterState = filterState,
             filterFacets = filterFacets,
@@ -98,7 +88,6 @@ fun LibraryFilterSheet(
             shownCount = shownCount,
             totalCount = totalCount,
             initialPanel = initialPanel,
-            openRequest = 0,
             onFilterStateChanged = onFilterStateChanged,
             onClearFilters = onClearFilters,
             onClose = close,
@@ -110,62 +99,6 @@ fun LibraryFilterSheet(
     }
 }
 
-/**
- * The filters docked beside the library on an Expanded window: the sheet's content in a panel that
- * stays open while the books change behind every tap, so it has no Show button, only Save as list.
- * [openRequest] changes each time an applied value's chip asks for its section ([initialPanel]).
- */
-@Composable
-internal fun LibraryFilterDockedPanel(
-    filterPanels: List<LibraryFilterPanel>,
-    filterState: LibraryFilterState,
-    filterFacets: LibraryFilterFacets,
-    libraryTitlesById: Map<String, String>,
-    shownCount: Int,
-    totalCount: Int?,
-    initialPanel: LibraryFilterPanel?,
-    openRequest: Int,
-    onFilterStateChanged: (LibraryFilterState) -> Unit,
-    onClearFilters: () -> Unit,
-    onHide: () -> Unit,
-    onSaveAsList: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    listMode: LibraryFilterListMode? = null,
-    covers: LibraryFilterCovers? = null,
-    // What the heading over the covers already names: it gets no chip.
-    headingView: LibraryView = LibraryView.All,
-) {
-    AppPanel(
-        modifier = modifier,
-        shape = RoundedCornerShape(DockedPanelRadius),
-        color = LocalLoopColors.current.run { onBackground.copy(alpha = 0.035f).compositeOver(background) },
-        contentColor = LocalLoopColors.current.onBackground,
-        border = BorderStroke(DockedPanelBorder, LocalLoopColors.current.run {
-            if (highContrast) hair else onBackground.copy(alpha = DockedPanelEdge)
-        }),
-    ) {
-        LibraryFilterContent(
-            docked = true,
-            filterPanels = filterPanels,
-            filterState = filterState,
-            filterFacets = filterFacets,
-            libraryTitlesById = libraryTitlesById,
-            shownCount = shownCount,
-            totalCount = totalCount,
-            initialPanel = initialPanel,
-            openRequest = openRequest,
-            onFilterStateChanged = onFilterStateChanged,
-            onClearFilters = onClearFilters,
-            onClose = onHide,
-            onSaveAsList = onSaveAsList,
-            listMode = listMode,
-            covers = covers,
-            headingView = headingView,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
 private fun initialFilterPage(
     panel: LibraryFilterPanel?,
     panels: List<LibraryFilterPanel>,
@@ -173,7 +106,6 @@ private fun initialFilterPage(
 
 @Composable
 private fun LibraryFilterContent(
-    docked: Boolean,
     filterPanels: List<LibraryFilterPanel>,
     filterState: LibraryFilterState,
     filterFacets: LibraryFilterFacets,
@@ -181,7 +113,6 @@ private fun LibraryFilterContent(
     shownCount: Int,
     totalCount: Int?,
     initialPanel: LibraryFilterPanel?,
-    openRequest: Int,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     onClearFilters: () -> Unit,
     onClose: () -> Unit,
@@ -189,7 +120,6 @@ private fun LibraryFilterContent(
     listMode: LibraryFilterListMode?,
     modifier: Modifier = Modifier,
     covers: LibraryFilterCovers? = null,
-    headingView: LibraryView = LibraryView.All,
 ) {
     // Another library or source starts over; a pick keeps what the panel already offers.
     val offered = remember(filterPanels, libraryTitlesById, totalCount) { LibraryFilterOffered() }
@@ -199,16 +129,15 @@ private fun LibraryFilterContent(
     }
     CoversAfterRows {
         LibraryFilterPages(
-            docked, offered, filterPanels, languages.state, languages.facets, libraryTitlesById, shownCount, totalCount,
-            initialPanel, openRequest, { changed -> onFilterStateChanged(languages.restore(changed)) }, onClearFilters,
-            onClose, onSaveAsList, listMode, headingView, modifier, covers,
+            offered, filterPanels, languages.state, languages.facets, libraryTitlesById, shownCount, totalCount,
+            initialPanel, { changed -> onFilterStateChanged(languages.restore(changed)) }, onClearFilters,
+            onClose, onSaveAsList, listMode, modifier, covers,
         )
     }
 }
 
 @Composable
 private fun LibraryFilterPages(
-    docked: Boolean,
     offered: LibraryFilterOffered,
     filterPanels: List<LibraryFilterPanel>,
     filterState: LibraryFilterState,
@@ -217,37 +146,27 @@ private fun LibraryFilterPages(
     shownCount: Int,
     totalCount: Int?,
     initialPanel: LibraryFilterPanel?,
-    openRequest: Int,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     onClearFilters: () -> Unit,
     onClose: () -> Unit,
     onSaveAsList: (() -> Unit)?,
     listMode: LibraryFilterListMode?,
-    headingView: LibraryView,
     modifier: Modifier = Modifier,
     covers: LibraryFilterCovers? = null,
 ) {
     // The facet page on screen; null is the overview.
     var page by rememberSaveable { mutableStateOf(initialFilterPage(initialPanel, filterPanels)) }
     var findQuery by rememberSaveable { mutableStateOf("") }
-    // A docked panel stays open: an applied value's chip opens its section again.
-    LaunchedEffect(openRequest) {
-        if (openRequest != 0) page = initialFilterPage(initialPanel, filterPanels)
-    }
     // Kept out here so the overview comes back where it was left.
     val overviewListState = rememberLazyListState()
-    val saveInHeader = docked && listMode == null && LocalDensity.current.fontScale <= 1.3f
     Column(modifier = modifier.fillMaxWidth()) {
         FilterPageHost(
             page = page,
-            docked = docked,
             onBack = { page = null },
-            onHide = onClose,
-            modifier = Modifier.weight(1f, fill = docked),
+            modifier = Modifier.weight(1f, fill = false),
         ) { shown ->
             if (shown == null) {
                 LibraryFilterOverview(
-                    docked = docked,
                     offered = offered,
                     filterPanels = filterPanels,
                     filterState = filterState,
@@ -262,11 +181,9 @@ private fun LibraryFilterPages(
                     onClearFilters = onClearFilters,
                     onOpenPage = { panel -> page = panel },
                     onClose = onClose,
-                    onHeaderSave = onSaveAsList.takeIf { saveInHeader },
                     title = listMode?.title ?: "Filters",
                     countBefore = listMode?.countBefore,
                     covers = covers,
-                    headingView = headingView,
                 )
             } else {
                 LibraryFilterDetail(
@@ -281,7 +198,6 @@ private fun LibraryFilterPages(
         }
         when {
             listMode != null -> LibraryFilterListFoot(listMode)
-            docked -> if (!saveInHeader) DockedSaveFooter(filterState, onSaveAsList)
             else -> LibraryFilterSheetFoot(shownCount, onSaveAsList, onClose)
         }
     }
@@ -315,7 +231,6 @@ private fun LibraryFilterDetail(
 
 @Composable
 private fun LibraryFilterOverview(
-    docked: Boolean,
     offered: LibraryFilterOffered,
     filterPanels: List<LibraryFilterPanel>,
     filterState: LibraryFilterState,
@@ -329,10 +244,8 @@ private fun LibraryFilterOverview(
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     onClearFilters: () -> Unit,
     onOpenPage: (LibraryFilterPanel) -> Unit,
-    onHeaderSave: (() -> Unit)?,
     onClose: () -> Unit,
     title: String,
-    headingView: LibraryView,
     countBefore: Int? = null,
     covers: LibraryFilterCovers? = null,
 ) {
@@ -349,14 +262,14 @@ private fun LibraryFilterOverview(
     }
     Column(modifier = Modifier.fillMaxWidth()) {
         FilterOverviewHeader(
-            title, docked, countBefore, shownCount, totalCount, !filterState.isEmpty, covers, onHeaderSave, onClose,
+            title, countBefore, shownCount, totalCount, covers, onClose,
         )
         FilterOverviewSearch(findQuery, onFindQueryChanged)
-        val choices = appliedLibraryFilters(filterState, filterPanels, libraryTitlesById).besides(headingView)
+        val choices = appliedLibraryFilters(filterState, filterPanels, libraryTitlesById)
         if (choices.isNotEmpty()) FilterChoices(choices, onOpenPage, onFilterStateChanged, onClearFilters)
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f, fill = docked),
+            modifier = Modifier.weight(1f, fill = false),
             contentPadding = PaddingValues(bottom = AppLayout.headingGap),
         ) {
             if (findQuery.isNotBlank()) {
@@ -409,7 +322,3 @@ internal fun LibraryFilterState.clearing(panel: LibraryFilterPanel): LibraryFilt
     LibraryFilterPanel.When -> copy(times = emptySet())
     LibraryFilterPanel.Mood -> copy(moods = emptySet())
 }
-
-private const val DockedPanelEdge = 0.15f
-private val DockedPanelBorder = 1.dp
-private val DockedPanelRadius = 24.dp

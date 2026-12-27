@@ -3,7 +3,6 @@ package com.example.unifiedreader.feature.library
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedDispatcher
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,67 +19,20 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** Back in the Filters pane of a tablet: an open page first, then the pane, and only then the app. */
+/** Back in Filters: an open page first, and the rest is the sheet's. */
 @RunWith(RobolectricTestRunner::class)
 class LibraryFilterBackTest {
     private var page by mutableStateOf<LibraryFilterPanel?>(LibraryFilterPanel.Author)
-    private var shown by mutableStateOf(true)
 
     @Test
-    fun `back closes the page, then the docked pane, then leaves`() = composed(
-        { if (shown) FilterPageHost(page, docked = true, onBack = { page = null }, onHide = { shown = false }) {} },
-    ) { back ->
-        back.onBackPressed()
-        settle()
-        assertNull(page)
-        assertTrue(shown)
-
-        back.onBackPressed()
-        settle()
-        assertFalse(shown)
-        assertFalse(back.hasEnabledCallbacks())
-    }
-
-    @Test
-    fun `a newly opened dock yields to search and selection before its own page`() {
-        var searching by mutableStateOf(true)
-        var selecting by mutableStateOf(true)
-        composed({
-            BackHandler(enabled = selecting) { selecting = false }
-            BackHandler(enabled = searching) { searching = false }
-            val filters = LibraryDockedFilters(true, true, { shown = false }, deferBack = searching || selecting) {
-                FilterPageHost(page, docked = true, onBack = { page = null }, onHide = { shown = false }) {}
-            }
-            filters.Panel()
-        }) { back ->
-            back.onBackPressed()
-            settle()
-            assertFalse(searching)
-            assertTrue(selecting)
-            back.onBackPressed()
-            settle()
-            assertFalse(selecting)
-            assertTrue(page != null)
-            back.onBackPressed()
-            settle()
-            assertNull(page)
-            assertTrue(shown)
-            back.onBackPressed()
-            settle()
-            assertFalse(shown)
-        }
-    }
-
-    @Test
-    fun `in a sheet only an open page takes back, the sheet itself closes the rest`() = composed(
-        { FilterPageHost(page, docked = false, onBack = { page = null }, onHide = { shown = false }) {} },
+    fun `only an open page takes back, the sheet itself closes the rest`() = composed(
+        { FilterPageHost(page, onBack = { page = null }) {} },
     ) { back ->
         assertTrue(back.hasEnabledCallbacks())
 
         back.onBackPressed()
         settle()
         assertNull(page)
-        assertTrue(shown)
         assertFalse(back.hasEnabledCallbacks())
     }
 

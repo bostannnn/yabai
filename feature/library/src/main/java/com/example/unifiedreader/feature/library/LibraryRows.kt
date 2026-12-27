@@ -6,7 +6,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.appGutter
 
 /** How the grid lays its rows out: its margins and its columns. */
@@ -15,7 +14,7 @@ internal data class LibraryRows(val start: Dp, val end: Dp, val presentation: Li
 
 /**
  * The rows of a list [width] wide in [frame]. Loop keeps the covers as near as possible to the size they have in the
- * whole window, beside the pane, the strip or the docked filters. While the list can slide, the grid is as wide as
+ * whole window, beside the pane or the strip. While the list can slide, the grid is as wide as
  * beside the strip, and beside the pane its end margin takes in what hangs out of the window.
  */
 @Composable
@@ -31,7 +30,7 @@ internal fun rememberLibraryRows(
     val gutter = appGutter()
     val fontScale = LocalDensity.current.fontScale
     val slide = frame.slide
-    val start = if (slide == null && frame.tools != null && width < frame.window) AppLayout.gridGap else gutter
+    val start = gutter
     val end = if (railBesideGrid) libraryGridNavigationEndPaddingDp else gutter
     val rows = { shown: Dp ->
         val presentation = libraryGridPresentation(shown, start, end, gridCellSizeDp, frame.window)

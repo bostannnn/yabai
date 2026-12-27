@@ -92,17 +92,6 @@
     <issue
         id="UseKtx"
         message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        preferences().edit().putBoolean(OpenKey, value).apply()"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/unifiedreader/feature/library/LibraryFilterDock.kt"
-            line="51"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
         errorLine1="        preferences().edit().putBoolean(HasSelectedKey, true).apply()"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
         <location
