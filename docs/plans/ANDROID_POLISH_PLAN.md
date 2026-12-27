@@ -406,6 +406,20 @@ On the owner's word ("Prepare a version"). Nothing is on `main`, nothing is push
   release run shows red only because its Swift tests were cancelled. The push also published the iPhone's local commits on
   `main`; that session was told, with round 2's values.
 
+## Open after 0.57.0 (27 December 2026): nothing decided
+
+- **The owner on the tablet:** a small gap in the coloured card on top (not found on the emulator yet; a picture is asked
+  for), and portrait "probably needs some love": at 800 dp it is the phone's layout stretched (a small pile in a wide coloured
+  field, four huge columns, the dock over the covers, a tall block for "Nothing in progress"). Suggested: its own design pass,
+  mockups first. Pictures: `output/captures/android-polish/portrait/` (local).
+- **From the iPhone's loading work, read from the code of `d5bd7f55`, nothing measured:** (1) the cover clean-up after a sync
+  walks all keys per book on the main thread (`RemoteCoverController.clearSource`, `VisibleLibraryCoverRegistry.remove`): 60 ms
+  for 3,000 books on the Mac; (2) every catalog update checks each remote book's file one by one
+  (`RemoteDocumentDownloadRepository.storedDocumentItemIds`); (3) Settings counts all tags at every opening
+  (`rememberSettingsTagsPage`); (4) on a phone Search from Lists finds only books (`LibraryDock.onSearch`); (5) the Journal's
+  cards do not stack as on the iPhone; (6) a Kavita cover replaced under the same address is never fetched again, on both apps.
+  The owner has not decided on any of them.
+
 ## The three movements on trial
 
 The owner says keep or drop for each, after trying them on the tablet.
