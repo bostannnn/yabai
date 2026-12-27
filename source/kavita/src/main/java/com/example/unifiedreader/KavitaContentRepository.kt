@@ -8,7 +8,9 @@ import com.example.unifiedreader.core.model.writeFileAtomically
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class KavitaContentRepository @Inject constructor(
     @ApplicationContext context: Context,
     private val kavitaApiFactory: KavitaApiFactory,

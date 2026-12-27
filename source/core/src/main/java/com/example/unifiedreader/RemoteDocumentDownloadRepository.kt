@@ -21,7 +21,27 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
     private val sessionStore: SourceSessionStore<Session>,
     private val missingSessionMessage: String,
 ) : RemoteItemDownloadDataSource {
-    private val documentDownloadMutex = Mutex()
+    private class FileLock {
+        val mutex = Mutex()
+        var users = 0
+    }
+
+    private val downloads = mutableMapOf<File, FileLock>()
+
+    private suspend fun withDownloadLock(file: File, block: suspend () -> Unit) {
+        // Count waiters too, so another caller cannot create a second mutex during handoff.
+        val lock = synchronized(downloads) {
+            downloads.getOrPut(file, ::FileLock).also { it.users++ }
+        }
+        try {
+            lock.mutex.withLock { block() }
+        } finally {
+            synchronized(downloads) {
+                lock.users--
+                if (lock.users == 0) downloads.remove(file)
+            }
+        }
+    }
 
     final override fun supports(
         item: ReadableItem,
@@ -55,8 +75,8 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
         }
         val file = localFileFor(item)
         var downloadedFromNetwork = false
-        documentDownloadMutex.withLock {
-            storedDocumentUri(item)?.let { return@withLock }
+        withDownloadLock(file) {
+            storedDocumentUri(item)?.let { return@withDownloadLock }
             val session = sessionStore.activeSessionFor(item) ?: error(missingSessionMessage)
             val remoteItemId = item.remoteId ?: error("Unable to resolve ${sourceType.displayName()} item id.")
             download(

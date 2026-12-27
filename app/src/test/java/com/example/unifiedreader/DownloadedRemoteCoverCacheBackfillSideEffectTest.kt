@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
@@ -16,6 +17,7 @@ import com.example.unifiedreader.feature.library.covers.PersistentRemoteCoverSto
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,10 +26,12 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLog
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -129,6 +133,40 @@ class DownloadedRemoteCoverCacheBackfillSideEffectTest {
         assertTrue(cachedCover.isFile)
         assertTrue(cachedCover.length() > 0L)
         assertTrue(Uri.fromFile(pdfFile) in pdfRenderer.requestedUris)
+    }
+
+    @Test
+    fun `deferred extraction logs a renderer failure and releases the job`() = runTest {
+        val item = ReadableItem(
+            id = SourceType.KAVITA.remoteItemId("bad-pdf"),
+            sourceType = SourceType.KAVITA,
+            libraryId = SourceType.KAVITA.remoteLibraryId("library-1"),
+            remoteId = "bad-pdf",
+            title = "Unreadable PDF",
+            format = FormatType.PDF,
+        )
+        val failure = IOException("Unable to render first page")
+        val source = StoredDocumentDownloadDataSource(
+            sourceType = SourceType.KAVITA,
+            storedUrisByItemId = mapOf(item.id to Uri.fromFile(File(context.cacheDir, "downloaded-cover-backfill.pdf"))),
+        )
+        val backfiller = DownloadedRemoteCoverCacheBackfiller(
+            context = context,
+            remoteDownloadDataSources = listOf(source),
+            coverStore = PersistentRemoteCoverStore(context),
+            coverAccess = mapOf(SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore())),
+            pdfCoverRenderer = object : DownloadedPdfCoverRenderer {
+                override suspend fun coverBytes(uri: Uri): ByteArray? = throw failure
+            },
+            applicationScope = backgroundScope,
+        )
+
+        val job = backfiller.scheduleBackfillOriginalCoverFromStoredDocument(item)
+        job.join()
+
+        assertFalse(job.isCancelled)
+        assertNull(backfiller.scheduledBackfillJobFor(item.id))
+        assertTrue(ShadowLog.getLogsForTag("DownloadedCoverBackfill").any { it.type == Log.WARN && it.throwable === failure })
     }
 
     @Test

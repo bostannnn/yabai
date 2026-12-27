@@ -12,6 +12,7 @@ import com.example.unifiedreader.core.common.ApplicationScope
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.core.model.writeFileAtomically
 import com.example.unifiedreader.feature.downloads.DownloadCompletionSideEffect
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
@@ -71,7 +72,11 @@ class DownloadedRemoteCoverCacheBackfiller @Inject constructor(
         deferredBackfillJobsByItemId[item.id]?.takeIf { it.isActive } ?: run {
             val job = deferredBackfillScope.launch(start = CoroutineStart.LAZY) {
                 try {
-                    backfillOriginalCoverFromStoredDocument(item)
+                    runSuspendCatching {
+                        backfillOriginalCoverFromStoredDocument(item)
+                    }.onFailure { error ->
+                        Log.w(LOG_TAG, "Deferred cover backfill failed for ${item.id}.", error)
+                    }
                 } finally {
                     synchronized(deferredBackfillLock) {
                         if (deferredBackfillJobsByItemId[item.id] === coroutineContext[Job]) {
