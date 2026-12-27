@@ -70,6 +70,16 @@ class LibraryPileModelTest {
     }
 
     @Test
+    fun `a series with one issue doesn't count it`() {
+        val alone = LibraryPileSeries(read = listOf(0f), index = 0)
+        val words = words(LibraryPileEntry(issue("1"), progress = null, 0L, alone), pages = 28)
+
+        assertEquals("Issue 1", words.line)
+        assertEquals(listOf("Up next", "28 pages", "The only issue"), words.facts)
+        assertEquals("The only volume", words(LibraryPileEntry(issue("v1"), progress = null, 0L, alone), pages = 28).facts.last())
+    }
+
+    @Test
     fun `numbers that don't count the series are left out`() {
         // Eleven issues that start at number 100.
         val late = LibraryPileSeries(read = List(11) { 0f }, index = 4)
