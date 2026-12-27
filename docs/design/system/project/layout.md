@@ -72,7 +72,7 @@ On iPhone, follow the Compact frame with 16-point gutters and bottom sheets. The
 |---|---|---|---|---|
 | Settings group | `AppSettingsGroup` | the column, on the ground, no box | a `group-label` above it, flush | none: a row's icon and words stand on the label's line, and its touch and selected wash reach 8 past them |
 | Panel | `AppPanel`, Loop's soft fill, only for content that needs a box | the column | a heading inside or above it, flush | 20 |
-| Side sheet (book page, filters, downloads, journal day) | `AppSideSheet` | `sheet-width` 400, `sheet-margin` 12 from the window | `AppPanelHeader` (`panel-title`, optional subtitle, Back and Close in the same places on every sheet) | 20 |
+| Side sheet (book page, filters, downloads, journal day) | `AppSideSheet` | `sheet-width` 400, the book page and Filters 540; `sheet-margin` 12 from the window | `AppPanelHeader` (`panel-title`, optional subtitle, Back and Close in the same places on every sheet) | 20 |
 | Bottom sheet (any sheet under 600) | `AppSideSheet` opens as one on Compact; `AppSheetLayout` for a sheet that is only ever a bottom sheet | full | the same `AppPanelHeader` under the handle | 20 |
 | Search panel | `AppSearchPanel` | up to 680, centred on the bar's field, `gutter` from the window | its field row (64) and a divider | 20 |
 | Dialog | `AppDialogCard`, `AppListDialog` | up to `dialog-width` 380 | the card's title | 24 |

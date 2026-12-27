@@ -504,7 +504,7 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
 - **Catalogue controls.** Place Filter and Sort in a common capsule with a one-unit divider. Give each its own accessible action. Use Filter with the active count, Sort on phones and the active sort key on a wide tablet. Keep applied values available for removal.
 - **The reading pane's button.** One button, Hide reading pane and Show reading pane, before Search in the catalogue's row on a wide tablet. Keep it reachable while scrolling. Omit it where no books lie beside the list.
 - **More options.** Use the [Library options sheet or panel](../AppMenu/README.md). Offer sort and display, selection, import and server refresh where available. Keep Sort and display available even when the catalogue heading has scrolled off screen. Show the current sort and cover size. Closing the menu without changing either should preserve the grid position.
-- **Parallel layout.** Keep the rail and the reading pane in place during catalogue scrolling. Filters lies in the pane's place, on its colour, and leaves the catalogue visible. When it closes, the pane or the strip is back as it was, and the list where it was.
+- **Parallel layout.** Keep the rail and the reading pane in place during catalogue scrolling. Filters comes from the right edge over the page, like a book's details; the pane or the strip and the list stay where they are behind it.
 - **On a phone the books you are reading lie behind the list** (decided 2026-12-26). They are an [AppCoverPile](../AppCoverPile/README.md) on the deep colour of the one in front, which goes on under the status bar; the list is a sheet that slides up over them. A tablet standing up gets the same page. All sizes are `libraryFold` in tokens.json, all heights count from the status bar.
   - **One position.** The list's scroll position moves everything: the sheet, the covers, the words and the bar can't come apart. A scroll never stops half way: a flick decides by its direction, a slow drag by whether it is 42% of the way (`AppMotion.listFold`: damping 1, stiffness 190). The list goes on with the speed it was thrown with.
   - **Open**, the header takes 57% of the window's height, 420 to 540 high, status bar included, and never more than its cover and words need. The cover is 41% of the width, 180 at most (200 × 300 from 600 wide), 65 below the status bar. Under it stand the title (one line of 27 that gets smaller to 20 for a long name, then two lines), the author or "Issue 7 of 22", a line of 250 × 5, and the percentage, the place and the time left. A series has one part of the line for each issue, up to 24.
@@ -539,8 +539,8 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
   - **The row over the covers** keeps its buttons at the window's edge while the list slides; only the heading goes along. With less than 720 beside the open pane Filter and Sort have a row of their own, beside the strip too, so the covers don't change their height on the way.
   - **The number button** shows the books in progress in the list beside the pile; a second tap goes back to what the list showed.
   - **One colour for the whole status bar.** Android gives the clock and the battery one colour, so the deep colour runs along the whole top edge, over the rail too. The rail and the list start below it.
-  - **Filters open:** the list goes to its place beside the pane, the panel lies there with 14 around it, and the edge can't be dragged. The pane's button closes Filters and goes to the strip.
-  - **Picking books:** the pane stays where it is, at 38%, and takes no touches.
+  - **Filters open:** a side sheet from the right (see [Filters](../LibraryFilters/README.md)). Nothing in the page changes its place: the pane, the strip and the list only step back with it.
+  - **Picking books:** the pane stays where it is, at 38%, and takes no touches. The bar with Add to list, Download and ••• is centred on the list, not on the window: it never lies on the pane, and beside the strip it moves with the list to its new middle.
   - **Nothing in progress:** "Nothing in progress", "Open any book to start", on the quiet colour. The list can still be pushed over it.
   - **Animations off:** the list is at its new place at once.
   - **Not as in the prototype:** the colour over the rail (there the rail goes up to the edge), the round corners below the status bar, and Filter and Sort in a second row in a narrow window.
@@ -596,7 +596,7 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
   <div class="yb-caption" style="margin:24px 0 8px">Legacy Shelf spacing study · 1280 &#215; 800. See Loop for Parallel.</div>{library_wide}</div>
 </div>""", width=1312, page=True, script=TOGGLE_SCRIPT)
 
-# ------------------------------------------------------------------ Filters (docked on Expanded); its helpers serve Tags too
+# ------------------------------------------------------------------ Filters (a side sheet on Expanded); its helpers serve Tags too
 BW, BH = 1280, 800
 # The app's title-cover fills (LibraryCoverPlaceholder): the shelf's spines take these.
 SPINES = ["#0F6E56", "#993C1D", "#534AB7", "#185FA5", "#993556", "#854F0B", "#3B6D11", "#5F5E5A", "#0C447C", "#3C3489", "#72243E", "#085041"]
@@ -733,30 +733,32 @@ filter_tiles = "".join(
     f'<div style="display:flex;flex-direction:column;gap:6px;min-width:0">{cover(i)}<div class="yb-book-title" style="font-size:14px">{t}</div></div>'
     for i, t in enumerate(["The Lantern Keepers", "Дом у реки", "Quiet Engines", "Moths of Lisbon", "Glass Meridian", "Star Courier #2", "The Salt Orchard", "Paper Cranes"])
 )
-docked = f"""
+side = f"""
 <div class="yb-device" style="width:{BW}px;height:{BH}px">
   {statusbar()}
   <div class="yb-device-body">
     {rail("Grimmory")}
     <div class="yb-pane" style="--yb-gutter:24px">
       <div class="yb-bar is-centred"><span class="yb-bar-lead"></span><div class="yb-search">{ic("search")}<span>Search Grimmory</span></div><span class="yb-bar-trail"><button class="yb-icon-btn">{ic("download")}</button><button class="yb-icon-btn">{ic("more_horiz")}</button></span></div>
-      <div style="position:absolute;left:24px;right:408px;top:84px;bottom:0;display:flex;flex-direction:column;gap:16px;overflow:hidden">
-        <div style="display:flex;gap:8px;align-items:center"><h2 class="yb-section-heading" style="flex:1">All books <span class="yb-count">72</span></h2><span class="yb-chip is-selected">Русский{ic("close", 18)}</span><span class="yb-chip is-selected">Russia{ic("close", 18)}</span><span class="yb-chip is-selected">1800s{ic("close", 18)}</span><span class="yb-chip">{ic("tune")}Date added</span></div>
+      <div style="position:absolute;left:0;top:28px;bottom:0;width:400px;background:var(--primary-container);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px"><div style="width:200px">{cover(6)}</div><b class="yb-book-title" style="font-size:22px">The Salt Orchard</b></div>
+      <div style="position:absolute;left:424px;right:24px;top:84px;bottom:0;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+        <div style="display:flex;gap:8px;align-items:center"><h2 class="yb-section-heading" style="flex:1">All books <span class="yb-count">72</span></h2><span class="yb-chip">{ic("tune")}Date added</span></div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">{filter_tiles}</div>
       </div>
-      <div class="yb-panel" style="position:absolute;right:24px;top:84px;bottom:14px;width:360px;padding:0;display:flex;flex-direction:column;overflow:hidden">
-        <div class="yb-panel-header"><div class="yb-panel-header-text"><h2 class="yb-panel-title">Filters</h2></div><button class="yb-btn is-text">Save as list</button><button class="yb-icon-btn">{ic("close")}</button></div>
-        <div style="padding:0 20px;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+      <div style="position:absolute;inset:0;background:rgb(0 0 0 / .22)"></div>
+      <div class="yb-sheet" style="position:absolute;right:16px;top:44px;bottom:16px;width:540px;display:flex;flex-direction:column;overflow:hidden">
+        <div class="yb-panel-header"><div class="yb-panel-header-text"><h2 class="yb-panel-title">Filters</h2><span class="yb-panel-sub">Showing 72 of 1,474 books</span></div><button class="yb-icon-btn">{ic("close")}</button></div>
+        <div style="flex:1;min-height:0;padding:0 20px;display:flex;flex-direction:column;gap:16px;overflow:hidden">
           {filters_find}
           {filter_choices}
           {status_chart}
           <div style="display:flex;flex-direction:column;gap:4px"><div style="display:flex"><h3 class="yb-sheet-label" style="flex:1">Genre</h3><span class="yb-supporting" style="font-weight:700;color:var(--primary)">All 19 ›</span></div><div class="yb-jacket-grid">{jacket_choice("Fantasy", 21, [5, 0])}{jacket_choice("Historical fiction", 17, [1, 6])}{jacket_choice("Mystery", 9, [4, 3])}{jacket_choice("Essays", 6, [2, 7])}</div></div>
           <div style="display:flex;flex-direction:column;gap:8px"><h3 class="yb-sheet-label">Library</h3>{facets([("Books", 61), ("Comics", 11)])}</div>
           <div style="display:flex;flex-direction:column;gap:8px"><h3 class="yb-sheet-label">Format</h3>{facets([("EPUB", 58), ("CBZ", 11), ("PDF", 3)])}</div>
-          <div>{LINE}{filter_row("Set in", "Russia")}{LINE}{filter_row("When", "1800s")}{LINE}{filter_row("Author", "38")}</div>
         </div>
+        <div style="padding:16px 20px;display:flex;gap:8px"><button class="yb-btn is-tonal">Save as list</button><button class="yb-btn is-filled" style="flex:1">Show 72 books</button></div>
       </div>
-      <div class="yb-spec">{g(24)}{g(BW - 88 - 408, "grid")}{g(BW - 88 - 24, "24")}{h(84)}<span class="t" style="left:560px;top:90px">84 content top</span></div>
+      <div class="yb-spec">{g(BW - 88 - 556, "sheet 540")}{g(BW - 88 - 16, "16")}</div>
     </div>
   </div>
 </div>"""
@@ -767,11 +769,11 @@ comp("LibraryFilters", "Screens", 880, """
 One way to narrow a source's library: by anything its books carry, the places, times, themes and moods included. There is no Browse page; Filters holds what it showed and narrows All books itself. Loop's scenes are [Filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite), [a long section](../../../../loop-system/screens/Yabai.html?view=filter&mode=graphite), [Page range](../../../../loop-system/screens/Yabai.html?view=pages&mode=graphite) and [a saved list](../../../../loop-system/screens/Yabai.html?view=saved&mode=graphite).
 
 - **Opening it.** The Filters chip in All books' row (with the number of applied values); an applied value's chip (opens Filters at its section); a tag on the book page or in the search suggestions, which applies that value to All books and shows its chip.
-- **Sheet or docked.** On phones it is the shared bottom sheet, with Save as list and "Show 72 books" in the foot. On [landscape tablets](../../../../loop-system/screens/Yabai.html?view=filters&size=2&os=Android&mode=graphite) it takes the reading pane's place: at 1280 × 800 the panel is 360 wide, inset 14 from the top and bottom. Keep the catalogue aligned when the panes swap. Every tap changes the books at once, so the docked panel has no Show button. The Filters chip shows and hides it.
-- **Back** goes one step at a time: from a section's page to the overview, from the overview out of Filters (docked: hides the panel), then out of the Library.
-- **The books stay in view.** While the panel is docked open, it lies in the place of the books you are reading, on their colour, and the list stays beside it. They come back when the panel closes, even with picks still applied. Every change of picks scrolls the library to All books' row, unless that combination was scrolled further down before; it opens where it was left.
-- **Header:** "Filters", on a phone with three covers of the books it leaves beside the title (`LoopJackets`), and Close. Docked, Save as list stands between the title and Close and works once something is picked; at large text it moves to the foot.
-- **What is picked** stands in one row under the find field: a chip per value with a × on it, and Clear all at the end. The row scrolls sideways.
+- **One sheet, from its edge.** Everywhere it is the kit's `AppSideSheet` with `AppPanelHeader`: from the bottom on a phone, from the right on a tablet, as wide (540) and in the same movement as a book's details. The page behind steps back under the plain dimming. On a tablet the sheet has the full height and keeps it on a section's page, so nothing jumps when you go in and out. The foot holds Save as list, once something is picked, and "Show 72 books". Until December 2026 a landscape tablet had the filters in the reading pane's place; the owner chose the sheet, because the pane goes away as soon as a filter is picked.
+- **Back** goes one step at a time: from a section's page to the overview, from the overview out of Filters, then out of the Library. A tap beside the sheet and a drag to its edge close it too.
+- **The books change with every tap.** What is left of the list beside the sheet, the covers beside the title and the number on the button show it. The pane and the pile stay as they are while Filters is open. Every change of picks scrolls the library to All books' row, unless that combination was scrolled further down before; it opens where it was left.
+- **Header:** "Filters", with three covers of the books it leaves beside the title (`LoopJackets`), "Showing 8 of 36 books" under it, and Close.
+- **What is picked** stands in one row under the find field: a chip per value with a × on it, and Clear all at the end. The row scrolls sideways. It also names the view the heading over the covers shows (In progress), which has no chip on the page.
 - **Find:** a search field ("Find a place, tag, mood or author") at the top. While it holds text, the sections give way to the matches from every text section (a word starting with what you typed: "war" finds Cold War and Ruth Ware, not Edward), grouped under their section's label, picked ones first, each an `AppCheckRow` with the matched letters marked and the count.
 - **Sections.** The ones you answer in one tap stand open; the long ones are rows that open their own page. In this order, unless Settings › Filter chips says another:
   - **Reading status** as Loop's three columns: how many books, a bar as tall as their share, the name. The whole column is the button.
@@ -793,7 +795,7 @@ One way to narrow a source's library: by anything its books carry, the places, t
 """, f"""
 <div class="yb" style="padding:16px">
   {TOGGLE}
-  <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Expanded, 1280 × 800: Russian, Russia and 1800s picked, Filters docked</div>{docked}</div>
+  <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Expanded, 1280 × 800: Russian, Russia and 1800s picked, Filters open over the page</div>{side}</div>
 </div>""", width=1312, page=True, script=TOGGLE_SCRIPT)
 
 
