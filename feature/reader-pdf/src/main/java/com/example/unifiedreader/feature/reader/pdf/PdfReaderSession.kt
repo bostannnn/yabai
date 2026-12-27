@@ -58,15 +58,7 @@ internal fun rememberPdfReaderSession(
         pageCount = pageCount,
         close = close,
         previous = { reading.position = reading.position.moveTo(reading.position.pageIndex - 1, pageCount) },
-        next = {
-            reading.position = reading.position.next(pageCount)
-            if (pageCount > 0 && reading.position.isFinished) {
-                store?.savePdfProgress(item, reading.position, pageCount)
-                store?.requestFlushPendingWrites()
-                reading.flush(tracker, pageCount)
-                onCompletionRequested()
-            }
-        },
+        next = { reading.next(item, store, pageCount, onCompletionRequested) },
         select = { reading.position = reading.position.moveTo(it, pageCount) },
     )
 }
@@ -92,9 +84,19 @@ private fun RestorePdfPosition(
     }
 }
 
-private class PdfReadingPosition {
+internal class PdfReadingPosition {
     var position by mutableStateOf(PdfReaderPosition())
     var restored by mutableStateOf(false)
+
+    // Completion can be dismissed. Only leaving the reader ends the timed session.
+    fun next(item: ReadableItem, store: ReaderSessionStore?, count: Int, onComplete: () -> Unit) {
+        position = position.next(count)
+        if (count > 0 && position.isFinished) {
+            store?.savePdfProgress(item, position, count)
+            store?.requestFlushPendingWrites()
+            onComplete()
+        }
+    }
 
     fun persist(item: ReadableItem, store: ReaderSessionStore?, count: Int) {
         position.forSave(count, restored)?.let { store?.savePdfProgress(item, it, count) }

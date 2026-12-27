@@ -14,7 +14,6 @@ import com.example.unifiedreader.ui.components.AppFolderPlaces
 /** Read the real covers again on Back. Their ancestors include the pile's scale and its move into the strip. */
 internal class ListPanePlaces {
     var strip = false
-    var folder = emptyList<String>()
     private var turned = false
     private val covers = mutableMapOf<String, Landing>()
 
@@ -38,7 +37,7 @@ internal class ListPanePlaces {
         }
     }
 
-    fun flying(source: AppFolderPlaces, stage: LayoutCoordinates): List<ListFlightCover> {
+    fun flying(source: AppFolderPlaces, stage: LayoutCoordinates, folder: List<String>): List<ListFlightCover> {
         val visible = covers.values.filter { it.at?.isAttached == true }
         val front = visible.firstOrNull { it.rank == 0 } ?: return emptyList()
         return paneTargets(folder, visible.map { it.item.id }, front.item.id, turned, strip).mapNotNull { (slot, id) ->

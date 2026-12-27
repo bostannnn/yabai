@@ -256,7 +256,7 @@ class LoopListsReviewTest {
             }
         }
 
-        val order = rule.onNodeWithContentDescription("List order")
+        val order = rule.onNodeWithContentDescription("List order: ", substring = true)
         if (rule.onAllNodesWithContentDescription("Hide reading pane").fetchSemanticsNodes().isEmpty()) order.performScrollTo()
         order.performClick()
         rule.onNode(isDialog()).captureLoop("listSort")

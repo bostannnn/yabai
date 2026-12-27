@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -30,11 +31,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -268,6 +271,15 @@ class LoopCatalogTest {
 
     private var outcome: LibrarySearchPanelOutcome? = null
 
+    /** The panel looks for the words off the main thread. Beside an open keyboard Show all lies at the end of its list. */
+    private fun reachShowAll() {
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(books.first { "or" in it.title }.title).fetchSemanticsNodes().isNotEmpty() }
+        val action = hasText("Show all 2 in All books")
+        if (rule.onAllNodes(action).fetchSemanticsNodes().isEmpty()) {
+            rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(action)
+        }
+    }
+
     private fun search(query: androidx.compose.runtime.MutableState<String>) {
         val progress = books.take(6).mapIndexed { index, book ->
             book.id to ItemProgressSummary("33%", 0.33f, lastReadAtEpochMillis = 6L - index)
@@ -292,7 +304,7 @@ class LoopCatalogTest {
         rule.onNodeWithText("Recently read").assertIsDisplayed()
         rule.onAllNodesWithText("Show all", substring = true).assertCountEquals(0)
         rule.runOnIdle { query.value = "or" }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Show all 2 in All books").fetchSemanticsNodes().isNotEmpty() }
+        reachShowAll()
         rule.onNodeWithText("Show all 2 in All books").performClick()
         rule.waitUntil(5_000) { outcome != null }
         rule.runOnIdle { assertEquals(LibrarySearchPanelOutcome.ShowAll, outcome) }
@@ -324,8 +336,7 @@ class LoopCatalogTest {
                 }
             }
         }
-        // The panel looks for the words off the main thread, and has Show all once it found them.
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Show all 2 in All books").fetchSemanticsNodes().isNotEmpty() }
+        reachShowAll()
         rule.onNodeWithText("Show all 2 in All books").performClick()
         rule.runOnIdle {
             assertEquals(false, controller.isOpen)

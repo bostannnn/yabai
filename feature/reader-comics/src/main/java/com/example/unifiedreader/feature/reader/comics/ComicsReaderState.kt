@@ -92,7 +92,7 @@ interface ComicReaderProgressStore {
     val savedPagesFlow: StateFlow<Map<String, Int>>
 
     fun loadPage(item: ReadableItem): Int?
-
+    fun isFinished(item: ReadableItem): Boolean = false
     fun savePage(
         item: ReadableItem,
         pageIndex: Int,

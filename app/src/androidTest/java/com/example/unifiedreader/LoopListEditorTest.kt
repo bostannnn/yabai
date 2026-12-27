@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,6 +44,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class LoopListEditorTest {
+    // Its clock brings work back to the main thread, as the app does; the pile beside a list is put together off it.
     @get:Rule val rule = createComposeRule()
 
     private fun books() = listOf("Ochre", "Night Crossing", "Juniper").associateWith { title ->
@@ -96,7 +97,9 @@ class LoopListEditorTest {
         pages.forEach { (name, list) ->
             rule.runOnIdle { current.value = list }
             rule.onNodeWithText(list.name).assertIsDisplayed()
-            if (list.takesBooksByHand) rule.onNodeWithText("Edit").assertIsDisplayed()
+            // A list still to be filled offers one thing on its page: Add books. Edit is in its menu.
+            if (list.takesBooksByHand && list.entries.isEmpty()) rule.onNodeWithText("Add books").assertIsDisplayed()
+            else if (list.takesBooksByHand) rule.onNodeWithText("Edit").assertIsDisplayed()
             else rule.onNodeWithText("Edit").assertDoesNotExist()
             rule.onRoot().captureLoop("list-$name")
         }
@@ -128,7 +131,7 @@ class LoopListEditorTest {
         rule.onRoot().captureLoop("list-partial")
         val pane = rule.onAllNodesWithContentDescription("Hide reading pane").fetchSemanticsNodes().isNotEmpty()
         if (pane) {
-            rule.waitUntil { rule.onAllNodesWithContentDescription(list.name).fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription(list.name).fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithContentDescription(list.name).performClick()
         } else {
             rule.onNodeWithText("Continue · Page 10 of 40").performClick()

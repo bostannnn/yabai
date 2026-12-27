@@ -273,7 +273,7 @@ class ServerShelfStoreTest {
     )
 }
 
-private class FakeShelfClient(override val isOrdered: Boolean = false) : ServerShelfClient {
+internal class FakeShelfClient(override val isOrdered: Boolean = false) : ServerShelfClient {
     override val sourceType = SourceType.GRIMMORY
     var itemsByShelf: MutableMap<String, MutableList<String>> = mutableMapOf()
     var itemFetches = 0

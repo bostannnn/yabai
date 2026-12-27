@@ -24,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.lists.ListPreference
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.NewListMenuButton
@@ -59,14 +58,12 @@ internal fun ListsTopBar(
     state: ListsRouteState,
     listsViewModel: AppListsViewModel,
     onDrawerClick: (() -> Unit)?,
-    // The library's books, for Undo after Remove.
-    catalog: List<ReadableItem> = emptyList(),
 ) {
     val onColour = state.isBarOnColour
     StatusIconsOver(colour = state.isClockOnColour)
     if (state.pageHasRow) return
     val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
-    val actions = listsBarActions(listsViewModel, catalog)
+    val actions = listsBarActions(listsViewModel)
     val colors = LocalLoopColors.current
     val tone = if (onColour && !state.isBarRaised) colors.coverInk else colors.onBackground
     val ink by animateColorAsState(tone, AppMotion.effects(), label = "listsBarInk")

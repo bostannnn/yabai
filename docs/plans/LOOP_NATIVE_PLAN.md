@@ -97,6 +97,26 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   that are shown. The count says "24 of 48" as soon as anything is left out. Download names only what nobody has asked for yet. Only
   the issue you looked for is remembered over a rotation; the first one makes room for what was read since. A series' own cover
   stays until its issue's has loaded, but no issue's cover stands in for the next one.
+- **The review of what came after it on Android** (night of 27 December 2026, two fresh Codex sessions over `911ae3ae..` slice 6 and the
+  change of library: 20 findings, 10 important). In `main`: the second session's eleven (Lists, readers, Journal) and two of the first
+  session's nine. The other seven (the pile that spreads: Back in the first moment, taps on covers that aren't there yet, a jump by
+  letter, the cost of planning) are with session `android-throw`. What changed for the reader, and what the iPhone has to be compared with:
+  - **The Library closed when a book left the pile** while In progress stood behind it (new with slice 6, never on a device). The app
+    test `LoopLibraryPileTest` found it, not the review.
+  - Undo in a list puts back the entries as they were, with their dates and places, also books whose server is off
+    (`ListBookChange.kt`). Before, it rebuilt them from the books it could find.
+  - The next issue opened from a finish page gets a reader of its own. Before, the last one could save its page under the new book.
+  - A comic on its last page stands at 99% until its reader says it is finished; a server's own 100% counts as before. The Journal
+    counts a book as finished at that moment too, also when the page didn't change.
+  - Reading on in a PDF after closing its finish page counts as reading time again.
+  - A list flies out of its folder only while both show the same books, and right to left too. An empty list keeps its dark name.
+  - Right-to-left series lie the same way on their details as in the grid.
+- **Seven classes of app tests still looked for the app of 0.53.0** (its search bar, its "view" buttons, its first launch) and were brought up to
+  date in the same night. App tests that wait for work in the background need `junit4.v2.createComposeRule`: with the old rule a
+  value set off the main thread is never seen, and the test waits for ever.
+- **To make nicer, seen with a half-read list on the tablet:** its folder shows books 1 to 3, its page opens at book 12, so nothing
+  flies and the folder is a bare coloured card for a third of a second. On a phone the first books are on the page and do fly.
+  Proposal: the folder of a list being read shows the next books, like a Kavita stack does since slice 5.
 - **A tap got lost after a hard throw to the top** (Android at a phone's size, seen and fixed on 27 December 2026): the list stood still
   but counted as moving for as long as the throw would have gone on, and Android takes the next touch for the one that stops it.
   A throw now ends at the top (`libraryFoldAtTop`); `LoopLibraryPileTest.aThrowThatReachedTheTopLeavesTheNextTapToTheBook` fails without it.

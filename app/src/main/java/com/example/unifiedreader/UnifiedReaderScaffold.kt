@@ -684,7 +684,6 @@ fun UnifiedReaderScaffold(
                                         state = listsState,
                                         listsViewModel = listsViewModel,
                                         onDrawerClick = openDrawer,
-                                        catalog = uiState.items,
                                     )
                                 }
 

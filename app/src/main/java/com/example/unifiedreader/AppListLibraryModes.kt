@@ -302,32 +302,3 @@ internal fun DeleteListDialog(list: UserList, onDelete: () -> Unit, onDismiss: (
         },
     )
 }
-
-/**
- * The open list's selected books: Move to the top (a list with an order of its own) or Remove,
- * saved at once where the list lives. Returns what takes the change back: the removed books
- * ([catalog]'s) go back in and the list's order and books are as they were.
- */
-internal fun changeListBooks(
-    list: UserList,
-    picked: Set<String>,
-    remove: Boolean,
-    listsViewModel: AppListsViewModel,
-    catalog: List<ReadableItem>,
-    onFailure: (String) -> Unit,
-): () -> Unit {
-    val before = list.toDraft()
-    val changed = if (remove) {
-        before.copy(itemIds = before.itemIds.filterNot { it in picked }, removedItemIds = before.removedItemIds + picked)
-    } else {
-        before.copy(
-            itemIds = before.itemIds.filter { it in picked } + before.itemIds.filterNot { it in picked },
-            order = com.example.unifiedreader.feature.lists.UserListOrder.Custom,
-        )
-    }
-    listsViewModel.applyDraft(changed, onFailure = onFailure)
-    return {
-        val readded = if (remove) catalog.filter { item -> item.id in picked } else emptyList()
-        listsViewModel.restoreDraft(list, before, readded, onFailure = onFailure)
-    }
-}

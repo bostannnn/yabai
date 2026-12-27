@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppFolderPlaces
+import com.example.unifiedreader.ui.components.AppListFolderDefaults
 import com.example.unifiedreader.ui.components.flightRamp
 import com.example.unifiedreader.ui.theme.AppMotion
 
@@ -38,11 +39,13 @@ class ListFlight {
     internal var plan: ListFlightPlan? by mutableStateOf(null)
         private set
 
-    internal val folders = ListFlightFolders()
-
     /** The folder that is on its way; the list's other one stays where it is. */
     private var spot: ListFolderSpot? by mutableStateOf(null)
-    internal val page = ListPagePlaces()
+    internal val page = ListPagePlaces { plan = null }
+    // During close only the drawer may receive a fresh server list.
+    internal val folders = ListFlightFolders { folder, ids ->
+        if (spot == folder && page.bookIds != ids) plan = null
+    }
     internal var stage: LayoutCoordinates? = null
     private var velocity = 0f
     private var isMeasured = false
@@ -96,13 +99,18 @@ class ListFlight {
         var waits = 0
         do withFrameNanos {} while (!page.isReady && ++waits < LongestWait)
         spot = shown?.let { folders.spotOf(it.id) }
-        plan = page.way(shown, spot?.let(folders::get), stage)
+        plan = page.way(spot?.let { folders.matching(it, page.bookIds) }, stage)
         // The flying covers lie exactly over the ones they replace for one frame, so none blinks.
         withFrameNanos {}
         isMeasured = true
     }
 
     internal suspend fun flyTo(page: Boolean) = turn.mutate {
+        // Reopening the other copy keeps the mounted page, but needs a new origin.
+        if (page && isMeasured && spot != shown?.let { folders.spotOf(it.id) }) {
+            land()
+            progress = 0f
+        }
         takeOff()
         val spec = if (page) AppMotion.folderOut<Float>(Landed) else AppMotion.folderBack(Landed)
         animate(progress, if (page) 1f else 0f, velocity, spec) { value, speed ->
@@ -146,7 +154,21 @@ internal fun LayoutCoordinates.on(stage: LayoutCoordinates): Rect? =
     if (isAttached) stage.localBoundingBoxOf(this, clipBounds = false).takeIf { it.width > 0f } else null
 
 /** Where the page has its name and the covers that a folder can bring. */
-internal class ListPagePlaces {
+internal class ListPagePlaces(private val onBooksChanged: () -> Unit) {
+    var catalog: Map<String, ReadableItem> = emptyMap()
+        set(value) {
+            if (field !== value && entries.any { field[it.itemId]?.id != value[it.itemId]?.id }) onBooksChanged()
+            field = value
+        }
+
+    var entries: List<UserListEntry> = emptyList()
+        set(value) {
+            if (field !== value && field.map { it.itemId } != value.map { it.itemId }) onBooksChanged()
+            field = value
+        }
+
+    val bookIds: List<String> get() = entries.map { catalog[it.itemId]?.id ?: it.itemId }
+
     var pane by mutableStateOf<ListPanePlaces?>(null)
     var name: LayoutCoordinates? = null
     val covers = HashMap<String, LayoutCoordinates>()
@@ -158,6 +180,7 @@ internal class ListPagePlaces {
 
     /** The page has left: nothing of it stays behind here. */
     fun clear() {
+        entries = emptyList()
         pane = null
         name = null
         covers.clear()
@@ -165,27 +188,27 @@ internal class ListPagePlaces {
     }
 
     /** Null when the page only fades, because there is no [folder] on the screen to fly from or to. */
-    fun way(list: UserList?, folder: AppFolderPlaces?, stage: LayoutCoordinates?): ListFlightPlan? {
+    fun way(folder: AppFolderPlaces?, stage: LayoutCoordinates?): ListFlightPlan? {
         val ground = stage?.takeIf(LayoutCoordinates::isAttached)
         val from = ground?.let { folder?.folder?.on(it) }
         if (ground == null || folder == null || from == null) return null
         val inside = Rect(Offset.Zero, Offset(ground.size.width.toFloat(), ground.size.height.toFloat()))
-        return if (isWhereFolderCanLand(from, inside)) plan(list, folder, from, ground) else null
+        return if (isWhereFolderCanLand(from, inside)) plan(folder, from, ground) else null
     }
 
     /** Halfway hidden under the bar or the dock is still on the screen; further than that nobody saw the [folder]. */
     private fun isWhereFolderCanLand(folder: Rect, inside: Rect) =
         !hasScrolled() && folder.intersect(inside).height >= folder.height * SeenShare
 
-    private fun plan(list: UserList?, folder: AppFolderPlaces, from: Rect, stage: LayoutCoordinates): ListFlightPlan {
+    private fun plan(folder: AppFolderPlaces, from: Rect, stage: LayoutCoordinates): ListFlightPlan {
         // Beside the pile the name comes with the sheet: on its way there it would cross from the colour to the paper.
-        pane?.let { return ListFlightPlan(from, it.flying(folder, stage), name = null) }
+        pane?.let { return ListFlightPlan(from, it.flying(folder, stage, bookIds), name = null) }
         val words = folder.name?.on(stage)?.let { start -> name?.on(stage)?.let { end -> start to end } }
-        val entries = list?.sortedEntries().orEmpty().take(folder.covers.size)
         val flying = entries.mapIndexedNotNull { index, entry ->
             val start = folder.covers[index]?.on(stage)
             val end = covers[entry.itemId]?.on(stage)
-            if (start == null || end == null || end.top > stage.size.height) null else ListFlightCover(entry.itemId, index, start, end)
+            if (start == null || end == null || end.top > stage.size.height) null
+            else ListFlightCover(entry.itemId, index, start, end, catalog[entry.itemId] ?: entry.asReadableItem())
         }
         return ListFlightPlan(from, flying, words)
     }
@@ -195,9 +218,11 @@ internal class ListPagePlaces {
     }
 }
 
+internal fun List<UserListBook>.flightEntries(): List<UserListEntry> = take(AppListFolderDefaults.Covers).map { it.entry }
+
 internal class ListFlightCover(
     val itemId: String, val index: Int, val from: Rect, val to: Rect,
-    val item: ReadableItem? = null, val rank: Int = 0,
+    val item: ReadableItem, val rank: Int = 0,
 )
 
 /** All places on the stage, which is as large as the page. */

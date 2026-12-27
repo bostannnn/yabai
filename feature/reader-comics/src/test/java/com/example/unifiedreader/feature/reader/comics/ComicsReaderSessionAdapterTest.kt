@@ -182,11 +182,13 @@ class ComicsReaderSessionAdapterTest {
 
         adapter.savePage(item, pageIndex = 4, pageCount = 5, isFinished = false)
         assertEquals(finished, store.getProgress(item))
+        assertTrue(adapter.isFinished(item))
         adapter.savePage(item, pageIndex = 3, pageCount = 5, isFinished = false)
         assertFalse(checkNotNull(store.getProgress(item)).isFinished)
         adapter.savePage(item, pageIndex = 4, pageCount = 5, isFinished = false)
         assertFalse(checkNotNull(store.getProgress(item)).isFinished)
         adapter.savePage(item, pageIndex = 4, pageCount = 5, isFinished = true)
+        assertTrue(adapter.isFinished(item))
         assertTrue(checkNotNull(store.getProgress(item)).isFinished)
     }
 

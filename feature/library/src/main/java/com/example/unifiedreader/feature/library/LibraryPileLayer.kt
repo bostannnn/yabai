@@ -99,7 +99,8 @@ internal fun PiledBooks(
         },
         gathered = { folded() * 2 },
         isAway = { index -> index == reading.pile.settled && touch.jacket?.place?.isLifted == true },
-        coverAlpha = { index -> spread?.pileAlpha(reading.books[index].item.id) ?: 1f },
+        // A book that just left still has its place until the pile is laid out again.
+        coverAlpha = { index -> reading.books.getOrNull(index)?.let { spread?.pileAlpha(it.item.id) } ?: 1f },
     ) { index -> PiledBook(reading, index, touch, coverImageUrlProvider, onCoverVisible) }
 }
 
