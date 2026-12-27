@@ -29,7 +29,7 @@ public struct JournalFinishedListsPanel: View {
           }.padding(.top, AppLayout.gridGap)
         }
       }
-      .onChange(of: lists) { _, current in
+      .onLatest(of: lists) { _, current in
         if current.selectedList(selectedID) == nil { selectedID = nil }
       }
       .preference(key: JournalBreakdownPresented.self, value: selected != nil)

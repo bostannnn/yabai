@@ -3,6 +3,7 @@ import CoreModel
 import FeatureLibrary
 import FeatureLibraryShelves
 import SwiftUI
+import YabaiUI
 
 struct PendingBookPage {
   let id: String
@@ -102,7 +103,7 @@ struct LibraryBookPageHost: View {
   let page: LibraryBookPageState
   var body: some View {
     LibraryBookPage(state: page, nestedSheet: AnyView(AddToListPresenter(lists: route.lists, book: page)))
-      .onChange(of: page.item.map { textKey($0.id) }, initial: true) {
+      .onLatest(of: page.item.map { textKey($0.id) }, initial: true) {
         if page.isPresented { route.configure(page) }
       }
   }

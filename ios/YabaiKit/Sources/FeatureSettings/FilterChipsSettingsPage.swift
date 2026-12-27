@@ -129,7 +129,7 @@ struct FilterChipsSettingsPage: View {
         }.appReorderContainer(state: owner.reorder)
           .animation(reduceMotion ? nil : AppMotion.spatial, value: owner.order)
       }.id(owner.source)
-    }.onChange(of: input.panels) { _, value in
+    }.onLatest(of: input.panels) { _, value in
       owner.receive(value)
     }
   }

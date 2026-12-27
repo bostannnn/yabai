@@ -78,7 +78,7 @@ public struct ReaderOpeningLayer: View {
         }.accessibilityElement(children: .contain).accessibilityIdentifier(ReaderOpeningLayerTag).transition(.opacity)
       }
     }.animation(AppMotion.effects, value: status)
-      .task(id: awaitingDownload) {
+      .task(latest: awaitingDownload) {
         guard awaitingDownload, let downloadAgain else { return }
         let ready = await downloadAgain.start(item)
         guard !Task.isCancelled else { return }

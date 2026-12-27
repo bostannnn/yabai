@@ -130,6 +130,8 @@ them again after every small fix cost whole evenings.
 - One heavy job on this Mac at a time, over all sessions: a second build or test run makes both slow and fails tests on time.
   Start every `xcodebuild`, `kit-test.sh` and iPhone app-test command as `lockf -k /tmp/yabai-heavy.lock <command>`, and Gradle only
   when the PC is off: it waits for the job another session has running. Switch simulators off when they are not in use.
+  One simulator at a time, too (27 December 2026): this Mac has no fan, and two at once made it so slow that tests failed on time.
+  Look at `df -h` before a long run: with less than about 15 GB free, clean your own old test results first.
 - **Android builds, tests and the emulator run on the owner's Linux PC,** without the lock: see "Android on the Linux PC" below.
 - Put this rule in the brief of every session that builds a screen.
 

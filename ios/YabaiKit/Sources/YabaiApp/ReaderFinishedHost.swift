@@ -131,7 +131,7 @@ struct ReaderFinishedHost: View {
         subtitle: book.item.librarySecondaryText(), colors: completionColors,
         coverImageUrlProvider: owner.coverImageUrlFor, onCoverVisible: owner.ensureCoverCached,
         dialog: AnyView(FinishedListPresenter(lists: frame.library.lists)))
-      .onChange(of: state.saved) {
+      .onLatest(of: state.saved) {
         saved = try? JSONEncoder().encode(Draft(id: book.item.id, state: state.saved))
       }
     }

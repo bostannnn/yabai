@@ -20,9 +20,74 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, what Android 0.56.0 decided that the iPhone and iPad don't have yet (nothing of it is started)**
+
+Decided by the owner for Android, with mockups in `docs/design/loop-system/polish/` and the record in [ANDROID_POLISH_PLAN.md](docs/plans/ANDROID_POLISH_PLAN.md). They judge it on their tablet first. Ask before building it here.
+
+1. **The pile only on the plain Library.** "Drop the pile whenever the Library is filtered or searched, and on a series." There the list is the whole page. On the iPad this is the opposite of what `7061e34b` did
+   (the pile stays beside a search), so nothing more is built on that; one Kavita library picked in the menu does not count as a filter.
+2. **A series has Read:** in its heading on a tablet, as a pill over the dock on a phone, with the line "Issue 5 is next · 7 more after it".
+3. **iPad: one back layer** in the colour of the book in front, the rail drawn on it, every screen a sheet with one round corner.
+4. **iPad: Filters as a side sheet from the right edge,** 540 points wide, not in the pane's place.
+
+The values are in `docs/design/system/project/tokens.json` (`appFrame`, `librarySheet`, `readPill`; new keys only).
+
+**2026-12-27, one review of everything since 0.54.0 and its fixes (for the next version)**
+
+- Two fresh Codex sessions read it side by side, one for Lists, the readers and the Journal, one for the Library, series and Kavita: 9 and 8 findings, one of them P1. Two more Codex sessions fixed
+  15 of the 17 in one round ([brief](ios/reviews/iphone-last-round-lists-brief.md) and [report](ios/reviews/iphone-last-round-lists-swift.md) for Lists and comics,
+  [brief](ios/reviews/iphone-last-round-library-brief.md) and [report](ios/reviews/iphone-last-round-library-swift.md) for the Library). Settings and sources had their review on 26 December.
+- **The P1:** Undo on a server's list sent the whole old order and so overwrote one made on another device. Now it reads the list again and puts the removed books behind their old neighbours. Undo after Move to the top
+  stops with a sentence when the list was changed elsewhere. An Undo that fails halfway shows what the server has.
+- **Also fixed:** a server list deleted while its books are picked; a list reopened on the iPad while it closes; folders at the largest text on the iPad; Select books in an empty list; the comic slider's search on every
+  step; filter chips moved during a search; "Known lengths" after a restart; Select all in a series during a refresh; the pile beside a search on a landscape iPad; covers that stayed missing after a late first answer of the
+  server; "Downloading 5" without a connection; a second swipe with Reduce Motion.
+- **The list that stayed down when In progress was opened:** two ways were found and fixed, with tests: a saved place beyond the end of the shorter list, and a report of the moving screen that dropped the command to come up. Which
+  of them the simulator had shown is not known.
+- **Found while checking the fixes:** picks in a series would have been lost after a restart (`LibrarySeriesPageTest.restoredPicksWaitForTheirIssues`).
+- **Left for both apps, because the rule is one:** (a) in double pages, choosing the last page but one before the last pages have loaded can jump to the last page and finish the comic; (b) a comic's last page counts as read even if
+  its picture never came, for instance without a connection. Both need the same answer on Android.
+- **Ten faults that only the app tests showed, fixed the same day:**
+  1. **The list fell back or jumped while it was pulled up,** in about half of the first pulls after a start. While the list moves SwiftUI writes the row on top into the scroll position; a page that updated in the middle of the
+     drag (the dock going away is enough) read it back as a command to scroll to that row. `LibraryFoldState.scrollBinding` now holds commands only. With a forced update in every drag: 2 of 2 wrong before, 0 of 8 after.
+  2. **"Back to top" sometimes stopped with the list up** and left the pile closed: it sent two animated commands within ten milliseconds and the second could be lost. Now it is one.
+  3. **With one book in progress a sideways swipe opened it.** The observer that should notice the movement was stopped by the button at touch-down (`TapObserver.Observer.canBePrevented`).
+  4. **The menu of libraries over the pile hid its last row** with nothing to show that it scrolls. A menu that doesn't fit now fades at the bottom and shows its scroll bar for a moment (`KitMenuContent`).
+  5. **Opening a book or a series could freeze the app for almost a minute** on a busy phone. The Library declared the series page and the reader with `navigationDestination(isPresented:)`, one inside the other and both on
+     its first page; SwiftUI then spent the whole time inside one screen update, asking itself again and again which page was open. It is the fault of the server form of 26 December, which had been corrected only there. Now
+     each tab has one list of open pages: `PhonePage` and `PhoneFrame.pages(_:)`, given to the tab's `NavigationStack(path:)`; Settings and the list editor too. A page that slid off under a finger stays off while the app closes
+     it (`PhoneFrame.keep`). On two simulators at once: 52, 52, 52 and 58 seconds before, no pause after. The component rule test refuses `navigationDestination(isPresented:)`.
+  6. **"Nothing in progress" had no place on the screen for VoiceOver:** a clear view reports an empty frame. It has a shape of its own now (`LibraryPileWindow`).
+  7. **VoiceOver could not read the menu you get by holding a folder in Lists.** Its rows have icons, our icons were marked as decoration, and iOS applies that to the whole row of a context menu, though not of a menu
+     opened by a tap. `AppIcons.templateImage()` now gives an ordinary image with an empty name. `testListActions` had stopped there since the folders came; until then the walk used a button.
+  8. **"Getting your library" could stay for good after a fast first sync,** while the books were already in. The page got the server's state through SwiftUI's `onChange`. SwiftUI delivers only a few values a frame, drops the
+     rest ("tried to update multiple times per frame" in the system log) and never comes back to the last one. A sync against the pretend server takes 60 milliseconds, so three of 23 walks met it; all three have that line at
+     the moment they stopped, and no walk stopped that way without it. In a small program without any of our code `onChange` lost the last value in 51 of 200 bursts, `.task(id:)` in 54. The kit has both calls with a second look
+     now (`AppLatest.swift`: `onLatest(of:)`, `.task(latest:)`, 0 of 200), used for everything the app changes by itself, covers and the readers' pages included. The component rule test refuses `.task(id:)`.
+     The first suspicion, a library computation that never ends, was wrong: 14,500 rounds on a real database file never stopped.
+  9. **The bar at the bottom could stay in the way for a whole visit,** and with it "back to top" never came and the place in the list wasn't saved. When a server becomes ready the list can be pulled to refresh, and for that
+     SwiftUI builds its scroll view anew. The old one can leave two or three seconds after the new one came, and then it switched off the tracker that both share: that happened in the first run after a cold start on one
+     simulator and in the third on the other, twice in a row. The pile had the same fault: a list that left late let go of the finger on the new one. Each scroll view now cancels only its own registration (`LibraryListMount`;
+     `aListThatLeavesLateTakesNothingFromTheOneThatReplacedIt` failed before in both ways).
+  10. **A short pull down could leave the bar hidden on a busy phone.** Whether it hides is worked out a turn after each movement, and the lifted finger forgot at once where the pull began. When both came in one turn the
+      pull was lost. Now the drag ends after its last movement was counted (`LibraryViewportTracker.dragEnded`, `aPullThatEndsInTheSameTurnStillBringsTheDockBack`).
+- **For the tests:** Xcode 27.3 can call a control untappable that a finger opens (the small book in the bar) and the other way round (the pile behind the iPad's filters). `isHittable` proves nothing for those; tap the place and
+  look at what opens. A held finger keeps its speed in the simulator unless it holds for half a second.
+  iOS's own tab bar can lose the identifiers we give it, never the names: look a tab up with `tab("Lists")` in `WalkSupport.swift`, and after a launch with `openTabAfterLaunch`.
+- **Checked on the final code:** all 4,422 Swift tests; the bar's app test eight times in a row on two simulators, from a cold start; 15 more app tests of the Library, a series, the pile and swiping back; the three of the iPad; and the 23
+  walks with the pretend server. The tests of the readers, Lists, the Journal, Settings and the first launch (12) passed two small fixes earlier, both only in how the Library's list keeps track of itself.
+  Three tests needed a correction, not the app: two asked the test tool whether something could be tapped that lay plainly on the screen, and `testLoadingGridPlacement` lost the race with iOS's question about saving the
+  password, after which the app rightly said "Can't reach Kavita". It now lets the first try run
+  out and measures after Try again. A walk also says its name to the server again when the answer was lost, which happened on a simulator that had just started.
+- **The Mac:** two simulators side by side brought its load to 250-400 and made tests fail on time; one at a time it stayed under 10. The walks use one now and take half an hour.
+- **Not checked:** a real iPhone or iPad, a real server, VoiceOver by ear.
+- **For later, GitHub's iPhone checks are red for two other reasons.** (a) The design values of Android 0.56.0: fixed here, green after the next push. (b) Its slow Mac: on `83c474e8` five Swift tests that wait only a few seconds gave
+  up (`PdfPageThumbnailsTest`, `ReaderLoopControlsTests`, `ListFlightRenderTests`, `LibraryFoldViewportTests`), and on `83c474e8` and `71a74d2e` Apple's test runner crashed while it started "First launch and tabs", before the app was opened. The tests should
+  wait for what they check, as `AppLatestTests` now does, and the smoke job should try a second time.
+
 **2026-12-27, what Android's reviews changed in the Library and in series (part 1 of the review round, for the next version)**
 
-- Branch `claude/iphone-review-1`. All 14 points with their answers: [the round](ios/reviews/iphone-review-round.md). Six were wrong on the iPhone, one partly, seven
+- In `main` since 27 December (it was `claude/iphone-review-1`). All 14 points with their answers: [the round](ios/reviews/iphone-review-round.md). Six were wrong on the iPhone, one partly, seven
   were the same. Codex fixed them in one round ([brief](ios/reviews/iphone-review-1-brief.md), [report](ios/reviews/iphone-review-1-swift.md)).
 - For the reader: a series shows all its issues, however you got there; what you filter or search in it ends with the visit. The button with the number of books
   in progress goes back to the view it was pressed in. A finished sync no longer closes the series or book you opened meanwhile.
@@ -308,7 +373,8 @@ change, and the reviewer applies it.
   form from Add a source could go on redrawing for up to two minutes, because the Reconnect page was one
   `navigationDestination(isPresented:)` inside another (`SourceStartFlow+Views.swift`). The flow now has one list of open pages.
   Six openings in a row took 12 to 117 seconds before, on a very busy Mac, and 1.7 to 2.8 after. `testServerFormSettles` keeps
-  watch. `SettingsScreen.swift` has a similar pair; `testSettingsPages` never stood still there, so it was left alone.
+  watch. `SettingsScreen.swift` had a similar pair; `testSettingsPages` never stood still there, so it was left alone until
+  27 December, when the Library turned out to have the same fault.
 - The four walks that were still due, and all others that use the pretend server, ran on 26 December: 22 of 23
   passed at once and no app stood still. `testBrowseLibraryFromSeries` failed through its own helper (it asked whether a
   book below the screen can be tapped, which XCTest counts as a failure); with that corrected it passed too. `CISmokeTests` passed on a clean

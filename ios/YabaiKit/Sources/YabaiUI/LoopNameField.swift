@@ -56,7 +56,7 @@ public struct LoopNameField<Trailing: View>: View {
     }
     .disabled(!enabled)
     .onChange(of: focused) { _, value in onFocusChanged(value) }
-    .task(id: focusRequest) { focused = focusRequest }
+    .task(latest: focusRequest) { focused = focusRequest }
   }
 }
 

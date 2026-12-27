@@ -1,5 +1,6 @@
 import CoreModel
 import SwiftUI
+import YabaiUI
 
 /// Identity for a provider is explicit: Swift closures have no stable identity. Changing it,
 /// the item, URI or attempt cancels the old task before publishing a new document.
@@ -47,7 +48,7 @@ public struct ReaderDocumentLoader<Content: View>: View {
     _document = State(initialValue: documentUri.map(ReaderDocumentState.Ready) ?? .Loading)
   }
   public var body: some View {
-    content(document).task(id: key) {
+    content(document).task(latest: key) {
       document = documentUri.map(ReaderDocumentState.Ready) ?? .Loading
       do {
         let result = try await readerDocument(

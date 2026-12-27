@@ -31,7 +31,7 @@ public struct LibraryTagsSettingsContent: View {
             }
         }.overlay {
             if let sheet = state.tagSheet { LibraryTagSortSheet(state: sheet, items: state.items, coverImageUrlProvider: coverURL) }
-        }.task(id: state.taskRevision) { try? await state.recompute() }
+        }.task(latest: state.taskRevision) { try? await state.recompute() }
             .task { try? await state.observeStore() }
             .task { try? await state.persistChoices() }
     }

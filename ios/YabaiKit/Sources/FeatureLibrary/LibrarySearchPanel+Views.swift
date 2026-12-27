@@ -17,8 +17,8 @@ public struct LibrarySearchPanel: View {
                 SearchAllAction(state: state, displayed: state.resultsQuery)
             }
         }.task { state.requestFocus() }
-            .task(id: state.revision) { try? await state.resolveSuggestions() }
-            .task(id: state.revision) { await state.prepareCovers() }
+            .task(latest: state.revision) { try? await state.resolveSuggestions() }
+            .task(latest: state.revision) { await state.prepareCovers() }
     }
 }
 

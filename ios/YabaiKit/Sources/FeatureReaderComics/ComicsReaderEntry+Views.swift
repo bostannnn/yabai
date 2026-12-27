@@ -33,19 +33,19 @@ public struct ComicsReaderScreen: View {
       }
       ReportReaderOpening(status: state.openingStatus, colors: comicReaderPageColors(theme: theme), retry: { state.observed.retry() })
     }
-      .onChange(of: item, initial: true) { _, value in state.observed.updateItem(value) }
-      .onChange(of: state.pages, initial: true) { _, _ in try? state.installPages() }
-      .task(id: ObservationKey(item: item, attempt: state.observed.attempt)) {
+      .onLatest(of: item, initial: true) { _, value in state.observed.updateItem(value) }
+      .onLatest(of: state.pages, initial: true) { _, _ in try? state.installPages() }
+      .task(latest: ObservationKey(item: item, attempt: state.observed.attempt)) {
         try? await state.observed.observePages()
       }
-      .task(id: ObservationKey(item: item, attempt: state.observed.attempt)) { try? await state.observed.observeDiagnostic() }
+      .task(latest: ObservationKey(item: item, attempt: state.observed.attempt)) { try? await state.observed.observeDiagnostic() }
       .task { try? await state.observeStores() }
-      .task(id: state.pages.isEmpty) { if !state.pages.isEmpty { try? await state.openingTimeout() } }
-      .task(id: state.currentPageLoaded) { try? await state.armPreviews() }
-      .onChange(of: state.currentPageLoaded) { _, loaded in if loaded, let r = state.reader { state.visiblePagesLoaded([r.currentPage]) } }
-      .task(id: persistenceKey) { try? await state.saveDebounced() }
-      .onChange(of: state.canPersist, initial: true) { _, ready in if ready { state.persistPosition() } }
-      .onChange(of: preferencesKey, initial: true) { _, _ in state.persistPreferences() }
+      .task(latest: state.pages.isEmpty) { if !state.pages.isEmpty { try? await state.openingTimeout() } }
+      .task(latest: state.currentPageLoaded) { try? await state.armPreviews() }
+      .onLatest(of: state.currentPageLoaded) { _, loaded in if loaded, let r = state.reader { state.visiblePagesLoaded([r.currentPage]) } }
+      .task(latest: persistenceKey) { try? await state.saveDebounced() }
+      .onLatest(of: state.canPersist, initial: true) { _, ready in if ready { state.persistPosition() } }
+      .onLatest(of: preferencesKey, initial: true) { _, _ in state.persistPreferences() }
   }
   private func content(_ reader: ComicsReaderState) -> some View {
     GeometryReader { proxy in
@@ -84,7 +84,7 @@ public struct ComicsReaderScreen: View {
         if !visible { state.panel = .none }
       }
       .accessibilityElement(children: .contain).accessibilityIdentifier("comic-reader-viewport")
-      .task(id: PlanKey(pages: state.pages, page: reader.currentPage, direction: reader.readingDirection,
+      .task(latest: PlanKey(pages: state.pages, page: reader.currentPage, direction: reader.readingDirection,
         mode: reader.spreadMode, double: layout.double, enabled: state.currentPageLoaded)) {
           try? await state.plan.load(item: item, pages: state.pages, source: state.source,
             currentPage: reader.currentPage, useDoublePageSpreads: layout.double, enabled: state.currentPageLoaded, coordinator: state.coordinator)

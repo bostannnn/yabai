@@ -48,6 +48,8 @@ struct SourceRuleDetectionTest {
             (.design, "RoundedRectangle(cornerRadius: 8)"),
             (.design, "Text(\"x\").font(.system(size: 12))"),
             (.design, "Text(\"x\").foregroundStyle(.red)"),
+            (.components, "content.navigationDestination(\n isPresented: open\n) { Page() }"),
+            (.components, "view\n  .task(\n id: state.revision) { load() }"),
             (.design, "AppScreenTitle(\"Settings\")"),
             (.components, "SwiftUI.Button { save() } label: { Text(\"Save\") }"),
             (.components, "Image(\n systemName: \"star\")"),

@@ -82,7 +82,7 @@ public struct ImmersiveReaderOverlay<Content: View, Overlay: View, Indicator: Vi
       .preference(key: ReaderBarsVisiblePreference.self, value: overlayState.isVisible)
       .animation(reduceMotion ? nil : AppMotion.effects, value: overlayState.isVisible)
       .task(
-        id: HideKey(
+        latest: HideKey(
           visible: overlayState.isVisible, tick: overlayState.interactionTick,
           delay: autoHideDelayMillis)
       ) {

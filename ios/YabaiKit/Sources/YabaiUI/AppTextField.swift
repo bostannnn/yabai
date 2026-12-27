@@ -71,7 +71,7 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
                     .foregroundStyle(isError ? colors.danger : colors.muted).padding(.top, AppLayout.smallGap)
             }
         }.onChange(of: focused) { _, value in onFocusChanged(value) }
-        .task(id: focusRequest) { focused = focusRequest }
+        .task(latest: focusRequest) { focused = focusRequest }
         .tint(isError ? colors.danger : colors.action)
         .foregroundStyle(contentColor ?? colors.onBackground).disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
     }

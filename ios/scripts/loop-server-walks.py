@@ -3,7 +3,8 @@
 
 Starting each walk on its own costs about a minute more per walk. Here every walk tells the server its name when it
 begins (`Walk.begin` in WalkSupport.swift), and the server goes back to the state that walk expects. The walks are
-shared out over two simulators, each with a server of its own.
+shared out over the simulators you ask for, each with a server of its own. One is the rule: with two, a Mac without a
+fan gets so slow that walks fail on time.
 
   ios/scripts/loop-server-walks.py --product X.xctestrun --only testStopping --only testMagicShelf OUT
   ios/scripts/loop-server-walks.py --product X.xctestrun --release OUT
@@ -67,7 +68,9 @@ class Walks:
         server.on_walk = self.begin
 
     def begin(self, walk):
-        self.finish()
+        # A walk says its name again when the answer was lost.
+        if walk != self.walk:
+            self.finish()
         _, start, titles = WALKS[walk]
         with self.server.lock:
             # Lets go of anything an earlier walk still holds.
@@ -198,7 +201,8 @@ def run(number, device, walks, server, product, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--product", type=Path, required=True)
-    parser.add_argument("--simulators", type=int, choices=range(1, 5), default=2, help="how many share the walks (2)")
+    parser.add_argument("--simulators", type=int, choices=range(1, 5), default=1,
+                        help="how many share the walks (1; a second one overloads a Mac without a fan)")
     parser.add_argument("--device", type=uuid.UUID, action="append", default=[])
     parser.add_argument("--port", type=int, default=18785, help="the first simulator's server; the next ones follow")
     parser.add_argument("--only", choices=sorted(WALKS), action="append", metavar="WALK", help="one walk; up to three")

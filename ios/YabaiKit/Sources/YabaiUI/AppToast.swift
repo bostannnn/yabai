@@ -101,7 +101,7 @@ public struct AppToastHost: View {
             .onChange(of: shown?.id) { _, _ in held = false; state.updateObstruction(host: token, height: height, bottomPadding: bottomPadding) }
             .onChange(of: bottomPadding) { _, _ in state.updateObstruction(host: token, height: height, bottomPadding: bottomPadding) }
             .animation(reduceMotion ? nil : AppMotion.spatial, value: shown?.id)
-            .task(id: TimerKey(id: shown?.id, held: held, voiceOver: voiceOver)) {
+            .task(latest: TimerKey(id: shown?.id, held: held, voiceOver: voiceOver)) {
                 guard let shown, !held else { return }
                 // iOS has no recommendedTimeoutMillis. VoiceOver keeps the notice reachable until dismissed.
                 let millis = recommendedTimeout.map { $0(shown.message) } ?? (voiceOver ? nil : shown.message.durationMillis)

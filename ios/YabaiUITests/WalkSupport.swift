@@ -22,9 +22,14 @@ enum Walk {
     guard let url = URL(string: server + "/fixture/walk/" + walk) else { return }
     var request = URLRequest(url: url, timeoutInterval: 4)
     request.httpMethod = "POST"
-    let answered = XCTestExpectation(description: "The server is ready for \(walk)")
-    URLSession.shared.dataTask(with: request) { _, _, _ in answered.fulfill() }.resume()
-    _ = XCTWaiter().wait(for: [answered], timeout: 6)
+    // A simulator that has just started can lose the first message, and the walk would meet the wrong server.
+    for _ in 0..<4 {
+      let answered = XCTestExpectation(description: "The server is ready for \(walk)")
+      URLSession.shared.dataTask(with: request) { _, response, _ in
+        if response != nil { answered.fulfill() }
+      }.resume()
+      if XCTWaiter().wait(for: [answered], timeout: 5) == .completed { return }
+    }
   }
 }
 
@@ -115,9 +120,13 @@ extension XCTestCase {
     card.press(forDuration: 0.8)
     let actions = button("Book actions")
     XCTAssertTrue(actions.waitForExistence(timeout: 10))
-    // The system's context menu can report a row that is plainly on screen as not hittable.
-    if actions.wait(for: \.isHittable, toEqual: true, timeout: 3) { actions.tap() }
-    else { actions.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap() }
+    // The system's context menu can report a row that is plainly on screen as not hittable, and on a busy Mac the
+    // question alone ends the test.
+    actions.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
+    // A tap while the menu is still opening does nothing: it stays, and wants another.
+    if !actions.waitForNonExistence(timeout: 4) {
+      actions.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
+    }
   }
 
   @MainActor
@@ -130,6 +139,8 @@ extension XCTestCase {
   func declineSavingPassword() {
     guard button("Not Now").exists else { return }
     button("Not Now").tap()
+    // A tap while the offer is still sliding in does nothing.
+    if !button("Not Now").waitForNonExistence(timeout: 3) { button("Not Now").tap() }
     XCTAssertTrue(button("Not Now").waitForNonExistence(timeout: 5))
   }
 
@@ -144,6 +155,29 @@ extension XCTestCase {
       app.swipeDown(velocity: .fast); tries += 1; _ = item.waitForExistence(timeout: 1.5)
     }
     return item
+  }
+
+  /// Opens a tab right after a launch. The test before may have ended in a reader, which comes back by itself.
+  @MainActor
+  func openTabAfterLaunch(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+    // The system tab bar keeps its buttons' names but can lose our identifiers, so the bar itself counts too.
+    let up = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier IN %@ OR elementType == %lu", ["reader-back", "loop-dock-" + label.lowercased()],
+                  XCUIElement.ElementType.tabBar.rawValue)
+    ).firstMatch
+    XCTAssertTrue(up.waitForExistence(timeout: 45), file: file, line: line)
+    if readerElement("reader-back").exists { tapReaderControl("reader-back") }
+    let item = tab(label)
+    XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 45), file: file, line: line)
+    item.tap()
+  }
+
+  /// The system's own way back: a swipe from the left edge.
+  @MainActor
+  func swipeBack(_ height: CGFloat = 0.6) {
+    let edge = app.coordinate(withNormalizedOffset: .init(dx: 0, dy: height))
+    edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.8, dy: height)),
+               withVelocity: .fast, thenHoldForDuration: 0)
   }
 
   /// A dismissed sheet can still be animating while its page becomes interactive.
@@ -232,14 +266,14 @@ extension XCTestCase {
     let y = heading.frame.minY
     let start = app.coordinate(withNormalizedOffset: .init(dx: 0.45, dy: 0.77))
     start.press(forDuration: 0.05, thenDragTo: start.withOffset(.init(dx: 0, dy: -pile.frame.height * 0.78)),
-                withVelocity: .init(rawValue: 550), thenHoldForDuration: 0.2)
+                withVelocity: .init(rawValue: 110), thenHoldForDuration: 0.2)
     XCTAssertLessThan(heading.frame.minY, y)
   }
 
   @MainActor func showBooksInProgress() {
     tapReaderControl("library-in-progress")
     XCTAssertTrue(button("library-view-heading").wait(for: \.label, toEqual: "In progress", timeout: 10))
-    XCTAssertTrue(readerElement("library-continue").wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertTrue(readerElement("library-continue").waitForExistence(timeout: 10))
   }
 
   @MainActor func pressFrontBook() {

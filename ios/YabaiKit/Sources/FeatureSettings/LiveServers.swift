@@ -1,5 +1,6 @@
 import CoreModel
 import SwiftUI
+import YabaiUI
 
 /// The servers as an open page reads them. SwiftUI drops a page's refresh when it comes while the page above slides
 /// off, which is just when leaving a form restores the saved server; a page that only had what its screen handed it
@@ -37,6 +38,6 @@ extension SourceSettingsEntry {
 
 extension View {
   func feeds(_ live: LiveServers, _ servers: [SourceSettingsEntry]) -> some View {
-    onChange(of: servers.map(\.shown), initial: true) { live.follow(servers) }
+    onLatest(of: servers.map(\.shown), initial: true) { live.follow(servers) }
   }
 }

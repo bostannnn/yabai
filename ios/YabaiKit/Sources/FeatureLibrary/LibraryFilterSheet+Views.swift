@@ -106,15 +106,15 @@ struct LibraryFilterSurface: View {
             }
         }
         .appDynamicType()
-        .task(id: state.facetRequest) { await state.prepareFacets() }
+        .task(latest: state.facetRequest) { await state.prepareFacets() }
         .environment(\.filterCoversArrived, arrived)
-        .task(id: covers.map(ObjectIdentifier.init)) {
+        .task(latest: covers.map(ObjectIdentifier.init)) {
             await Task.yield()
             guard !Task.isCancelled else { return }
             arrived = true
             await covers?.prepare()
         }
-        .task(id: ObjectIdentifier(tagContext)) { await state.updateTagContext(tagContext) }
+        .task(latest: ObjectIdentifier(tagContext)) { await state.updateTagContext(tagContext) }
     }
 
     private var beside: AnyView? {

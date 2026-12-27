@@ -159,7 +159,18 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
 - **Pages that open one over another are one list: `NavigationStack(path:)` with `navigationDestination(for:)`.** A page
   opened by `navigationDestination(isPresented:)` that declares the next page the same way can redraw itself for up to
   two minutes with the processor busy: drawing it declares the next page, and declaring that draws it again. It comes
-  and goes with the load on the Mac, and tests still pass, only slowly (the add-a-server form, 2026-12-26).
+  and goes with the load on the Mac, and tests still pass, only slowly (the add-a-server form, 2026-12-26; the reader and
+  a series, 2026-12-27). A tab's pages are `PhonePage` in `YabaiApp/PhonePages.swift`; the component rule test refuses
+  `navigationDestination(isPresented:)`.
+- **`onLatest(of:)` and `.task(latest:)`, not `onChange(of:)` and `.task(id:)`,** for everything the app changes by itself: a sync, a
+  download, the server's answers, the state behind a page (2026-12-27). SwiftUI allows the plain ones only a few values a frame. What
+  comes after that is dropped for good, and the page stays as it was: "Getting your library" stood there for good after a fast sync. The
+  component rule test refuses `.task(id:)`. Plain `onChange` is for what a finger, the keyboard or the window's size changes.
+- **A view that leaves may leave late.** When SwiftUI builds a view anew (another branch of an `if`, a modifier that comes or goes), the
+  new one's `onAppear` can run before the old one's `onDisappear`, seconds before if something moves. What both share, a tracker or a
+  state object, may then only be released by the one that holds it now (`LibraryListMount`).
+- **No `Image(decorative:)` in the label of a context menu's row.** iOS then hides the whole row from VoiceOver. Menu icons come
+  from `AppIcons.templateImage()` (2026-12-27).
 - **Never write UserDefaults by reading the whole persistent domain and setting it back.** A write made by another
   call between the read and the write is lost. Write key by key under the lock every writer of that suite takes
   (`UserDefaultsStartupPreferences` does) (slice 15).

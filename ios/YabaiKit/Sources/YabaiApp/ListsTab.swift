@@ -46,12 +46,6 @@ struct ListsTab: View {
       if flight.colorUnderClock && isFront && !railed && !host.editing && !library.ui.isReading { LibraryStatusBar() }
     }
     #endif
-    .navigationDestination(
-      isPresented: Binding(
-        get: { host.editing }, set: { if !$0 && host.editing { bar.cancelEditing() } })
-    ) {
-      ListEditorHost(host: host)
-    }
     .background {
       if let filters = host.filters { LibraryFilterSheet(state: filters) }
     }
@@ -79,7 +73,7 @@ struct ListsTab: View {
       }
     }
     .filesImportPicker(isPresented: $picker.isPresented) { host.pickedURL = $0 }
-    .task(id: host.pickedURL) {
+    .task(latest: host.pickedURL) {
       guard let url = host.pickedURL else { return }
       do { try await host.importOrder(url) } catch { host.showError(error) }
       if host.pickedURL == url { host.pickedURL = nil }
@@ -171,7 +165,7 @@ private struct ListPageHost: View {
   }
 }
 
-private struct ListEditorHost: View {
+struct ListEditorHost: View {
   let host: ListHosts
 
   var body: some View {

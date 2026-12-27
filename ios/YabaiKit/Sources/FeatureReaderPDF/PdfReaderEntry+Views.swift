@@ -40,9 +40,9 @@ public struct PdfReaderScreen: View {
         ReportReaderOpening(status: state.openingStatus, colors: theme.comicReaderPageColors, retry: state.retry)
       }
     }
-    .task(id: state.openAttempt) { try? await state.loadDocument() }
-    .task(id: state.documentRevision) { try? await state.inspect() }
-    .task(id: state.renderKey) { try? await state.render() }
+    .task(latest: state.openAttempt) { try? await state.loadDocument() }
+    .task(latest: state.documentRevision) { try? await state.inspect() }
+    .task(latest: state.renderKey) { try? await state.render() }
     .task { try? await state.observeStores() }
     .onChange(of: state.overlay.isVisible) { _, visible in
       if !visible { state.dismissPages() }
@@ -94,7 +94,7 @@ struct PdfPageViewport: View {
       .onChange(of: Configuration(size: size, landscape: window.width > window.height, scale: displayScale), initial: true) { _, value in
         screen.configureViewport(size: value.size, landscape: value.landscape, displayScale: value.scale)
       }
-      .task(id: RenderRequest(page: screen.page.cacheKey, layout: screen.zoomLayout, zoom: screen.viewport?.scale ?? 1, scale: displayScale)) {
+      .task(latest: RenderRequest(page: screen.page.cacheKey, layout: screen.zoomLayout, zoom: screen.viewport?.scale ?? 1, scale: displayScale)) {
         try? await screen.requestRender()
       }
   }
@@ -135,7 +135,7 @@ struct PdfNeighbourPage: View {
           .foregroundStyle(theme.comicReaderPageColors.text.color)
       }
     }.frame(width: CGFloat(window.width), height: CGFloat(window.height)).clipped()
-      .task(id: PreviewKey(revision: screen.documentRevision, index: index)) { try? await preview.load(screen: screen, index: index) }
+      .task(latest: PreviewKey(revision: screen.documentRevision, index: index)) { try? await preview.load(screen: screen, index: index) }
       .onDisappear { preview.clear() }
   }
 }

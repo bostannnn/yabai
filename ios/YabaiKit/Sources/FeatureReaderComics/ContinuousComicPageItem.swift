@@ -2,6 +2,7 @@ import CoreModel
 import FeatureReaderCore
 import Observation
 import SwiftUI
+import YabaiUI
 
 @MainActor @Observable final class ContinuousComicPageState {
   private(set) var metadata: ComicPageMetadata?
@@ -36,10 +37,10 @@ struct ContinuousComicPageItem: View {
       case nil: ReaderPageMessage(message: "Loading page...", isLoading: true).frame(width: CGFloat(contentWidth), height: CGFloat(placeholderHeight))
       }
     }.frame(maxWidth: .infinity, alignment: .top)
-      .task(id: screen.currentPageLoaded) {
+      .task(latest: screen.currentPageLoaded) {
         try? await state.loadMetadata(item: screen.item, page: page, source: screen.source, enabled: screen.currentPageLoaded)
       }
-      .task(id: shouldLoadImage) {
+      .task(latest: shouldLoadImage) {
         do { try await state.loadImage(item: screen.item, page: page, source: screen.source, enabled: shouldLoadImage) }
         catch { return }
         if shouldLoadImage, state.result != nil { screen.visiblePagesLoaded([page.pageIndex]) }

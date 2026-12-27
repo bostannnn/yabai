@@ -12,15 +12,7 @@ extension LoopAcceptanceTests {
       XCTFail("Offline key transport unavailable")
       return
     }
-    let settings = button("loop-dock-settings")
-    let landing = app.descendants(matching: .any).matching(
-      NSPredicate(format: "identifier IN %@", ["reader-back", "loop-dock-settings"])
-    ).firstMatch
-    XCTAssertTrue(landing.waitForExistence(timeout: 25))
-    let back = readerElement("reader-back")
-    if back.exists, back.isHittable { tapReaderControl("reader-back") }
-    XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 25))
-    settings.tap()
+    openTabAfterLaunch("Settings")
     XCTAssertTrue(element("Theme").waitForExistence(timeout: 15))
     if !element("Translation").isHittable { app.swipeUp() }
     open("Translation")

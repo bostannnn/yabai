@@ -85,7 +85,7 @@ public struct SourceOrderSettingsGroup: View {
           }
         }.appReorderContainer(state: reorder)
       }
-    }.onChange(of: sourceOrder) { _, order in state.receive(order) }
+    }.onLatest(of: sourceOrder) { _, order in state.receive(order) }
   }
 }
 

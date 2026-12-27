@@ -54,6 +54,10 @@ enum UISourceRules {
             if !matches("\\b(?:\(primitives))\\s*(?:\\([^)]*\\))?\\s*\\{", code).isEmpty || !matches("\\b(?:\(primitives))\\s*\\(", code).isEmpty { result.append("Raw SwiftUI control") }
             if !matches(#"\bImage\s*\(\s*(?:decorative:\s*)?systemName\s*:|\bLabel\s*\([^)]*\bsystemImage\s*:"#, code).isEmpty { result.append("SF Symbols outside kit") }
             if !matches(#"\.(?:alert|confirmationDialog|sheet|popover)\s*\("#, code).isEmpty { result.append("Raw presentation outside kit") }
+            // A page declared by a flag can redraw without end; see AGENTS.md. A tab's pages are one path (`PhonePage`).
+            if !matches(#"\.navigationDestination\s*\(\s*(?:isPresented|item)\s*:"#, code).isEmpty { result.append("Page outside the stack's path") }
+            // SwiftUI drops the last of several quick changes; see `AppLatest`.
+            if !matches(#"\.task\s*\(\s*id\s*:"#, code).isEmpty { result.append("Task that can miss the last value") }
         }
         return result
     }

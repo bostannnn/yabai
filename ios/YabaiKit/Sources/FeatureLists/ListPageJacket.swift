@@ -1,6 +1,7 @@
 import CoreModel
 import FeatureLibrary
 import SwiftUI
+import YabaiUI
 
 /// The number and check are drawn by Lists. Reserve their space on a generated
 /// jacket too. VisibleResolvedLibraryCover has no emptyCoverContent slot.
@@ -18,7 +19,7 @@ struct ListPageJacket: View {
     ResolvedLibraryCover(item: item, coverImageUrlProvider: art.tones, emptyCoverContent: {
       AnyView(LibraryCoverPlaceholder(item: item, reserveTopBadge: true))
     })
-    .task(id: Key(item: item, generation: generation)) {
+    .task(latest: Key(item: item, generation: generation)) {
       art.onCoverVisible?(item, .Grid)
     }
   }

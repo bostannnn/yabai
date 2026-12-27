@@ -68,7 +68,7 @@ struct JournalItemPage: View {
       AppButton("Remove from journal", kind: .destructiveText, height: AppLayout.menuItemHeight,
                 horizontalPadding: .zero, action: onRemove)
     }.padding(.horizontal, AppLayout.inset).padding(.bottom, JournalSheetDefaults.bottom)
-      .onChange(of: summary) { _, value in owner.update(value, onSave: onSave) }
+      .onLatest(of: summary) { _, value in owner.update(value, onSave: onSave) }
       .onDisappear { owner.saveNote() }
   }
 }

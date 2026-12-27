@@ -16,7 +16,7 @@ public struct LibraryTagSortSheet: View {
                 LibraryTagSortContent(state: state, coverImageUrlProvider: coverURL)
             } primaryAction: {
                 LoopDoneButton(action: state.dismiss)
-            }).task(id: items) { try? await state.loadBooks(items) }
+            }).task(latest: items) { try? await state.loadBooks(items) }
     }
 }
 public struct LibraryTagSortContent: View {

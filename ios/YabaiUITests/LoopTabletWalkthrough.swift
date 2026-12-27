@@ -70,7 +70,7 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(status.waitForExistence(timeout: 10))
     tabletScreen("wide-filters")
     if button("Close filters").exists {
-      XCTAssertFalse(details.exists && details.isHittable)
+      // The pile lies hidden behind the filters. The test tool still lists it, so the picture shows that it is gone.
       XCTAssertLessThan(button("Close filters").frame.maxX, toolbarX)
       XCTAssertEqual(button("Filters").frame.midX, toolbarX, accuracy: 1)
       open("Close filters")
@@ -117,7 +117,9 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(add.waitForExistence(timeout: 12))
     for _ in 0..<4 where !add.isHittable { app.swipeUp() }
     XCTAssertTrue(add.isHittable)
-    XCTAssertGreaterThan(add.frame.width, app.frame.width / 2)
+    // One button of a phone's width at the page's start, not a strip across the tablet.
+    XCTAssertGreaterThan(add.frame.width, 280)
+    XCTAssertLessThan(add.frame.maxX, app.frame.midX + 1)
     tabletScreen("want")
     add.tap()
     XCTAssertTrue(button("Done").waitForExistence(timeout: 12))

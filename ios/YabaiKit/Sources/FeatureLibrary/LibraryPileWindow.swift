@@ -33,7 +33,8 @@ package struct LibraryPileWindow: View {
       } else if let front = page.front, page.words.indices.contains(page.pile.settled) {
         controls(front.item, words: page.words[page.pile.settled])
       } else {
-        Rectangle().fill(colors.coverInk.opacity(0))
+        // Something clear has no place on the screen for VoiceOver unless it is given one.
+        Rectangle().fill(colors.coverInk.opacity(0)).contentShape(.accessibility, Rectangle())
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(page.isLoading
             ? "Loading the books you are reading" : "\(nothingInProgress). \(openAnything)")

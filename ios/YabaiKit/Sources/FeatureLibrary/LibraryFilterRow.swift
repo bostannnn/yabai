@@ -74,9 +74,9 @@ struct LibraryBrowseSynchronization: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: state.revision, initial: true) { _, _ in synchronize() }
-            .onChange(of: state.paging?.revision ?? 0) { _, _ in synchronize() }
-            .onChange(of: printed) { _, _ in synchronize() }
+            .onLatest(of: state.revision, initial: true) { _, _ in synchronize() }
+            .onLatest(of: state.paging?.revision ?? 0) { _, _ in synchronize() }
+            .onLatest(of: printed) { _, _ in synchronize() }
     }
 
     private func synchronize() { state.synchronizeBrowseControls(printed: printed) }

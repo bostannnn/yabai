@@ -103,7 +103,7 @@ struct PdfPageThumbnail: View {
       }
       .clipShape(shape)
       .overlay { shape.strokeBorder(colors.hair, lineWidth: AppLayout.hairline) }
-      .task(id: PreviewKey(revision: screen.documentRevision, index: index)) {
+      .task(latest: PreviewKey(revision: screen.documentRevision, index: index)) {
         try? await preview.load(screen: screen, index: index)
       }
       .onDisappear { preview.clear() }

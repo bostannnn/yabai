@@ -1,4 +1,4 @@
-import AppCore
+@testable import AppCore
 import CoreDatabase
 import CoreModel
 import FeatureLibrary
@@ -25,6 +25,19 @@ import YabaiUI
       graph.owner.uiState.selectedSource == .KAVITA && graph.owner.uiState.items.count == books.count
     }
     frame.update(graph.owner.uiState)
+  }
+
+  /// A server's comic needs the server. These tests need only the app's own account of what is open.
+  private func read(_ item: ReadableItem, in frame: PhoneFrame) throws {
+    let owner = frame.graph.owner
+    let publication = try #require(Mirror(reflecting: owner).descendant("state") as? AppStatePublication)
+    publication.change {
+      $0.selectedItemId = item.id
+      $0.selectedReaderItem = item
+      $0.activeReader = item.format
+    }
+    #expect(owner.routeState.isReading)
+    frame.update(owner.uiState)
   }
 
   @Test func librarySubmitCannotOpenThePreviousQuery() async throws {
@@ -172,21 +185,78 @@ import YabaiUI
     }
   }
 
-  @Test func onlyTheCurrentLibraryPageCanPresentTheReader() async throws {
+  @Test func eachTabHasOneListOfOpenPages() async throws {
     try await withFrame { frame, _ in
       let owner = frame.graph.owner
       let issue = book("Salt", format: .CBZ)
       try await install([issue], in: frame)
-      let home = ReaderDestination(frame: frame, tab: .library)
-      let series = ReaderDestination(frame: frame, tab: .library, inSeries: true)
-      #expect(home.ownsReader && !series.ownsReader)
+      #expect(frame.pages(.library).isEmpty)
       owner.onItemSelected(
         try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
       try await eventually { owner.uiState.isSeriesBrowseActive }
-      #expect(!home.ownsReader && series.ownsReader)
+      // The page of a series is pushed once it is made.
+      #expect(frame.pages(.library).isEmpty)
+      frame.update(owner.uiState)
+      #expect(frame.pages(.library) == [.series])
+      try read(issue, in: frame)
+      #expect(frame.pages(.library) == [.series, .reader])
+      #expect(frame.path(.library).wrappedValue.count == 2)
       frame.select(.journal)
-      #expect(!home.ownsReader && !series.ownsReader)
-      #expect(ReaderDestination(frame: frame, tab: .journal).ownsReader)
+      frame.update(owner.uiState)
+      #expect(!frame.pages(.library).contains(.reader))
+    }
+  }
+
+  @Test func aPageThatSlidOffStaysOffWhileTheAppClosesIt() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let issue = book("Salt", format: .CBZ)
+      try await install([issue], in: frame)
+      owner.onItemSelected(
+        try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
+      try await eventually { owner.uiState.isSeriesBrowseActive }
+      try read(issue, in: frame)
+      #expect(frame.pages(.library) == [.series, .reader])
+
+      var path = frame.path(.library).wrappedValue
+      path.removeLast()
+      frame.path(.library).wrappedValue = path
+      #expect(frame.pages(.library) == [.series])
+      try await eventually { !owner.uiState.isReading }
+      frame.update(owner.uiState)
+      #expect(frame.pages(.library) == [.series])
+
+      frame.path(.library).wrappedValue = NavigationPath()
+      #expect(frame.pages(.library).isEmpty)
+      try await eventually { !owner.uiState.isSeriesBrowseActive }
+      #expect(frame.pages(.library).isEmpty)
+      frame.update(owner.uiState)
+      // Reported again by the stack, with nothing left to close.
+      frame.path(.library).wrappedValue = NavigationPath()
+      #expect(frame.tab == .library && frame.pages(.library).isEmpty)
+
+      // The next one is not mistaken for the page that slid off.
+      try read(issue, in: frame)
+      try await eventually { frame.pages(.library) == [.reader] }
+    }
+  }
+
+  @Test func settingsPagesCloseOneAtATime() async throws {
+    try await withFrame { frame, _ in
+      frame.select(.settings)
+      frame.page = .sourceDetail(.KAVITA, .account)
+      #expect(frame.pages(.settings) == [.settings(.page), .settings(.child)])
+      frame.keep(1, in: .settings)
+      #expect(frame.page == .source(.KAVITA) && frame.pages(.settings) == [.settings(.page)])
+      frame.keep(0, in: .settings)
+      #expect(frame.page == nil && frame.pages(.settings).isEmpty)
+      frame.page = .license("Manrope")
+      frame.keep(0, in: .settings)
+      #expect(frame.page == nil)
+      // A page that is gone reports it once more after another one has opened.
+      frame.page = .theme
+      frame.keep(1, in: .settings)
+      #expect(frame.page == .theme)
     }
   }
 

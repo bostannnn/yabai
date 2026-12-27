@@ -173,7 +173,7 @@ package struct PileField: View {
     }
     let requests = keys
     LoopCoverField(state: pile, tones: tones.isEmpty ? [loopCoverTones(nil)] : tones)
-      .task(id: requests) {
+      .task(latest: requests) {
         guard let palettes else { return }
         resolved = resolved.filter { requests.contains($0.key) }
         for key in requests where resolved[key] == nil {

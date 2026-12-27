@@ -80,7 +80,7 @@ public struct LibraryCover: View {
           width: proxy.size.width - (piled ? AppCoverShape.pileDepth : 0), height: available.height,
           alignment: .bottom)
         .offset(x: piled && pileToStart ? AppCoverShape.pileDepth : 0)
-    }.task(id: CoverLoadKey(identity: textKey(jacketID), request: request, waiting: waitingForFront)) {
+    }.task(latest: CoverLoadKey(identity: textKey(jacketID), request: request, waiting: waitingForFront)) {
       try? await state.load(identity: jacketID, request: request, loader: loader, waitingForFront: waitingForFront)
     }
   }
@@ -145,11 +145,11 @@ private struct SeriesJackets: ViewModifier {
     let first = request(0)
     let second = request(1)
     content.comicPile(issues: [image(first, near), image(second, far)], towardStart: towardStart)
-      .task(id: first) {
+      .task(latest: first) {
         near = nil
         if let value = await preview(first), !Task.isCancelled { near = value }
       }
-      .task(id: second) {
+      .task(latest: second) {
         far = nil
         if let value = await preview(second), !Task.isCancelled { far = value }
       }

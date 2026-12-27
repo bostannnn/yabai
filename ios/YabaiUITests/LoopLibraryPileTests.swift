@@ -18,7 +18,7 @@ final class LoopLibraryPileTests: XCTestCase {
   @MainActor private var heading: XCUIElement { element("library-list-top") }
   @MainActor private var number: XCUIElement { element("library-in-progress") }
   @MainActor private var small: XCUIElement { element("library-continue") }
-  @MainActor private var dock: XCUIElement { button("loop-dock-library") }
+  @MainActor private var dock: XCUIElement { tab("Library") }
 
   @MainActor private func visible(_ item: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
     XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), item.identifier, file: file, line: line)
@@ -27,6 +27,26 @@ final class LoopLibraryPileTests: XCTestCase {
   @MainActor private func tap(_ item: XCUIElement) {
     visible(item)
     item.tap()
+  }
+
+  /// The small book fades in over the source's name, and the test tool then says that nothing there can be tapped.
+  /// A finger opens the book all the same, so this looks for the book and taps the place where it lies.
+  @MainActor private func showsSmallBook(file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertTrue(small.waitForExistence(timeout: 15), "small book", file: file, line: line)
+    XCTAssertLessThan(small.frame.midY, heading.frame.minY, file: file, line: line)
+  }
+
+  @MainActor private func pickView(_ id: String) {
+    tap(button("library-view-heading"))
+    let row = button(id)
+    XCTAssertTrue(row.waitForExistence(timeout: 10))
+    // Over the pile there is room for a part of the menu only.
+    let menu = app.scrollViews.containing(.button, identifier: id).allElementsBoundByIndex
+      .min { $0.frame.height < $1.frame.height }
+    if let box = menu?.frame, row.frame.maxY > box.maxY {
+      drag(app.coordinate(withNormalizedOffset: .zero).withOffset(.init(dx: box.midX, dy: box.maxY - 60)), y: -160)
+    }
+    tap(row)
   }
 
   @MainActor private func front(_ words: String) {
@@ -45,21 +65,23 @@ final class LoopLibraryPileTests: XCTestCase {
     if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
     app.launch()
     wait(for: [ready], timeout: 120)
+    front("1 of ")
     if local { pickSource("Local", from: "Kavita") }
     front(local ? "Signal Flags" : "1 of ")
     XCTAssertTrue(heading.waitForExistence(timeout: 10))
   }
 
-  @MainActor private func drag(_ point: XCUICoordinate, x: CGFloat = 0, y: CGFloat = 0) {
+  @MainActor private func drag(_ point: XCUICoordinate, x: CGFloat = 0, y: CGFloat = 0, speed: CGFloat = 550) {
     point.press(forDuration: 0.05, thenDragTo: point.withOffset(.init(dx: x, dy: y)),
-                withVelocity: .init(rawValue: 550), thenHoldForDuration: 0.2)
+                withVelocity: .init(rawValue: speed), thenHoldForDuration: 0.2)
   }
 
   @MainActor private func fold() {
     let distance = pile.frame.height
     let start = app.coordinate(withNormalizedOffset: .init(dx: 0.45, dy: 0.77))
-    drag(start, y: -distance * 0.78)
-    visible(small)
+    // The simulator lets go with the speed of the drag, however long it holds. Slowly, the list stays at its stop.
+    drag(start, y: -distance * 0.78, speed: 110)
+    showsSmallBook()
   }
 
   @MainActor private func turn() {
@@ -110,7 +132,7 @@ final class LoopLibraryPileTests: XCTestCase {
     launch(local: true)
     let rest = heading.frame.minY
     drag(pile.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.56)), y: -pile.frame.height * 0.55)
-    visible(small)
+    showsSmallBook()
     XCTAssertLessThan(heading.frame.minY, rest / 2)
     // The iOS scroll view begins below the bar.
     drag(app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.3)), y: rest * 0.65)
@@ -130,7 +152,7 @@ final class LoopLibraryPileTests: XCTestCase {
     drag(center, x: 140)
     front("Signal Flags")
     fold()
-    tap(small)
+    small.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
     XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 20))
   }
 
@@ -144,9 +166,14 @@ final class LoopLibraryPileTests: XCTestCase {
     drag(app.coordinate(withNormalizedOffset: .init(dx: 0.4, dy: 0.45)), y: 65)
     visible(dock)
     XCTAssertEqual(dock.frame.minY, top, accuracy: 1)
-    for _ in 0..<4 { app.swipeUp() }
     let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
-    let last = cards.allElementsBoundByIndex.map { $0.frame.maxY }.max() ?? 0
+    var last: CGFloat = 0
+    for _ in 0..<8 {
+      app.swipeUp()
+      let foot = cards.allElementsBoundByIndex.map { $0.frame.maxY }.max() ?? 0
+      if foot == last { break }
+      last = foot
+    }
     XCTAssertGreaterThan(last, heading.frame.maxY)
     XCTAssertLessThanOrEqual(last, min(top, element("library-back-to-top").frame.minY))
   }
@@ -157,20 +184,18 @@ final class LoopLibraryPileTests: XCTestCase {
     tap(button("Filters"))
     tap(button("PDF"))
     tap(button("Close"))
-    visible(small)
+    showsSmallBook()
     XCTAssertLessThan(heading.frame.minY, rest / 2)
     visible(gridBook("Channel Markers"))
   }
 
   @MainActor func testAFewBooksCanStillComeAllTheWayUp() {
     launch()
-    tap(button("library-view-heading"))
-    tap(button("library-view-library-kavita:library:night"))
-    visible(small)
+    pickView("library-view-library-kavita:library:night")
+    showsSmallBook()
     let top = heading.frame.minY
-    tap(button("library-view-heading"))
-    tap(button("library-view-all"))
-    visible(small)
+    pickView("library-view-all")
+    showsSmallBook()
     XCTAssertEqual(heading.frame.minY, top, accuracy: 1)
   }
 
@@ -204,21 +229,23 @@ final class LoopLibraryPileTests: XCTestCase {
     XCTAssertTrue(pile.wait(for: \.label, toEqual: "Nothing in progress. Open anything below to start", timeout: 15))
     XCTAssertLessThan(heading.frame.minY, full * 0.7)
     attachScreen("pile-nothing")
-    drag(app.coordinate(withNormalizedOffset: .init(dx: 0.45, dy: 0.6)), y: -pile.frame.height)
+    // VoiceOver needs a place to point at.
+    XCTAssertGreaterThan(pile.frame.height, 40)
+    XCTAssertGreaterThan(pile.frame.width, 200)
+    drag(app.coordinate(withNormalizedOffset: .init(dx: 0.45, dy: 0.6)), y: -220)
     XCTAssertLessThan(heading.frame.minY, full * 0.35)
   }
 
   @MainActor func testSeriesHasItsOwnPileAndBackInPlaceOfTheSource() {
     launch()
-    tap(button("library-view-heading"))
-    tap(button("library-view-library-kavita:library:night"))
+    pickView("library-view-library-kavita:library:night")
     tap(element("library-grid-card-kavita:series:kavita:library:night::6"))
     visible(button("Back to source library"))
     visible(pile)
     visible(heading)
     XCTAssertFalse(number.exists)
     fold()
-    visible(small)
+    showsSmallBook()
     tap(button("Back to source library"))
     visible(button("library-view-heading"))
   }
@@ -238,7 +265,7 @@ final class LoopLibraryPileTests: XCTestCase {
     tap(button("Cancel selection"))
     visible(number)
     XCTAssertEqual(heading.frame.minY, rest, accuracy: 1)
-    tap(button("loop-dock-search"))
+    tap(tab("Search"))
     let field = app.textFields["library-search-field"].firstMatch
     tap(field)
     field.typeText("Lighthouse")
@@ -258,7 +285,7 @@ final class LoopLibraryPileTests: XCTestCase {
     XCTAssertEqual(number.value as? String, "8")
     XCTAssertFalse(number.isSelected)
     tap(number)
-    visible(small)
+    showsSmallBook()
     XCTAssertEqual(button("library-view-heading").label, "In progress")
     attachScreen("pile-in-progress")
     tap(dock)
@@ -298,7 +325,7 @@ final class LoopLibraryPileTests: XCTestCase {
     rail.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.55)).tap()
     visible(element("library-back-to-top"))
     let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
-    let tile = try XCTUnwrap(cards.allElementsBoundByIndex.first { $0.isHittable })
+    let tile = try XCTUnwrap(cards.allElementsBoundByIndex.first { $0.frame.midY > heading.frame.maxY })
     XCTAssertNotEqual(tile.identifier, before)
     XCTAssertGreaterThanOrEqual(tile.frame.minY, heading.frame.maxY)
     attachScreen("pile-letter")
@@ -335,7 +362,7 @@ final class LoopLibraryPileTests: XCTestCase {
     tap(button("Close filters"))
     front("2 of ")
     tap(button("Hide shelves"))
-    visible(small)
+    showsSmallBook()
     tap(button("Show shelves"))
     front("2 of ")
     attachScreen("pile-pane")

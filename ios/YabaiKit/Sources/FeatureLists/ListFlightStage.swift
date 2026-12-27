@@ -51,13 +51,13 @@ package struct ListFlightStage<Drawer: View, Page: View>: View {
     .onDisappear { flight.settle(open) }
     .onChange(of: open.map(ObjectIdentifier.init)) { _, _ in flight.request(open, reduced: reduced) }
     .onChange(of: reduced) { _, value in if value { flight.settle(open) } }
-    .task(id: flight.ready) {
+    .task(latest: flight.ready) {
       guard flight.ready else { return }
       // Let the remaining geometry callbacks from this layout drain first.
       await Task.yield()
       if !Task.isCancelled { flight.measured() }
     }
-    .task(id: flight.spring) {
+    .task(latest: flight.spring) {
       guard let move = flight.spring else { return }
       await Task.yield()
       guard !Task.isCancelled else { return }

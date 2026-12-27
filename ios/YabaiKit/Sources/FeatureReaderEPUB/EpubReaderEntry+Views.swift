@@ -70,7 +70,7 @@ public struct EpubReaderScreen: View {
                 ReportReaderOpening(status: state.openingStatus, colors: state.preferences.theme.colors, retry: state.retry)
             }
         }
-            .task(id: state.openAttempt) { do { try await state.open() } catch { state.report(error) } }
+            .task(latest: state.openAttempt) { do { try await state.open() } catch { state.report(error) } }
             .task { do { try await state.observeStores() } catch { state.report(error) } }
             .onChange(of: reduced, initial: true) { _, value in
                 state.reduceMotion = value

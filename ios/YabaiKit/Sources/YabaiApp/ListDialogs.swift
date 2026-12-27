@@ -34,7 +34,7 @@ struct ListNameSheet: View {
           .onChange(of: [textKey(draft.name), draft.chosen.map(textKey)]) {
             saved = try? JSONEncoder().encode(draft.save())
           }
-          .onChange(of: servers, initial: true) { draft.update(servers: servers) }
+          .onLatest(of: servers, initial: true) { draft.update(servers: servers) }
       } primaryAction: {
         LoopPrimaryAction("Create list", icon: .Add, enabled: draft.canCreate) { draft.create(create) }
       })

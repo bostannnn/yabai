@@ -127,7 +127,7 @@ struct SettingsHost: View {
       catalog: ui.items, cover: frame.library.lists.cover,
       tagsPage: SettingsTagsPage(summary: summary) { TagsHost(frame: frame) },
       translationService: frame.graph.translation
-    ).task(id: SummaryKey(items: sorting.items, sortings: sorting.sortingBySource)) {
+    ).task(latest: SummaryKey(items: sorting.items, sortings: sorting.sortingBySource)) {
       let result = await settingsTagsSummary(context: sorting)
       if !Task.isCancelled { summary = result }
     }
@@ -155,8 +155,8 @@ private struct TagsHost: View {
   var body: some View {
     let owner = frame.graph.owner
     LibraryTagsSettingsContent(state: tags, coverImageUrlProvider: owner.coverImageUrlFor)
-      .onChange(of: owner.uiState.items) { tags.setItems(owner.uiState.items) }
-      .onChange(of: owner.uiState.sourceOrder) { tags.sourceOrder = owner.uiState.sourceOrder }
-      .onChange(of: frame.graph.tags.sortings) { tags.updateSortings(frame.graph.tags.sortings) }
+      .onLatest(of: owner.uiState.items) { tags.setItems(owner.uiState.items) }
+      .onLatest(of: owner.uiState.sourceOrder) { tags.sourceOrder = owner.uiState.sourceOrder }
+      .onLatest(of: frame.graph.tags.sortings) { tags.updateSortings(frame.graph.tags.sortings) }
   }
 }

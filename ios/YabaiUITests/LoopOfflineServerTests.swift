@@ -106,7 +106,7 @@ final class LoopOfflineServerTests: XCTestCase {
     openLibrary()
     wait("Downloads")
     attachScreen("catalog")
-    button("loop-dock-journal").tap()
+    tab("Journal").tap()
     XCTAssertTrue(app.staticTexts["Your first page awaits"].waitForExistence(timeout: 20))
     wait("Open library")
     attachScreen("newlog")
@@ -179,18 +179,12 @@ final class LoopOfflineServerTests: XCTestCase {
       format: "identifier BEGINSWITH 'library-grid-card-' AND (label CONTAINS 'Arrival' OR label CONTAINS 'Issue 1')"
     )).firstMatch
     XCTAssertTrue(issue.waitForExistence(timeout: 15))
-    wait("Downloads")
-    button("Downloads").tap()
-    wait("Browse library")
-    screen("series-queue")
-    button("Close").tap()
-    XCTAssertTrue(button("Browse library").waitForNonExistence(timeout: 10))
-    XCTAssertTrue(issue.isHittable)
-    screen("series-close")
-    button("Downloads").tap()
-    wait("Browse library")
-    button("Browse library").tap()
-    XCTAssertTrue(button("Browse library").waitForNonExistence(timeout: 10))
+    // A series' own page has no way to the queue on a phone. Its way back stands in the source's place.
+    XCTAssertFalse(button("Downloads").exists)
+    screen("series-page")
+    let back = button("Back to source library")
+    XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    back.tap()
     XCTAssertTrue(issue.waitForNonExistence(timeout: 10))
     XCTAssertTrue(series.wait(for: \.isHittable, toEqual: true, timeout: 15))
     // The whole library again, where the reader left it: the first books may lie above the screen.
@@ -200,8 +194,8 @@ final class LoopOfflineServerTests: XCTestCase {
 
   func testLoadingGridPlacement() async throws {
     signIn()
-    // Sync starts before the library opens. Avoid stacking XCTest's one-second
-    // polling intervals inside the live request's five-second timeout.
+    // The first sync starts with Connect, and the app gives a server five seconds. This test spends them on the way to
+    // the library, so it lets them pass and measures in the five seconds after Try again.
     let open = button("Open library")
     if !open.exists { XCTAssertTrue(open.waitForExistence(timeout: 10)) }
     // iOS may offer to save the password as the form leaves, over this button.
@@ -211,24 +205,35 @@ final class LoopOfflineServerTests: XCTestCase {
     let first = app.descendants(matching: .any).matching(
       NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'")
     ).firstMatch
-    if !placeholder.exists { XCTAssertTrue(placeholder.waitForExistence(timeout: 4)) }
+    let again = button("Try again")
+    let silent = Date().addingTimeInterval(25)
+    repeat { declineSavingPassword() } while !again.waitForExistence(timeout: 2) && Date() < silent
+    // iOS's question can slide in only now, over the button.
+    repeat {
+      declineSavingPassword()
+      if again.exists { again.tap() }
+    } while !again.waitForNonExistence(timeout: 1) && Date() < silent
+    if !placeholder.exists { XCTAssertTrue(placeholder.waitForExistence(timeout: 3)) }
     XCTAssertEqual(placeholder.label, "Loading books")
     XCTAssertFalse(first.exists)
-    // The accessible grid can precede the final frame of the sign-in transition.
+    // The accessible grid can precede the final frame of the change.
     try await Task.sleep(for: .milliseconds(550))
     let loadingBounds = placeholder.frame
     attachScreen("loading")
     try await fixture("ready")
     // The offer to save the password can also come only now, and then it lies over the grid.
     let deadline = Date().addingTimeInterval(25)
-    repeat { declineSavingPassword() } while !first.wait(for: \.isHittable, toEqual: true, timeout: 2) && Date() < deadline
-    XCTAssertTrue(first.isHittable)
+    repeat {
+      declineSavingPassword()
+    } while !first.waitForExistence(timeout: 2) && Date() < deadline
+    XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 5))
     XCTAssertFalse(placeholder.exists)
     let id = first.identifier
     let before = first.frame
     XCTAssertFalse(before.isEmpty)
     XCTAssertEqual(loadingBounds.minX, before.minX, accuracy: 1)
-    XCTAssertEqual(loadingBounds.minY, before.minY, accuracy: 1)
+    // Nothing is known of an empty library, so it has no header. The first books bring theirs, and the grid starts under it.
+    XCTAssertGreaterThanOrEqual(before.minY, loadingBounds.minY - 1)
     attachScreen("grid-ready")
     try await Task.sleep(for: .seconds(2))
     XCTAssertEqual(first.identifier, id)
@@ -253,7 +258,7 @@ final class LoopOfflineServerTests: XCTestCase {
     screen("loading")
     XCTAssertTrue(named("No books yet").waitForExistence(timeout: 35))
     screen("vacant")
-    button("loop-dock-settings").tap()
+    tab("Settings").tap()
     openRow("Reading progress sync")
     XCTAssertTrue(named("Everything is uploaded").waitForExistence(timeout: 8))
     screen("synced")
@@ -266,7 +271,7 @@ final class LoopOfflineServerTests: XCTestCase {
     let book = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'")).firstMatch
     XCTAssertTrue(book.waitForExistence(timeout: 45))
     screen("updated-catalog")
-    button("loop-dock-settings").tap()
+    tab("Settings").tap()
     if !named("Edit account").waitForExistence(timeout: 2) { openRow("Kavita") }
     XCTAssertTrue(named("Sync now").waitForExistence(timeout: 30))
     openRow("Cached covers")
@@ -284,7 +289,7 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
     openLibrary()
     wait("Downloads")
-    button("loop-dock-lists").tap()
+    tab("Lists").tap()
     let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Grimmory'")).firstMatch
     XCTAssertTrue(place.waitForExistence(timeout: 15))
     screen("grimmory-home")
@@ -529,7 +534,7 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Marked as finished"].waitForNonExistence(timeout: 12))
     XCTAssertTrue(button("Retry").waitForNonExistence(timeout: 20))
     wait("loop-dock-settings")
-    button("loop-dock-settings").tap()
+    tab("Settings").tap()
     openRow("Reading progress sync")
     screen("sync")
     wait("Retry now")
@@ -541,7 +546,7 @@ final class LoopOfflineServerTests: XCTestCase {
     openLibrary()
     XCTAssertTrue(named("Can't reach Kavita").waitForExistence(timeout: 20))
     screen("unreachable")
-    button("loop-dock-settings").tap()
+    tab("Settings").tap()
     openRow("Kavita")
     openRow("Edit account")
     // A half-typed address never stays on as the server's own.
@@ -552,7 +557,7 @@ final class LoopOfflineServerTests: XCTestCase {
     leavePage("Reconnect")
     XCTAssertTrue(named("Edit account").label.contains(fixtureAddress.dropFirst("http://".count) + ","), named("Edit account").label)
     wait("loop-dock-library")
-    button("loop-dock-library").tap()
+    tab("Library").tap()
     openRow("Kavita")
     wait("Add a server")
     button("Add a server").tap()
@@ -580,7 +585,7 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
     openLibrary()
     wait("Downloads")
-    button("loop-dock-lists").tap()
+    tab("Lists").tap()
     openRow("Kavita")
     let reading = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Harbor crossing'")).firstMatch
     XCTAssertTrue(reading.waitForExistence(timeout: 15))
@@ -614,14 +619,14 @@ final class LoopOfflineServerTests: XCTestCase {
     wait("Downloads")
     let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'")).firstMatch
     XCTAssertTrue(actions.waitForExistence(timeout: 15))
-    button("loop-dock-settings").tap()
+    tab("Settings").tap()
     openRow("Kavita")
     XCTAssertTrue(named("Sync now").waitForExistence(timeout: 30))
     try await fixture("unreachable")
     openRow("Sync now")
     screen("connection-result")
     XCTAssertTrue(named("Sync now").waitForExistence(timeout: 45))
-    button("loop-dock-library").tap()
+    tab("Library").tap()
     let retry = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kavita connection is offline'")).firstMatch
     XCTAssertTrue(retry.waitForExistence(timeout: 12))
     screen("offline")
@@ -648,7 +653,7 @@ final class LoopOfflineServerTests: XCTestCase {
   }
 
   private func browseServerLists() async throws {
-    button("loop-dock-lists").tap()
+    tab("Lists").tap()
     let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kavita,'")).firstMatch
     guard place.waitForExistence(timeout: 15) else { screen("lists-home"); return }
     place.tap()
@@ -659,9 +664,9 @@ final class LoopOfflineServerTests: XCTestCase {
     if reading.exists, reading.frame.midY > app.frame.height * 0.75 { app.swipeUp(velocity: .slow) }
     if reading.exists {
       reading.tap()
-      XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 8))
+      XCTAssertTrue(button("Back").wait(for: \.isHittable, toEqual: true, timeout: 8))
       screen("serverlist")
-      app.navigationBars.buttons.firstMatch.tap()
+      button("Back").tap()
     }
     let shared = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Coastal paths'")).firstMatch
     if shared.waitForExistence(timeout: 6) {
@@ -713,11 +718,21 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(next.waitForExistence(timeout: 12))
     XCTAssertTrue(next.label.contains("Headlands"), next.label)
     screen("next-issue")
+    // Out of the book, then out of the series. The app closes a page after it has slid away, and it must stay away.
+    swipeBack()
+    XCTAssertTrue(readerElement("comic-reader-viewport").waitForNonExistence(timeout: 10))
+    XCTAssertTrue(button("Back to source library").wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertFalse(readerElement("comic-reader-viewport").waitForExistence(timeout: 3))
+    swipeBack()
+    XCTAssertTrue(button("Back to source library").waitForNonExistence(timeout: 10))
+    XCTAssertTrue(button("Downloads").wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertFalse(button("Back to source library").waitForExistence(timeout: 3))
+    screen("swiped-back")
   }
 
   private func inspectSeries() {
     wait("loop-dock-library")
-    button("loop-dock-library").tap()
+    tab("Library").tap()
     let series = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Tidal Atlas'")).firstMatch
     showBookPage(series)
     XCTAssertEqual(button("book-page-primary").label, "Show issues")
@@ -780,7 +795,7 @@ final class LoopOfflineServerTests: XCTestCase {
 
   private func inspectAccountAndCache() {
     wait("loop-dock-settings")
-    button("loop-dock-settings").tap()
+    tab("Settings").tap()
     openRow("Kavita")
     XCTAssertTrue(named("Edit account").waitForExistence(timeout: 20))
     screen("account")

@@ -203,25 +203,25 @@ private struct LibraryWindowTasks: View {
   let state: LibraryScreenState
   var body: some View {
     LibraryPrefetchTask(state: state)
-      .task(id: state.paging.map(ObjectIdentifier.init)) { [paging = state.paging] in
+      .task(latest: state.paging.map(ObjectIdentifier.init)) { [paging = state.paging] in
         try? await paging?.observe()
       }
       .task(
-        id: AlphabetTaskKey(
+        latest: AlphabetTaskKey(
           context: textKey(state.input.browseContextKey), window: state.paging.map(ObjectIdentifier.init),
           sort: state.input.sortMode, reversed: state.input.sortReversed)
       ) {
         try? await state.observeAlphabet()
       }
       .task(
-        id: SuggestionTaskKey(
+        latest: SuggestionTaskKey(
           revision: state.revision, sorting: tagSorting.sortingFor(source: state.input.source))
       ) {
         try? await state.updateSuggestions(
           sorting: tagSorting.sortingFor(source: state.input.source) ?? .init())
       }
       .task(
-        id: BadgeTaskKey(
+        latest: BadgeTaskKey(
           revision: state.revision,
           pagingRevision: state.paging?.revision ?? 0)
       ) {
@@ -232,7 +232,7 @@ private struct LibraryWindowTasks: View {
           resolver: state.badgeResolver)
       }
       .task(
-        id: RestoreTaskKey(
+        latest: RestoreTaskKey(
           count: state.itemCount, loading: state.loading, revision: state.revision,
           pagingRevision: state.paging?.revision ?? 0)
       ) {
@@ -250,8 +250,8 @@ private struct LibraryPrefetchTask: View {
       scrolling: state.scrolling, generation: generation,
       revision: state.revision, pagingRevision: state.paging?.revision ?? 0)
     Rectangle().opacity(0).allowsHitTesting(false).accessibilityHidden(true)
-      .task(id: key) { try? await state.observePrefetch(generation: generation) }
-      .task(id: key) { try? await state.observeSeriesStacks(generation: generation) }
+      .task(latest: key) { try? await state.observePrefetch(generation: generation) }
+      .task(latest: key) { try? await state.observeSeriesStacks(generation: generation) }
   }
 }
 private struct AlphabetTaskKey: Hashable {
@@ -401,7 +401,7 @@ private struct LibraryGridTiles: View {
           }
         }.id(slot.id).modifier(LibraryMeasure(index: leading + slot.index, viewport: viewport))
           .onAppear { window?.demand(slot.index) }
-          .onChange(of: revision) { _, _ in window?.demand(slot.index) }
+          .onLatest(of: revision) { _, _ in window?.demand(slot.index) }
       }
     }.scrollTargetLayout()
       .animation(reduceMotion ? nil : AppMotion.spatial, value: state.gridMove)

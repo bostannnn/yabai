@@ -170,8 +170,8 @@ struct ComicsPagedReaderSurface: View {
         .onChange(of: key, initial: true) { _, value in
           do { try state.configure(spreads: value.spreads, size: value.size, canvas: value.canvas) } catch { return }
         }
-        .task(id: PrefetchKey(page: state.pager.settledPage, loaded: screen.loadedVisiblePageIndexes)) { try? await state.prefetch() }
-        .task(id: CurlKey(configuration: key, loaded: screen.loadedVisiblePageIndexes, zoomed: screen.reader?.isCurrentPageZoomed ?? false,
+        .task(latest: PrefetchKey(page: state.pager.settledPage, loaded: screen.loadedVisiblePageIndexes)) { try? await state.prefetch() }
+        .task(latest: CurlKey(configuration: key, loaded: screen.loadedVisiblePageIndexes, zoomed: screen.reader?.isCurrentPageZoomed ?? false,
           target: state.curl?.interaction?.targetSpreadIndex)) { try? await state.curl?.prewarm(loaded: screen.loadedVisiblePageIndexes) }
     }.onDisappear { state.dispose() }
   }

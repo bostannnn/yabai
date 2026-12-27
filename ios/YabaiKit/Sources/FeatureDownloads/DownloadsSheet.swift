@@ -247,7 +247,7 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
           }
         }.background { bookPagePresentation() }
       }
-    .onChange(of: isPresented ? inputs : nil, initial: true) { previous, next in
+    .onLatest(of: isPresented ? inputs : nil, initial: true) { previous, next in
       guard let next else { return }
       if let previous, previous.snapshot == next.snapshot,
         previous.itemsRevision != next.itemsRevision
@@ -448,7 +448,7 @@ private struct DownloadRow: View {
           item: item, coverImageUrlProvider: context.coverImageUrlProvider,
           imageVariant: .ShelfRow, showReadBadge: false
         )
-        .task(id: textKey(item.id)) {
+        .task(latest: textKey(item.id)) {
           if !Task.isCancelled { context.onCoverVisible(item, .ShelfRow) }
         }
       } else {

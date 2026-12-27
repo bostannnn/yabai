@@ -22,12 +22,21 @@ enum SettingsTransition {
 }
 
 /// One native push for a page and a second one for what it opens: a notice, or a server's own pages.
+/// The Settings tab's `NavigationStack` keeps these in its path; `SettingsScreen` says what each one shows.
+public enum SettingsStep: Hashable, Sendable {
+  case page, child
+
+  public static func open(for page: SettingsPage?) -> [SettingsStep] {
+    guard let page else { return [] }
+    return page.parent == nil ? [.page] : [.page, .child]
+  }
+}
+
 /// The host owns the page key.
 @MainActor struct SettingsRoute {
   let page: SettingsPage?
   let onPageChanged: (SettingsPage?) -> Void
-  /// The app's page right now. A page that slides off is not refreshed any more, so `page` in its bindings is
-  /// old: after the Settings tab has closed everything, it would still report "back to the server".
+  /// The app's page right now. A page that slides off is not refreshed any more, so its `page` is old.
   let current: () -> SettingsPage?
 
   init(page: SettingsPage?, onPageChanged: @escaping (SettingsPage?) -> Void, current: (() -> SettingsPage?)? = nil) {
@@ -40,12 +49,6 @@ enum SettingsTransition {
   var child: SettingsPage? { page?.parent == nil ? nil : page }
   func open(_ target: SettingsPage) { onPageChanged(target) }
   func back() { if let page = current() { onPageChanged(page.parent) } }
-  var presentsPage: Binding<Bool> {
-    Binding(get: { page != nil }, set: { if !$0 && current() != nil { onPageChanged(nil) } })
-  }
-  var presentsChild: Binding<Bool> {
-    Binding(get: { child != nil }, set: { if !$0 && current()?.parent != nil { back() } })
-  }
 }
 
 /// Keep the outgoing content mounted while the stack performs a native pop. Only a

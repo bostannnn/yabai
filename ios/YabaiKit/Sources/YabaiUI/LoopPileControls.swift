@@ -102,6 +102,9 @@ private struct TapObserver: UIGestureRecognizerRepresentable {
     final class Observer: UIGestureRecognizer {
         var tap: PileTap?
         weak var pile: AppCoverPileState?
+        // The button recognizes at touch-down, and UIKit would then stop telling this one where the finger goes.
+        override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+        override func canPrevent(_ other: UIGestureRecognizer) -> Bool { false }
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             if let pile, let point = touches.first?.location(in: nil) { tap?.begin(point, pile: pile) }
         }

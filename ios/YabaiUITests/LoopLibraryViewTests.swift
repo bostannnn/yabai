@@ -55,7 +55,8 @@ final class LoopLibraryViewTests: XCTestCase {
 
   @MainActor private func heading(_ name: String, _ count: String) {
     let item = view("heading")
-    visible(item)
+    XCTAssertTrue(item.waitForExistence(timeout: 15))
+    XCTAssertTrue(app.frame.contains(item.frame), "\(item.frame)")
     XCTAssertTrue(item.wait(for: \.label, toEqual: name, timeout: 15))
     let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", count), object: item)
     wait(for: [expectation], timeout: 15)
@@ -77,8 +78,17 @@ final class LoopLibraryViewTests: XCTestCase {
     XCTAssertLessThan(CGFloat(left ?? image.width) / shot.scale, 5, file: file, line: line)
   }
 
+  /// At the largest text the test tool calls the heading covered, though nothing lies on it. Tap its place: the menu
+  /// that opens is the proof.
+  @MainActor private func openMenu() {
+    let place = view("heading").coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+    place.tap()
+    // A tap while the list still settles does nothing.
+    if !view("all").waitForExistence(timeout: 5) { place.tap() }
+  }
+
   @MainActor private func menu(kavita: Bool, selected: String = "all") {
-    tap(view("heading"))
+    openMenu()
     var rows = [
       ("all", kavita ? "All titles" : "All books", kavita ? "21" : "24"),
       ("in-progress", "In progress", "8"),
@@ -129,7 +139,7 @@ final class LoopLibraryViewTests: XCTestCase {
     menu(kavita: true, selected: "library-kavita:library:night")
     tap(view("all"))
     heading("All titles", "21")
-    tap(view("heading"))
+    openMenu()
     tap(view("in-progress"))
     heading("In progress", "8")
     tap(button("loop-dock-lists"))
@@ -145,12 +155,13 @@ final class LoopLibraryViewTests: XCTestCase {
     visible(series)
     XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Star Courier'")).count, 1)
     XCTAssertEqual(series.value as? String, "4 issues")
-    XCTAssertTrue(named("2 books · 1 series").exists)
+    for fact in ["3 titles", "2 books", "1 series"] { XCTAssertTrue(named(fact).exists, fact) }
     XCTAssertFalse(named("Hide finished").exists)
+    // The two rated books fill the first row and the series starts the second.
     for mark in ["4.5 ★", "4 ★"] {
       let rated = app.buttons.matching(NSPredicate(format: "value BEGINSWITH %@", mark)).firstMatch
       XCTAssertTrue(rated.waitForExistence(timeout: 10), mark)
-      XCTAssertEqual(rated.frame.minY, series.frame.minY, accuracy: 1, mark)
+      XCTAssertLessThanOrEqual(rated.frame.maxY, series.frame.minY, mark)
     }
     capture("finished")
     series.tap()
@@ -162,7 +173,7 @@ final class LoopLibraryViewTests: XCTestCase {
     }
     backOrClose()
     heading("In progress", "8")
-    tap(view("heading"))
+    openMenu()
     tap(view("all"))
     heading("All titles", "21")
     for (theme, shot) in [("High Contrast", "contrast-menu"), ("Paper", "paper-menu")] {
@@ -176,7 +187,13 @@ final class LoopLibraryViewTests: XCTestCase {
       capture(shot)
       tap(view("all"))
     }
-    app.terminate()
+  }
+
+  @MainActor func testLibraryViewsAtTheLargestTextAndWithoutLibraries() throws {
+    XCUIDevice.shared.orientation = .portrait
+    let savedEnvironment = app.launchEnvironment
+    defer { app.launchEnvironment = savedEnvironment }
+    app.launchEnvironment = ["YABAI_VIEWS_ID": UUID().uuidString]
     launch(large: true)
     heading("All titles", "21")
     menu(kavita: true)

@@ -46,7 +46,7 @@ struct EmptyDownloads: View {
     ResolvedLibraryCover(item: book, coverImageUrlProvider: context.coverImageUrlProvider,
       imageVariant: .ShelfRow, showReadBadge: false)
       .frame(width: AppLayout.rowHeight, height: AppLayout.rowHeight * 1.5)
-      .task(id: textKey(book.id)) {
+      .task(latest: textKey(book.id)) {
         if !Task.isCancelled { context.onCoverVisible(book, .ShelfRow) }
       }
   }

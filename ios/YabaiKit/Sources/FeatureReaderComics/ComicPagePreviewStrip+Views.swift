@@ -47,7 +47,7 @@ struct ComicPagePreviewStrip: View {
           ComicSpreadTile(screen: screen, spread: spreads[index], enabled: enabled, selected: selected)
         }
       }
-      .task(id: StripPrefetchKey(page: current, pages: screen.pages, enabled: enabled)) {
+      .task(latest: StripPrefetchKey(page: current, pages: screen.pages, enabled: enabled)) {
         guard enabled else { return }
         do { try await screen.coordinator?.awaitReaderBestEffortWorkAllowed(); try Task.checkCancellation() } catch { return }
         screen.source.prefetchPagePreviews(item: screen.item, pages: screen.pages.previewPrefetchWindow(currentPage: current),
@@ -86,8 +86,8 @@ struct ComicSpreadTile: View {
     }
     .accessibilityLabel(spread.pages.map { $0.spec.contentDescription }.joined(separator: ", "))
     .accessibilityIdentifier("reader-page-preview-\(spread.resumePageIndex + 1)")
-    .task(id: spread) { try? await state.observe(item: screen.item, spread: spread, source: screen.source) }
-    .task(id: PreviewLoadStateKey(version: state.version, enabled: enabled, spread: spread)) {
+    .task(latest: spread) { try? await state.observe(item: screen.item, spread: spread, source: screen.source) }
+    .task(latest: PreviewLoadStateKey(version: state.version, enabled: enabled, spread: spread)) {
       try? await state.load(item: screen.item, spread: spread, source: screen.source,
         enabled: enabled, retryUnavailable: true, coordinator: screen.coordinator)
     }
