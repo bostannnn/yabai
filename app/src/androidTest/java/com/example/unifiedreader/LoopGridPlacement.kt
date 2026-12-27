@@ -77,9 +77,15 @@ internal fun ComposeTestRule.verifyBrowseFromSeries(card: SemanticsMatcher) {
     val title = hasText("Island Notes") and hasAnyAncestor(card)
     onNode(title, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
     waitUntil(15_000) { onAllNodes(backToSource).fetchSemanticsNodes().isNotEmpty() }
-    onNodeWithContentDescription("Downloads").performClick()
-    waitUntil(15_000) { onAllNodesWithText("Nothing in the queue").fetchSemanticsNodes().isNotEmpty() }
-    onNodeWithText("Browse library").performScrollTo().performClick()
+    val downloads = hasContentDescription("Downloads")
+    if (onAllNodes(downloads).fetchSemanticsNodes().isEmpty()) {
+        // On a phone a series has "Download 1" in that place, so the way back is its own.
+        onNode(backToSource).performClick()
+    } else {
+        onNode(downloads).performClick()
+        waitUntil(15_000) { onAllNodesWithText("Nothing in the queue").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Browse library").performScrollTo().performClick()
+    }
     waitUntil(15_000) {
         onAllNodesWithText("Browse library").fetchSemanticsNodes().isEmpty() &&
             onAllNodes(backToSource).fetchSemanticsNodes().isEmpty() &&

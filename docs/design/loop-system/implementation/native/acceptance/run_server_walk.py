@@ -55,9 +55,8 @@ def check_captures(out, platform, scenario="recovery"):
     expected = COMMON_SCREENS | {"Android": {"clear"}, "iPhone": {"active-transfer"}}[platform]
     if scenario == "compact":
         # If both controls already fit, scrolling to them leaves the same frame.
-        expected = {"browse-library"}
-        expected.update({"library-filters", "clear", "quick"} if platform == "Android"
-                        else {"series-queue", "series-close"})
+        expected = ({"library-filters", "clear", "quick"} if platform == "Android"
+                    else {"browse-library", "series-queue", "series-close"})
     if scenario == "grid":
         expected = {"loading", "grid-ready", "grid-settled", "grid-actions"}
         expected.add("grid-details" if platform == "iPhone" else "grid-art")

@@ -1,11 +1,13 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -29,6 +31,35 @@ class RemoteSourceConnectionControllerTest {
         assertEquals(SourceType.KAVITA, fixture.state.selectedSource)
         assertEquals(TopLevelDestination.Library, fixture.state.topLevel)
         assertEquals(listOf(SourceType.KAVITA), fixture.pages.clearedSourceTypes)
+    }
+
+    @Test
+    fun `a full sync that ends while a series is open leaves it open`() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        fixture.updateState { it.copy(activeReader = null) }
+        fixture.factory.create(fixture.kavita).refresh(fixture.stateProvider, fixture.updateState, this)
+        fixture.updateState { it.copy(topLevel = TopLevelDestination.Library) }
+        advanceUntilIdle()
+
+        assertNotNull(fixture.kavitaSyncer.lastSyncRequest)
+        assertEquals("kavita-series", fixture.state.selectedSeriesKeys[SourceType.KAVITA])
+        assertEquals(TopLevelDestination.Library, fixture.state.topLevel)
+        assertFalse(fixture.state.connection(SourceType.KAVITA).isConnecting)
+    }
+
+    @Test
+    fun `a full sync that ends while a book is open leaves it open`() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        for (place in listOf(TopLevelDestination.Settings, TopLevelDestination.Library, TopLevelDestination.Lists)) {
+            fixture.factory.create(fixture.kavita).refresh(fixture.stateProvider, fixture.updateState, this)
+            fixture.updateState { it.copy(topLevel = place, activeReader = FormatType.CBZ, selectedItemId = "open-item") }
+            advanceUntilIdle()
+
+            assertEquals(place, fixture.state.topLevel)
+            assertEquals(FormatType.CBZ, fixture.state.activeReader)
+            assertEquals("open-item", fixture.state.selectedItemId)
+            assertFalse(fixture.state.connection(SourceType.KAVITA).isConnecting)
+        }
     }
 
     @Test

@@ -24,9 +24,12 @@ Two parts, for two sessions at the same time. They write different files; ask th
     and in the books it finds; Short and Very long together, and all four lengths, show their pick; Search offers no tag, genre or author whose
     Filters section is hidden.
 11. The progress of a server's first sync shows at once, not after the next start.
-12. The Library doesn't close when a book leaves the pile while its covers are drawn (Android: an index past the end in `PiledBooks`). Take the book out while
+12. **A full sync that ends takes nobody out of what they opened meanwhile** (`RemoteSourceConnectionForm.afterSync`, two tests in
+    `RemoteSourceConnectionControllerTest`): it opens the Library only for a reader who is still in Settings. Before, it closed the open series and the
+    open book, minutes after "Sync now" or the first sign-in. `RemoteSourceConnectionForm.swift` has the old rule.
+13. The Library doesn't close when a book leaves the pile while its covers are drawn (Android: an index past the end in `PiledBooks`). Take the book out while
     In progress stands behind the pile, with reduced motion too.
-13. Right-to-left comic series lie the same way in the grid, on the pile and in the details.
+14. Right-to-left comic series lie the same way in the grid, on the pile and in the details.
 
 ## Part 2 · Lists, the readers and the Journal (`FeatureLists`, `FeatureReader*`, `FeatureJournal`, the lists files of `YabaiApp`)
 

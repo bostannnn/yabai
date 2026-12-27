@@ -111,6 +111,13 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   - Reading on in a PDF after closing its finish page counts as reading time again.
   - A list flies out of its folder only while both show the same books, and right to left too. An empty list keeps its dark name.
   - Right-to-left series lie the same way on their details as in the grid.
+- **A finished sync closed what you had opened meanwhile** (Android, old, found by the walk `compact` while the PC was busy, fixed on
+  27 December 2026). "Sync now" in Settings and the first sync after signing in end by opening the Library. They did so wherever you
+  were by then: an open series closed, and so did an open book, minutes later with a big library. Now only a reader who is still in
+  Settings is taken there (`RemoteSourceConnectionForm.afterSync`). The iPhone has the old rule.
+- **Every walk with the pretend server passes at the tablet's size on the merged code** (16, 27 December 2026), and at a phone's size
+  `compact`, `catalog`, `recovery`, `pending`, `seriesEnd` and `reader`. A walk needs the app installed anew each time: the first-launch
+  page doesn't come after an update or after emptying the app's data. The Library's own ones are repeated after its last fixes.
 - **Seven classes of app tests still looked for the app of 0.53.0** (its search bar, its "view" buttons, its first launch) and were brought up to
   date in the same night. App tests that wait for work in the background need `junit4.v2.createComposeRule`: with the old rule a
   value set off the main thread is never seen, and the test waits for ever.
