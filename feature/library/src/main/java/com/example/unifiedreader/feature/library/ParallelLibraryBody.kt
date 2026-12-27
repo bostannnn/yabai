@@ -91,7 +91,10 @@ internal fun LibraryListBesidePane(
     val metrics = remember(places, height, fontScale, pane.reading.content) {
         libraryPaneMetrics(places.pane, height, fontScale, pane.reading.content)
     }
-    if (host == null) BindPaneButton(hidden = strip) { change(!strip) }
+    if (host == null) {
+        BindPaneButton(hidden = strip) { change(!strip) }
+        LendListSlide(slide)
+    }
     val margins = appGutter() * 2
     val tools = joinedPaneTools(joinTools)
     Box(Modifier.fillMaxSize().librarySlideDrag(slide, enabled = !pane.setAside, onLetGo = change)) {

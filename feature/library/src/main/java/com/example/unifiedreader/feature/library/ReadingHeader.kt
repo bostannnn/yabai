@@ -38,6 +38,8 @@ internal class HeaderState(val strip: MutableState<Boolean> = mutableStateOf(fal
     var bookOrigin: BookJacket? = null
     var paneToggle by mutableStateOf<ReadingPaneAction?>(null)
     var sort by mutableStateOf<HeaderAction?>(null)
+    /** The list beside the books, for a bar that lies over it. */
+    var listSlide by mutableStateOf<LibrarySlide?>(null)
     var home by mutableStateOf<LibraryHome?>(null)
 }
 

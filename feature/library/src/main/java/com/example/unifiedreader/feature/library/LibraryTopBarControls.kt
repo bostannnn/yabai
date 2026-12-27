@@ -236,6 +236,7 @@ fun LibrarySelectionBottomBar(
     Row(
         modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.appSystemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .overLibraryList()
             .padding(horizontal = AppLayout.inset, vertical = AppLayout.headingGap),
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
