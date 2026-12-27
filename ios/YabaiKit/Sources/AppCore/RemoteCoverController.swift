@@ -46,6 +46,7 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
   private let coverAccess: [SourceType: any SourceCoverAccess]
   private let lookup: (@Sendable (String) async throws -> ReadableItem?)?
   private let policy: RemoteSourceConnectivityPolicy
+  private let connectivity: RemoteSourceConnectivityStartupCoordinator?
   private let registry: VisibleLibraryCoverRegistry
   private let applicationScope: TaskScope
   private let semaphore = ComicAsyncSemaphore(permits: remoteCoverCacheConcurrency)
@@ -66,6 +67,7 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
     coverDataSources: [SourceType: any RemoteCoverDataSource],
     coverAccess: [SourceType: any SourceCoverAccess],
     remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy? = nil,
+    connectivity: RemoteSourceConnectivityStartupCoordinator? = nil,
     visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry, applicationScope: TaskScope,
     lookup: (@Sendable (String) async throws -> ReadableItem?)? = nil
   ) {
@@ -73,6 +75,7 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
     self.coverDataSources = coverDataSources
     self.coverAccess = coverAccess
     policy = remoteSourceConnectivityPolicy ?? defaultOnlineCoverConnectivityPolicy()
+    self.connectivity = connectivity
     registry = visibleLibraryCoverRegistry
     self.applicationScope = applicationScope
   }
@@ -213,6 +216,10 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
         if cached.isPersistent && cached.matchesRequestedVariant { return }
       } else {
         registry.discardMissingFile(itemId: item.id, variant: asset, coverIdentity: identity)
+      }
+      if !policy.canFetchCover(source), let connectivity {
+        // Its answer changes the prefetch key, and the screen asks for this cover again.
+        applicationScope.launch { try await connectivity.checkForScreen(source) }
       }
       guard onError != nil, !snapshot || resolved.remoteId != nil else { return }
       let uri = try await retryPolicy.load {

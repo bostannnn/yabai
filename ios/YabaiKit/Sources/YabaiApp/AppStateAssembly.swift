@@ -39,7 +39,7 @@ extension AppStores {
           shelvesInputSource: remoteCatalog, libraryStateAssembler: assembler, readerSessionStore: sessions)))
     let covers = RemoteCoverController(
       coverDataSources: contributions.covers, coverAccess: contributions.coverAccess,
-      remoteSourceConnectivityPolicy: policy, visibleLibraryCoverRegistry: .init(),
+      remoteSourceConnectivityPolicy: policy, connectivity: checks, visibleLibraryCoverRegistry: .init(),
       applicationScope: applicationScope, lookup: remoteCatalog.getItemById)
     let library = AppLibraryActionsCoordinator(
       importDocumentUseCase: .init(localDocumentRepository: documents),
