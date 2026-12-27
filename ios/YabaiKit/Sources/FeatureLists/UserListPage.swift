@@ -67,16 +67,27 @@ extension UserList {
 }
 extension ItemProgressSummary {
   public func pageLine() throws -> String? {
+    guard let page = try pageNumber(), let count = pageCount else { return nil }
+    return "Page \(page) of \(count)"
+  }
+  fileprivate func pageNumber() throws -> Int? {
     guard let count = pageCount, count > 0 else { return nil }
     if currentPage == nil && fraction.isNaN {
       throw ListsError.illegalArgument("Cannot round NaN value.")
     }
-    let page = clamped(
+    return clamped(
       currentPage
         ?? kotlinInt(
           Double((clamped(fraction, 0, 1) * Float(count)).rounded(.toNearestOrAwayFromZero))), 1,
       count)
-    return "Page \(page) of \(count)"
+  }
+}
+extension UserListBook {
+  var resumeLabel: String {
+    guard let progress, progress.fraction > 0 else { return "Read next" }
+    let page = (try? progress.pageNumber()) ?? progress.currentPage
+    guard let page, page > 0 else { return "Continue" }
+    return "Continue · page \(page)"
   }
 }
 extension ListRules {

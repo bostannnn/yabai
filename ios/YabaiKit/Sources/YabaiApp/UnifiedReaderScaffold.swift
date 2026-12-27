@@ -212,7 +212,7 @@ struct UnifiedReaderScaffold: View {
         .environment(\.libraryFrontScreen, frame.libraryPage.map(ObjectIdentifier.init))
         .modifier(ReaderDestination(frame: frame, tab: .library))
     } lists: {
-      ListsTab(library: library).modifier(ReaderDestination(frame: frame, tab: .lists))
+      ListsTab(library: library, isFront: frame.tab == .lists).modifier(ReaderDestination(frame: frame, tab: .lists))
     } journal: {
       JournalHost(frame: frame).modifier(ReaderDestination(frame: frame, tab: .journal))
     } settings: {

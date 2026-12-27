@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -100,6 +101,22 @@ internal fun rememberLibrarySeriesStacks(
             .collect { viewport -> lookup.update(viewport, leadingCount, items, resolve) }
     }
     return stacks
+}
+
+/** The issues on the page of a series: the ones its cover [shown] in the library has, or the same choice made again. */
+@Composable
+internal fun rememberSeriesStack(
+    item: ReadableItem,
+    shown: LibrarySeriesStack?,
+    actionContext: LibraryItemActionContext,
+): LibrarySeriesStack? {
+    val resolve by rememberUpdatedState(actionContext.seriesStackResolver)
+    val stack = remember(item.id) { mutableStateOf(shown) }
+    LaunchedEffect(item, actionContext.progressByItemId) {
+        val lookup = resolve?.takeIf { item.isComicSeries } ?: return@LaunchedEffect
+        runSuspendCatching { lookup(listOf(item))[item.id] }.getOrNull()?.let { stack.value = it }
+    }
+    return stack.value
 }
 
 // A snapshot map invalidates all its readers. Only recompose the card whose own jackets changed.

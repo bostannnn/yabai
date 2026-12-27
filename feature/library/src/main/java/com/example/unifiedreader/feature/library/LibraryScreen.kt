@@ -617,6 +617,7 @@ fun LibraryScreen(
                 gridState, pagedItems?.itemSnapshotList ?: renderedItems, seriesStackResolver, progressByItemId, leadingContentItemCount,
             )
             deal.Play(frame.slide)
+            val settled by rememberLibrarySettled(tools != null)
             val gridCard: @Composable LazyGridItemScope.(ReadableItem, Int) -> Unit = { item, place ->
                 val select: (() -> Unit)? = if (item.id in selectableDownloadItemIds) {
                     { startDownloadSelection(item) }
@@ -654,7 +655,7 @@ fun LibraryScreen(
                             onSelect = select,
                         )
                     },
-                    modifier = deal.card(this, item.id, frame.slide?.moves == true)
+                    modifier = deal.card(this, item.id, frame.slide?.moves == true, settled)
                         .librarySlideCard(frame.slide, place).librarySpreadCard(spread, browseContextKey),
                 )
             }

@@ -7,10 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -58,6 +62,22 @@ internal fun LibraryListCommands(
         }
     }
 }
+
+/**
+ * False while the page is put together. Its row comes a frame after its covers, and gives them more room: they go
+ * straight to their places then, instead of sliding up behind a book that closes.
+ */
+@Composable
+internal fun rememberLibrarySettled(hasRow: Boolean): State<Boolean> {
+    val settled = remember(hasRow) { mutableStateOf(false) }
+    LaunchedEffect(settled) {
+        repeat(FramesToSettle) { withFrameNanos {} }
+        settled.value = true
+    }
+    return settled
+}
+
+private const val FramesToSettle = 3
 
 /** The covers go under the row, which has the list's round corner. */
 @Composable

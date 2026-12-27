@@ -1,0 +1,165 @@
+import CoreModel
+import FeatureLibrary
+import SwiftUI
+import YabaiUI
+
+/// The page outlives the route during Back. The drawer, including its native
+/// scroll view, has the same SwiftUI identity for the whole visit.
+package struct ListFlightStage<Drawer: View, Page: View>: View {
+  let flight: ListFlight
+  let open: UserListPageState?
+  let art: ListFolderArt
+  let backEnabled: Bool
+  let back: () -> Void
+  let drawer: Drawer
+  let page: (UserListPageState) -> Page
+  var still: CGFloat?
+  @Environment(\.accessibilityReduceMotion) private var reduced
+
+  package init(flight: ListFlight, open: UserListPageState?, art: ListFolderArt, backEnabled: Bool,
+               back: @escaping () -> Void, @ViewBuilder drawer: () -> Drawer,
+               @ViewBuilder page: @escaping (UserListPageState) -> Page) {
+    self.flight = flight
+    self.open = open
+    self.art = art
+    self.backEnabled = backEnabled
+    self.back = back
+    self.drawer = drawer()
+    self.page = page
+  }
+
+  private var selecting: Bool { open?.selection != nil }
+
+  package var body: some View {
+    GeometryReader { proxy in
+      layers(proxy.safeAreaInsets)
+        .coordinateSpace(name: flight.space)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+          flight.bounds = CGRect(origin: .zero, size: size)
+        }
+        .ignoresSafeArea(.container)
+    }
+    .environment(\.listFlight, flight)
+    .appInteractiveBack(enabled: backEnabled, onChange: { share, _ in
+      if !selecting { flight.swipe(share, reduced: reduced) }
+    }, onEnd: { commit, velocity in
+      // The swipe ends selecting first and leaves the page where it is.
+      if selecting { if commit { back() } } else { flight.release(commit: commit, velocity: velocity, reduced: reduced, back: back) }
+    })
+    .onAppear { flight.settle(open) }
+    .onDisappear { flight.settle(open) }
+    .onChange(of: open.map(ObjectIdentifier.init)) { _, _ in flight.request(open, reduced: reduced) }
+    .onChange(of: reduced) { _, value in if value { flight.settle(open) } }
+    .task(id: flight.ready) {
+      guard flight.ready else { return }
+      // Let the remaining geometry callbacks from this layout drain first.
+      await Task.yield()
+      if !Task.isCancelled { flight.measured() }
+    }
+    .task(id: flight.spring) {
+      guard let move = flight.spring else { return }
+      await Task.yield()
+      guard !Task.isCancelled else { return }
+      if let still { flight.standStill(at: still) } else { flight.animate(move) }
+    }
+  }
+
+  private func layers(_ insets: EdgeInsets) -> some View {
+    let covered = flight.shown != nil
+    let closing = open == nil && flight.isFlying
+    return ZStack(alignment: .topLeading) {
+      drawer.accessibilityHidden(covered).allowsHitTesting(!covered || closing)
+        .padding(insets)
+      if let shown = flight.shown {
+        page(shown)
+          .environment(\.listPagePlaces, flight.page)
+          .environment(\.listPageInsets, insets)
+          .id(textKey(shown.list.id))
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .modifier(FlightPart(.page))
+          .allowsHitTesting(!flight.isFlying)
+          .accessibilityHidden(flight.isFlying)
+        if let plan = flight.plan {
+          FlightFlyers(plan: plan, shown: shown, art: art, images: flight.images[plan.origin])
+            .modifier(FlightPart(.flyers)).allowsHitTesting(false).accessibilityHidden(true)
+        }
+        // Back is active before the window reaches the bar. No other page
+        // controls can be triggered until the landing.
+        if flight.isFlying && !closing && backEnabled {
+          AppCoverButton("Back", action: back) {
+            Rectangle().opacity(0).frame(width: AppLayout.iconTouchSize, height: LoopListPageStyle.barHeight)
+          }.padding(.leading, AppLayout.controlInset).padding(insets)
+        }
+      }
+    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+}
+
+private struct FlightFlyers: View {
+  let plan: ListFlightPlan
+  let shown: UserListPageState
+  let art: ListFolderArt
+  let images: ListFolderImages?
+  @Environment(\.loopColors) private var colors
+  @Environment(\.dynamicTypeSize) private var type
+
+  var body: some View {
+    ZStack(alignment: .topLeading) {
+      ForEach(plan.covers.reversed(), id: \.index) { cover in
+        if let item = shown.coverItems.first(where: { textEquals($0.id, cover.itemID) }) {
+          let row = shown.shown.first { textEquals($0.book.entry.itemId, cover.itemID) }
+          let finished = row?.book.isFinished == true && shown.list.kind != .Finished
+          FlightJacket(item: item, art: art, loaded: images?.image(index: cover.index, id: item.id),
+                       marked: row?.number != nil || finished)
+            .frame(width: cover.to.width, height: cover.to.height)
+            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover))
+            .modifier(ListBookMarks(number: row?.number, selection: nil, finished: finished))
+            .modifier(FlightPart(.cover(cover, finished: finished)))
+        }
+      }
+      Text(shown.list.name).loopText(LoopListPageStyle.name)
+        .lineLimit(type.isAccessibilitySize ? nil : 3)
+        .foregroundStyle(shown.books.isEmpty ? colors.onBackground : colors.coverInk)
+        .frame(width: plan.name.to.width, alignment: .leading)
+        .modifier(FlightPart(.name))
+    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .appDynamicType()
+  }
+}
+
+/// Read the same decoded ShelfRow pixels as the folder. A flight must never
+/// enqueue another visibility request or start an image download.
+private struct FlightJacket: View {
+  let item: ReadableItem
+  let art: ListFolderArt
+  let loaded: CGImage?
+  let marked: Bool
+  @Environment(\.libraryCoverImageLoader) private var loader
+  @Environment(\.displayScale) private var scale
+
+  var body: some View {
+    let comic = item.kind == .COMIC
+    Group {
+      if let image = loaded ?? cached {
+        GeometryReader { proxy in
+          Image(decorative: image, scale: 1).resizable().scaledToFill()
+            .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+        }
+      } else {
+        LibraryCoverPlaceholder(item: item, reserveTopBadge: marked)
+      }
+    }
+    .coverSpine(comic: comic)
+    .modifier(LoopJacketMarks(comic: comic, downloaded: false, finished: false, rating: nil, selection: nil))
+  }
+
+  private var cached: CGImage? {
+    for variant in [ListFolderArt.variant, .Grid] {
+      if let url = art.tones(item, variant),
+         let image = loader.cachedImage(.init(imageURL: url, variant: variant, density: Float(scale))) {
+        return image
+      }
+    }
+    return nil
+  }
+}

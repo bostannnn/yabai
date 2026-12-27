@@ -85,7 +85,7 @@ fun LibraryCoverActionCard(
 ) {
     // Pressing the cover shrinks it a little.
     val coverInteractionSource = remember { MutableInteractionSource() }
-    val jacket = rememberCardJacket(item.id, captionStyle)
+    val jacket = rememberCardJacket(item.id, captionStyle, stack)
     val captionTitle = title.takeIf { showTitle }
     val catalog = captionStyle != LibraryCaptionStyle.Standard
     val presence by animateFloatAsState(if (outOfReach) OutOfReachAlpha else 1f, AppMotion.effects(), label = "outOfReach")
@@ -144,8 +144,8 @@ fun LibraryCoverActionCard(
 }
 
 @Composable
-private fun rememberCardJacket(id: String, style: LibraryCaptionStyle): BookJacket {
-    val jacket = rememberBookJacket(id, "cover")
+private fun rememberCardJacket(id: String, style: LibraryCaptionStyle, stack: LibrarySeriesStack?): BookJacket {
+    val jacket = rememberBookJacket(id, "cover", stack)
     if (style == LibraryCaptionStyle.Grid) LocalLibrarySpread.current?.places?.Register(jacket.place)
     return jacket
 }

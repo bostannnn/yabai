@@ -8,13 +8,12 @@ public enum ListsCell: Hashable, Sendable {
   case Tools(ListsPlacePage)
   case Card(UserListUnderWay)
   case Heading(
-    id: String, title: String, count: Int?, seeAll: ListsFilter? = nil, seeAllCount: Int = 0)
-  case Tile(section: String, list: UserList, caption: String)
-  case Strip(ListsServerRow)
+    id: String, title: String, count: Int?, columns: Int? = nil, startsLine: Bool = true)
+  case Folder(section: String, list: UserList, line: String, index: Int, count: Int, last: Bool, startsLine: Bool = true)
+  case Blank(key: String, startsLine: Bool)
   case Rows(
     section: String, lists: [UserList], top: Bool, bottom: Bool, nextCount: Int,
     withKind: Bool = true, withPlace: Bool = false, highlight: String? = nil)
-  case Letter(String)
   case Books(books: [ListsFoundBook], top: Bool, bottom: Bool, nextCount: Int)
   case Folds(finished: [UserList], hidden: [UserList])
   case Hidden(Int)
@@ -26,12 +25,11 @@ public enum ListsCell: Hashable, Sendable {
       case .Tools: return "tools"
       case .Card: return "card"
       case .Heading(let id, _, _, _, _): return "heading:\(id)"
-      case .Tile(let section, let list, _): return "tile:\(section):\(list.id)"
-      case .Strip(let row): return "strip:\(row.filter.key)"
+      case .Folder(let section, let list, _, _, _, _, _): return "folder:\(section):\(list.id)"
+      case .Blank(let key, _): return key
       case .Rows(let section, let lists, _, _, _, _, _, _):
         guard let first = lists.first else { throw ListsError.illegalState("List is empty.") }
         return "rows:\(section):\(first.id)"
-      case .Letter(let letter): return "letter:\(letter)"
       case .Books(let books, _, _, _):
         guard let first = books.first else { throw ListsError.illegalState("List is empty.") }
         return "books:\(first.entry.itemId)"
@@ -70,16 +68,35 @@ public func buildListsCells(
   try buildListsCells(
     catalog: catalog, filter: filter, page: page, underWay: underWay, query: query,
     openFold: openFold, columns: columns, rowColumns: rowColumns,
-    found: catalog.search(query, filter), caption: { $0.tileCaption(catalog.progressByItemId) })
+    found: catalog.search(query, filter), line: { $0.folderLine(catalog.progressByItemId, withPlace: $1) })
 }
 
 func buildListsCells(
   catalog: ListsCatalog, filter: ListsFilter, page: ListsPlacePage?, underWay: UserListUnderWay?,
   query: String, openFold: ListsFold?, columns: Int, rowColumns: Int,
-  found: ListsSearchResult, caption: (UserList) -> String
+  found: ListsSearchResult, line: (UserList, Bool) -> String
 ) throws -> [PlacedListsCell] {
   var cells: [ListsCell] = [.Places(catalog.places)]
-  let progress = catalog.progressByItemId
+  guard columns > 0 else { throw ListsError.illegalArgument("Columns must be positive.") }
+  func folders(_ band: DrawerBand, withPlace: Bool) {
+    let lines = band.map { rowsIn($0.section.lists.count, $0.width) }.max() ?? 0
+    for row in 0..<lines {
+      var column = 0
+      for (section, width) in band {
+        for across in 0..<width {
+          let index = row * width + across
+          if section.lists.indices.contains(index) {
+            let list = section.lists[index]
+            cells.append(.Folder(section: section.id, list: list, line: line(list, withPlace),
+                                 index: index, count: section.lists.count, last: row == lines - 1, startsLine: column == 0))
+          } else {
+            cells.append(.Blank(key: "blank:\(section.id):\(index)", startsLine: column == 0))
+          }
+          column += 1
+        }
+      }
+    }
+  }
   func chunks<T>(_ values: [T]) throws -> [[T]] {
     guard rowColumns > 0 else {
       throw ListsError.illegalArgument("size must be greater than zero.")
@@ -120,28 +137,14 @@ func buildListsCells(
     }
   } else if let page {
     cells.append(.Tools(page))
-    let asRows = page.choice.view == .Rows
     let withKind = page.choice.kind == .All
-    func lists(_ section: String, _ lists: [UserList]) throws {
-      if asRows {
-        try rows(section, lists, withKind)
-      } else {
-        cells += lists.map { .Tile(section: section, list: $0, caption: caption($0)) }
-      }
+    func section(_ id: String, _ title: String, _ lists: [UserList]) {
+      guard !lists.isEmpty else { return }
+      cells.append(.Heading(id: id, title: title, count: lists.count))
+      folders([(.init(id: id, title: title, lists: lists), columns)], withPlace: false)
     }
-    if !page.recent.isEmpty {
-      cells.append(.Heading(id: "recent", title: "Recent", count: page.recent.count))
-      try lists("recent", page.recent)
-    }
-    cells.append(.Heading(id: "main", title: page.heading, count: page.count))
-    if asRows && page.groups.contains(where: { $0.letter != nil }) {
-      for group in page.groups {
-        if let letter = group.letter { cells.append(.Letter(letter)) }
-        try rows("letter:\(group.letter ?? "null")", group.lists, withKind)
-      }
-    } else {
-      try lists("main", page.groups.flatMap(\.lists))
-    }
+    section("recent", "Recent", page.recent)
+    section("main", page.heading, page.groups.flatMap(\.lists))
     if !page.finished.isEmpty || !page.hidden.isEmpty {
       cells.append(.Folds(finished: page.finished, hidden: page.hidden))
       switch openFold {
@@ -152,60 +155,47 @@ func buildListsCells(
     }
   } else {
     if let underWay { cells.append(.Card(underWay)) }
-    let overview = try catalog.overview()
-    if !overview.pinned.isEmpty {
-      cells.append(.Heading(id: "pinned", title: "Pinned", count: overview.pinned.count))
-      cells += overview.pinned.map {
-        .Tile(section: "pinned", list: $0, caption: $0.placeCaption(progress))
+    for band in drawerBands(try catalog.drawer(columns: columns), columns: columns) {
+      if columns > 1 {
+        for (index, item) in band.enumerated() {
+          cells.append(.Heading(id: item.section.id, title: item.section.title, count: item.section.lists.count,
+                                columns: item.width, startsLine: index == 0))
+        }
       }
+      folders(band, withPlace: columns == 1)
     }
-    if !overview.yours.isEmpty {
-      let count = catalog.visibleOf(.Yours).count
-      cells.append(
-        .Heading(
-          id: "yours", title: "Your lists", count: count,
-          seeAll: overview.yours.count > columns ? .Yours : nil, seeAllCount: count))
-      cells += try takeLists(overview.yours, columns).map {
-        .Tile(section: "yours", list: $0, caption: caption($0))
-      }
-    }
-    for row in overview.servers {
-      cells.append(
-        .Heading(
-          id: row.filter.key, title: row.filter.label(), count: row.count, seeAll: row.filter,
-          seeAllCount: row.count))
-      if !row.lists.isEmpty { cells.append(.Strip(row)) }
-    }
-    if overview.hiddenCount > 0 { cells.append(.Hidden(overview.hiddenCount)) }
+    let hiddenCount = catalog.listsOf(.All).count(where: catalog.isLeftOut)
+    if hiddenCount > 0 { cells.append(.Hidden(hiddenCount)) }
   }
   var previous: ListsCell?
+  var above: CGFloat = 0
   return cells.map { cell in
+    if cell.startsLine { above = gapBefore(previous, cell) }
     defer { previous = cell }
-    return PlacedListsCell(cell: cell, top: gapBefore(previous, cell), bottom: gapAfter(cell))
+    return PlacedListsCell(cell: cell, top: above, bottom: cell.isHeading ? AppLayout.headingGap : 0)
   }
 }
-private func gapBefore(_ previous: ListsCell?, _ cell: ListsCell) -> CGFloat {
-  guard let previous else { return 0 }
-  switch previous {
-  case .Heading, .Letter: return 0
-  default: break
+extension ListsCell {
+  var startsLine: Bool {
+    switch self {
+    case .Heading(_, _, _, _, let first), .Folder(_, _, _, _, _, _, let first), .Blank(_, let first): first
+    default: true
+    }
   }
+  var isHeading: Bool { if case .Heading = self { true } else { false } }
+  var inDrawer: Bool { switch self { case .Folder, .Blank: true; default: false } }
+}
+
+private func gapBefore(_ previous: ListsCell?, _ cell: ListsCell) -> CGFloat {
+  guard let previous, !previous.isHeading else { return 0 }
   if case .Rows(_, _, let top, _, _, _, _, _) = cell, !top { return 0 }
   if case .Books(_, let top, _, _) = cell, !top { return 0 }
-  if case .Tile = cell, case .Tile = previous { return 0 }
+  if cell.inDrawer && previous.inDrawer { return 0 }
   if case .Places = previous { return AppLayout.gridGap }
+  if case .Card = previous { return AppLayout.gridGap }
   if case .Folds = previous { return AppLayout.headingGap }
-  if case .Letter = cell { return AppLayout.gridGap }
-  if case .Tile = previous { return AppLayout.sectionGap - AppLayout.gridGap }
   if case .Hidden = cell { return AppLayout.headingGap }
   return AppLayout.sectionGap
-}
-private func gapAfter(_ cell: ListsCell) -> CGFloat {
-  switch cell {
-  case .Heading, .Letter: AppLayout.headingGap
-  case .Tile: AppLayout.gridGap
-  default: 0
-  }
 }
 
 extension ListsCell {
@@ -220,9 +210,10 @@ extension ListsCell {
     ):
       return listsValueEquals(a0, b0) && listsValueEquals(a1, b1) && listsValueEquals(a2, b2)
         && listsValueEquals(a3, b3) && listsValueEquals(a4, b4)
-    case (.Tile(let a0, let a1, let a2), .Tile(let b0, let b1, let b2)):
-      return listsValueEquals(a0, b0) && listsValueEquals(a1, b1) && listsValueEquals(a2, b2)
-    case (.Strip(let a0), .Strip(let b0)): return listsValueEquals(a0, b0)
+    case (.Folder(let a, let b, let c, let d, let e, let f, let g),
+          .Folder(let x, let y, let z, let i, let j, let k, let l)):
+      return textEquals(a, x) && b == y && textEquals(c, z) && d == i && e == j && f == k && g == l
+    case (.Blank(let a, let b), .Blank(let x, let y)): return textEquals(a, x) && b == y
     case (
       .Rows(let a0, let a1, let a2, let a3, let a4, let a5, let a6, let a7),
       .Rows(let b0, let b1, let b2, let b3, let b4, let b5, let b6, let b7)
@@ -230,7 +221,6 @@ extension ListsCell {
       return listsValueEquals(a0, b0) && listsValueEquals(a1, b1) && listsValueEquals(a2, b2)
         && listsValueEquals(a3, b3) && listsValueEquals(a4, b4) && listsValueEquals(a5, b5)
         && listsValueEquals(a6, b6) && listsValueEquals(a7, b7)
-    case (.Letter(let a0), .Letter(let b0)): return listsValueEquals(a0, b0)
     case (.Books(let a0, let a1, let a2, let a3), .Books(let b0, let b1, let b2, let b3)):
       return listsValueEquals(a0, b0) && listsValueEquals(a1, b1) && listsValueEquals(a2, b2)
         && listsValueEquals(a3, b3)
@@ -259,14 +249,19 @@ extension ListsCell {
       hashListsValue(a2, into: &hasher)
       hashListsValue(a3, into: &hasher)
       hashListsValue(a4, into: &hasher)
-    case .Tile(let a0, let a1, let a2):
+    case .Folder(let section, let list, let line, let index, let count, let last, let starts):
       hasher.combine(4)
-      hashListsValue(a0, into: &hasher)
-      hashListsValue(a1, into: &hasher)
-      hashListsValue(a2, into: &hasher)
-    case .Strip(let a0):
+      hasher.combine(textKey(section))
+      hasher.combine(list)
+      hasher.combine(textKey(line))
+      hasher.combine(index)
+      hasher.combine(count)
+      hasher.combine(last)
+      hasher.combine(starts)
+    case .Blank(let key, let starts):
       hasher.combine(5)
-      hashListsValue(a0, into: &hasher)
+      hasher.combine(textKey(key))
+      hasher.combine(starts)
     case .Rows(let a0, let a1, let a2, let a3, let a4, let a5, let a6, let a7):
       hasher.combine(6)
       hashListsValue(a0, into: &hasher)
@@ -277,9 +272,6 @@ extension ListsCell {
       hashListsValue(a5, into: &hasher)
       hashListsValue(a6, into: &hasher)
       hashListsValue(a7, into: &hasher)
-    case .Letter(let a0):
-      hasher.combine(7)
-      hashListsValue(a0, into: &hasher)
     case .Books(let a0, let a1, let a2, let a3):
       hasher.combine(8)
       hashListsValue(a0, into: &hasher)

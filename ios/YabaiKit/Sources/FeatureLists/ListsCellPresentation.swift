@@ -37,32 +37,3 @@ public struct ListsCellPresentation {
     }
   }
 }
-
-/// The phone design keeps letter headings and jump targets with the cover grid.
-/// Slice 21's Kotlin cell builder only adds them in row mode; preserve its pure contract.
-func listsCoverGroupCells(_ cells: [PlacedListsCell], page: ListsPlacePage) -> [PlacedListsCell] {
-  guard page.choice.view == .Covers else { return cells }
-  let firstLetters = ModelStringMap(
-    page.groups.compactMap { group -> (String, String)? in
-      guard let letter = group.letter, let first = group.lists.first else { return nil }
-      return (first.id, letter)
-    })
-  var result: [PlacedListsCell] = []
-  var firstGroup = true
-  for var placed in cells {
-    if case .Tile("main", let list, _) = placed.cell, let letter = firstLetters[list.id] {
-      result.append(
-        .init(
-          cell: .Letter(letter), top: firstGroup ? .zero : AppLayout.gridGap,
-          bottom: AppLayout.headingGap))
-      placed.top = .zero
-      firstGroup = false
-    }
-    if !firstGroup, case .Tile("main", let list, let caption) = placed.cell, list.kind == .Finished {
-      // The unlettered tail has no heading to break the last row of covers.
-      placed.cell = .Tile(section: "finished", list: list, caption: caption)
-    }
-    result.append(placed)
-  }
-  return result
-}

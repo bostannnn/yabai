@@ -63,6 +63,16 @@
 - **Android checks.** Together with slice 5 from `main`: all unit tests (2,522, 46 skipped, none failed), detekt and lint pass, without a new baseline entry.
 - **App tests before the version:** `LoopReaderReviewTest`, `LoopReaderCompletionTest`, `UnifiedReaderAppFlowTest`, `LoopCoverPileTest`, `LoopLibraryPileTest`, and the walks `reader` and `resume`. No new app test was written.
 
+## A cover slips into its details
+
+27 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android for the tablet; a phone already opened the details out of the cover. The rules are in [AppSideSheet](../../system/project/components/AppSideSheet/README.md), the [prototype](../motion/index.html?idea=detail) is its drawing. Pictures: `output/captures/loop-cover-details/Compare.html` in the working tree.
+
+- **What it does.** The cover you touched, in the pile, in the grid or on a list's page, leaves its place and lands at the head of the details. Closed, or dragged away, it flies home.
+- **Different from the prototype on purpose.** There the cover stands above the title and the text comes up over its lower edge like a pocket. Here it keeps its place beside the title, where the details of a book have been since Loop's book page: more of the page is in view without scrolling.
+- **Found by running it, fixed.** The details of a Kavita series showed the server's cover, the first issue, while its stack in the grid shows the one to read next: in flight the picture changed. The details now show the same stack. "In your lists", "More in this series" and "Remove" stood 5 to the left of the rest of the panel. On the phone the soft shadow of every sheet lay over the top of the page, in the sheet's size, instead of around the sheet: Material slides a sheet inside a frame that stays at the top of the window, and the shadow was drawn around that frame. When a book's details closed, it darkened the page for a moment. It now rides with the sheet, so the page behind an open sheet is a little lighter than before.
+- **Looked at,** on a landscape tablet at a tenth of the speed: from the pile, from the grid, a series, closing with the cover scrolled away, a drag that is let go, and Read from the details (the book opens from there as before). On a phone: the details open and close as before.
+- **Not checked:** how smooth it is on the owner's tablet, and TalkBack by ear.
+
 ## Lists as folders
 
 27 December 2026 · [The plan from here, stage 4](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, awaiting the owner's review. Open `output/captures/loop-lists/Compare.html` in the working tree (phone and landscape tablet, Graphite and Paper, beside the [prototype](../motion/index.html?idea=lists)). The rules are in the design system: [AppListFolder](../../system/project/components/AppListFolder/README.md) and [ListsScreen](../../system/project/components/ListsScreen/README.md); the numbers for the iPhone are `listFolder` in [tokens.json](../../system/project/tokens.json).
@@ -83,7 +93,13 @@
   - A list you open keeps its place in the drawer until you leave Lists. By "opened last" it would jump to the front while its page is open, and Back would lead somewhere else.
   - The folder's corners become square as it nears the edges. The prototype's grow from 26 to 46 on a phone, for a screen with round corners: the iPhone keeps that.
   - The page keeps the Library's cover size, so on a phone the first books are two or three in a row, as you set it.
-- **On the iPhone** (being built) the same rules and numbers hold. At the accessibility text sizes the covers go under the words, a folder is as high as its content and the folders no longer overlap.
+- **On the iPhone** (27 December 2026, awaiting the owner's review; open `output/captures/loop-lists-ios/Compare.html` in the working tree) the same rules and numbers hold. What is different there:
+  - At the accessibility text sizes the covers go under the words, a folder is as high as its content and the folders no longer overlap.
+  - The page still scrolls as one: name, facts and the book to go on with, then the sheet with the books. The Library's two layers are the next step; what they need is in `main`.
+  - Edit and "Keep the next 3 downloaded" are in the page's ⋯ menu, so the header holds only what you read.
+  - On its way the name stays inside the growing window. The prototype lets it run ahead, which in Paper puts white letters on a pale page.
+  - The swipe from the edge also ends selecting, and leads from one place back to all lists.
+  - The Lists title had almost no room above the search field; the list came to rest past its own top space.
 - **The page got the Library's layers** the same night. Open `output/captures/loop-list-page/Compare.html` in the working tree.
   - On a landscape tablet the list's books lie in the Library's pile beside the covers, and the pane folds to the strip. On a phone and an upright tablet the header stands still and the sheet goes up over it. An empty list shows the outlines of the covers to come.
   - The Library lends its parts through one door, `LibraryBooksBeside` (pile, slide, strip, the row over the covers) and `observeLibraryDock`; nothing was copied. `LibraryBesideFrame` gives the page its columns, its row (`Commands`) and the row while books are picked (`Selection`).

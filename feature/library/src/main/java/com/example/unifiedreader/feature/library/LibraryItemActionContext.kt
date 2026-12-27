@@ -31,6 +31,8 @@ data class LibraryItemActionContext(
     // The book page can link only to filters currently enabled on its source.
     val bookFilterPanels: List<LibraryFilterPanel>? = null,
     val onOpenDownloads: (() -> Unit)? = null,
+    // The issues on the page of a comic series, where its cover in the library hasn't already said.
+    val seriesStackResolver: LibrarySeriesStackResolver? = null,
 )
 
 /**

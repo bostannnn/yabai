@@ -10,6 +10,7 @@ import YabaiUI
   public private(set) var coverItems: [ReadableItem] = []
   public private(set) var caption = ""
   public private(set) var summary = ""
+  private(set) var facts = UserListFacts()
   public private(set) var pills: [String] = []
   public private(set) var shown: [Book] = []
   var firstBooksAction: (() -> Void)? { books.isEmpty ? onAddBooks : nil }
@@ -161,10 +162,13 @@ import YabaiUI
     onSave(trimmed(renameName), trimmed(renameDescription))
   }
   public func menu(
-    preference: ListPreference, onPin: @escaping (Bool) -> Void, onHide: @escaping (Bool) -> Void
+    preference: ListPreference, keepDownloadedLine: String? = nil,
+    onSetKeepDownloaded: ((Bool) -> Void)? = nil, onPin: @escaping (Bool) -> Void, onHide: @escaping (Bool) -> Void
   ) -> [AppContextAction] {
     listPageMenu(list: list, preference: preference, onEdit: onEdit, onAddBooks: onAddBooks,
-                 onSelect: { self.select([]) }, onRename: startRename, onPin: onPin, onHide: onHide,
+                 onSelect: { self.select([]) }, onRename: startRename,
+                 onEditOrder: onEdit, keepDownloadedLine: keepDownloadedLine,
+                 onSetKeepDownloaded: onSetKeepDownloaded, onPin: onPin, onHide: onHide,
                  onDelete: { self.deleteOpen = true })
   }
   public func bookMenu(
@@ -211,6 +215,7 @@ import YabaiUI
     case .ServerCollection: summary = books.seriesSummaryLine()
     default: summary = books.summaryLine()
     }
+    facts = UserListFacts(list: list, books: books, summary: summary)
     pills = list.smart?.rules.pills() ?? []
     if let picks = list.smart?.filter, list.server == nil && list.isEditable {
       showsFilters = true

@@ -110,22 +110,30 @@ import YabaiUI
     return actions
   }
 
+  @ObservationIgnored private var visit = ListsVisit()
+
   func update() {
     let ui = graph.owner.uiState
     guard ui.topLevel == .Lists, !ui.isReading else {
+      if ui.topLevel != .Lists && !ui.isReading { visit = ListsVisit() }
       route.disappear()
       return
     }
     do {
       let next = try route.update(requestImport: picker.present)
       presentation = next
+      let drawer = visit.catalog(next.catalog, open: state.openListSnapshot, stored: next.data.stored,
+        stalled: next.data.stalled, finished: next.data.finished.list)
+      // The drawer remains mounted even when the route presents a page.
+      let order = state.openListId != nil && state.filter == .All && trimmed(state.searchQuery).isEmpty
+        ? readingOrderUnderWay(graph.lists.lists, next.data.itemsById, ui.progressByItemId) : next.underWay
       if let screen {
         try screen.update(
-          catalog: next.catalog, underWay: next.underWay,
+          catalog: drawer, underWay: order,
           lookup: next.data.lookup, choices: graph.lists.choices)
       } else {
         screen = try ListsScreenState(
-          catalog: next.catalog, underWay: next.underWay,
+          catalog: drawer, underWay: order,
           lookup: next.data.lookup, choices: graph.lists.choices, route: state,
           actions: actions)
       }
@@ -260,6 +268,16 @@ import YabaiUI
         item: item, coverImageUrlProvider: graph.owner.coverImageUrlFor,
         onCoverVisible: graph.owner.ensureCoverCached))
   }
+
+  /// One for the frame's life: folders compare it by identity.
+  @ObservationIgnored private(set) lazy var folderArt: ListFolderArt = {
+    let provider: LibraryCoverURLProvider = graph.owner.coverImageUrlFor
+    let visible: LibraryCoverVisibleAction = graph.owner.ensureCoverCached
+    return ListFolderArt(cover: { item in
+      AnyView(VisibleResolvedLibraryCover(item: item, coverImageUrlProvider: provider,
+        onCoverVisible: visible, imageVariant: ListFolderArt.variant))
+    }, onCoverVisible: visible, tones: provider)
+  }()
 
   func journalCover(_ item: ReadableItem) -> AnyView {
     AnyView(

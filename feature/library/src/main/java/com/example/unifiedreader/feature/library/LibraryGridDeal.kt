@@ -95,14 +95,15 @@ internal class LibraryGridDeal(
         }
     }
 
-    fun card(scope: LazyGridItemScope, id: String, sliding: Boolean): Modifier {
+    /** Until the page is [settled], see [rememberLibrarySettled], covers go straight to their places. */
+    fun card(scope: LazyGridItemScope, id: String, sliding: Boolean, settled: Boolean): Modifier {
         val change = if (finished) GridChange.Ordinary else mode
         val motion = gridCardMotion(change, sliding, id in before)
         val placement = when (motion) {
             CardMotion.Spatial -> AppMotion.spatial(IntOffset.VisibilityThreshold)
             CardMotion.Travel -> AppMotion.gridDeal
             else -> null
-        }
+        }.takeIf { settled }
         val animation = with(scope) {
             Modifier.animateItem(fadeInSpec = null, placementSpec = placement, fadeOutSpec = if (motion == CardMotion.Still) null else exit)
         }

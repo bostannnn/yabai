@@ -128,6 +128,8 @@ package struct LoopReaderHeading: View {
 package struct LoopReaderProgress: View {
     @Environment(\.loopColors) private var colors
     @State private var drag: Float?
+    /// Half of the knob with its rim: 5 and twice 2.
+    static let knobReach: CGFloat = 4.5
     let value: Float
     let reversed: Bool
     let percent, position: String
@@ -150,10 +152,12 @@ package struct LoopReaderProgress: View {
             GeometryReader { proxy in
                 let width = proxy.size.width
                 let fraction = CGFloat(min(1, max(0, drag ?? value)))
-                let x = width * (reversed ? 1 - fraction : fraction)
+                // The whole knob stays on the track, so it keeps its distance from the numbers at both ends.
+                let along = Self.knobReach + max(0, width - 2 * Self.knobReach) * fraction
+                let x = reversed ? width - along : along
                 ZStack(alignment: reversed ? .trailing : .leading) {
                     Capsule().fill(colors.onBackground.opacity(colors.highContrast ? 0.45 : 0.15))
-                    Capsule().fill(colors.action).frame(width: width * fraction)
+                    Capsule().fill(colors.action).frame(width: along)
                 }
                 .frame(height: 4)
                 .frame(maxHeight: .infinity)
@@ -161,7 +165,7 @@ package struct LoopReaderProgress: View {
                     Capsule().fill(colors.action).frame(width: 5, height: 19)
                         .padding(2).background(colors.raised, in: Capsule())
                         .overlay { Capsule().stroke(colors.edge, lineWidth: 1) }
-                        .offset(x: x - 4.5)
+                        .offset(x: x - Self.knobReach)
                 }
                 .contentShape(Rectangle())
                 .modifier(SliderScrub(changed: { drag = target($0, width) }, ended: {
@@ -180,7 +184,7 @@ package struct LoopReaderProgress: View {
     }
 
     func target(_ x: CGFloat, _ width: CGFloat) -> Float {
-        let fraction = min(1, max(0, Float(x / max(1, width))))
+        let fraction = min(1, max(0, Float((x - Self.knobReach) / max(1, width - 2 * Self.knobReach))))
         return reversed ? 1 - fraction : fraction
     }
 }
