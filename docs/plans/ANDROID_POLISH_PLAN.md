@@ -299,7 +299,9 @@ the owner is asked before `main` or a release.
   build makes every walk wait a minute for the first-launch screen and fail at sign-in; uninstall both packages on the emulator
   first. `pm clear` between walks is enough after that.
 - The PC went off once in the middle (exit 75); the work went on when the owner said it was back. The emulator is stopped.
-- **Not done:** nothing is in `main`, nothing is pushed, no release is built, and nothing was judged on the owner's tablet.
+- **Released as 0.56.0 (versionCode 63) on the owner's word, 27 December 2026:** `main` was fast-forwarded to this branch, pushed
+  and tagged. The iPhone project's version in `ios/` was not touched (it is the iPhone orchestrator's). Nothing was judged on
+  the owner's tablet yet.
 
 ## The three movements on trial
 
