@@ -118,7 +118,7 @@
   - The page keeps the Library's cover size, so on a phone the first books are two or three in a row, as you set it.
 - **On the iPhone** (27 December 2026, awaiting the owner's review; open `output/captures/loop-lists-ios/Compare.html` in the working tree) the same rules and numbers hold. What is different there:
   - At the accessibility text sizes the covers go under the words, a folder is as high as its content and the folders no longer overlap.
-  - The page still scrolls as one: name, facts and the book to go on with, then the sheet with the books. The Library's two layers are the next step; what they need is in `main`.
+  - The page has the Library's two layers since the same day; open `output/captures/loop-list-page-ios/Compare.html` in the working tree. An iPhone and an upright iPad: the header stands still, the sheet goes over it, the bar takes the name. An iPad on its side: the pile, one row over the covers and one line under it. Different from Android: + for Add books stays in the bar; the pane hides to the Library's bar, not to a strip; beside the rail the colour begins under the clock, so the clock is dark on the pale page in Paper; the pile has no Read button, you tap the book, as in the iPad's Library.
   - Edit and "Keep the next 3 downloaded" are in the page's ⋯ menu, so the header holds only what you read.
   - On its way the name stays inside the growing window. The prototype lets it run ahead, which in Paper puts white letters on a pale page.
   - The swipe from the edge also ends selecting, and leads from one place back to all lists.
