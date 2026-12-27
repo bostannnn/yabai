@@ -10,7 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.lists.ListBookChange
 import com.example.unifiedreader.feature.lists.ListPreference
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.UserList
@@ -108,13 +108,13 @@ private val UserList.canBeDeleted: Boolean
     get() = isEditable && (kind == UserListKind.User || kind == UserListKind.Smart || server != null)
 
 @Composable
-internal fun listsBarActions(listsViewModel: AppListsViewModel, catalog: List<ReadableItem>): ListsBarActions {
+internal fun listsBarActions(listsViewModel: AppListsViewModel): ListsBarActions {
     val onShelfFailure = rememberShelfFailureToast()
     return ListsBarActions(
         onPin = { listId, pinned -> listsViewModel.setPinned(listOf(listId), pinned) },
         onHide = { listId, hidden -> listsViewModel.setHidden(listOf(listId), hidden) },
         onChangeBooks = { list, picked, remove ->
-            changeListBooks(list, picked, remove = remove, listsViewModel = listsViewModel, catalog = catalog, onFailure = onShelfFailure)
+            listsViewModel.changeBooks(ListBookChange(list, picked, remove), onShelfFailure)
         },
     )
 }

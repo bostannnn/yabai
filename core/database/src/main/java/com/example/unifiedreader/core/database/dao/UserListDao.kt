@@ -72,6 +72,16 @@ abstract class UserListDao {
         getList(listId)?.let { upsertList(it.copy(updatedAtEpochMillis = atEpochMillis)) }
     }
 
+    /** Undo restores the original slots, including gaps. Later additions stay behind the original books. */
+    @Transaction
+    open fun restoreEntries(listId: String, removed: List<UserListEntryEntity>, positions: Map<String, Int>, atEpochMillis: Long) {
+        val list = getList(listId) ?: return
+        var next = (positions.values.maxOrNull() ?: -1) + 1
+        val restored = getEntries(listId).map { entry -> entry.copy(position = positions[entry.itemId] ?: next++) }
+        upsertEntries(restored + removed)
+        upsertList(list.copy(updatedAtEpochMillis = atEpochMillis))
+    }
+
     /** Adds books at the end of the list; books already in it stay where they are. */
     @Transaction
     open fun addEntries(listId: String, entries: List<UserListEntryEntity>, atEpochMillis: Long) {

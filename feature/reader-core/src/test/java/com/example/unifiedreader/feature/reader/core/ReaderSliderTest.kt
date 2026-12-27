@@ -49,6 +49,16 @@ class ReaderSliderTest {
     }
 
     @Test
+    fun twoStopAccessibilityMovesInEitherDirectionWithoutChangingTouchRounding() {
+        assertEquals(1, readerAccessiblePage(0.05f, 2, 0))
+        assertEquals(0, readerAccessiblePage(0.95f, 2, 1))
+        assertEquals(0, readerAccessiblePage(0f, 2, 0))
+        assertEquals(1, readerAccessiblePage(1f, 2, 1))
+        assertEquals(0, readerAccessiblePage(0.05f, 3, 0))
+        assertEquals(0, readerSeekPage(0.05f, 2))
+    }
+
+    @Test
     fun accessibilityUsesTheKnobPositionDirectly() {
         val page = readerSliderRange(1f / 3, 4)
         assertEquals(1f / 3, page.current)

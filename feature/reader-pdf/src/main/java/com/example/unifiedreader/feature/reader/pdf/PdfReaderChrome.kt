@@ -25,6 +25,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderPageStrip
 import com.example.unifiedreader.feature.reader.core.ReaderPageTile
 import com.example.unifiedreader.feature.reader.core.ReaderPagesPanel
 import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
+import com.example.unifiedreader.feature.reader.core.readerAccessiblePage
 import com.example.unifiedreader.feature.reader.core.readerPagePercentLabel
 import com.example.unifiedreader.feature.reader.core.readerPagePosition
 import com.example.unifiedreader.feature.reader.core.readerSeekPage
@@ -114,6 +115,8 @@ private fun PdfDock(
             isRightToLeft = false,
             onPreview = { preview = it },
             onSeek = { session.select(readerSeekPage(it, count)) },
+            accessibilityPosition = readerPagePosition(session.pageIndex, count),
+            onAccessibilitySeek = { session.select(readerAccessiblePage(it, count, session.pageIndex)) },
             pageCount = count,
         )
         ReaderDockFinish(session.next.takeIf { position.canFinish })

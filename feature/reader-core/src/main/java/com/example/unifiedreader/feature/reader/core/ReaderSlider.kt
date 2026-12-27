@@ -99,6 +99,13 @@ fun readerPagePosition(index: Int, count: Int): Float =
 fun readerSeekPage(fraction: Float, count: Int): Int =
     if (count > 1) (fraction.coerceIn(0f, 1f) * (count - 1)).roundToInt().coerceAtMost(count - 1) else 0
 
+/** With two stops TalkBack sends a small continuous step because there are no intermediate stops. */
+fun readerAccessiblePage(fraction: Float, count: Int, current: Int): Int = when {
+    count == 2 && current == 0 && fraction > 0f -> 1
+    count == 2 && current == 1 && fraction < 1f -> 0
+    else -> readerSeekPage(fraction, count)
+}
+
 /** Reading the first page of a one-page book covers the whole book. */
 fun readerPagePercent(index: Int, count: Int): Float =
     if (count > 0) (index.coerceIn(0, count - 1) + 1).toFloat() / count else 0f

@@ -44,6 +44,8 @@ interface UserListStore {
 
     suspend fun removeItems(listId: String, itemIds: List<String>)
 
+    suspend fun restoreEntries(list: UserList, removed: List<UserListEntry>)
+
     /** The list's own order, first to last. */
     suspend fun reorder(listId: String, orderedItemIds: List<String>)
 
@@ -140,6 +142,11 @@ class RoomUserListStore(
         dao.deleteEntries(listId, itemIds)
     }
 
+    override suspend fun restoreEntries(list: UserList, removed: List<UserListEntry>) = io {
+        val positions = list.entries.associate { it.itemId to it.position }
+        dao.restoreEntries(list.id, removed.map { it.toEntity(list.id) }, positions, now())
+    }
+
     override suspend fun reorder(listId: String, orderedItemIds: List<String>) = io {
         dao.reorder(listId, orderedItemIds, now())
     }
@@ -181,23 +188,23 @@ internal fun wantToReadList(atEpochMillis: Long): UserListEntity = UserListEntit
     lastOpenedAtEpochMillis = 0L,
 )
 
-private fun ReadableItem.toEntity(atEpochMillis: Long): UserListEntryEntity {
-    val entry = toUserListEntry(position = 0, addedAtEpochMillis = atEpochMillis)
-    return UserListEntryEntity(
-        listId = "",
-        itemId = entry.itemId,
-        position = entry.position,
-        addedAtEpochMillis = entry.addedAtEpochMillis,
-        sourceType = entry.sourceType.name,
-        libraryId = entry.libraryId,
-        itemTitle = entry.title,
-        itemPrimaryText = entry.primaryText,
-        itemSecondaryText = entry.secondaryText,
-        coverUrl = entry.coverUrl,
-        itemKind = entry.kind.name,
-        format = entry.format.name,
-    )
-}
+private fun ReadableItem.toEntity(atEpochMillis: Long): UserListEntryEntity =
+    toUserListEntry(position = 0, addedAtEpochMillis = atEpochMillis).toEntity("")
+
+internal fun UserListEntry.toEntity(listId: String): UserListEntryEntity = UserListEntryEntity(
+    listId = listId,
+    itemId = itemId,
+    position = position,
+    addedAtEpochMillis = addedAtEpochMillis,
+    sourceType = sourceType.name,
+    libraryId = libraryId,
+    itemTitle = title,
+    itemPrimaryText = primaryText,
+    itemSecondaryText = secondaryText,
+    coverUrl = coverUrl,
+    itemKind = kind.name,
+    format = format.name,
+)
 
 internal fun UserListEntity.toModel(entries: List<UserListEntryEntity>): UserList = UserList(
     id = id,

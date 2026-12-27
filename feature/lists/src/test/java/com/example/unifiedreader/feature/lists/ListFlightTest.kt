@@ -61,6 +61,30 @@ class ListFlightTest {
     }
 
     @Test
+    fun `reopening through another folder starts a new flight from the drawer`() = runTest {
+        withContext(Frames()) {
+            val flight = ListFlight()
+            val list = UserList("id", "Club", null, UserListKind.User, UserListOrder.Custom, false, 1, 1, 0, emptyList())
+            val main = ListFolderSpot("main", list.id)
+            val recent = ListFolderSpot("recent", list.id)
+            flight.folders.add(main, AppFolderPlaces())
+            flight.folders.add(recent, AppFolderPlaces())
+            flight.folders.touch(main)
+            flight.settle(list)
+            flight.follow { moved -> moved(0.8f) }
+            assertTrue(flight.progress > 0f)
+
+            flight.folders.touch(recent)
+            val opening = launch { flight.flyTo(page = true) }
+            delay(1)
+            assertEquals(0f, flight.progress, 0f)
+            assertEquals(list, flight.shown)
+            opening.join()
+            assertEquals(1f, flight.progress, 0f)
+        }
+    }
+
+    @Test
     fun `a list that stands in two sections flies from the folder that was touched`() {
         val folders = ListFlightFolders()
         val recent = ListFolderSpot("recent", "noir")

@@ -38,6 +38,7 @@ import com.example.unifiedreader.feature.lists.toDraft
 import com.example.unifiedreader.feature.lists.toSmartDraft
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSettingsRow
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import kotlinx.coroutines.delay
 
 /** A book opened in Your order carries its list along so Read next follows it. */
@@ -67,9 +68,7 @@ internal fun ListsRoute(
     val connected = connectedListServers(uiState)
     val cover = rememberListCover(viewModel)
     val (catalog, openList) = route.rememberCatalog(catalogData, connected, choices, stored.isNotEmpty() && storedShelves != null)
-    // The page's own Back moves with the finger in ListFlightStage.
-    val backClosesPage = openList != null && !state.isEditing && !state.saving && state.bookSelection == null
-    BackHandler(enabled = state.canGoBack && !backClosesPage) { state.back() }
+    val backClosesPage = rememberListsBackHandler(state, openList)
     route.PageRequests(openList)
     val below = modifier.padding(LocalLibraryEdges.current)
     val draft = state.editDraft
@@ -92,6 +91,15 @@ internal fun ListsRoute(
         )
     }
     route.ListDialogs(openList, catalog, connected)
+}
+
+/** The page itself takes predictive Back. Editing and selection close first. */
+@Composable
+internal fun rememberListsBackHandler(state: ListsRouteState, open: UserList?): Boolean {
+    val pageReady = !state.isEditing && !state.saving && state.bookSelection == null
+    val closesPage = open != null && pageReady
+    BackHandler(enabled = !LocalAppScreenLeaving.current && state.canGoBack && !closesPage) { state.back() }
+    return closesPage
 }
 
 private fun ListsRouteState.destination(ui: State<AppUiState>, app: AppViewModel, lists: AppListsViewModel) =
