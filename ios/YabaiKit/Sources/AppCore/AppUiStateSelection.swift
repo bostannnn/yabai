@@ -67,7 +67,12 @@ extension AppUiState {
   }
 
   public var selectedSeriesTitle: String? { selectedSeriesTitle(sourceType: selectedSource) }
-  public var selectedLibraryContextTitle: String? { selectedSeriesTitle }
+  public var selectedLibraryContextTitle: String? {
+    guard isSeriesBrowseActive else { return nil }
+    let first = sourceItems.first
+    return nonblank(first?.comicMetadata?.series) ?? nonblank(first?.bookMetadata?.seriesName)
+      ?? selectedSeriesTitle ?? "Series"
+  }
 
   public var shouldShowLibraryShelves: Bool {
     shouldReserveLibraryShelvesSlot && (libraryShelvesState.hasContent || libraryShelvesState.isLoading)

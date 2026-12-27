@@ -16,6 +16,7 @@ struct LibraryFoldWindow: Equatable {
   @MainActor func measure(_ page: LibraryFoldPage, hidden: Bool) {
     let width = hidden ? size.width : pane ?? size.width
     page.measure(size: CGSize(width: width, height: size.height), statusBar: status, fontScale: scale)
+    page.fold.apart = pane != nil
     if pane != nil { page.fold.move(to: hidden ? page.fold.range : 0) }
   }
 }

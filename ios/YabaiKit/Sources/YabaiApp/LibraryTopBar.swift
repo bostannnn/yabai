@@ -13,7 +13,7 @@ extension LibraryRoute {
     let name = ui.selectedSource.displayName()
     switch ui.selectedSourceConnectivity {
     case .Offline: return .init(name: name, retry: graph.owner.retrySelectedSourceConnection)
-    case .Checking: return .init(name: name, retry: nil)
+    case .Checking: return ui.isSeriesBrowseActive ? nil : .init(name: name, retry: nil)
     case .Online, .Unknown: return nil
     }
   }
@@ -88,8 +88,29 @@ struct LibraryTopBar: ViewModifier {
     }
   }
 
-  func tools(pane: Bool) -> some View {
-    LibraryFoldTools(state: screen, pane: pane, downloads: route.downloadsButton) { heading }
+  func tools(pane: Bool) -> AnyView {
+    if let series = route.series, series.screen === screen {
+      let clear = route.clearSearch
+      let back = AppIconButton(clear == nil ? .ArrowBack : .Close,
+        label: clear == nil ? "Back to source library" : "Clear search") {
+          if let clear { clear() } else { route.leaveSeries() }
+        }
+      let details = series.series.map { item in
+        LibraryMenuAction("Series details", icon: "pageY") { screen.effectiveContext.onOpenItemPage(item) }
+      }
+      return AnyView(LibraryFoldTools(state: screen, pane: pane, downloads: route.downloadsButton,
+        leading: AnyView(back), firstOption: details) { route.connectionBadge })
+    }
+    let reading = libraryInProgress(source: screen.input.source, filters: screen.input.filters,
+      viewCounts: screen.input.filterFacets.counts.views, onPile: screen.input.foldPage?.books.count ?? 0)
+    let command = reading.map { value in
+      AnyView(LibraryPileCommand(icon: .PileN, label: value.label, count: value.count,
+        description: "In progress", selected: value.shown) {
+          screen.callbacks.onFilterStateChanged(value.filters)
+        }.accessibilityIdentifier("library-in-progress"))
+    }
+    return AnyView(LibraryFoldTools(state: screen, pane: pane, downloads: route.downloadsButton,
+      command: command) { heading })
   }
 
   @ViewBuilder private var heading: some View {
@@ -120,6 +141,7 @@ struct SelectionBar: ViewModifier {
   let route: LibraryRoute
   let screen: LibraryScreenState
   var clearSearch: (() -> Void)?
+  var back: (() -> Void)?
   func body(content: Content) -> some View {
     content.safeAreaInset(edge: .bottom, spacing: .zero) {
       if screen.selectionMode {
@@ -128,9 +150,11 @@ struct SelectionBar: ViewModifier {
       }
     }
     #if os(iOS)
-      .navigationBarBackButtonHidden(screen.selectionMode || clearSearch != nil)
-      .appInternalBackAction(enabled: screen.selectionMode || clearSearch != nil) {
-        if screen.selectionMode { route.cancelAdding(screen) } else { clearSearch?() }
+      .navigationBarBackButtonHidden(screen.selectionMode || clearSearch != nil || back != nil)
+      .appInternalBackAction(enabled: screen.selectionMode || clearSearch != nil || back != nil) {
+        if screen.selectionMode { route.cancelAdding(screen) }
+        else if let clearSearch { clearSearch() }
+        else { back?() }
       }
     #endif
   }

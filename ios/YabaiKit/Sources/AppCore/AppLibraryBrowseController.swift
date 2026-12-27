@@ -76,6 +76,15 @@ import FeatureLibrary
     sortMode: LibrarySortMode
   ) {
     let source = currentState.selectedSource
+    if currentState.isSeriesBrowseActive {
+      let unreadFirst = sortMode == LibrarySeriesOrder.UnreadFirst.mode
+      guard unreadFirst != currentState.librarySeriesUnreadFirst else { return }
+      updateLibraryBrowseState(updateState) { [browse] state in
+        browse.updateSeriesUnreadFirst(currentState: state, unreadFirst: unreadFirst)
+      }
+      writer.enqueue(on: scope) { [browse] in try await browse.persistSeriesUnreadFirst(unreadFirst) }
+      return
+    }
     let next = browse.updateSortMode(
       currentState: currentState.toLibraryBrowseState(), selectedSource: source, sortMode: sortMode)
     updateLibraryBrowseState(updateState) { _ in next }

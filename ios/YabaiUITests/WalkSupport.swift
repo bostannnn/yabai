@@ -157,7 +157,7 @@ extension XCTestCase {
 
   @MainActor
   func backOrClose() {
-    for label in ["Back", "Close", "Done", "Cancel"] where button(label).exists {
+    for label in ["Back", "Close", "Done", "Cancel", "Back to source library"] where button(label).exists {
       button(label).tap()
       mark("tap \(label)")
       return

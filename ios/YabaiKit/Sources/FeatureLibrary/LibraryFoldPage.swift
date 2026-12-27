@@ -4,6 +4,7 @@ import Observation
 import YabaiUI
 
 @MainActor @Observable public final class LibraryFoldPage {
+  private let leadingRoom: CGFloat
   public let fold: LibraryFoldState
   public let pile: AppCoverPileState
   public private(set) var metrics: LibraryFoldMetrics
@@ -24,12 +25,15 @@ import YabaiUI
   }
 
   public init(
+    leadingRoom: CGFloat = 0,
     read: @escaping (ReadableItem) -> Void = { _ in },
     details: @escaping (ReadableItem) -> Void = { _ in }
   ) {
+    self.leadingRoom = leadingRoom
     self.read = read
     self.details = details
-    let initial = libraryFoldMetrics(width: 0, height: 0, statusBar: 0, fontScale: 1, content: .line)
+    var initial = libraryFoldMetrics(width: 0, height: 0, statusBar: 0, fontScale: 1, content: .line)
+    initial.leadingRoom = leadingRoom
     metrics = initial
     fold = LibraryFoldState(range: initial.range)
     pile = AppCoverPileState(count: 0)
@@ -121,9 +125,10 @@ import YabaiUI
     let next = Window(size: room, statusBar: statusBar, fontScale: fontScale, content: content)
     guard window != next else { return }
     window = next
-    let measured = libraryFoldMetrics(
+    var measured = libraryFoldMetrics(
       width: room.width, height: room.height + statusBar, statusBar: statusBar,
       fontScale: fontScale, content: next.content)
+    measured.leadingRoom = leadingRoom
     if measured != metrics { metrics = measured }
     fold.range = measured.range
   }

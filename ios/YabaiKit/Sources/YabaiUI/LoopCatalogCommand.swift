@@ -49,10 +49,12 @@ public struct LoopCatalogCommand: View {
     let prefix: String?
     let icon: AppIcons
     let active: Bool
+    let divided: Bool
     let action: () -> Void
 
     public init(_ label: String, icon: AppIcons, count: Int? = nil, prefix: String? = nil,
-                active: Bool = false, action: @escaping () -> Void) {
+                active: Bool = false, divided: Bool = true, action: @escaping () -> Void) {
+        self.divided = divided
         self.label = label
         self.count = count
         self.icon = icon
@@ -68,14 +70,14 @@ public struct LoopCatalogCommand: View {
             HStack(spacing: 7) {
                 LoopGlyph(filter ? "refineY" : "sequenceY", size: 18, stroke: 1.9)
                     .foregroundStyle(colors.spot)
-                Text(filter ? "Filter" : (icon == .Lock ? label : "Sort"))
+                Text(filter ? "Filter" : prefix ?? label)
                 if let count, count > 0 { Text(String(count)).monospacedDigit() }
             }
             .loopText(LoopControlType.command)
             .foregroundStyle(accent ? colors.spot : colors.onBackground)
             .padding(.horizontal, 12).frame(minHeight: 44).contentShape(Rectangle())
             .overlay(alignment: .leading) {
-                if !filter {
+                if !filter && divided {
                     Rectangle().fill(colors.onBackground.opacity(0.14)).frame(width: 1, height: 16)
                 }
             }

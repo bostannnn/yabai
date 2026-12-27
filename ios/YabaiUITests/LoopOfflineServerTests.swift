@@ -737,7 +737,7 @@ final class LoopOfflineServerTests: XCTestCase {
     attachScreen("comic")
     button("Close book page").tap()
     XCTAssertTrue(button("Close book page").waitForNonExistence(timeout: 12))
-    app.navigationBars.buttons.firstMatch.tap()
+    button("Back to source library").tap()
     showBookPage(series)
     XCTAssertTrue(app.staticTexts["1 of 3 issues on device"].waitForExistence(timeout: 10))
     XCTAssertTrue(button("book-page-primary").isHittable)

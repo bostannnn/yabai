@@ -74,7 +74,7 @@ extension TopLevelDestination {
   }
 
   var libraryPage: LibraryScreenState? {
-    library.series?.screen ?? library.pendingSeries ?? library.home
+    library.series?.screen ?? library.home
   }
 
   var libraryMarqueesEnabled: Bool {
@@ -161,8 +161,20 @@ extension TopLevelDestination {
 
 struct UnifiedReaderScaffold: View {
   let frame: PhoneFrame
+  @SceneStorage("library_shelves_hidden") private var shelvesHidden = false
   @SceneStorage("settings_page") private var pageKey: String?
+  @State private var restoredShelves = false
   @SceneStorage("tags_source") private var tagKey: String?
+
+  // One marker behind the navigation stack survives the push from the Library to a series.
+  private var libraryBackground: AnyView? {
+    #if os(iOS)
+    if frame.libraryMarqueesEnabled && frame.libraryPage?.input.foldPage != nil {
+      return AnyView(LibraryStatusBar())
+    }
+    #endif
+    return nil
+  }
 
   private var railSources: [AppRailSource] {
     let owner = frame.graph.owner
@@ -199,7 +211,7 @@ struct UnifiedReaderScaffold: View {
       usesNativeSearchField: lists.searching,
       dockVisible: !library.ui.isReading && frame.search == nil && !(frame.tab == .library && frame.libraryPage?.hideTabBar == true)
         && !(frame.tab == .lists && (lists.editing || lists.state.selection != nil || lists.state.bookSelection != nil)),
-      railSources: railSources, onLibraryReselected: frame.reselectLibrary
+      railSources: railSources, onLibraryReselected: frame.reselectLibrary, libraryBackground: libraryBackground
     ) {
       LibraryHost(frame: frame, showAddSource: frame.showAddSource) {
         frame.select(.settings)
@@ -225,6 +237,14 @@ struct UnifiedReaderScaffold: View {
           #endif
       } else if lists.searching, let screen = lists.screen {
         ListsSearchResults(state: screen, contentTopInset: .zero, cover: lists.cover)
+      }
+    }
+    .onChange(of: library.shelves.hidden, initial: true) { _, value in
+      if !restoredShelves {
+        restoredShelves = true
+        library.shelves.hidden = shelvesHidden
+      } else {
+        shelvesHidden = value
       }
     }
     .accessibilityHidden(frame.graph.owner.remoteReaderIssue != nil)

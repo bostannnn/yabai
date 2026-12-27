@@ -62,6 +62,9 @@ struct OwnerBrowse: LibraryBrowsePreferencesStore {
   func setSortMode(sourceType: SourceType, sortMode: LibrarySortMode, reversed: Bool) async throws {}
   func setFilterPanels(sourceType: SourceType, panels: [LibraryFilterPanel]) async throws {}
   func setGridCellSizeDp(gridCellSizeDp: Int) async throws {}
+  func setSeriesUnreadFirst(_ unreadFirst: Bool) async throws {
+    preferencesFlow.update { $0.seriesUnreadFirst = unreadFirst }
+  }
   func setFadeReadItems(fadeReadItems: Bool) async throws {}
 }
 

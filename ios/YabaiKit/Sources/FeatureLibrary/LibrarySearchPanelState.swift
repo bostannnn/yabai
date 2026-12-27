@@ -110,7 +110,11 @@ public let LibrarySearchPanelMaxRows = 50
         if textEquals(displayed, query), sections.contains(.noMatches) { setQuery("") }
     }
     public var note: String { "Titles, authors, series, tags and the words of a description" }
-    public var showAllLabel: String { "Show all \(appCount(Int32(clamping: model.results.count))) in All books" }
+    var resultsHeading: String { preferIssueLabels ? librarySeriesKind(issues: model.results).plural : "Books" }
+    public var showAllLabel: String {
+        let all = "Show all \(libraryIntegerLabel(model.results.count, locale: .current))"
+        return preferIssueLabels ? all : all + " in All books"
+    }
     public func requestFocus() { if !isClosing { focusRequested = true } }
     public func setQuery(_ value: String) {
         guard !isClosing, !textEquals(query, value) else { return }

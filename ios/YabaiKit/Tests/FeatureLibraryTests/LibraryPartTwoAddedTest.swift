@@ -251,7 +251,7 @@ struct LibraryPartTwoAddedTest {
       contextTitle: "Series", source: .LOCAL)
     #expect(series.tagPool.isEmpty)
     #expect(series.results.isEmpty)
-    #expect(series.placeholder == "Search Series")
+    #expect(series.placeholder == "Title or number")
   }
   @Test("Added: search outcomes restore keep or clear the query and conditionally filter")
   func searchHostOutcomes() {

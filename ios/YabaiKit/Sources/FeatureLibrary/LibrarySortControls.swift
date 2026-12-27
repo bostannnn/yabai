@@ -22,6 +22,15 @@ extension LibraryBrowseControlsState {
                   onCoverAsPrintedChanged: onCoverAsPrintedChanged)
         updateSort(sortMode: sortMode, sortReversed: sortReversed, showSortOptions: showSortOptions, availableSortModes: availableSortModes, lockedSortLabel: lockedSortLabel)
     }
+    func updateSeriesOrder(_ series: LibrarySeriesGrid) {
+        let options = (series.kind ?? .Issues).sortOptions(unreadFirst: series.unreadFirst)
+        label = options.first(where: { $0.selected })?.label ?? "Unread first"
+        sortReversed = false
+        selected = !series.unreadFirst || fadeReadItems || sanitizeLibraryGridCellSizeDp(value: gridCellSizeDp) != defaultLibraryGridCellSizeDp
+        lockedOption = nil
+        optionSections = [.init(id: "series", title: "Sort by", options: options)]
+    }
+
     public func updateSort(sortMode: LibrarySortMode, sortReversed: Bool = false, showSortOptions: Bool,
                            availableSortModes: [LibrarySortMode], lockedSortLabel: String?) {
         self.sortReversed = sortReversed

@@ -141,7 +141,7 @@ import YabaiUI
     input.pageCounts = [book.id: 212]
     #expect(LibraryGridCoverCard(item: book, state: .init(input: input)).metaLabel == "212 pages")
   }
-  @Test func added_book_comic_pile_reading_card_empty_state_render_smokes() throws {
+  @Test func added_book_comic_pile_empty_state_render_smokes() throws {
     let book = screenItem(title: "The Lantern Keepers", format: .EPUB)
     let comic = screenItem(title: "Akira", issues: 22)
     let tile = ImageRenderer(
@@ -157,13 +157,6 @@ import YabaiUI
       ).frame(width: 109))
     #expect(try #require(pile.cgImage).width == 109)
     try saveRender(pile.cgImage, "comic-pile")
-    let reading = ImageRenderer(
-      content: LibraryReadingCard(
-        item: book, progress: .init(label: "42%", fraction: 0.42), overline: "Continue reading",
-        coverImageUrlProvider: { _, _ in nil }, onCoverVisible: { _, _ in }, onContinue: {}
-      ).frame(width: 361))
-    #expect(try #require(reading.cgImage).height == 160)
-    try saveRender(reading.cgImage, "reading-card")
     let empty = ImageRenderer(content: LibraryEmptyState(source: .LOCAL).frame(width: 393))
     #expect(try #require(empty.cgImage).height > 118)
     try saveRender(empty.cgImage, "empty-state")

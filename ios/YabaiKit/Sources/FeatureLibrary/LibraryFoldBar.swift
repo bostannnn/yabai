@@ -34,6 +34,7 @@ package struct LibraryFoldBar: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .frame(height: libraryFoldBar)
+    .padding(.leading, page.metrics.leadingRoom)
     .padding(.trailing, tools)
     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
   }
@@ -94,36 +95,48 @@ private struct FoldName: ViewModifier {
   }
 }
 
-package struct LibraryInProgressButton: View {
+package struct LibraryPileCommand: View {
   @Environment(\.loopColors) private var colors
-  let fold: LibraryFoldState
-  let count: Int
-  let shown: Bool
-  let toggle: () -> Void
+  let icon: AppIcons
+  let label: String
+  let count: Int?
+  let description: String
+  let selected: Bool?
+  let press: (() -> Void)?
 
-  package init(fold: LibraryFoldState, count: Int, shown: Bool, toggle: @escaping () -> Void) {
-    self.fold = fold
+  package init(icon: AppIcons, label: String, count: Int? = nil, description: String? = nil,
+               selected: Bool? = nil, press: (() -> Void)? = nil) {
+    self.icon = icon
+    self.label = label
     self.count = count
-    self.shown = shown
-    self.toggle = toggle
+    self.description = description ?? label
+    self.selected = selected
+    self.press = press
+  }
+
+  private var value: String { count.map { libraryIntegerLabel($0, locale: .current) } ?? "" }
+  private var face: some View {
+    HStack(spacing: LoopPileType.gap) {
+      AppIcon(icon, size: AppLayout.fieldIcon)
+      if count != nil { Text(verbatim: value).loopText(LoopPileType.number).lineLimit(1) }
+    }
+    .foregroundStyle(selected == true ? colors.onCoverInk : colors.coverInk)
+    .padding(.leading, LoopPileType.numberStart).padding(.trailing, AppLayout.sheetLabelTop)
+    .frame(height: AppLayout.iconButtonSize)
+    .background { LoopPileGlass(selected: selected == true) }
+    .frame(height: AppLayout.iconTouchSize)
   }
 
   package var body: some View {
-    AppCoverButton("In progress", action: toggle) {
-      HStack(spacing: LoopPileType.gap) {
-        AppIcon(.PileN, size: AppLayout.fieldIcon)
-        Text(verbatim: libraryIntegerLabel(count, locale: .current)).loopText(LoopPileType.number).lineLimit(1)
+    Group {
+      if let press {
+        AppCoverButton(description, action: press) { face }
+      } else {
+        face.accessibilityElement(children: .ignore).accessibilityLabel(description)
       }
-      .foregroundStyle(shown ? colors.onCoverInk : colors.coverInk)
-      .padding(.leading, LoopPileType.numberStart).padding(.trailing, AppLayout.sheetLabelTop)
-      .frame(height: AppLayout.iconButtonSize)
-      .background { LoopPileGlass(selected: shown) }
-      .frame(height: AppLayout.iconTouchSize)
     }
-    .accessibilityIdentifier("library-in-progress")
-    .accessibilityValue(Text(verbatim: libraryIntegerLabel(count, locale: .current)))
-    .accessibilityAddTraits(shown ? .isSelected : [])
-    .libraryFoldName(fold)
+    .accessibilityValue(Text(verbatim: value))
+    .accessibilityAddTraits(selected == true ? .isSelected : [])
     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
   }
 }
@@ -134,12 +147,20 @@ package struct LibraryFoldTools<Source: View>: View {
   let state: LibraryScreenState
   let pane: Bool
   let downloads: AnyView
+  let leading: AnyView?
+  let command: AnyView?
+  let firstOption: LibraryMenuAction?
   let source: Source
 
-  package init(state: LibraryScreenState, pane: Bool, downloads: AnyView, @ViewBuilder source: () -> Source) {
+  package init(state: LibraryScreenState, pane: Bool, downloads: AnyView,
+               leading: AnyView? = nil, command: AnyView? = nil, firstOption: LibraryMenuAction? = nil,
+               @ViewBuilder source: () -> Source) {
     self.state = state
     self.pane = pane
     self.downloads = downloads
+    self.leading = leading
+    self.command = command
+    self.firstOption = firstOption
     self.source = source()
   }
 
@@ -160,18 +181,16 @@ package struct LibraryFoldTools<Source: View>: View {
 
   private func tools(_ page: LibraryFoldPage) -> some View {
     HStack(spacing: .zero) {
+      leading?.modifier(ReadingAction())
       if state.holdsFold || page.books.isEmpty {
         source
       } else {
         source.libraryFoldName(page.fold)
       }
       Spacer(minLength: AppLayout.smallGap)
-      if !state.holdsFold, let reading = libraryInProgress(source: state.input.source,
-        filters: state.input.filters, viewCounts: state.input.filterFacets.counts.views, onPile: page.books.count) {
-        LibraryInProgressButton(fold: page.fold, count: reading.count, shown: reading.shown) {
-          state.callbacks.onFilterStateChanged(reading.filters)
-        }
-        .fixedSize().layoutPriority(1).padding(.trailing, AppLayout.smallGap)
+      if !state.holdsFold, let command {
+        command.libraryFoldName(page.fold)
+          .fixedSize().layoutPriority(1).padding(.trailing, AppLayout.smallGap)
       }
       if pane {
         AppIconButton(state.shelvesHidden ? .ShowShelves : .HideShelves,
@@ -181,7 +200,7 @@ package struct LibraryFoldTools<Source: View>: View {
       downloads.modifier(ReadingAction())
       LibraryTopBarMoreMenu(onImportFile: { state.callbacks.onImportFile?() },
         refresh: state.input.source == .LOCAL ? nil : state.refresh.action,
-        browse: state.browseControls
+        browse: state.browseControls, firstOption: firstOption
       ) { state.startSelection() }.modifier(ReadingAction())
     }
     .padding(.horizontal, AppLayout.inset)

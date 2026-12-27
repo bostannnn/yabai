@@ -83,7 +83,7 @@ public struct LibrarySearchPanelResults: View {
                 .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.sectionGap)
         }
         if sections.contains(.books) {
-            if state.displayingSearch { AppSheetLabel("Books", value: appCount(Int32(clamping: state.model.results.count))) }
+            if state.displayingSearch { AppSheetLabel(state.resultsHeading, value: libraryIntegerLabel(state.model.results.count, locale: .current)) }
             else { AppSheetLabel("Recently read") }
             if state.picks == nil && !state.displayingSearch && fontScale < Self.recentRowFontScale && !size.isAccessibilitySize {
                 RecentSearchCovers(state: state, displayed: displayed)

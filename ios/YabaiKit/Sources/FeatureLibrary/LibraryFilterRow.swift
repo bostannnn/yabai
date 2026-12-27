@@ -45,8 +45,9 @@ extension LibraryScreenState {
             availableSortModes: availableSortModes, lockedSortLabel: input.lockedSortLabel,
             onGridCellSizeDpChanged: { [weak self] in self?.callbacks.onGridCellSizeDpChanged($0) },
             onFadeReadItemsChanged: { [weak self] in self?.callbacks.onFadeReadItemsChanged($0) })
+        if let series = input.seriesGrid { controls.updateSeriesOrder(series) }
         controls.onOptionSelected = { [weak self] section, option in
-            guard let self, textEquals(section, "sort"),
+            guard let self, textEquals(section, input.seriesGrid == nil ? "sort" : "series"),
                   let mode = availableSortModes.first(where: { textEquals($0.rawValue, option) }) else { return }
             callbacks.onSortModeChanged(mode)
         }
@@ -57,8 +58,12 @@ extension LibraryScreenState {
     func synchronizeBrowseControls(printed: Bool) {
         browseControls.updateView(gridCellSizeDp: input.gridCellSizeDp, fadeReadItems: input.fadeReadItems,
                                   coverAsPrinted: printed)
-        browseControls.updateSort(sortMode: input.sortMode, sortReversed: input.sortReversed, showSortOptions: input.showSortControl,
-                                  availableSortModes: availableSortModes, lockedSortLabel: input.lockedSortLabel)
+        if let series = input.seriesGrid {
+            browseControls.updateSeriesOrder(series)
+        } else {
+            browseControls.updateSort(sortMode: input.sortMode, sortReversed: input.sortReversed, showSortOptions: input.showSortControl,
+                                      availableSortModes: availableSortModes, lockedSortLabel: input.lockedSortLabel)
+        }
         browseControls.onCoverAsPrintedChanged = callbacks.onCoverAsPrintedChanged
     }
 }
@@ -110,12 +115,13 @@ struct LibraryFilterChips: View {
     let browse: LibraryBrowseControlsState
 
     var body: some View {
+        let filters = !state.input.preferIssueLabels || state.filtersEnabled || state.appliedFilterCount > 0
         LoopCatalogGroup {
-            if !state.input.preferIssueLabels || state.filtersEnabled || state.appliedFilterCount > 0 {
+            if filters {
                 LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled || state.saved.isFilterSheetOpen,
                                    selected: state.saved.isFilterSheetOpen) { state.toggleFilters() }
             }
-            LibraryBrowseOptionsSelector(state: browse, catalogCommand: true)
+            LibraryBrowseOptionsSelector(state: browse, catalogCommand: true, divided: filters)
                 .environment(\.loopScaleJacket, state.renderedItems.first.map { item in
                     AnyView(ResolvedLibraryCover(item: item, coverImageUrlProvider: state.coverURL,
                                                  imageVariant: .ShelfRow, showReadBadge: false))

@@ -13,6 +13,7 @@ public enum LibraryFoldContent: String, Sendable { case books = "Books", line = 
 public let libraryFoldBar: CGFloat = 59
 let libraryFoldCoverRatio: CGFloat = 1.5
 let smallCover = CGSize(width: 34, height: 51)
+let foldBackRoom: CGFloat = 52
 let smallCoverStart: CGFloat = 20
 let wideWindow: CGFloat = 600
 let wordsInset: CGFloat = 24
@@ -34,6 +35,7 @@ public struct LibraryFoldMetrics: Hashable, Sendable {
   public let cover: CGSize
   public let stacked, startsUp: Bool
   public let titleLine: CGFloat
+  public var leadingRoom: CGFloat = 0
 
   public var range: CGFloat { height - libraryFoldBar }
   public var coverCenterY: CGFloat { Self.coverTop + cover.height / 2 }
@@ -50,7 +52,7 @@ public struct LibraryFoldMetrics: Hashable, Sendable {
     let tall = size * (cover.height / cover.width)
     let left = (width - cover.width) / 2
     return LibraryFoldedCover(
-      centerX: left + (smallCoverStart - left) * rise + size / 2,
+      centerX: left + (smallCoverStart + leadingRoom - left) * rise + size / 2,
       centerY: Self.coverTop + (2 - Self.coverTop) * rise + tall / 2,
       scale: Float(size / cover.width))
   }

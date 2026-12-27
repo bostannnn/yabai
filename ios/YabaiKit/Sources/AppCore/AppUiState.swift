@@ -57,6 +57,7 @@ public struct AppUiState: Hashable, Sendable {
   public var libraryFilterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]>
   public var libraryGridCellSizeDp: Int
   public var libraryFadeReadItems: Bool
+  public var librarySeriesUnreadFirst: Bool
   public var libraryCoverAsPrinted: Bool
   package var seriesProgressIdentity: AnyObject { progressIdentity }
   private(set) var progressIdentity = CatalogListIdentity()
@@ -119,6 +120,7 @@ public struct AppUiState: Hashable, Sendable {
     libraryFilterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]> = [:],
     libraryGridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
     libraryFadeReadItems: Bool = false,
+    librarySeriesUnreadFirst: Bool = true,
     libraryCoverAsPrinted: Bool = false,
     progressByItemId: ModelStringMap<ItemProgressSummary> = [:],
     downloadedRemoteItemIds: ModelStringSet = [],
@@ -175,6 +177,7 @@ public struct AppUiState: Hashable, Sendable {
     self.libraryFilterPanelsBySource = libraryFilterPanelsBySource
     self.libraryGridCellSizeDp = libraryGridCellSizeDp
     self.libraryFadeReadItems = libraryFadeReadItems
+    self.librarySeriesUnreadFirst = librarySeriesUnreadFirst
     self.libraryCoverAsPrinted = libraryCoverAsPrinted
     self.progressByItemId = progressByItemId
     self.downloadedRemoteItemIds = downloadedRemoteItemIds
@@ -254,6 +257,7 @@ public struct AppUiState: Hashable, Sendable {
       && lhs.libraryFilterPanelsBySource == rhs.libraryFilterPanelsBySource
       && lhs.libraryGridCellSizeDp == rhs.libraryGridCellSizeDp
       && lhs.libraryFadeReadItems == rhs.libraryFadeReadItems
+      && lhs.librarySeriesUnreadFirst == rhs.librarySeriesUnreadFirst
       && lhs.libraryCoverAsPrinted == rhs.libraryCoverAsPrinted
       && lhs.downloadedRemoteItemIds == rhs.downloadedRemoteItemIds
       && lhs.locallyAvailableRemoteItemIds == rhs.locallyAvailableRemoteItemIds
@@ -312,6 +316,7 @@ public struct AppUiState: Hashable, Sendable {
     hasher.combine(libraryFilterPanelsBySource)
     hasher.combine(libraryGridCellSizeDp)
     hasher.combine(libraryFadeReadItems)
+    hasher.combine(librarySeriesUnreadFirst)
     hasher.combine(libraryCoverAsPrinted)
     hasher.combine(progressByItemId)
     hasher.combine(downloadedRemoteItemIds)

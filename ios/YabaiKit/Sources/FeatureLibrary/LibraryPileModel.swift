@@ -204,3 +204,25 @@ private extension ReadableItem {
     return ("Issue \(libraryIntegerLabel(number, locale: locale))", number)
   }
 }
+
+internal func libraryReadingTimeLeftLabel(_ millis: Int64) -> String {
+  let minutes = (millis &+ 30_000) / 60_000
+  if minutes < 1 { return "Under a minute left" }
+  if minutes < 60 { return "\(minutes) min left" }
+  let hours = minutes / 60
+  let rest = minutes % 60
+  return rest == 0 || hours >= 10 ? "\((minutes &+ 30) / 60) h left" : "\(hours) h \(rest) min left"
+}
+extension ItemProgressSummary {
+  fileprivate func chapterLabel() -> String? {
+    guard let chapter, let count = chapterCount, count > 0 else { return nil }
+    return "Chapter \(chapter) of \(count)"
+  }
+  fileprivate func pageLabel() -> String? {
+    guard let count = pageCount, count > 0 else { return nil }
+    let page = clamped(
+      currentPage ?? max(1, kotlinInt(Double(clamped(fraction, 0, 1) * Float(count)))), 1, count)
+    return "Page \(page) of \(count)"
+  }
+  func shortPlace() -> String? { chapterLabel() ?? pageLabel() }
+}

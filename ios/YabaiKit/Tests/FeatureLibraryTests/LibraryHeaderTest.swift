@@ -6,21 +6,6 @@ import YabaiUI
 @testable import FeatureLibrary
 
 struct LibraryHeaderTest {
-  @Test("series summary counts issues read and in progress") func test0() throws {
-    let issues = [
-      item(id: "1", format: FormatType.CBZ), item(id: "2", format: FormatType.CBZ),
-      item(id: "3", format: FormatType.CBZ),
-    ]
-    let progress = ModelStringMap([("1", finished()), ("2", started(fraction: 0.4, lastRead: 10))])
-
-    libraryAssertEqual(
-      "3 issues · 1 read · 1 in progress",
-      librarySeriesSummary(issues: issues, progressByItemId: progress))
-    libraryAssertEqual(
-      "3 issues · 1 read · 1 in progress · 1 of 3 on device",
-      librarySeriesSummary(issues: issues, progressByItemId: progress, onDevice: ["2", "other"]))
-  }
-
   @Test("next issue is the one being read, the most recent if several") func test1() throws {
     let issues = [
       item(id: "1", format: FormatType.CBZ), item(id: "2", format: FormatType.CBZ),
@@ -92,4 +77,17 @@ struct LibraryHeaderTest {
       format: format, issueCount: issueCount,
       comicMetadata: format == .CBZ ? ComicMetadata(series: "Series", issueNumber: id) : nil)
   }
+}
+
+extension LibraryHeaderTest {
+  @Test("time left reads in minutes, then hours and minutes, then whole hours") func timeLeftLabel() throws
+  {
+    let Minute: Int64 = 60_000
+    libraryAssertEqual("Under a minute left", libraryReadingTimeLeftLabel(20_000))
+    libraryAssertEqual("25 min left", libraryReadingTimeLeftLabel(25 * Minute + 10_000))
+    libraryAssertEqual("1 h 20 min left", libraryReadingTimeLeftLabel(80 * Minute))
+    libraryAssertEqual("2 h left", libraryReadingTimeLeftLabel(120 * Minute))
+    libraryAssertEqual("13 h left", libraryReadingTimeLeftLabel(12 * 60 * Minute + 40 * Minute))
+  }
+
 }

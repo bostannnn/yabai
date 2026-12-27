@@ -2,6 +2,8 @@ import CoreCommon
 import CoreModel
 import Foundation
 
+private let seriesUnreadFirstKey = "library_series_unread_first"
+
 extension PreferencesSnapshot {
   internal func toLibraryBrowsePreferences() -> LibraryBrowsePreferences {
     decodeLibraryPreferences(string: string, integer: int, boolean: boolean)
@@ -33,6 +35,7 @@ private func decodeLibraryPreferences(
   }
   result.gridCellSizeDp = sanitizeLibraryGridCellSizeDp(
     value: Int(integer("library_grid_cell_size_dp") ?? Int32(defaultLibraryGridCellSizeDp)))
+  result.seriesUnreadFirst = boolean(seriesUnreadFirstKey) ?? true
   result.fadeReadItems = boolean("library_fade_read_items") ?? false
   result.coverAsPrinted = boolean("library_cover_as_printed") ?? false
   return result
@@ -196,6 +199,9 @@ extension MutablePreferences {
     self["library_grid_cell_size_dp"] =
       size == defaultLibraryGridCellSizeDp ? nil : .int(Int32(size))
   }
+  internal mutating func writeSeriesUnreadFirst(_ unreadFirst: Bool) {
+    self[seriesUnreadFirstKey] = unreadFirst ? nil : .boolean(false)
+  }
   internal mutating func writeFadeReadItems(fadeReadItems: Bool) {
     self["library_fade_read_items"] = fadeReadItems ? .boolean(true) : nil
   }
@@ -257,5 +263,7 @@ internal func writeStartupLibraryBrowsePreferences(
     preferences.coverAsPrinted
       ? .putBoolean(key: "library_cover_as_printed", value: true)
       : .remove(key: "library_cover_as_printed"))
+  edit.changes.append(preferences.seriesUnreadFirst
+    ? .remove(key: seriesUnreadFirstKey) : .putBoolean(key: seriesUnreadFirstKey, value: false))
   startupPreferences.commit(edit)
 }

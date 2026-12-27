@@ -60,23 +60,4 @@ struct LibraryTileProgressTest {
     #expect(!(lastPage.isJustStarted))
   }
 
-  @Test("a series counts only issues read into as in progress") func test5() throws {
-    let issues = (1...3).map { number in issue(number: number) }
-    let progress = ModelStringMap([
-      (issues[0].id, ItemProgressSummary(label: "Finished", fraction: 1, isFinished: true)),
-      (issues[1].id, ItemProgressSummary(label: "", fraction: 0.5, currentPage: 4, pageCount: 8)),
-      (issues[2].id, ItemProgressSummary(label: "", fraction: 0.125, currentPage: 1, pageCount: 8)),
-    ])
-
-    libraryAssertEqual(
-      "3 issues · 1 read · 1 in progress",
-      librarySeriesSummary(issues: issues, progressByItemId: progress))
-  }
-}
-
-private func issue(number: Int) -> ReadableItem {
-  return ReadableItem(
-    id: "local:issue-\(number)", sourceType: SourceType.LOCAL, libraryId: "local:library",
-    title: "Star Courier \(number)", format: FormatType.CBZ,
-    comicMetadata: ComicMetadata(series: "Star Courier", issueNumber: number.description))
 }

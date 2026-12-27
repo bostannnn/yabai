@@ -9,7 +9,6 @@ extension EnvironmentValues {
 /// Library controls fill the phone slots by default; hosts may replace any slot.
 @MainActor public struct LibraryScreenSlots {
   package var foldTools: ((LibraryScreenState, Bool) -> AnyView)?
-  public var topContent: ((LibraryGridMetrics) -> AnyView)?
   public var headingActions: ((LibraryScreenState) -> AnyView)?
   public var appliedFilters: ((LibraryScreenState) -> AnyView)?
   public var searchTagStrip: ((LibraryScreenState) -> AnyView)?
@@ -28,7 +27,7 @@ extension EnvironmentValues {
   }
 }
 enum LibraryRowID: Hashable, Sendable {
-  case header, top, heading, filters, tags, empty
+  case top, heading, filters, tags, empty
   case tile([UInt16])
   case placeholder(Int)
 }
@@ -145,16 +144,6 @@ public struct LibraryScreen: View {
   private func grid(columns: Int) -> some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: AppLayout.gridGap) {
-        if let header = state.input.header {
-          LibraryHeaderBlock(header: header) { height in
-            viewport.headerTitleHeight = height
-            viewport.schedule(state, inset: contentTopInset, scale: scale)
-          }.id(LibraryRowID.header).modifier(measure(0))
-        }
-        if state.input.hasTopContent, !state.selectionMode, let top = slots.topContent {
-          top(.init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp))
-            .id(LibraryRowID.top).modifier(measure(state.input.header == nil ? 0 : 1))
-        }
         catalogHeading.id(LibraryRowID.heading).modifier(measure(state.leadingCount - 1))
         catalogRows(columns: columns)
       }.scrollTargetLayout().coordinateSpace(name: "library-content")
@@ -226,7 +215,7 @@ private struct LibraryWindowTasks: View {
           pagingRevision: state.paging?.revision ?? 0)
       ) {
         try? await state.badges.resolve(
-          items: state.renderedItems,
+          items: state.paging == nil ? state.gridItems : state.renderedItems,
           needed: state.input.windowBadgesNeeded
             && (state.paging != nil || state.input.resolveWindowBadgesForVisibleItems),
           resolver: state.badgeResolver)
@@ -347,6 +336,7 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
 }
 
 private struct LibraryGridTiles: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.libraryCoverGeneration) private var generation
   let state: LibraryScreenState
   let columns: Int
@@ -384,6 +374,7 @@ private struct LibraryGridTiles: View {
           .onChange(of: revision) { _, _ in window?.demand(slot.index) }
       }
     }.scrollTargetLayout()
+      .animation(reduceMotion ? nil : AppMotion.spatial, value: state.gridMove)
   }
 }
 
@@ -406,7 +397,7 @@ private struct LibraryGridSlots: RandomAccessCollection {
   var startIndex: Int { 0 }
   @MainActor init(state: LibraryScreenState) {
     pages = state.paging?.pages ?? []
-    items = state.paging == nil ? state.input.items : []
+    items = state.paging == nil ? state.gridItems : []
     base = state.paging?.config.enablePlaceholders == false ? state.paging?.loadedStart ?? 0 : 0
     endIndex = state.itemCount
   }

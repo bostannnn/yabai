@@ -311,6 +311,8 @@ import Testing
         id: "1", sourceType: .KAVITA, libraryId: "lib", title: "Salt", format: .CBZ)
       var ui = AppUiState(selectedSource: .KAVITA)
       ui.items = [issue]
+      ui.sourceItems = [issue]
+      ui.hydratedSources = [.KAVITA]
       ui.visibleItems = [issue]
       route.update(ui)
       let home = try #require(route.home)
@@ -339,22 +341,31 @@ import Testing
       let route = frame.library
       var ui = AppUiState(selectedSource: .KAVITA, selectedSeriesKeys: [.KAVITA: "lib::Salt"])
       route.update(ui)
-      #expect(route.pendingSeries != nil && route.series == nil)
+      let pending = try #require(route.series)
+      let screen = pending.screen
+      #expect(pending.page.isLoading && screen.loading && screen.itemCount == 0)
+      #expect(screen.input.foldPage === pending.page)
+      screen.shelves.hidden = true
       let issue = ReadableItem(
         id: "1", sourceType: .KAVITA, libraryId: "lib", title: "Salt", format: .CBZ)
       ui.items = [issue]
+      ui.sourceItems = [issue]
+      ui.hydratedSources = [.KAVITA]
       ui.visibleItems = [issue]
       route.update(ui)
       let series = try #require(route.series)
-      #expect(route.pendingSeries == nil && series.issues == [issue])
-      #expect(series.screen.input.header?.title == "Salt")
+      try await eventually { series.page.front?.item.id == issue.id }
+      #expect(series === pending && series.screen === screen && series.issues == [issue])
+      #expect(series.series?.title == "Salt")
+      #expect(screen.input.foldPage === pending.page && screen.itemCount == 1)
       ui.librarySearchQueriesBySource[.KAVITA] = "salt"
       route.update(ui)
-      #expect(series === route.series && series.screen.input.header == nil)
+      #expect(series === route.series && series.screen.input.foldPage === pending.page)
       #expect(route.clearSearch != nil)
       ui.selectedSeriesKeys[.KAVITA] = nil
       route.update(ui)
       #expect(route.home != nil && route.series == nil)
+      #expect(route.home?.shelves.hidden == true)
     }
   }
 
@@ -426,7 +437,7 @@ import Testing
       query: query, source: .LOCAL, sourceItems: [], results: [],
       contextTitle: title, isSeriesBrowseActive: true, onQueryChanged: { query = $0 })
     #expect(panel.searching && panel.controller.isOpen)
-    #expect(panel.model.placeholder == "Search " + title)
+    #expect(panel.model.placeholder == "Title or number")
     panel.setQuery("")
     #expect(query.isEmpty)
     panel.leave(.Cancel)
