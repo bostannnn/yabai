@@ -26,20 +26,20 @@ fun librarySeriesRead(
     progressByItemId: Map<String, ItemProgressSummary>,
     pageCountByItemId: Map<String, Int> = emptyMap(),
 ): LibrarySeriesRead? {
-    if (issues.isEmpty()) return null
-    val item = librarySeriesFront(issues, progressByItemId)
+    val item = if (issues.isEmpty()) return null else librarySeriesFront(issues, progressByItemId)
     val progress = progressByItemId[item.id]
     val number = item.issueLabel()?.label
     val name = number ?: itemSeriesBrowsePrimaryText(item)
     // "Issue 5" is a word in a sentence, a title is a name.
     val called = number?.replaceFirstChar(Char::lowercase) ?: name
-    if (issues.all { progressByItemId[it.id]?.isComplete == true }) {
-        val line = if (issues.size == 1) "$name is read" else "All ${formatCount(issues.size)} read"
-        return LibrarySeriesRead(item, "Read $called again", line, state = null, detail = null)
-    }
     val started = progress?.takeIf { it.readingStatus() == LibraryReadingStatus.IN_PROGRESS }
     val place = if (started == null) "$name is next" else "$name is ${started.percentLabel} read"
-    return LibrarySeriesRead(
+    return if (issues.all { progressByItemId[it.id]?.isComplete == true }) LibrarySeriesRead(
+        item = item,
+        action = "Read $called again",
+        line = if (issues.size == 1) "$name is read" else "All ${formatCount(issues.size)} read",
+        state = null, detail = null,
+    ) else LibrarySeriesRead(
         item = item,
         action = if (started == null) "Read $called" else "Continue $called",
         line = listOfNotNull(place, issues.waitingAfter(item, progressByItemId)).joinToString(" · "),

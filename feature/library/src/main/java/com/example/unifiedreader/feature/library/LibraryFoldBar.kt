@@ -1,6 +1,5 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -18,16 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,7 +37,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryView
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.libraryView
+import com.example.unifiedreader.core.model.withView
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.components.loopReadingGlass
 import com.example.unifiedreader.ui.components.pileRamp
@@ -126,49 +127,6 @@ internal class LibraryPileCommand(
     val press: (() -> Unit)? = null,
 )
 
-/**
- * The library on screen, once it is there: with books behind its list ([tools]) or without. A phone's list alone covers
- * the bar's place and has the bar's things itself ([holdsBar]).
- */
-internal class LibraryHome(val tools: LibraryFoldTools?, val onColour: Boolean, val holdsBar: Boolean)
-
-/** Tells the app's bar what lies under it: the books behind the list, or [onColour] only the colour of one. */
-@Composable
-internal fun BindLibraryHome(page: LibraryFoldPage?, onColour: Boolean, holdsBar: Boolean, command: LibraryPileCommand?) {
-    val header = LocalHeader.current ?: return
-    val fold = page?.fold
-    val current by rememberUpdatedState(command)
-    val tools = remember(fold) { fold?.let { LibraryFoldTools(it) { current } } }
-    LendWhileShown(
-        header::home,
-        remember(tools, onColour, holdsBar) { LibraryHome(tools, onColour = onColour || tools != null, holdsBar) },
-    )
-}
-
-/** Whether a library has come up under the app's bar. Before that the bar can't know what it will stand on. */
-@Composable
-fun libraryHomeIsThere(): Boolean = LocalHeader.current?.let { it.home != null } ?: true
-
-/** Whether the colour of the book in front lies under the status bar: the clock on it is white. */
-@Composable
-fun libraryStandsOnColour(): Boolean = LocalHeader.current?.home?.onColour == true
-
-/** Whether the list has the bar's things on its own sheet, which lies where the bar was. */
-@Composable
-fun libraryListHoldsBar(): Boolean = LocalHeader.current?.home?.holdsBar == true
-
-/** What takes the top of the sheet while its list holds the bar: how many books are picked. */
-@Composable
-fun LibraryBarOnSheet(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    val shape = RoundedCornerShape(topStart = LibraryListRadius, topEnd = LibraryListRadius)
-    Row(
-        modifier.padding(top = librarySheetTop()).fillMaxWidth().background(LocalLoopColors.current.background, shape)
-            .heightIn(min = LibraryFoldBar).padding(horizontal = AppLayout.headingGap),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
-}
-
 /** Set while the books you are reading lie behind the library's list. */
 @Composable
 fun libraryFoldTools(): LibraryFoldTools? = LocalHeader.current?.home?.tools
@@ -205,6 +163,25 @@ fun LibraryFoldCommand(tools: LibraryFoldTools, searchToo: Boolean, modifier: Mo
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }) { search() }
         }
+    }
+}
+
+/**
+ * The number of books in progress, for the button that shows them in the list; null when one lies there or none. It is
+ * still there while they come.
+ */
+internal fun libraryInProgress(
+    source: SourceType,
+    filters: LibraryFilterState,
+    viewCounts: Map<LibraryView, Int>,
+    onPile: Int,
+    pick: (LibraryFilterState) -> Unit,
+): LibraryPileCommand? {
+    val count = viewCounts[LibraryView.InProgress] ?: onPile
+    if (count < 2) return null
+    val number = formatCount(count)
+    return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number) {
+        if (filters.libraryView(source) != LibraryView.InProgress) pick(filters.withView(LibraryView.InProgress, source))
     }
 }
 

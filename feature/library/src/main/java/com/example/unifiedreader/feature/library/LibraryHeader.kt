@@ -41,6 +41,13 @@ fun librarySeriesKind(issues: List<ReadableItem>): LibrarySeriesKind = when {
     else -> LibrarySeriesKind.Issues
 }
 
+/** What the page of a series offers beside its issues: reading the next one, and downloading what is left. */
+class LibrarySeriesOffers(
+    val read: LibrarySeriesRead? = null,
+    val onRead: (ReadableItem) -> Unit = {},
+    val downloads: LibrarySeriesDownloads? = null,
+)
+
 /** [grid] is only for display. Selection and opening the reader still use the original items. */
 class LibrarySeriesPage(
     val title: String,
@@ -48,10 +55,12 @@ class LibrarySeriesPage(
     val grid: List<ReadableItem>,
     val unreadFirst: Boolean = true,
     val loading: Boolean = false,
-    val downloads: LibrarySeriesDownloads? = null,
-    val read: LibrarySeriesRead? = null,
-    val onRead: (ReadableItem) -> Unit = {},
+    private val offers: LibrarySeriesOffers = LibrarySeriesOffers(),
 ) {
+    val read get() = offers.read
+    val onRead get() = offers.onRead
+    val downloads get() = offers.downloads
+
     internal fun heading(counted: Boolean) = LibraryGridHeading(
         title = title,
         count = if (counted && !loading) formatCount(grid.size) else null,

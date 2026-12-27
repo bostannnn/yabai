@@ -38,20 +38,31 @@ internal fun LibraryListPage(
 ) {
     if (series == null) {
         Box(Modifier.fillMaxSize().libraryPushedPage(without), content = content)
-        return
+    } else {
+        LibrarySeriesSheet(series, coverImageUrlProvider, content)
     }
+}
+
+@Composable
+private fun LibrarySeriesSheet(
+    series: LibrarySeriesPage,
+    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+    content: @Composable BoxScope.() -> Unit,
+) {
     val onBackLayer = LocalAppBackLayer.current != null
     val sheet = rememberSheetAlone(librarySheetTop())
     // The colour is that of the issue to read. While it isn't known the last one stays.
     val pile = rememberAppCoverPileState(count = 1)
     val tones = listOf(series.read?.item?.let { pileTones(it, coverImageUrlProvider) })
     LendLibraryGround(pile, tones, stays = true)
-    if (!onBackLayer) {
-        LibraryGround(pile, tones.known(), Modifier.libraryPushedGround(sheet::at)) {
-            Size(size.width, sheet.at(this).y + LibraryListRadius.toPx())
+    Box(Modifier.fillMaxSize()) {
+        if (!onBackLayer) {
+            LibraryGround(pile, tones.known(), Modifier.libraryPushedGround(sheet::at)) {
+                Size(size.width, sheet.at(this).y + LibraryListRadius.toPx())
+            }
         }
+        Box(Modifier.fillMaxSize().librarySheetAlone(sheet), content = content)
     }
-    Box(Modifier.fillMaxSize().librarySheetAlone(sheet), content = content)
 }
 
 /** Where the sheet's top lies while no books do: at the status bar, or on a phone a little below it, on their colour. */

@@ -538,7 +538,7 @@ fun LibraryScreen(
     LibrarySpreadStage(
         spread, coverImageUrlProvider, onCoverVisible,
         pane = reading.takeIf { pileBeside }?.let {
-            LibraryPaneContent(it, command, setAside = isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible, cover = cover)
+            LibraryPaneContent(it, command, LibraryPaneState(isDownloadSelectionMode, cover), coverImageUrlProvider, onCoverVisible)
         },
         joinTools = libraryPage && behind == null && !phoneSeries,
         ofSeries = series != null && !phoneSeries,
@@ -693,10 +693,12 @@ fun LibraryScreen(
             val sheet = page?.let {
                 LibraryFoldMoves(it, browseContextKey, picksChanged, held || alone, backToPile = change?.out == false)
                 val lastItem = leadingContentItemCount + (if (gridIsEmpty) 1 else gridItemCount) - 1
-                rememberLibraryFoldSheet(it, gridState, browseContextKey, lastItem, height, sticky = searchTagSuggestions.isEmpty() && !alone)
+                val sticky = searchTagSuggestions.isEmpty() && !alone
+                rememberLibraryFoldSheet(it, gridState, browseContextKey, lastItem, height, sticky)
             }
             if (libraryPage) {
-                BindLibraryHome(page, onColour = frame.slide != null || phoneSeries, holdsBar = phoneSeries || page != null && alone, command)
+                val holdsBar = phoneSeries || page != null && alone
+                BindLibraryHome(page, onColour = frame.slide != null || phoneSeries, holdsBar, command)
             }
             if (page != null && sheet != null) LibraryPileLayer(page, coverImageUrlProvider, onCoverVisible, sheet.touch)
             val hangs = libraryListHangs(page)

@@ -93,9 +93,7 @@ fun LibraryCoverActionCard(
     val spoken = coverStateDescription(outOfReach, stack?.front)
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer { alpha = presence }
+            Modifier.fillMaxWidth().graphicsLayer { alpha = presence }
                 .then(if (spoken != null) Modifier.semantics { stateDescription = spoken } else Modifier)
                 .appPressScale(coverInteractionSource)
                 .libraryCoverClickable(coverInteractionSource, onClick = onClick, onLongClick = onLongClick)

@@ -12,8 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -94,10 +94,7 @@ internal fun GridCoverCard(
             .fillMaxWidth()
             .aspectRatio(LibraryCoverAspectRatio)
             .then(if (isSeries && !comicPile) Modifier.librarySeriesStack() else Modifier)
-            .graphicsLayer {
-                scaleX = coverScale
-                scaleY = coverScale
-            },
+            .scale(coverScale),
         captionStyle = LibraryCaptionStyle.Grid,
         supportingText = item.gridByline(imageVariant, title),
         trailingText = mark ?: labels.metadata,

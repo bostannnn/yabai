@@ -174,8 +174,8 @@ internal fun Modifier.libraryPushedPage(alone: Boolean): Modifier {
     if (!alone) return this
     // Nothing is in progress here, and that has a colour of its own.
     LendLibraryGround(rememberAppCoverPileState(count = 1), NothingInFront, stays = true)
-    if (LocalAppBackLayer.current != null) return librarySheetAlone(rememberSheetAlone(top = 0.dp))
-    return libraryPushedList { background(LocalLoopColors.current.background) }
+    return if (LocalAppBackLayer.current != null) librarySheetAlone(rememberSheetAlone(top = 0.dp))
+    else libraryPushedList { background(LocalLoopColors.current.background) }
 }
 
 private val NothingInFront = listOf(loopCoverTones(null))

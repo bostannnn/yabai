@@ -23,7 +23,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -37,17 +36,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.core.model.LibraryFilterState
-import com.example.unifiedreader.core.model.LibraryView
-import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.libraryView
-import com.example.unifiedreader.core.model.withView
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
-import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.filterNotNull
 
 /*
@@ -133,7 +125,8 @@ internal fun Modifier.libraryListOver(page: LibraryFoldPage?, hangs: Dp): Modifi
     if (page == null) return this
     val colors = LocalLoopColors.current
     return libraryPushedList {
-        padding(top = LibraryFoldBar).hangingBy(hangs).graphicsLayer { translationY = page.lift(this) }.libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
+        padding(top = LibraryFoldBar).hangingBy(hangs).graphicsLayer { translationY = page.lift(this) }
+            .libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
     }
 }
 
@@ -152,23 +145,6 @@ private fun Modifier.hangingBy(room: Dp) = layout { measurable, constraints ->
     layout(placeable.width, constraints.maxHeight) { placeable.place(0, 0) }
 }
 
-/** The bar's name and tools, on a list that covers the bar. They grow as the sheet rises, so the heading below keeps its place. */
-@Composable
-internal fun LibraryCoveringBar(sheet: LibraryListSheet, modifier: Modifier = Modifier) {
-    val cover = sheet.cover
-    val tools = LocalHeader.current?.tools ?: return
-    if (cover.isAway && !cover.covers) return
-    LibrarySheetRow(
-        tools,
-        modifier.clipToBounds().layout { measurable, constraints ->
-            val row = measurable.measure(constraints)
-            sheet.row = row.height
-            layout(row.width, (row.height * cover.share).roundToInt()) { row.place(0, 0) }
-        }.graphicsLayer { alpha = cover.share },
-        name = tools.name,
-    )
-}
-
 /** The heading's row, the same one with and without the books behind the list; on a phone's list alone it has the [grabber] too. */
 internal fun LazyGridScope.libraryHeadingItem(
     sheet: LibraryFoldSheet?,
@@ -184,22 +160,6 @@ internal fun LazyGridScope.libraryHeadingItem(
         stickyHeader(key = HeadingKey, contentType = LibraryScreenContentTypes.FilterSummary) { heading() }
     } else {
         item(key = HeadingKey, contentType = LibraryScreenContentTypes.FilterSummary, span = { GridItemSpan(maxLineSpan) }) { heading() }
-    }
-}
-
-/** The number of books in progress, for the button that shows them in the list; null when one lies there or none. While they come the button says so still. */
-internal fun libraryInProgress(
-    source: SourceType,
-    filters: LibraryFilterState,
-    viewCounts: Map<LibraryView, Int>,
-    onPile: Int,
-    pick: (LibraryFilterState) -> Unit,
-): LibraryPileCommand? {
-    val count = viewCounts[LibraryView.InProgress] ?: onPile
-    if (count < 2) return null
-    val number = formatCount(count)
-    return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number) {
-        if (filters.libraryView(source) != LibraryView.InProgress) pick(filters.withView(LibraryView.InProgress, source))
     }
 }
 

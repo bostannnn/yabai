@@ -8,6 +8,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -167,5 +168,30 @@ internal fun ReadingSource(source: SourceType, ink: Color, open: (() -> Unit)?) 
         if (open != null) {
             Icon(LoopIcons.Down, null, tint = ink)
         }
+    }
+}
+
+@Composable
+internal fun SearchFieldOnSheet(
+    query: String,
+    inSeries: Boolean,
+    onQueryChanged: (String) -> Unit,
+    onClick: () -> Unit,
+    onBounds: (Rect) -> Unit,
+) {
+    LibraryBrowseTopBarSearchField(
+        query = query, onQueryChanged = onQueryChanged, onClick = onClick,
+        placeholder = if (inSeries) "Title or number" else "Search",
+        modifier = Modifier.fillMaxWidth().onGloballyPositioned { onBounds(it.boundsInWindow()) },
+    )
+}
+
+/** Under the library's name stands what the list shows, and on the list's sheet that is the heading. */
+@Composable
+internal fun SourceOnSheet(source: SourceType, connectivity: SourceConnectivityState, open: (() -> Unit)?, retry: () -> Unit) {
+    val ink = LocalLoopColors.current.muted
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ReadingSource(source, ink, open)
+        SourceConnectivityBadge(source, connectivity, retry, ink)
     }
 }

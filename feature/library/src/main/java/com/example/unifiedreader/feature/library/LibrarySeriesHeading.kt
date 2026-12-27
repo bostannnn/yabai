@@ -109,7 +109,9 @@ internal fun PhoneSeriesHeading(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        LibrarySheetRow(tools, leading = tools.back, extra = { if (download != null) SeriesDownload(download, download.compact) }, inSeries = true) {
+        LibrarySheetRow(
+            tools, leading = tools.back, extra = { if (download != null) SeriesDownload(download, download.compact) }, inSeries = true,
+        ) {
             SeriesHeading(heading)
         }
         Row(

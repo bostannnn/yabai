@@ -23,11 +23,12 @@ import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.downloads.DownloadsButtonState
 import com.example.unifiedreader.feature.library.ItemProgressSummary
-import com.example.unifiedreader.feature.library.LibrarySeriesKind
-import com.example.unifiedreader.feature.library.LibrarySeriesPage
-import com.example.unifiedreader.feature.library.ReadingHeaderHost
 import com.example.unifiedreader.feature.library.LibraryScreen
+import com.example.unifiedreader.feature.library.LibrarySeriesKind
+import com.example.unifiedreader.feature.library.LibrarySeriesOffers
+import com.example.unifiedreader.feature.library.LibrarySeriesPage
 import com.example.unifiedreader.feature.library.LibraryViewMode
+import com.example.unifiedreader.feature.library.ReadingHeaderHost
 import com.example.unifiedreader.feature.library.librarySeriesRead
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
@@ -52,7 +53,8 @@ class LoopIssuesTest {
                         selectedSource = SourceType.KAVITA, browseContextKey = series, items = issues,
                         viewMode = LibraryViewMode.Grid, totalItemCount = issues.size, progressByItemId = progress,
                         series = LibrarySeriesPage(
-                            series, LibrarySeriesKind.Issues, issues, read = librarySeriesRead(issues, progress), onRead = { read = it },
+                            series, LibrarySeriesKind.Issues, issues,
+                            offers = LibrarySeriesOffers(librarySeriesRead(issues, progress), onRead = { read = it }),
                         ),
                         preferIssueLabels = true, showSortControl = false, onItemSelected = {},
                     )

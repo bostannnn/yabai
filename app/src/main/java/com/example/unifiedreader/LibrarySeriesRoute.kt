@@ -8,14 +8,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.library.sortedInCanonicalSeriesIssueOrder
 import com.example.unifiedreader.feature.library.LibrarySeriesDownloads
+import com.example.unifiedreader.feature.library.LibrarySeriesOffers
 import com.example.unifiedreader.feature.library.LibrarySeriesPage
 import com.example.unifiedreader.feature.library.librarySeriesDownloadBatch
 import com.example.unifiedreader.feature.library.librarySeriesGrid
 import com.example.unifiedreader.feature.library.librarySeriesKind
 import com.example.unifiedreader.feature.library.librarySeriesMissing
 import com.example.unifiedreader.feature.library.librarySeriesRead
+import com.example.unifiedreader.feature.library.sortedInCanonicalSeriesIssueOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -52,9 +53,7 @@ internal fun rememberLibrarySeriesPage(
         grid = grid.orEmpty(),
         unreadFirst = unreadFirst,
         loading = grid == null,
-        downloads = rememberSeriesDownloads(state, download, sizeOf, openQueue),
-        read = read,
-        onRead = onRead,
+        offers = LibrarySeriesOffers(read, onRead, rememberSeriesDownloads(state, download, sizeOf, openQueue)),
     )
 }
 

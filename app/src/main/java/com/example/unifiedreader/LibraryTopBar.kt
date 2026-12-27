@@ -97,7 +97,8 @@ fun LibraryTopBar(
     LibraryTopBarEffects(searchQuery, libraryStandsOnColour(), onSearchQueryChanged)
     if (!libraryHomeIsThere()) return
     val onSheet = libraryListHoldsBar()
-    val rail = onDrawerClick == null && onSourceClick == null
+    val openSources = onSourceClick ?: onDrawerClick
+    val rail = openSources == null
     val actions = @Composable { ink: Color?, inSeries: Boolean ->
         BrowseBarActions(
             // One button of a series downloads what is left, and leads to the queue while it does.
@@ -127,26 +128,15 @@ fun LibraryTopBar(
         searchLabel = "Search ${contextTitle ?: selectedSource.displayName()}",
         field = if (searchQuery.isBlank()) null else {
             {
-                LibraryBrowseTopBarSearchField(
-                    query = searchQuery, onQueryChanged = onSearchQueryChanged, onClick = onSearchFieldClick,
-                    placeholder = if (contextTitle == null) "Search" else "Title or number",
-                    modifier = Modifier.fillMaxWidth().onGloballyPositioned { onSearchFieldBounds(it.boundsInWindow()) },
-                )
+                SearchFieldOnSheet(searchQuery, contextTitle != null, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds)
             }
         },
-        name = {
-            // Under it stands what the list shows, and that is the heading here.
-            val ink = LocalLoopColors.current.muted
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ReadingSource(selectedSource, ink, onSourceClick ?: onDrawerClick)
-                SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick, ink)
-            }
-        },
+        name = { SourceOnSheet(selectedSource, sourceConnectivity, openSources, onSourceConnectivityClick) },
     ) { inSeries -> actions(null, inSeries) }
     LibraryBarSwap(fold.takeUnless { onSheet }, picked = selecting && onSheet, { LibraryBarOnSheet { picked(null) } }) { books ->
         LibraryPileBar(
             books, selecting, selectedSource, sourceConnectivity, searchQuery, onSourceConnectivityClick,
-            onOpenSources = onSourceClick ?: onDrawerClick, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds,
+            onOpenSources = openSources, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds,
             selectionBar = { picked(LocalLoopColors.current.coverInk) },
             actions = { actions(LocalLoopColors.current.coverInk, false) },
         )

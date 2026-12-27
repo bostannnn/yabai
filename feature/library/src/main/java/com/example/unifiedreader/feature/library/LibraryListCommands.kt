@@ -45,9 +45,11 @@ internal fun LibraryListCommands(
     val searching = tools.isSearching
     val offers = !searching && !tools.isPicking
     val shownHeading by rememberUpdatedState(heading)
+    val shownLead by rememberUpdatedState(lead)
     val shownCommands by rememberUpdatedState(commands)
     // They keep what they hold, an open menu too, when a search or a narrow list gives them the other row.
     val title = remember { movableContentOf { shownHeading() } }
+    val offered = remember { movableContentOf { shownLead() } }
     val filterAndSort = remember { movableContentOf { shownCommands() } }
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         LibraryCommandLine(
@@ -57,7 +59,7 @@ internal fun LibraryListCommands(
                 if (searching) tools.field() else if (adding != null) TabletSelection(adding) else title()
             },
         ) {
-            if (offers && !frame.stacked) lead()
+            if (offers && !frame.stacked) offered()
             tools.search(showConnectionStatus, frame.slide != null)
             if (!searching && !frame.stacked) filterAndSort()
             tools.actions(inSeries)
@@ -74,7 +76,7 @@ internal fun LibraryListCommands(
                         verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (offers) lead()
+                        if (offers) offered()
                         filterAndSort()
                     }
                 },
