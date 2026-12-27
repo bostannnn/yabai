@@ -66,7 +66,7 @@ class ListsBrowseTest {
         assertTrue(kavita.lists.isEmpty())
         val grimmory = overview.servers[1]
         assertEquals(22, grimmory.count)
-        assertEquals(ServerRowLimit, grimmory.lists.size)
+        assertEquals(21, grimmory.lists.size)
         assertEquals(listOf("Shelf 4", "Shelf 15", "Biographies", "Shelf 1"), grimmory.lists.take(4).map(UserList::name))
         assertEquals(1, overview.hiddenCount)
     }
@@ -195,8 +195,10 @@ class ListsBrowseTest {
         assertEquals("Collection · 1 series", collection.rowLine(emptyMap()))
         assertEquals("Shelf · 3 books", shelf.rowLine(emptyMap()))
         assertEquals("2021", readingList.copy(startYear = 2021, endYear = 2021).yearsLabel())
-        assertEquals("Kavita · reading list · 2 issues", readingList.placeCaption(emptyMap()))
-        assertEquals("This device · 2 books", wantToRead.placeCaption(emptyMap()))
+        assertEquals("2 issues · Kavita", readingList.folderLine(emptyMap(), withPlace = true))
+        assertEquals("1 of 2 read · Reading list", readingList.folderLine(progress, withPlace = false))
+        assertEquals("2 books · Your lists", wantToRead.folderLine(emptyMap(), withPlace = true))
+        assertEquals("Empty · Your lists", wantToRead.copy(entries = emptyList()).folderLine(emptyMap(), withPlace = true))
     }
 
     @Test

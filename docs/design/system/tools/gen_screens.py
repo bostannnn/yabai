@@ -1,7 +1,7 @@
 # Screen mocks for the yabai design system (dp = px). Run after gen_components.py.
 import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES  # noqa: E402
+from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES, folder, drawer  # noqa: E402
 
 TOGGLE_SCRIPT = """<script>
 (function(){
@@ -1118,13 +1118,6 @@ Not built. These four were drawn before Loop and need a Loop mock first:
 
 
 # ------------------------------------------------------------------ Lists (Expanded landscape)
-def list_tile(name, caption, indices, smart=False):
-    badge = (f'<span style="position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;background:var(--surface-container-high);'
-             f'display:flex;align-items:center;justify-content:center">{ic("tune", 18)}</span>') if smart else ""
-    return (f'<div><div style="position:relative">{list_cover(indices)}{badge}</div>'
-            f'<div class="yb-book-title" style="margin-top:6px;font-size:14px">{name}</div><div class="yb-caption">{caption}</div></div>')
-
-
 def check_box(on):
     if on:
         return (f'<span style="width:22px;height:22px;border-radius:6px;background:var(--primary);color:var(--on-primary);'
@@ -1144,11 +1137,7 @@ def filter_chip(label, count=None, selected=False):
     return f'<span class="yb-chip{" is-selected" if selected else ""}">{label}{n}</span>'
 
 
-def grid(tiles, cols=6):
-    return f'<div style="display:grid;grid-template-columns:repeat({cols},1fr);gap:16px">{"".join(tiles)}</div>'
-
-
-LISTS_H = 2040  # All, the whole page
+LISTS_H = 1000
 
 
 def place_row(selected, counts=(("All", None), ("Your lists", 5), ("Kavita", 64), ("Grimmory", 61)), style=""):
@@ -1165,46 +1154,6 @@ def lists_heading(title, count, more=None):
             f'<h2 class="yb-section-heading">{title} <span class="yb-count">{count}</span></h2>{end}</div>')
 
 
-def strip(tiles):
-    # One sideways row: tiles at the grid's cover width; the last one peeks past the gutter.
-    return (f'<div style="display:grid;grid-auto-flow:column;grid-auto-columns:176px;gap:16px;margin-right:-24px;overflow:hidden">'
-            f'{"".join(tiles)}</div>')
-
-
-def kind_tabs(tabs, selected):
-    return ('<div class="yb-tabs">' + "".join(
-        f'<span class="yb-tab{" is-selected" if t == selected else ""}">{t}{f" <span class=yb-count>{c}</span>" if c is not None else ""}</span>'
-        for t, c in tabs) + '</div>')
-
-
-def show_as(rows=True):
-    return (f'<div class="yb-seg" style="flex:none"><span class="{"is-selected" if rows else ""}" style="flex:none;padding:0 10px">{ic("view_list", 20)}</span>'
-            f'<span class="{"" if rows else "is-selected"}" style="flex:none;padding:0 10px">{ic("grid_view", 20)}</span></div>')
-
-
-def sort_chip(label):
-    return f'<span class="yb-chip">{ic("swap_vert", 18)}{label}</span>'
-
-
-def letter_group(letter, rows, cols=2):
-    grid_style = f"display:grid;grid-template-columns:repeat({cols},1fr);" if cols > 1 else ""
-    return (f'<div class="yb-group"><h3 class="yb-group-label" style="color:var(--on-surface-variant)">{letter}</h3>'
-            f'<div class="yb-panel" style="{grid_style}padding:4px 0">{"".join(rows)}</div></div>')
-
-
-def under_way_card():
-    return f"""<div class="yb-panel" style="padding:20px;display:flex;gap:20px;align-items:center">
-          {cover(5, width=88)}
-          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
-            <span class="yb-caption" style="font-weight:600">Reading order · book 3 of 5 · read yesterday</span>
-            <span style="font:600 24px/30px var(--font-sans)">Night Run</span>
-            <span class="yb-supporting">Next: Star Courier #2</span>
-            <div class="yb-progress" style="margin-top:8px"><i style="width:40%"></i></div>
-          </div>
-          <button class="yb-btn is-filled">Continue</button>
-        </div>"""
-
-
 def bar(menu=False):
     lead = f'<button class="yb-icon-btn">{ic("menu")}</button>' if menu else ""
     # On a phone the search field takes the bar's room; on wider windows it stops at its maximum and a spacer follows.
@@ -1213,92 +1162,31 @@ def bar(menu=False):
             f'<button class="yb-icon-btn">{ic("add")}</button><button class="yb-icon-btn">{ic("more_vert")}</button></div>')
 
 
+def folder_column(title, count, folders):
+    return f'<div style="min-width:0">{lists_heading(title, count)}<div style="margin-top:8px">{drawer(folders, pitch=132)}</div></div>'
+
+
+def lists_bar():
+    return (f'<div class="yb-bar"><b style="font:800 28px/34px var(--font-sans);letter-spacing:-1px">Lists</b><span class="yb-spacer"></span>'
+            f'<button class="yb-icon-btn">{ic("add")}</button><button class="yb-icon-btn">{ic("more_vert")}</button></div>')
+
+
+lists_field = f'<div class="yb-search" style="max-width:none">{ic("search")}<span>Search lists and books</span></div>'
+
 lists = f"""
 <div class="yb-device" style="width:{W}px;height:{LISTS_H}px">
   {statusbar()}
   <div class="yb-device-body">
     {rail("Lists")}
     <div class="yb-pane" style="--yb-gutter:24px">
-      {bar()}
+      {lists_bar()}
       <div class="yb-scroll">
-        {place_row("All", style="margin-bottom:-8px")}
-        {under_way_card()}
-        <div class="yb-group">
-          {lists_heading("Pinned", 5)}
-          {grid([
-              list_tile("Eclipse War", "Kavita · 9 of 22 read", [0, 4, 5, 3]),
-              list_tile("Harbor Lights, in order", "Kavita · 12 of 32 read", [5, 5, 5, 5]),
-              list_tile("Short Russian classics", "Grimmory · magic shelf · 44", [1, 1, 1, 1], smart=True),
-              list_tile("Russian Classics", "Grimmory · 55 books", [1, 7, 1, 2]),
-              list_tile("Want to read", "This device · 9 books", [1, 2, 4, 7]),
-          ])}
-        </div>
-        <div class="yb-group">
-          {lists_heading("Your lists", 5)}
-          {grid([
-              list_tile("Night Run", "2 of 5 read", [0, 3, 5, 6]),
-              list_tile("Stalled", "Updates itself · 4", [3, 0, 6, 2], smart=True),
-              list_tile("Book club picks", "1 book", [6]),
-              list_tile("Short reads", "Updates itself · 23", [7, 1, 2, 3], smart=True),
-              list_tile("Crossover", "4 books", [5, 0, 5, 4]),
-          ])}
-        </div>
-        <div class="yb-group">
-          {lists_heading("Kavita", 64, more=64)}
-          {strip([
-              list_tile("Neon Ronin: Year One", "3 of 14 read", [5, 3, 5, 0]),
-              list_tile("Eisner winners", "Collection · 9 series", [4, 1, 3, 0]),
-              list_tile("Blood Moon Rising", "2 of 18 read", [4, 7, 2, 0]),
-              list_tile("Clockwork Saints", "Reading list · 31 issues", [3, 3, 0, 6]),
-              list_tile("Black Tide", "Reading list · 24 issues", [3, 0, 6, 2]),
-              list_tile("Dead Signal", "Reading list · 8 issues", [0, 5, 6, 4]),
-              list_tile("Deep Water", "Reading list · 15 issues", [5, 0, 4, 3]),
-          ])}
-        </div>
-        <div class="yb-group">
-          {lists_heading("Grimmory", 61, more=61)}
-          {strip([
-              list_tile("Cinema", "46 books · 5 read", [7, 3, 0, 5]),
-              list_tile("Poetry", "70 books · 12 read", [2, 6, 1, 4]),
-              list_tile("European Fiction", "50 books", [0, 2, 7, 6]),
-              list_tile("Biographies", "49 books", [0, 7, 3, 2]),
-              list_tile("American Fiction", "42 books", [6, 2, 4, 1]),
-              list_tile("33 1/3", "64 books", [3, 0, 6, 2]),
-              list_tile("Art", "18 books", [2, 4, 7, 1]),
-          ])}
-        </div>
-        <span class="yb-caption" style="margin-top:-8px;font-size:13px">11 lists hidden · <span style="color:var(--primary);font-weight:600">What Lists shows</span></span>
-      </div>
-      <div class="yb-spec">{g(24)}<span class="t" style="left:28px;top:30px">24 gutter</span>{h(84)}<span class="t" style="left:520px;top:62px">84 content top</span></div>
-    </div>
-  </div>
-</div>"""
-
-kavita_place = f"""
-<div class="yb-device" style="width:{W}px;height:1120px">
-  {statusbar()}
-  <div class="yb-device-body">
-    {rail("Lists")}
-    <div class="yb-pane" style="--yb-gutter:24px">
-      {bar()}
-      {letter_strip("B", style="right:3px;top:330px")}
-      <div class="yb-scroll">
-        {place_row("Kavita", style="margin-bottom:-8px")}
-        <div style="display:flex;align-items:center;gap:8px;margin-top:-8px">{kind_tabs([("All", 64), ("Reading lists", 48), ("Collections", 16)], "All")}<span class="yb-spacer" style="flex:1"></span>{sort_chip("Name")}{show_as(True)}</div>
-        <div class="yb-group">
-          {lists_heading("Recent", 4)}
-          <div class="yb-panel" style="display:grid;grid-template-columns:1fr 1fr;padding:4px 0">
-            {list_row("Eclipse War", "Reading list · 9 of 22 read · 2019–2020", [0, 4, 5, 3], progress=41, pinned=True)}
-            {list_row("Harbor Lights, in order", "Reading list · 12 of 32 read · 2016–2018", [5, 5, 5, 5], progress=38, pinned=True)}
-            {list_row("Neon Ronin: Year One", "Reading list · 3 of 14 read · 2021", [5, 3, 5, 0], progress=21)}
-            {list_row("Eisner winners", "Collection · 9 series", [4, 1, 3, 0])}
-          </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:16px">
-          {lists_heading("A to Z", 59)}
-          {letter_group("A", [list_row("Absolute Zero", "Reading list · 18 issues · 2014", [5, 3, 0, 4]), list_row("After the Flood", "Reading list · 7 issues · 2022", [2, 6, 1, 0]), list_row("Ashfall", "Reading list · 11 issues · 2017–2018", [6, 2, 4, 1])])}
-          {letter_group("B", [list_row("Best of the decade", "Collection · 14 series", [1, 4, 0, 7]), list_row("Black Tide", "Reading list · 24 issues · 2012–2013", [3, 0, 6, 2]), list_row("Blood Moon Rising", "Reading list · 2 of 18 read · 2020", [4, 7, 2, 0], progress=11), list_row("Broken Crown", "Reading list · 6 issues · 2023", [6, 1, 3, 5])])}
-          {letter_group("C", [list_row("Cinder Road", "Reading list · 9 issues · 2019", [1, 5, 2, 7]), list_row("Clockwork Saints", "Reading list · 31 issues · 2008–2010", [3, 3, 0, 6]), list_row("Crime and noir", "Collection · 7 series", [3, 1, 6, 0]), list_row("Crossfire", "Reading list · 12 issues · 2016", [7, 4, 0, 2])])}
+        {lists_field}
+        {place_row("All")}
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start">
+          {folder_column("Your lists", 5, [("Want to read", "1 of 5 read", [1, 6, 0], "Slate blue"), ("Winter evenings", "1 of 9 read", [3, 2, 5], "Copper"), ("Short nights", "4 books · Smart list", [0, 4, 7], "Violet", "tune"), ("Later", "Empty", [], None), ("Finished", "13 titles · Fills itself", [6, 4, 2], "Green", "tune")])}
+          {folder_column("Kavita", 3, [("Saga in order", "22 issues · Reading list", [4, 1, 3], "Copper", "keep"), ("Eisner winners", "9 series · Collection", [5, 0, 6], "Violet"), ("Black Tide", "24 issues · Reading list", [3, 5, 1], "Slate blue")])}
+          {folder_column("Grimmory", 2, [("Book club", "6 books · Shelf", [2, 7, 4], "Green"), ("Coastlines", "5 books · Shelf", [7, 1, 0], "Sage")])}
         </div>
       </div>
       <div class="yb-spec">{g(24)}<span class="t" style="left:28px;top:30px">24 gutter</span>{h(84)}<span class="t" style="left:520px;top:62px">84 content top</span></div>
@@ -1306,52 +1194,34 @@ kavita_place = f"""
   </div>
 </div>"""
 
-grimmory_phone = f"""
+lists_phone = f"""
 <div class="yb-device yb-compact" style="width:{PW}px;height:{PH}px">
   {statusbar()}
   <div class="yb-device-body" style="flex-direction:column">
     <div class="yb-pane">
-      {bar(menu=True)}
-      {letter_strip("A", line=15, style="right:0;top:470px")}
+      {lists_bar()}
       <div class="yb-scroll">
-        <div style="margin:0 -16px -8px;overflow:hidden">{place_row("Grimmory", style="padding:0 16px;transform:translateX(-56px)")}</div>
-        <div style="display:flex;align-items:center;gap:4px;margin-top:-8px"><div style="flex:1;min-width:0;overflow:hidden">{kind_tabs([("All", None), ("Magic shelves", 12), ("Shelves", 49)], "All")}</div><button class="yb-icon-btn">{ic("swap_vert")}</button><button class="yb-icon-btn">{ic("grid_view")}</button></div>
-        <div class="yb-group">
-          {lists_heading("Recent", 3)}
-          <div class="yb-panel" style="padding:4px 0">
-            {list_row("Short Russian classics", "Magic shelf · 44 books", [1, 1, 1, 1], smart=True, pinned=True)}
-            {list_row("Russian Classics", "Shelf · 55 books · 21 read", [1, 7, 1, 2], pinned=True)}
-            {list_row("Cinema", "Shelf · 46 books", [7, 3, 0, 5])}
-          </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:16px">
-          {lists_heading("A to Z", 57)}
-          {letter_group("#", [list_row("33 1/3", "Shelf · 64 books", [3, 0, 6, 2])], cols=1)}
-          {letter_group("A", [list_row("American Fiction", "Shelf · 42 books", [6, 2, 4, 1]), list_row("Art", "Shelf · 18 books", [2, 4, 7, 1])], cols=1)}
-        </div>
+        {lists_field}
+        <div style="margin:0 -16px;overflow:hidden">{place_row("All", style="padding:0 16px")}</div>
+        <div>{drawer([("Saga in order", "22 issues · Kavita", [4, 1, 3], "Copper", "keep"), ("Want to read", "1 of 5 read · Your lists", [1, 6, 0], "Slate blue"), ("Winter evenings", "1 of 9 read · Your lists", [3, 2, 5], "Violet"), ("Later", "Empty · Your lists", [], None), ("Finished", "13 titles · Fills itself", [6, 4, 2], "Green", "tune"), ("Book club", "6 books · Grimmory", [2, 7, 4], "Sage")])}</div>
       </div>
     </div>
   </div>
 </div>"""
 
-grimmory_phone_end = f"""
-<div class="yb-device yb-compact" style="width:{PW}px;height:{PH}px">
-  {statusbar()}
-  <div class="yb-device-body" style="flex-direction:column">
-    <div class="yb-pane">
-      <div class="yb-bar is-glass" style="z-index:1"><button class="yb-icon-btn">{ic("menu")}</button><div class="yb-search">{ic("search")}<span>Search lists</span></div><button class="yb-icon-btn">{ic("add")}</button><button class="yb-icon-btn">{ic("more_vert")}</button></div>
-      {letter_strip("W", line=15, style="right:0;top:250px")}
-      <div class="yb-scroll" style="top:40px;gap:16px">
-        {letter_group("T", [list_row("Translated fiction", "Shelf · 38 books", [0, 6, 2, 5]), list_row("Travel", "Shelf · 21 books", [6, 0, 7, 2])], cols=1)}
-        {letter_group("U", [list_row("Unread gifts", "Shelf · 9 books", [2, 5, 1, 4])], cols=1)}
-        {letter_group("W", [list_row("War", "Shelf · 17 books", [3, 6, 0, 1]), list_row("Westerns", "Shelf · 6 books", [7, 0, 2, 3]), list_row("World history", "Magic shelf · 52 books", [0, 3, 3, 1], smart=True)], cols=1)}
-        {letter_group("Y", [list_row("Young adult", "Shelf · 13 books", [4, 2, 6, 7])], cols=1)}
-        <div class="yb-panel" style="margin-top:8px">
-          {row("Finished <span class='yb-count' style='color:var(--on-surface-variant)'>4</span>", "Every book read: Poetry 2024, Plays, Noir, Stoics", icon="check")}{DIV}
-          {row("Hidden <span class='yb-count' style='color:var(--on-surface-variant)'>5</span>", "Kobo, and 4 public shelves of other people", icon="visibility_off")}
-        </div>
-      </div>
-    </div>
+glass = "background:rgb(255 255 255/.14);box-shadow:inset 0 0 0 1px rgb(255 255 255/.12)"
+list_page_phone = f"""
+<div class="yb-device yb-compact" style="width:{PW}px;height:{PH}px;position:relative;{tone_field(TONES["Violet"])}">
+  <div style="padding:92px 16px 0;color:#fff">
+    <b style="display:block;font:800 32px/1.12 var(--font-sans);letter-spacing:-1.6px">Winter evenings</b>
+    <div style="margin-top:6px;font:600 15px/20px var(--font-sans);opacity:.86">Your list · on this device</div>
+    <div style="margin-top:8px;font:600 15px/20px var(--font-sans)"><b>9 books</b> <span style="opacity:.86">· 1 read</span></div>
+    <div style="margin-top:16px;{glass};border-radius:16px;padding:8px 16px;display:flex;align-items:center;gap:16px">{cover(2, 36, 6)}<span style="flex:1"><small style="opacity:.86">Continue · Page 80 of 200</small><br><b>Juniper</b></span>{chev()}</div>
+    <div style="margin-top:16px;display:flex;gap:8px"><span style="{glass};border-radius:99px;padding:12px 16px;font-weight:700">Add books</span><span style="{glass};border-radius:99px;padding:12px 16px;font-weight:700">Edit</span></div>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:360px;bottom:0;background:var(--background);border-radius:26px 26px 0 0;padding:20px 16px">
+    {lists_heading("Books", 9)}
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px">{"".join(cover(n) for n in (3, 2, 5, 0, 1, 6))}</div>
   </div>
 </div>"""
 
@@ -1684,36 +1554,35 @@ list_finished = f"""
 </div>"""
 
 
-comp("ListsScreen", "Screens", 11500, """
+comp("ListsScreen", "Screens", 9200, """
 # Lists
 
-Every list in one place, beside the sources in the rail and the drawer. All is a short overview that stays the same length however many lists the servers hold; a place's chip shows all its lists, as rows you can sort, narrow and jump through.
+Every list in one place, as folders in a drawer ([AppListFolder](../AppListFolder/README.md); chosen by the owner on 26 December 2026, built on Android first). The one you touch comes out and becomes its page. A place's chip shows its lists alone, to sort, narrow and jump through.
 
-- **No screen title.** The rail says Lists; the bar holds "Search lists", New (`add`) and a menu (`more_vert`: What Lists shows, Select several).
+- **The bar** says Lists and holds New (`add`) and a menu (`more_vert`: What Lists shows, Select several); under it "Search lists and books".
 - **New** opens an `AppMenu` of three: Smart list ("Filters in a library, kept up to date"), List ("You pick the books, in your order") and Import a reading order ("From a .cbl file"), each with its icon and line (`AppMenuItem` with `supporting`).
 - **The place row** sits at the content top: `AppChip`s All, Your lists, then one per connected server that has lists (Kavita, Grimmory), each with the count of lists it shows (hidden ones aside); one is picked at a time and the pick is kept in the route's saved state. There is no Smart chip: smart lists and magic shelves are a kind inside their place. Back from a place returns to All; Back on All leaves Lists.
-- **All**, the overview, `section-gap` 24 between its parts:
-  - **The card**: the reading order opened most recently that still has an unread book: "Reading order · book 3 of 5", its name, what is next, an `AppProgressBar`, and Continue. An `AppPanel` with `inset` 20; not shown when no order is under way, nor under a place.
-  - **Pinned**, while something is pinned: every pinned list from every place, in the order they were pinned, as tiles in the grid; the caption names the place ("Kavita · 9 of 22 read", "Grimmory · magic shelf · 44", "This device · 9 books"). A pinned list shows here and not again in its place's row.
-  - **Your lists**: Want to read first, then Stalled while it holds a book (books in progress and not opened for 21 days), then your lists and smart lists, most recently opened first, and **Finished** after them all while it holds a book (every book you have read to the end, from every source, the last one first). One row of tiles at most; with more, the heading ends with See all N.
-  - **One row per server** (Kavita, then Grimmory): an `AppSectionHeading` with the count and See all N at its end (a text button with `navigate_next` that picks the place's chip), over one row of tiles that scrolls sideways: the place's lists opened most recently first, then the rest by name, twelve at most. Tiles are the grid's cover width and the last one in view runs past the gutter, so the row reads as one that scrolls.
+- **All** holds every list that isn't hidden or read through:
+  - **On a phone** they lie in one drawer: the pinned ones in the order they were pinned, then Want to read, Stalled while it holds a book, your lists and smart lists, the latest opened first, **Finished** after them (every book you have read to the end, from every source, the last one first), then each server's, the latest opened first and the rest by name. Every folder's line names its place, so there are no headings.
+  - **On a tablet** each place has a column under its heading, its pinned lists first. As many columns as fit with folders of at least 300, three at most; a spare column goes to the place with the most lists.
+  - **The next book** of the reading order opened last is one slim row above them: a small cover, "Continue · Night Run", the book, "Book 3 of 5". Not shown when no order is under way, nor under a place.
+  - A list you open keeps its place in the drawer until you leave Lists, so Back finds the folder where it was.
   - While lists are hidden, a caption closes the page: "11 lists hidden · What Lists shows" (the link opens the sheet).
 - **A place** (its chip, or See all):
   - **The tool row** under the chips: the kinds as `AppTabPill`s with counts (Your lists: All, Smart while one exists; Kavita: All, Reading lists, Collections; Grimmory: All, Magic shelves, Shelves), then at the end the Sort chip (`swap_vert` and the sort: Name, Recently opened, Most books, and Year for Kavita, from the reading lists' first year). On Compact, Sort is an icon button and the kinds scroll.
-  - Every place shows covers: lists are tiles in the grid (the library's cover width and gap), never rows. Each place keeps its kind and sort on this device. There is no Show as.
+  - Every place shows folders, in one pile on a phone and in lines over all columns on a tablet. Each place keeps its kind and sort on this device. There is no Show as.
   - **Recent** first while the sort is not Recently opened: up to six of the place's lists you opened lately, newest first.
-  - Then every list that is not finished, in the sort's order, under a heading that names it ("A to Z 59", "Most books", "By year"). Finished stays last in every sort, after the letters and under none. By name, the lists sit under a group label per first letter (# for a digit or sign) and the `AppLetterStrip` runs down the end edge while the section holds more than 20 lists.
-  - A tile is the list's `AppListCover`, its name and one line; a reading order under way adds an `AppProgressBar` under the line.
+  - Then every list that is not finished, in the sort's order, under a heading that names it ("A to Z 59", "Most books", "By year"). Finished stays last in every sort, after the letters and under none. By name, the `AppLetterStrip` runs down the end edge while the section holds more than 20 lists; a letter brings its first folder to the front.
   - **Read through and Hidden** fold at the end, in one `AppPanel` of two `AppSettingsRow`s (`check`, `visibility_off`): "Read through 4" (the lists whose books are all read; not the list Finished, which never folds away) with the first names, "Hidden 5" with what they are; a tap opens their rows in place.
-- **A list's menu** (`AppMenu`, from a long-press on a tile or a row, or ⋯ on its page): Pin to the top ("First on All and on Kavita"; Unpin with `keep_off` once pinned), Hide from Lists ("Stays on Kavita. Hidden brings it back."; Show again once hidden), Select several, then Edit, greyed with its reason when the list is someone else's ("Promoted by someone else: read-only"). The row or tile takes `surface-container-highest` while its menu is open.
-- **Select several** turns the bar into the selection bar (`surface-container-high`): Close, "5 selected", Select all, then Pin (tonal) and Hide (filled). Rows and tiles get an `AppRoundCheck` at their start and a picked one takes `primary-container`. Hide or Pin ends the selection; Hide's toast says "5 lists hidden" with Undo.
+- **A list's menu** (`AppMenu`, from a long-press on a folder or a row, or ⋯ on its page): Pin to the top ("First on All and on Kavita"; Unpin with `keep_off` once pinned), Hide from Lists ("Stays on Kavita. Hidden brings it back."; Show again once hidden), Select several, then Edit, greyed with its reason when the list is someone else's ("Promoted by someone else: read-only"). A row takes `surface-container-highest` while its menu is open.
+- **Select several** turns the bar into the selection bar (`surface-container-high`): Close, "5 selected", Select all, then Pin (tonal) and Hide (filled). The lists become rows with an `AppRoundCheck` at their start and a picked one takes `primary-container`. Hide or Pin ends the selection; Hide's toast says "5 lists hidden" with Undo.
 - **Pinned, hidden, Recent and each place's choices live on this device only.** Nothing changes on Kavita or Grimmory, and a list hidden here still shows in their web apps.
 - **What Lists shows** (`AppSideSheet` from the bar's menu, `AppPanelHeader` with the line "On this device only. Nothing changes on the servers."): Kavita: Lists other people share (promoted by someone else), Collections. Grimmory: Public shelves of other people, Empty shelves. Everywhere: Lists you have read through (`AppSegmentedRow` At the end, Hide, With the rest). Hidden · N: a row per hidden list (its place, kind and size) with Show, the first five, then See all N hidden. A switch that is off takes that whole group out of All, the place and its chip's count.
 - **Search** narrows the picked place in two sections: Lists (names that match, as `AppListRow`s with the match in `primary`), then Books in your lists (`AppBookRow`s: the book, its author or series, and the lists holding it: "In Blood Moon Rising, 2 of 18 · Night Run"). A book's row opens its book page, where In your lists opens a list. Hidden lists are left out. "No list or book in a list matches “Moon”." when both are empty.
 - The servers' lists show while that server is connected; the app reads them again when Lists opens (at most every five minutes) and keeps the last copy for offline. Captions name the kind on All and under a place's All: "Reading list · 32 issues", "Collection · 9 series", "Magic shelf · 44 books", "Shelf · 55 books".
-- **Tiles** are `AppListCover` in the library grid's columns and gap, the name at 14 SemiBold and one caption line: "9 books"; "2 of 5 read" for a reading order with something read; "Updates itself · 23" with the `tune` badge for a list that works itself out.
+- **Opening.** The folder grows to the whole screen (spring, stiffness 78, no bounce): its three covers fly to their places in the grid, 5% of the way after each other and in a low arc, its name grows from 22 to 32 and lands as the page's name, the sheet with the books comes up from below, and what the folder doesn't have fades in last. Back is the same way in reverse, a little faster (125), and a swipe back moves it with the finger, 60% of the way; let go early and the page opens again. If the folder isn't on the screen, or the page is scrolled past its header, the page fades. With animations off it simply changes.
 - **Finished** is worked out, never kept: nothing is added to it, it can't be edited, and a book's page doesn't name it. A Kavita comic series is one entry, once its last issue is read. On its page "12 books · 2 series" is the summary, no cover is faded or checked, and the line under a title starts with your stars ("4.5 ★ · Ursula K. Le Guin"). There is no Hide finished (decided 2026-12-26).
-- **A list's page** is the library grid: `AppListCover` 96 (72 on phones), a caption saying what it is and where it lives ("Your list · on this device", "Smart list · Grimmory · updates itself"), the name in `display-title`, "14 books · 3 read", a smart list's filters as small pills ("Fantasy or Horror"), then Continue (or Read) and, for a smart list, Change filters, for a list you pick, Add books. Then "Books 14" with Filters, the Order chip and Hide finished (on Compact the chips wrap under the heading), and the books as covers in the library's grid, its cover size and gap. A list in Your order puts its number on each cover (a pill at the top start, white on black at 62%); a finished book wears the check at the top end and fades to 70%; a book that is gone is a grey cover; Filters opens the library's panel over the list's own books (their counts, the panels of their sources) and narrows what shows ("Books 17 of 64"), kept on this page only; on a smart list saved from Filters, the chip carries its picks' count and opens Change filters; in Your order the next unread book's line starts "Next ·" in `primary`. An empty list you pick is an invitation: three outlined jackets, the name, "No books yet. Pick titles from your library." once, and one Add books, at most 360 wide beside the jackets. Edit, the Order chip and Keep the next 3 downloaded wait for the first book. The bar's ••• holds: Change filters (a smart list), Add books and Select books (a list you pick), Rename, Pin to the top, Hide from Lists, then Delete list in `error`. Rename is an `AppDialogCard` with Name, and Description for a list you pick on this device.
+- **A list's page** has two layers. At the back the colour of the list's first book, up under the status bar, with the name (32 ExtraBold, three lines at most), what it is and where it lives ("Your list · on this device", "Smart list · Grimmory · updates itself"), "**14 books** · 3 read", a smart list's filters as small pills ("Fantasy or Horror"), then one glass row with the book to go on with ("Continue · Page 80 of 200") and, for a smart list, Change filters, for a list you pick, Add books and Edit. On a wide tablet that row stands beside the words. In front a sheet (the page's ground, corner 26) that goes up over the colour as you scroll; once the header is gone the bar gets its glass and the list's name. On the sheet "Books 14" with Filters, the Order chip and Hide finished (on Compact the chips wrap under the heading), and the books as covers in the library's grid, its cover size and gap. A list in Your order puts its number on each cover (a pill at the top start, white on black at 62%); a finished book wears the check at the top end and fades to 70%; a book that is gone is a grey cover; Filters opens the library's panel over the list's own books (their counts, the panels of their sources) and narrows what shows ("Books 17 of 64"), kept on this page only; on a smart list saved from Filters, the chip carries its picks' count and opens Change filters; in Your order the next unread book's line starts "Next ·" in `primary`. An empty list you pick is an invitation on the plain raised surface: the name, "No books yet. Pick titles from your library." once, and one Add books, at most 360 wide. Edit, the Order chip and Keep the next 3 downloaded wait for the first book. The bar's ••• holds: Change filters (a smart list), Add books and Select books (a list you pick), Rename, Pin to the top, Hide from Lists, then Delete list in `error`. Rename is an `AppDialogCard` with Name, and Description for a list you pick on this device.
 - **On the iPhone** (decided 2026-12-07):
   - **Top:** New list and ••• as one glass group at the end; search is the tab bar's round button and searches the lists.
   - **Content:** the reading order under way, the source chips, then the kinds and the Sort chip on one row that scrolls sideways, then the rows.
@@ -1739,10 +1608,9 @@ Every list in one place, beside the sources in the rail and the drawer. All is a
 """, f"""
 <div class="yb" style="padding:16px">
   {TOGGLE}
-  <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Expanded, 1280 wide: All, the whole page</div>{lists}
-  <div class="yb-caption" style="margin:24px 0 8px">Expanded: Kavita picked (or See all 64), rows, Recent, then A to Z with the letter strip</div>{kavita_place}
-  <div class="yb-caption" style="margin:24px 0 8px">Compact, 412: Grimmory picked, and the end of it with Finished and Hidden folded</div>
-  <div style="display:flex;gap:40px;align-items:flex-start">{grimmory_phone}{grimmory_phone_end}</div></div>
+  <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Expanded, 1280 wide: All, a column for each place</div>{lists}
+  <div class="yb-caption" style="margin:24px 0 8px">Compact, 412: All in one drawer, and a list's page</div>
+  <div style="display:flex;gap:40px;align-items:flex-start">{lists_phone}{list_page_phone}</div></div>
   <div class="yb-caption" style="margin:24px 0 8px">A list's menu, Select several, and What Lists shows</div>
   <div class="yb-ground" style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;padding:24px">{list_menu}{what_lists_shows}{select_bar}</div>
   <div class="yb-caption" style="margin:24px 0 8px">Search: lists by name, then the books in your lists</div>

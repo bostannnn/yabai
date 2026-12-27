@@ -15,7 +15,7 @@ import com.example.unifiedreader.feature.library.rememberLibraryDockScroll
 import com.example.unifiedreader.ui.components.appSystemBars
 
 /** Keep the scaffold's actual dock measurement, including labels and navigation insets.
- * Only Library can move that space from the viewport into its grid's trailing padding. */
+ * Only the screens that reach the edges can move that space from the viewport into their grid's trailing padding. */
 @Composable
 internal fun LibraryViewport(
     floating: Boolean,
