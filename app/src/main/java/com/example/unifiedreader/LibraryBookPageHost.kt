@@ -31,6 +31,8 @@ internal fun LibraryBookPageHost(
     onBack: (() -> Unit)?,
     onDeleteImportedItem: (ReadableItem) -> Unit,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
+    // Where a series is a filter and not a screen: the library with that series, and nothing that hides a part of it.
+    onShowWholeSeries: (LibraryFilterState) -> Unit = onFilterStateChanged,
     onDismiss: () -> Unit,
 ) {
     val item = remember(itemId, uiState.items, uiState.sourceItems, uiState.libraryShelvesState) {
@@ -76,7 +78,7 @@ internal fun LibraryBookPageHost(
             seriesContainer != null -> { _: ReadableItem -> onItemSelected(seriesContainer) }
             LibraryFilterPanel.Series in panels && !uiState.isSeriesBrowseActive -> { book: ReadableItem ->
                 book.facetMetadata().series.firstOrNull()?.let { series ->
-                    onFilterStateChanged(filters.copy(series = setOf(series)))
+                    onShowWholeSeries(LibraryFilterState(series = setOf(series)))
                 }
             }
             else -> null

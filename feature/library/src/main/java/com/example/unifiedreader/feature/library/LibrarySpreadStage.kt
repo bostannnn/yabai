@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -39,6 +41,12 @@ import com.example.unifiedreader.ui.components.LocalAppBookPlaces
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 
 internal val LocalLibrarySpread = compositionLocalOf<LibrarySpread?> { null }
+
+/**
+ * The library whose In progress was opened by its pile's button, so Back goes to the pile again. The app keeps it above
+ * its screens: a library's page is gone while a series, a book or another tab is open.
+ */
+val LocalLibraryOpenedFromPile = staticCompositionLocalOf<MutableState<SourceType?>?> { null }
 
 @Composable
 internal fun rememberLibrarySpread(source: SourceType, enabled: Boolean): LibrarySpread? {
@@ -90,13 +98,16 @@ internal fun librarySpreadCommand(
 
 @Composable
 private fun SpreadBack(source: SourceType, shown: Boolean, change: SpreadChange?, busy: Boolean, command: LibraryPileCommand?) {
-    var byButton by rememberSaveable(source) { mutableStateOf(false) }
+    var openedFromPile by LocalLibraryOpenedFromPile.current ?: rememberSaveable { mutableStateOf<SourceType?>(null) }
+    val leaving = LocalAppScreenLeaving.current
     SideEffect {
-        if (!shown) byButton = false else if (change?.out == true) byButton = true
+        if (leaving) return@SideEffect
+        if (!shown || openedFromPile != source) openedFromPile = null
+        if (shown && change?.out == true) openedFromPile = source
     }
     val searching = LocalHeader.current?.tools?.isSearching == true
-    val available = !busy && !searching && !LocalAppScreenLeaving.current
-    BackHandler(enabled = byButton && shown && available) { command?.press?.invoke() }
+    val available = !busy && !searching && !leaving
+    BackHandler(enabled = openedFromPile == source && shown && available) { command?.press?.invoke() }
 }
 
 @Composable

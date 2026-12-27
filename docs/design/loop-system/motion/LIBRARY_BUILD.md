@@ -181,8 +181,9 @@ Two more from the reviews of the EPUB reader are fixed on Android as well: a lon
 about (the card takes the side with more room and never grows higher than it, the text scrolls), and a note that doesn't open no
 longer stops the pages after it from being saved.
 
-Left as they are: after Android ends the app in the background, a series opened from a list gets the Library's filters again; a
-search that is still open in the Library narrows such a series too. A selection that fills the page is still partly covered by
+Two more, fixed on Android on 27 December 2026 with the filters inside a series, still open on the iPhone as far as they apply there:
+after the system ends the app in the background, a series opened from a list gets the Library's filters again; a search that is
+still open in the Library narrows such a series too. Left as it is: a selection that fills the page is still partly covered by
 its translation: there is no room beside it.
 
 ## Slice 2 · The deep colour and the real covers
@@ -709,6 +710,7 @@ Built on 27 December 2026, by the orchestrating session with Codex. Pictures bef
 - **The number is not said twice.** A cover with a caption has no count badge; the second line has it. Kavita's volumes, which have an
   internal number of -100000, are "Volume 2".
 - **On a phone the page of a series has one download button.** The Library's Downloads icon would stand right beside it. "Downloading 14" opens the queue.
+- **The Library's filters and search stay outside a series.** They choose which series you see. The ones picked on the series' page end with the visit.
 - **Search inside a series** lists "Issue 12", not the series' name twelve times, and its button says "Show all 12".
 
 **What was removed.** `LibrarySeriesReadingCard`, `SetAside`, `seriesNext` and the large title above a series' issues.
