@@ -94,7 +94,7 @@ struct LibraryGridCellModel: Equatable {
     read = summary?.isComplete == true
     fadeRead = input.fadeReadItems
     progress = try? summary?.tileBarFraction
-    selection = state.selectionMode ? state.selectedIds.contains { textEquals($0, item.id) } : nil
+    selection = state.selectionMode ? state.selectedIdSet.contains(item.id) : nil
     selectionUnavailable = state.selectionMode && !state.isSelectable(item)
     menu = state.selectionMode ? [] : libraryItemMenuEntries(
       item: item, context: context, canSelect: state.isSelectable(item),

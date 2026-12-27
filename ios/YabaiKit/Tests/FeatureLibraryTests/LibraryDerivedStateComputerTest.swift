@@ -8,6 +8,57 @@ import YabaiUI
 struct LibraryDerivedStateComputerTest {
   private let computer = LibraryDerivedStateComputer()
 
+  @MainActor @Test func quickReturnsWhileFullComputeIsPaused() async throws {
+    let entered = AsyncStream<Void>.makeStream()
+    let attemptingQuick = DispatchSemaphore(value: 0)
+    let release = DispatchSemaphore(value: 0)
+    let computer = LibraryDerivedStateComputer(observeFullStage: { stage in
+      guard stage == .indexed else { return }
+      entered.continuation.yield(())
+      // Other tests may still own the main actor. Arm the deadlock guard only once
+      // that actor is actually attempting the synchronous call.
+      attemptingQuick.wait()
+      if release.wait(timeout: .now() + 5) != .success {
+        Issue.record("Full compute had to resume before quick returned")
+      }
+    })
+    let input = LibraryDerivedStateInput(
+      selectedSource: .LOCAL, libraries: [], items: [screenItem("first", source: .LOCAL)])
+    let other = input.copy { $0.items = [screenItem("second", source: .LOCAL)] }
+    let full = Task.detached {
+      defer { entered.continuation.finish() }
+      return try computer.compute(input)
+    }
+    var events = entered.stream.makeAsyncIterator()
+    try #require(await events.next() != nil)
+    attemptingQuick.signal()
+    let quick = try computer.computeQuick(other)
+    release.signal()
+    let result = try await full.value
+    #expect(quick == (try LibraryDerivedStateComputer().computeQuick(other)))
+    #expect(result == (try LibraryDerivedStateComputer().compute(input)))
+    _ = try computer.computeQuick(other)
+    #expect(computer.filterFacetsCacheHits == 1)
+  }
+
+  @Test func cancelledFullComputeStopsBeforeFacets() async throws {
+    let computer = LibraryDerivedStateComputer(observeFullStage: { stage in
+      switch stage {
+      case .indexed: withUnsafeCurrentTask { $0?.cancel() }
+      case .facets: Issue.record("Cancelled compute reached facets")
+      }
+    })
+    let input = LibraryDerivedStateInput(
+      selectedSource: .LOCAL, libraries: [], items: [screenItem(source: .LOCAL)])
+    let full = Task { try computer.compute(input) }
+    do {
+      _ = try await full.value
+      Issue.record("Cancelled compute returned a full state")
+    } catch is CancellationError {}
+    _ = try computer.computeQuick(input)
+    #expect(computer.filterFacetsCacheHits == 0)
+  }
+
   @Test("switching back to same source reuses cached derived state") func test0() throws {
     let libraries = [
       Library(

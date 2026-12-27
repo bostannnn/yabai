@@ -154,6 +154,7 @@ public struct LibraryScrollCommand: Equatable {
   package var pileBadges = LibraryWindowBadges()
   public private(set) var selectionMode = false
   public private(set) var selectedIds: [String] = []
+  private(set) var selectedIdSet = ModelStringSet()
   public private(set) var scrollPosition = LibraryScrollPosition() {
     didSet {
       if oldValue.index != scrollPosition.index { updateActiveLetter() }
@@ -307,6 +308,7 @@ public struct LibraryScrollCommand: Equatable {
     series.kind = kind
     series.items = items
     series.selection = selection
+    selectionCache = nil
     input.seriesGrid = series
     revision &+= 1
     sanitizeSelection()
@@ -332,11 +334,40 @@ public struct LibraryScrollCommand: Equatable {
       || (input.actionContext.downloadableItemIds.contains(item.id)
       && !input.actionContext.downloadingItemIds.contains(item.id))
   }
-  public var selectableItems: [ReadableItem] { renderedItems.filter { isSelectable($0) } }
+  private struct SelectionWindow {
+    let pagingRevision: Int?
+    let renderedIds: [String]
+    let selectable: [ReadableItem]
+    let selectableIds: ModelStringSet
+    var all: [ReadableItem]?
+  }
+  @ObservationIgnored private var selectionCache: SelectionWindow?
+  @ObservationIgnored private(set) var selectionComputations = 0
+
+  private var selectionWindow: SelectionWindow {
+    // Observe both inputs even on a hit. A page may arrive before pagingWindowChanged runs.
+    let pagingRevision = paging?.revision
+    let current = input
+    if let selectionCache, selectionCache.pagingRevision == pagingRevision { return selectionCache }
+    let rendered = renderedItems
+    let available = current.selectAnyItem ? rendered : rendered.filter { isSelectable($0) }
+    let window = SelectionWindow(
+      pagingRevision: pagingRevision, renderedIds: rendered.map(\.id), selectable: available,
+      selectableIds: ModelStringSet(available.lazy.map(\.id)))
+    selectionComputations += 1
+    selectionCache = window
+    return window
+  }
+  public var selectableItems: [ReadableItem] { selectionWindow.selectable }
   public var allSelectableItems: [ReadableItem] {
-    libraryDownloadSelectableItems(
-      screenSelectableItems: selectableItems, viewDownloadableItems: input.viewSelectableItems,
-      isPaged: paging != nil)
+    let window = selectionWindow
+    guard paging != nil else { return window.selectable }
+    if let all = window.all { return all }
+    let all = libraryDownloadSelectableItems(
+      screenSelectableItems: window.selectable, viewDownloadableItems: input.viewSelectableItems,
+      isPaged: true)
+    selectionCache?.all = all
+    return all
   }
   public var letters: [String] {
     if paging != nil { return alphabetSections.map(\.letter) }
@@ -403,6 +434,7 @@ public struct LibraryScrollCommand: Equatable {
           && previous.actionContext.progressByItemId != next.actionContext.progressByItemId) {
       seriesStacks.invalidate()
     }
+    selectionCache = nil
     input = next
     updateActiveLetter()
     updateBackToTop()
@@ -470,12 +502,12 @@ public struct LibraryScrollCommand: Equatable {
   public func sanitizeSelection() {
     // Browsing has no picks to reconcile. List mode still needs a signal for late pages.
     if selectionMode || !selectedIds.isEmpty || callbacks.selectableItemsListener != nil {
-      let rendered = renderedItems
-      let available = input.selectAnyItem ? rendered : rendered.filter { isSelectable($0) }
+      let window = selectionWindow
+      let available = window.selectable
       if !selectedIds.isEmpty {
         let sanitized = sanitizeLibraryDownloadSelection(
-          selectedIds: selectedIds, renderedIds: ModelStringSet(rendered.map(\.id)),
-          selectableIds: ModelStringSet(available.map(\.id)), isPaged: paging != nil)
+          selectedIds: selectedIds, renderedIds: ModelStringSet(window.renderedIds),
+          selectableIds: window.selectableIds, isPaged: paging != nil)
         if sanitized != selectedIds { setSelected(sanitized) }
       }
       callbacks.selectableItemsListener?(available)
@@ -512,6 +544,7 @@ public struct LibraryScrollCommand: Equatable {
     callbacks.onSelectionModeChanged(false)
   }
   private func setSelected(_ ids: [String]) {
+    selectedIdSet = ModelStringSet(ids)
     selectedIds = ids
     callbacks.onSelectedIdsChanged(ids)
   }
@@ -519,13 +552,14 @@ public struct LibraryScrollCommand: Equatable {
     if selectionMode { toggle(item) } else { callbacks.onItemSelected(item) }
   }
   public func toggle(_ item: ReadableItem) {
-    guard selectableItems.contains(where: { textEquals($0.id, item.id) }) else { return }
-    let updated = ModelStringSet(selectedIds).toggle(item.id)
+    let window = selectionWindow
+    guard window.selectableIds.contains(item.id) else { return }
+    let updated = selectedIdSet.toggle(item.id)
     if input.selectAnyItem { callbacks.onSelectionEdited?(item, updated.contains(item.id)) }
     setSelected(
       orderLibraryDownloadSelection(
         selectedIds: updated,
-        renderedIds: renderedItems.map(\.id), isPaged: paging != nil))
+        renderedIds: window.renderedIds, isPaged: paging != nil))
   }
   public func selectAll() {
     let items = allSelectableItems

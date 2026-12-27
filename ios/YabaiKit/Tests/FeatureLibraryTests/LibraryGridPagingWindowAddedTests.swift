@@ -44,6 +44,46 @@ private final class PagingSourceFake: LibraryGridRootsPagingSource, Sendable {
   enum Failure: Error { case expected }
 }
 @MainActor struct LibraryGridPagingWindowAddedTests {
+  @Test func gridSlotsAcrossInitialLoadAppendsAndGaps() {
+    func page(_ range: Range<Int>) -> LibraryGridRootsPage {
+      .init(data: range.map { screenItem(String($0)) }, prevKey: nil, nextKey: nil,
+            itemsBefore: range.lowerBound, itemsAfter: 0)
+    }
+    let pages = [page(10..<16), page(16..<18), page(18..<20), page(20..<21)]
+    for i in 10..<21 {
+      #expect(pages.gridSlot(at: i, pageSize: 2).first?.id == screenItem(String(i)).id)
+    }
+    let shifted = [page(6..<8)] + pages
+    for i in [5, 8, 9, 21] {
+      #expect(shifted.gridSlot(at: i, pageSize: 2).isEmpty)
+    }
+    for i in [6, 10, 15, 16, 20] {
+      #expect(shifted.gridSlot(at: i, pageSize: 2).first?.id == screenItem(String(i)).id)
+    }
+  }
+
+  @Test func selectionTracksNewPagesAndOrdersOffscreenPicksLast() async throws {
+    let source = PagingSourceFake()
+    let window = LibraryGridPagingWindow(config: .init(sortMode: .TITLE), makeSource: { source })
+    try await window.refresh()
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "pages")
+    input.selectAnyItem = true
+    let screen = LibraryScreenState(input: input, paging: window)
+    let old = screenItem("5")
+    let next = screenItem("900")
+    screen.startSelection(item: old)
+    #expect(screen.allSelectableItems.contains(old))
+    try await window.access(900)
+    // An arriving page is usable even before the screen gets its change notification.
+    screen.tap(next)
+    #expect(screen.selectedIds == [next.id, old.id])
+    #expect(!screen.allSelectableItems.contains(old))
+    screen.pagingWindowChanged()
+    screen.tap(old)
+    #expect(screen.selectedIds == [next.id, old.id])
+    #expect(screen.selectionComputations == 2)
+  }
+
   @Test func added_rail_and_nonrail_config_values() {
     let rail = LibraryGridPagingConfig(sortMode: .TITLE)
     #expect(

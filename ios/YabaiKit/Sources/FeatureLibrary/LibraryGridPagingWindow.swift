@@ -22,6 +22,32 @@ public struct LibraryGridRootsPage: Sendable {
     self.itemsAfter = itemsAfter
   }
 }
+extension Array where Element == LibraryGridRootsPage {
+  func gridSlot(at absolute: Int, pageSize: Int) -> ArraySlice<ReadableItem> {
+    guard pageSize > 0, let first, let last, absolute >= first.itemsBefore,
+      absolute - last.itemsBefore < last.data.count else { return [] }
+    // The initial load can span several ordinary pages. Appends after it are fixed-size.
+    let afterFirst = absolute - first.itemsBefore - first.data.count
+    let guess = afterFirst < 0 ? 0 : 1 + afterFirst / pageSize
+    if indices.contains(guess) {
+      let page = self[guess]
+      let row = absolute - page.itemsBefore
+      if page.data.indices.contains(row) { return page.data[row...row] }
+    }
+    // A prepend, gap or short page can move the boundaries. Search the sorted starts.
+    var low = 0
+    var high = count
+    while low < high {
+      let mid = low + (high - low) / 2
+      if self[mid].itemsBefore <= absolute { low = mid + 1 } else { high = mid }
+    }
+    guard low > 0 else { return [] }
+    let page = self[low - 1]
+    let row = absolute - page.itemsBefore
+    return page.data.indices.contains(row) ? page.data[row...row] : []
+  }
+}
+
 public struct LibraryGridPagingConfig: Hashable, Sendable {
   public let pageSize: Int
   public let prefetchDistance: Int
@@ -96,18 +122,7 @@ public final class LibraryGridPagingWindow {
   public func item(at index: Int) -> ReadableItem? {
     guard index >= 0, index < itemCount else { return nil }
     let absolute = config.enablePlaceholders ? index : loadedStart + index
-    // Find the last page starting at or before the requested slot. A gap is a placeholder.
-    let pages = self.pages
-    var low = 0
-    var high = pages.count
-    while low < high {
-      let mid = low + (high - low) / 2
-      if pages[mid].itemsBefore <= absolute { low = mid + 1 } else { high = mid }
-    }
-    guard low > 0 else { return nil }
-    let page = pages[low - 1]
-    let offset = absolute - page.itemsBefore
-    return page.data.indices.contains(offset) ? page.data[offset] : nil
+    return pages.gridSlot(at: absolute, pageSize: config.pageSize).first
   }
   public func setFirstVisibleIndex(_ index: Int) {
     let next = max(0, config.enablePlaceholders ? index : loadedStart + index)

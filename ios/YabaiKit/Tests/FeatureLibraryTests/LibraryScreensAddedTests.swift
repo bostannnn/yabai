@@ -55,6 +55,38 @@ import YabaiUI
     #expect(actions.contains(.direction(.ltr)))
     #expect(actions.contains(.readerMode(.paged)))
   }
+  @Test func selectAllUsesOneWindowAndHashedCardMembership() throws {
+    let books = (0..<5_000).map { screenItem(String($0)) }
+    let ids = books.map(\.id)
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "large", items: books)
+    input.actionContext.downloadableItemIds = ModelStringSet(ids)
+    let state = LibraryScreenState(input: input)
+    state.startSelection()
+    state.selectAll()
+    #expect(state.selectedIds == ids)
+    // ModelStringSet uses a dictionary keyed by literal UTF-16. One probe per card.
+    let picked: ModelStringSet = state.selectedIdSet
+    #expect(picked.count == 5_000)
+    #expect(ids.allSatisfy(picked.contains))
+    let last = try #require(books.last)
+    func lastPicked() -> Bool? {
+      LibraryGridCellModel(item: last, state: state, context: state.effectiveContext).selection
+    }
+    #expect(lastPicked() == true)
+    state.tap(last)
+    #expect(lastPicked() == false)
+    state.tap(last)
+    #expect(state.selectedIds == ids)
+    #expect(state.selectionComputations == 1)
+    input.actionContext.downloadingItemIds = [last.id]
+    state.update(input)
+    state.tap(last)
+    #expect(lastPicked() == false)
+    #expect(state.selectionComputations == 2)
+    state.closeSelection()
+    #expect(state.selectedIdSet.isEmpty)
+  }
+
   @Test func added_selection_start_toggle_select_all_bottom_bar_and_each_action_ends_it() {
     let a = screenItem("1")
     let b = screenItem("2")

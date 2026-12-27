@@ -190,6 +190,25 @@ struct TestShelfResolver: LibraryShelvesInputResolver {
     try d.change { $0.selectedSeriesKeys = [.KAVITA: "series-1"] }
     try await back(d, from: 0.45)
   }
+  @Test func twoQuickFiltersPublishInOrder() async throws {
+    var base = single()
+    base.items.append(libraryBook("pdf", "Paper", .PDF))
+    let d = try LibraryStateDriver(base)
+    let first = LibraryFilterState(formats: [.EPUB])
+    try d.change { $0.libraryFiltersBySource = [.KAVITA: first] }
+    #expect(d.state.visibleItems.map(\.id) == [book.id])
+    // Like the sheet, build the next edit from what was just published, without yielding.
+    var second = d.state.selectedLibraryFilters
+    second.readingStatuses = [.NOT_STARTED]
+    try d.change { $0.libraryFiltersBySource = [.KAVITA: second] }
+    #expect(d.published.map(\.selectedLibraryFilters) == [first, second])
+    #expect(d.state.selectedLibraryFilters.formats == [.EPUB])
+    #expect(d.state.visibleItems.isEmpty)
+    try await d.drain()
+    #expect(d.state.selectedLibraryFilters == second)
+    #expect(d.state.visibleItems.isEmpty)
+  }
+
   @Test("library filters do not publish new visible items with loading shelves")
   func libraryFiltersDoNotPublishNewVisibleItemsWithLoadingShelves() async throws {
     var base = single()

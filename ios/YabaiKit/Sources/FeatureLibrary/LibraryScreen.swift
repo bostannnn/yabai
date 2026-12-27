@@ -421,24 +421,20 @@ private struct LibraryGridSlots: RandomAccessCollection {
     }
   }
   let pages: [LibraryGridRootsPage]
+  let pageSize: Int
   let items: [ReadableItem]
   let base: Int
   let endIndex: Int
   var startIndex: Int { 0 }
   @MainActor init(state: LibraryScreenState) {
     pages = state.paging?.pages ?? []
+    pageSize = state.paging?.config.pageSize ?? 1
     items = state.paging == nil ? state.gridItems : []
     base = state.paging?.config.enablePlaceholders == false ? state.paging?.loadedStart ?? 0 : 0
     endIndex = state.itemCount
   }
   subscript(index: Int) -> Element {
     if items.indices.contains(index) { return .init(index: index, source: items[index...index]) }
-    let absolute = base + index
-    for page in pages
-    where absolute >= page.itemsBefore && absolute < page.itemsBefore + page.data.count {
-      let row = absolute - page.itemsBefore
-      return .init(index: index, source: page.data[row...row])
-    }
-    return .init(index: index)
+    return .init(index: index, source: pages.gridSlot(at: base + index, pageSize: pageSize))
   }
 }

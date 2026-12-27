@@ -118,16 +118,43 @@ public final class LibraryDerivedStateComputer: Sendable {
       return value
     }
   }
-  private let caches = Mutex(Caches())
-  public init() {}
-  internal var derivedStateCacheHits: Int { caches.withLock { $0.derivedHits } }
-  internal var filterFacetsCacheHits: Int { caches.withLock { $0.facetsHits } }
+  private struct Shared: Sendable {
+    var generation: UInt64 = 0
+    var caches = Caches()
+  }
+  private let shared = Mutex(Shared())
+
+  // The arrays and bounded LRUs are copy-on-write. Even key comparisons can walk a catalog,
+  // so do them on a local snapshot. An older worker must not evict a newer tap's projection.
+  private func withCaches<T>(_ work: (inout Caches) throws -> T) rethrows -> T {
+    var (ticket, local) = shared.withLock { state in
+      state.generation &+= 1
+      return (state.generation, state.caches)
+    }
+    let result = try work(&local)
+    shared.withLock { state in
+      if state.generation == ticket { swap(&state.caches, &local) }
+    }
+    return result
+  }
+
+  internal enum FullStage { case indexed, facets }
+  private let observeFullStage: (@Sendable (FullStage) -> Void)?
+  public init() { observeFullStage = nil }
+  internal init(observeFullStage: @escaping @Sendable (FullStage) -> Void) {
+    self.observeFullStage = observeFullStage
+  }
+  internal var derivedStateCacheHits: Int { shared.withLock { $0.caches.derivedHits } }
+  internal var filterFacetsCacheHits: Int { shared.withLock { $0.caches.facetsHits } }
   public func compute(_ input: LibraryDerivedStateInput) throws -> LibraryDerivedState {
-    try caches.withLock { caches in
+    try withCaches { caches in
+      try Task.checkCancellation()
       let start = LibraryPerfLog.startNanos()
       let index = try LibraryPerfLog.section("derived.sourceIndex") {
         try caches.sourceIndexFor(input)
       }
+      observeFullStage?(.indexed)
+      try Task.checkCancellation()
       // sourceIndexFor already compared this catalog by value. Like the facets key,
       // reuse those buffers for both the dictionary lookup and the LRU order scan.
       var keyed = input
@@ -143,21 +170,22 @@ public final class LibraryDerivedStateComputer: Sendable {
         LibraryPerfLog.logSince("derived.compute HIT \(label)", start)
         return cached
       }
-      let result = makeState(input, index: index, quick: false, caches: &caches)
+      let result = try makeState(input, index: index, quick: false, caches: &caches)
+      try Task.checkCancellation()
       caches.derived.put(key, result)
       LibraryPerfLog.logSince("derived.compute MISS \(label)", start)
       return result
     }
   }
   public func computeQuick(_ input: LibraryDerivedStateInput) throws -> LibraryDerivedState {
-    try caches.withLock { caches in
+    try withCaches { caches in
       let index = try caches.sourceIndexFor(input)
-      return makeState(input, index: index, quick: true, caches: &caches)
+      return try makeState(input, index: index, quick: true, caches: &caches)
     }
   }
   private func makeState(
     _ input: LibraryDerivedStateInput, index: LibrarySourceIndex, quick: Bool, caches: inout Caches
-  ) -> LibraryDerivedState {
+  ) throws -> LibraryDerivedState {
     var key = input
     key.selectedLibrarySearchQuery = ""
     // Paging only chooses whether to bypass the visible-items pipeline.
@@ -175,8 +203,9 @@ public final class LibraryDerivedStateComputer: Sendable {
       caches.facetsHits += 1
       projection = current
     } else {
-      projection = makeProjection(key, index: index, quick: quick, caches: &caches)
+      projection = try makeProjection(key, index: index, quick: quick, caches: &caches)
     }
+    if !quick { try Task.checkCancellation() }
     var result = projection.base
     let sourceItems = result.sourceItems
     if !quick && projection.availability == nil {
@@ -189,6 +218,7 @@ public final class LibraryDerivedStateComputer: Sendable {
       let downloadItems = distinctBy(sourceItems + index.rawSourceItems(input.selectedSource)) {
         textKey($0.id)
       }
+      try Task.checkCancellation()
       projection.availability = LibraryPerfLog.section(
         "derived.downloadAvailability[roots=\(downloadItems.count)]"
       ) {
@@ -201,10 +231,11 @@ public final class LibraryDerivedStateComputer: Sendable {
       result.remoteDownloadActionAvailability = availability
       result.hasAllBadges = true
     }
+    if !quick { try Task.checkCancellation() }
     if !input.pagedGridActive {
-      result.visibleItems = LibraryPerfLog.section(
+      result.visibleItems = try LibraryPerfLog.section(
         "derived.visibleItems.sort[\(input.selectedLibrarySortMode)]"
-      ) { visible(input, index: index, projection: &projection) }
+      ) { try visible(input, index: index, projection: &projection, quick: quick) }
     }
     result.libraryBrowseContextKey = buildLibraryBrowseContextKey(input)
     caches.projection = projection
@@ -212,8 +243,8 @@ public final class LibraryDerivedStateComputer: Sendable {
   }
 
   private func visible(
-    _ input: LibraryDerivedStateInput, index: LibrarySourceIndex, projection: inout Projection
-  ) -> [ReadableItem] {
+    _ input: LibraryDerivedStateInput, index: LibrarySourceIndex, projection: inout Projection, quick: Bool
+  ) throws -> [ReadableItem] {
     let base = projection.base
     if projection.filtered == nil {
       projection.filtered = applyLibraryFilters(
@@ -222,9 +253,11 @@ public final class LibraryDerivedStateComputer: Sendable {
         readingStatusProvider: { base.readingStatusByItemId[$0.id] },
         pageCountProvider: { base.pageCountByItemId[$0.id] ?? $0.libraryPageCount() })
     }
+    if !quick { try Task.checkCancellation() }
     let filtered = projection.filtered ?? []
     if nonblank(input.selectedLibrarySearchQuery) != nil {
       let search = projection.search ?? LibrarySearchIndex(filtered)
+      if !quick { try Task.checkCancellation() }
       projection.search = search
       let comparator: LibraryItemComparator? =
         input.isSeriesBrowseActive ? { canonicalSeriesIssueComparator($0, $1) } : nil
@@ -245,7 +278,8 @@ public final class LibraryDerivedStateComputer: Sendable {
 
   private func makeProjection(
     _ input: LibraryDerivedStateInput, index: LibrarySourceIndex, quick: Bool, caches: inout Caches
-  ) -> Projection {
+  ) throws -> Projection {
+    if !quick { try Task.checkCancellation() }
     let sourceItems = index.sourceItems(input)
     var progress = input.progressByItemId
     if !input.isSeriesBrowseActive, let container = containerFactory(input.selectedSource) {
@@ -254,9 +288,11 @@ public final class LibraryDerivedStateComputer: Sendable {
           issuesBySeriesKey: index.issueGroupsFor(input.selectedSource), progressByItemId: progress,
           seriesContainerId: container))
     }
+    if !quick { try Task.checkCancellation() }
     let statuses = ModelStringMap(
       sourceItems.map { ($0.id, readingStatus($0, input: input, index: index, progress: progress)) }
     )
+    if !quick { try Task.checkCancellation() }
     let pages =
       quick
       ? buildPageCountByItemId(
@@ -265,6 +301,7 @@ public final class LibraryDerivedStateComputer: Sendable {
         buildPageCountByItemId(
           input: input, sourceIndex: index, sourceItems: sourceItems, progressByItemId: progress)
       }
+    if !quick { try Task.checkCancellation() }
     var ratings = ModelStringMap<LibraryRatingBadgeState>()
     for (id, rating) in input.ratingByItemId where progress[id]?.isComplete == true {
       ratings[id] = itemRatingBadgeState(rating)
@@ -274,11 +311,13 @@ public final class LibraryDerivedStateComputer: Sendable {
         issuesBySeriesKey: index.issueGroupsFor(input.selectedSource),
         ratingByItemId: input.ratingByItemId, seriesContainerId: container)
     }
+    if !quick { try Task.checkCancellation() }
     let facets =
       quick
       ? caches.cachedFacets(input, items: sourceItems, statuses: statuses, pages: pages)
       : LibraryPerfLog.section("derived.facets") {
-        caches.cachedFacets(input, items: sourceItems, statuses: statuses, pages: pages)
+        observeFullStage?(.facets)
+        return caches.cachedFacets(input, items: sourceItems, statuses: statuses, pages: pages)
       }
     let base = LibraryDerivedState(
       sourceItems: sourceItems, selectedLibraryFilterFacets: facets,
