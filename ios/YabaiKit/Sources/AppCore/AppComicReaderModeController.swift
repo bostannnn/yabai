@@ -30,7 +30,7 @@ public final class AppComicReaderModeController: Sendable {
     updateState: @escaping AppUiStateUpdater, alreadyPublished: ComicReaderModePreferences?
   ) async {
     await observeComicPreferences(
-      alreadyPublished: alreadyPublished,
+      alreadyPublished: alreadyPublished, loaded: preferencesStore.hasLoadedPreferencesFlow,
       preferences: preferencesStore.preferencesFlow, items: readableItemRepository.observeItems(),
       sessions: readerSessionStore.sessionByItemIdFlow,
       publish: { preferences in

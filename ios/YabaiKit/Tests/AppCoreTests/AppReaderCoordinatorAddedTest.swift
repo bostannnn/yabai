@@ -71,6 +71,56 @@ private struct ReaderPull: SourceProgressSync {
 }
 
 @MainActor struct AppReaderCoordinatorAddedTest {
+  @Test func backBeforeReadNextResolvesLeavesReaderClosed() async throws {
+    let first = akiraIssue(1), next = akiraIssue(2)
+    let r = ReaderActions(first, items: [first, next])
+    defer { r.h.scope.cancel() }
+    r.select(first)
+    r.state.readerListContext = .init(listId: "list", title: "Reading", itemIds: [first.id, next.id])
+    let job = r.coordinator.onReaderNextRequested(
+      stateProvider: { r.state }, updateState: r.update, scope: r.h.scope,
+      refreshProgress: r.refresh, onSyncFailures: r.report)
+    r.coordinator.onBackPressed(
+      stateProvider: { r.state }, updateState: r.update, scope: r.h.scope,
+      catalogItemsProvider: { r.state.items }, refreshProgress: r.refresh, onSyncFailures: r.report)
+    try await #require(job).value
+    #expect(r.state.selectedItemId == nil)
+    #expect(r.state.activeReader == nil)
+  }
+
+  @Test(arguments: [false, true])
+  func backDiscardsOldFinishedScreen(reopen: Bool) async throws {
+    let first = akiraIssue(1)
+    let r = ReaderActions(first, items: [first, akiraIssue(2)])
+    defer { r.h.scope.cancel() }
+    r.select(first)
+    let job = r.coordinator.onReaderCompletionRequested(
+      stateProvider: { r.state }, updateState: r.update, scope: r.h.scope, refreshProgress: r.refresh)
+    r.coordinator.onBackPressed(
+      stateProvider: { r.state }, updateState: r.update, scope: r.h.scope,
+      catalogItemsProvider: { r.state.items }, refreshProgress: r.refresh, onSyncFailures: r.report)
+    if reopen { r.select(first) }
+    try await #require(job).value
+    #expect(r.state.readerCompletionState == nil)
+  }
+
+  @Test(arguments: [false, true])
+  func finishedNextCannotReplaceCurrentBook(selectAnother: Bool) async throws {
+    let first = akiraIssue(1), next = akiraIssue(2), other = akiraIssue(3)
+    let r = ReaderActions(first, items: [first, next, other])
+    defer { r.h.scope.cancel() }
+    r.select(first)
+    r.state.readerCompletionState = .init(itemId: first.id, nextItemId: next.id)
+    let job = r.coordinator.startReaderCompletionNextItem(
+      stateProvider: { r.state }, updateState: r.update, scope: r.h.scope,
+      refreshProgress: r.refresh, onSyncFailures: r.report)
+    if selectAnother { r.select(other) }
+    else { r.coordinator.dismissReaderCompletion(updateState: r.update) }
+    try await #require(job).value
+    #expect(r.state.selectedItemId == (selectAnother ? other.id : first.id))
+    #expect(r.state.readerCompletionState == nil)
+  }
+
   @Test func standaloneBackClearsCompletionInTheSameTurn() async throws {
     let db = try UnifiedReaderDatabaseFactory.inMemory()
     let catalog = DatabaseRemoteCatalogRepository(remoteCatalogDao: RemoteCatalogDao(database: db))

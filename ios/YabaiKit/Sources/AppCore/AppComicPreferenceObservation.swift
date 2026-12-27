@@ -10,7 +10,8 @@ extension ModelStringMap where Value == ReaderSessionSnapshot {
 
 // Kotlin's SupervisorJob keeps the state collector alive if catalog observation or a write fails.
 func observeComicPreferences<P>(
-  alreadyPublished: P?, preferences: CurrentValueFlow<P>, items: ModelFlow<[ReadableItem]>,
+  alreadyPublished: P?, loaded: CurrentValueFlow<Bool>,
+  preferences: CurrentValueFlow<P>, items: ModelFlow<[ReadableItem]>,
   sessions: CurrentValueFlow<ModelStringMap<ReaderSessionSnapshot>>,
   publish: @escaping @MainActor @Sendable (P) -> Void,
   reconcile: @escaping @Sendable (P, [ReadableItem], ModelStringMap<ReaderSessionSnapshot>) async throws -> Void
@@ -33,6 +34,9 @@ func observeComicPreferences<P>(
       let latest = ComicInputs<P>()
       try await withThrowingDiscardingTaskGroup { collectors in
         collectors.addTask {
+          // Subscribe after the first successful read. Even an empty snapshot is then real.
+          for try await ready in loaded where ready { break }
+          try Task.checkCancellation()
           for try await value in preferences { await latest.setPreferences(value) }
         }
         collectors.addTask {

@@ -312,6 +312,10 @@ import YabaiUI
         onSyncFailures: { _ in })
       #expect(graph.owner.uiState.refreshSource(active: true, downloads: false) == .KAVITA)
       try await job.value
+      #expect(graph.owner.uiState.readerCompletionState == nil)
+      #expect(graph.owner.uiState.refreshSource(active: true, downloads: false) == .KAVITA)
+      // Back now discards the lookup. Exercise the original orphan-sheet recovery explicitly.
+      publication.change { $0.readerCompletionState = .init(itemId: current.id, nextItemId: nil) }
       let ui = graph.owner.uiState
       #expect(ui.items.contains { $0.id == current.id })
       #expect(!ui.isReading)
