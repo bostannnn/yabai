@@ -3,124 +3,144 @@ import FeatureLibrary
 import SwiftUI
 import YabaiUI
 
-/// The next book follows the list's own order, independently of local grid filters.
+private typealias Style = LoopListPageStyle
+
 struct UserListHeader: View {
   let state: UserListPageState
   let cover: ListCover
+  let onNameHidden: (Bool) -> Void
   @Environment(\.loopColors) private var colors
   @Environment(\.dynamicTypeSize) private var type
+  @State private var expanded = false
+
+  private var ink: Color { state.books.isEmpty ? colors.onBackground : colors.coverInk }
+  private var secondary: Color { state.books.isEmpty ? colors.muted : colors.coverSecondInk }
 
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      if type.isAccessibilitySize {
-        mosaic
-        title
-      } else {
-        HStack(spacing: AppLayout.gridGap) {
-          mosaic
-          title
-        }
+      VStack(alignment: .leading, spacing: AppLayout.smallGap) {
+        Text(state.list.name).loopText(Style.name)
+          .lineLimit(type.isAccessibilitySize ? nil : 3)
+          .accessibilityAddTraits(.isHeader)
+          .onGeometryChange(for: Bool.self) { proxy in
+            proxy.frame(in: .scrollView(axis: .vertical)).maxY <= 0
+          } action: { onNameHidden($0) }
+        Text(state.caption).loopText(Style.caption).foregroundStyle(secondary)
+      }
+      if state.list.kind != .Stalled, let description = nonblank(state.list.description) {
+        AppCoverButton(description, action: { expanded.toggle() }) {
+          Text(description).loopText(LoopControlType.hint).foregroundStyle(secondary)
+            .multilineTextAlignment(.leading).lineLimit(expanded ? nil : 3)
+        }.accessibilityHint(expanded ? "Collapse description" : "Show full description")
       }
       if let add = state.firstBooksAction {
+        if let message = state.headerSummary { Text(message).loopText(LoopType.body) }
         LoopPrimaryAction("Add books", icon: .Add, action: add)
-          .accessibilityIdentifier("empty-list-add-books")
-          .padding(.top, AppLayout.headingGap)
+          .accessibilityIdentifier("empty-list-add-books").padding(.top, AppLayout.headingGap)
       } else {
-        listActions
+        if !state.facts.count.isEmpty {
+          AppFlowRow(horizontal: AppLayout.controlInset, vertical: AppLayout.smallGap) {
+            Text(state.facts.count).loopText(Style.count)
+            ForEach(Array(state.facts.details.enumerated()), id: \.offset) { _, fact in
+              Text(fact).loopText(Style.fact).foregroundStyle(secondary)
+            }
+          }.accessibilityElement(children: .combine)
+        }
+        rules
+        if let next = state.next, let item = next.item, state.list.kind != .ServerCollection {
+          resume(next, item).padding(.top, Style.resumeGap - AppLayout.headingGap)
+        }
       }
+    }
+    .foregroundStyle(ink)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, Style.nameInset)
+    .padding(.bottom, AppLayout.sectionGap)
+  }
+
+  @ViewBuilder private var rules: some View {
+    if !state.pills.isEmpty {
+      ScrollView(.horizontal) {
+        HStack(spacing: AppLayout.headingGap) {
+          ForEach(Array(state.pills.enumerated()), id: \.offset) { _, pill in
+            AppCoverButton(pill, action: state.onEdit) {
+              Text(pill).loopText(Style.fact).foregroundStyle(secondary)
+                .padding(.horizontal, AppLayout.controlInset).padding(.vertical, AppLayout.headingGap)
+                .background(ink.opacity(0.08), in: Capsule())
+                .frame(minHeight: AppLayout.minimumTouch)
+            }.disabled(!state.list.isEditable)
+          }
+        }
+      }.scrollIndicators(.hidden)
+    }
+    if state.list.kind == .Stalled {
+      Text("Started, then left for \(StalledAfterMillis / 86_400_000) days.")
+        .loopText(Style.caption).foregroundStyle(secondary)
+    } else if state.list.kind == .ServerMagicShelf && state.list.smart == nil,
+              let source = state.list.server?.sourceType {
+      Text("Change these rules in \(source.displayName())'s web app.")
+        .loopText(Style.caption).foregroundStyle(secondary)
     }
   }
 
-  @ViewBuilder private var listActions: some View {
-      if !state.pills.isEmpty {
-        AppFlowRow {
-          ForEach(Array(state.pills.enumerated()), id: \.offset) { _, pill in
-            AppChip(pill, selected: false, enabled: state.list.isEditable, onClick: state.onEdit)
-          }
-        }
-      }
-      if let next = state.next, let item = next.item, state.list.kind != .ServerCollection {
-        nextBook(next, item)
-      }
-      if state.list.kind == .Stalled {
-        Text("Started, then left for \(StalledAfterMillis / 86_400_000) days.")
-          .loopText(LoopType.body).foregroundStyle(colors.muted)
-      } else if state.list.kind == .ServerMagicShelf && state.list.smart == nil,
-        let source = state.list.server?.sourceType {
-        Text("Change these rules in \(source.displayName())'s web app.")
-          .loopText(LoopType.body).foregroundStyle(colors.muted)
-      }
-      if state.list.isEditable {
-        if state.list.smart != nil {
-          command("Change filters", .Tune, state.onEdit)
-        } else if state.list.kind != .ServerMagicShelf {
-          if let add = state.onAddBooks {
-            ViewThatFits(in: .horizontal) {
-              HStack {
-                command("Add books", .Add, add).fixedSize()
-                Spacer(minLength: AppLayout.headingGap)
-                command("Edit", .Edit, state.onEdit).fixedSize()
-              }
-              VStack(alignment: .leading, spacing: .zero) {
-                command("Add books", .Add, add)
-                command("Edit", .Edit, state.onEdit)
-              }
-            }
-          } else {
-            command("Edit", .Edit, state.onEdit)
-          }
-        }
-      }
-  }
-
-  private var mosaic: some View {
-    ListJackets(items: state.coverItems, cover: cover)
-      .frame(width: UserListPageDefaults.mosaicWidthCompact).accessibilityHidden(true)
-  }
-
-  private var title: some View {
-    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      Text(state.caption).loopText(LoopType.caption).foregroundStyle(colors.action)
-      Text(state.list.name).loopText(LoopType.section.adjusted(size: LoopType.compactTitle.size, lineHeight: LoopType.compactTitle.lineHeight), naturalHeight: true)
-        .accessibilityAddTraits(.isHeader)
-      if state.list.kind != .Stalled, let description = state.list.description {
-        Text(description).loopText(LoopType.body).foregroundStyle(colors.muted)
-      }
-      if let summary = state.headerSummary { Text(summary).loopText(LoopType.caption) }
-    }.foregroundStyle(colors.onBackground).frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private func nextBook(_ book: UserListBook, _ item: ReadableItem) -> some View {
+  private func resume(_ book: UserListBook, _ item: ReadableItem) -> some View {
     let title = item.libraryBookTitle()
-    let page = try? book.progress?.pageLine()
-    let action = (book.progress?.fraction ?? 0) > 0
-      ? ["Continue", page].compactMap { $0 }.joined(separator: " · ") : "Read next"
+    let action = book.resumeLabel
     return AppCoverButton("\(action), \(title)", action: { state.onOpenBook(book) }) {
-      AppPanel {
-        HStack(spacing: AppBookRowDefaults.coverGap) {
-          cover(item)
-            .frame(width: AppBookRowDefaults.coverWidth,
-                   height: AppBookRowDefaults.coverWidth / CGFloat(LibraryCoverAspectRatio))
-            .clipped()
-          VStack(alignment: .leading, spacing: .zero) {
-            Text(action).loopText(LoopType.caption).foregroundStyle(colors.action)
-            Text(title).loopText(AppBookType.title(title, style: LoopType.synopsis), naturalHeight: true)
-              .lineLimit(type.isAccessibilitySize ? nil : 3).foregroundStyle(colors.onBackground)
-          }.frame(maxWidth: .infinity, alignment: .leading)
-          AppIcon(.ArrowForward, size: AppLayout.fieldIcon).foregroundStyle(colors.onAction)
-            .frame(width: AppLayout.buttonHeight, height: AppLayout.buttonHeight)
-            .background(colors.action, in: Circle())
-        }.padding(.horizontal, AppLayout.gridGap).padding(.vertical, AppLayout.headingGap)
+      HStack(spacing: AppLayout.controlInset) {
+        cover(item)
+          .frame(width: Style.coverWidth, height: Style.coverWidth / CGFloat(LibraryCoverAspectRatio))
+          .clipShape(RoundedRectangle(cornerRadius: Style.coverRadius))
+        VStack(alignment: .leading, spacing: .zero) {
+          Text(action).loopText(Style.resumeAction).foregroundStyle(secondary)
+          Text(title).loopText(Style.resumeTitle).lineLimit(type.isAccessibilitySize ? nil : 2)
+        }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+        AppIcon(.ArrowForward, size: AppLayout.fieldIcon)
+          .frame(width: Style.coverWidth, height: Style.coverWidth)
+          .background(ink.opacity(0.14), in: Circle())
+      }
+      .foregroundStyle(ink)
+      .padding(.leading, AppLayout.headingGap).padding(.trailing, AppLayout.gridGap)
+      .padding(.vertical, AppLayout.headingGap)
+      .background(ink.opacity(0.10), in: RoundedRectangle(cornerRadius: Style.resumeRadius))
+      .overlay {
+        RoundedRectangle(cornerRadius: Style.resumeRadius)
+          .strokeBorder(ink.opacity(colors.highContrast ? 1 : 0.19), lineWidth: AppLayout.hairline)
       }.accessibilityHidden(true)
     }
   }
+}
 
-  private func command(_ label: String, _ icon: AppIcons, _ action: @escaping () -> Void) -> some View {
-    AppTextButton(contentColor: colors.action, action: action) {
-      HStack(spacing: AppLayout.headingGap) {
-        AppIcon(icon, size: AppLayout.smallIcon)
-        Text(label)
+struct UserListBar: View {
+  let name: String?
+  let overArt: Bool
+  let back: () -> Void
+  let add: (() -> Void)?
+  let actions: [AppContextAction]
+  @Environment(\.loopColors) private var colors
+  @Environment(\.accessibilityReduceTransparency) private var opaque
+  @Environment(\.colorSchemeContrast) private var contrast
+
+  var body: some View {
+    let ink = overArt ? colors.coverInk : colors.onBackground
+    let glyph = overArt && (opaque || contrast == .increased) ? LoopLight.ink : ink
+    HStack(spacing: .zero) {
+      AppIconButton(.ArrowBack, label: "Back", contentColor: glyph, action: back).modifier(ReadingAction())
+      if let name {
+        Text(name).loopText(LoopType.action).lineLimit(1).foregroundStyle(ink)
+          .padding(.horizontal, AppLayout.headingGap).accessibilityHidden(true)
+      }
+      Spacer(minLength: .zero)
+      if let add {
+        AppIconButton(.Add, label: "Add books", contentColor: glyph, action: add).modifier(ReadingAction())
+      }
+      if !actions.isEmpty {
+        UserListPageToolbarItems(actions: actions).foregroundStyle(glyph).tint(glyph)
+          .modifier(ReadingAction())
       }
     }
+    .environment(\.loopOverReadingArt, overArt)
+    .padding(.horizontal, AppLayout.controlInset)
+    .frame(height: Style.barHeight)
   }
 }

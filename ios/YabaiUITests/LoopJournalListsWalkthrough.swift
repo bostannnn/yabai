@@ -231,6 +231,7 @@ final class LoopJournalListsWalkthrough: XCTestCase {
       XCTAssertTrue(button(action).exists, action)
     }
     open("Stop selecting")
+    open("More for this list")
     open("Edit")
     capture("edit", showing: "Reading order")
     XCTAssertGreaterThan(button("Done").frame.minY, named("Reading order").frame.maxY)

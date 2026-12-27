@@ -15,65 +15,22 @@ struct ListsTab: View {
     @Bindable var state = host.state
     @Bindable var picker = host.picker
     let bar = host.route.bar
-    let selecting = state.selection != nil
-    AppBackground {
-      if let screen = host.screen {
-        ListsScreen(
-          state: screen, contentTopInset: .zero, cover: host.cover, art: host.folderArt,
-          searchQuery: Binding(get: { state.searchQuery }, set: host.query),
-          onScrolledChanged: { state.scrolled = $0 }
-        )
-        .modifier(
-          ListSelection(selecting: selecting, close: { screen.select(nil) }) {
-            ListsSelectionActions(state: screen)
-          })
-      }
+    ListsPageOverlay(open: host.pagePushed) {
+      drawer
+    } page: {
+      ListPageHost(library: library)
     }
     #if os(iOS)
     .toolbar(.hidden, for: .navigationBar)
     #endif
-    .safeAreaInset(edge: .top, spacing: .zero) {
-      if selecting, let screen = host.screen {
-        HStack(spacing: AppLayout.headingGap) {
-          AppIconButton(.Close, label: "Close") { screen.select(nil) }
-          Text(bar.selectionTitle ?? "Select lists").loopText(LoopType.connectionTitle)
-            .accessibilityAddTraits(.isHeader)
-          Spacer()
-          AppTextButton("Select all", action: screen.selectAll)
-        }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
-          .background(colors.background.ignoresSafeArea(edges: .top))
-      } else if !selecting {
-        HStack(spacing: AppLayout.headingGap) {
-          if state.filter != .All {
-            AppIconButton(.ArrowBack, label: "Back to all lists") { state.back() }
-          }
-          Text("Lists").loopText(LoopType.connectionTitle).accessibilityAddTraits(.isHeader)
-          Spacer()
-          ListsToolbarItems(
-            onNewSmart: bar.newSmart, onNewList: bar.newList,
-            onImport: bar.requestImport, onWhatShows: bar.whatShows, onSelect: bar.selectSeveral)
-        }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
-          .background(colors.background.ignoresSafeArea(edges: .top))
-      }
-    }
-    .appInternalBackAction(enabled: !selecting && state.filter != .All && !host.pagePushed) {
-      state.back()
-    }
     .navigationDestination(
       isPresented: Binding(
-        get: { host.pagePushed },
-        set: {
-          if !$0 && host.pagePushed { state.back() }
-        })
-    ) {
-      ListPageHost(library: library)
-    }
-    .navigationDestination(
-      isPresented: Binding(
-        get: { host.editing && state.smartDraft?.isNew == true },
-        set: { if !$0 && state.smartDraft?.isNew == true { bar.cancelEditing() } })
+        get: { host.editing }, set: { if !$0 && host.editing { bar.cancelEditing() } })
     ) {
       ListEditorHost(host: host)
+    }
+    .background {
+      if let filters = host.filters { LibraryFilterSheet(state: filters) }
     }
     .background {
       ListNameSheet(
@@ -105,6 +62,51 @@ struct ListsTab: View {
       if host.pickedURL == url { host.pickedURL = nil }
     }
   }
+  private var drawer: some View {
+    let state = host.state
+    let bar = host.route.bar
+    let selecting = state.selection != nil
+    return AppBackground {
+      if let screen = host.screen {
+        ListsScreen(
+          state: screen, contentTopInset: .zero, cover: host.cover, art: host.folderArt,
+          searchQuery: Binding(get: { state.searchQuery }, set: host.query),
+          onScrolledChanged: { state.scrolled = $0 }
+        )
+        .modifier(
+          ListSelection(selecting: selecting, close: { screen.select(nil) }) {
+            ListsSelectionActions(state: screen)
+          })
+      }
+    }
+    .safeAreaInset(edge: .top, spacing: .zero) {
+      if selecting, let screen = host.screen {
+        HStack(spacing: AppLayout.headingGap) {
+          AppIconButton(.Close, label: "Close") { screen.select(nil) }
+          Text(bar.selectionTitle ?? "Select lists").loopText(LoopType.connectionTitle)
+            .accessibilityAddTraits(.isHeader)
+          Spacer()
+          AppTextButton("Select all", action: screen.selectAll)
+        }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
+          .background(colors.background.ignoresSafeArea(edges: .top))
+      } else if !selecting {
+        HStack(spacing: AppLayout.headingGap) {
+          if state.filter != .All {
+            AppIconButton(.ArrowBack, label: "Back to all lists") { state.back() }
+          }
+          Text("Lists").loopText(LoopType.connectionTitle).accessibilityAddTraits(.isHeader)
+          Spacer()
+          ListsToolbarItems(
+            onNewSmart: bar.newSmart, onNewList: bar.newList,
+            onImport: bar.requestImport, onWhatShows: bar.whatShows, onSelect: bar.selectSeveral)
+        }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
+          .background(colors.background.ignoresSafeArea(edges: .top))
+      }
+    }
+    .appInternalBackAction(enabled: !selecting && state.filter != .All && !host.pagePushed) {
+      state.back()
+    }
+  }
 }
 
 struct EmptyPresenter: View {
@@ -117,11 +119,14 @@ private struct ListPageHost: View {
     let host = library.lists
     let model = host.graph.lists
     let bar = host.route.bar
-    let selecting = host.state.bookSelection != nil
+    let back = { _ = host.state.back() }
     AppBackground {
       if let page = host.page {
         UserListPage(
-          state: page, contentTopInset: .zero, cover: host.cover,
+          state: page, contentTopInset: .zero, cover: host.cover, art: host.folderArt,
+          onBack: back, preference: model.preferences[page.list.id] ?? .init(),
+          onPin: { model.setPinned([page.list.id], pinned: $0) },
+          onHide: { model.setHidden([page.list.id], hidden: $0) },
           onSetOrder: { model.setOrder(page.list, order: $0) },
           onSetHideFinished: { model.setHideFinished(page.list, hideFinished: $0) },
           keepDownloadedLine: host.downloadLine,
@@ -137,27 +142,19 @@ private struct ListPageHost: View {
             onRemove: { bar.changeBooks($0, remove: true, catalog: library.ui.items) })
         )
         .id(textKey(page.list.id))
-        #if os(iOS)
-          .navigationBarBackButtonHidden(selecting)
-        #endif
-        .appInternalBackAction(enabled: selecting) { page.select(nil) }
+      } else {
+        VStack {
+          HStack {
+            AppIconButton(.ArrowBack, label: "Back", action: back)
+            Spacer()
+            UserListPageToolbarItems(actions: bar.menu())
+          }.padding(.horizontal, AppLayout.controlInset)
+          Spacer()
+        }
       }
     }
-    .appTopBar(
-      title: "Lists",
-      surfaceVisible: host.state.scrolled,
-      actions: {
-        if !selecting { UserListPageToolbarItems(actions: bar.menu()) }
-      }
-    )
-    .background {
-      if let filters = host.filters { LibraryFilterSheet(state: filters) }
-    }
-    .navigationDestination(
-      isPresented: Binding(
-        get: { host.editing }, set: { if !$0 && host.editing { bar.cancelEditing() } })
-    ) {
-      ListEditorHost(host: host)
+    .appInteractiveBack(enabled: host.pagePushed && !host.editing, onChange: { _, _ in }) { commit, _ in
+      if commit { back() }
     }
   }
 }

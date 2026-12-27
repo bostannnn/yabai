@@ -8,10 +8,13 @@ public final class ListFolderArt: Sendable {
   public static let variant = LibraryCoverImageVariant.ShelfRow
   let cover: ListCover
   let tones: LibraryCoverURLProvider
+  let onCoverVisible: LibraryCoverVisibleAction?
 
-  public init(cover: @escaping ListCover, tones: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl }) {
+  public init(cover: @escaping ListCover, onCoverVisible: LibraryCoverVisibleAction? = nil,
+              tones: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl }) {
     self.cover = cover
     self.tones = tones
+    self.onCoverVisible = onCoverVisible
   }
 }
 
@@ -51,6 +54,28 @@ struct ListFolder: View, Equatable {
   let size: AppListFolderSize
   let art: ListFolderArt
   let state: ListsScreenState
+  var body: some View {
+    let books = presentation.folderBooks
+    let list = presentation.list
+    ListFolderTones(first: books.first, art: art) { tones in
+      AppListFolder(words: .init(name: list.name, line: line, marks: presentation.marks),
+                    tones: tones, covers: books.count, size: size, onClick: { state.tap(list) }) { index in
+        if books.indices.contains(index) { art.cover(books[index]) }
+      }
+      .accessibilityIdentifier("list-folder-\(list.id)")
+      #if os(iOS)
+      .contentShape(.contextMenuPreview, AppListFolderDefaults.shape)
+      #endif
+      .appContextMenu(state.menu(list))
+    }
+  }
+}
+
+/// One palette path for the drawer and its open page, including cache misses.
+struct ListFolderTones<Content: View>: View {
+  let first: ReadableItem?
+  let art: ListFolderArt
+  @ViewBuilder let content: (LoopCoverTones?) -> Content
   @Environment(\.libraryCoverPalettes) private var palettes
   @Environment(\.libraryCoverGeneration) private var generation
   @Environment(\.loopColors) private var colors
@@ -62,30 +87,20 @@ struct ListFolder: View, Equatable {
   @State private var resolved: (key: Key, tones: LoopCoverTones)?
 
   var body: some View {
-    let books = presentation.folderBooks
-    let list = presentation.list
-    let url = colors.highContrast ? nil : books.first.flatMap { nonblank(art.tones($0, ListFolderArt.variant)) }
-    let key = Key(item: books.first, url: url.map(textKey), generation: generation)
+    let url = colors.highContrast ? nil : first.flatMap { nonblank(art.tones($0, ListFolderArt.variant)) }
+    let key = Key(item: first, url: url.map(textKey), generation: generation)
     let known = palettes?.inMemory(url)
-    let tones = books.first.map { book in
+    let tones = first.map { book in
       if let known { return loopCoverTones(known) }
       if let resolved, resolved.key == key { return resolved.tones }
       return url == nil ? folderJacketTones(book) : loopCoverTones(nil)
     }
-    AppListFolder(words: .init(name: list.name, line: line, marks: presentation.marks),
-                  tones: tones, covers: books.count, size: size, onClick: { state.tap(list) }) { index in
-      if books.indices.contains(index) { art.cover(books[index]) }
-    }
-    .accessibilityIdentifier("list-folder-\(list.id)")
-    #if os(iOS)
-    .contentShape(.contextMenuPreview, AppListFolderDefaults.shape)
-    #endif
-    .appContextMenu(state.menu(list))
-    .task(id: key) {
-      guard known == nil, let url, let palettes, let book = books.first else { return }
-      let swatches = await palettes.swatches(url)
-      guard !Task.isCancelled else { return }
-      resolved = (key, swatches.map { loopCoverTones($0) } ?? folderJacketTones(book))
-    }
+    content(tones)
+      .task(id: key) {
+        guard known == nil, let url, let palettes, let book = first else { return }
+        let swatches = await palettes.swatches(url)
+        guard !Task.isCancelled else { return }
+        resolved = (key, swatches.map { loopCoverTones($0) } ?? folderJacketTones(book))
+      }
   }
 }

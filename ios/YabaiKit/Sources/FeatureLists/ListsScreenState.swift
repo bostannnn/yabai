@@ -164,7 +164,7 @@ import YabaiUI
     shown = next
     if let before = shownBefore, !textEquals(before, shown.key) {
       route.gridState = ListsGridState()
-      route.scrolled = false
+      if route.openListId == nil { route.scrolled = false }
       scrollReset += 1
     }
     shownBefore = shown.key
@@ -302,7 +302,7 @@ import YabaiUI
     route.gridState = ListsGridState(
       firstVisibleItemIndex: index, firstVisibleItemScrollOffset: max(0, offset))
     let scrolled = index > 0 || offset > 0
-    if route.scrolled != scrolled { route.scrolled = scrolled }
+    if route.openListId == nil, route.scrolled != scrolled { route.scrolled = scrolled }
     updateLetter(front: front ?? index)
   }
 }

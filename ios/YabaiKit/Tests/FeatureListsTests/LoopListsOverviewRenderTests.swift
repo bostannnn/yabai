@@ -93,7 +93,7 @@ import YabaiUI
     #expect(jackets.isSubset(of: Set((0..<9).map { "id\($0):0" })))
   }
 
-  private func capture(_ view: some View, _ name: String, size: CGSize = CGSize(width: 393, height: 730),
+  func capture(_ view: some View, _ name: String, size: CGSize = CGSize(width: 393, height: 730),
                        theme: AppTheme = DesignTokens.graphite) async throws {
     let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height, alignment: .top)
       .appTheme(theme).background(theme.colors.background.color))

@@ -268,7 +268,7 @@ import YabaiUI
     return ListFolderArt(cover: { item in
       AnyView(VisibleResolvedLibraryCover(item: item, coverImageUrlProvider: provider,
         onCoverVisible: visible, imageVariant: ListFolderArt.variant))
-    }, tones: provider)
+    }, onCoverVisible: visible, tones: provider)
   }()
 
   func journalCover(_ item: ReadableItem) -> AnyView {

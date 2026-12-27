@@ -64,7 +64,7 @@ import YabaiUI
     if !moving { save(state, size: size) }
     else if let (row, distance) = current(state) {
       state.updateLetter(front: row.front(y: distance, size: size))
-      if state.route.scrolled != (y > 0) { state.route.scrolled = y > 0 }
+      if state.route.openListId == nil, state.route.scrolled != (y > 0) { state.route.scrolled = y > 0 }
     }
   }
 
