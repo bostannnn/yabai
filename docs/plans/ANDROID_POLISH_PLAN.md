@@ -343,8 +343,8 @@ as background of all comics/books?" So **in the full window the status bar is a 
 list stays below it.** Nothing scrolls under the clock and battery. (The orchestrator first read this as "the list goes up under the
 status bar"; the owner corrected it the same day: that makes the clock slide over the app, which is why they asked for a colour.)
 
-**Round 2 is built and waits for the owner's look** (27 December 2026): branch `claude/android-polish-round2-44b4aa`, ten commits on
-top of `7d45e5a4`, last `567712f2`. **Not merged.** Pictures: `output/captures/android-polish/Round2.html` in the orchestrator's
+**Round 2 is built and merged into the plan's branch** (27 December 2026): branch `claude/android-polish-round2-44b4aa`, twelve
+commits on top of `7d45e5a4`, last `24117f6d`. Pictures: `output/captures/android-polish/Round2.html` in the orchestrator's
 checkout (local). Its own run on the last commit: 2,627 unit tests, none failed, 46 skipped; detekt and lint pass; no baseline
 changed; the app tests compile and were not run (`LoopShelvesTest`, `LoopCatalogTest`, `LoopListsReviewTest`,
 `LoopJournalListsWalkthrough`, `LibraryBrowseOptionsSelectorTest` were changed).
@@ -366,8 +366,13 @@ changed; the app tests compile and were not run (`LoopShelvesTest`, `LoopCatalog
 - **Found while looking and fixed:** while books are picked the pile no longer ends at the rail; a long title over the Library ends
   in three whole dots.
 - **Tokens:** new keys inside `librarySheet` only (`widths`, `strip`, `paneWords`, `commands`); no new group.
-- **Seen by the orchestrator in the pictures, not fixed:** with many books in progress the pile's covers on the left lie over the
-  rail's Local and Add; the sort menu hangs at the window's right edge rather than under Sort, and its first row looks pressed.
+- **Seen in the pictures and fixed on the owner's word ("Fix both, then merge"):** the pile's outer covers end where the pane
+  begins and fade over its first 28 dp, so nothing lies over the rail's Local and Add, and the pile takes touches only inside the
+  pane (`a5f122c8`, token `railFade` 28 in `librarySheet.paneWords`); the Sort menu hangs from its own button, 280 wide, and no
+  row is lit except the chosen one (`24117f6d`).
+- **Merged into `claude/musing-meitner-f9cbcb` (`2889c327`), not into `main`.** The sum on the PC passed: all unit tests, detekt,
+  lint, the debug app and its test package. The merged Android code is the session's own, so Gradle took most results from its
+  run (2,627 tests, none failed, 46 skipped). App tests and walks have not run on round 2.
 - **Not checked:** the owner's tablet (the drag, the strip's scrolling), a real server, Grimmory, right to left, TalkBack by ear.
   Older and left alone: a thin arc at the top left of an opened list's sheet.
 
