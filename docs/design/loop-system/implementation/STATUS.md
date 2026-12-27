@@ -63,6 +63,16 @@
 - **Android checks.** Together with slice 5 from `main`: all unit tests (2,522, 46 skipped, none failed), detekt and lint pass, without a new baseline entry.
 - **App tests before the version:** `LoopReaderReviewTest`, `LoopReaderCompletionTest`, `UnifiedReaderAppFlowTest`, `LoopCoverPileTest`, `LoopLibraryPileTest`, and the walks `reader` and `resume`. No new app test was written.
 
+## A cover slips into its details
+
+27 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android for the tablet; a phone already opened the details out of the cover. The rules are in [AppSideSheet](../../system/project/components/AppSideSheet/README.md), the [prototype](../motion/index.html?idea=detail) is its drawing. Pictures: `output/captures/loop-cover-details/Compare.html` in the working tree.
+
+- **What it does.** The cover you touched, in the pile, in the grid or on a list's page, leaves its place and lands at the head of the details. Closed, or dragged away, it flies home.
+- **Different from the prototype on purpose.** There the cover stands above the title and the text comes up over its lower edge like a pocket. Here it keeps its place beside the title, where the details of a book have been since Loop's book page: more of the page is in view without scrolling.
+- **Found by running it, fixed.** The details of a Kavita series showed the server's cover, the first issue, while its stack in the grid shows the one to read next: in flight the picture changed. The details now show the same stack. "In your lists", "More in this series" and "Remove" stood 5 to the left of the rest of the panel.
+- **Looked at,** on a landscape tablet at a tenth of the speed: from the pile, from the grid, a series, closing with the cover scrolled away, and Read from the details (the book opens from there as before).
+- **Not checked:** how smooth it is on the owner's tablet, and TalkBack by ear.
+
 ## Lists as folders
 
 27 December 2026 · [The plan from here, stage 4](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, awaiting the owner's review. Open `output/captures/loop-lists/Compare.html` in the working tree (phone and landscape tablet, Graphite and Paper, beside the [prototype](../motion/index.html?idea=lists)). The rules are in the design system: [AppListFolder](../../system/project/components/AppListFolder/README.md) and [ListsScreen](../../system/project/components/ListsScreen/README.md); the numbers for the iPhone are `listFolder` in [tokens.json](../../system/project/tokens.json).

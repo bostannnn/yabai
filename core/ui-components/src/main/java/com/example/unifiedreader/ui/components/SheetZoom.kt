@@ -31,17 +31,27 @@ import kotlin.math.sqrt
 
 internal val LocalSheetZoom = staticCompositionLocalOf<SheetZoom?> { null }
 
+/** What the cover at the head of a book's page needs to know its place. */
+internal val LocalSheetJacket = staticCompositionLocalOf<Modifier?> { null }
+
+/** On a phone the page of a book opens out of its cover; in a panel at the side the cover itself moves over. */
 @Composable
-internal fun SheetZoomHost(origin: (() -> Rect?)?, content: @Composable () -> Unit) {
+internal fun SheetZoomHost(origin: AppBookPlace?, showsOrigin: Boolean, content: @Composable () -> Unit) {
     val colors = LocalLoopColors.current
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
-    val enabled = compact && !colors.highContrast && ValueAnimator.areAnimatorsEnabled()
-    val zoom = if (origin != null && enabled) {
-        remember(origin, colors) { SheetZoom(origin, colors.sheetSurface()) }
-    } else {
-        null
+    val from = origin?.takeIf { !colors.highContrast && ValueAnimator.areAnimatorsEnabled() }
+    val zoom = remember(from, compact, colors) {
+        if (from != null && compact) SheetZoom(from::bounds, colors.sheetSurface()) else null
     }
-    CompositionLocalProvider(LocalSheetZoom provides zoom, content = content)
+    val cover = remember(from, compact, showsOrigin) {
+        if (from != null && !compact && showsOrigin) SheetCoverFlight(from) else null
+    }
+    CompositionLocalProvider(
+        LocalSheetZoom provides zoom,
+        LocalSheetCover provides cover,
+        LocalSheetJacket provides zoom?.target,
+        content = content,
+    )
 }
 
 /** Material owns the spring, drag, Back and dismissal. Its modifier wraps the

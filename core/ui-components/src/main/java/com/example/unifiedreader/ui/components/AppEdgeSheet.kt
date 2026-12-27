@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -64,9 +65,16 @@ internal fun AppEdgeSheet(
     val atStart = layout.alignment == Alignment.CenterStart
     val travel = rememberEdgeTravel(options, atStart, layer.motion)
     val latestDismiss by rememberUpdatedState(exit::complete)
+    val cover = LocalSheetCover.current
     LaunchedEffect(closing) {
-        if (closing) travel.leave() else travel.arrive()
-        if (closing) latestDismiss()
+        if (closing) {
+            cover?.setOut()
+            travel.leave()
+            cover?.land()
+            latestDismiss()
+        } else {
+            travel.arrive()
+        }
     }
     AppDialogHost(
         onDismissRequest = dismiss,
@@ -74,16 +82,8 @@ internal fun AppEdgeSheet(
     ) {
         LoopPanelWindow(options.immersive)
         val scope = rememberCoroutineScope()
-        PredictiveBackHandler(enabled = dismissEnabled && !closing) { events ->
-            try {
-                events.collect { event -> travel.pull(event.progress) }
-                dismiss()
-            } catch (cancelled: CancellationException) {
-                scope.launch { travel.letGo() }
-                throw cancelled
-            }
-        }
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = exit.opacity }) {
+        BackPullsPanel(enabled = dismissEnabled && !closing, travel, scope, dismiss)
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = exit.opacity }.sheetCoverStage(cover) { travel.progress }) {
             Box(
                 Modifier.matchParentSize().testTag("app-sheet-scrim")
                     .graphicsLayer { alpha = travel.progress.coerceIn(0f, 1f) }
@@ -99,8 +99,30 @@ internal fun AppEdgeSheet(
                 contentAlignment = edgeAlignment(options, layout),
             ) {
                 val drag = Modifier.dragsToEdge(travel, atStart, scope, enabled = dismissEnabled && !closing, onLeave = dismiss)
-                EdgeSurface(options, layout, layer, travel, modifier, drag) { content(dismiss) }
+                EdgeSurface(
+                    options, layout, layer, travel,
+                    modifier = cover?.panelModifier?.then(modifier) ?: modifier,
+                    dragModifier = cover?.insideModifier?.then(drag) ?: drag,
+                ) {
+                    // A sheet over this one has no cover to carry.
+                    CompositionLocalProvider(LocalSheetCover provides null, LocalSheetJacket provides cover?.coverModifier) {
+                        content(dismiss)
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun BackPullsPanel(enabled: Boolean, travel: EdgeTravel, scope: CoroutineScope, onBack: () -> Unit) {
+    PredictiveBackHandler(enabled) { events ->
+        try {
+            events.collect { event -> travel.pull(event.progress) }
+            onBack()
+        } catch (cancelled: CancellationException) {
+            scope.launch { travel.letGo() }
+            throw cancelled
         }
     }
 }
@@ -122,7 +144,7 @@ internal class EdgeTravel(val distance: Float, private val backShift: Float, pri
     suspend fun arrive() = if (still) fadeWithAnimationsOff { shown.animateTo(1f, it) } else settle()
 
     suspend fun leave() {
-        if (still) fadeWithAnimationsOff { shown.animateTo(0f, it) } else shown.animateTo(0f, AppMotion.sheetOut(Gone), release)
+        if (still) fadeWithAnimationsOff { shown.animateTo(0f, it) } else shown.animateTo(0f, AppMotion.sheetOut(SheetGone), release)
     }
 
     suspend fun pull(gesture: Float) { back.snapTo(gesture) }
@@ -247,7 +269,8 @@ private fun EdgeSurface(
 }
 
 private val EdgeShadow = 24.dp
-private const val Gone = 0.02f
+/** So little of the way is left when the panel counts as gone. */
+internal const val SheetGone = 0.02f
 private const val PastPlace = 0.12f
 private const val LeaveShare = 0.33f
 private const val LeaveSpeed = 620f
