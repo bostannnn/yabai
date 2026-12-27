@@ -126,7 +126,7 @@ private fun LibraryOptionRows(
 ) {
     val header = LocalHeader.current
     header?.paneToggle?.let { pane ->
-        LoopOptionRow(pane.label, LoopIcons.Book, { choose(pane.toggle) })
+        LoopOptionRow(pane.label, pane.icon, { choose(pane.toggle) }, showChevron = false)
         AppDivider()
     }
     header?.sort?.let { sort ->
@@ -134,7 +134,7 @@ private fun LibraryOptionRows(
         AppDivider()
     }
     if (onSelect != null) {
-        LoopOptionRow("Select books", LoopIcons.Finish, { choose(onSelect) })
+        LoopOptionRow("Select books", LoopIcons.Finish, { choose(onSelect) }, showChevron = false)
         AppDivider()
     }
     LoopOptionRow("Import a file", LoopIcons.ImportY, { choose(onImport) })
@@ -143,7 +143,7 @@ private fun LibraryOptionRows(
         LoopOptionRow(
             if (refresh.refreshing) "Refreshing library" else "Refresh library",
             LoopIcons.SyncY, { choose(refresh.onRefresh) },
-            enabled = refresh.enabled, busy = refresh.refreshing,
+            enabled = refresh.enabled, busy = refresh.refreshing, showChevron = false,
         )
     }
 }

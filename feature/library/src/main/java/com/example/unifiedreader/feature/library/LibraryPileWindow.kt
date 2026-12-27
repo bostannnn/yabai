@@ -51,7 +51,9 @@ import com.example.unifiedreader.ui.components.appCoverPileSwipe
  */
 @Composable
 internal fun LibraryPileWindow(page: LibraryFoldPage, touch: LibraryPileTouch, gap: Dp, modifier: Modifier = Modifier) {
-    LibraryPileTouches(page.reading, page.metrics, touch, OpenAnything, modifier.libraryFoldWindow(page.fold, gap), top = LibraryFoldBar)
+    val window = modifier.libraryFoldWindow(page.fold, gap)
+    if (page.waitingForGrid) Spacer(window.testTag(LibraryPileTag))
+    else LibraryPileTouches(page.reading, page.metrics, touch, OpenAnything, window, top = LibraryFoldBar)
 }
 
 /** The touches of the books in [place], for an area that starts [top] below the status bar. */

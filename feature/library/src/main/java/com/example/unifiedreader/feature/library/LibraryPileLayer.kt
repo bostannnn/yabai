@@ -75,6 +75,7 @@ internal fun LibraryPileLayer(
                     QuietPile(metrics, place)
                     PileWordsLayer(page) { QuietWords(metrics) }
                 }
+                page.waitingForGrid -> Unit
                 else -> PileWordsLayer(page) { BareWords(metrics, OpenAnything) }
             }
         }

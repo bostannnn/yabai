@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,9 +19,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.feature.library.menu.LibraryItemMenuSize
 import com.example.unifiedreader.ui.components.AppBookType
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopReadingProgressBar
@@ -31,6 +34,20 @@ private val TrackHeight = 3.dp
 private const val PercentMaxLength = 4
 private val CaptionGap = 2.dp
 private val MenuReach = 7.dp
+
+private val DetailLine = 17.sp
+private fun titleLine(small: Boolean) = if (small) 18.sp else 21.sp
+
+/** The normal caption footprint. Round each part as the layout does, and let longer text grow past it. */
+@Composable
+internal fun gridCaptionHeight(small: Boolean, hasTitle: Boolean): Dp = with(LocalDensity.current) {
+    val track = TrackHeight.roundToPx() + CaptionGap.roundToPx()
+    val heading = if (hasTitle) AppLayout.headingGap.roundToPx() + titleLine(small).roundToPx() * 2 else 0
+    // On narrow tiles the menu is below the title. On wide ones the byline can stand above the progress row.
+    val details = if (small) LibraryItemMenuSize.roundToPx() else DetailLine.roundToPx()
+    val extraGap = if (!small && fontScale >= LibraryLargeFontScale) CaptionGap.roundToPx() else 0
+    (track + heading + CaptionGap.roundToPx() + details + extraGap).toDp()
+}
 
 /** A fixed-width jacket and its caption share the same horizontal bounds at every density. */
 @Composable
@@ -60,8 +77,8 @@ internal fun CatalogCaption(
             menuContent = menuContent.takeIf { titleMenu == null },
         )
     }
-    Column(Modifier.fillMaxWidth()) {
-        CaptionTrack(fraction, title != null)
+    Column(Modifier.fillMaxWidth().heightIn(min = gridCaptionHeight(small, title != null))) {
+        CaptionTrack(fraction)
         if (title == null) details() else CaptionTitle(title, small, titleMenu, onClick, onLongClick, details)
     }
 }
@@ -120,20 +137,19 @@ private fun captionNeedsRow(largeText: Boolean, label: String?): Boolean =
     largeText || (label?.length ?: 0) > PercentMaxLength
 
 @Composable
-private fun CaptionTrack(fraction: Float?, hasTitle: Boolean) {
+private fun CaptionTrack(fraction: Float?) {
     if (fraction != null) {
         LoopReadingProgressBar(
             fraction = fraction,
             modifier = Modifier.fillMaxWidth().padding(top = CaptionGap),
         )
-    } else if (hasTitle) {
-        Spacer(Modifier.height(TrackHeight + CaptionGap))
+    } else {
+        Spacer(Modifier.padding(top = CaptionGap).height(TrackHeight))
     }
 }
 
 private fun catalogTitleStyle(title: String, small: Boolean): TextStyle {
-    val (size, line) = if (small) 16.sp to 18.sp else 19.sp to 21.sp
-    return AppBookType.title(title).copy(fontSize = size, lineHeight = line)
+    return AppBookType.title(title).copy(fontSize = if (small) 16.sp else 19.sp, lineHeight = titleLine(small))
 }
 
 @Composable
@@ -147,7 +163,7 @@ private fun CaptionDetails(
 ) {
     val colors = LocalLoopColors.current
     val caption = MaterialTheme.typography.bodySmall.copy(
-        fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.2).sp,
+        fontSize = 13.sp, lineHeight = DetailLine, fontWeight = FontWeight.Medium, letterSpacing = (-0.2).sp,
     )
     Column(Modifier.fillMaxWidth()) {
         if (stacked && byline != null) {

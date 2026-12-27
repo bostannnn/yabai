@@ -33,6 +33,14 @@ class LibraryNavigationControlsTest {
     }
 
     @Test
+    fun `back to top clears navigation once with or without a dock`() {
+        assertEquals(48.dp, libraryGridBottomInset(system = 48.dp, viewport = 0.dp, dock = 0.dp))
+        assertEquals(0.dp, libraryGridBottomInset(system = 48.dp, viewport = 48.dp, dock = 0.dp))
+        assertEquals(0.dp, libraryGridBottomInset(system = 48.dp, viewport = 112.dp, dock = 0.dp))
+        assertEquals(112.dp, libraryGridBottomInset(system = 48.dp, viewport = 0.dp, dock = 112.dp))
+    }
+
+    @Test
     fun `last grid menu clears the back to top target and keeps its touch margin`() {
         assertEquals(AppLayout.contentBottom, libraryGridBottomPadding(showBackToTop = false))
         val clearance = libraryGridBottomPadding(showBackToTop = true) - AppLayout.contentBottom

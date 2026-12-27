@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
+internal val LibraryItemMenuSize = 32.dp
+
 /** The ⋯ of a book in a tile's caption or at a row's end: tap for its page, hold for its actions. */
 @Composable
 fun LibraryItemMenuButton(
@@ -27,7 +29,7 @@ fun LibraryItemMenuButton(
 ) {
     Box(
         modifier = modifier
-            .size(32.dp)
+            .size(LibraryItemMenuSize)
             .semantics {
                 contentDescription = "More actions"
                 role = Role.Button
