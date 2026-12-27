@@ -313,12 +313,17 @@ class LoopCatalogTest {
         }
     }
 
+    private fun waitForRecentTitles() {
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Recently read").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Recently read").assertIsDisplayed()
+    }
+
     @Test
     fun showAllFromRecentUsesFullCountAndCloses() {
         val query = mutableStateOf("")
         search(query)
         // The books read last need no way to all of them: that is the page behind the panel.
-        rule.onNodeWithText("Recently read").assertIsDisplayed()
+        waitForRecentTitles()
         rule.onAllNodesWithText("Show all", substring = true).assertCountEquals(0)
         rule.runOnIdle { query.value = "or" }
         pressShowAll()
@@ -369,11 +374,12 @@ class LoopCatalogTest {
         rule.onNodeWithText("No matches").assertIsDisplayed()
         rule.onNode(isDialog()).captureLoop("miss")
         rule.onNodeWithText("Clear search").performClick()
+        waitForRecentTitles()
         rule.onNode(isDialog()).captureLoop("search")
         rule.runOnIdle { query.value = "a" }
         rule.onNode(isDialog()).captureLoop("hits")
         rule.runOnIdle { query.value = "" }
-        rule.onNodeWithText("Recently read").assertIsDisplayed()
+        waitForRecentTitles()
         rule.onNodeWithText(books[2].title).performClick()
         // The panel publishes its outcome after AnimatedVisibility completes its exit.
         rule.runOnIdle { assertEquals(LibrarySearchPanelOutcome.Open(books[2]), outcome) }

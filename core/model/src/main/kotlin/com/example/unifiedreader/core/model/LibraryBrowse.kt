@@ -30,7 +30,7 @@ fun ReadableItem.libraryBrowseValues(
     readingStatus: LibraryReadingStatus? = null,
 ): List<String> = facetMetadata().browseValues(row, readingStatus, sorting)
 
-private fun ReadableItemFacetMetadata.browseValues(
+internal fun ReadableItemFacetMetadata.browseValues(
     row: LibraryBrowseRow,
     readingStatus: LibraryReadingStatus?,
     sorting: LibraryTagSorting,

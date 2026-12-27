@@ -3,8 +3,13 @@ package com.example.unifiedreader
 import androidx.compose.ui.geometry.Rect
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.library.LibraryPanelSearch
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -17,7 +22,7 @@ class LibrarySearchPanelControllerTest {
     private val library = LibraryScreenKey(source, null)
 
     @Test
-    fun `search finds the books the filters hide`() {
+    fun `search finds the books the filters hide`() = runTest {
         val hidden = book("The Salt Orchard", FormatType.EPUB)
         val shown = book("Salt Harbour", FormatType.CBZ)
         val state = AppUiState(
@@ -27,7 +32,12 @@ class LibrarySearchPanelControllerTest {
             libraryFiltersBySource = mapOf(source to cbz),
         )
 
-        assertEquals(setOf(hidden.id, shown.id), state.searchWholeSource("salt").map(ReadableItem::id).toSet())
+        val search = LibraryPanelSearch(StandardTestDispatcher(testScheduler))
+        val request = state.searchWholeSource("salt", LibraryTagSorting())
+        val matches = mutableListOf<ReadableItem>()
+        search.collect(flowOf(request)) { matches.addAll(it.items) }
+
+        assertEquals(setOf(hidden.id, shown.id), matches.map(ReadableItem::id).toSet())
     }
 
     @Test

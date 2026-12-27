@@ -8,25 +8,17 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import com.example.unifiedreader.core.model.LibraryBrowseChip
-import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
-import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.librarySearchTagSuggestions
-import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.ui.components.AppSearchPanel
 import com.example.unifiedreader.ui.components.AppSearchPanelDefaults
 import com.example.unifiedreader.ui.components.rememberAppSearchPanelState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** How the library's search panel was left, acted on once it has closed. */
 sealed interface LibrarySearchPanelOutcome {
@@ -63,8 +55,8 @@ fun LibrarySearchPanel(
     locallyAvailableItemIds: Set<String>,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onClosed: (LibrarySearchPanelOutcome) -> Unit,
-    // The sections Filters has here; a tag for any other is not offered. Null offers them all.
-    filterPanels: List<LibraryFilterPanel>? = null,
+    // Published with the books, including while the previous complete result is still shown.
+    tagSuggestions: List<LibrarySearchTagSuggestion> = emptyList(),
     anchor: Rect? = null,
     // The issues of one series, told apart by their numbers, instead of the source's books.
     inSeries: Boolean = false,
@@ -82,7 +74,6 @@ fun LibrarySearchPanel(
         if (picks != null) picks.toggle(item) else leave(LibrarySearchPanelOutcome.Open(item))
     }
     val searching = query.isNotBlank()
-    val tagSuggestions = searchSuggestions(query, tagPool, filterPanels, selectedSource)
     val covers = rememberLibraryFilterCovers(tagPool, progressByItemId, coverImageUrlProvider, onCoverVisible)
     if (searching) PrepareLibraryFilterCovers(covers)
     val shown = shownTitles(searching, results, selectedSource, progressByItemId)
@@ -139,24 +130,6 @@ fun LibrarySearchPanel(
     }
 }
 
-@Composable
-private fun searchSuggestions(
-    query: String,
-    tagPool: List<ReadableItem>,
-    filterPanels: List<LibraryFilterPanel>?,
-    selectedSource: SourceType,
-): List<LibrarySearchTagSuggestion> {
-    val tagSorting = LocalLibraryTagSorting.current.sortingFor(selectedSource) ?: LibraryTagSorting()
-    val tagSuggestions by produceState(emptyList<LibrarySearchTagSuggestion>(), query, tagPool, tagSorting, filterPanels) {
-        value = if (query.isBlank() || tagPool.isEmpty()) {
-            emptyList()
-        } else {
-            withContext(Dispatchers.Default) { librarySearchTagSuggestions(tagPool, query, tagSorting, panels = filterPanels) }
-        }
-    }
-    return if (query.isBlank()) emptyList() else tagSuggestions
-}
-
 /** The books found, or before anything is typed the ones read last. */
 @Composable
 private fun shownTitles(
@@ -164,6 +137,10 @@ private fun shownTitles(
     results: List<ReadableItem>,
     source: SourceType,
     progress: Map<String, ItemProgressSummary>,
-): List<ReadableItem> = remember(searching, results, source, progress) {
-    if (searching) results.take(LibrarySearchPanelMaxRows) else recentLibraryTitles(results, source, progress)
+): List<ReadableItem> {
+    // Keyed by the list itself: comparing two catalogs book by book is not a frame's work.
+    val catalog = LibrarySearchCatalog(results)
+    return remember(searching, catalog, source, progress) {
+        if (searching) results.take(LibrarySearchPanelMaxRows) else recentLibraryTitles(results, source, progress)
+    }
 }

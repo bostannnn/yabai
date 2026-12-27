@@ -1,6 +1,5 @@
 package com.example.unifiedreader.core.model
 
-import java.text.Normalizer
 import java.util.Locale
 
 data class LibraryFilterState(
@@ -143,50 +142,6 @@ fun applyLibraryFilters(
             filters.times.matchesTime(facetMetadata.tags) &&
             filters.moods.matchesAny(facetMetadata.moods)
     }
-}
-
-fun applyLibrarySearch(
-    items: List<ReadableItem>,
-    query: String,
-    tieBreaker: Comparator<ReadableItem>? = null,
-    preserveInputOrder: Boolean = false,
-): List<ReadableItem> {
-    val tokens = query.normalizedSearchText()
-        .split(Regex("\\s+"))
-        .filter(String::isNotBlank)
-    if (tokens.isEmpty()) return items
-    val phrase = tokens.joinToString(" ")
-    val matches = items
-        .mapIndexedNotNull { index, item ->
-            item.librarySearchRank(tokens, phrase)?.let { rank ->
-                LibrarySearchMatch(
-                    item = item,
-                    rank = rank,
-                    originalIndex = index,
-                )
-            }
-        }
-    if (preserveInputOrder) {
-        return matches.map(LibrarySearchMatch::item)
-    }
-    return matches
-        .sortedWith(librarySearchMatchComparator(tieBreaker))
-        .map(LibrarySearchMatch::item)
-}
-
-private fun librarySearchMatchComparator(
-    tieBreaker: Comparator<ReadableItem>?,
-): Comparator<LibrarySearchMatch> = Comparator { left, right ->
-    left.rank.compareTo(right.rank)
-        .takeIf { it != 0 }
-        ?: tieBreaker?.compare(left.item, right.item)?.takeIf { it != 0 }
-        ?: if (tieBreaker == null) {
-            left.item.libraryDisplayLabel().compareTo(right.item.libraryDisplayLabel(), ignoreCase = true)
-                .takeIf { it != 0 }
-                ?: left.originalIndex.compareTo(right.originalIndex)
-        } else {
-            left.originalIndex.compareTo(right.originalIndex)
-        }
 }
 
 /** [reversed] turns the sort's own order round. Books without the sorted value stay last, and ties stay by title. */
@@ -434,72 +389,6 @@ fun ReadableItemFacetMetadata.libraryFilterPlaces(tagKindOf: (String) -> Library
 fun ReadableItemFacetMetadata.libraryFilterTimes(tagKindOf: (String) -> LibraryTagKind): List<String> =
     tags.filter { tag -> tagKindOf(tag) == LibraryTagKind.ERA }
         .map { tag -> libraryEraSlot(tag)?.label ?: tag }
-
-private fun ReadableItem.librarySearchRank(
-    tokens: List<String>,
-    phrase: String,
-): Int? {
-    val primaryValues = listOfNotNull(
-        title,
-        libraryDisplayLabel(),
-        libraryPrimaryText(),
-        comicMetadata?.series,
-        bookMetadata?.seriesName,
-    ).normalizedSearchValues()
-    val secondaryValues = listOfNotNull(
-        librarySecondaryText(),
-        comicMetadata?.issueTitle,
-        bookMetadata?.primaryAuthor(),
-    )
-        .plus(facetMetadata().authors)
-        .normalizedSearchValues()
-    val metadataValues = listOfNotNull(
-        description,
-        format.name,
-        comicMetadata?.volume,
-        comicMetadata?.issueNumber,
-    )
-        .plus(facetMetadata().publishers)
-        .plus(facetMetadata().genres)
-        .plus(facetMetadata().tags)
-        .plus(facetMetadata().languages)
-        .normalizedSearchValues()
-
-    return when {
-        primaryValues.any { value -> value == phrase } -> 0
-        primaryValues.any { value -> value.containsWordPrefixSequence(tokens) } -> 1
-        primaryValues.any { value -> tokens.all(value::contains) } -> 2
-        secondaryValues.any { value -> tokens.all(value::contains) } -> 3
-        metadataValues.any { value -> tokens.all(value::contains) } -> 4
-        else -> null
-    }
-}
-
-private fun Iterable<String>.normalizedSearchValues(): List<String> = map(String::normalizedSearchText)
-    .filter(String::isNotBlank)
-
-private fun String.containsWordPrefixSequence(
-    tokens: List<String>,
-): Boolean {
-    if (tokens.isEmpty()) return true
-    val words = split(Regex("\\s+"))
-        .filter(String::isNotBlank)
-    if (tokens.size > words.size) return false
-    return words.windowed(tokens.size).any { candidate ->
-        candidate.zip(tokens).all { (word, token) -> word.startsWith(token) }
-    }
-}
-
-private data class LibrarySearchMatch(
-    val item: ReadableItem,
-    val rank: Int,
-    val originalIndex: Int,
-)
-
-private fun String.normalizedSearchText(): String =
-    Normalizer.normalize(trim(), Normalizer.Form.NFKC)
-        .lowercase(Locale.ROOT)
-        .replace('ё', 'е')
 
 internal fun ReadableItem.fileLocation(
     downloadedRemoteItemIds: Set<String>,
