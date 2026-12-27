@@ -2,6 +2,7 @@ package com.example.unifiedreader.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -40,6 +42,8 @@ fun LoopMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Under a command its words begin where the command's icon does, a little before the button. */
+    underCommand: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalLoopColors.current
@@ -47,7 +51,7 @@ fun LoopMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier.widthIn(LoopMenuDefaults.minWidth, LoopMenuDefaults.maxWidth).padding(horizontal = LoopMenuDefaults.edge),
-        offset = DpOffset(0.dp, LoopMenuDefaults.gap),
+        offset = DpOffset(if (underCommand) -LoopMenuDefaults.beforeCommand else 0.dp, LoopMenuDefaults.gap),
         shape = RoundedCornerShape(LoopMenuDefaults.cornerRadius),
         containerColor = if (colors.solidPanels) colors.sheetBase() else colors.raised,
         tonalElevation = 0.dp,
@@ -57,7 +61,7 @@ fun LoopMenu(
     )
 }
 
-/** One choice of a [LoopMenu]: its name, how many it holds, and a check when it is the one that shows. */
+/** One choice of a [LoopMenu]: its name, how many it holds or in which order, and a check when it is the one that shows. */
 @Composable
 fun LoopMenuChoice(
     text: String,
@@ -66,13 +70,36 @@ fun LoopMenuChoice(
     modifier: Modifier = Modifier,
     count: String? = null,
     enabled: Boolean = true,
+) = LoopMenuRow(
+    text, selected, modifier,
+    Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick), count, enabled,
+)
+
+/** Something of its own after the choices, that is on or off. */
+@Composable
+fun LoopMenuCheck(text: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) =
+    LoopMenuRow(text, checked, modifier, Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange))
+
+/** The way from the choices to a page with more of them. */
+@Composable
+fun LoopMenuMore(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    LoopMenuRow(text, checked = false, modifier, Modifier.clickable(role = Role.Button, onClick = onClick))
+
+@Composable
+private fun LoopMenuRow(
+    text: String,
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    touchModifier: Modifier = Modifier,
+    count: String? = null,
+    enabled: Boolean = true,
 ) {
     val colors = LocalLoopColors.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(LoopMenuDefaults.rowRadius))
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .then(touchModifier)
             .alpha(if (enabled) 1f else LoopMenuDefaults.disabledAlpha)
             .heightIn(min = LoopMenuDefaults.rowHeight)
             .padding(horizontal = LoopMenuDefaults.rowInset),
@@ -91,7 +118,7 @@ fun LoopMenuChoice(
         }
         // The check keeps its place in every row, so a pick moves nothing.
         Box(Modifier.padding(start = LoopMenuDefaults.countGap).size(LoopMenuDefaults.checkSize)) {
-            if (selected) Icon(LoopIcons.Check, null, tint = colors.action)
+            if (checked) Icon(LoopIcons.Check, null, tint = colors.action)
         }
     }
 }
@@ -113,6 +140,9 @@ object LoopMenuDefaults {
 
     /** Between the menu and what opened it. */
     val gap: Dp = 4.dp
+
+    /** A command has 12 before its icon, the menu 22 before its words. */
+    val beforeCommand: Dp = 10.dp
 
     /** Around the rows. */
     val edge: Dp = 8.dp
