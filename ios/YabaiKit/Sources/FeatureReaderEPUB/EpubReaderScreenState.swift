@@ -209,6 +209,28 @@ import YabaiUI
     }
     func acceptLocation(_ event: EpubNavigatorLocation, restoring: Bool = false) throws {
         guard let model = publication?.model else { return }
+        if let turn = curl.session {
+            // Readium moves behind the covering image. Wake the snapshot waiter, but
+            // publish only the final measurement of a committed turn.
+            if turn.settleLocation == nil {
+                let page = currentPage, moved = positionMovedSinceOpen
+                turn.settleLocation = { [weak self] location in
+                    guard let self else { return }
+                    currentPage = page
+                    positionMovedSinceOpen = moved
+                    if let location { try acceptLocation(location) }
+                }
+                positionMovedSinceOpen = false
+            }
+            turn.preview = event
+            // Automatic turns show the incoming folio during the animation. Do
+            // not let a leave flush pair that number with the preceding locator.
+            if turn.automatic {
+                currentPage = event.locator.locations.position ?? model.readingOrderPositionFor(event.locator) ?? event.page.pageIndex + 1
+            }
+            curl.signalPageChange()
+            return
+        }
         let locator = event.locator.withReadingOrderIndex(model.readingOrderIndexOf(event.locator))
         let canSave = initialRestoreLocked && !restoring
         // A restored viewport can report the same location again once layout settles.
@@ -236,6 +258,12 @@ import YabaiUI
             try saveReadingPosition(locator: locator, page: page, progress: currentProgress, finished: resumeIsFinished)
         }
     }
-    func retry() { disposeNavigator(); publication?.close(); publication = nil; openAttempt += 1 }
+    func retry() {
+        disposeNavigator(); publication?.close(); publication = nil
+        initialRestoreLocked = false
+        readerTouched = false
+        positionMovedSinceOpen = false
+        openAttempt += 1
+    }
     func report(_ error: any Error) { if !(error is CancellationError) { lastError = String(describing: error) } }
 }

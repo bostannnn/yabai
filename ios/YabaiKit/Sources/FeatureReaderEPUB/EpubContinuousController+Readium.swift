@@ -1,3 +1,33 @@
+import Foundation
+
+@MainActor struct EpubScrollFailures {
+    private(set) var errors: [Int: any Error] = [:]
+    private(set) var presented = false
+
+    mutating func record(_ error: any Error, at index: Int, current: Int, screen: EpubReaderScreenState) {
+        errors[index] = error
+        _ = showIfNeeded(at: current, screen: screen)
+    }
+
+    mutating func showIfNeeded(at index: Int, screen: EpubReaderScreenState) -> Bool {
+        if presented { return true }
+        guard let error = errors[index] else { return false }
+        presented = true
+        screen.navigator?.pagination.dispose()
+        screen.report(error)
+        screen.openingStatus = .Failed(.NotReadable)
+        return true
+    }
+
+    // Without an extent the strip would stop before the failed chapter, or
+    // wait forever for its measurement when restoring near a chapter end.
+    func heights(_ measured: [Int: CGFloat], viewport: CGFloat) -> [Int: CGFloat] {
+        var result = measured
+        for index in errors.keys { result[index] = viewport }
+        return result
+    }
+}
+
 #if canImport(ReadiumNavigator)
 @preconcurrency import ReadiumNavigator
 @preconcurrency import ReadiumShared
@@ -46,6 +76,7 @@ import WebKit
     // Store positions at the readable line below the Island, in document coordinates.
     private var readingY: CGFloat { scroll.contentOffset.y + edges.top }
     private var chapters: [Int: Chapter] = [:]
+    private var failures = EpubScrollFailures()
     private var layout: EpubContinuousLayout?
     private var requestedWindow: ClosedRange<Int>?
     private var preloadScheduled = false
@@ -57,8 +88,23 @@ import WebKit
     private var updating = false
     private var visible: EpubNavigatorLocation?
     private var lastReport: TimeInterval = 0
+    private var activeScreen: EpubReaderScreenState? {
+        guard let driver, driver.content === self, let screen = driver.screen, screen.navigator === driver else { return nil }
+        return screen
+    }
+    private var currentChapter: Int {
+        guard let layout else { return target }
+        if let focused, let range = layout.sections[focused],
+           range.lowerBound < readingY + layout.viewport, range.upperBound > readingY { return focused }
+        return layout.index(at: readingY) ?? target
+    }
     var viewportLocation: EpubNavigatorLocation? {
-        layout?.location(at: readingY, in: model, focused: focused)
+        guard !failures.presented, failures.errors[currentChapter] == nil,
+              let event = layout?.location(at: readingY, in: model, focused: focused) else { return nil }
+        if event.isAtBookEnd, failures.errors[model.readingOrder.count - 1] != nil {
+            return .init(locator: event.locator, page: event.page, isAtBookEnd: false)
+        }
+        return event
     }
     var jumpPending: Bool { destination != nil }
     var location: EpubLocator? { destination ?? viewportLocation?.locator ?? visible?.locator }
@@ -165,19 +211,21 @@ import WebKit
         scroll.setContentOffset(scroll.contentOffset, animated: false)
         for index in Array(chapters.keys) { remove(index) }
         guard scroll.bounds.height > 0, model.readingOrder.indices.contains(target) else { return }
+        if let screen = activeScreen, failures.showIfNeeded(at: target, screen: screen) { return }
         load(target)
         load(target - 1)
         load(target + 1)
     }
 
     private func load(_ index: Int) {
-        guard chapters[index] == nil, publication.readingOrder.indices.contains(index), let driver else { return }
+        guard !failures.presented, failures.errors[index] == nil, chapters[index] == nil,
+              publication.readingOrder.indices.contains(index), driver != nil else { return }
         do {
             let navigator = try EPUBNavigatorViewController(publication: publication, initialLocation: nil,
                 readingOrder: [publication.readingOrder[index]], config: config)
             let chapter = Chapter(navigator)
             chapters[index] = chapter
-            navigator.delegate = driver
+            navigator.delegate = self
             chapter.clip.clipsToBounds = true
             chapter.clip.alpha = 0
             chapter.clip.frame = scroll.bounds
@@ -188,9 +236,17 @@ import WebKit
             chapter.clip.addSubview(navigator.view)
             navigator.didMove(toParent: self)
         } catch {
-            driver.screen?.report(error)
-            driver.screen?.openingStatus = .Failed(.NotReadable)
+            failed(error, at: index)
         }
+    }
+
+    private func failed(_ error: any Error, at index: Int) {
+        guard let screen = activeScreen else { return }
+        let current = currentChapter
+        failures.record(error, at: index, current: current, screen: screen)
+        guard !failures.presented else { return }
+        remove(index)
+        rebuild()
     }
 
     private func remove(_ index: Int) {
@@ -326,7 +382,8 @@ import WebKit
         let anchor = old?.index(at: offset) ?? target
         let previous = old?.sections[anchor]
         let origin = previous?.lowerBound ?? 0
-        guard let next = EpubContinuousLayout(heights: chapters.compactMapValues(\.height), anchor: anchor,
+        let heights = failures.heights(chapters.compactMapValues(\.height), viewport: edges.viewport)
+        guard let next = EpubContinuousLayout(heights: heights, anchor: anchor,
                 origin: origin, viewport: edges.viewport, count: model.readingOrder.count, chapterStarts: chapterStarts),
               let section = next.sections[anchor] else { return }
         let extent = section.upperBound - origin
@@ -371,13 +428,18 @@ import WebKit
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.preloadScheduled = false
-            guard let plan = self.layout?.preload(at: self.readingY, loaded: Set(self.chapters.keys)) else { return }
+            guard !self.failures.presented, let layout = self.layout else { return }
+            var loaded = Set(self.chapters.keys)
+            if !self.failures.errors.isEmpty, let window = layout.window(at: self.readingY) {
+                loaded.formUnion(window.filter { self.failures.errors[$0] != nil })
+            }
+            guard let plan = layout.preload(at: self.readingY, loaded: loaded) else { return }
             if let index = plan.evict {
                 self.remove(index)
                 self.rebuild()
             }
             self.load(plan.load)
-            if self.chapters[plan.load] != nil { self.schedulePreload() }
+            if self.chapters[plan.load] != nil || self.failures.errors[plan.load] != nil { self.schedulePreload() }
         }
     }
 
@@ -398,6 +460,10 @@ import WebKit
 
     private func render() {
         guard !updating, let layout else { return }
+        if !failures.errors.isEmpty, let screen = activeScreen {
+            let current = currentChapter
+            if failures.showIfNeeded(at: current, screen: screen) { return }
+        }
         guard let window = layout.window(at: readingY) else { return }
         if requestedWindow != window {
             requestedWindow = window
@@ -462,6 +528,46 @@ import WebKit
     }
     func clearMarks() {
         for chapter in chapters.values { chapter.navigator.apply(decorations: [], in: EpubNoteMarkGroup) }
+    }
+}
+
+// Each child has its own reading order. Handle its load errors here before the
+// book-wide delegate can dispose pagination. Keep the driver's other callbacks.
+extension EpubContinuousController: EPUBNavigatorDelegate {
+    func navigator(_ navigator: Navigator, didFailToLoadResourceAt href: RelativeURL, withError error: ReadError) {
+        guard let native = navigator as? EPUBNavigatorViewController,
+              let index = chapters.first(where: { $0.value.navigator === native })?.key else { return }
+        failed(error, at: index)
+    }
+    func navigatorContentInset(_ navigator: VisualNavigator) -> UIEdgeInsets? {
+        driver?.navigatorContentInset(navigator)
+    }
+    func navigator(_ navigator: Navigator, locationDidChange locator: Locator) {
+        restorePosition(of: navigator)
+    }
+    func navigator(_ navigator: VisualNavigator, didTapAt point: CGPoint) {
+        driver?.navigator(navigator, didTapAt: point)
+    }
+    func navigator(_ navigator: VisualNavigator, shouldNavigateToLink link: ReadiumShared.Link) -> Bool {
+        driver?.navigator(navigator, shouldNavigateToLink: link) ?? false
+    }
+    func navigator(_ navigator: Navigator, shouldNavigateToNoteAt link: ReadiumShared.Link, content: String, referrer: String?) -> Bool {
+        driver?.navigator(navigator, shouldNavigateToNoteAt: link, content: content, referrer: referrer) ?? false
+    }
+    func navigator(_ navigator: Navigator, presentExternalURL url: URL) {
+        driver?.navigator(navigator, presentExternalURL: url)
+    }
+    func navigator(_ navigator: Navigator, presentError error: NavigatorError) {
+        driver?.navigator(navigator, presentError: error)
+    }
+    func navigator(_ navigator: SelectableNavigator, canPerformAction action: EditingAction, for selection: Selection) -> Bool {
+        driver?.navigator(navigator, canPerformAction: action, for: selection) ?? false
+    }
+    func navigator(_ navigator: SelectableNavigator, shouldShowMenuForSelection selection: Selection) -> Bool {
+        driver?.navigator(navigator, shouldShowMenuForSelection: selection) ?? false
+    }
+    func navigator(_ navigator: EPUBNavigatorViewController, setupUserScripts userContentController: WKUserContentController) {
+        driver?.navigator(navigator, setupUserScripts: userContentController)
     }
 }
 #endif

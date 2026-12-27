@@ -10,6 +10,9 @@ import Observation
     let origin: EpubLocator
     var frames: PageCurlFrames?
     var moved = false
+    var automatic = false
+    var preview: EpubNavigatorLocation?
+    @ObservationIgnored var settleLocation: ((EpubNavigatorLocation?) throws -> Void)?
     var preparation: Task<Void, any Error>?
     init(turn: PageCurlTurn, grab: ReaderOffset, current: CGImage, origin: EpubLocator) {
         self.turn = turn; self.grab = grab; self.current = current; self.origin = origin
@@ -17,7 +20,9 @@ import Observation
     func awaitReady() async throws -> Bool { try await preparation?.value; try Task.checkCancellation(); return frames != nil }
 }
 @MainActor @Observable final class EpubPageCurlHost {
-    var navigator: (any EpubNavigatorDriving)?
+    var navigator: (any EpubNavigatorDriving)? {
+        didSet { if navigator !== oldValue { session = nil } }
+    }
     var enabled = false
     var twoPageSpread = false
     var rightToLeft = false
@@ -51,7 +56,11 @@ import Observation
         tapTurner.turnHandler = { [weak self] in try await self?.tap($0) ?? false }
     }
     func onPageChanged(isAtBookStart: Bool, isAtBookEnd: Bool) {
-        self.isAtBookStart = isAtBookStart; self.isAtBookEnd = isAtBookEnd; pageChanges &+= 1
+        self.isAtBookStart = isAtBookStart; self.isAtBookEnd = isAtBookEnd
+        signalPageChange()
+    }
+    func signalPageChange() {
+        pageChanges &+= 1
         for watcher in watchers.values { watcher.yield(pageChanges) }
     }
     func refreshColumns() async throws {
@@ -113,14 +122,17 @@ import Observation
               let turn = resolveEpubPageCurlTurn(bounds, twoPageSpread: showsTwoColumns ?? twoPageSpread,
                 rightToLeft: rightToLeft, target: target), let image = try await navigator.snapshot() else { return nil }
         try Task.checkCancellation()
+        guard self.navigator === navigator else { return nil }
         let grab: ReaderOffset
         if let touchY { grab = try turn.grabPoint(touchY: touchY) }
         else { grab = try turn.sheet.grabPoint(y: turn.sheet.top + (turn.sheet.bottom - turn.sheet.top) * PageCurlTapGrabFraction) }
         let started = EpubPageCurlSession(turn: turn, grab: grab, current: image, origin: origin)
+        started.automatic = touchY == nil
         session = started
         started.preparation = scope.launch { @MainActor [weak self, weak started] in
             guard let self, let started else { return }
             _ = try await clock.nextFrameNanos()
+            guard self.navigator === navigator else { return }
             let ready = try await moveAndAwait(target) { started.moved = true }
             if ready, let adjacent = try await navigator.snapshot() {
                 try Task.checkCancellation()
@@ -132,7 +144,11 @@ import Observation
     func finish(_ turn: EpubPageCurlSession, committed: Bool) async throws {
         // A cancelled preparation still records whether Readium accepted the move.
         _ = await turn.preparation?.result
+        guard session === turn else { return }
         if turn.moved && !committed { try await restore(turn.origin) }
+        guard session === turn else { return }
+        session = nil
+        try turn.settleLocation?(committed && turn.moved && turn.frames != nil ? turn.preview : nil)
     }
     private func tap(_ target: PageCurlTarget) async throws -> Bool {
         guard enabled else { return false }
