@@ -68,6 +68,9 @@ class AppBackLayer(kept: LoopCoverTones = loopCoverTones(null)) {
     /** The sheet's edge while the screens change, for what lies over them, such as their bars. */
     internal var change by mutableStateOf<SheetChange?>(null)
 
+    /** How far the sheet has gone over the rail, in pixels. It changes with every frame: read it only while drawing. */
+    fun sheetOverRail(): Float = -(change?.now(0f)?.x ?: 0f).coerceAtMost(0f)
+
     companion object {
         internal val Saver = Saver<AppBackLayer, IntArray>(
             save = { layer -> with(layer.kept) { intArrayOf(deep.toArgb(), glow.toArgb(), night.toArgb()) } },

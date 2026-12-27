@@ -58,7 +58,9 @@ internal class LibraryPiledBooks(
     val description: String get() = shown.description
     val words = books.map(::libraryPileWords)
     val front: LibraryPileBook? get() = books.getOrNull(pile.settled)
-    val content: LibraryFoldContent get() = if (books.isEmpty() && !isLoading) LibraryFoldContent.Line else LibraryFoldContent.Books
+    /** Nothing is in progress, and that is known. */
+    val isEmpty: Boolean get() = books.isEmpty() && !isLoading
+    val content: LibraryFoldContent get() = if (isEmpty) LibraryFoldContent.Line else LibraryFoldContent.Books
 
     fun readFront() {
         front?.let { book -> book.order?.onRead?.invoke() ?: open.read(book.item) }

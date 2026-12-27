@@ -17,7 +17,11 @@ internal fun sheetBelow(progress: Float): Float = 1f - flightRamp(progress, Shee
 internal fun besideSheet(window: Rect, sheet: Rect?, page: Float, progress: Float, ltr: Boolean): Rect {
     if (sheet == null) return window
     val away = sheetBelow(progress) * page
-    return if (ltr) window.copy(right = minOf(window.right, sheet.left + away)) else window.copy(left = maxOf(window.left, sheet.right - away))
+    return if (ltr) {
+        window.copy(right = minOf(window.right, sheet.left + away))
+    } else {
+        window.copy(left = maxOf(window.left, sheet.right - away))
+    }
 }
 
 /** Everything on the page that the folder doesn't bring. */

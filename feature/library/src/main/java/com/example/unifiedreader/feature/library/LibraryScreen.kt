@@ -219,7 +219,10 @@ fun LibraryScreen(
     val behind = reading.takeUnless { pileBeside }
     val held = isDownloadSelectionMode || searchQuery.isNotBlank() || filterListMode != null
     val alone = !libraryShowsPile(selectedSource, filterState, searchQuery.isNotBlank(), filterListMode != null)
-    val cover = if (reading == null) null else rememberLibrarySheetCover(alone, spread?.waits == true, phone = !pileBeside)
+    // Without books in progress there is nothing beside the list either.
+    val bare = pileBeside && reading?.isEmpty != false
+    val cover = if (reading == null && !pileBeside) null
+        else rememberLibrarySheetCover(alone || bare, spread?.waits == true, phone = !pileBeside)
     LaunchedEffect(filterPanelRequest) { if (filterPanelRequest != 0) isFilterSheetOpen = true }
     val shownFilterFacets = rememberLibraryFilterFacetsWithTags(
         facets = filterFacets,
@@ -538,13 +541,14 @@ fun LibraryScreen(
     LibrarySpreadStage(
         spread, coverImageUrlProvider, onCoverVisible,
         pane = reading.takeIf { pileBeside }?.let {
-            LibraryPaneContent(it, command, LibraryPaneState(isDownloadSelectionMode, cover), coverImageUrlProvider, onCoverVisible)
+            LibraryPaneContent(it, command, isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible)
         },
+        cover = cover,
         joinTools = libraryPage && behind == null && !phoneSeries,
         ofSeries = series != null && !phoneSeries,
     ) { frame ->
         val (width, height) = maxWidth to maxHeight
-        LibraryListPage(series, without = reading == null, coverImageUrlProvider) {
+        LibraryListPage(series, without = reading == null, onSlide = frame.slide != null, coverImageUrlProvider) {
             val tools = frame.tools
             // The rail stands in a wide window's gutter, so the page keeps its edge; a phone's is too thin for it.
             val railBesideGrid = alphabetRailVisible && isLibraryCompactWindow()

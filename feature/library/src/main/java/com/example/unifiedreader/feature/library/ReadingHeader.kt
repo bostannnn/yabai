@@ -32,7 +32,10 @@ internal class ReadingPaneAction(val hidden: Boolean, val toggle: () -> Unit) {
     val label get() = if (hidden) "Show reading pane" else "Hide reading pane"
 }
 
-internal class HeaderState(val strip: MutableState<Boolean> = mutableStateOf(false)) {
+internal class HeaderState(
+    /** Where the list's edge stands, for all pages of the library. */
+    val position: LibraryListPosition,
+) {
     var tools by mutableStateOf<TabletLibraryTools?>(null)
     val toolsHosts = TabletToolsHosts()
     var bookOrigin: BookJacket? = null
@@ -70,11 +73,11 @@ internal fun ReadingPaneButton(action: ReadingPaneAction, tint: Color, modifier:
     )
 }
 
-/** Outside the grid clip and status inset, but inside the navigation rail. */
+/** Outside the grid clip and status inset. The width of the list is read from [widths] and kept there. */
 @Composable
-fun ReadingHeaderHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val strip = rememberSaveable { mutableStateOf(false) }
-    val state = remember { HeaderState(strip) }
+fun ReadingHeaderHost(modifier: Modifier = Modifier, widths: LibraryWidthStore? = null, content: @Composable () -> Unit) {
+    val position = rememberLibraryListPosition(widths)
+    val state = remember(position) { HeaderState(position) }
     CompositionLocalProvider(LocalHeader provides state) {
         Box(modifier.fillMaxSize()) { content() }
     }

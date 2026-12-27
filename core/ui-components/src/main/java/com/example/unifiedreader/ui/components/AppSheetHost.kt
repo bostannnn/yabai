@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -45,7 +46,8 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * Where the sheet of a page begins, counted from the page's start edge and the status bar's lower edge, in pixels. A
- * page that shows the back layer beside or above its sheet says so here; without a word the sheet fills the page.
+ * page that shows the back layer beside or above its sheet says so here; without a word the sheet fills the page. A sheet
+ * that goes over the rail begins before the page does.
  */
 @Stable
 class AppSheetPlace {
@@ -65,7 +67,7 @@ object AppScreenSheetDefaults {
  * the next the colour stays, the sheet's edge goes to its new place and only what lies on it changes. A screen that
  * [hasOwnSheet] draws the sheet itself. Elsewhere the screens change on the plain fade-through.
  *
- * It is as large as the window beside the rail; [edges] is what the bars and a cutout take of that.
+ * It is as large as the window, and the pages begin at [LocalAppRailRoom]; [edges] is what the bars and a cutout take of them.
  */
 @Composable
 fun <S> AppSheetHost(
@@ -79,12 +81,14 @@ fun <S> AppSheetHost(
     val layer = LocalAppBackLayer.current
     val change = remember { SheetChange() }
     val top = with(LocalDensity.current) { edges.calculateTopPadding().toPx() }
+    val rail = LocalAppRailRoom.current
+    val start = with(LocalDensity.current) { Offset(rail.toPx(), 0f) }
     LaunchedEffect(change, change.turns) { change.go() }
-    if (layer != null) SheetCorner(layer, change, top)
+    if (layer != null) SheetCorner(layer, change, start, top)
     AppScreenHost(
         screen = screen,
         modifier = modifier.onSizeChanged { change.width = it.width }
-            .then(if (layer == null) Modifier else Modifier.paper { if (change.isMoving) change.now(top) else null }),
+            .then(if (layer == null) Modifier else Modifier.paper { if (change.isMoving) start + change.now(top) else null }),
         back = back,
         transitionFor = { _, to ->
             when {
@@ -98,22 +102,23 @@ fun <S> AppSheetHost(
         if (layer != null) change.Follow(place)
         val sheet = when {
             layer == null -> Modifier
-            hasOwnSheet(shown) -> Modifier.besideSheet(change, place, top)
-            else -> Modifier.besideSheet(change, place, top).paper { Offset(0f, top) }.clip(remember(top) { SheetShape(top) })
+            hasOwnSheet(shown) -> Modifier.besideSheet(change, place, start, top)
+            else -> Modifier.besideSheet(change, place, start, top).paper { start + Offset(0f, top) }
+                .clip(remember(start, top) { SheetShape(start + Offset(0f, top)) })
         }
         CompositionLocalProvider(LocalAppSheetPlace provides place) {
-            Box(Modifier.fillMaxSize().then(sheet)) { content(shown) }
+            Box(Modifier.fillMaxSize().then(sheet).padding(start = rail)) { content(shown) }
         }
     }
 }
 
 /** The back layer is only drawn where the sheet leaves it free, and all of it while two pages are there. */
 @Composable
-private fun SheetCorner(layer: AppBackLayer, change: SheetChange, top: Float) {
-    DisposableEffect(layer, change, top) {
+private fun SheetCorner(layer: AppBackLayer, change: SheetChange, start: Offset, top: Float) {
+    DisposableEffect(layer, change, start, top) {
         val corner: DrawScope.() -> Offset? = {
             if (change.pages > 1 || change.width == 0) null
-            else change.now(top).let { Offset(size.width - change.width + it.x, it.y) }
+            else change.now(top).let { Offset(size.width - change.width + start.x + it.x, it.y) }
         }
         layer.sheetCorner = corner
         layer.change = change
@@ -194,14 +199,14 @@ private fun Modifier.paper(at: () -> Offset?): Modifier {
  * While the sheet's edge moves, a page is seen where both agree: what lies on its own sheet only on the moving one, and
  * what lies on the back layer only beside it. So the sheet slides over the books instead of fading with them.
  */
-private fun Modifier.besideSheet(change: SheetChange, place: AppSheetPlace, top: Float): Modifier {
+private fun Modifier.besideSheet(change: SheetChange, place: AppSheetPlace, start: Offset, top: Float): Modifier {
     val hidden = Path()
     return drawWithContent {
         if (!change.isMoving) return@drawWithContent drawContent()
         hidden.rewind()
         hidden.fillType = PathFillType.EvenOdd
-        hidden.addRoundRect(sheetAt(change.now(top), size, layoutDirection, this))
-        hidden.addRoundRect(sheetAt(place.at + Offset(0f, top), size, layoutDirection, this))
+        hidden.addRoundRect(sheetAt(start + change.now(top), size, layoutDirection, this))
+        hidden.addRoundRect(sheetAt(start + place.at + Offset(0f, top), size, layoutDirection, this))
         clipPath(hidden, ClipOp.Difference) { this@drawWithContent.drawContent() }
     }
 }
@@ -218,9 +223,9 @@ private fun sheetAt(corner: Offset, page: Size, direction: LayoutDirection, dens
     return RoundRect(left, corner.y, right, page.height + far, CornerRadius(round))
 }
 
-private class SheetShape(private val top: Float) : Shape {
+private class SheetShape(private val corner: Offset) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Rounded(sheetAt(Offset(0f, top), size, layoutDirection, density))
+        Outline.Rounded(sheetAt(corner, size, layoutDirection, density))
 }
 
 /** A screen's bar that lies on its sheet, beginning at the sheet's top: while the sheet moves it isn't seen beside it. */

@@ -23,37 +23,44 @@ import com.example.unifiedreader.ui.components.AppLayout
 import kotlin.math.abs
 
 /**
- * A finger takes the list by its edge and pushes it either way; from the strip, anywhere on it. It sits on what
- * stands still, and sees the touches before the covers do, so a pile that is swiped sideways has them only elsewhere.
+ * A finger takes the list by its edge and pushes it either way; from the strip, anywhere on it. It sits on what stands
+ * still, as wide as the list, and sees the touches before the covers do, so a pile that is swiped sideways has them only
+ * elsewhere.
  */
 @Composable
-internal fun Modifier.librarySlideDrag(slide: LibrarySlide, enabled: Boolean, onLetGo: (strip: Boolean) -> Unit): Modifier {
+internal fun Modifier.librarySlideDrag(slide: LibrarySlide, enabled: Boolean, onLetGo: (LibraryWidth) -> Unit): Modifier {
     val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     val letGo by rememberUpdatedState(onLetGo)
     if (!enabled) return this
     return pointerInput(slide, toEnd) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val x = (if (toEnd > 0f) down.position.x else size.width - down.position.x).toDp()
+            val x = (if (toEnd > 0f) down.position.x else size.width - down.position.x).toDp() - slide.places.rail
             val edge = slide.edge
-            val from = if (slide.showsPane) edge - SlideGripOutside else 0.dp
+            val from = when (slide.laid) {
+                LibraryWidth.Pane -> edge - SlideGripOutside
+                LibraryWidth.Strip -> 0.dp
+                // Before it lies the rail, or nothing.
+                LibraryWidth.Rail, LibraryWidth.Full -> edge
+            }
             if (x < from || x > edge + AppLayout.inset) return@awaitEachGesture
             val first = awaitSidewaysSlop(down.id) ?: return@awaitEachGesture
             val speed = VelocityTracker().apply { addPointerInputChange(down) }
-            slide.grab()
+            val position = slide.position
+            position.grab()
             var velocity = 0f
             try {
                 var change: PointerInputChange? = first
                 while (change != null) {
                     speed.addPointerInputChange(change)
-                    slide.drag(dp(change.positionChange().x * toEnd))
+                    position.drag((change.positionChange().x * toEnd).toDp())
                     change.consume()
                     change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id && it.pressed }
                 }
                 velocity = dp(speed.calculateVelocity().x * toEnd)
             } finally {
                 // Also when the touch is taken away: the list never stays between its places.
-                letGo(slide.letGo(velocity))
+                letGo(position.letGo(velocity))
             }
         }
     }

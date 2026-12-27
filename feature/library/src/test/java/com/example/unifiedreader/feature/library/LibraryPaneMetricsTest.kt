@@ -56,11 +56,10 @@ class LibraryPaneMetricsTest {
     @Test
     fun theFrontCoverNeverLeavesTheColourOnItsWay() {
         val pane = pane()
-        val places = LibrarySlidePlaces(1192.dp, pane.width)
         (0..100).map { it / 100f }.forEach { progress ->
             val cover = pane.coverAt(progress)
             val half = pane.cover.width * cover.scale / 2
-            assertTrue("at $progress", cover.centerX + half <= places.edge(progress))
+            assertTrue("at $progress", cover.centerX + half <= pane.width - (pane.width - LibraryStrip) * progress)
             assertTrue("at $progress", cover.centerX - half >= 0.dp)
         }
     }

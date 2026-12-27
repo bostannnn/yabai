@@ -57,6 +57,7 @@ import com.example.unifiedreader.feature.library.libraryDownloadSelectableItems
 import com.example.unifiedreader.feature.library.libraryListFoot
 import com.example.unifiedreader.feature.library.overLibraryList
 import com.example.unifiedreader.feature.library.rememberLibrarySelectionTip
+import com.example.unifiedreader.feature.library.rememberLibraryWidthStore
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.lists.rememberListsRouteState
@@ -395,7 +396,7 @@ fun UnifiedReaderScaffold(
         val showDock = uiState.topLevel.allowsDock(editingLibrary, editingLists) && sourceNavigationUsesDock()
         // Beside the rail the clock stands on the book's colour on every screen. The bar of a screen may know better.
         StatusIconsOver(colour = usesRail)
-        ReadingHeaderHost {
+        ReadingHeaderHost(widths = rememberLibraryWidthStore()) {
         LibraryViewport(
             floating = showDock && uiState.topLevel.reachesEdges,
             bottomBar = {

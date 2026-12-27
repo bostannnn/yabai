@@ -48,11 +48,12 @@ fun BoxWithConstraintsScope.LibraryBooksBeside(
 ) {
     val reading = rememberLibraryPiledBooks(pile, onRead) { onDetails?.invoke(it) }
     val pane = LibraryPaneContent(
-        reading, null, LibraryPaneState(picking), coverImageUrlProvider, onCoverVisible,
+        reading, null, picking, coverImageUrlProvider, onCoverVisible,
         LibraryPaneHost(hidden, onHiddenChange, modifier, { onDetails != null && !it.isSeriesContainer() }, presence, coversWindow),
     )
     CompositionLocalProvider(LocalPileLanding provides landing) {
-        LibraryListBesidePane(LibrarySlidePlaces(maxWidth, paneWidth), maxHeight, pane, false) { frame ->
+        val places = LibrarySlidePlaces(maxWidth, paneWidth)
+        LibraryListBesidePane(places, maxHeight, pane, cover = null, ofSeries = false, joinTools = false) { frame ->
             val rows = rememberLibraryRows(frame, maxWidth, false, cellSizeDp, grid, leading = 1, contextKey)
             content(LibraryBesideFrame(frame, rows, ReadingPaneAction(hidden) { onHiddenChange(!hidden) }))
         }
