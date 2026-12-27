@@ -354,5 +354,9 @@ lookup can still touch the disk. Interfaces that changed: `RemoteCoverDataSource
 `warmCacheIndexes(onIndexed)`, `RemoteDocumentDownloadRepository`'s `RemoteDocumentFiles`, `LibrarySearchIndex` in
 `core:model`, `LibraryPanelSearch` in `feature:library`; `LibrarySearchPanelController` has its own file in `app`.
 
+**Released as 0.58.0 (28 December 2026), on the owner's word, without the pre-version check:** no fresh Codex review, no app
+tests, no server walks; unit tests, detekt, lint and the emulator look above are what it has. The owner tests it on the
+devices next; the check is still owed before the version after.
+
 Still the owner's to decide: the rest of P2, G-B, R5b, R7 and the design items of "What I suggest", point 3. Not checked in
 the Kotlin: the five candidates of the iPhone review above.
