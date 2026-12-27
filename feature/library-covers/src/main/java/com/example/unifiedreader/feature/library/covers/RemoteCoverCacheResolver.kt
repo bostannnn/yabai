@@ -114,8 +114,7 @@ class RemoteCoverCacheResolver @Inject constructor(
                 variant = variant,
             )
         }
-        var resolvedFile: File? = null
-        coverStore.withStorageLock(storage.storageDirectoryName) {
+        return coverStore.withFileLock(storage.storageDirectoryName, baseFileName) {
             val migratedFile = storage.legacyDirectoryName?.let { legacyDirectoryName ->
                 coverStore.moveLegacyCoverIfPresent(
                     storageDirectoryName = storage.storageDirectoryName,
@@ -123,55 +122,21 @@ class RemoteCoverCacheResolver @Inject constructor(
                     legacyDirectoryName = legacyDirectoryName,
                 )
             }
-            if (migratedFile?.isFile == true && migratedFile.length() > 0L) {
-                resolvedFile = ensureThumbnailOrOriginal(
-                    sourceFile = migratedFile,
-                    thumbnailDirectory = thumbnailDirectory,
-                    thumbnailName = thumbnailName,
-                    destinationThumbnailFile = thumbnailFile,
-                    variant = variant,
-                )
-                return@withStorageLock
-            }
-            if (cachedFile.isFile && cachedFile.length() > 0L) {
-                resolvedFile = ensureThumbnailOrOriginal(
-                    sourceFile = cachedFile,
-                    thumbnailDirectory = thumbnailDirectory,
-                    thumbnailName = thumbnailName,
-                    destinationThumbnailFile = thumbnailFile,
-                    variant = variant,
-                )
-                return@withStorageLock
-            }
-            findLegacyCachedCover(
-                storage = storage,
-                baseFileName = baseFileName,
-                legacyBaseFileNames = legacyBaseFileNames,
-            )?.let { legacyCachedCover ->
-                resolvedFile = ensureThumbnailOrOriginal(
-                    sourceFile = legacyCachedCover.file,
-                    thumbnailDirectory = thumbnailDirectory,
-                    thumbnailName = thumbnailName,
-                    destinationThumbnailFile = thumbnailFile,
-                    variant = variant,
-                )
-                return@withStorageLock
-            }
-            downloadOriginal(cachedFile)
-            coverStore.recordPersistentCoverFile(
-                storageDirectoryName = storage.storageDirectoryName,
-                fileName = baseFileName,
-                file = cachedFile,
-            )
-            resolvedFile = ensureThumbnailOrOriginal(
-                sourceFile = cachedFile,
+            val sourceFile = migratedFile?.takeIf { it.isFile && it.length() > 0L }
+                ?: cachedFile.takeIf { it.isFile && it.length() > 0L }
+                ?: findLegacyCachedCover(storage, baseFileName, legacyBaseFileNames)?.file
+                ?: cachedFile.also {
+                    downloadOriginal(it)
+                    coverStore.recordPersistentCoverFile(storage.storageDirectoryName, baseFileName, it)
+                }
+            ensureThumbnailOrOriginal(
+                sourceFile = sourceFile,
                 thumbnailDirectory = thumbnailDirectory,
                 thumbnailName = thumbnailName,
                 destinationThumbnailFile = thumbnailFile,
                 variant = variant,
             )
         }
-        return resolvedFile ?: cachedFile
     }
 
     suspend fun warmCacheIndexes(
@@ -224,9 +189,8 @@ class RemoteCoverCacheResolver @Inject constructor(
         thumbnailName: String,
         destinationThumbnailFile: File,
         variant: LibraryCoverVariant,
-    ): File = coverStore.withStorageLock(thumbnailDirectory) {
-        // Shelf rows and previews share a destination and its .tmp file. Serialize writes
-        // with each other and with the directory's index scan, repair and reset.
+    ): File = coverStore.withFileLock(thumbnailDirectory, thumbnailName) {
+        // Shelf rows and previews share a destination and its .tmp file.
         val generatedThumbnail = thumbnailGenerator.ensureThumbnail(
             sourceFile = sourceFile,
             destinationFile = destinationThumbnailFile,

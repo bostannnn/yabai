@@ -7,9 +7,13 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.unifiedreader.core.common.AppDispatchers
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,6 +41,49 @@ class RemoteCoverCacheResolverTest {
             .orEmpty()
             .filter { file -> file.name.startsWith(thumbnailDirectoryPrefix(STORAGE.storageDirectoryName)) }
             .forEach(File::deleteRecursively)
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `different originals download together while a duplicate waits and a disk hit finishes`() = runTest {
+        val dispatchers = AppDispatchers(io = StandardTestDispatcher(testScheduler))
+        val testStore = PersistentRemoteCoverStore(context, dispatchers)
+        val cache = RemoteCoverCacheResolver(
+            testStore,
+            LibraryCoverThumbnailGenerator(dispatchers),
+        )
+        val bytes = validCoverBytes()
+        testStore.persistentCoverFile(STORAGE.storageDirectoryName, "cached.cover").writeBytes(bytes)
+        val downloads = mutableListOf<String>()
+        val release = CompletableDeferred<Unit>()
+        fun request(name: String, variant: LibraryCoverVariant = LibraryCoverVariant.Grid) = async {
+            cache.resolveCoverFile(STORAGE, name, variant) { file ->
+                downloads += file.name
+                release.await()
+                file.writeBytes(bytes)
+            }
+        }
+
+        val first = request("first.cover")
+        val duplicate = request("first.cover", LibraryCoverVariant.Shelf)
+        val second = request("second.cover")
+        runCurrent()
+        assertEquals(listOf("first.cover", "second.cover"), downloads.sorted())
+        assertFalse(duplicate.isCompleted)
+        val index = async { testStore.warmStorageDirectoryIndex(STORAGE.storageDirectoryName) }
+        runCurrent()
+        assertFalse(index.isCompleted)
+
+        // The atomic thumbnail write can hop to real IO. Await it while both downloads are suspended.
+        val cached = cache.resolveCoverFile(STORAGE, "cached.cover", LibraryCoverVariant.Grid) {
+            error("original is cached")
+        }
+        assertTrue(cached.isFile)
+
+        release.complete(Unit)
+        assertTrue(listOf(first, duplicate, second).awaitAll().all { it.isFile })
+        index.await()
+        assertEquals(2, downloads.size)
     }
 
     @Test

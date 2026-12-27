@@ -78,12 +78,17 @@ class VisibleLibraryCoverRegistry @Inject constructor() {
      */
     fun remove(
         itemId: String,
-    ) {
-        entries.keys
-            .filter { key -> key.itemId == itemId }
-            .mapNotNull(entries::remove)
-            .filter { entry -> entry.resolvedUri.value == null }
-            .forEach { entry -> entry.forgotten.value = true }
+    ) = removeAll(setOf(itemId))
+
+    fun removeAll(itemIds: Set<String>) {
+        if (itemIds.isEmpty()) return
+        val iterator = entries.entries.iterator()
+        while (iterator.hasNext()) {
+            val (key, entry) = iterator.next()
+            if (key.itemId !in itemIds) continue
+            iterator.remove()
+            if (entry.resolvedUri.value == null) entry.forgotten.value = true
+        }
     }
 
     /** The entry for a cover being drawn: reading [VisibleLibraryCoverEntry.forgotten] is what redraws the card. */

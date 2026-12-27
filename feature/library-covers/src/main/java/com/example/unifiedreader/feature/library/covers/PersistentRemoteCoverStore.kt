@@ -8,7 +8,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -23,7 +23,7 @@ class PersistentRemoteCoverStore @Inject constructor(
     @ApplicationContext private val context: Context,
     private val appDispatchers: AppDispatchers = AppDispatchers(),
 ) {
-    private val storageMutexes = ConcurrentHashMap<String, Mutex>()
+    private val storageMutexes = ConcurrentHashMap<String, DirectoryLocks>()
     private val indexedPersistentFilesByDirectory =
         ConcurrentHashMap<String, ConcurrentHashMap<String, File>>()
     private val indexedLegacyFilesByDirectory =
@@ -100,9 +100,13 @@ class PersistentRemoteCoverStore @Inject constructor(
     suspend fun <T> withStorageLock(
         storageDirectoryName: String,
         block: suspend () -> T,
-    ): T = storageMutex(storageDirectoryName).withLock {
-        block()
-    }
+    ): T = storageMutex(storageDirectoryName).exclusive(block)
+
+    internal suspend fun <T> withFileLock(
+        storageDirectoryName: String,
+        fileName: String,
+        block: suspend () -> T,
+    ): T = storageMutex(storageDirectoryName).withFile(fileName, block)
 
     suspend fun warmStorageDirectoryIndex(
         storageDirectoryName: String,
@@ -135,9 +139,11 @@ class PersistentRemoteCoverStore @Inject constructor(
                 .orEmpty()
                 .filter { file -> file.isDirectory && file.name.startsWith(prefix) && file.name !in keep }
                 .forEach { directory ->
-                    directory.deleteRecursively()
-                    indexedPersistentFilesByDirectory.remove(directory.name)
-                    warmedStorageDirectories.remove(directory.name)
+                    withStorageLock(directory.name) {
+                        directory.deleteRecursively()
+                        indexedPersistentFilesByDirectory.remove(directory.name)
+                        warmedStorageDirectories.remove(directory.name)
+                    }
                 }
         }
     }
@@ -230,7 +236,7 @@ class PersistentRemoteCoverStore @Inject constructor(
 
     private fun storageMutex(
         storageDirectoryName: String,
-    ): Mutex = storageMutexes.computeIfAbsent(storageDirectoryName) { Mutex() }
+    ): DirectoryLocks = storageMutexes.computeIfAbsent(storageDirectoryName) { DirectoryLocks() }
 
     private fun indexFiles(
         directory: File,
@@ -262,4 +268,41 @@ class PersistentRemoteCoverStore @Inject constructor(
         context.applicationContext.cacheDir,
         storageDirectoryName,
     )
+}
+
+private class DirectoryLocks {
+    private class FileLock {
+        val mutex = Mutex()
+        var users = 0
+    }
+
+    private val gate = Mutex()
+    private val files = mutableMapOf<String, FileLock>()
+    private var drained = CompletableDeferred(Unit)
+
+    // Stop new registrations while an index scan, repair or reset waits for all file work to finish.
+    suspend fun <T> exclusive(block: suspend () -> T): T = gate.withLock {
+        drained.await()
+        block()
+    }
+
+    suspend fun <T> withFile(name: String, block: suspend () -> T): T {
+        val file = gate.withLock {
+            synchronized(files) {
+                if (files.isEmpty()) drained = CompletableDeferred()
+                files.getOrPut(name) { FileLock() }.also { it.users++ }
+            }
+        }
+        try {
+            return file.mutex.withLock { block() }
+        } finally {
+            // Count waiters too, including a waiter cancelled before it acquired the mutex.
+            val finished = synchronized(files) {
+                file.users--
+                if (file.users == 0) files.remove(name)
+                drained.takeIf { files.isEmpty() }
+            }
+            finished?.complete(Unit)
+        }
+    }
 }
