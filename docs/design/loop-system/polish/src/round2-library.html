@@ -24,7 +24,7 @@ main{padding:18px 20px 50px}
 .dev.g{--paper:#121316;--ink:#ece8e2;--mute:#9a958d;--chip:#23252a;--accent:#b9a4ff;--line:#ffffff14}
 .back{position:absolute;inset:0;transition:background-color var(--d)}
 .shade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 15%,#0007)}
-.status{position:absolute;left:0;top:0;width:1280px;height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:600 13px Manrope;color:#fff;z-index:8;pointer-events:none}
+.status{transition:color .2s;position:absolute;left:0;top:0;width:1280px;height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:600 13px Manrope;color:#fff;z-index:8;pointer-events:none}
 .rail{position:absolute;left:0;top:24px;bottom:0;width:88px;display:flex;flex-direction:column;align-items:center;padding:12px 0;color:#fff;transition:opacity var(--d) var(--e),transform var(--d) var(--e)}
 .rail .gap{flex:1}
 .it{width:72px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 12px Manrope;border-radius:22px;opacity:.72}
@@ -113,7 +113,7 @@ main{padding:18px 20px 50px}
 <main>
 <div class="fit" id="fit"><div class="dev g" id="dev">
   <div class="back" id="back"></div><div class="shade"></div>
-  <div class="status"><span>4:46</span><span>99%</span></div>
+  <div class="status" id="status"><span>4:46</span><span>99%</span></div>
   <div class="rail" id="rail"></div>
   <div class="pane" id="pane">
     <div class="full" id="full"></div>
@@ -195,6 +195,8 @@ function place(x){
  const some=S.some=='1'
  $('sheet').style.left=x+'px';$('grip').style.left=x+'px'
  $('sheet').style.borderRadius=x<20?'0':'28px 0 0 0'
+ // In the full window no book's colour is in sight, so the list goes up under the clock, which takes the theme's ink.
+ $('sheet').style.top=24*Math.min(1,x/88)+'px';$('status').style.color=x<44?'var(--ink)':'#fff'
  const railIn=Math.min(1,x/88)
  $('rail').style.opacity=railIn;$('rail').style.transform=`translateX(${(railIn-1)*40}px)`
  const t=Math.max(0,Math.min(1,(x-196)/300))
@@ -217,7 +219,7 @@ function draw(){
  $('g2').style.cssText=`left:300px;top:${top+h+2}px`;$('g2').textContent=(64-top-h)+' below, to the covers'
  $('why').innerHTML=why()}
 function why(){
- const w=['<b>Full window:</b> the list takes everything, the rail is gone. The handle stays at the left edge to bring it back.',
+ const w=['<b>Full window:</b> the list takes everything, the rail is gone, and the clock stands on the list\'s own colour. The handle stays at the left edge to bring the rail back.',
   '<b>Rail:</b> the list beside the rail, no books in progress shown.','<b>Strip:</b> the rail and the narrow column of the books in progress.',
   '<b>Pane:</b> the rail and the full pile.'][S.w]
  return w+(S.some=='0'?' <b>Nothing in progress:</b> there is no pane and no strip, so the handle has two places only, and the back layer is plain.':'')+

@@ -336,6 +336,12 @@ B the front one larger. Continue: now, or a fixed place. Commands: now, A smalle
 now, A two lines kept, B one line, C dots beside the title. In progress: some or nothing. Recommended: strip A, Continue fixed,
 commands A, captions A. **The owner chooses.**
 
+**The owner chose (27 December 2026): "A", everything as recommended:** four widths with one setting for the whole app; the strip
+as a column of all books in progress (A); Continue at a fixed place; the commands smaller and higher (A); captions with the room
+of two lines kept (A). And: "why keep coloured status bar if colour comes from nothing visible? Maybe make it all the same colour
+as background of all comics/books?" So **in the full window the list goes up under the status bar and the clock takes the theme's
+ink;** no band of a book's colour is left. The mockup shows it.
+
 ## The three movements on trial
 
 The owner says keep or drop for each, after trying them on the tablet.
