@@ -49,8 +49,6 @@ import com.example.unifiedreader.ui.components.flightRamp
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 
 /**
  * The drawer and, over it, the page of the [open] list. The folder you touch comes out and becomes the page: it grows
@@ -124,7 +122,7 @@ private fun FlightControl(flight: ListFlight, open: UserList?, backEnabled: Bool
     PredictiveBackHandler(enabled = open != null && backEnabled) { events ->
         val moves = ValueAnimator.areAnimatorsEnabled()
         try {
-            flight.follow(events.map { it.progress }.filter { moves })
+            flight.follow { moved -> events.collect { if (moves) moved(it.progress) } }
             latestOnBack()
         } catch (cancelled: CancellationException) {
             letGo++

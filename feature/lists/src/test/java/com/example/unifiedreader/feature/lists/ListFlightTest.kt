@@ -5,7 +5,6 @@ import com.example.unifiedreader.ui.components.AppFolderPlaces
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -35,12 +34,12 @@ class ListFlightTest {
             while (flight.progress < 0.2f) delay(16)
             val lifted = CompletableDeferred<Unit>()
             val finger = launch {
-                flight.follow(flow {
-                    emit(0f)
+                flight.follow { moved ->
+                    moved(0f)
                     delay(500)
-                    emit(0.5f)
+                    moved(0.5f)
                     lifted.await()
-                })
+                }
             }
             delay(50)
             val taken = flight.progress

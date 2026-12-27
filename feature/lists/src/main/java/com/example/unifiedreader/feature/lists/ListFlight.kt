@@ -17,7 +17,6 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppFolderPlaces
 import com.example.unifiedreader.ui.components.flightRamp
 import com.example.unifiedreader.ui.theme.AppMotion
-import kotlinx.coroutines.flow.Flow
 
 /**
  * A list on its way between its folder in the drawer and its page. [progress] is 0 in the drawer and 1 on the page;
@@ -114,10 +113,10 @@ class ListFlight {
         land()
     }
 
-    /** The finger takes the page wherever it is, also one that is still opening. [back] is how far it has swiped. */
-    internal suspend fun follow(back: Flow<Float>) = turn.mutate {
+    /** The finger takes the page wherever it is, also one that is still opening. [finger] tells how far it has swiped. */
+    internal suspend fun follow(finger: suspend (moved: suspend (Float) -> Unit) -> Unit) = turn.mutate {
         var start: Float? = null
-        back.collect { share ->
+        finger { share ->
             takeOff()
             val from = start ?: progress.also { start = it }
             velocity = 0f
