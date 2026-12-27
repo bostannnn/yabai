@@ -38,18 +38,22 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
+import com.example.unifiedreader.ui.components.LocalAppRailRoom
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.components.loopReadingGlass
@@ -81,9 +85,10 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
             }
         }
         // As one picture: covers that fade one by one show through each other.
-        Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer {
+        val rail = LocalAppRailRoom.current
+        Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).reachingUnder(rail).graphicsLayer {
             alpha = if (slide.hidesBooks) 0f else there * content.presence()
-        }) {
+        }.padding(start = rail)) {
             val books = Modifier.fillMaxSize().libraryPushedBooks { slide.edge.toPx() }
             val column = rememberScrollState()
             Box(books.clearAndSetSemantics {}.graphicsLayer {
@@ -94,6 +99,13 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
             if (!slide.cover.covers && !content.setAside) PaneTouches(slide, metrics, content, touch)
         }
     }
+}
+
+/** A faded picture ends at its own edge, and the outer covers lie under the rail: it is as much wider. */
+private fun Modifier.reachingUnder(rail: Dp): Modifier = layout { measurable, constraints ->
+    val more = rail.roundToPx()
+    val picture = measurable.measure(constraints.offset(horizontal = more))
+    layout(picture.width - more, picture.height) { picture.placeRelative(-more, 0) }
 }
 
 @Composable

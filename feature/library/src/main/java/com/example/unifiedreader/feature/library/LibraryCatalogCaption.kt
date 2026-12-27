@@ -163,7 +163,8 @@ private fun CaptionDetails(
         Row(
             Modifier.fillMaxWidth().padding(top = CaptionGap),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            // The dots bring their own room.
+            horizontalArrangement = Arrangement.spacedBy(if (stacked) 0.dp else 3.dp),
         ) {
             if (!stacked && byline != null) {
                 Text(

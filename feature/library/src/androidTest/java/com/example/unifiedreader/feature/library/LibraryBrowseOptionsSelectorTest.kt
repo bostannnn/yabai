@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -45,6 +46,7 @@ class LibraryBrowseOptionsSelectorTest {
         composeRule.onNodeWithText("Last read")
             .assertExists()
             .performClick()
+        openLook()
 
         composeRule.onNodeWithContentDescription("Cover size").assertExists()
         composeRule.onNodeWithText("Large").assertExists()
@@ -135,6 +137,7 @@ class LibraryBrowseOptionsSelectorTest {
         composeRule.onNodeWithText("Last read")
             .assertExists()
             .performClick()
+        openLook()
         composeRule.onNodeWithText("Fade read books")
             .assertExists()
             .performClick()
@@ -187,5 +190,11 @@ class LibraryBrowseOptionsSelectorTest {
             .performClick()
 
         assertEquals("sort:title", selectedOption)
+    }
+
+    /** A tablet has the orders in a menu, and the covers' look in a sheet behind its last row. */
+    private fun openLook() {
+        val look = composeRule.onAllNodesWithText(LookTitle)
+        if (look.fetchSemanticsNodes().isNotEmpty()) look[0].performClick()
     }
 }

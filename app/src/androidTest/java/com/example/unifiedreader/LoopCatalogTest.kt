@@ -127,6 +127,9 @@ class LoopCatalogTest {
         catalog()
         // A phone shows only the word Sort; the description is the same at every size.
         rule.onNodeWithContentDescription("Sort by Last read").performClick()
+        // A tablet has the orders in a menu, and the covers' look in a sheet behind its last row.
+        val look = rule.onAllNodesWithText("Cover size and look")
+        if (look.fetchSemanticsNodes().isNotEmpty()) look[0].performClick()
         rule.onNodeWithText("Huge").performClick()
         rule.onNodeWithText("Small").performClick()
         rule.onNodeWithText("Large").performClick()
