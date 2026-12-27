@@ -153,6 +153,10 @@ private func mergeReviewEntries(_ entries: [ItemJournalEntry], _ reviews: [ItemJ
   let existing = ModelStringSet(merged.map(\.itemId))
   return merged + reviews.filter { !existing.contains($0.itemId) }
 }
+// One Grimmory server per journal. The catalog and background paths share the repository
+// even when the API client, address or access token changes.
+private let uploadingJournals = CurrentValueFlow<Set<ObjectIdentifier>>([])
+
 @discardableResult public func pushDirtyGrimmoryJournalEntries(
   api: any GrimmoryApi, accessToken: String, entries: [ReadableItem],
   journalRepository: (any JournalRepository)?,
@@ -162,6 +166,15 @@ private func mergeReviewEntries(_ entries: [ItemJournalEntry], _ reviews: [ItemJ
   guard let repository = journalRepository, pushJournalEntries || pushReadingSessions else {
     return []
   }
+  let key = ObjectIdentifier(repository as AnyObject)
+  var acquired = false
+  for try await active in uploadingJournals where !active.contains(key) {
+    uploadingJournals.update { acquired = $0.insert(key).inserted }
+    if acquired { break }
+  }
+  guard acquired else { throw CancellationError() }
+  defer { uploadingJournals.update { $0.remove(key) } }
+  try Task.checkCancellation()
   var failures: [any Error] = []
   let items = ModelStringMap(entries.map { ($0.id, $0) })
   if pushJournalEntries {

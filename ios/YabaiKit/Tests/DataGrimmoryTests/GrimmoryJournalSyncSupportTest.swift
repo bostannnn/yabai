@@ -7,6 +7,24 @@ import Testing
 @testable import DataGrimmory
 
 struct GrimmoryJournalSyncSupportTest {
+  @Test func concurrentUploadsSendFirstReviewAndReadingSessionOnce() async throws {
+    let item = readableItem(sourceType: .GRIMMORY, remoteId: "88", format: .EPUB)
+    let repository = RecordingJournalRepository(
+      dirtyEntries: [journalEntry(item: item, rating: 8, reviewText: "New review")],
+      dirtySessions: [journalSession(item: item)])
+    let api = FakeGrimmoryApi()
+    await api.allowOverlap()
+    async let sync = pushDirtyGrimmoryJournalEntries(
+      api: api, accessToken: "sync", entries: [item], journalRepository: repository,
+      itemsAreWholeCatalog: true)
+    async let background = pushDirtyGrimmoryJournalEntries(
+      api: api, accessToken: "background", entries: [item], journalRepository: repository)
+    let failures = try await (sync, background)
+    #expect(failures.0.isEmpty && failures.1.isEmpty)
+    #expect(await api.createdNoteCount == 1)
+    #expect(await api.createdReadingSessions.count == 1)
+  }
+
   @Test(arguments: [false, true])
   func defaultSettlementKeepsEditAndAppliesNoteChange(deleting: Bool) async throws {
     let item = readableItem(sourceType: .GRIMMORY, remoteId: "88", format: .EPUB)

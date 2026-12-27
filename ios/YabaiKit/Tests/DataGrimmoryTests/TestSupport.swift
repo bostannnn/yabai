@@ -62,7 +62,7 @@ actor RecordingJournalRepository: JournalRepository {
   }
   func getDirtyReadingSessionsForSource(sourceType: SourceType) async throws
     -> [JournalReadingSession]
-  { dirtySessions.filter { $0.sourceType == sourceType } }
+  { dirtySessions.filter { $0.sourceType == sourceType && markedSessionSyncStates[$0.id] != .CLEAN } }
   func markReadingSessionSyncState(sessionId: String, syncState: SyncState) async throws {
     markedSessionSyncStates[sessionId] = syncState
   }
@@ -92,7 +92,7 @@ actor RecordingJournalRepository: JournalRepository {
   func saveJournalEntry(item: JournalItemRef, rating: Int?, reviewText: String) async throws {}
   func deleteItemJournal(itemId: String) async throws {}
   func getDirtyJournalEntriesForSource(sourceType: SourceType) async throws -> [ItemJournalEntry] {
-    dirtyEntries.filter { $0.sourceType == sourceType }
+    dirtyEntries.filter { $0.sourceType == sourceType && markedSyncStates[$0.itemId] != .CLEAN }
   }
   func markJournalEntrySyncState(itemId: String, syncState: SyncState) async throws {
     markedSyncStates[itemId] = syncState
@@ -159,6 +159,9 @@ actor FakeGrimmoryApi: GrimmoryApi {
     requestedSessionsForBooks: [String] = []
   var requestedNotebookTypes: [String] = [], requestedNotebookSearch: String?
   var createdReadingSessions: [GrimmoryReadingSessionRequest] = []
+  var createdNoteCount = 0
+  var overlapUploads = false
+  func allowOverlap() { overlapUploads = true }
   func login(username: String, password: String) async throws -> GrimmorySession {
     throw GrimmoryError("Unused")
   }
@@ -187,7 +190,10 @@ actor FakeGrimmoryApi: GrimmoryApi {
   }
   func createReadingSession(accessToken: String, session: GrimmoryReadingSessionRequest)
     async throws
-  { createdReadingSessions.append(session) }
+  {
+    if overlapUploads { for _ in 0..<50 { await Task.yield() } }
+    createdReadingSessions.append(session)
+  }
   func getBookNotesV2(accessToken: String, bookId: String) async throws -> [GrimmoryBookNoteV2Dto] {
     requestedNotesForBooks.append(bookId)
     return notesByBook[bookId] ?? []
@@ -212,6 +218,8 @@ actor FakeGrimmoryApi: GrimmoryApi {
     accessToken: String, bookId: String, cfi: String, noteContent: String, chapterTitle: String,
     selectedText: String?, color: String?
   ) async throws -> GrimmoryBookNoteV2Dto {
+    if overlapUploads { for _ in 0..<50 { await Task.yield() } }
+    createdNoteCount += 1
     createdNoteContent = noteContent
     return GrimmoryBookNoteV2Dto(
       id: createdNoteId, noteContent: noteContent, chapterTitle: chapterTitle)

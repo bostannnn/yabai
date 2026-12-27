@@ -175,23 +175,62 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
         itemOf: \.item, progressOf: \.progress, missingRemoteClearsLocal: \.isExplicitUnreadReset,
         remoteClearOverridesLocal: { _ in false }, localRefinesRemote: kavitaLocalRefinesRemote,
         syncGroups: buildKavitaSeriesSyncGroups(series: series, nowEpochMillis: started)
-      ) { items in
-        try await RemoteCatalogProgressPushResult<KavitaSession>(
-          session: nil,
-          failures: pushDirtyProgress(api: api, tokens: tokens, items: items, onProgress: report))
-      }
-      try await pullJournalCache(
-        api: api, tokens: tokens, libraries: libraries, entries: catalog.entries, onProgress: report
-      )
-      let failures = try await pushDirtyJournalEntries(
-        api: api, tokens: tokens, entries: catalog.entries.map(\.item), onProgress: report)
-      return KavitaCatalogSyncResult(
+      ) { _ in RemoteCatalogProgressPushResult<KavitaSession>(session: nil, failures: []) }
+      let saved = KavitaCatalogSyncResult(
         libraryCount: outcome.libraryCount, itemCount: outcome.itemCount,
-        supportedFormatCounts: outcome.supportedFormatCounts, libraries: libraries,
-        session: tokens.sessionToSave, progressPushFailures: outcome.progressPushFailures + failures
-      )
+        supportedFormatCounts: outcome.supportedFormatCounts, libraries: libraries)
+      return SavedCatalog(result: saved, entries: catalog.entries, api: api, tokens: tokens)
     }
-    return result.value.copy { $0.activeBaseUrl = result.activeBaseUrl }
+
+    // Only unfinished uploads can fail over once the catalog has been committed.
+    let saved = result.value
+    var summary = saved.result
+    summary.activeBaseUrl = result.activeBaseUrl
+    let items = saved.entries.map(\.item)
+    var tokens = saved.tokens
+    var progressFailures: [any Error]?
+    do {
+      let uploads = try await runWithServerAddressFailover(
+        baseUrl: request.baseUrl, backupBaseUrl: request.backupBaseUrl,
+        activeBaseUrl: result.activeBaseUrl
+      ) { selected in
+        let api: any KavitaApi
+        if textEquals(selected, result.activeBaseUrl) {
+          api = saved.api
+        } else {
+          api = kavitaApiFactory.create(baseUrl: selected)
+          tokens = KavitaRunTokens(
+            api: api, initial: tokens.current, isNewSignIn: tokens.sessionToSave != nil,
+            onRenewed: onSessionRenewed)
+        }
+        if progressFailures == nil {
+          progressFailures = try await pushDirtyProgress(
+            api: api, tokens: tokens, items: items, onProgress: report)
+          if !fast || request.pullJournalDuringFastSync {
+            try await pullJournalCache(
+              api: api, tokens: tokens, libraries: saved.result.libraries,
+              entries: saved.entries, onProgress: report)
+          }
+        }
+        return try await pushDirtyJournalEntries(
+          api: api, tokens: tokens, entries: items, onProgress: report)
+      }
+      summary.activeBaseUrl = uploads.activeBaseUrl
+      summary.progressPushFailures = (progressFailures ?? []) + uploads.value
+    } catch {
+      if isCancellation(error) { throw CancellationError() }
+      try Task.checkCancellation()
+      summary.progressPushFailures = (progressFailures ?? []) + [error]
+    }
+    summary.session = tokens.sessionToSave
+    return summary
+  }
+
+  private struct SavedCatalog: Sendable {
+    let result: KavitaCatalogSyncResult
+    let entries: [KavitaChapterCatalogEntry]
+    let api: any KavitaApi
+    let tokens: KavitaRunTokens
   }
 
   private func fastSyncCatalog(
@@ -199,7 +238,7 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
     libraries: [Library], series: [KavitaSeriesEntry], started: Int64,
     pull: ReaderSessionProgressStoreAdapter?,
     onProgress: @escaping @Sendable (KavitaSyncProgress) -> Void
-  ) async throws -> KavitaCatalogSyncResult {
+  ) async throws -> SavedCatalog {
     let recent = try await fetchRecentlyUpdatedSeries(api: api, tokens: tokens)
     let existing = try await remoteCatalogWriter.getItemsForSourceType(sourceType: .KAVITA)
     let groups = try await remoteCatalogWriter.getCatalogSyncGroups(sourceType: .KAVITA)
@@ -230,22 +269,14 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
       entries: entries, progressSyncStore: pull, nowEpochMillis: started,
       itemOf: \.item, progressOf: \.progress, missingRemoteClearsLocal: \.isExplicitUnreadReset,
       remoteClearOverridesLocal: { _ in false }, localRefinesRemote: kavitaLocalRefinesRemote)
-    let failures = try await pushDirtyProgress(
-      api: api, tokens: tokens, items: plan.currentItems, onProgress: onProgress)
-    if request.pullJournalDuringFastSync {
-      try await pullJournalCache(
-        api: api, tokens: tokens, libraries: libraries, entries: entries, onProgress: onProgress)
-    }
-    let journalFailures = try await pushDirtyJournalEntries(
-      api: api, tokens: tokens, entries: plan.currentItems, onProgress: onProgress)
     var counts = ModelOrderedMap<FormatType, Int>()
     for item in plan.currentItems { counts[item.format, default: 0] += 1 }
-    return KavitaCatalogSyncResult(
+    let saved = KavitaCatalogSyncResult(
       libraryCount: libraries.count, itemCount: plan.currentItems.count,
-      supportedFormatCounts: counts, libraries: libraries, session: tokens.sessionToSave,
-      progressPushFailures: failures + journalFailures,
+      supportedFormatCounts: counts, libraries: libraries,
       catalogChangedItemIds: ModelStringSet(plan.upsertItems.map(\.id)),
       catalogRemovedItemIds: plan.removeItemIds)
+    return SavedCatalog(result: saved, entries: entries, api: api, tokens: tokens)
   }
 
   private func pushDirtyProgress(

@@ -59,10 +59,10 @@ func buildKavitaFastCatalogDeltaPlan(
   // Every existing item's group participates in removal, even when it has no stored sync group.
   let removeItemIds = ModelStringSet(
     existingItems.compactMap { item -> String? in
-      guard let group = item.kavitaCatalogSyncGroupId() else { return nil }
-      if !currentGroupIds.contains(group)
-        || (changedGroupIds.contains(group) && !changedIds.contains(item.id))
-      {
+      guard !changedIds.contains(item.id), let group = item.kavitaCatalogSyncGroupId() else {
+        return nil
+      }
+      if !currentGroupIds.contains(group) || changedGroupIds.contains(group) {
         return item.id
       }
       return nil

@@ -1,8 +1,10 @@
+import AppCore
 import CoreDatabase
 import CoreModel
 import DataGrimmory
 import DataRepository
 import FeatureReaderCore
+import FeatureSettings
 import Foundation
 import Synchronization
 import Testing
@@ -10,6 +12,65 @@ import Testing
 @testable import AppGrimmory
 
 struct GrimmoryCatalogSyncServiceTest {
+  private func storedSync(
+    _ api: FakeGrimmoryApi, store: FakeGrimmoryCredentialStore, refresh: Bool = false
+  ) async throws -> SourceSyncExecutionResult {
+    let subject = AppGrimmoryCoordinator(
+      grimmoryCatalogSyncer: service(api, reader: reader, journal: journal),
+      grimmoryCredentialStore: store, remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy())
+    let input = RemoteSourceConnectionUiState(
+      source: .GRIMMORY, displayName: "Grimmory", baseUrl: "https://grimmory.example",
+      username: "reader", password: "")
+    guard case .ready(let request, let state, let session, let success, let failure) =
+      subject.prepareRefresh(connection: input) else { throw GrimmoryError("Expected saved session") }
+    return try await subject.executeSync(
+      preparation: .init(request: request, activeConnection: state, fallbackSession: session,
+                         successConnectionMessage: success, failurePrefix: failure),
+      clearCoverState: {}, refresh: refresh)
+  }
+
+  @Test(arguments: [false, true])
+  func syncDoesNotOverwriteLaterSignIn(renew: Bool) async throws {
+    let store = FakeGrimmoryCredentialStore(savedGrimmorySession().copy {
+      if renew { $0.accessToken = "expired-access-token" }
+    })
+    let replacement = savedGrimmorySession().copy {
+      if renew { $0.baseUrl = "https://other.example" } else { $0.username = "other" }
+    }
+    let api = FakeGrimmoryApi(readBooks(1), unauthorized: .libraries) { _ in
+      try await store.save(session: replacement)
+      return []
+    }
+    guard case .success = try await storedSync(api, store: store) else {
+      Issue.record("Expected success"); return
+    }
+    #expect(api.calls.histories.count == 1)
+    #expect(store.sessionFlow.value == replacement)
+  }
+
+  @Test(arguments: ["catalog", "progress", "journal"])
+  func cancelledSyncRetainsRenewal(stage: String) async throws {
+    let store = FakeGrimmoryCredentialStore(savedGrimmorySession().copy {
+      $0.accessToken = "expired-access-token"
+    })
+    let api: FakeGrimmoryApi
+    switch stage {
+    case "catalog":
+      api = FakeGrimmoryApi([], unauthorized: .libraries, listFailure: CancellationError())
+    case "progress":
+      api = FakeGrimmoryApi([.init(item: queuedPDF(), progress: nil)],
+                            unauthorized: .progress, progressFailure: CancellationError())
+    default:
+      api = FakeGrimmoryApi(readBooks(1), unauthorized: .notebook) { _ in throw CancellationError() }
+    }
+    await #expect(throws: CancellationError.self) {
+      try await storedSync(api, store: store, refresh: stage == "catalog")
+    }
+    #expect(api.calls.refreshes.count == 1)
+    #expect(store.sessionFlow.value?.accessToken == "fresh-access-token")
+    #expect(store.sessionFlow.value?.refreshToken == "fresh-refresh-token")
+  }
+
   private let writer = RecordingRemoteCatalogWriter()
   private let reader = GrimmoryTestReaderSessionStore()
   private let journal = GrimmoryRecordingJournalRepository()

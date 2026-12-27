@@ -67,8 +67,8 @@ struct GrimmoryCatalogSyncUploads: Sendable {
           latest = latest.after(pull)
         }
         onProgress(GrimmorySyncSteps.uploadingJournal)
-        let push = try await server.runWithTokenRefresh(
-          initialAccessToken: latest.accessToken, initialRefreshToken: latest.refreshToken
+        let push = try await server.catalogRenewal.run(
+          accessToken: latest.accessToken, refreshToken: latest.refreshToken
         ) { token in
           try await pushDirtyGrimmoryJournalEntries(
             api: server, accessToken: token, entries: items,
@@ -97,10 +97,12 @@ struct GrimmoryCatalogSyncUploads: Sendable {
         value: [], accessToken: tokens.accessToken, refreshToken: tokens.refreshToken,
         refreshedSession: nil)
     }
-    return try await pushDirtyGrimmoryProgress(
-      api: api, initialAccessToken: tokens.accessToken,
-      initialRefreshToken: tokens.refreshToken, items: items, readerSessionStore: readerSessionStore
-    )
+    return try await progressTokenRenewal.withValue(api.catalogRenewal) {
+      try await pushDirtyGrimmoryProgress(
+        api: api, initialAccessToken: tokens.accessToken,
+        initialRefreshToken: tokens.refreshToken, items: items, readerSessionStore: readerSessionStore
+      )
+    }
   }
 
   private func pullJournal(
@@ -109,8 +111,8 @@ struct GrimmoryCatalogSyncUploads: Sendable {
     onProgress: @Sendable (GrimmorySyncProgress) -> Void
   ) async throws -> GrimmoryTokenRefreshResult<Void>? {
     do {
-      return try await api.runWithTokenRefresh(
-        initialAccessToken: tokens.accessToken, initialRefreshToken: tokens.refreshToken
+      return try await api.catalogRenewal.run(
+        accessToken: tokens.accessToken, refreshToken: tokens.refreshToken
       ) { token in
         try await pullGrimmoryJournalCache(
           api: api, accessToken: token, entries: entries,

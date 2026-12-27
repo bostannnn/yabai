@@ -105,12 +105,25 @@ public func pullKavitaJournalCache(
   )
 }
 
+// One Kavita server per journal. The catalog and background paths share the repository
+// even when the API client, address or access token changes.
+private let uploadingJournals = CurrentValueFlow<Set<ObjectIdentifier>>([])
+
 @discardableResult public func pushDirtyKavitaJournalEntries(
   api: any KavitaApi, accessToken: String, entries: [ReadableItem],
   journalRepository: (any JournalRepository)?, itemsAreWholeCatalog: Bool,
   pushJournalEntries: Bool = true
 ) async throws -> [any Error] {
   guard let repository = journalRepository, pushJournalEntries else { return [] }
+  let key = ObjectIdentifier(repository as AnyObject)
+  var acquired = false
+  for try await active in uploadingJournals where !active.contains(key) {
+    uploadingJournals.update { acquired = $0.insert(key).inserted }
+    if acquired { break }
+  }
+  guard acquired else { throw CancellationError() }
+  defer { uploadingJournals.update { $0.remove(key) } }
+  try Task.checkCancellation()
   var failures: [any Error] = []
   let items = ModelStringMap(entries.map { ($0.id, $0) })
   for entry in try await repository.getDirtyJournalEntriesForSource(sourceType: .KAVITA) {

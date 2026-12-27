@@ -144,8 +144,8 @@ public final class GrimmoryCatalogSyncService: GrimmoryCatalogSyncer {
       let api = factory.create(baseUrl: selected)
       let tokens = try await signIn(
         api, request, missing: "A Grimmory sync requires a password or saved access token.")
-      let fetch = try await api.runWithTokenRefresh(
-        initialAccessToken: tokens.accessToken, initialRefreshToken: tokens.refreshToken
+      let fetch = try await api.catalogRenewal.run(
+        accessToken: tokens.accessToken, refreshToken: tokens.refreshToken
       ) { token in
         report(GrimmorySyncSteps.connecting)
         let libraries = try await api.getLibraries(accessToken: token)
@@ -177,6 +177,29 @@ public final class GrimmoryCatalogSyncService: GrimmoryCatalogSyncer {
       session: uploads.tokens.session, activeBaseUrl: uploads.activeBaseUrl,
       progressPushFailures: uploads.failures,
       hasCatalogChanges: outcome.hasCatalogChanges)
+  }
+}
+
+// Scope the saved sign-in to this sync, including its child task and address retries.
+struct GrimmoryCatalogSession: Sendable {
+  @TaskLocal static var current: GrimmoryCatalogSession?
+  let store: any GrimmoryCredentialStore
+  let initial: GrimmoryStoredSession
+}
+
+extension GrimmoryApi {
+  var catalogRenewal: TokenRenewal<GrimmorySession> {
+    guard let run = GrimmoryCatalogSession.current else { return tokenRenewal }
+    return TokenRenewal(
+      isUnauthorized: tokenRenewal.isUnauthorized,
+      refreshSession: { refresh in
+        let saved = try await run.store.update(for: run.initial) { current in
+          guard textEquals(current.requiredRefreshToken, refresh) else { return nil }
+          return try await current.withTokens(self.refreshSession(refreshToken: refresh))
+        }
+        guard let saved else { throw GrimmoryUnauthorizedException() }
+        return GrimmorySession(accessToken: saved.accessToken, refreshToken: saved.requiredRefreshToken)
+      }, tokensOf: tokenRenewal.tokensOf)
   }
 }
 

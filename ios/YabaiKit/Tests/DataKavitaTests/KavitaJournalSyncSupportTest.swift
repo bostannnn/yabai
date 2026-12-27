@@ -5,6 +5,41 @@ import Testing
 @testable import DataKavita
 
 struct KavitaJournalSyncSupportTest {
+  @Test func concurrentUploadsSendReviewOnce() async throws {
+    let item = readableItem(sourceType: .KAVITA, remoteId: "42")
+    let repository = PendingReview(journalEntry(item: item, rating: 7, reviewText: "Review"))
+    let first = FakeKavitaApi(chapterInfo: KavitaChapterInfoDto(seriesId: 77))
+    let second = FakeKavitaApi(chapterInfo: KavitaChapterInfoDto(seriesId: 77))
+    async let sync = pushDirtyKavitaJournalEntries(
+      api: first, accessToken: "sync", entries: [item], journalRepository: repository,
+      itemsAreWholeCatalog: true)
+    async let background = pushDirtyKavitaJournalEntries(
+      api: second, accessToken: "background", entries: [item], journalRepository: repository,
+      itemsAreWholeCatalog: false)
+    let failures = try await (sync, background)
+    #expect(failures.0.isEmpty && failures.1.isEmpty)
+    #expect([first.updatedReviewBody, second.updatedReviewBody].compactMap { $0 } == ["Review"])
+  }
+
+  private actor PendingReview: JournalRepository {
+    var pending: ItemJournalEntry?
+    init(_ entry: ItemJournalEntry) { pending = entry }
+    nonisolated func observeSnapshot() -> ModelFlow<JournalSnapshot> {
+      CurrentValueFlow(JournalSnapshot()).flow
+    }
+    func recordReaderProgress(input: JournalProgressInput) async throws {}
+    func saveJournalEntry(item: ReadableItem, rating: Int?, reviewText: String) async throws {}
+    func saveJournalEntry(item: JournalItemRef, rating: Int?, reviewText: String) async throws {}
+    func deleteItemJournal(itemId: String) async throws {}
+    func getDirtyJournalEntriesForSource(sourceType: SourceType) async throws -> [ItemJournalEntry] {
+      [pending].compactMap { $0 }
+    }
+    func markJournalEntrySyncState(itemId: String, syncState: SyncState) async throws {
+      for _ in 0..<50 { await Task.yield() }
+      if syncState == .CLEAN { pending = nil }
+    }
+  }
+
   @Test(
     "kavita pull maps user scoped reviews and per-library reading history into clean journal cache")
   func test01() async throws {

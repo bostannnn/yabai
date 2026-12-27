@@ -10,6 +10,60 @@ import Testing
 @testable import AppKavita
 
 struct KavitaCatalogSyncServiceTest {
+  @Test func fastSyncKeepsProgressWhenTheOldSeriesDisappears() async throws {
+    let writer = RecordingKavitaRemoteCatalogWriter()
+    let store = KavitaTestReaderSessionStore()
+    func syncSeries(_ id: String) async throws -> KavitaCatalogSyncResult {
+      let chapter = kavitaChapterEntry(chapterId: "99", libraryId: "5", seriesId: id)
+      let api = FakeKavitaApi(
+        libraries: [kavitaLibrary("5")], series: [kavitaSeriesEntry(id: id, libraryId: "5")],
+        entriesBySeriesId: [id: [chapter.copy { $0.progress = nil }]])
+      return try await KavitaCatalogSyncService(
+        kavitaApiFactory: ClosureKavitaApiFactory { _ in api },
+        remoteCatalogWriter: writer, readerSessionStore: store
+      ).fastSync(request: savedSessionRequest())
+    }
+    _ = try await syncSeries("12")
+    let item = kavitaChapterEntry(chapterId: "99", libraryId: "5", seriesId: "12").item
+    store.saveProgress(item: item, locator: ReaderLocator(locatorType: .PAGE, page: 8))
+    let result = try await syncSeries("13")
+    #expect(result.catalogRemovedItemIds.isEmpty)
+    #expect(writer.lastItems.first?.remoteFileType == "13")
+    #expect(store.getProgress(item: item)?.page == 8)
+  }
+
+  @Test(arguments: [false, true], [false, true])
+  func savedCatalogSurvivesUploadFailure(fast: Bool, journal: Bool) async throws {
+    let writer = RecordingKavitaRemoteCatalogWriter()
+    let store = KavitaTestReaderSessionStore()
+    let chapter = kavitaChapterEntry(chapterId: "99", libraryId: "5", seriesId: "12")
+    let api = FakeKavitaApi(
+      libraries: [kavitaLibrary("5")], series: [kavitaSeriesEntry(id: "12", libraryId: "5")],
+      entriesBySeriesId: ["12": [chapter]], uploadOffline: true)
+    if !journal {
+      store.saveProgress(item: chapter.item, locator: ReaderLocator(locatorType: .PAGE, page: 8),
+                         syncState: .DIRTY, updatedAtEpochMillis: 1_800_000_000_000)
+    }
+    let backup = FakeKavitaApi(libraries: [], series: [], uploadOffline: true)
+    let service = KavitaCatalogSyncService(
+      kavitaApiFactory: ClosureKavitaApiFactory { $0 == "https://backup.example" ? backup : api },
+      remoteCatalogWriter: writer,
+      readerSessionStore: store, journalRepository: journal
+        ? KavitaRecordingJournalRepository(dirtyEntries: [journalEntry(chapter.item, rating: 7)]) : nil)
+    let request = savedSessionRequest().copy { $0.backupBaseUrl = "https://backup.example" }
+    defer {
+      #expect(writer.writeCount == 1)
+      #expect(api.libraryAccessTokens.count == 1)
+      #expect(backup.libraryAccessTokens.isEmpty)
+    }
+    let result = try await fast ? service.fastSync(request: request) : service.sync(request: request)
+    #expect(result.itemCount == 1)
+    #expect(result.activeBaseUrl == request.baseUrl)
+    #expect(backup.uploadAttempts == 1)
+    #expect((try single(result.progressPushFailures) as? URLError)?.code == .timedOut)
+    if !journal { #expect(store.getProgress(item: chapter.item)?.syncState == .DIRTY) }
+  }
+
   @Test("sync reuses saved api key for kavita covers")
   func syncReusesSavedApiKeyForKavitaCovers() async throws {
     let api = FakeKavitaApi(
@@ -1558,6 +1612,13 @@ private struct TestFailure: Hashable, Sendable {
 }
 
 private final class FakeKavitaApi: StubKavitaApi {
+  private let uploadOffline: Bool
+  private let attempts = Mutex(0)
+  var uploadAttempts: Int { attempts.withLock { $0 } }
+  private func checkUpload() throws {
+    attempts.withLock { $0 += 1 }
+    if uploadOffline { throw URLError(.timedOut) }
+  }
   enum Request { case renewal, metadata, journalPull, journalPush }
   private let cancelledRequest: Request?
   private let libraries: [Library]
@@ -1620,8 +1681,9 @@ private final class FakeKavitaApi: StubKavitaApi {
     refreshedSession: KavitaSession = KavitaSession(
       accessToken: "refreshed-access-token", refreshToken: "refreshed-refresh-token",
       apiKey: "refreshed-api-key"),
-    cancelledRequest: Request? = nil
+    cancelledRequest: Request? = nil, uploadOffline: Bool = false
   ) {
+    self.uploadOffline = uploadOffline
     self.cancelledRequest = cancelledRequest
     self.libraries = libraries
     self.series = series
@@ -1695,6 +1757,7 @@ private final class FakeKavitaApi: StubKavitaApi {
   }
   func getProgress(accessToken: String, chapterId: String) async throws -> KavitaProgressDto {
     calls.withLock { $0.progressRequests.append(chapterId) }
+    try checkUpload()
     if let failure = progressFailuresByChapterId[chapterId] { throw KavitaError(failure.message) }
     return progressByChapterId[chapterId]
       ?? KavitaProgressDto(
@@ -1710,6 +1773,7 @@ private final class FakeKavitaApi: StubKavitaApi {
     -> KavitaChapterInfoDto
   {
     if cancelledRequest == .journalPush { throw URLError(.cancelled) }
+    try checkUpload()
     throw KavitaError("Not needed in test.")
   }
   func getAllReviews(accessToken: String, userId: Int?) async throws -> [KavitaUserReviewDto] {

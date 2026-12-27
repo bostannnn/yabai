@@ -140,12 +140,28 @@ public final class AppGrimmoryCoordinator: Sendable {
     onProgress: @Sendable (GrimmorySyncProgress) -> Void = { _ in }, refresh: Bool = false
   ) async throws -> SourceSyncExecutionResult {
     let outcome = try await runSuspendCatching {
-      let result =
+      let request = preparation.request
+      let stored = preparation.fallbackSession.map { GrimmoryCatalogSession(store: store, initial: $0) }
+      let result = try await GrimmoryCatalogSession.$current.withValue(stored) {
         try await refresh
-        ? syncer.refresh(request: preparation.request, onProgress: onProgress)
-        : syncer.sync(request: preparation.request, onProgress: onProgress)
-      try await store.saveAfterRun(
-        preparation: preparation, session: result.session, activeBaseUrl: result.activeBaseUrl)
+          ? syncer.refresh(request: request, onProgress: onProgress)
+          : syncer.sync(request: request, onProgress: onProgress)
+      }
+      if let stored {
+        // Renewals have already been saved. A later request may have renewed again.
+        try await store.update(for: stored.initial) { current in
+          current.copy {
+            $0.displayName = request.displayName
+            $0.baseUrl = request.baseUrl
+            $0.backupBaseUrl = request.backupBaseUrl
+            $0.activeBaseUrl = result.activeBaseUrl ?? request.activeBaseUrl
+            $0.username = request.username
+          }
+        }
+      } else {
+        try await store.saveAfterRun(
+          preparation: preparation, session: result.session, activeBaseUrl: result.activeBaseUrl)
+      }
       policy.markReachable(.GRIMMORY)
       if result.hasCatalogChanges { try await clearCoverState() }
       return result
