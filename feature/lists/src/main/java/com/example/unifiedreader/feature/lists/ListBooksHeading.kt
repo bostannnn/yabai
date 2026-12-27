@@ -89,7 +89,7 @@ private fun BooksCount(list: UserList, narrowing: ListNarrowing, picking: ListPi
 
 /** "48", or "3 of 48" while filters or Hide finished leave some out. */
 internal fun ListNarrowing.count(): String =
-    if (narrows) "${appCount(shown.size)} of ${appCount(books.size)}" else appCount(shown.size)
+    if (narrows || shown.size != books.size) "${appCount(shown.size)} of ${appCount(books.size)}" else appCount(shown.size)
 
 /**
  * The library's own pair: Filters, then the order (with Hide finished inside), or Hide finished alone where the order

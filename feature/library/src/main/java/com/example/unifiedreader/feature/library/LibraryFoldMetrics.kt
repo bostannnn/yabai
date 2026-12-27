@@ -39,6 +39,7 @@ internal interface LibraryPilePlace {
 
     /** Large text: how far you are, the page and the time left stand below each other. */
     val stacked: Boolean
+    val compactWords: Boolean get() = false
 
     /** Where the pile's own centre lies: the front cover at rest. */
     val coverCenterY: Dp get() = coverTop + cover.height / 2
@@ -71,6 +72,7 @@ internal data class LibraryFoldMetrics(
     val startsUp: Boolean,
     override val titleLine: Dp,
     val leadingRoom: Dp = 0.dp,
+    override val compactWords: Boolean = false,
 ) : LibraryPilePlace {
     override val coverTop: Dp get() = CoverTop
     override val wordsEnd: Dp get() = height
@@ -130,15 +132,22 @@ internal fun libraryFoldMetrics(
         val lines = LineHeight * fontScale.coerceAtLeast(1f)
         return LibraryFoldMetrics(width, LineHeaderInset + lines, DpSize.Zero, stacked, startsUp, titleLine)
     }
-    val words = wordsHeight(fontScale, stacked)
+    val available = height - statusBar - LibraryFoldMetrics.CoverTop
+    val compact = available < LeastCover + wordsHeight(fontScale, stacked)
+    // Keep all three facts. In a short landscape window they can often share a line even at large type.
+    val stackFacts = if (compact) FactsWidth * fontScale > min(width - WordsInset * 2, WidestWords) else stacked
+    val words = wordsHeight(fontScale, stackFacts, compact)
     val share = height * if (largeText) LargeShare else HeaderShare
     val most = share.coerceIn(LeastHeader, if (largeText) MostLargeHeader else MostHeader)
     // The list has to look in from below, or nobody finds it.
     val room = min(most, height - ListPeek) - statusBar - LibraryFoldMetrics.CoverTop - words
     val widest = if (width >= WideWindow) WideCover else min(width * CoverShare, MostCover)
-    val coverHeight = room.coerceAtMost(widest * LibraryFoldCoverRatio).coerceAtLeast(LeastCover)
+    val minimum = min(LeastCover, available - words).coerceAtLeast(SmallCover.height)
+    val coverHeight = room.coerceAtMost(widest * LibraryFoldCoverRatio).coerceAtLeast(minimum)
     val cover = DpSize(coverHeight / LibraryFoldCoverRatio, coverHeight)
-    return LibraryFoldMetrics(width, LibraryFoldMetrics.CoverTop + coverHeight + words, cover, stacked, startsUp, titleLine)
+    return LibraryFoldMetrics(
+        width, LibraryFoldMetrics.CoverTop + coverHeight + words, cover, stackFacts, startsUp, titleLine, compactWords = compact,
+    )
 }
 
 /** Whether the library's list slides up over the books you are reading; on a tablet's side they lie beside each other. */
@@ -149,11 +158,13 @@ fun libraryListSlidesUp(width: Dp, height: Dp, fontScale: Float): Boolean =
 internal fun libraryStartsUp(height: Dp): Boolean = height < LowWindow
 
 /** From the cover's foot to the list: the title, a line, the bar, and where you are in the book. */
-private fun wordsHeight(fontScale: Float, stacked: Boolean): Dp {
+private fun wordsHeight(fontScale: Float, stacked: Boolean, compact: Boolean = false): Dp {
     val text = fontScale.coerceAtLeast(1f)
-    val titles = if (fontScale >= LargeFoldText) TwoTitleLines else 1f
+    val titles = if (!compact && fontScale >= LargeFoldText) TwoTitleLines else 1f
+    val byline = if (compact) 0.dp else ByLine
     val facts = if (stacked) StackedFacts else 1
-    return LibraryFoldMetrics.WordsGap + (TitleLine * titles + ByLine + FactLine * facts) * text + WordsSpaces
+    val spaces = if (compact) CompactWordsSpaces else WordsSpaces
+    return LibraryFoldMetrics.WordsGap + (TitleLine * titles + byline + FactLine * facts) * text + spaces
 }
 
 /** Where a scroll that ends between the two goes on to: the way it was thrown, or up once it is [Turn] of the way. */
@@ -204,6 +215,7 @@ private val ProgressGap = 12.dp
 private val ByLine = 20.dp
 private val FactLine = 17.dp
 private val WordsSpaces = 45.dp
+private val CompactWordsSpaces = 32.dp
 private val LineHeaderInset = 139.dp
 private val LineHeight = 54.dp
 

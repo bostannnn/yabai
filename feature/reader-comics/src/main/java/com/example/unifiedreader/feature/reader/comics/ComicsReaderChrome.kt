@@ -19,6 +19,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderHeader
 import com.example.unifiedreader.feature.reader.core.ReaderLoopDock
 import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
+import com.example.unifiedreader.feature.reader.core.readerPagePosition
 import com.example.unifiedreader.feature.reader.core.readerSeekPage
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.ui.components.AppWindowHeight
@@ -48,7 +49,7 @@ internal fun ComicsReaderChrome(
     val titles = remember(item) { comicReaderTitles(item) }
     val rtl = state.readingDirection == ComicReadingDirection.RTL
     val dismiss = { onPanelChanged(ReaderPanelKind.None) }
-    val goToPage = { page: Int -> state.goToComicPage(page) }
+    val goToPage = { page: Int -> state.goToComicPage(page, spreads, pages.size) }
     ReaderControlsFrame(
         panel = panel,
         onDismissPanel = dismiss,
@@ -141,15 +142,22 @@ private fun ComicDock(
             isRightToLeft = sliderRtl,
             onPreview = { preview = it },
             onSeek = { onPageSelected(readerSeekPage(it, count)) },
-            pageCount = count,
+            pageCount = spreads.size,
+            accessibilityPosition = readerPagePosition(position.spreadIndex, spreads.size),
+            onAccessibilitySeek = { onPageSelected(spreads.accessiblePage(it, position.spreadIndex)) },
         )
         ReaderDockFinish(onFinish)
     }
 }
 
-private fun ComicsReaderState.goToComicPage(page: Int) {
+internal fun ComicsReaderState.goToComicPage(page: Int, spreads: List<ComicPageSpread>, pageCount: Int) {
     when (readerMode) {
-        ComicReaderMode.Paged -> onPageSettled(page)
+        ComicReaderMode.Paged -> {
+            // Reselecting the current spread won't trigger a new pager settle.
+            val spread = spreads.getOrNull(spreads.indexOfPage(page)) ?: return
+            val position = spread.settledReadingPosition(page, pageCount)
+            onPageSettled(position.pageIndex, position.resumeAnchorPage, position.segment)
+        }
         ComicReaderMode.VerticalScroll -> onContinuousPositionSettled(pageIndex = page, offsetRatio = 0f)
     }
 }

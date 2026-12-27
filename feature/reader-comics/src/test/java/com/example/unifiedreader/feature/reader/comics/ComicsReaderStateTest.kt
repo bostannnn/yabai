@@ -40,6 +40,25 @@ class ComicsReaderStateTest {
     }
 
     @Test
+    fun `reselecting the final thumbnail or either page keeps last page progress and the pair anchor`() {
+        val pages = List(5) { ComicPageSpec("p$it", it, "Page $it") }
+        for (direction in ComicReadingDirection.entries) {
+            val spreads = buildComicPageSpreads(pages, direction, true, emptyMap())
+            val state = comicsReaderState(initialPage = 4, pageCount = pages.size, initialReadingDirection = direction)
+            for (page in listOf(spreads.last().resumePageIndex, 4, 3)) {
+                state.goToComicPage(page, spreads, pages.size)
+                assertEquals(4, state.currentPage)
+                assertEquals(3, state.resumeAnchorPage)
+                assertTrue(state.isFinished(pages.size))
+            }
+            state.goToComicPage(2, spreads, pages.size)
+            assertEquals(2, state.currentPage)
+            assertEquals(1, state.resumeAnchorPage)
+            assertFalse(state.isFinished(pages.size))
+        }
+    }
+
+    @Test
     fun `page turn style defaults to slide`() {
         val state = comicsReaderState()
 
@@ -224,6 +243,29 @@ class ComicsReaderStateTest {
     }
 
     @Test
+    fun `Finish survives saves and scrolling on the last page until the reader changes pages`() {
+        val state = comicsReaderState(initialReaderMode = ComicReaderMode.VerticalScroll)
+        state.onContinuousPositionSettled(5, 0f)
+        assertFalse(state.isFinished(6))
+        state.finishBook()
+        assertTrue(state.isFinished(6))
+        assertEquals(ContinuousStripEndOffsetRatio, state.resumeScrollOffsetRatio)
+        state.onContinuousPositionSettled(5, 0.3f)
+        val restored = restoreState(saveState(state))
+        restored.onContinuousRestoreLanded(4, 0f)
+        assertEquals(5, restored.currentPage)
+        assertTrue(restored.isFinished(6))
+        assertEquals(ContinuousStripEndOffsetRatio, restored.savedScrollOffsetRatio)
+        assertFalse(restored.restorePageIfUnchanged(2))
+
+        restored.onContinuousPositionSettled(4, 0.9f)
+        assertFalse(restored.isFinished(6))
+        restored.onContinuousPositionSettled(5, 0f)
+        assertFalse(restored.isFinished(6))
+        assertEquals(0f, restored.savedScrollOffsetRatio)
+    }
+
+    @Test
     fun `state saver restores page turn style and old payloads default to slide`() {
         val state = comicsReaderState()
         state.onPageTurnStyleChanged(PageTurnStyle.Curl)
@@ -232,7 +274,7 @@ class ComicsReaderStateTest {
         val restored = restoreState(saved)
         assertEquals(PageTurnStyle.Curl, restored.pageTurnStyle)
 
-        val restoredOldPayload = restoreState(saved.dropLast(2))
+        val restoredOldPayload = restoreState(saved.take(19))
         assertEquals(PageTurnStyle.Slide, restoredOldPayload.pageTurnStyle)
     }
 }

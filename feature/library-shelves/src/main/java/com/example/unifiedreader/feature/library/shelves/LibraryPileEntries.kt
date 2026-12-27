@@ -6,9 +6,8 @@ import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryPileEntry
 import com.example.unifiedreader.feature.library.LibraryPileMost
 import com.example.unifiedreader.feature.library.LibraryPileSeries
-import com.example.unifiedreader.feature.library.librarySeriesFront
+import com.example.unifiedreader.feature.library.librarySeriesNextIssue
 import com.example.unifiedreader.feature.library.readingStatus
-import kotlin.math.max
 
 /**
  * What lies on the library's pile: every book in progress, and one issue for each series, the one being read or else
@@ -16,38 +15,24 @@ import kotlin.math.max
  */
 internal fun libraryPileEntries(
     continueReading: List<ContinueReadingShelfItem>,
-    nextInSeries: List<NextInSeriesShelfItem>,
     progressByItemId: Map<String, ItemProgressSummary>,
     seriesByItemId: Map<String, List<ReadableItem>>,
 ): List<LibraryPileEntry> {
-    val keyOf = { item: ReadableItem -> seriesByItemId[item.id]?.first()?.id ?: item.id }
-    val entries = LinkedHashMap<String, LibraryPileEntry>()
-    // Read last first, so the first issue of a series is the one to keep.
-    continueReading.forEach { shelf ->
-        entries.getOrPut(keyOf(shelf.item)) { LibraryPileEntry(shelf.item, shelf.progress, shelf.progress.lastReadAtEpochMillis) }
+    val entries = continueReading.filterNot { it.item.id in seriesByItemId }.map { shelf ->
+        LibraryPileEntry(shelf.item, shelf.progress, shelf.progress.lastReadAtEpochMillis) to null
     }
-    nextInSeries.forEach { shelf ->
-        val key = keyOf(shelf.item)
-        val reading = entries[key]
-        entries[key] = reading?.copy(lastReadAtEpochMillis = max(reading.lastReadAtEpochMillis, shelf.lastActivityAtEpochMillis))
-            ?: LibraryPileEntry(shelf.item, progressByItemId[shelf.item.id], shelf.lastActivityAtEpochMillis)
+    // From the series themselves, not from the shelves: a next issue left on its first page is on neither of them.
+    val series = seriesByItemId.values.distinctBy { it.first().id }.mapNotNull { issues ->
+        val front = librarySeriesNextIssue(issues, progressByItemId)?.item ?: return@mapNotNull null
+        val lastRead = issues.maxOf { progressByItemId[it.id]?.lastReadAtEpochMillis ?: 0L }
+        LibraryPileEntry(front, progressByItemId[front.id], lastRead) to issues
     }
-    return entries.values
-        .sortedByDescending(LibraryPileEntry::lastReadAtEpochMillis)
-        .asSequence()
-        .mapNotNull { entry ->
-            val issues = seriesByItemId[entry.item.id]
-            if (issues == null) entry else entry.ofSeries(issues, progressByItemId)
-        }
+    return (entries + series)
+        .sortedByDescending { it.first.lastReadAtEpochMillis }
         .take(LibraryPileMost)
-        .toList()
-}
-
-/** The issue the series' stack and its page show in front. A series that was only opened doesn't lie on the pile. */
-private fun LibraryPileEntry.ofSeries(issues: List<ReadableItem>, progress: Map<String, ItemProgressSummary>): LibraryPileEntry? {
-    if (issues.all { progress[it.id].readingStatus() == LibraryReadingStatus.NOT_STARTED }) return null
-    val front = librarySeriesFront(issues, progress)
-    return copy(item = front, progress = progress[front.id], series = issues.around(front, progress))
+        .map { (entry, issues) ->
+            if (issues == null) entry else entry.copy(series = issues.around(entry.item, progressByItemId))
+        }
 }
 
 private fun List<ReadableItem>.around(item: ReadableItem, progressByItemId: Map<String, ItemProgressSummary>) = LibraryPileSeries(

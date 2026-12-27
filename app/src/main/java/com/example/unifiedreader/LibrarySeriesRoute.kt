@@ -10,6 +10,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibrarySeriesDownloads
 import com.example.unifiedreader.feature.library.LibrarySeriesPage
+import com.example.unifiedreader.feature.library.librarySeriesDownloadBatch
 import com.example.unifiedreader.feature.library.librarySeriesGrid
 import com.example.unifiedreader.feature.library.librarySeriesKind
 import com.example.unifiedreader.feature.library.librarySeriesMissing
@@ -75,7 +76,7 @@ private fun rememberSeriesDownloads(
     LaunchedEffect(issues, progress, local, queued, active) {
         val (missing, running) = withContext(Dispatchers.Default) {
             val items = librarySeriesMissing(issues, progress, local)
-            items to items.any { it.id in queued || it.id in active }
+            librarySeriesDownloadBatch(items, queued, active)
         }
         remaining = missing
         busy = running

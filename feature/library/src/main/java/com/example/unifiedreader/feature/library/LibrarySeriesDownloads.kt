@@ -29,6 +29,16 @@ fun librarySeriesMissing(
     return unread.ifEmpty { issues }.filterNot { it.id in onDevice }
 }
 
+/** Show the queue only when every missing file has already been requested. */
+fun librarySeriesDownloadBatch(
+    missing: List<ReadableItem>,
+    queued: Set<String>,
+    active: Set<String>,
+): Pair<List<ReadableItem>, Boolean> {
+    val remaining = missing.filterNot { it.id in queued || it.id in active }
+    return if (remaining.isEmpty()) missing to missing.isNotEmpty() else remaining to false
+}
+
 class LibrarySeriesDownloads(
     val missing: List<ReadableItem>,
     val active: Boolean,

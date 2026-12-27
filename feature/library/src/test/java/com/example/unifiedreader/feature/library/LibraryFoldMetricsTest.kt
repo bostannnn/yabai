@@ -61,7 +61,9 @@ class LibraryFoldMetricsTest {
     private fun checkWindow(width: Int, height: Int, scale: Float) {
         val header = libraryFoldMetrics(width.dp, height.dp, 24.dp, scale)
         val name = "$width x $height at $scale: $header"
-        assertTrue(name, header.cover.height >= 96.dp)
+        assertTrue(name, header.cover.height > 0.dp)
+        if (!header.compactWords) assertTrue(name, header.cover.height >= 96.dp)
+        assertTrue(name, header.height + 24.dp <= height.dp)
         assertTrue(name, header.range > 0.dp)
         if (height >= 640 && scale <= 1.3f) assertTrue(name, header.height + 24.dp <= height.dp * 0.7f)
         assertEquals(name, height < 480, header.startsUp)
@@ -124,6 +126,18 @@ class LibraryFoldMetricsTest {
         assertNull("beside the pile", at(1.2f, middle))
         assertNull("above it", at(0f, LibraryFoldMetrics.CoverTop - 1.dp))
         assertEquals("the words belong to the front one", 0, at(1f, LibraryFoldMetrics.CoverTop + cover.height + 20.dp))
+    }
+
+    @Test
+    fun `a short window at double size fits a title the progress bar and all three facts`() {
+        for (width in listOf(320.dp, 740.dp)) {
+            val header = libraryFoldMetrics(width, 360.dp, 24.dp, 2f)
+            assertTrue(header.compactWords)
+            val facts = 34.dp * if (header.stacked) 3 else 1
+            val wordsEnd = header.wordsTop + header.titleLine + header.progressGap + 5.dp + 7.dp + facts
+            assertTrue(wordsEnd <= header.height)
+            assertTrue(header.height <= 336.dp)
+        }
     }
 
     private fun near(expected: Dp, actual: Dp) = assertEquals(expected.value, actual.value, 0.6f)
