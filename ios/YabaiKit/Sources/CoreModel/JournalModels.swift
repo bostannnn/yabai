@@ -666,6 +666,7 @@ public protocol JournalReadingSessionRecorder: Sendable {
   func recordReadingSession(input: JournalReadingSessionInput) async throws
 }
 package protocol JournalWriteOrdering: Sendable {
+  func trackJournalSession(itemId: String) -> @Sendable () -> Bool
   func orderedJournalWrite(
     itemId: String, operation: @escaping @Sendable () async throws -> Void
   ) -> @Sendable () async throws -> Void

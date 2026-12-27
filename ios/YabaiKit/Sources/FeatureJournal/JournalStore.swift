@@ -73,6 +73,10 @@ package protocol OrderedJournalRecorder: JournalEventRecorder, JournalWriteOrder
 }
 
 extension OrderedJournalRecorder {
+  package func trackJournalSession(itemId: String) -> @Sendable () -> Bool {
+    journalWrites.trackSession(itemId: itemId)
+  }
+
   package func orderedJournalWrite(
     itemId: String, operation: @escaping @Sendable () async throws -> Void
   ) -> @Sendable () async throws -> Void {
@@ -87,9 +91,38 @@ package final class JournalWriteQueue: Sendable {
     // The caller can be cancelled before it ever invokes the returned closure.
     deinit { release() }
   }
-  private let waiting = Mutex<[[UInt16]: ArraySlice<CurrentValueFlow<Bool>>]>([:])
+  private struct Turn {
+    let order: UInt64
+    let ready: CurrentValueFlow<Bool>
+  }
+  private struct State {
+    var order: UInt64 = 0
+    var waiting: [[UInt16]: ArraySlice<Turn>] = [:]
+    var sessions: [UUID: (key: [UInt16], order: UInt64)] = [:]
+  }
+  private let state = Mutex(State())
 
   package init() {}
+
+  // Remember where the visit began without holding a queue slot while the book is open.
+  fileprivate func trackSession(itemId: String) -> @Sendable () -> Bool {
+    let id = UUID()
+    let key = textKey(itemId)
+    state.withLock { $0.sessions[id] = (key, $0.order) }
+    let visit = Reservation { [self] in state.withLock { $0.sessions[id] = nil } }
+    return { [self] in
+      withExtendedLifetime(visit) { state.withLock { $0.sessions[id] != nil } }
+    }
+  }
+
+  fileprivate func didDelete(itemId: String) {
+    let key = textKey(itemId)
+    state.withLock { state in
+      // The delete still owns the first turn. Visits begun after it was requested survive.
+      guard let delete = state.waiting[key]?.first else { return }
+      state.sessions = state.sessions.filter { $0.value.key != key || $0.value.order >= delete.order }
+    }
+  }
 
   package func enqueue(
     itemId: String, launch: (@escaping @Sendable () async throws -> Void) -> Task<Void, any Error>,
@@ -102,18 +135,19 @@ package final class JournalWriteQueue: Sendable {
     itemId: String, operation: @escaping @Sendable () async throws -> Void
   ) -> @Sendable () async throws -> Void {
     let key = textKey(itemId)
-    let turn = waiting.withLock { pending in
-      let turn = CurrentValueFlow(pending[key] == nil)
-      pending[key, default: []].append(turn)
+    let turn = state.withLock { state in
+      state.order &+= 1
+      let turn = CurrentValueFlow(state.waiting[key] == nil)
+      state.waiting[key, default: []].append(Turn(order: state.order, ready: turn))
       return turn
     }
     let reservation = Reservation { [self] in
-      let next = waiting.withLock { pending -> CurrentValueFlow<Bool>? in
-        guard let index = pending[key]?.firstIndex(where: { $0 === turn }) else { return nil }
-        let first = index == pending[key]?.startIndex
-        pending[key]?.remove(at: index)
-        if pending[key]?.isEmpty == true { pending[key] = nil }
-        return first ? pending[key]?.first : nil
+      let next = state.withLock { state -> CurrentValueFlow<Bool>? in
+        guard let index = state.waiting[key]?.firstIndex(where: { $0.ready === turn }) else { return nil }
+        let first = index == state.waiting[key]?.startIndex
+        state.waiting[key]?.remove(at: index)
+        if state.waiting[key]?.isEmpty == true { state.waiting[key] = nil }
+        return first ? state.waiting[key]?.first?.ready : nil
       }
       next?.set(true)
     }
@@ -266,6 +300,7 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
   }
   public func deleteItemJournal(itemId: String) async throws {
     try await journalDao.deleteItemJournal(itemId: itemId)
+    journalWrites.didDelete(itemId: itemId)
   }
   public func takeBackFinishesSince(itemId: String, sinceEpochMillis: Int64) async throws {
     _ = try await journalDao.deleteFinishedReadingEventsForItemSince(

@@ -7,6 +7,7 @@ import CoreModel
   private let scope: TaskScope
   private let nowEpochMillis: @Sendable () -> Int64
   private var startedAtEpochMillis: Int64?
+  private var sessionIsCurrent: (@Sendable () -> Bool)?
   private var fromPage: Int?
   private var fromPercent: Double?
   public init(
@@ -20,6 +21,7 @@ import CoreModel
   }
   public func start(page: Int?, percent: Double?) {
     if startedAtEpochMillis != nil { return }
+    sessionIsCurrent = (recorder as? any JournalWriteOrdering)?.trackJournalSession(itemId: item.id)
     startedAtEpochMillis = nowEpochMillis()
     fromPage = page
     fromPercent = percent
@@ -28,13 +30,18 @@ import CoreModel
     guard let startedAt = startedAtEpochMillis else { return }
     let endedAt = nowEpochMillis()
     startedAtEpochMillis = nil
+    let isCurrent = sessionIsCurrent
+    sessionIsCurrent = nil
     if endedAt &- startedAt <= 0 { return }
     let input = sessionInput(
       startedAt: startedAt, endedAt: endedAt, page: page, percent: percent, pageCount: pageCount)
-    scope.launch { [recorder] in
+    let write: @Sendable () async throws -> Void = { [recorder] in
       try Task.checkCancellation()
+      guard isCurrent?() != false else { return }
       try await recorder.recordReadingSession(input: input)
     }
+    scope.launch((recorder as? any JournalWriteOrdering)?
+      .orderedJournalWrite(itemId: item.id, operation: write) ?? write)
   }
   private func sessionInput(
     startedAt: Int64, endedAt: Int64, page: Int?, percent: Double?, pageCount: Int?
