@@ -81,7 +81,7 @@ internal class SheetCoverFlight(private val tile: AppBookPlace) {
         repeat(FramesToWait) {
             withFrameNanos {}
             if (it > 0 && way() != null) {
-                tile.isLifted = true
+                tile.isInSheet = true
                 return
             }
         }
@@ -89,19 +89,19 @@ internal class SheetCoverFlight(private val tile: AppBookPlace) {
 
     /** The panel sets out: with its cover scrolled away, or the page's gone, each keeps its own. */
     fun setOut() {
-        if (way() == null) tile.isLifted = false
+        if (way() == null) tile.isInSheet = false
     }
 
     /** Home. The page shows its cover again under this one before the window goes. */
     suspend fun land() {
-        if (!tile.isLifted) return
-        tile.isLifted = false
+        if (!tile.isInSheet) return
+        tile.isInSheet = false
         repeat(2) { withFrameNanos {} }
     }
 
     fun release() {
         picture = null
-        tile.isLifted = false
+        tile.isInSheet = false
     }
 
     private fun way(): SheetCoverWay? {

@@ -20,10 +20,22 @@ class AppBookPlacesTest {
         assertTrue(place.drawsJacket)
         place.isAway = true
         assertFalse(place.drawsJacket)
-        place.isLifted = true
+        place.isInFilm = true
         place.isAway = false
         assertFalse(place.drawsJacket)
-        place.isLifted = false
+        place.isInFilm = false
+        assertTrue(place.drawsJacket)
+    }
+
+    @Test
+    fun theSheetGoingAwayLeavesTheJacketToTheReader() {
+        val place = AppBookPlace("book", "cover")
+        place.isInSheet = true
+        place.isInFilm = true
+        place.isInSheet = false
+        assertTrue(place.isLifted)
+        assertFalse(place.drawsJacket)
+        place.isInFilm = false
         assertTrue(place.drawsJacket)
     }
 

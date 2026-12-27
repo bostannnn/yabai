@@ -372,6 +372,7 @@ private fun LibraryBookPageTop(
                 coverImageUrlProvider = coverImageUrlProvider,
                 imageVariant = LibraryCoverImageVariant.GridLarge,
                 pile = item.isSeriesContainer,
+                pileToStart = item.isComicSeries && actionContext.seriesReadingDirectionFor(item) == ComicReadingDirection.RTL,
                 stack = stack,
                 modifier = jacket.then(rememberBookJacket(item.id, BookPagePlace).modifier),
             )

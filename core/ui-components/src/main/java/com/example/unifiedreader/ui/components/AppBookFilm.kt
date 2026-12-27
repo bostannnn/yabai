@@ -59,14 +59,14 @@ class AppBookFilm(
         from = source.bounds() ?: origin
         place = source
         if (!source.isInOtherWindow) source.picture = graphics.createGraphicsLayer()
-        source.isLifted = true
+        source.isInFilm = true
     }
 
     fun release() {
         place?.let {
             it.picture?.let(graphics::releaseGraphicsLayer)
             it.picture = null
-            it.isLifted = false
+            it.isInFilm = false
         }
         place = null
     }
