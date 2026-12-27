@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.test.platform.app.InstrumentationRegistry
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.components.AppCoverPile
 import com.example.unifiedreader.ui.components.AppCoverPileState
@@ -260,6 +261,7 @@ class LoopCoverPileTest {
             up()
         }
         rule.waitForIdle()
+        assertEquals(1, pile.settled)
         window.captureLoop("pile-drag-6")
         rule.mainClock.autoAdvance = false
         throwIt()
@@ -269,7 +271,9 @@ class LoopCoverPileTest {
         }
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
-        assertEquals(6, pile.settled)
+        // A tablet's covers are wider, so the same throw runs one book less.
+        val phone = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.screenWidthDp < 600
+        assertEquals(if (phone) 6 else 5, pile.settled)
     }
 
     private fun middleOf(cover: Int): Float = rule.onNodeWithTag("cover-$cover", useUnmergedTree = true).fetchSemanticsNode()
