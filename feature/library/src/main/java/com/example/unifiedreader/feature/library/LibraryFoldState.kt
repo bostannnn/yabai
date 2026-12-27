@@ -96,6 +96,8 @@ internal class LibraryFoldState(val grid: LazyGridState, range: Int) {
 
     val isUp: Boolean by derivedStateOf { pose >= HalfWay }
 
+    internal val isAtTop: Boolean get() = libraryFoldAtTop(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset, held)
+
     /** Lets the list come all the way up. */
     suspend fun bringUp() = travel(range - scrolled)
 
@@ -183,8 +185,11 @@ private class LibraryFoldFling(
             val taken = scrollBy(step)
             last = value
             left = this.velocity
-            // The end of the list, or a throw that would run out on the way.
-            if (abs(step - taken) > EndOfList || endsBetween(left)) cancelAnimation()
+            // At the top [LibraryFoldEdges] takes what is left, so it counts as taken: the list would stand there and
+            // still be moving, and the next tap would only stop it.
+            val atEnd = abs(step - taken) > EndOfList || step < 0f && fold.isAtTop
+            // Or a throw that would run out on the way.
+            if (atEnd || endsBetween(left)) cancelAnimation()
         }
         return left
     }

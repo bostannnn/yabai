@@ -116,6 +116,17 @@ class LibraryFoldMetricsTest {
     }
 
     @Test
+    fun `a throw is at the top once the header is open, or at the first row while the list has to stay up`() {
+        assertTrue(libraryFoldAtTop(row = 0, offset = 0, held = false))
+        assertFalse("the header is half open", libraryFoldAtTop(0, 400, held = false))
+        assertFalse(libraryFoldAtTop(1, 0, held = false))
+        assertTrue(libraryFoldAtTop(1, 0, held = true))
+        assertTrue("the header can't come out", libraryFoldAtTop(0, 400, held = true))
+        assertFalse(libraryFoldAtTop(1, 30, held = true))
+        assertFalse(libraryFoldAtTop(8, 0, held = true))
+    }
+
+    @Test
     fun `a touch finds the cover it lands on`() {
         val phone = libraryFoldMetrics(390.dp, 844.dp, 47.dp, 1f)
         val cover = phone.cover
