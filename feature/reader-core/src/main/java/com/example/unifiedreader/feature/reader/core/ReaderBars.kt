@@ -133,6 +133,8 @@ fun RowScope.ReaderDockSeek(
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
     pageCount: Int? = null,
+    accessibilityPosition: Float = position,
+    onAccessibilitySeek: (Float) -> Unit = onSeek,
 ) {
     val colors = LocalLoopColors.current
     val style = MaterialTheme.typography.labelMedium.copy(
@@ -144,7 +146,11 @@ fun RowScope.ReaderDockSeek(
         horizontalArrangement = Arrangement.spacedBy(Reader.barGap),
     ) {
         Text(percentLabel, color = colors.onBackground, style = style, fontWeight = FontWeight.Bold, maxLines = 1)
-        ReaderSlider(position, percentLabel, isRightToLeft, onPreview, onSeek, Modifier.weight(1f), pageCount)
+        ReaderSlider(
+            position, percentLabel, isRightToLeft, onPreview, onSeek, Modifier.weight(1f), pageCount,
+            accessibilityPosition = accessibilityPosition,
+            onAccessibilitySeek = onAccessibilitySeek,
+        )
         Text(positionLabel, color = colors.onBackground, style = style, fontWeight = FontWeight(520), maxLines = 1)
     }
 }

@@ -165,24 +165,7 @@ fun ComicsReaderScreen(
                 item = item,
                 pageIndex = readerState.currentPage,
                 pageCount = pages.size,
-                isFinished = isComicProgressFinished(
-                    pageIndex = readerState.currentPage,
-                    pageCount = pages.size,
-                    segment = readerState.resumeSegment,
-                    readingDirection = readerState.readingDirection,
-                    readerMode = readerState.readerMode,
-                    scrollOffsetRatio = readerState.resumeScrollOffsetRatio,
-                ),
-            )
-        },
-    )
-    val persistCompletedProgress by rememberUpdatedState(
-        newValue = {
-            progressStore.savePage(
-                item = item,
-                pageIndex = completedComicPageIndex(pages.size),
-                pageCount = pages.size,
-                isFinished = true,
+                isFinished = readerState.isFinished(pages.size),
             )
         },
     )
@@ -199,11 +182,7 @@ fun ComicsReaderScreen(
             )
             preferencesStore.saveResumeScrollOffsetRatio(
                 item,
-                if (readerState.readerMode == ComicReaderMode.VerticalScroll) {
-                    sanitizeComicResumeScrollOffsetRatio(readerState.resumeScrollOffsetRatio)
-                } else {
-                    null
-                },
+                readerState.savedScrollOffsetRatio,
             )
         },
     )
@@ -366,7 +345,9 @@ fun ComicsReaderScreen(
     )
 
     val finishBook = {
-        persistCompletedProgress()
+        readerState.finishBook()
+        persistProgress()
+        persistResumePosition()
         onNextItemRequested()
     }
     BoxWithConstraints(

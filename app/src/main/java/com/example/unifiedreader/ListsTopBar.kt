@@ -70,7 +70,7 @@ internal fun ListsTopBar(
     val colors = LocalLoopColors.current
     val tone = if (onColour && !state.isBarRaised) colors.coverInk else colors.onBackground
     val ink by animateColorAsState(tone, AppMotion.effects(), label = "listsBarInk")
-    ThemedTopBarContainer(surfaceVisible = state.isBarRaised) {
+    ThemedTopBarContainer(surfaceVisible = state.isBarRaised, scrimVisible = state.isBarScrimmed) {
         CompositionLocalProvider(LocalContentColor provides ink) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -201,14 +201,15 @@ internal fun ListBooksSelection(
     onChangeBooks: (list: UserList, picked: Set<String>, remove: Boolean) -> () -> Unit,
 ) {
     val picked = state.bookSelection.orEmpty()
-    val list = state.openListSnapshot
+    val list = state.openListSnapshot?.takeIf { it.id == state.openListId }
     val toasts = LocalAppToastState.current
     // Each change is saved at once; its toast takes it back.
     fun change(remove: Boolean) {
-        if (list == null) return
-        val undo = onChangeBooks(list, picked, remove)
+        val current = state.bookSelection.orEmpty()
+        if (list == null || current.isEmpty()) return
+        val undo = onChangeBooks(list, current, remove)
         state.bookSelection = null
-        val count = if (picked.size == 1) "1 book" else "${picked.size} books"
+        val count = if (current.size == 1) "1 book" else "${current.size} books"
         toasts?.show(
             AppToastMessage(
                 text = if (remove) "$count removed" else "$count moved to the top",
@@ -229,8 +230,8 @@ internal fun ListBooksSelection(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (list != null && picked.size < list.entries.size) {
-            AppIconButton(onClick = { state.bookSelection = list.entries.mapTo(LinkedHashSet()) { entry -> entry.itemId } }) {
+        if (list != null && state.canSelectAllBooks) {
+            AppIconButton(onClick = { state.bookSelection = state.selectableBookIds }) {
                 Icon(AppIcons.SelectAll, "Select all")
             }
         }

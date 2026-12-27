@@ -5,6 +5,8 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ListDownloadsTest {
@@ -17,6 +19,16 @@ class ListDownloadsTest {
         book("d"),
     ).associateBy(ReadableItem::id)
     private val progress = mapOf("done" to ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true))
+
+    @Test
+    fun `an empty list keeps the switch only while automatic downloads are on`() {
+        val empty = list()
+        assertFalse(empty.showsDownloadSwitch)
+        assertTrue(empty.copy(keepNextDownloaded = true).showsDownloadSwitch)
+        assertTrue(empty.copy(kind = UserListKind.WantToRead, keepNextDownloaded = true).showsDownloadSwitch)
+        assertTrue(list("a").showsDownloadSwitch)
+        assertFalse(list("a").copy(kind = UserListKind.ServerShelf).showsDownloadSwitch)
+    }
 
     @Test
     fun `a list keeps its first three unread server books, in its order`() {

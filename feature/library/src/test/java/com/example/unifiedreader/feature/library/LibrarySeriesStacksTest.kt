@@ -105,5 +105,15 @@ class LibrarySeriesStacksTest {
         assertEquals(changed, librarySeriesStackTargets(listOf(0), 0, changed, seen))
     }
 
+    @Test
+    fun `a tile keeps the series' own cover for its first issue and never an issue's cover for the next one`() {
+        val jacket = LibraryJacketIdentity("series")
+        assertEquals("series", jacket.of(null))
+        assertEquals("series", jacket.of("1"))
+        assertEquals("2", jacket.of("2"))
+        assertEquals("3", jacket.of("3"))
+        assertEquals("series", LibraryJacketIdentity("series").of("2"))
+    }
+
     private fun root(number: Int) = buildSeriesContainer(SourceType.KAVITA, "series-$number", issues.take(number))
 }

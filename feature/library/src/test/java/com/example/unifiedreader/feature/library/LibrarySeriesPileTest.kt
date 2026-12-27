@@ -112,6 +112,33 @@ class LibrarySeriesPileTest {
         assertEquals(issues, librarySeriesMissing(issues, emptyMap(), emptySet()))
     }
 
+    @Test
+    fun `the download offers only unrequested issues until every missing issue is queued`() {
+        val missing = series(10)
+        assertEquals(missing.drop(1) to false, librarySeriesDownloadBatch(missing, setOf("1"), emptySet()))
+        assertEquals(missing.drop(2) to false, librarySeriesDownloadBatch(missing, setOf("1"), setOf("2")))
+        val queued = missing.drop(1).mapTo(mutableSetOf()) { it.id }
+        assertEquals(missing to true, librarySeriesDownloadBatch(missing, queued, setOf("1")))
+        assertEquals(emptyList<ReadableItem>() to false, librarySeriesDownloadBatch(emptyList(), queued, emptySet()))
+    }
+
+    @Test
+    fun `rotation restores the issue once after loading then progress advances it`() {
+        val issues = series(4)
+        val original = ShownPile(librarySeriesPile(issues, emptyMap()).books).apply { settled = { 2 } }
+        val shown = ShownPile(emptyList(), original.frontId())
+        assertNull(shown.replace(emptyList(), keepFront = false))
+        assertEquals("3", shown.frontId())
+        val reordered = librarySeriesPile(issues, mapOf("1" to finished)).books
+        assertEquals(1, shown.replace(reordered, keepFront = false))
+        shown.settled = { 1 }
+        assertEquals("3", shown.frontId())
+        val advanced = librarySeriesPile(issues, mapOf("1" to finished, "3" to finished)).books
+        assertEquals(0, shown.replace(advanced, keepFront = false))
+        assertEquals("4", advanced.first().item.id)
+        assertEquals(0, ShownPile(emptyList(), "gone").replace(advanced, keepFront = false))
+    }
+
     private fun series(size: Int) = (1..size).map { number ->
         ReadableItem(
             id = number.toString(), sourceType = SourceType.KAVITA, libraryId = "library",

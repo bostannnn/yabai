@@ -160,18 +160,10 @@ private class RetainedLibraryPresentation(
 private fun LibraryShelvesState.hasOnlyCurrentItems(
     state: AppUiState,
 ): Boolean {
-    val itemIds = allItemIds()
-    if (itemIds.isEmpty()) return true
+    val shown = allItems()
+    if (shown.isEmpty()) return true
     val currentItemIds = state.items.mapTo(hashSetOf(), ReadableItem::id)
-    return itemIds.all(currentItemIds::contains)
-}
-
-private fun LibraryShelvesState.allItemIds(): List<String> = buildList {
-    continueReading.forEach { item -> add(item.item.id) }
-    nextInSeries.forEach { item ->
-        add(item.item.id)
-        add(item.currentItem.id)
-    }
+    return shown.all { it.id in currentItemIds }
 }
 
 private const val RETAINED_VIEWS_LIMIT = 4

@@ -1,7 +1,5 @@
 package com.example.unifiedreader.feature.lists
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -75,6 +73,8 @@ internal class ListNarrowing(
                 ShownListBook(if (copy == 1) "book:$itemId" else "book:$itemId:$copy", position, book)
             }
     }
+
+    val selectableIds: Set<String> by derivedStateOf { shown.mapTo(LinkedHashSet()) { it.book.entry.itemId } }
 
     fun facets(tagKindOf: (String) -> LibraryTagKind): LibraryFilterFacets = buildContextualLibraryFilterFacets(
         items = items,

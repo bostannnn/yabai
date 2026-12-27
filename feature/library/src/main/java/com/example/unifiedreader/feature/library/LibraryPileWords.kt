@@ -88,7 +88,7 @@ internal fun BookWords(words: LibraryPileWords, metrics: LibraryPilePlace, modif
                 tint = colors.coverSecondInk,
             )
         }
-        words.line?.let { PileLine(it, Modifier.padding(horizontal = WordsInset)) }
+        if (!metrics.compactWords) words.line?.let { PileLine(it, Modifier.padding(horizontal = WordsInset)) }
         val width = metrics.factsWidth * LocalDensity.current.fontScale.coerceIn(1f, MostFactsScale)
         PileProgress(words, Modifier.padding(top = metrics.progressGap).width(width).height(ProgressHeight))
         PileFacts(words.facts, metrics)
@@ -108,7 +108,7 @@ private fun PileTitle(title: String, metrics: LibraryPilePlace, modifier: Modifi
     Text(
         title, modifier.padding(horizontal = TitleInset),
         style = style.copy(fontSize = (metrics.titleSize * share.coerceIn(least, 1f)).sp, lineHeight = TitleLeading.em),
-        maxLines = if (share < least) 2 else 1,
+        maxLines = if (!metrics.compactWords && share < least) 2 else 1,
         overflow = TextOverflow.Ellipsis,
     )
 }
