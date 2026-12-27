@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.LibraryTagKind
@@ -140,13 +141,23 @@ private fun ListsDestination.Drawer(
     )
     Column(sides.fillMaxSize()) {
         if (state.selection == null) {
+            val focusSearch = state.shouldFocusSearch
             LibraryBrowseTopBarSearchField(
                 query = state.searchQuery,
                 onQueryChanged = { query -> state.searchQuery = query },
+                autoFocus = focusSearch,
                 placeholder = "Search lists and books",
                 queryContentDescription = "Search lists",
                 modifier = Modifier.fillMaxWidth().padding(horizontal = appGutter()),
             )
+            if (focusSearch) {
+                // The keyboard may have been hidden while the field kept focus.
+                val keyboard = LocalSoftwareKeyboardController.current
+                LaunchedEffect(state) {
+                    keyboard?.show()
+                    state.isSearchRequested = false
+                }
+            }
         }
         ListsScreen(
             catalog = catalog,

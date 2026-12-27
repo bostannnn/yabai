@@ -1,6 +1,10 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibrarySortMode
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.ui.components.AppLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,6 +12,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryNavigationControlsTest {
+    @Test
+    fun `a paged alphabet reads no catalog titles`() {
+        var reads = 0
+        val books = object : AbstractList<ReadableItem>() {
+            override val size = 1
+            override fun get(index: Int): ReadableItem {
+                reads++
+                return ReadableItem("1", SourceType.KAVITA, "library", title = "Akira", format = FormatType.CBZ)
+            }
+        }
+        val sort = LibrarySortMode.TITLE
+        fun letters(paged: Boolean) = libraryAlphabetItems(books, sort, showSortControl = true, isPaged = paged)
+            .map { it.sortFilterLetter(sort) }
+
+        assertTrue(letters(true).isEmpty())
+        assertEquals(0, reads)
+        assertEquals(listOf("A"), letters(false))
+        assertEquals(1, reads)
+    }
+
     @Test
     fun `last grid menu clears the back to top target and keeps its touch margin`() {
         assertEquals(AppLayout.contentBottom, libraryGridBottomPadding(showBackToTop = false))

@@ -8,6 +8,25 @@ import org.junit.Test
 
 class LibraryDownloadSelectionTest {
     @Test
+    fun `idle selection stops at the first eligible book and builds no selection list`() {
+        var reads = 0
+        val books = object : AbstractList<ReadableItem>() {
+            override val size = 3
+            override fun get(index: Int): ReadableItem = item(index.toString()).also { reads++ }
+        }
+        val availability = RemoteDownloadActionAvailability(downloadableItemIds = setOf("0", "2"))
+        val idle = librarySelectionRoots(books, SourceType.KAVITA, availability, selecting = false, selectAnyItem = false)
+        assertEquals(true, idle.canStart)
+        assertEquals(1, reads)
+        assertEquals(emptyList<ReadableItem>(), idle.items)
+
+        val active = librarySelectionRoots(books, SourceType.KAVITA, availability, selecting = true, selectAnyItem = false)
+        assertEquals(listOf("0", "2"), active.items.map(ReadableItem::id))
+        val adding = librarySelectionRoots(books, SourceType.KAVITA, availability, selecting = true, selectAnyItem = true)
+        assertEquals(listOf("0", "1", "2"), adding.items.map(ReadableItem::id))
+    }
+
+    @Test
     fun `a paged grid keeps picks whose page was dropped`() {
         // Picked A and Z, then jumped on the rail: the loaded window is now M-P, and P just finished downloading.
         val selection = sanitizeLibraryDownloadSelection(

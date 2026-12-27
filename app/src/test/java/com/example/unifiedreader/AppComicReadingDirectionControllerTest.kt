@@ -1,21 +1,59 @@
 package com.example.unifiedreader
 
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.buildSeriesContainer
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.feature.reader.comics.ComicsReadingDirectionKey
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppComicReadingDirectionControllerTest {
+    @Test
+    fun `pile direction ignores tab changes but observes direction changes`() {
+        val issue = sampleItem(format = FormatType.CBZ).copy(remoteFileType = "series-1")
+        val series = buildSeriesContainer(SourceType.KAVITA, "${issue.libraryId}::series-1", listOf(issue))
+        val observer = SnapshotStateObserver { callback -> callback() }
+        var invalidations = 0
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        var viewModel: AppViewModel? = null
+        try {
+            viewModel = createViewModel(sampleItems = listOf(issue))
+            val direction = viewModel::seriesReadingDirectionFor
+            Snapshot.sendApplyNotifications()
+            observer.start()
+            observer.observeReads(series, { invalidations++ }) {
+                assertEquals(ComicReadingDirection.LTR, direction(series))
+            }
+
+            viewModel.onTopLevelSelected(TopLevelDestination.Settings)
+            Snapshot.sendApplyNotifications()
+            assertEquals(0, invalidations)
+
+            viewModel.onLibraryDirectionSelected(issue.libraryId, ComicReadingDirection.RTL)
+            Snapshot.sendApplyNotifications()
+            assertEquals(1, invalidations)
+            assertEquals(ComicReadingDirection.RTL, direction(series))
+        } finally {
+            observer.stop()
+            viewModel?.let(::clearViewModel)
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test
     fun `library direction change clears redundant child overrides`() = runTest {
         val libraryId = SourceType.KAVITA.remoteLibraryId("comics")

@@ -167,8 +167,8 @@ data class AppUiState(
         get() = selectedSource.profile.seriesGrouping != null && selectedSeriesKeys[selectedSource] != null
 
     val selectedItem: ReadableItem?
-        get() = items.firstOrNull { it.id == selectedItemId } ?: selectedReaderItem?.takeIf { item ->
-            item.id == selectedItemId
+        get() = selectedItemId?.let { id ->
+            items.firstOrNull { it.id == id } ?: selectedReaderItem?.takeIf { it.id == id }
         }
 
     fun selectedSeriesTitle(sourceType: SourceType): String? = selectedSeriesKeys[sourceType]?.let { seriesKey ->

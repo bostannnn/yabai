@@ -1,10 +1,12 @@
 package com.example.unifiedreader
 
 import android.net.Uri
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -337,12 +339,10 @@ class AppViewModel @Inject constructor(
         )
     }
 
-    fun seriesReadingDirectionFor(
-        item: ReadableItem,
-    ): ComicReadingDirection? = comicReadingDirectionController.effectiveSeriesDirection(
-        item = item,
-        currentPreferences = uiState.comicReadingDirectionPreferences,
-    )
+    private val directionPreferences by derivedStateOf(structuralEqualityPolicy()) { uiState.comicReadingDirectionPreferences }
+
+    fun seriesReadingDirectionFor(item: ReadableItem): ComicReadingDirection? =
+        comicReadingDirectionController.effectiveSeriesDirection(item, directionPreferences)
 
     fun onLibraryReaderModeSelected(
         libraryId: String,

@@ -104,7 +104,7 @@ fun LibraryTopBar(
             // One button of a series downloads what is left, and leads to the queue while it does.
             downloadsButtonState.takeUnless { inSeries }, onDownloadsClick,
             onImportLocalFileClick, refreshState.action(onRefreshClick), showSelectionTip && selectedSource != SourceType.LOCAL,
-            downloadSelectionState.selectableCount, onDownloadSelectionModeChanged, ink,
+            downloadSelectionState.canStartSelection, onDownloadSelectionModeChanged, ink,
         )
     }
     val picked = @Composable { ink: Color? ->
@@ -246,7 +246,7 @@ private fun BrowseBarActions(
     onImport: () -> Unit,
     refresh: LibraryRefreshAction?,
     showTip: Boolean,
-    selectable: Int,
+    canStartSelection: Boolean,
     select: (Boolean) -> Unit,
     ink: Color?,
 ) {
@@ -256,7 +256,7 @@ private fun BrowseBarActions(
         if (downloads != null) DownloadsToolbarButton(state = downloads, onClick = onDownloads, tint = tint, style = style)
         LibraryTopBarMoreMenu(
             onImportFile = onImport, refresh = refresh, showSelectionTip = showTip, ink = tint, style = style,
-            onSelect = if (selectable > 0) ({ select(true) }) else null,
+            onSelect = if (canStartSelection) ({ select(true) }) else null,
         )
     }
 }
@@ -268,6 +268,7 @@ data class LibraryDownloadSelectionTopBarState(
     val isSelectionMode: Boolean = false,
     val selectedCount: Int = 0,
     val selectableCount: Int = 0,
+    val canStartSelection: Boolean = selectableCount > 0,
 )
 
 data class LibraryRefreshTopBarState(
