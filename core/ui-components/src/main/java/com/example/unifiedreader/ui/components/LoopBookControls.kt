@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -40,16 +39,20 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
 
-/** Book artwork can use a cover transition. Other details use the same presentation. */
+/**
+ * The details of a book come out of the cover at its [origin], as long as the page still [showsOrigin] and not a book
+ * opened from it. Other details use the same presentation.
+ */
 @Composable
 fun LoopDetailSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    origin: (() -> Rect?)? = null,
+    origin: AppBookPlace? = null,
+    showsOrigin: Boolean = true,
     options: AppSheetOptions = AppSheetOptions(width = AppSideSheetDefaults.detailWidth),
     content: @Composable AppSideSheetScope.() -> Unit,
 ) {
-    SheetZoomHost(origin) {
+    SheetZoomHost(origin, showsOrigin) {
         AppAdaptiveSheet(
             onDismissRequest = onDismissRequest,
             modifier = modifier,
@@ -74,7 +77,7 @@ fun LoopBookHeading(
         val wide = maxWidth >= 450.dp
         val stack = maxWidth < 310.dp || LocalDensity.current.fontScale > 1.3f
         val jacket = Modifier.width(maxWidth * 0.4f).aspectRatio(2f / 3)
-        val art = @Composable { cover(jacket.then(LocalSheetZoom.current?.target ?: Modifier).detailJacketDepth()) }
+        val art = @Composable { cover(jacket.then(LocalSheetJacket.current ?: Modifier).detailJacketDepth()) }
         val details = @Composable {
             Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
                 Text(

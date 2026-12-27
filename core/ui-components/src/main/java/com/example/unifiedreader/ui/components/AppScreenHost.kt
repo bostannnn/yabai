@@ -187,35 +187,13 @@ fun <S, F> AppScreenHost(
     back: AppScreenBack<S>? = null,
     contentKey: (S) -> Any? = { it },
     transitionFor: (from: S, to: S) -> AppScreenTransition = { _, _ -> AppScreenTransition.FadeThrough },
+    film: AppScreenFilm<S>? = null,
     content: @Composable (screen: S, frame: F) -> Unit,
 ) {
     val seekState = remember { SeekableTransitionState(screen) }
-    val latestBack by rememberUpdatedState(back)
     val gesture = remember { AppScreenBackGesture() }
-    SideEffect { gesture.hasBackTarget = back != null }
-
-    // Screens that handle back themselves (AppScreenBackHandler) sit above this one.
-    PredictiveBackHandler(enabled = back != null) { events ->
-        try {
-            events.collect { event -> gesture.onProgress(event) }
-            gesture.onEnd()
-            latestBack?.onBack?.invoke()
-        } catch (_: CancellationException) {
-            gesture.onEnd()
-        }
-    }
-
-    LaunchedEffect(gesture.active, gesture.progress, screen) {
-        val gestureBack = latestBack
-        if (gesture.active && gestureBack != null) {
-            seekState.seekTo(gesture.progress * GestureShare, targetState = gestureBack.target)
-        } else {
-            if (seekState.currentState != screen || seekState.targetState != screen) {
-                seekState.animateTo(screen)
-            }
-            gesture.follows = false
-        }
-    }
+    val run = remember { ScreenFilmRun(seekState) }
+    ScreenBack(screen, back, gesture, run, film)
 
     val shownKey = contentKey(screen)
     val screenTransition = rememberTransition(seekState, label = "AppScreenHost")
@@ -229,7 +207,9 @@ fun <S, F> AppScreenHost(
             modifier = modifier,
             contentKey = contentKey,
             transitionSpec = {
-                if (gesture.follows) {
+                if (run.playing) {
+                    ContentTransform(EnterTransition.None, ExitTransition.KeepUntilTransitionsFinished, run.zIndex, null)
+                } else if (gesture.follows) {
                     predictiveBackTransform(gesture.edge, density)
                 } else {
                     val kind = transitionFor(initialState, targetState)
@@ -240,10 +220,40 @@ fun <S, F> AppScreenHost(
             val current = contentKey(shown) == shownKey
             val held = remember { ScreenFrame(frame) }
             if (current) SideEffect { held.value = frame }
-            ScreenPage(gesture.follows, leavingAround || !current, within) {
+            ScreenPage(gesture.follows && !run.playing, leavingAround || !current, within) {
                 content(shown, if (current) frame else held.value)
             }
         }
+    }
+}
+
+@Composable
+private fun <S> ScreenBack(
+    screen: S,
+    back: AppScreenBack<S>?,
+    gesture: AppScreenBackGesture,
+    run: ScreenFilmRun<S>,
+    film: AppScreenFilm<S>?,
+) {
+    val latestBack by rememberUpdatedState(back)
+    SideEffect {
+        gesture.hasBackTarget = back != null
+        if (back != null) run.underneath = back.target
+    }
+
+    // Screens that handle back themselves (AppScreenBackHandler) sit above this one.
+    PredictiveBackHandler(enabled = back != null) { events ->
+        try {
+            events.collect { event -> gesture.onProgress(event) }
+            gesture.onEnd()
+            latestBack?.onBack?.invoke()
+        } catch (_: CancellationException) {
+            gesture.onEnd()
+        }
+    }
+
+    LaunchedEffect(gesture.active, gesture.progress, screen, film) {
+        run.move(screen, latestBack, gesture, film)
     }
 }
 
@@ -347,5 +357,5 @@ private val AfterTheGesture = Easing { fraction ->
     if (fraction < GestureShare) 0f else (fraction - GestureShare) / (1f - GestureShare)
 }
 
-private const val GestureShare = 0.75f
+internal const val GestureShare = 0.75f
 private const val PredictiveBackMillis = 400

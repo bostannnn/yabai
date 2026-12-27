@@ -15,7 +15,7 @@ internal fun LibraryBookPageLists(
     onOpenList: (String) -> Unit,
 ) {
     // Spaced like the page's Reading section above it.
-    Column(modifier = Modifier.padding(top = AppLayout.headingGap)) {
+    Column(modifier = Modifier.padding(horizontal = bookPageRowInset()).padding(top = AppLayout.headingGap)) {
         AppSheetLabel(text = "In your lists")
         memberships.forEach { membership ->
             AppSettingsRow(

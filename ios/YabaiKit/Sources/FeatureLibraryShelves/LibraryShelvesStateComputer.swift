@@ -36,14 +36,16 @@ public final class LibraryShelvesStateComputer: Sendable {
         return value
       }
       let items = input.items.filter { $0.sourceType == input.selectedSource }
+      let reading = buildContinueReadingShelf(items: items, progressByItemId: input.progressByItemId)
+      let next = buildNextInSeriesShelf(
+        selectedSource: input.selectedSource, items: items, progressByItemId: input.progressByItemId)
+      var shown = ModelStringSet(reading.lazy.map(\.item.id))
+      for entry in next { shown.insert(entry.item.id) }
       let result = LibraryShelvesState(
-        continueReading: buildContinueReadingShelf(
-          items: items, progressByItemId: input.progressByItemId),
-        nextInSeries: buildNextInSeriesShelf(
-          selectedSource: input.selectedSource, items: items,
-          progressByItemId: input.progressByItemId),
-        recentlyFinished: buildRecentlyFinishedShelf(
-          items: items, progressByItemId: input.progressByItemId))
+        continueReading: reading, nextInSeries: next,
+        pile: libraryPileEntries(
+          continueReading: reading, nextInSeries: next, progressByItemId: input.progressByItemId,
+          seriesByItemId: seriesContinuationResolver.seriesOf(seedItemIds: shown, items: items)))
       cache.put(key, result)
       LibraryShelvesPerfLog.logSince(
         "shelves.compute MISS [\(input.selectedSource) items=\(items.count)]", start)
@@ -92,16 +94,6 @@ public final class LibraryShelvesStateComputer: Sendable {
       groups[key] = entry
     }
     return groups.values.sorted { $0.lastActivityAtEpochMillis > $1.lastActivityAtEpochMillis }
-  }
-  private func buildRecentlyFinishedShelf(
-    items: [ReadableItem], progressByItemId: ModelStringMap<ItemProgressSummary>
-  ) -> [RecentlyFinishedShelfItem] {
-    items.compactMap { item -> RecentlyFinishedShelfItem? in
-      guard let progress = progressByItemId[item.id], Optional(progress).readingStatus() == .FINISHED,
-        progress.lastReadAtEpochMillis > 0
-      else { return nil }
-      return RecentlyFinishedShelfItem(item: item, progress: progress)
-    }.sorted { $0.progress.lastReadAtEpochMillis > $1.progress.lastReadAtEpochMillis }
   }
 }
 extension ItemProgressSummary {

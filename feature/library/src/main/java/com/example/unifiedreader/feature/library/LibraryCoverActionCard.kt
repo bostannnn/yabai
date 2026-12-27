@@ -85,7 +85,7 @@ fun LibraryCoverActionCard(
 ) {
     // Pressing the cover shrinks it a little.
     val coverInteractionSource = remember { MutableInteractionSource() }
-    val jacket = remember(item.id) { BookJacket(item.id) }
+    val jacket = rememberBookJacket(item.id, "cover", stack)
     val captionTitle = title.takeIf { showTitle }
     val catalog = captionStyle != LibraryCaptionStyle.Standard
     val presence by animateFloatAsState(if (outOfReach) OutOfReachAlpha else 1f, AppMotion.effects(), label = "outOfReach")

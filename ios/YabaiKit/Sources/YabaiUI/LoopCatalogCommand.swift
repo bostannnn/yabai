@@ -61,7 +61,6 @@ public struct LoopCatalogCommand: View {
         self.action = action
     }
 
-    @Environment(\.loopReadingPane) private var pane
     public var body: some View {
         let filter = count != nil
         let accent = active || (count ?? 0) > 0
@@ -69,7 +68,7 @@ public struct LoopCatalogCommand: View {
             HStack(spacing: 7) {
                 LoopGlyph(filter ? "refineY" : "sequenceY", size: 18, stroke: 1.9)
                     .foregroundStyle(colors.spot)
-                Text(filter ? "Filter" : (pane || icon == .Lock ? label : "Sort"))
+                Text(filter ? "Filter" : (icon == .Lock ? label : "Sort"))
                 if let count, count > 0 { Text(String(count)).monospacedDigit() }
             }
             .loopText(LoopControlType.command)

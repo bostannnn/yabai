@@ -1,66 +1,82 @@
 import CoreModel
 import FeatureLibrary
 import Testing
-@testable import FeatureLibraryShelves
 
-@MainActor struct LibraryShelfScreens3Round2Tests {
-  @Test func reselectingCurrentSortMustKeepScrollPosition() throws {
-    let state = try LibraryShelfItemsBrowserState(shelves: browserShelves((1...60).map(String.init)), kind: .ContinueReading)
-    state.reportViewport(indices: [31, 32, 33], offset: 1400, scrolling: false)
-    let reset = state.scrollReset
-    #expect(state.options.label == "Last read")
-    state.selectOption(section: "sort", option: "ShelfOrder")
-    #expect(state.scrollReset == reset)
-    #expect(state.visibleIndices == [31, 32, 33])
-    #expect(state.viewState.scrolled)
-    state.selectOption(section: "sort", option: "Title")
-    #expect(state.scrollReset == reset + 1)
-    #expect(state.visibleIndices.isEmpty && !state.viewState.scrolled)
+@MainActor struct LibraryFoldScreens3Round2Tests {
+  private func screen() -> LibraryScreenState {
+    let books = (1...60).map { shelfComic(String($0)) }
+    var input = LibraryScreenInput(source: .LOCAL, browseContextKey: "reading", items: books)
+    let page = LibraryFoldPage()
+    page.update(items: books, progressByItemId: [:])
+    input.foldPage = page
+    input.sortMode = .LAST_READ
+    let state = LibraryScreenState(input: input)
+    state.reportViewport(position: .init(index: 31, offset: 1400), visible: [31, 32, 33], scrolling: false)
+    return state
   }
 
-  @Test func reselectingCurrentListLayoutMustKeepScrollPosition() throws {
-    let state = try LibraryShelfItemsBrowserState(shelves: browserShelves((1...60).map(String.init)), kind: .ContinueReading)
-    state.selectOption(section: "layout", option: "list")
-    state.reportViewport(indices: [31, 32, 33], offset: 1400, scrolling: false)
-    let reset = state.scrollReset
-    state.selectOption(section: "layout", option: "list")
-    #expect(state.scrollReset == reset)
-    #expect(state.visibleIndices == [31, 32, 33])
-    #expect(state.viewState.scrolled)
-    state.selectOption(section: "layout", option: "grid")
-    #expect(state.scrollReset == reset + 1)
-    #expect(state.visibleIndices.isEmpty && !state.viewState.scrolled)
+  @Test func reselectingCurrentSortMustKeepScrollPosition() {
+    let state = screen()
+    let command = state.scrollCommand
+    var input = state.input
+    input.sortMode = .LAST_READ
+    state.update(input)
+    #expect(state.scrollCommand == command && state.visibleIndices == [31, 32, 33])
+    #expect(state.scrollPosition == .init(index: 31, offset: 1400))
+    input.sortMode = .TITLE
+    input.browseContextKey = "title"
+    state.update(input)
+    #expect(state.visibleIndices.isEmpty && state.scrollPosition == .init(index: 1))
+    #expect(state.pendingScrollRestore == .init(index: 1))
   }
 
-  @Test func closingReopenedRetainedBrowserMustClearQueryAgain() throws {
-    let shelves = browserShelves(["alpha", "metro"])
-    let state = try LibraryShelfItemsBrowserState(shelves: shelves, kind: .ContinueReading)
-    state.setSearchQuery("alpha")
-    #expect(state.visibleItems == [browserComic("alpha")])
-    state.closed()
-    #expect(state.search.query.isEmpty && state.visibleItems.count == 2)
-    try state.update(shelves: shelves, actionContext: .init(), browseContextKey: "shelves", gridCellSizeDp: 96)
-    #expect(state.search.isOpen)
-    state.setSearchQuery("metro")
-    #expect(state.visibleItems == [browserComic("metro")])
-    state.closed()
-    #expect(state.search.query.isEmpty)
-    #expect(state.visibleItems.count == 2)
+  @Test func reselectingCurrentLayoutKeepsTheGridPosition() {
+    let state = screen()
+    let command = state.scrollCommand
+    var input = state.input
+    state.update(input)
+    #expect(state.scrollCommand == command && state.visibleIndices == [31, 32, 33])
+    #expect(state.scrollPosition == .init(index: 31, offset: 1400))
+    input.gridIdentityKey = "different-grid"
+    input.gridCellSizeDp = 240
+    state.update(input)
+    #expect(state.visibleIndices.isEmpty && state.scrollPosition == .init(index: 1))
+    #expect(state.pendingScrollRestore == .init(index: 1))
   }
 
-  @Test func mountReopensSearchWithoutClearingAnOpenQuery() throws {
-    let shelves = browserShelves(["alpha", "metro"])
-    let state = try LibraryShelfItemsBrowserState(shelves: shelves, kind: .ContinueReading)
-    state.setSearchQuery("alpha")
-    state.closed()
-    state.opened() // The browser view's onAppear callback.
-    #expect(state.search.isOpen)
-    state.setSearchQuery("metro")
-    state.dispose() // An overlay stops viewport work without closing the browser.
-    state.opened()
-    try state.update(shelves: shelves, actionContext: .init(), browseContextKey: "shelves", gridCellSizeDp: 96)
-    #expect(state.search.query == "metro" && state.visibleItems == [browserComic("metro")])
-    state.closed()
-    #expect(state.search.query.isEmpty && state.visibleItems.count == 2)
+  @Test func closingReopenedSearchClearsBothQueries() {
+    let home = screen()
+    let books = [shelfComic("alpha"), shelfComic("metro")]
+    let controller = LibrarySearchPanelController()
+    for book in books {
+      let search = LibrarySearchPanelState(controller: controller, query: "", source: .LOCAL,
+        sourceItems: books, results: books, library: home)
+      #expect(controller.isOpen && search.query.isEmpty)
+      search.setQuery(book.title)
+      search.update(sourceItems: books, results: [book], filters: .init(), panels: [], sorting: .init(),
+                    progress: [:], localIDs: [])
+      #expect(search.shown == [book])
+      search.leave(.Cancel)
+      search.finishClosing()
+      #expect(!controller.isOpen && search.query.isEmpty)
+      #expect(home.itemCount == 60 && home.scrollPosition.index == 31)
+    }
+  }
+
+  @Test func remountingTheOpenPanelRetainsTheQueryAndResults() {
+    let home = screen()
+    let books = [shelfComic("alpha"), shelfComic("metro")]
+    let metro = shelfComic("metro")
+    let search = LibrarySearchPanelState(query: "", source: .LOCAL, sourceItems: books, results: books, library: home)
+    search.setQuery("metro")
+    for _ in 0..<2 {
+      _ = LibrarySearchPanel(state: search)
+      search.update(sourceItems: books, results: [metro], filters: .init(), panels: [], sorting: .init(),
+                    progress: [:], localIDs: [])
+      #expect(search.controller.isOpen && search.query == "metro" && search.shown == [metro])
+    }
+    search.leave(.Cancel)
+    search.finishClosing()
+    #expect(search.query.isEmpty && home.itemCount == 60)
   }
 }

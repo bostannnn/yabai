@@ -1,37 +1,13 @@
 import SwiftUI
 import YabaiUI
 
-/// Direction changes need deliberate travel. Ignore bounce, programmatic restoration
-/// and layout changes when the glass bar changes the bottom safe area.
-struct LibraryDockTravel {
-  static let hideDistance: CGFloat = 24
-  static let revealDistance: CGFloat = 8
-  private var anchor: CGFloat?
-  mutating func begin(at offset: CGFloat?) { anchor = offset.map { max(0, $0) } }
-  mutating func update(offset: CGFloat, hidden: Bool) -> Bool {
-    guard offset > 0 else {
-      if anchor != nil { anchor = 0 }
-      return false
-    }
-    guard let anchor else { return hidden }
-    if hidden {
-      let reveal = anchor - offset >= Self.revealDistance
-      self.anchor = reveal ? offset : max(anchor, offset)
-      return !reveal
-    }
-    let hide = offset - anchor >= Self.hideDistance
-    self.anchor = hide ? offset : min(anchor, offset)
-    return hide
-  }
-}
-
 struct LibraryViewport: Equatable {
   let id: UUID
   let offset: CGFloat
   let height: CGFloat
 }
 
-private struct LibraryRowFrame: Equatable {
+struct LibraryRowFrame: Equatable {
   let index: Int
   let frame: CGRect
 }
@@ -81,6 +57,7 @@ struct LibraryMeasure: ViewModifier {
   private var inset: CGFloat = 0
   private var scale: CGFloat = 1
   var pendingRestore: (LibraryScrollPosition, LibraryRowID, Binding<ScrollPosition>)?
+  var foldRows: LibraryFoldRows?
   var headerTitleHeight: CGFloat = 0
   var geometry: LibraryViewport?
   var moving = false
@@ -166,6 +143,9 @@ struct LibraryMeasure: ViewModifier {
       let hidden = dockTravel.update(offset: geometry.offset, hidden: dock.wrappedValue)
       if hidden != dock.wrappedValue { dock.wrappedValue = hidden }
     }
+    if let foldRows {
+      return foldRows.report(frames, geometry: geometry, scale: scale, state: state, moving: moving)
+    }
     let top = max(0, geometry.offset - inset - AppLayout.contentTop)
     let bottom = top + geometry.height
     var visible: [Int] = []
@@ -175,9 +155,9 @@ struct LibraryMeasure: ViewModifier {
       visible.append(row.index)
     }
     guard let first = visible.first else { return }
-    // Selection may hide both the shelf and heading. Persisting the first visible
+    // Selection may hide the series card. Persisting the first visible
     // tile instead of the leading edge would restore past them on the next visit.
-    let atHiddenTop = (state.shelvesHidden || state.selectionMode) && state.input.hasTopContent && geometry.offset <= 0
+    let atHiddenTop = state.selectionMode && state.input.hasTopContent && geometry.offset <= 0
     state.reportViewport(
       position: atHiddenTop ? .init() : .init(index: first, offset: max(0, Int(((top - firstY) * scale).rounded()))),
       visible: visible, scrolling: moving,
@@ -188,6 +168,13 @@ struct LibraryMeasure: ViewModifier {
     guard let (pending, row, scroll) = pendingRestore, let screen, screen.viewportID == viewportID,
           !rowsChanged, removals.isEmpty,
           let frame = frames.first(where: { $0.index == pending.index }) else { return }
+    if let rows = foldRows {
+      guard rows.heading > 0 else { return }
+      pendingRestore = nil
+      let y = frame.frame.minY - rows.clearance + CGFloat(pending.offset) / max(1, scale)
+      scroll.wrappedValue.scrollTo(y: max(rows.range, y))
+      return
+    }
     pendingRestore = nil
     if pending.offset != 0 {
       scroll.wrappedValue.scrollTo(
@@ -195,7 +182,7 @@ struct LibraryMeasure: ViewModifier {
     } else if pending.index > 0 {
       // A whole row was asked for: a letter's first book, or the heading after a filter. The top
       // edge is behind the bar, so rest the row under it. Hold the row, not a distance in points:
-      // selecting takes the shelf away above it.
+      // selecting takes the card away above it.
       let covered = inset + AppLayout.contentTop, room = (geometry?.height ?? 0) - frame.frame.height
       guard room > covered else { return }
       scroll.wrappedValue.scrollTo(id: row, anchor: UnitPoint(x: 0.5, y: covered / room))

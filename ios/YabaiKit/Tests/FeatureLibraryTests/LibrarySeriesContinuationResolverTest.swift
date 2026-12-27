@@ -8,6 +8,16 @@ import YabaiUI
 struct LibrarySeriesContinuationResolverTest {
   private let resolver = LibrarySeriesContinuationResolver()
 
+  @Test("the series of an issue is whole and in reading order")
+  func wholeSeries() {
+    let issues = ["1", "2", "10"].map { issue(id: $0, issueNumber: $0) }
+    let book = ReadableItem(
+      id: "book", sourceType: .LOCAL, libraryId: "library", title: "A book", format: .EPUB)
+    let series = resolver.seriesOf(
+      seedItemIds: [issues[1].id, book.id], items: [issues[2], book, issues[1], issues[0]])
+    #expect(series == [issues[1].id: issues])
+  }
+
   @Test("next unread after current issue uses canonical issue order") func test0() throws {
     let issueOne = issue(id: "1", issueNumber: "1")
     let issueTwo = issue(id: "2", issueNumber: "2")

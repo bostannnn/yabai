@@ -66,6 +66,10 @@ import QuartzCore
     public private(set) var position: Float
     public var lean: Float { position - Float(pileRound(position)) }
     public func distance(_ index: Int) -> Float { pileDistance(index, position, count) }
+    /// 0: the books lie on each other. 1: they stand clear, so that a cover can stay under the finger.
+    private(set) var spread: Float = 0
+    /// Counts the books a swipe brings to the front.
+    private(set) var ticks = 0
     private(set) var opacity: Float = 1
     private(set) var fade: Fade?
     struct Fade {
@@ -75,8 +79,17 @@ import QuartzCore
 
     private let clock: any PileClock
     @ObservationIgnored private var goal: Int
-    @ObservationIgnored private var held: Float
-    @ObservationIgnored private var dragging = false
+    /// Sample at touch-down only. The last, imperceptible part of a landing accepts taps.
+    package var isUnderWay: Bool { isMoving && finger == nil && abs(Float(goal) - position) > 0.05 }
+
+    private struct Finger {
+        let hold: PileHold
+        let from: Float
+        let goal: Int
+        var position: Float
+    }
+    @ObservationIgnored private var finger: Finger?
+    @ObservationIgnored private var swiped = false
     @ObservationIgnored var reduceMotion = false {
         didSet {
             if oldValue != reduceMotion && isMoving { show(settled) }
@@ -95,7 +108,6 @@ import QuartzCore
         settled = book
         goal = book
         position = Float(book)
-        held = Float(book)
     }
 
     // A disappearing pile must also remove its link or timer from the run loop.
@@ -105,6 +117,8 @@ import QuartzCore
 
     public func show(_ index: Int) {
         goal = max(0, min(index, max(1, count) - 1))
+        finger = nil
+        swiped = false
         finish()
     }
 
@@ -115,7 +129,15 @@ import QuartzCore
     public func turnBy(_ books: Int) {
         guard count > 1, books != 0 else { return }
         let to = goal &+ books
+        finger = nil
+        swiped = false
         settle(pileGoesRound(count) ? to : around(to), speed: 0)
+    }
+
+    public func restock(books: Int, front: Int) {
+        let next = max(0, books)
+        if count != next { count = next }
+        show(front)
     }
 
     func counts(_ books: Int) {
@@ -126,44 +148,60 @@ import QuartzCore
         show(keep)
     }
 
-    package func drag(_ books: Float) {
+    /// The finger takes the pile where it is and as open as it is. Until now it went on by itself.
+    package func take() { take(at: 0) }
+
+    private func take(at travel: Float) {
         guard count > 1 else { return }
-        if !dragging {
-            clock.stop()
-            dragging = true
-            held = position
-            if !isMoving { isMoving = true }
-        }
-        held = pileDragged(held, books, count)
-        if !reduceMotion { place(held) }
+        // A fade has nothing to hold. It runs to its end, and the finger counts from there.
+        if !reduceMotion { clock.stop() }
+        let start = reduceMotion ? Float(goal) : position
+        finger = Finger(hold: PileHold(position: start, spread: reduceMotion ? 1 : spread, count: count),
+                        from: travel, goal: goal, position: start)
+        swiped = true
+        if !isMoving { isMoving = true }
     }
 
-    func release(speed: Float, flick: Float) {
-        guard dragging else { return }
-        let to = pileGoal(goal, held, speed, flick, count)
-        settle(to, speed: to == goal ? 0 : min(9, max(-9, speed)))
+    /// The finger's whole way since it took the pile, in cover widths, towards the next book.
+    package func pull(_ travel: Float) {
+        guard count > 1 else { return }
+        if finger == nil { take(at: travel) }
+        guard let finger else { return }
+        let pulled = finger.hold.pulled(travel - finger.from, count)
+        self.finger?.position = pulled.position
+        guard !reduceMotion else { return }
+        spread = pulled.spread
+        place(pulled.position)
+    }
+
+    func letGo(speed: Float, landing: PileLanding) {
+        guard let finger else { return }
+        self.finger = nil
+        let to = landing.book(goal: finger.goal, start: pileHeld(finger.hold.position, count),
+                              position: finger.position, speed: speed, count: count)
+        settle(to, speed: speed)
     }
 
     private func place(_ value: Float) {
         position = value
         let book = around(pileRound(value))
-        if front != book { front = book }
+        guard front != book else { return }
+        front = book
+        if swiped { ticks += 1 }
     }
 
     private func finish() {
         clock.stop()
-        dragging = false
         goal = around(goal)
         if settled != goal { settled = goal }
-        held = Float(goal)
-        place(held)
+        spread = 0
+        place(Float(goal))
         fade = nil
         opacity = 1
         if isMoving { isMoving = false }
     }
 
     private func settle(_ to: Int, speed: Float) {
-        dragging = false
         goal = to
         let destination = around(to)
         if settled != destination { settled = destination }
@@ -176,19 +214,33 @@ import QuartzCore
                 self?.crossfade(from: start, to: destination, initialOpacity: initialOpacity, elapsed: elapsed)
             }
         } else {
-            let start = Double(position)
-            let end = Double(to)
-            guard start != end || speed != 0 else { return finish() }
-            clock.start { [weak self] elapsed in
-                guard let self else { return }
-                let spring = AppMotion.coverTurn
-                let value = spring.value(fromValue: start, toValue: end, initialVelocity: Double(speed), time: elapsed)
-                let velocity = spring.velocity(fromValue: start, toValue: end, initialVelocity: Double(speed), time: elapsed)
-                if abs(value - end) <= 0.001 && abs(velocity) <= 0.001 {
-                    finish()
-                } else {
-                    place(Float(value))
-                }
+            travel(to, speed: speed)
+        }
+    }
+
+    private func travel(_ to: Int, speed: Float) {
+        let start = Double(position)
+        let end = Double(to)
+        guard start != end || speed != 0 || spread != 0 else { return finish() }
+        let way = Float(end - start)
+        let (spring, speed) = pileSpring(way: way, speed: speed)
+        var open = PileSpread(value: spread)
+        var last: TimeInterval = 0
+        // Closer than half a pixel nobody sees the end of a long way.
+        let near = 0.002
+        let slow = 0.02
+        clock.start { [weak self] elapsed in
+            guard let self else { return }
+            let value = spring.value(fromValue: start, toValue: end, initialVelocity: Double(speed), time: elapsed)
+            let velocity = spring.velocity(fromValue: start, toValue: end, initialVelocity: Double(speed), time: elapsed)
+            // Open until the last book is the front one, then the pile lies back together.
+            open.follow(abs(value - end) > 0.5 ? 1 : 0, Float(elapsed - last))
+            last = elapsed
+            if abs(value - end) <= near && abs(velocity) <= slow && Double(open.value) <= near {
+                finish()
+            } else {
+                spread = open.value
+                place(Float(value))
             }
         }
     }
@@ -203,79 +255,6 @@ import QuartzCore
         } else {
             if front != to { place(Float(to)) }
             opacity = Float((elapsed - out) / incoming)
-        }
-    }
-}
-
-public extension View {
-    func appCoverPileSwipe(_ state: AppCoverPileState, coverWidth: CGFloat) -> some View {
-        modifier(PileSwipe(state: state, step: max(1, coverWidth * 0.8)))
-    }
-
-    func appCoverPileAccessibility(_ state: AppCoverPileState, describe: @escaping (Int) -> String) -> some View {
-        modifier(PileAccessibility(state: state, describe: describe))
-    }
-}
-
-/// Where a drag is. Not observed: a finger's samples have nothing to redraw here.
-@MainActor private final class PileTrack {
-    var axis = AppScrubDirection.undecided
-    var previous: CGFloat = 0
-}
-
-private struct PileSwipe: ViewModifier {
-    @Environment(\.layoutDirection) private var direction
-    @State private var track = PileTrack()
-    let state: AppCoverPileState
-    let step: CGFloat
-
-    private func books(_ points: CGFloat) -> Float {
-        Float(points / step) * (direction == .rightToLeft ? 1 : -1)
-    }
-
-    func body(content: Content) -> some View {
-        content.contentShape(Rectangle()).modifier(AppHorizontalScrub(began: { _ in
-            track.axis = .undecided
-            // A fade has nothing to catch, and holding it would keep the covers half faded.
-            if state.isMoving && !state.reduceMotion { state.drag(0) }
-        }, moved: { start, point in
-            // One book doesn't turn. Its window gives the drag to the page at once.
-            guard state.count > 1 else { return .vertical }
-            if track.axis == .undecided {
-                track.axis = SliderScrub.direction(track.axis, from: start, to: point)
-                track.previous = point.x
-            }
-            if track.axis == .horizontal {
-                state.drag(books(point.x - track.previous))
-                track.previous = point.x
-            }
-            return track.axis
-        }, ended: { _, velocity in
-            state.release(speed: track.axis == .horizontal ? books(velocity) : 0, flick: Float(250 / step))
-        }, cancelled: {
-            state.release(speed: 0, flick: Float(250 / step))
-        }))
-    }
-}
-
-private struct PileAccessibility: ViewModifier {
-    let state: AppCoverPileState
-    let describe: (Int) -> String
-
-    func body(content: Content) -> some View {
-        let book = state.settled
-        let count = state.count
-        let element = content.accessibilityElement(children: .ignore)
-        if count > 1 {
-            element.accessibilityValue(Text(verbatim: "\(describe(book)), \(book + 1) of \(count)"))
-                .accessibilityAdjustableAction { direction in
-                    let current = state.settled
-                    let value = Float(current) + (direction == .increment ? 1 : -1)
-                    let to = pileAdjusted(current, value, state.count)
-                    if current != to { state.turnTo(to) }
-                }
-        } else {
-            element.accessibilityValue(Text(verbatim: count == 1 ? describe(0) : ""))
         }
     }
 }

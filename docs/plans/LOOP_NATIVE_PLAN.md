@@ -70,12 +70,14 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Order | Android | iPhone (Codex) |
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
-| Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; in `main`, awaits the owner's look | Slice 2 is in `main` (nothing shows it yet); the owner tried slice 3's movement and picked Throw |
+| Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; in `main`, awaits the owner's look | Slice 2 is in `main`; the owner tried slice 3's movement and picked Throw |
 | Built, 26 and 27 December | Loop's look for comics and PDF, from stage 5; in `main` | The same, see [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf); in `main`, awaits the owner's look |
-| Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | Slice 3 is being built, against Android's finished one, with Throw (session `iphone-pile`); stage 4 waits for Android |
-| Built, 27 December | [Lists as folders](../design/loop-system/implementation/STATUS.md#lists-as-folders) in a drawer, from stage 4; in `main`, awaits the owner's look. The page of a list has the Library's two layers since the same night | Built the same night on `claude/loop-lists-ios`, awaits the owner's look. The page scrolls as one until the iPhone's Library lends it the two layers |
-| Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | After slice 3 |
-| Now | The book opens out of its cover (stage 5), then the small faults below (session `android-throw`); after that slice 6, the covers that travel | Slice 3 (session `iphone-pile`); after it the two layers for the page of a list |
+| Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-iphone), the new Library on iPhone and iPad, with Throw; in `main`, awaits the owner's look |
+| Built, 27 December | [Lists as folders](../design/loop-system/implementation/STATUS.md#lists-as-folders) in a drawer, from stage 4; in `main`, awaits the owner's look. The page of a list has the Library's two layers since the same night | The same, see [STATUS](../design/loop-system/implementation/STATUS.md#lists-as-folders); awaits the owner's look. The page of a list still scrolls as one |
+| Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | Being built (session `iphone-pile`) |
+| Built, 27 December | [The book opens](../design/loop-system/implementation/STATUS.md#the-book-opens), from stage 5: on trial, `BookFilmEnabled` switches it off; in `main`, awaits the owner's look | Later, from `bookFilm` in tokens.json, once the owner has judged it on the tablet |
+| Built, 27 December | [A cover slips into its details](../design/loop-system/implementation/STATUS.md#a-cover-slips-into-its-details) on the tablet, from stage 5; in `main`, awaits the owner's look | Later: the iPhone's own zoom opens the details; the iPad's panel can follow this |
+| Now | Slice 6, the covers that travel (session `android-throw`) | Slice 5 (session `iphone-pile`), then the Library's two layers for the page of a list |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
@@ -86,10 +88,13 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`.
 - **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
   Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
-- Small things seen on the way, for a later session: both
-  apps say "All 1 read" for an unread book with Format filtered, count a genre spelled with other capitals twice, and hide books
-  behind Short with Very long; on Android a search suggestion from a hidden Filters section does nothing; the first sync of a
-  Grimmory server shows progress for only one book until the app starts again.
+- Small things seen on the way. **Fixed on Android (27 December 2026):** "All 1 read" for an unread book with Format filtered (a
+  series now says how many are read only while all its books are in view); a genre, author, tag or language spelled with other
+  capitals is one name, in the count and in the books it finds; Short and Very long together, and all four lengths, show their pick;
+  Search no longer offers a tag, genre or author whose Filters section is hidden; and the progress of a server's first sync shows
+  at once. The library was read while the sync was still saving the progress, book by book, and not again until the next start.
+  **Still open on the iPhone:** the first three, there since its [search review](../../ios/reviews/loop-search-4-review.md); whether
+  a first sync has the same gap there was not looked at.
 - **Covers that weren't stored yet stayed blank after a cold start** within 15 minutes of the last sync. Fixed on Android on
   27 December: a cover on the screen asks a server nobody has talked to yet, once (`checkForScreen`); the start itself still asks no
   server. The iPhone has the same rule (`RemoteCoverController.swift`) and needs the same fix.
@@ -116,7 +121,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   tables printed by the Swift itself. Decided on the way: the direction is clear after Android's own 8 dp, not 10, so the list never takes
   a thumb's arc first; a tick is the one the Journal's rating has, which every Android version knows; a finger that lay still for 40 ms
   before it left has no speed (Android's rule; the iPhone waits 80); **a tap on a pile still on its way opens nothing**, or a throw stopped
-  with a finger would open a book nobody chose. The iPhone's slice 3 should do that last one too. Checked on
+  with a finger would open a book nobody chose. The iPhone does that last one too since its slice 3. Checked on
   the PC's phone: `LoopCoverPileTest` (5) and `LoopLibraryPileTest` (22); stills in `output/captures/loop-android-throw/`. Not checked: how
   it feels and how smooth it is on a real device, and Android's animation switch outside the unit tests.
 - **Android is built and tested on the owner's Linux PC** since the same night (`CLAUDE.md`, "Which tests to run"). Tried there on `main`:

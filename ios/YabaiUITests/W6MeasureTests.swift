@@ -51,7 +51,7 @@ final class W6MeasureTests: XCTestCase {
 
     // EPUB: opens with its bars showing; side taps keep them; Back arrow at the top start.
     mark("M epub-open start")
-    tapIf(button("Continue"), "Continue (EPUB)")
+    tapIf(libraryPileElement, "Continue (EPUB)")
     _ = app.otherElements["epub-reader-viewport"].waitForExistence(timeout: 30)
     mark("M epub-open end")
     mark("M epub-idle start"); sleep(8); mark("M epub-idle end")
@@ -72,12 +72,12 @@ final class W6MeasureTests: XCTestCase {
     toTop()
     mark("M source-kavita start")
     pickSource("Kavita", from: "Grimmory")
-    _ = button("Continue").waitForExistence(timeout: 30)
+    _ = libraryPileElement.waitForExistence(timeout: 30)
     mark("M source-kavita end")
     sleep(3)
     toTop()
     mark("M comic-open start")
-    tapIf(button("Continue"), "Continue (comic)")
+    tapIf(libraryPileElement, "Continue (comic)")
     sleep(3)
     mark("M comic-open end")
     mark("M comic-idle start"); sleep(8); mark("M comic-idle end")
@@ -96,7 +96,7 @@ final class W6MeasureTests: XCTestCase {
     toTop()
     mark("M source-grimmory start")
     pickSource("Grimmory", from: "Kavita")
-    _ = button("Continue").waitForExistence(timeout: 30)
+    _ = libraryPileElement.waitForExistence(timeout: 30)
     mark("M source-grimmory end")
     sleep(3)
 

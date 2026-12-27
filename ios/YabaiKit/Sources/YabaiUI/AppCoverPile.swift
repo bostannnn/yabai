@@ -63,7 +63,7 @@ private struct PileLayer<Outline: Shape>: ViewModifier {
         let distance = state.distance(index)
         let behind = min(1, abs(distance) * 2)
         let progress = gathered()
-        let offset = pileOffset(distance) * (1 - behind * pileRamp(progress, 0, 1))
+        let offset = pileOffset(distance, state.spread) * (1 - behind * pileRamp(progress, 0, 1))
         let alpha = pileAlpha(distance, state.count) * (1 - behind * pileRamp(progress, 0.24, 0.84))
         content
             .background {

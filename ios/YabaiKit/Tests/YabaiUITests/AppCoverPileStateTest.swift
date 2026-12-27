@@ -9,29 +9,44 @@ import Testing
 }
 
 @MainActor struct AppCoverPileStateTest {
+    @Test func restockReplacesTheFrontEvenWhenTheCountStaysTheSame() {
+        let clock = ManualPileClock()
+        let pile = AppCoverPileState(count: 4, clock: clock)
+        pile.turnBy(1)
+        pile.restock(books: 4, front: 3)
+        #expect(clock.frame == nil && !pile.isMoving)
+        #expect(pile.settled == 3 && pile.front == 3 && pile.position == 3)
+        pile.restock(books: 2, front: 3)
+        #expect(pile.count == 2 && pile.front == 1)
+        pile.restock(books: 0, front: 1)
+        #expect(pile.count == 0 && pile.front == 0)
+    }
+
     @Test func aFingerCatchesTheSpringAndFlicksAgainFromItsGoal() {
         let clock = ManualPileClock()
         let pile = AppCoverPileState(count: 8, clock: clock)
         #expect(clock.frame == nil)
-        pile.drag(0.1)
-        pile.release(speed: 35, flick: 2)
+        pile.take()
+        pile.pull(0.1)
+        let start = pile.position
+        pile.letGo(speed: 5, landing: .init(flick: 2, gentle: 5))
         #expect(pile.settled == 1 && pile.front == 0)
         clock.frame?(0.03)
         let caught = pile.position
-        let expected = AppMotion.coverTurn.value(fromValue: 0.1, toValue: 1.0, initialVelocity: 9.0, time: 0.03)
+        let expected = Spring(mass: 1, stiffness: 225, damping: 30).value(fromValue: Double(start), toValue: 1.0, initialVelocity: 5.0, time: 0.03)
         #expect(abs(Double(caught) - expected) < 0.0001)
-        pile.drag(0)
+        pile.take()
         #expect(clock.frame == nil && pile.isMoving && pile.position == caught)
-        pile.drag(0.1)
-        pile.release(speed: 4, flick: 2)
+        pile.pull(0.1)
+        pile.letGo(speed: 4, landing: .init(flick: 2, gentle: 5))
         #expect(pile.settled == 2)
         clock.frame?(2)
         #expect(pile.front == 2 && pile.position == 2 && !pile.isMoving)
         #expect(clock.frame == nil)
         pile.turnBy(-1)
         clock.frame?(0.035)
-        pile.drag(0)
-        pile.release(speed: 0, flick: 2)
+        pile.take()
+        pile.letGo(speed: 0, landing: .init(flick: 2, gentle: 5))
         #expect(pile.settled == 2)
         clock.frame?(2)
         #expect(pile.position == 2)
@@ -58,7 +73,8 @@ import Testing
         #expect(clock.frame == nil && pile.position == 1)
         pile.counts(0)
         pile.turnBy(1)
-        pile.drag(1)
+        pile.take()
+        pile.pull(1)
         #expect(pile.position == 0 && pile.front == 0 && !pile.isMoving)
     }
 
@@ -66,9 +82,10 @@ import Testing
         let clock = ManualPileClock()
         let pile = AppCoverPileState(count: 4, clock: clock)
         pile.reduceMotion = true
-        pile.drag(0.7)
+        pile.take()
+        pile.pull(0.7)
         #expect(pile.position == 0 && pile.opacity == 1)
-        pile.release(speed: 0, flick: 2)
+        pile.letGo(speed: 0, landing: .init(flick: 2, gentle: 5))
         #expect(pile.settled == 1)
         clock.frame?(0.045)
         #expect(pile.position == 0 && pile.opacity == 0.5)
@@ -96,12 +113,15 @@ import Testing
     @Test func groundFollowsTheWholeSwipeAcrossTheChangeOfFront() {
         let pile = AppCoverPileState(count: 8)
         let a = loopCoverTonesOf(hue: 4), b = loopCoverTonesOf(hue: 188)
-        pile.drag(-0.25)
+        pile.take()
+        // A quarter book at the spread produced by this pull.
+        pile.pull(-0.25970888)
+        #expect(pile.position == -0.25)
         #expect(pile.fieldTones { $0 == 7 ? b : a } == a.mixedWith(b, share: 0.15625))
-        pile.drag(-0.25)
+        pile.pull(-0.5 * pileStep)
         #expect(pile.front == 0 && pile.lean == -0.5)
         #expect(pile.fieldTones { $0 == 7 ? b : a } == a.mixedWith(b, share: 0.5))
-        pile.drag(-0.25)
+        pile.pull(-0.75 * pileStep)
         #expect(pile.front == 7 && pile.lean == 0.25)
         #expect(pile.fieldTones { $0 == 7 ? b : a } == b.mixedWith(a, share: 0.15625))
     }

@@ -95,10 +95,18 @@ import YabaiUI
     let enlarged = try height(.accessibility3)
     #expect(compact == Int(LibraryReadingCardDefaults.height))
     #expect(enlarged > compact)
-    let loop = LoopReadingCard(card).frame(width: 320)
-    let regular = try #require(ImageRenderer(content: loop.dynamicTypeSize(.large)).cgImage)
-    let large = try #require(ImageRenderer(content: loop.dynamicTypeSize(.accessibility1)).cgImage)
-    #expect(large.height > regular.height)
-    #expect(LoopReadingLayout.authorPlaceGap == 12)
+    let page = LibraryFoldPage()
+    page.update(.init(books: [.init(entry: .init(item: item,
+      progress: .init(label: "Reading", fraction: 0.25, currentPage: 25, pageCount: 100),
+      lastReadAtEpochMillis: 5), timeLeftMillis: 120_000)]))
+    let words = try #require(page.words.first)
+    #expect(words.spoken.contains(item.title) && words.spoken.contains("Page 25 of 100"))
+    #expect(words.spoken.contains("25%") && words.spoken.contains("2 min left"))
+    #expect(words.action == "Continue")
+    let size = CGSize(width: 320, height: 852)
+    page.measure(size: size, statusBar: 44, fontScale: 1)
+    let regular = page.metrics.height
+    page.measure(size: size, statusBar: 44, fontScale: 2)
+    #expect(page.metrics.stacked && page.metrics.height > regular)
   }
 }

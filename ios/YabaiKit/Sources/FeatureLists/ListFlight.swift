@@ -53,6 +53,10 @@ extension EnvironmentValues {
     if measuring, page.name != nil, page.sheetTop != nil, !ready { ready = true }
   }
 
+  /// The open page lies still with its list's colour at the top.
+  package var colorUnderClock: Bool { shown != nil && !isFlying && colorAtTop }
+  var colorAtTop = false
+
   package var waitingForLink: Bool { shown == nil && tapped == nil }
 
   func tap(_ key: ListFolderKey) {

@@ -27,6 +27,8 @@ extension AppRGBA {
 
 public extension LoopColors {
     var coverInk: Color { highContrast ? onBackground : .white }
+    /// On a face filled with the cover ink. A light theme's page is as pale as that face.
+    var onCoverInk: Color { highContrast ? background : LoopLight.ink }
     var coverSecondInk: Color { highContrast ? onBackground : .white.opacity(Double(secondInkAlpha)) }
 }
 

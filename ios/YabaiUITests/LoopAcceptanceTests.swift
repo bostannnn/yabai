@@ -200,7 +200,8 @@ final class LoopAcceptanceTests: XCTestCase {
 
   @MainActor func test5ResumePDF() {
     launch()
-    let card = element("Continue, Field Notes")
+    let card = libraryPileElement
+    expectFront("Field Notes")
     XCTAssertTrue(card.waitForExistence(timeout: 20))
     card.tap()
     XCTAssertTrue(readingPosition(2).waitForExistence(timeout: 20))
@@ -243,7 +244,8 @@ final class LoopAcceptanceTests: XCTestCase {
 
   @MainActor func test5ZoomAndPanPDF() throws {
     launch()
-    open("Continue, Field Notes")
+    expectFront("Field Notes")
+    tapReaderControl("library-pile")
     XCTAssertTrue(readingPosition(2).waitForExistence(timeout: 20))
     assertPaperVisible()
     let fitted = try pdfInk()
@@ -273,7 +275,8 @@ final class LoopAcceptanceTests: XCTestCase {
 
   @MainActor func test8ReadingHeaderAndTabs() {
     launch()
-    let card = element("Continue, Field Notes")
+    let card = libraryPileElement
+    expectFront("Field Notes")
     XCTAssertTrue(card.waitForExistence(timeout: 20))
     XCTAssertTrue(button("Downloads").isHittable)
     attachScreen("header-start")
@@ -289,10 +292,13 @@ final class LoopAcceptanceTests: XCTestCase {
     backOrClose()
     showTab("Library")
     XCTAssertTrue(card.waitForExistence(timeout: 10))
-    open("Hide shelves")
-    XCTAssertTrue(element("Show shelves").waitForExistence(timeout: 10))
+    foldLibraryList()
+    let small = readerElement("library-continue")
+    XCTAssertTrue(small.waitForExistence(timeout: 10))
+    XCTAssertTrue(small.label.contains("Field Notes"))
     attachScreen("collapsed")
-    open("Show shelves")
+    app.swipeDown()
+    expectFront("Field Notes")
     XCTAssertTrue(card.waitForExistence(timeout: 10))
   }
 
@@ -306,10 +312,7 @@ final class LoopAcceptanceTests: XCTestCase {
     attachScreen("downloads-empty")
     open("Browse library")
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 10))
-    if button("Hide shelves").waitForExistence(timeout: 3) { open("Hide shelves") }
-    defer {
-      if button("Show shelves").exists && button("Show shelves").isHittable { open("Show shelves") }
-    }
+    foldLibraryList()
     open("Sort by Last read")
     XCTAssertTrue(element("Cover size").waitForExistence(timeout: 10))
     attachScreen("order")
@@ -393,16 +396,17 @@ final class LoopAcceptanceTests: XCTestCase {
   @MainActor func test9WideLibrary() throws {
     try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Requires iPad")
     launch()
-    let card = element("Continue, Field Notes")
+    let card = libraryPileElement
+    expectFront("Field Notes")
     XCTAssertTrue(card.waitForExistence(timeout: 20))
     XCUIDevice.shared.orientation = .landscapeLeft
     defer { XCUIDevice.shared.orientation = .portrait }
     XCTAssertTrue(element("Filters").waitForExistence(timeout: 15))
     XCTAssertTrue(button("Add a server").waitForExistence(timeout: 10))
-    let heading = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Continue reading")).firstMatch
+    let heading = readerElement("library-list-top")
     XCTAssertTrue(heading.waitForExistence(timeout: 10))
-    XCTAssertLessThan(heading.frame.midY, card.frame.minY)
-    XCTAssertTrue(button("Details").isHittable)
+    XCTAssertLessThanOrEqual(card.frame.maxX, heading.frame.minX + 1)
+    XCTAssertTrue(card.isHittable)
     attachScreen("wide-library")
     let toolbarX = button("Filters").frame.midX
     open("Filters")
@@ -422,7 +426,8 @@ final class LoopAcceptanceTests: XCTestCase {
   // Only for the disposable simulator after moving its imported copy out of the app container.
   @MainActor func test9RecoverMissingCopy() throws {
     launch()
-    open("Continue, Field Notes")
+    expectFront("Field Notes")
+    tapReaderControl("library-pile")
     try XCTSkipUnless(element("Import again").waitForExistence(timeout: 15), "Requires missing PDF fixture")
     attachScreen("missing-copy")
     open("Import again")
@@ -438,7 +443,8 @@ final class LoopAcceptanceTests: XCTestCase {
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
                            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
     app.launch()
-    let card = element("Continue, Field Notes")
+    let card = libraryPileElement
+    expectFront("Field Notes")
     XCTAssertTrue(card.waitForExistence(timeout: 20))
     XCTAssertTrue(card.isHittable)
     attachScreen("large-library")
@@ -450,7 +456,8 @@ final class LoopAcceptanceTests: XCTestCase {
 
   @MainActor func test7LibraryAccessibility() throws {
     launch()
-    XCTAssertTrue(element("Continue, Field Notes, 50%").waitForExistence(timeout: 20))
+    expectFront("Field Notes")
+    expectFront("50%")
     try audit("library")
   }
 
@@ -462,7 +469,7 @@ final class LoopAcceptanceTests: XCTestCase {
     let filters = button("Filters")
     XCTAssertGreaterThan(app.frame.width, app.frame.height)
     try audit("landscape")
-    // At accessibility sizes the shelves stack above the catalog.
+    // At accessibility sizes the pile stacks above the catalog.
     for _ in 0..<3 {
       if filters.exists && filters.isHittable { break }
       app.swipeUp()
@@ -497,7 +504,8 @@ final class LoopAcceptanceTests: XCTestCase {
 
   @MainActor func test7ReaderAccessibility() throws {
     launch()
-    open("Continue, Field Notes")
+    expectFront("Field Notes")
+    tapReaderControl("library-pile")
     XCTAssertTrue(readingPosition(2).waitForExistence(timeout: 20))
     defer { open("Back to library") }
     let position = element("Reading position")
@@ -584,8 +592,7 @@ final class LoopAcceptanceTests: XCTestCase {
     XCTAssertTrue(element("Cover size").waitForExistence(timeout: 10))
     attachScreen("options-sort")
     open("Done")
-    if button("Hide shelves").exists { open("Hide shelves") }
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
+    foldLibraryList()
     openGridBookActions(gridBook())
     XCTAssertTrue(element("Book details").waitForExistence(timeout: 10))
     attachScreen("quick-sheet")
@@ -594,32 +601,29 @@ final class LoopAcceptanceTests: XCTestCase {
     open("Close book page")
   }
 
-  @MainActor func test9ShelfBrowserWalkthrough() throws {
+  @MainActor func test9InProgressWalkthrough() throws {
     launch()
-    if button("Show shelves").exists { open("Show shelves") }
-    try XCTSkipUnless(element("See all").waitForExistence(timeout: 10), "Requires a populated reading shelf")
-    if element("In progress").exists { open("In progress") }
-    open("See all")
-    let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sort and view'")).firstMatch
-    XCTAssertTrue(options.waitForExistence(timeout: 10))
-    attachScreen("shelf-original")
-    options.tap()
-    XCTAssertTrue(element("List").waitForExistence(timeout: 10))
-    let previousSize = ["Tiny", "Small", "Medium", "Large", "Huge"].first { button($0).isSelected }
+    try XCTSkipUnless(readerElement("library-in-progress").waitForExistence(timeout: 10),
+                      "Requires at least two books in progress")
+    showBooksInProgress()
+    attachScreen("in-progress-original")
+    open("More options")
+    open("Sort and display")
+    XCTAssertTrue(element("Cover size").waitForExistence(timeout: 10))
+    let previousSize = try XCTUnwrap(["Tiny", "Small", "Medium", "Large", "Huge"].first { button($0).isSelected })
     open("Large")
-    attachScreen("shelfSort")
+    XCTAssertTrue(button("Large").isSelected)
+    attachScreen("in-progress-sort")
     open("Done")
     XCTAssertTrue(button("Done").waitForNonExistence(timeout: 10))
-    attachScreen("shelf")
-    options.tap()
-    if let previousSize, previousSize != "Large" { open(previousSize) }
-    open("List")
-    XCTAssertTrue(element("Cover size").waitForNonExistence(timeout: 10))
-    attachScreen("rows")
-    options.tap()
-    open("Grid")
-    XCTAssertTrue(options.waitForExistence(timeout: 10))
-    backOrClose()
+    attachScreen("in-progress")
+    open("More options")
+    open("Sort and display")
+    if previousSize != "Large" { open(previousSize) }
+    open("Done")
+    tapReaderControl("library-view-heading")
+    tapReaderControl("library-view-all")
+    XCTAssertTrue(button("library-view-heading").wait(for: \.label, toEqual: "All titles", timeout: 10))
   }
 
   @MainActor func test9AppearanceAndFilterResults() throws {
@@ -631,11 +635,9 @@ final class LoopAcceptanceTests: XCTestCase {
     attachScreen("themes")
     backOrClose()
     showTab("Library")
-    if button("Show shelves").exists { open("Show shelves") }
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 10))
     attachScreen("before-filter")
-    open("Hide shelves")
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
+    foldLibraryList()
     open("Filters")
     try XCTSkipUnless(element("PDF").waitForExistence(timeout: 10), "Requires an imported PDF")
     open("PDF")
@@ -652,8 +654,7 @@ final class LoopAcceptanceTests: XCTestCase {
 
   @MainActor func test9CancelRemoval() throws {
     launch()
-    if button("Hide shelves").exists { open("Hide shelves") }
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
+    foldLibraryList()
     let firstBook = gridBook()
     XCTAssertTrue(firstBook.waitForExistence(timeout: 10))
     let selectedTitle = firstBook.label
@@ -716,9 +717,8 @@ final class LoopAcceptanceTests: XCTestCase {
   /// Uses the local EPUB from SyntheticReaderBooks on a disposable simulator.
   @MainActor func test9TypographyWalkthrough() throws {
     launch()
-    if button("Show shelves").exists { open("Show shelves") }
-    let cover = readerElement("library-shelf-card-document-f60b1a8c")
-    if !cover.exists && element("In progress").exists { open("In progress") }
+    foldLibraryList()
+    let cover = readerElement("library-grid-card-document-f60b1a8c")
     try XCTSkipUnless(cover.waitForExistence(timeout: 10), "Requires the synthetic Harbour Lights EPUB")
     XCTAssertTrue(cover.wait(for: \.isHittable, toEqual: true, timeout: 15))
     cover.tap()
@@ -755,11 +755,10 @@ final class LoopAcceptanceTests: XCTestCase {
   /// Local synthetic comic only. The last page stays open; the turn after it opens Finished, without rating.
   @MainActor func test9ZFinishedComic() throws {
     launch()
-    if button("Show shelves").exists { open("Show shelves") }
-    let cover = readerElement("library-shelf-card-comic-bceb809c")
-    if !cover.waitForExistence(timeout: 3), element("Finished").exists { open("Finished") }
+    foldLibraryList()
+    let cover = readerElement("library-grid-card-comic-bceb809c")
     try XCTSkipUnless(cover.waitForExistence(timeout: 10), "Requires the synthetic Signal Flags comic")
-    attachScreen("comic-shelf")
+    attachScreen("comic-grid")
     cover.tap()
     XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 30))
     setReaderBars(visible: true)
@@ -782,8 +781,7 @@ final class LoopAcceptanceTests: XCTestCase {
     launch()
     let card = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'")).firstMatch
-    if button("Hide shelves").exists { open("Hide shelves") }
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
+    foldLibraryList()
     XCTAssertTrue(card.waitForExistence(timeout: 12))
     card.press(forDuration: 1.2)
     XCTAssertTrue(element("Book page").waitForExistence(timeout: 10))
@@ -797,7 +795,7 @@ final class LoopAcceptanceTests: XCTestCase {
 
   @MainActor func test9SelectedBooks() {
     launch()
-    if button("Hide shelves").exists { open("Hide shelves") }
+    foldLibraryList()
     open("More options")
     open("Select books")
     open("Select all")
@@ -809,7 +807,6 @@ final class LoopAcceptanceTests: XCTestCase {
     attachScreen("selected-actions")
     open("Close")
     open("Cancel selection")
-    if button("Show shelves").exists { open("Show shelves") }
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 10))
   }
 
@@ -829,7 +826,7 @@ final class LoopAcceptanceTests: XCTestCase {
     launch()
     let card = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'")).firstMatch
-    if button("Hide shelves").exists { open("Hide shelves") }
+    foldLibraryList()
     XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 15))
     attachScreen("browse-grid")
     card.press(forDuration: 1.2)
@@ -840,7 +837,6 @@ final class LoopAcceptanceTests: XCTestCase {
     attachScreen("membership")
     open("Done")
     if element("Close book page").waitForExistence(timeout: 4) { open("Close book page") }
-    if button("Show shelves").exists { open("Show shelves") }
     showTab("Lists")
     XCTAssertTrue(element("Want to read").waitForExistence(timeout: 10))
     attachScreen("lists-overview")

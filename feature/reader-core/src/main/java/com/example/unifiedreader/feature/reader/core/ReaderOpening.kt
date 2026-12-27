@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -78,6 +79,13 @@ class ReaderOpeningState(initialStatus: ReaderOpenStatus = ReaderOpenStatus.Open
     var colors by mutableStateOf<ReaderPageColors?>(null)
         internal set
 
+    var pages by mutableIntStateOf(1)
+        internal set
+
+    /** The page on the screen is the first one, which in a comic or a PDF is usually its cover. */
+    var isFirstPage by mutableStateOf(false)
+        internal set
+
     /** What Try again does, when the reader can try again. */
     internal var retry: (() -> Unit)? = null
 }
@@ -92,12 +100,16 @@ val LocalReaderOpening = staticCompositionLocalOf<ReaderOpeningState?> { null }
 fun ReportReaderOpening(
     status: ReaderOpenStatus,
     colors: ReaderPageColors? = null,
+    pages: Int = 1,
+    isFirstPage: Boolean = false,
     retry: (() -> Unit)? = null,
 ) {
     val state = LocalReaderOpening.current ?: return
     SideEffect {
         state.status = status
         if (colors != null) state.colors = colors
+        state.pages = pages.coerceIn(1, 2)
+        state.isFirstPage = isFirstPage
         state.retry = retry
     }
 }

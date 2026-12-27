@@ -217,12 +217,42 @@ extension XCTestCase {
 }
 
 extension XCTestCase {
-  /// Scrolls the library back to its top (the reading card's Continue in view).
+  @MainActor var libraryPileElement: XCUIElement { readerElement("library-pile") }
+
+  @MainActor func expectFront(_ text: String) {
+    let predicate = NSPredicate(format: "value CONTAINS %@", text)
+    wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: libraryPileElement)], timeout: 20)
+  }
+
+  @MainActor func foldLibraryList() {
+    let heading = readerElement("library-list-top")
+    XCTAssertTrue(heading.waitForExistence(timeout: 20))
+    let pile = libraryPileElement
+    guard pile.exists, pile.isHittable, pile.frame.maxY <= heading.frame.minY + 1 else { return }
+    let y = heading.frame.minY
+    let start = app.coordinate(withNormalizedOffset: .init(dx: 0.45, dy: 0.77))
+    start.press(forDuration: 0.05, thenDragTo: start.withOffset(.init(dx: 0, dy: -pile.frame.height * 0.78)),
+                withVelocity: .init(rawValue: 550), thenHoldForDuration: 0.2)
+    XCTAssertLessThan(heading.frame.minY, y)
+  }
+
+  @MainActor func showBooksInProgress() {
+    tapReaderControl("library-in-progress")
+    XCTAssertTrue(button("library-view-heading").wait(for: \.label, toEqual: "In progress", timeout: 10))
+    XCTAssertTrue(readerElement("library-continue").wait(for: \.isHittable, toEqual: true, timeout: 10))
+  }
+
+  @MainActor func pressFrontBook() {
+    XCTAssertTrue(libraryPileElement.wait(for: \.isHittable, toEqual: true, timeout: 15))
+    libraryPileElement.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.28)).press(forDuration: 0.8)
+  }
+
+  /// Scrolls the library back to the pile.
   @MainActor
   func toTop() {
     let scroll = app.scrollViews.firstMatch
     for _ in 0..<40 {
-      if button("Continue").exists && button("Continue").isHittable { return }
+      if libraryPileElement.exists && libraryPileElement.isHittable { return }
       scroll.swipeDown(velocity: .fast)
     }
     mark("toTop gave up")

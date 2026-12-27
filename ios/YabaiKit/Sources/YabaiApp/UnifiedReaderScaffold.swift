@@ -46,7 +46,6 @@ extension TopLevelDestination {
   @ObservationIgnored var searchOrigin: TopLevelDestination?
   @ObservationIgnored private(set) var searchSession = 0
   var search: LibrarySearchPanelState?
-  var searchingShelves = false
   var searchingLists: Bool { library.lists.searching }
   private var closingReader = false
   private var shownNotice: Int64?
@@ -63,7 +62,7 @@ extension TopLevelDestination {
   }
 
   var tab: AppTab {
-    search != nil || (searchingShelves && library.browser != nil) || searchingLists
+    search != nil || searchingLists
       ? .search : graph.owner.routeState.topLevel.tab
   }
 
@@ -75,15 +74,11 @@ extension TopLevelDestination {
   }
 
   var libraryPage: LibraryScreenState? {
-    library.browser == nil ? (library.series?.screen ?? library.pendingSeries ?? library.home) : nil
+    library.series?.screen ?? library.pendingSeries ?? library.home
   }
 
   var libraryMarqueesEnabled: Bool {
-    tab == .library && library.shelves.zone.deleteImportedItem == nil && libraryContentVisible
-  }
-
-  var shelfSearchMarqueesEnabled: Bool {
-    tab == .search && searchingShelves && search == nil && library.browser != nil && libraryContentVisible
+    tab == .library && libraryPage?.deleteImportedItem == nil && libraryContentVisible
   }
 
   private var libraryContentVisible: Bool {
@@ -96,11 +91,7 @@ extension TopLevelDestination {
   func reselectLibrary() {
     guard tab == .library else { return }
     Logger(subsystem: "com.example.unifiedreader", category: "library").debug("Library reselect detected")
-    if let browser = library.browser {
-      browser.resetScroll()
-    } else {
-      libraryPage?.requestScrollToTop()
-    }
+    libraryPage?.requestScrollToTop()
   }
 
   func select(_ tab: AppTab) {
@@ -111,7 +102,6 @@ extension TopLevelDestination {
       case .lists:
         guard !library.lists.state.isEditing else { return }
         library.lists.searching = true
-      case .library where library.browser != nil: searchingShelves = true
       default: openSearch()
       }
       return
@@ -205,8 +195,8 @@ struct UnifiedReaderScaffold: View {
     AppTabBar(
       selection: Binding(get: { frame.tab }, set: frame.select),
       query: frame.nativeSearchQuery,
-      searchPrompt: lists.searching ? "Search lists" : library.browser?.search.placeholder ?? "Search library",
-      usesNativeSearchField: frame.searchingShelves || lists.searching,
+      searchPrompt: lists.searching ? "Search lists" : "Search library",
+      usesNativeSearchField: lists.searching,
       dockVisible: !library.ui.isReading && frame.search == nil && !(frame.tab == .library && frame.libraryPage?.hideTabBar == true)
         && !(frame.tab == .lists && (lists.editing || lists.state.selection != nil || lists.state.bookSelection != nil)),
       railSources: railSources, onLibraryReselected: frame.reselectLibrary
@@ -219,14 +209,10 @@ struct UnifiedReaderScaffold: View {
         // returning Library's safe-area and lazy grid layout a second time.
         .transaction(value: frame.tab) { $0.disablesAnimations = true }
         .environment(\.libraryMarqueesEnabled, frame.libraryMarqueesEnabled)
-        .environment(\.libraryFrontScreen,
-          library.browser.map(ObjectIdentifier.init) ?? frame.libraryPage.map(ObjectIdentifier.init))
-        .environment(\.loopAmbientActive, frame.libraryMarqueesEnabled && frame.tab == .library && !library.book.isPresented
-          && !library.ui.isSeriesBrowseActive && library.browser == nil && !library.ui.isReading
-          && library.home?.saved.isFilterSheetOpen != true)
+        .environment(\.libraryFrontScreen, frame.libraryPage.map(ObjectIdentifier.init))
         .modifier(ReaderDestination(frame: frame, tab: .library))
     } lists: {
-      ListsTab(library: library).modifier(ReaderDestination(frame: frame, tab: .lists))
+      ListsTab(library: library, isFront: frame.tab == .lists).modifier(ReaderDestination(frame: frame, tab: .lists))
     } journal: {
       JournalHost(frame: frame).modifier(ReaderDestination(frame: frame, tab: .journal))
     } settings: {
@@ -237,9 +223,6 @@ struct UnifiedReaderScaffold: View {
           #if os(iOS)
             .toolbar(.hidden, for: .tabBar)
           #endif
-      } else if frame.searchingShelves, let browser = library.browser {
-        LibraryShelfItemsBrowser(state: browser)
-          .environment(\.libraryMarqueesEnabled, frame.shelfSearchMarqueesEnabled)
       } else if lists.searching, let screen = lists.screen {
         ListsSearchResults(state: screen, contentTopInset: .zero, cover: lists.cover)
       }
@@ -267,9 +250,6 @@ struct UnifiedReaderScaffold: View {
     .modifier(DownloadsHost(route: library))
     .task(id: shelfItems) {
       do { try await library.resolveShelfBadges(shelfItems) } catch { frame.showFailure(error) }
-    }
-    .onChange(of: library.browser == nil) {
-      if library.browser == nil { frame.searchingShelves = false }
     }
     .onChange(of: frame.graph.tags.sortings) { frame.updateSearch(frame.graph.owner.routeState) }
     .onAppear {

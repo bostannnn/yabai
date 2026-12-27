@@ -77,45 +77,42 @@ private final class PendingBookPull: URLProtocol, @unchecked Sendable {
     try await stop(graph)
   }
 
-  @Test func reselectResetsPushedShelfOnlyAndSearchReturnKeepsOffset() async throws {
+  @Test func searchReturnKeepsTheFoldOffsetAndReselectReturnsToThePile() async throws {
     try await withFrame { frame, _ in
       frame.start.finish()
-      var ui = AppUiState(libraryBrowseContextKey: "home")
-      ui.libraryShelvesState.continueReading = (1...30).map { index in
-        .init(item: .init(id: "local:\(index)", sourceType: .LOCAL, libraryId: "local",
-          title: "An Extraordinarily Long Comic Title For Testing \(index)", format: .CBZ),
-          progress: .init(label: "Half", fraction: 0.5))
+      let books = (1...30).map { index in
+        ReadableItem(id: "local:\(index)", sourceType: .LOCAL, libraryId: "local",
+          title: "An Extraordinarily Long Comic Title For Testing \(index)", format: .CBZ)
       }
-      let route = frame.library
-      route.update(ui)
-      let home = try #require(route.home)
-      let previous = home.scrollCommand
-      let zone = route.shelves.zone
+      var ui = AppUiState(selectedSource: .LOCAL, items: books, sourceItems: books, visibleItems: books,
+                          libraryBrowseContextKey: "home")
+      ui.libraryShelvesState.pile = books.prefix(12).map {
+        .init(item: $0, progress: .init(label: "Half", fraction: 0.5), lastReadAtEpochMillis: 10)
+      }
+      frame.library.update(ui)
+      let home = try #require(frame.library.home)
+      let page = try #require(home.input.foldPage)
+      page.pile.show(2)
       #expect(frame.libraryMarqueesEnabled)
-      let stripItem = try #require(zone.stripItems.first)
-      zone.deleteImportedItem = stripItem
+      home.deleteImportedItem = try #require(page.front?.item)
       #expect(!frame.libraryMarqueesEnabled)
-      zone.deleteImportedItem = nil
+      home.deleteImportedItem = nil
       #expect(frame.libraryMarqueesEnabled)
-      zone.seeAll()
-      let browser = try #require(route.browser)
-      browser.reportViewport(indices: [20, 21], offset: 1200, scrolling: false)
-      let reset = browser.scrollReset
+      let previous = home.scrollCommand
+      home.reportViewport(position: .init(index: 20, offset: 1200), visible: [20, 21], scrolling: false)
       let tabs = binding(frame)
-      #expect(frame.libraryMarqueesEnabled && !frame.shelfSearchMarqueesEnabled)
       tabs.wrappedValue = .search
-      #expect(!frame.libraryMarqueesEnabled && frame.shelfSearchMarqueesEnabled)
+      #expect(!frame.libraryMarqueesEnabled && frame.search != nil)
+      tabs.wrappedValue = .library
+      #expect(frame.libraryMarqueesEnabled && frame.search == nil)
       frame.graph.owner.showDownloadsSheet()
-      #expect(!frame.shelfSearchMarqueesEnabled)
+      #expect(!frame.libraryMarqueesEnabled)
       frame.graph.owner.hideDownloadsSheet()
-      #expect(frame.shelfSearchMarqueesEnabled)
+      #expect(frame.libraryMarqueesEnabled)
+      #expect(home.scrollPosition == .init(index: 20, offset: 1200) && home.scrollCommand == previous)
       tabs.wrappedValue = .library
-      #expect(frame.libraryMarqueesEnabled && !frame.shelfSearchMarqueesEnabled)
-      #expect(browser.scrollReset == reset && browser.viewState.scrolled)
-      tabs.wrappedValue = .library
-      #expect(route.browser === browser && browser.scrollReset == reset + 1)
-      #expect(!browser.viewState.scrolled && browser.visibleIndices.isEmpty)
-      #expect(home.scrollCommand == previous)
+      #expect(frame.library.home === home && home.scrollCommand != previous)
+      #expect(home.scrollCommand?.position == .init() && page.pile.settled == 2)
     }
   }
 }

@@ -1,0 +1,340 @@
+#if targetEnvironment(simulator)
+import UIKit
+import XCTest
+
+final class LoopLibraryPileTests: XCTestCase {
+  override func setUpWithError() throws {
+    try super.setUpWithError()
+    continueAfterFailure = false
+    let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
+    try XCTSkipUnless(name.hasPrefix("Loop QA "), "Requires a disposable Loop QA simulator")
+  }
+
+  @MainActor private func element(_ id: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(identifier: id).firstMatch
+  }
+
+  @MainActor private var pile: XCUIElement { element("library-pile") }
+  @MainActor private var heading: XCUIElement { element("library-list-top") }
+  @MainActor private var number: XCUIElement { element("library-in-progress") }
+  @MainActor private var small: XCUIElement { element("library-continue") }
+  @MainActor private var dock: XCUIElement { button("loop-dock-library") }
+
+  @MainActor private func visible(_ item: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 15), item.identifier, file: file, line: line)
+  }
+
+  @MainActor private func tap(_ item: XCUIElement) {
+    visible(item)
+    item.tap()
+  }
+
+  @MainActor private func front(_ words: String) {
+    let predicate = NSPredicate(format: "value CONTAINS %@", words)
+    wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: pile)], timeout: 15)
+  }
+
+  @MainActor private func launch(local: Bool = false, large: Bool = false) {
+    XCUIDevice.shared.orientation = .portrait
+    let saved = app.launchEnvironment
+    defer { app.launchEnvironment = saved }
+    app.launchEnvironment = ["YABAI_VIEWS_ID": UUID().uuidString]
+    let ready = XCTDarwinNotificationExpectation(notificationName: "com.example.unifiedreader.syntheticLibraryReady")
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                           "-YabaiSeedSyntheticLibrary", "48", "-YabaiLoopViews", "-YabaiSeedStartOnKavita"]
+    if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
+    app.launch()
+    wait(for: [ready], timeout: 120)
+    if local { pickSource("Local", from: "Kavita") }
+    front(local ? "Signal Flags" : "1 of ")
+    XCTAssertTrue(heading.waitForExistence(timeout: 10))
+  }
+
+  @MainActor private func drag(_ point: XCUICoordinate, x: CGFloat = 0, y: CGFloat = 0) {
+    point.press(forDuration: 0.05, thenDragTo: point.withOffset(.init(dx: x, dy: y)),
+                withVelocity: .init(rawValue: 550), thenHoldForDuration: 0.2)
+  }
+
+  @MainActor private func fold() {
+    let distance = pile.frame.height
+    let start = app.coordinate(withNormalizedOffset: .init(dx: 0.45, dy: 0.77))
+    drag(start, y: -distance * 0.78)
+    visible(small)
+  }
+
+  @MainActor private func turn() {
+    pile.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.28))
+      .withOffset(.init(dx: min(150, pile.frame.width * 0.3), dy: 0)).tap()
+    front("2 of ")
+  }
+
+  @MainActor func testTheFrontBookIsReadTurnedAndLookedAt() {
+    launch(local: true)
+    attachScreen("pile-rest")
+    let rest = heading.frame.minY
+    turn()
+    front("Harbour Lights")
+    let center = pile.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.28))
+    center.press(forDuration: 0.8)
+    tap(button("Book page"))
+    tap(button("Close book page"))
+    front("Harbour Lights")
+    drag(center, x: -145)
+    front("3 of ")
+    XCTAssertEqual(heading.frame.minY, rest, accuracy: 1)
+    attachScreen("pile-turned")
+    center.tap()
+    XCTAssertTrue(readerElement("pdf-reader-viewport").waitForExistence(timeout: 20))
+    tapReaderControl("reader-back")
+    front("1 of ")
+  }
+
+  @MainActor func testTheListComesUpAndTheFrontBookStaysInTheBar() {
+    launch()
+    let rest = heading.frame.minY
+    fold()
+    let top = heading.frame.minY
+    XCTAssertLessThan(top, rest / 2)
+    XCTAssertTrue(small.label.hasPrefix("Continue"))
+    XCTAssertFalse(number.isHittable)
+    attachScreen("pile-bar")
+    app.swipeUp()
+    visible(element("library-back-to-top"))
+    XCTAssertEqual(heading.frame.minY, top, accuracy: 1)
+    tap(element("library-back-to-top"))
+    visible(number)
+    XCTAssertEqual(heading.frame.minY, rest, accuracy: 1)
+  }
+
+  @MainActor func testADragOnTheBooksMovesTheList() {
+    launch(local: true)
+    let rest = heading.frame.minY
+    drag(pile.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.56)), y: -pile.frame.height * 0.55)
+    visible(small)
+    XCTAssertLessThan(heading.frame.minY, rest / 2)
+    // The iOS scroll view begins below the bar.
+    drag(app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.3)), y: rest * 0.65)
+    front("Signal Flags")
+    XCTAssertEqual(heading.frame.minY, rest, accuracy: 1)
+  }
+
+  @MainActor func testAPullOrASwipeOnTheFrontBookIsNeverATap() {
+    launch(local: true)
+    let rest = heading.frame.minY
+    let center = pile.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.3))
+    drag(center, y: 50)
+    front("Signal Flags")
+    drag(center, x: -140)
+    front("Harbour Lights")
+    XCTAssertEqual(heading.frame.minY, rest, accuracy: 1)
+    drag(center, x: 140)
+    front("Signal Flags")
+    fold()
+    tap(small)
+    XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 20))
+  }
+
+  @MainActor func testTheDockMakesWayForTheListAndTheLastBookClearsIt() {
+    launch()
+    visible(dock)
+    let top = dock.frame.minY
+    fold()
+    XCTAssertTrue(dock.wait(for: \.isHittable, toEqual: false, timeout: 5))
+    app.swipeUp()
+    drag(app.coordinate(withNormalizedOffset: .init(dx: 0.4, dy: 0.45)), y: 65)
+    visible(dock)
+    XCTAssertEqual(dock.frame.minY, top, accuracy: 1)
+    for _ in 0..<4 { app.swipeUp() }
+    let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
+    let last = cards.allElementsBoundByIndex.map { $0.frame.maxY }.max() ?? 0
+    XCTAssertGreaterThan(last, heading.frame.maxY)
+    XCTAssertLessThanOrEqual(last, min(top, element("library-back-to-top").frame.minY))
+  }
+
+  @MainActor func testFiltersOpenOverThePileAndAPickBringsTheListUp() {
+    launch(local: true)
+    let rest = heading.frame.minY
+    tap(button("Filters"))
+    tap(button("PDF"))
+    tap(button("Close"))
+    visible(small)
+    XCTAssertLessThan(heading.frame.minY, rest / 2)
+    visible(gridBook("Channel Markers"))
+  }
+
+  @MainActor func testAFewBooksCanStillComeAllTheWayUp() {
+    launch()
+    tap(button("library-view-heading"))
+    tap(button("library-view-library-kavita:library:night"))
+    visible(small)
+    let top = heading.frame.minY
+    tap(button("library-view-heading"))
+    tap(button("library-view-all"))
+    visible(small)
+    XCTAssertEqual(heading.frame.minY, top, accuracy: 1)
+  }
+
+  @MainActor private func finishFront() {
+    pile.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.28)).press(forDuration: 0.8)
+    tap(button("Mark finished"))
+  }
+
+  @MainActor private func leaveOneBook() {
+    finishFront()
+    front("Harbour Lights")
+    finishFront()
+    front("Channel Markers")
+  }
+
+  @MainActor func testOneBookHasNoNumberAndNothingToTurn() {
+    launch(local: true)
+    leaveOneBook()
+    XCTAssertTrue(number.waitForNonExistence(timeout: 10))
+    drag(pile.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.3)), x: -145)
+    front("Channel Markers")
+    XCTAssertFalse((pile.value as? String ?? "").contains("1 of 1"))
+    attachScreen("pile-one-book")
+  }
+
+  @MainActor func testNothingInProgressIsAShortHeader() {
+    launch(local: true)
+    let full = heading.frame.minY
+    leaveOneBook()
+    finishFront()
+    XCTAssertTrue(pile.wait(for: \.label, toEqual: "Nothing in progress. Open anything below to start", timeout: 15))
+    XCTAssertLessThan(heading.frame.minY, full * 0.7)
+    attachScreen("pile-nothing")
+    drag(app.coordinate(withNormalizedOffset: .init(dx: 0.45, dy: 0.6)), y: -pile.frame.height)
+    XCTAssertLessThan(heading.frame.minY, full * 0.35)
+  }
+
+  @MainActor func testWithoutAnythingToLieOnThePageHasNoHeader() {
+    launch()
+    tap(button("library-view-heading"))
+    tap(button("library-view-library-kavita:library:night"))
+    tap(element("library-grid-card-kavita:series:kavita:library:night::6"))
+    XCTAssertTrue(heading.waitForNonExistence(timeout: 10))
+    XCTAssertFalse(pile.exists)
+    XCTAssertFalse(small.exists)
+    XCTAssertFalse(number.exists)
+  }
+
+  @MainActor func testResultsAndPickingBringTheListUp() {
+    launch()
+    let rest = heading.frame.minY
+    tap(button("More options"))
+    tap(button("Select books"))
+    visible(button("Select all"))
+    let up = heading.frame.minY
+    XCTAssertLessThan(up, rest / 2)
+    drag(app.coordinate(withNormalizedOffset: .init(dx: 0.4, dy: 0.4)), y: 280)
+    XCTAssertEqual(heading.frame.minY, up, accuracy: 1)
+    XCTAssertFalse(small.exists)
+    attachScreen("pile-selecting")
+    tap(button("Cancel selection"))
+    visible(number)
+    XCTAssertEqual(heading.frame.minY, rest, accuracy: 1)
+    tap(button("loop-dock-search"))
+    let field = app.textFields["library-search-field"].firstMatch
+    tap(field)
+    field.typeText("Lighthouse")
+    // Return opens the first book found.
+    tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show all '")).firstMatch)
+    visible(button("Clear search"))
+    XCTAssertEqual(heading.frame.minY, up, accuracy: 1)
+    XCTAssertFalse(small.exists)
+    attachScreen("pile-search")
+    tap(button("Clear search"))
+    visible(number)
+    XCTAssertEqual(heading.frame.minY, rest, accuracy: 1)
+  }
+
+  @MainActor func testTheNumberShowsTheBooksInProgress() {
+    launch()
+    XCTAssertEqual(number.value as? String, "8")
+    XCTAssertFalse(number.isSelected)
+    tap(number)
+    visible(small)
+    XCTAssertEqual(button("library-view-heading").label, "In progress")
+    attachScreen("pile-in-progress")
+    tap(dock)
+    visible(number)
+    XCTAssertTrue(number.isSelected)
+    tap(number)
+    XCTAssertTrue(button("library-view-heading").wait(for: \.label, toEqual: "All titles", timeout: 10))
+  }
+
+  @MainActor private func sort(_ from: String, _ to: String) {
+    tap(button("Sort by " + from))
+    tap(button(to))
+    if button("Done").exists { tap(button("Done")) }
+    visible(button("Sort by " + to))
+  }
+
+  @MainActor func testAnotherOrderLeavesTheHeaderAlone() {
+    launch()
+    let rest = heading.frame.minY
+    sort("Last read", "Title")
+    XCTAssertEqual(heading.frame.minY, rest, accuracy: 1)
+    fold()
+    let up = heading.frame.minY
+    sort("Title", "Last read")
+    XCTAssertEqual(heading.frame.minY, up, accuracy: 1)
+  }
+
+  @MainActor func testALetterLandsBelowTheHeading() throws {
+    launch()
+    sort("Last read", "Title")
+    let rail = app.descendants(matching: .any)["Jump to a letter"].firstMatch
+    XCTAssertFalse(rail.isHittable)
+    fold()
+    visible(rail)
+    XCTAssertGreaterThanOrEqual(rail.frame.minY, heading.frame.maxY - 1)
+    let before = gridBook().identifier
+    rail.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.55)).tap()
+    visible(element("library-back-to-top"))
+    let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
+    let tile = try XCTUnwrap(cards.allElementsBoundByIndex.first { $0.isHittable })
+    XCTAssertNotEqual(tile.identifier, before)
+    XCTAssertGreaterThanOrEqual(tile.frame.minY, heading.frame.maxY)
+    attachScreen("pile-letter")
+  }
+
+  @MainActor func testVoiceOverFindsOneBookThatCanBeTurned() {
+    launch(local: true)
+    XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "library-pile").count, 1)
+    XCTAssertEqual(pile.label, "In progress")
+    front("1 of ")
+    front("%")
+    turn()
+    front("Harbour Lights")
+  }
+
+  @MainActor func testLargeTextKeepsEveryWord() {
+    launch(large: true)
+    visible(number)
+    XCTAssertLessThanOrEqual(button("Kavita").frame.maxX, number.frame.minX)
+    XCTAssertEqual(button("Kavita").frame.midY, number.frame.midY, accuracy: 2)
+    attachScreen("pile-large")
+  }
+
+  @MainActor func testTabletFiltersReplaceThePaneAndReturnItsBook() throws {
+    try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+    launch()
+    turn()
+    XCUIDevice.shared.orientation = .landscapeLeft
+    defer { XCUIDevice.shared.orientation = .portrait }
+    visible(button("Hide shelves"))
+    front("2 of ")
+    XCTAssertLessThanOrEqual(pile.frame.maxX, heading.frame.minX + 1)
+    tap(button("Filters"))
+    tap(button("Close filters"))
+    front("2 of ")
+    tap(button("Hide shelves"))
+    visible(small)
+    tap(button("Show shelves"))
+    front("2 of ")
+    attachScreen("pile-pane")
+  }
+}
+#endif

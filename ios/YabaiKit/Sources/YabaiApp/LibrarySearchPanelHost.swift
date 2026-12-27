@@ -14,14 +14,7 @@ extension PhoneFrame {
           if self?.searchSession == session && lists.searching { lists.query(value) }
         })
     }
-    guard searchingShelves, let browser = library.browser else { return .constant("") }
-    return Binding(
-      get: { browser.search.query },
-      set: { [weak self] value in
-        guard let self, searchSession == session, searchingShelves, library.browser === browser
-        else { return }
-        browser.setSearchQuery(value)
-      })
+    return .constant("")
   }
 
   func openSearch() {
@@ -90,8 +83,6 @@ extension PhoneFrame {
   }
 
   func cancelSearch() {
-    if searchingShelves { library.browser?.setSearchQuery("") }
-    searchingShelves = false
     library.lists.leaveSearch()
     guard let search else { return }
     // A previous leave(.Open) cannot be overwritten by leave(.Cancel). Detach
@@ -102,9 +93,6 @@ extension PhoneFrame {
   }
 
   func updateSearch(_ ui: AppUiState) {
-    if searchingShelves, library.browser == nil || ui.topLevel != .Library || ui.isReading {
-      cancelSearch()
-    }
     if ui.topLevel != .Lists || ui.isReading { library.lists.leaveSearch() }
     guard let search else { return }
     guard search.source == ui.selectedSource, searchOrigin == ui.topLevel, !ui.isReading else {

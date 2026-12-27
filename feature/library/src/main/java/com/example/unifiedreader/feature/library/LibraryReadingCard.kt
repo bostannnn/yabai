@@ -80,7 +80,7 @@ fun LibraryReadingCard(
     val lines = remember(author, progress, footnote, tall) { libraryReadingCardLines(author, progress, footnote, tall) }
 
     val interactionSource = remember { MutableInteractionSource() }
-    val source = remember(item.id) { BookJacket(item.id) }
+    val source = rememberBookJacket(item.id, "reading")
     Box(
         modifier = modifier
             .appPressScale(interactionSource)

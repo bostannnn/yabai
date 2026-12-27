@@ -23,9 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -35,7 +33,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SettingsPreferencesStoreTest {
     @Test
-    fun `data store persists theme mode for startup cache reads`() = runBlocking {
+    fun `data store persists theme mode for startup cache reads`() = soon {
         val fixture = createTestStoreFixture()
 
         fixture.store.setThemeMode(ThemeMode.Dark)
@@ -54,7 +52,7 @@ class SettingsPreferencesStoreTest {
     }
 
     @Test
-    fun `legacy shared preferences migrate into data store`() = runBlocking {
+    fun `legacy shared preferences migrate into data store`() = soon {
         val fixture = createTestStoreFixture(legacyThemeMode = ThemeMode.Dark)
 
         val migratedThemeMode = fixture.store.preferencesFlow
@@ -72,7 +70,7 @@ class SettingsPreferencesStoreTest {
     }
 
     @Test
-    fun `io fallback retries and resumes preferences observation`() = runBlocking {
+    fun `io fallback retries and resumes preferences observation`() = soon {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val suffix = System.nanoTime().toString()
         val startupPreferences = context.getSharedPreferences(
@@ -92,7 +90,7 @@ class SettingsPreferencesStoreTest {
             dataStore = failingDataStore,
             startupPreferences = startupPreferences,
             ioRetryDelayMillis = 0L,
-            scope = TestScope() + Dispatchers.IO,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         )
 
         assertEquals(ThemeMode.Dark, store.preferencesFlow.value.themeMode)
@@ -112,6 +110,9 @@ class SettingsPreferencesStoreTest {
         )
     }
 }
+
+/** The store works on real threads. If it stops there, say so instead of waiting for ever, as one run did in December. */
+private fun soon(block: suspend CoroutineScope.() -> Unit) = runBlocking { withTimeout(20_000, block) }
 
 private data class TestStoreFixture(
     val store: DataStoreSettingsPreferencesStore,
@@ -150,7 +151,7 @@ private fun createTestStoreFixture(
             appContext = context,
             dataStore = dataStore,
             startupPreferences = startupPreferences,
-            scope = TestScope() + Dispatchers.IO,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         ),
         startupPreferences = startupPreferences,
         legacyPreferences = legacyPreferences,

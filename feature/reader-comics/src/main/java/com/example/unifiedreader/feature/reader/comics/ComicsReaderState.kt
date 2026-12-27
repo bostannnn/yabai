@@ -311,6 +311,7 @@ class ComicsReaderState internal constructor(
     initialResumeScrollOffsetRatio: Float?,
 ) {
     private var pageCount by mutableIntStateOf(pageCount)
+    internal var openingPages by mutableIntStateOf(1)
 
     var currentPage by mutableIntStateOf(initialPage)
         private set

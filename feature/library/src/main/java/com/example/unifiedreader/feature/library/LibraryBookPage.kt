@@ -63,6 +63,9 @@ import com.example.unifiedreader.ui.components.LocalAppScreenBackGesture
 import com.example.unifiedreader.ui.components.LocalAppToastState
 import com.example.unifiedreader.ui.components.LoopActionKey
 import com.example.unifiedreader.ui.components.LoopBookHeading
+import com.example.unifiedreader.ui.components.BookFilmEnabled
+import com.example.unifiedreader.ui.components.BookPagePlace
+import com.example.unifiedreader.ui.components.LocalAppBookPlaces
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopLayout
@@ -121,7 +124,11 @@ fun LibraryBookPage(
         containerColor = LocalLoopColors.current.background,
     )
     val origin = rememberBookOrigin(item.id)
-    LoopDetailSheet(onDismissRequest = onDismiss, origin = origin?.let { it::bounds }, options = options) {
+    val shown = origin?.takeIf { it.id == item.id }
+    val stack = rememberSeriesStack(item, shown?.stack, actionContext)
+    val places = LocalAppBookPlaces.current
+    val canLift = BookFilmEnabled && !item.isSeriesContainer && !LocalLoopColors.current.highContrast
+    LoopDetailSheet(onDismissRequest = onDismiss, origin = origin?.place, showsOrigin = shown != null, options = options) {
         // Back steps to the previous book before it closes the sheet. Not the screen host's
         // gesture: the library under the sheet stays put.
         CompositionLocalProvider(LocalAppScreenBackGesture provides null) {
@@ -147,6 +154,7 @@ fun LibraryBookPage(
             item(key = "top:${item.id}") {
                 LibraryBookPageTop(
                     item = item,
+                    stack = stack,
                     text = text,
                     partialDownload = related.partialDownloadLabel(actionContext.locallyAvailableItemIds),
                     progress = progress,
@@ -263,7 +271,11 @@ fun LibraryBookPage(
                 bookAction = true,
                 onClick = {
                     onOpen(item)
-                    this@LoopDetailSheet.dismiss()
+                    if (canLift && android.animation.ValueAnimator.areAnimatorsEnabled() && places?.placeToLeave(item.id) != null) {
+                        this@LoopDetailSheet.fadeAway()
+                    } else {
+                        this@LoopDetailSheet.dismiss()
+                    }
                 },
             )
         }
@@ -284,6 +296,10 @@ fun LibraryBookPage(
 
 @Composable
 internal fun bookPageInset(): Dp = if (isLibraryCompactWindow()) AppLayout.inset else LoopLayout.bookWideInset
+
+/** What a kit row, which has the sheets' own inset, needs more to stand in line with this page. */
+@Composable
+internal fun bookPageRowInset(): Dp = bookPageInset() - AppLayout.inset
 
 @Composable
 private fun <T> SeriesChoice(
@@ -331,6 +347,7 @@ private fun headingMetadata(
 @Composable
 private fun LibraryBookPageTop(
     item: ReadableItem,
+    stack: LibrarySeriesStack?,
     text: LibraryBookPageText,
     partialDownload: String?,
     progress: ItemProgressSummary?,
@@ -350,12 +367,13 @@ private fun LibraryBookPageTop(
         verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
     ) {
         LoopBookHeading(text.title, metadata, text.creators, series, onSeries) { jacket ->
-            LibraryCover(
+            ResolvedLibraryCover(
                 item = item,
-                coverUrl = coverImageUrlProvider(item, LibraryCoverImageVariant.GridLarge),
+                coverImageUrlProvider = coverImageUrlProvider,
                 imageVariant = LibraryCoverImageVariant.GridLarge,
                 pile = item.isSeriesContainer,
-                modifier = jacket,
+                stack = stack,
+                modifier = jacket.then(rememberBookJacket(item.id, BookPagePlace).modifier),
             )
         }
         if (partialDownload != null) {
@@ -465,6 +483,7 @@ private fun LibraryBookPageRemoveRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = bookPageRowInset())
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, onClick = onClick)
@@ -496,7 +515,7 @@ private fun LibraryBookPageRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 8.dp),
+                .padding(start = bookPageRowInset(), end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LoopSectionTitle(title, Modifier.weight(1f))

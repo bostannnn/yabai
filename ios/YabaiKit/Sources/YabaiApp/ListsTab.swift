@@ -10,6 +10,8 @@ struct ListsTab: View {
   @Environment(\.loopColors) private var colors
   @State private var flight = ListFlight()
   let library: LibraryRoute
+  let isFront: Bool
+  @Environment(\.loopRailVisible) private var railed
   private var host: ListHosts { library.lists }
 
   var body: some View {
@@ -40,6 +42,9 @@ struct ListsTab: View {
     }
     #if os(iOS)
     .toolbar(.hidden, for: .navigationBar)
+    .background {
+      if flight.colorUnderClock && isFront && !railed && !host.editing && !library.ui.isReading { LibraryStatusBar() }
+    }
     #endif
     .navigationDestination(
       isPresented: Binding(

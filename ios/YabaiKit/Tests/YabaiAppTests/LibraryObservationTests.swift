@@ -54,10 +54,10 @@ import Testing
       let tile = observe {
         _ = LibraryGridCellModel(item: first, state: home, context: home.effectiveContext)
       }
-      let shelves = observe {
-        _ = route.ui.shouldShowLibraryShelves
-        _ = route.shelves.zone.stripItems
-        _ = route.shelves.zone.contextActions(for: first)
+      let page = try #require(home.input.foldPage)
+      let pile = observe {
+        _ = page.words
+        _ = home.pileActions(for: first, details: page.showDetails)
       }
       let selection = observe { _ = route.ui.selectedItem }
       for offset in 1...20 {
@@ -65,7 +65,7 @@ import Testing
       }
       home.reportViewport(position: .init(index: 1, offset: 20), visible: [1], scrolling: false)
       #expect(frame.graph.owner.libraryScrollPositionFor("reading") == .init(index: 1, offset: 20))
-      #expect(!grid() && !tile() && !shelves())
+      #expect(!grid() && !tile() && !pile())
       ui.progressByItemId[first.id] = .init(label: "30%", fraction: 0.3)
       frame.update(ui)
       ui.journalSnapshot.monthStats.pagesRead += 1
@@ -73,10 +73,10 @@ import Testing
       ui.pendingRemoteSyncSummary.groups = [.init(sourceType: .KAVITA, connectivityState: .Offline, items: [])]
       frame.update(ui)
       #expect(home.revision == revision)
-      #expect(!grid() && !tile() && !shelves() && !selection())
+      #expect(!grid() && !tile() && !pile() && !selection())
       ui.visibleItems = [second]
       frame.update(ui)
-      #expect(grid() && tile() && shelves())
+      #expect(grid() && tile() && pile())
       #expect(home.item(at: 0) == second)
       let selected = observe { _ = route.ui.selectedItem }
       ui.selectedItemId = second.id

@@ -79,6 +79,11 @@ public struct AppRailSource {
     }
 }
 
+extension EnvironmentValues {
+    /// The rail stands beside the page and reaches up under the clock.
+    @Entry package var loopRailVisible = false
+}
+
 struct LoopRail: View {
     @Binding var selection: AppTab
     let sources: [AppRailSource]

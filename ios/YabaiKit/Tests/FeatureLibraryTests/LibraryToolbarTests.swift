@@ -26,14 +26,14 @@ import Testing
     #expect(screen.selectionMode)
   }
 
-  @Test func selectionBackToTopTargetsTheScrollEdgeWithShelvesEnabled() {
+  @Test func selectionBackToTopTargetsTheScrollEdgeWithTheFoldHeld() {
     var input = LibraryScreenInput(source: .GRIMMORY, browseContextKey: "home", items: [slice55Book()])
-    input.hasTopContent = true
+    input.foldPage = LibraryFoldPage()
     input.selectAnyItem = true
     input.initialScrollPosition = .init(index: 10)
     let screen = LibraryScreenState(input: input)
     screen.startSelection()
-    #expect(screen.showsSelectionGridOnly && !screen.shelvesHidden)
+    #expect(screen.holdsFold && !screen.showsSelectionGridOnly && !screen.shelvesHidden)
     screen.backToTop()
     #expect(screen.pendingScrollRestore == nil)
     #expect(screen.scrollCommand?.targetsTopEdge == true)

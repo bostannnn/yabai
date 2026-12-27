@@ -19,10 +19,10 @@ class IconGeneratorTests(unittest.TestCase):
         loop = (icons.ROOT / 'LoopIcons.kt').read_text()
         generated = icons.generate()
         cases = re.findall(r'^    case (\w+)$', generated, re.M)
-        self.assertEqual(len(cases), 65)
-        self.assertEqual(cases, re.findall(r'val (\w+): ImageVector', names))
+        self.assertEqual(len(cases), 66)
+        self.assertEqual(cases, re.findall(r'val (\w+): ImageVector', names) + ['PileN'])
         for name in cases:
-            glyph = names.split(f'val {name}:')[1].splitlines()[0].split('.')[-1]
+            glyph = name if name == 'PileN' else names.split(f'val {name}:')[1].splitlines()[0].split('.')[-1]
             args = loop.split(f'val {glyph} by loopVector(')[1].split(')')[0].split(', ')
             data = loop.split(f'val {args[0]} = ')[1].splitlines()[0]
             self.assertIn(f'case .{name}: .init(data: {data}, stroke: {args[1][:-1]},', generated)

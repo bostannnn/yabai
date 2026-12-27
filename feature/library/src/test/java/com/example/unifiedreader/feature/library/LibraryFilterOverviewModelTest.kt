@@ -104,6 +104,16 @@ class LibraryFilterOverviewModelTest {
     }
 
     @Test
+    fun `Short with Very long picks all four, and with the unknown lengths it filters nothing`() {
+        val short = LibraryPageRange(max = 149)
+
+        val all = libraryLengthRangeToggling(short, LibraryLengthBucket.VeryLong)
+        assertEquals(LibraryPageRange(), all)
+        assertEquals(LibraryLengthBucket.entries.toSet(), libraryLengthBuckets(all))
+        assertNull(libraryLengthRangeToggling(short.copy(includeUnknown = true), LibraryLengthBucket.VeryLong))
+    }
+
+    @Test
     fun `a slider pick is no run of lengths, and a tile replaces it`() {
         val picked = LibraryPageRange(min = 40, max = 250, includeUnknown = true)
 

@@ -101,11 +101,11 @@ final class W11PhoneWalk2Tests: XCTestCase {
     ready()
     toTop()
     pickSource("Kavita", from: "Grimmory")
-    _ = button("Continue").waitForExistence(timeout: 30)
+    _ = libraryPileElement.waitForExistence(timeout: 30)
     sleep(2)
     toTop()
     let start = Date()
-    tapIf(button("Continue"), "Continue (comic)")
+    tapIf(libraryPileElement, "Continue (comic)")
     waitForReader(ReaderWalkBook.comic.viewport, "comic", start: start)
     let start78 = pageValue("comic start")
     look("w11-comic-bars")  // the tree's order is the VoiceOver order over the bars
@@ -179,7 +179,7 @@ final class W11PhoneWalk2Tests: XCTestCase {
     sleep(2)
     toTop()
     pickSource("Grimmory", from: "Kavita")
-    _ = button("Continue").waitForExistence(timeout: 30)
+    _ = libraryPileElement.waitForExistence(timeout: 30)
   }
 
   // MARK: EPUB: page swipes against the edge swipe, landscape, sheets
@@ -188,7 +188,7 @@ final class W11PhoneWalk2Tests: XCTestCase {
     ready()
     toTop()
     let start = Date()
-    tapIf(button("Continue"), "Continue (EPUB)")
+    tapIf(libraryPileElement, "Continue (EPUB)")
     waitForReader(ReaderWalkBook.epub.viewport, "epub", start: start)
     let start151 = pageValue("epub start")
     look("w11-epub-bars")
@@ -306,7 +306,7 @@ final class W11PhoneWalk2Tests: XCTestCase {
     sleep(1)
     let reselect = Date()
     tab("Library").tap()
-    let top = button("Continue").waitForExistence(timeout: 5) && button("Continue").isHittable
+    let top = libraryPileElement.waitForExistence(timeout: 5) && libraryPileElement.isHittable
     mark(String(format: "RESELECT Library: top %@ after %.0f ms", top ? "yes" : "no", Date().timeIntervalSince(reselect) * 1000))
     attachScreen("w11-after-reselect")
 
@@ -359,7 +359,7 @@ final class W11PhoneWalk2Tests: XCTestCase {
     ready()
     toTop()
     pickSource("Kavita", from: "Grimmory")
-    _ = button("Continue").waitForExistence(timeout: 30)
+    _ = libraryPileElement.waitForExistence(timeout: 30)
     sleep(2)
     let scroll = app.scrollViews.firstMatch
     scroll.swipeUp()
@@ -382,7 +382,7 @@ final class W11PhoneWalk2Tests: XCTestCase {
     sleep(2)
     toTop()
     pickSource("Grimmory", from: "Kavita")
-    _ = button("Continue").waitForExistence(timeout: 30)
+    _ = libraryPileElement.waitForExistence(timeout: 30)
 
     tapIf(tab("Settings"), "Settings tab")
     sleep(2)
@@ -428,7 +428,7 @@ final class W11PhoneWalk2Tests: XCTestCase {
     ready()
     toTop()
     let start = Date()
-    tapIf(button("Continue"), "Continue (EPUB)")
+    tapIf(libraryPileElement, "Continue (EPUB)")
     waitForReader(ReaderWalkBook.epub.viewport, "epub", start: start)
     _ = pageValue("epub before restore")
     restoreByTrack(target: 152, pageCount: 408, fraction: 0.3691)

@@ -16,7 +16,7 @@ extension LoopAcceptanceTests {
     return dock.exists ? dock : app.tabBars.buttons[label].firstMatch
   }
 
-  @MainActor private func openCatalog(facets: Bool = false) throws {
+  @MainActor private func openCatalog(facets: Bool = false, folded: Bool = true) throws {
     guard ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Loop QA ") == true else {
       throw XCTSkip("Use a fresh Loop QA Catalog simulator")
     }
@@ -30,18 +30,27 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(library.waitForExistence(timeout: 20))
     if !library.isSelected { library.tap() }
     XCTAssertTrue(element("Downloads").waitForExistence(timeout: 20), "Requires a populated library")
-    if button("Hide shelves").exists { open("Hide shelves") }
+    if facets {
+      expectFront("Up next")
+      return
+    }
+    if !folded {
+      if readerElement("library-continue").exists { library.tap() }
+      expectFront("The Lighthouse")
+      return
+    }
+    foldLibraryList()
     let seed = app.descendants(matching: .any)["library-grid-card-kavita:item:synthetic-1"].firstMatch
     XCTAssertTrue(seed.waitForExistence(timeout: 15), "Requires the disposable Kavita catalog")
   }
 
   @MainActor func testCatalogSortFromScrolledMenu() throws {
     try openCatalog()
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
-    // Scroll well past the lazy row that contains the direct Sort button.
+    // The pinned heading stays available well past the first row.
     app.swipeUp()
     app.swipeUp()
-    XCTAssertFalse(button("Filters").isHittable)
+    XCTAssertTrue(button("Filters").isHittable)
+    XCTAssertTrue(readerElement("library-back-to-top").isHittable)
     let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
     let anchor = try XCTUnwrap(cards.allElementsBoundByIndex.first { $0.isHittable })
     let identifier = anchor.identifier
@@ -53,13 +62,14 @@ extension LoopAcceptanceTests {
     let restored = button(identifier)
     XCTAssertTrue(restored.wait(for: \.isHittable, toEqual: true, timeout: 10))
     XCTAssertEqual(restored.frame.minY, position, accuracy: 1)
-    open("Back to top")
+    tapReaderControl("library-back-to-top")
+    expectFront("The Lighthouse")
     XCTAssertTrue(button("Filters").wait(for: \.isHittable, toEqual: true, timeout: 10))
   }
 
-  @MainActor func testCatalogHiddenShelvesStayPut() throws {
-    try openCatalog()
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
+  @MainActor func testCatalogFoldStaysPut() throws {
+    try openCatalog(folded: false)
+    showBooksInProgress()
     let book = button("library-grid-card-kavita:item:synthetic-1")
     XCTAssertTrue(book.wait(for: \.isHittable, toEqual: true, timeout: 10))
     let id = book.identifier
@@ -67,13 +77,13 @@ extension LoopAcceptanceTests {
     catalogTab("Journal").tap()
     XCTAssertTrue(catalogTab("Journal").wait(for: \.isSelected, toEqual: true, timeout: 10))
     catalogTab("Library").tap()
-    XCTAssertTrue(button("Show shelves").waitForExistence(timeout: 10))
+    XCTAssertTrue(readerElement("library-continue").waitForExistence(timeout: 10))
     let sameBook = button(id)
     XCTAssertTrue(sameBook.wait(for: \.isHittable, toEqual: true, timeout: 10))
     XCTAssertEqual(sameBook.frame.minX, original.minX, accuracy: 1)
     XCTAssertEqual(sameBook.frame.minY, original.minY, accuracy: 1)
     open("More options")
-    XCTAssertTrue(button("Show Continue reading").waitForExistence(timeout: 10))
+    XCTAssertTrue(button("Sort and display").waitForExistence(timeout: 10))
     open("Close")
     open("Downloads")
     XCTAssertTrue(element("Nothing in the queue").waitForExistence(timeout: 10))
@@ -81,11 +91,13 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(sameBook.wait(for: \.isHittable, toEqual: true, timeout: 10))
     XCTAssertEqual(sameBook.frame.minX, original.minX, accuracy: 1)
     XCTAssertEqual(sameBook.frame.minY, original.minY, accuracy: 1)
+    catalogTab("Library").tap()
+    tapReaderControl("library-in-progress")
+    XCTAssertTrue(button("library-view-heading").wait(for: \.label, toEqual: "All titles", timeout: 10))
   }
 
   @MainActor func testCatalogDirectBookPageReturnsToTheSameCover() throws {
     try openCatalog()
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
     app.swipeUp()
     let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
     let card = try XCTUnwrap(cards.allElementsBoundByIndex.first {
@@ -106,7 +118,6 @@ extension LoopAcceptanceTests {
 
   @MainActor func testCatalogBookDetails() throws {
     try openCatalog()
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
     let long = gridBook("A Natural History")
     XCTAssertTrue(long.waitForExistence(timeout: 10))
     openGridBookActions(long)
@@ -146,8 +157,7 @@ extension LoopAcceptanceTests {
   }
 
   @MainActor func testCatalogFacets() throws {
-    try openCatalog()
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
+    try openCatalog(folded: false)
     open("Filters")
     XCTAssertTrue(element("Not started").waitForExistence(timeout: 10))
     // The 96 Kavita titles have four genres and 24 series.
@@ -205,8 +215,7 @@ extension LoopAcceptanceTests {
       open("Kavita")
       open("Local")
     }
-    if button("Hide shelves").waitForExistence(timeout: 3) { open("Hide shelves") }
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
+    foldLibraryList()
     XCTAssertTrue(gridBook("Signal Flags").waitForExistence(timeout: 10))
     openGridBookActions(gridBook("Signal Flags"))
     open("Book details")
@@ -247,7 +256,6 @@ extension LoopAcceptanceTests {
 extension LoopAcceptanceTests {
   @MainActor func testCatalogAlphabet() throws {
     try openCatalog()
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
     open("Sort by Last read")
     open("Title")
     if button("Done").exists { open("Done") }
@@ -260,8 +268,7 @@ extension LoopAcceptanceTests {
   }
 
   @MainActor func testCatalogTags() throws {
-    try openCatalog()
-    if button("Show shelves").isHittable { open("Show shelves") }
+    try openCatalog(folded: false)
     let settings = button("loop-dock-settings")
     XCTAssertTrue(settings.waitForExistence(timeout: 10))
     settings.tap()
@@ -282,7 +289,6 @@ extension LoopAcceptanceTests {
 extension LoopAcceptanceTests {
   @MainActor func testCatalogReadingStates() throws {
     try openCatalog()
-    defer { if button("Show shelves").isHittable { open("Show shelves") } }
     for (state, expected, scene) in [
       ("Not started", "Start reading", "unread"),
       ("Finished", "Read again", "complete")
@@ -316,7 +322,7 @@ extension LoopAcceptanceTests {
     try openCatalog()
     open("Kavita")
     open("Local")
-    if button("Hide shelves").waitForExistence(timeout: 3) { open("Hide shelves") }
+    foldLibraryList()
     let comic = gridBook("Signal Flags")
     XCTAssertTrue(comic.waitForExistence(timeout: 10))
     openGridBookActions(comic)
@@ -333,9 +339,10 @@ extension LoopAcceptanceTests {
       else { open("Close") }
       XCTAssertTrue(button("Book details").waitForNonExistence(timeout: 10))
     }
-    open("Show shelves")
-    XCTAssertTrue(element("Finished").waitForExistence(timeout: 10))
-    XCTAssertTrue(element("In progress").waitForNonExistence(timeout: 10))
+    app.swipeDown()
+    XCTAssertTrue(libraryPileElement.wait(for: \.label,
+      toEqual: "Nothing in progress. Open anything below to start", timeout: 10))
+    XCTAssertFalse(readerElement("library-in-progress").exists)
     captureCatalog("inactive")
   }
 }
@@ -346,7 +353,7 @@ extension LoopAcceptanceTests {
     let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
     try XCTSkipUnless(name.hasPrefix("Loop QA Catalog "), "Requires the isolated local fixtures")
     if launchApp { launch() }
-    if button("Hide shelves").exists { open("Hide shelves") }
+    foldLibraryList()
     let cover = app.descendants(matching: .any).matching(
       NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH %@", title)
     ).firstMatch
@@ -357,7 +364,6 @@ extension LoopAcceptanceTests {
   @MainActor func testRecoveryCatalogFacets() throws {
     try requireRecoveryFixtures()
     try openCatalog(facets: true)
-    if button("Show shelves").isHittable { open("Show shelves") }
     button("loop-dock-settings").tap()
     open("Tags")
     if element("Kavita").waitForExistence(timeout: 5) { open("Kavita") }
@@ -386,15 +392,8 @@ extension LoopAcceptanceTests {
   @MainActor func testRecoveryCatalogNext() throws {
     try requireRecoveryFixtures()
     try openCatalog(facets: true)
-    open("Show shelves")
-    open("See all")
-    let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sort and view'")).firstMatch
-    XCTAssertTrue(options.waitForExistence(timeout: 10))
-    let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Up next'")).firstMatch
-    XCTAssertTrue(next.waitForExistence(timeout: 10))
-    next.tap()
-    XCTAssertTrue(next.wait(for: \.isSelected, toEqual: true, timeout: 10))
-    XCTAssertFalse(element("Up next is empty").exists)
+    expectFront("Issue 4 of 4")
+    XCTAssertTrue(libraryPileElement.isHittable)
     captureCatalog("next")
   }
 

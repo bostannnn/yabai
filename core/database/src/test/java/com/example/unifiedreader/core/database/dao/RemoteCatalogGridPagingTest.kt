@@ -363,6 +363,30 @@ class RemoteCatalogGridPagingTest {
         page as PagingSource.LoadResult.Page
         assertEquals(listOf("kavita:item:pdf-a", "kavita:item:pdf-b"), page.data.map { it.id })
     }
+
+    @Test
+    fun `filtered paging finds a genre however a book spells it`() = runBlocking {
+        val spellings = listOf("Fantasy", "fantasy", "Фэнтези", "фэнтези", "Humour")
+        dao.replaceSourceCatalog(
+            sourceType = SourceType.KAVITA.name,
+            libraries = listOf(kavitaLibrary()),
+            items = spellings.mapIndexed { index, genre ->
+                book(id = "kavita:item:$index", title = "$index").copy(bookGenresJson = genre)
+            },
+        )
+
+        suspend fun found(genre: String): List<String> {
+            val filters = LibraryFilterState(genres = setOf(genre))
+            val query = buildFilteredGridRootsQuery(SourceType.KAVITA.name, LibrarySortMode.TITLE, filters)
+            val page = dao.pagingGridRootsFiltered(query).load(
+                PagingSource.LoadParams.Refresh(key = null, loadSize = 10, placeholdersEnabled = false),
+            )
+            return (page as PagingSource.LoadResult.Page).data.map { it.title }
+        }
+
+        assertEquals(listOf("0", "1"), found("fantasy"))
+        assertEquals(listOf("2", "3"), found("Фэнтези"))
+    }
 }
 
 private fun comicIssue(

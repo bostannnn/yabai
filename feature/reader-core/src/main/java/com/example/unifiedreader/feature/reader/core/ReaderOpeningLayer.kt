@@ -80,6 +80,7 @@ internal fun BoxScope.ReaderOpeningLayer(
     onBack: () -> Unit,
     navigationActions: ReaderNavigationActions = ReaderNavigationActions(),
 ) {
+    val quiet = LocalReaderStage.current?.isQuiet == true
     val colors = state.colors ?: appReaderPageColors()
     val scope = rememberCoroutineScope()
     val replacement = remember(state, item.id) { ReaderReplacement() }
@@ -106,11 +107,12 @@ internal fun BoxScope.ReaderOpeningLayer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(ground)
+                .background(if (quiet) colors.page else ground)
                 // The page underneath isn't ready for taps yet.
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
                 .testTag(ReaderOpeningLayerTag),
         ) {
+            if (quiet) return@Box
             Crossfade(targetState = status as? ReaderOpenStatus.Failed, animationSpec = AppMotion.effects(), label = "readerOpening") { failed ->
                 if (failed == null) {
                     ReaderOpeningContent(

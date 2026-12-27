@@ -1,5 +1,8 @@
 package com.example.unifiedreader.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +21,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 interface AppSideSheetScope : ColumnScope {
     /** Leave the sheet before presenting a new route or launching a picker. */
     fun dismiss()
+    fun fadeAway() = dismiss()
     fun dismissThen(action: () -> Unit)
 }
 
@@ -43,7 +47,7 @@ fun AppAdaptiveSheet(
     if (layout.mode == AppFloatingPanelMode.BottomSheet) {
         AppBottomSheet(exit, layer, options, dismissEnabled, modifier, body)
     } else {
-        AppEdgeSheet(exit::complete, layer, options, layout, dismissEnabled, modifier) { dismiss ->
+        AppEdgeSheet(exit, layer, options, layout, dismissEnabled, modifier) { dismiss ->
             Column(Modifier.sheetShade(layer).sheetLight(LocalLoopColors.current, options.containerColor)) {
                 body(dismiss)
             }
@@ -65,6 +69,14 @@ data class AppSheetOptions(
 
 /** Only the first command wins while the surface is exiting. */
 internal class SheetExit(private val cancelled: () -> Unit = {}, private val close: () -> Unit) {
+    private val fade = Animatable(1f)
+    val opacity get() = fade.value
+
+    suspend fun fadeAway() {
+        fade.animateTo(0f, tween(FadeAwayMillis, easing = LinearEasing))
+        complete()
+    }
+
     private var closing = false
     private var after: (() -> Unit)? = null
     private var closed = false
@@ -102,3 +114,5 @@ object AppSideSheetDefaults {
     val margin: Dp = 16.dp
     val cornerRadius: Dp = 29.dp
 }
+
+private const val FadeAwayMillis = 140

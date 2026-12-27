@@ -31,6 +31,48 @@
 - **Found on the iPhone by running it, fixed.** With a comic in Scroll, a touch of VoiceOver on the new bars found the page below instead of the buttons. The bars were one accessibility group that reached above the safe area; without the group each button is found. Never in `main`.
 - **Left.** Motion was not judged on a device. In Scroll with Right to left the strip runs from the right and the slider from the left, on both platforms. The shared panel dims the page by 22% also while the settings are open; Loop keeps it bright there. On a phone with a camera cutout the top bar stands 47 below the cutout, where Loop's 47 includes it, in EPUB too. A double page is paired with its neighbour in the strip ("12–13") until the reader has met it once.
 
+## The book opens
+
+27 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, on trial until the owner has judged it on their tablet. Open `output/captures/loop-book-opens/Compare.html` in the working tree (phone and landscape tablet, Graphite and Paper, beside the [prototype](../motion/index.html?idea=open)). The rules are in the design system's [AppBookFilm](../../system/project/components/AppBookFilm/README.md), the numbers for the iPhone are `bookFilm` in [tokens.json](../../system/project/tokens.json).
+
+- **What it does.** From Continue, the front cover of the pile, a cover in the grid and Read on the book page, the cover rises, its board swings round the spine, title page and two leaves follow, and the right-hand page grows into the reader. Back closes the same book into the same place. Opening and closing can be turned round at any moment.
+- **To switch it off:** `BookFilmEnabled = false` in `AppBookFilm.kt`. Every book then opens with the fade it had.
+- **The page is the reader itself,** drawn through the turning sheet, not a picture of it. So no bitmap of the page exists, an EPUB, a PDF and a comic all show their real first page, and a slow book shows blank paper in the reader's own colour until it comes.
+- **Opening doesn't take longer.** The time from the tap until the reader has its page, median of 5 (comic: 10), debug builds on the emulator, before and after:
+
+  | | Phone | Tablet |
+  |---|---|---|
+  | Comic | 136 → 122 ms | 130 → 114 ms |
+  | PDF | 235 → 175 ms | 225 → 173 ms |
+  | EPUB | 354 → 348 ms | 354 → 350 ms |
+
+  The EPUB had single slower openings after the change (up to 780 ms on the phone, 475 on the tablet; 367 at most before on the tablet). The film itself ends 0.95 s after the tap, and 0.67 s on the first page of a comic or a PDF. So the words are at full size later than with the short fade before: that is what the owner judges.
+- **Kept or changed on purpose.**
+  - 0.9 s to open and 0.6 back, where the prototype takes 1.6 and 1.1.
+  - The library stays where it is and gets darker. In the prototype its parts slide away and the book's colour fills the screen; here you see at every moment where the book will go back to.
+  - On the first page of a comic or a PDF the cover doesn't turn: under it would lie the same picture. It dissolves while it grows.
+  - On a black page the leaves are a little lighter than the page. In the prototype they are light paper and turn black at the end.
+  - The leaves carry the title and grey lines, not the book's words: they are not known yet.
+  - Manga opens from the other side when the reader is set to Right to left. The mark a file carries for it (ComicInfo) isn't read by the app, so such a file opens like any other comic until you set the direction once.
+  - Opened from a search result, a book rises from its cover on the shelf under the search, if it is on the screen.
+  - From the book page the cover rises from there. The same cover also stands in the pile behind the page, and stays there.
+  - The space around a PDF page while it opens is near-black, as in the reader itself. It was the app's ground.
+- **Found by running it, fixed.** The cover came back blank: Android throws away the drawing of a layer that no frame shows, so the film draws it into nothing while it can't be seen. The cover appeared mirrored for a moment before it stood upright, because the whole book is turned and the board's own angle doesn't tell which side you see. A dark frame stayed in the pile where the cover had been. A tap on another cover while a book was closing opened the closing book again; now only a tap on the book does.
+- **Looked at,** in a build ten times slower: EPUB, comic and PDF on the phone, EPUB and comic as two pages on the tablet, both ways, in Paper and Graphite; Right to left; the book page's Read; Back while it opens; a tap on a closing book; High Contrast and animations off (the fade).
+- **Not checked:** how smooth it is, which only the owner's devices can tell; a real swipe back (the emulator is Android 13, so the steps of the gesture were sent by hand); TalkBack by ear; a link, Recents or a notification as the way in; a server's book on a slow line.
+- **Android checks.** Together with slice 5 from `main`: all unit tests (2,522, 46 skipped, none failed), detekt and lint pass, without a new baseline entry.
+- **App tests before the version:** `LoopReaderReviewTest`, `LoopReaderCompletionTest`, `UnifiedReaderAppFlowTest`, `LoopCoverPileTest`, `LoopLibraryPileTest`, and the walks `reader` and `resume`. No new app test was written.
+
+## A cover slips into its details
+
+27 December 2026 · [The plan from here, stage 5](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android for the tablet; a phone already opened the details out of the cover. The rules are in [AppSideSheet](../../system/project/components/AppSideSheet/README.md), the [prototype](../motion/index.html?idea=detail) is its drawing. Pictures: `output/captures/loop-cover-details/Compare.html` in the working tree.
+
+- **What it does.** The cover you touched, in the pile, in the grid or on a list's page, leaves its place and lands at the head of the details. Closed, or dragged away, it flies home.
+- **Different from the prototype on purpose.** There the cover stands above the title and the text comes up over its lower edge like a pocket. Here it keeps its place beside the title, where the details of a book have been since Loop's book page: more of the page is in view without scrolling.
+- **Found by running it, fixed.** The details of a Kavita series showed the server's cover, the first issue, while its stack in the grid shows the one to read next: in flight the picture changed. The details now show the same stack. "In your lists", "More in this series" and "Remove" stood 5 to the left of the rest of the panel.
+- **Looked at,** on a landscape tablet at a tenth of the speed: from the pile, from the grid, a series, closing with the cover scrolled away, and Read from the details (the book opens from there as before).
+- **Not checked:** how smooth it is on the owner's tablet, and TalkBack by ear.
+
 ## Lists as folders
 
 27 December 2026 · [The plan from here, stage 4](../../../plans/LOOP_NATIVE_PLAN.md#the-plan-from-here) · Built on Android, awaiting the owner's review. Open `output/captures/loop-lists/Compare.html` in the working tree (phone and landscape tablet, Graphite and Paper, beside the [prototype](../motion/index.html?idea=lists)). The rules are in the design system: [AppListFolder](../../system/project/components/AppListFolder/README.md) and [ListsScreen](../../system/project/components/ListsScreen/README.md); the numbers for the iPhone are `listFolder` in [tokens.json](../../system/project/tokens.json).
@@ -53,7 +95,7 @@
   - The page keeps the Library's cover size, so on a phone the first books are two or three in a row, as you set it.
 - **On the iPhone** (27 December 2026, awaiting the owner's review; open `output/captures/loop-lists-ios/Compare.html` in the working tree) the same rules and numbers hold. What is different there:
   - At the accessibility text sizes the covers go under the words, a folder is as high as its content and the folders no longer overlap.
-  - The page still scrolls as one: name, facts and the book to go on with, then the sheet with the books. The Library's two layers come once the iPhone's Library is in `main`.
+  - The page still scrolls as one: name, facts and the book to go on with, then the sheet with the books. The Library's two layers are the next step; what they need is in `main`.
   - Edit and "Keep the next 3 downloaded" are in the page's ⋯ menu, so the header holds only what you read.
   - On its way the name stays inside the growing window. The prototype lets it run ahead, which in Paper puts white letters on a pale page.
   - The swipe from the edge also ends selecting, and leads from one place back to all lists.
@@ -93,10 +135,10 @@
   - The page behind a sheet comes to rest under the clock; at the top of the screen, as on Android, its edge cuts through the clock. Page and sheet are drawn once and moved by the system on one clock, so nothing is laid out while they move, and the page takes touches again as soon as a sheet starts to leave.
   - Reduce Motion gives a short fade. The page also stays still with Increase Contrast, not only in High Contrast.
   - The four lengths stand in one row or two by two. While the number pad is open the number of books stands above Done, because the pad covers its usual place.
-  - A suggestion from a section you have hidden works: the pick gets its chip. On Android the tap closes Search and does nothing.
+  - A suggestion from a section you have hidden works: the pick gets its chip. On Android such a suggestion is not offered.
   - A letter rail in a low window shows every second or third letter and still reaches all of them.
 - **Found on the iPhone by running it, fixed.** Dragging a sheet away with the finger on a button also pressed the button: a drag from the sort list turned the order around. The released app has this fault. After a number was typed in Length, the Library's bar could end up under the clock (never in `main`).
-- **For both apps, put off:** a series can say "All 1 read" for an unread book when Format is filtered; a genre spelled with different capitals shows 2 books and finds 1; Short and Very long together show no pick, but still hide books without a page count. **For Android:** the suggestion from a hidden section.
+- **Put off here, fixed on Android on 27 December 2026, still open on the iPhone:** a series can say "All 1 read" for an unread book when Format is filtered; a genre spelled with different capitals shows 2 books and finds 1; Short and Very long together show no pick, but still hide books without a page count. On Android the suggestion from a hidden section, which did nothing, is not offered any more.
 - **iPhone speed.** With 10,000 books and 5,000 authors, in a debug build on the Mac, the first version of this change held the main thread for 50 ms when Author opened, 124 for one pick and 52 for a letter in a search; now it is under 3 ms, and the work is done beside it. On an iPhone 17 simulator Sort opens and closes at 13–17 ms a frame, and every sheet closes at about 17. **Filters opens less smoothly than before:** 15–20 ms a frame at first, 25–35 in the last third, when its covers fill the screen; without covers it was 15–20 throughout. Keeping the page still, dropping the fade of the rows and dropping the shadow changed nothing, and the app is almost idle meanwhile, so it is most likely the simulator's drawing. Judge it on the owner's iPhone.
 - **iPhone checks.** The whole package passes outside Codex's sandbox (4,128 tests in 28 targets, no failures, the 9 long-known theme differences). A second Codex session reviewed the change ([19 findings](../../../../ios/reviews/loop-search-4-review.md): 15 fixed, 3 put off, 1 left as designed). On an iPhone 17 simulator (iOS 27.2) `testCatalogFacets`, `testCatalogAlphabet`, `testZZWalkSaveFilters` and `testEpubSheets` pass. Every page was looked at in the running app: Graphite, the main ones in Paper and with accessibility text, plus a sheet dragged half way, a sheet over a sheet, Reduce Motion, Increase Contrast and a library that was only just connected. **Not checked:** a real iPhone, VoiceOver by ear, High Contrast in the running app, the largest text sizes, the docked panel on an iPad, Set in and When outside rendered pictures.
 - **Found on Android by running it, fixed.** On a phone a sheet that closed while the keyboard was up left its dimming behind and did nothing: Material keeps its sheet above the keyboard, so it is "down" at the keyboard's top edge (`BottomRise` in `BottomSheetMotion.kt`). Never in `main`.

@@ -11,6 +11,7 @@ struct UserListPageLayers<Header: View, Sheet: View>: View {
   @Environment(\.loopColors) private var colors
   @Environment(\.listPageInsets) private var insets
   @Environment(\.listPagePlaces) private var places
+  @Environment(\.listFlight) private var flight
   @State private var nameHidden = false
   @State private var sheetAtBar = false
   // The folder's ground runs behind the bar and the header, down to the sheet.
@@ -40,6 +41,7 @@ struct UserListPageLayers<Header: View, Sheet: View>: View {
     }
     .padding(.leading, insets.leading).padding(.trailing, insets.trailing)
     .padding(.bottom, insets.bottom)
+    .onChange(of: tones != nil && !sheetAtBar, initial: true) { _, value in flight?.colorAtTop = value }
     .background(alignment: .top) {
       if let tones {
         // Pulled past its end, the page shows the colour the field ends in.

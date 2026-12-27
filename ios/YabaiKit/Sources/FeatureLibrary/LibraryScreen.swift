@@ -1,5 +1,4 @@
 import CoreModel
-import OSLog
 import SwiftUI
 import YabaiUI
 
@@ -9,7 +8,7 @@ extension EnvironmentValues {
 
 /// Library controls fill the phone slots by default; hosts may replace any slot.
 @MainActor public struct LibraryScreenSlots {
-  public var homeShelves = false
+  package var foldTools: ((LibraryScreenState, Bool) -> AnyView)?
   public var topContent: ((LibraryGridMetrics) -> AnyView)?
   public var headingActions: ((LibraryScreenState) -> AnyView)?
   public var appliedFilters: ((LibraryScreenState) -> AnyView)?
@@ -42,11 +41,10 @@ public struct LibraryScreen: View {
   let state: LibraryScreenState
   let slots: LibraryScreenSlots
   let contentTopInset: CGFloat
-  @State private var viewport = LibraryViewportTracker()
+  @State var viewport = LibraryViewportTracker()
+  @State private var plainScroll = ScrollPosition(idType: LibraryRowID.self)
   @Environment(\.loopColors) private var colors
   @Environment(\.dynamicTypeSize) private var type
-  @Environment(\.readingShelfToggle) private var headerToggle
-  private var shelvesHidden: Bool { headerToggle?.wrappedValue ?? state.shelvesHidden }
   public init(
     state: LibraryScreenState, slots: LibraryScreenSlots = .init(), contentTopInset: CGFloat = 0
   ) {
@@ -56,50 +54,11 @@ public struct LibraryScreen: View {
   }
   public var body: some View {
     GeometryReader { proxy in
-      let docked = state.saved.isFilterSheetOpen && slots.dockedPanel != nil
-        && proxy.size.width >= 840 && type < .xxxLarge
-      let pane = slots.homeShelves && state.input.hasTopContent && !shelvesHidden && !state.selectionMode
-        ? LoopReadingLayout.paneWidth(proxy.size, largeType: type >= .xxxLarge) : nil
-      // On Parallel the filters occupy the reading pane. Keep both the shelf scroll
-      // position and the catalog's column geometry while the filters are open.
-      let reservedWidth = pane ?? (docked ? 360 : 0)
-      let density = LibraryCoverSize.of(gridCellSizeDp: state.input.gridCellSizeDp)
-      let columns =
-        (try? libraryGridColumns(
-          availableWidth: Float(proxy.size.width - reservedWidth - AppLayout.gutter * 2),
-          metrics: .init(cellSizeDp: density.layoutCellSize(largeText: type.isAccessibilitySize)),
-          pixelsPerPoint: Float(scale)))
-        ?? .init(count: 1, cellWidth: 0)
-      HStack(alignment: .top, spacing: .zero) {
-        if let pane, let top = slots.topContent {
-          ScrollView {
-            top(.init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp))
-              .padding(.horizontal, AppLayout.gutter)
-              .padding(.top, contentTopInset + AppLayout.contentTop)
-              .padding(.bottom, AppLayout.contentBottom)
-          }.frame(width: pane).environment(\.loopReadingPane, true)
-            .opacity(docked ? 0 : 1)
-            .allowsHitTesting(!docked)
-            .accessibilityHidden(docked)
-            .overlay {
-              if docked { slots.dockedPanel?(state) }
-            }
-            .overlay(alignment: .trailing) {
-              if !docked { Rectangle().fill(colors.hair).frame(width: AppLayout.hairline).accessibilityHidden(true) }
-            }
-        }
-        let railVisible = state.railVisible
-        scrollContent(columns: columns.count, beside: pane != nil)
-          .onChange(of: columns.count, initial: true) { state.setGridColumns(columns.count) }
-          .overlay(alignment: .trailing) {
-            if railVisible { LibraryRail(state: state, letters: state.letters) }
-          }
-          .overlay(alignment: .bottomTrailing) {
-            LibraryBackToTop(state: state, railVisible: railVisible)
-              .padding(.bottom, dockHeight)
-          }
-        if docked && pane == nil { slots.dockedPanel?(state).frame(width: reservedWidth) }
-      }.overlay { if !docked && state.saved.isFilterSheetOpen { slots.filterSheet?(state) } }
+      if let page = state.input.foldPage {
+        LibraryFoldPane(screen: self, page: page, available: proxy.size, insets: proxy.safeAreaInsets)
+      } else {
+        plainPage(proxy)
+      }
     }
     .safeAreaInset(edge: .bottom, spacing: .zero) {
       LibraryPagingNotice(state: state)
@@ -145,14 +104,45 @@ public struct LibraryScreen: View {
       state.dispose()
     }
   }
-  @ViewBuilder private func scrollContent(columns: Int, beside: Bool) -> some View {
+  func gridColumns(width: CGFloat) -> Int {
+    let density = LibraryCoverSize.of(gridCellSizeDp: state.input.gridCellSizeDp)
+    let columns =
+      (try? libraryGridColumns(
+        availableWidth: Float(width - AppLayout.gutter * 2),
+        metrics: .init(cellSizeDp: density.layoutCellSize(largeText: type.isAccessibilitySize)),
+        pixelsPerPoint: Float(scale)))
+      ?? .init(count: 1, cellWidth: 0)
+    return columns.count
+  }
+
+  private func plainPage(_ proxy: GeometryProxy) -> some View {
+    let docked = state.saved.isFilterSheetOpen && slots.dockedPanel != nil
+      && proxy.size.width >= 840 && type < .xxxLarge
+    let reservedWidth: CGFloat = docked ? 360 : 0
+    let columns = gridColumns(width: proxy.size.width - reservedWidth)
+    return HStack(alignment: .top, spacing: .zero) {
+      let railVisible = state.railVisible
+      scrollContent(columns: columns)
+        .onChange(of: columns, initial: true) { state.setGridColumns(columns) }
+        .overlay(alignment: .trailing) {
+          if railVisible { LibraryRail(state: state, letters: state.letters) }
+        }
+        .overlay(alignment: .bottomTrailing) {
+          LibraryBackToTop(state: state, railVisible: railVisible)
+            .padding(.bottom, dockHeight)
+        }
+      if docked { slots.dockedPanel?(state).frame(width: reservedWidth) }
+    }.overlay { if !docked && state.saved.isFilterSheetOpen { slots.filterSheet?(state) } }
+  }
+
+  @ViewBuilder private func scrollContent(columns: Int) -> some View {
     if state.refresh.canPullToRefresh {
-      grid(columns: columns, beside: beside).refreshable { await state.refresh.pull() }
+      grid(columns: columns).refreshable { await state.refresh.pull() }
     } else {
-      grid(columns: columns, beside: beside)
+      grid(columns: columns)
     }
   }
-  private func grid(columns: Int, beside: Bool) -> some View {
+  private func grid(columns: Int) -> some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: AppLayout.gridGap) {
         if let header = state.input.header {
@@ -161,38 +151,12 @@ public struct LibraryScreen: View {
             viewport.schedule(state, inset: contentTopInset, scale: scale)
           }.id(LibraryRowID.header).modifier(measure(0))
         }
-        // A collapsed LazyVStack child is still a scroll target and consumes a gap.
-        let showTop = !slots.homeShelves || (!shelvesHidden && !beside)
-        let inlineToggle = slots.homeShelves && headerToggle == nil
-        if state.input.hasTopContent, !state.selectionMode, let top = slots.topContent, showTop || inlineToggle {
-          VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            if showTop {
-              top(.init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp))
-            }
-            if inlineToggle {
-              @Bindable var screen = state
-              LoopShelfToggle(hidden: $screen.shelvesHidden)
-            }
-          }.id(LibraryRowID.top).modifier(measure(state.input.header == nil ? 0 : 1))
+        if state.input.hasTopContent, !state.selectionMode, let top = slots.topContent {
+          top(.init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp))
+            .id(LibraryRowID.top).modifier(measure(state.input.header == nil ? 0 : 1))
         }
-        if !slots.homeShelves || !state.showsSelectionGridOnly {
-          VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            HStack {
-              libraryHeadingContent(state.gridHeading(), actions: slots.headingActions?(state)) {
-                state.callbacks.onFilterStateChanged($0)
-              }.appDynamicType()
-            }
-            if state.appliedFilterCount > 0 { slots.appliedFilters?(state).id(LibraryRowID.filters) }
-            if !state.tagSuggestions.isEmpty { slots.searchTagStrip?(state).id(LibraryRowID.tags) }
-          }.padding(.bottom, LibrarySeriesStackRaise).id(LibraryRowID.heading).modifier(
-            measure(state.leadingCount - 1))
-        }
-        if state.itemCount == 0 {
-          emptyGridContent(columns: columns)
-            .id(LibraryRowID.empty).modifier(measure(state.leadingCount))
-        } else {
-          LibraryGridTiles(state: state, columns: columns, viewport: viewport)
-        }
+        catalogHeading.id(LibraryRowID.heading).modifier(measure(state.leadingCount - 1))
+        catalogRows(columns: columns)
       }.scrollTargetLayout().coordinateSpace(name: "library-content")
         // Clear both floating controls without making the last card a dead target.
         .padding(.bottom, AppLayout.contentBottom + dockHeight + (state.backToTopVisible
@@ -202,93 +166,35 @@ public struct LibraryScreen: View {
     // absorb the lazy stack's leading and top padding on tab re-entry.
     .contentMargins(.horizontal, AppLayout.gutter, for: .scrollContent)
     .contentMargins(.top, contentTopInset + AppLayout.contentTop, for: .scrollContent)
-    .modifier(LibraryScrollTracking(state: state, viewport: viewport, contentTopInset: contentTopInset))
+    .scrollPosition($plainScroll)
+    .modifier(LibraryScrollTracking(state: state, viewport: viewport, contentTopInset: contentTopInset,
+                                    scroll: $plainScroll))
   }
+  var catalogHeading: some View {
+    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      HStack {
+        libraryHeadingContent(state.gridHeading(), actions: slots.headingActions?(state)) {
+          state.callbacks.onFilterStateChanged($0)
+        }.appDynamicType()
+      }
+      if state.appliedFilterCount > 0 { slots.appliedFilters?(state).id(LibraryRowID.filters) }
+      if !state.tagSuggestions.isEmpty { slots.searchTagStrip?(state).id(LibraryRowID.tags) }
+    }.padding(.bottom, LibrarySeriesStackRaise)
+  }
+
+  @ViewBuilder func catalogRows(columns: Int) -> some View {
+    if state.itemCount == 0 {
+      emptyGridContent(columns: columns)
+        .id(LibraryRowID.empty).modifier(measure(state.leadingCount))
+    } else {
+      LibraryGridTiles(state: state, columns: columns, viewport: viewport)
+    }
+  }
+
   private func measure(_ index: Int) -> LibraryMeasure { .init(index: index, viewport: viewport) }
 }
 
-private struct LibraryScrollTracking: ViewModifier {
-  @Environment(\.libraryScrollHidesDock) private var hiddenDock
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.displayScale) private var scale
-  let state: LibraryScreenState
-  let viewport: LibraryViewportTracker
-  let contentTopInset: CGFloat
-  @State private var scroll = ScrollPosition(idType: LibraryRowID.self)
-
-  func body(content: Content) -> some View {
-    let viewportID = state.viewportID
-    content.scrollPosition($scroll)
-      .onAppear { viewport.attach(state, inset: contentTopInset, scale: scale) }
-      .onChange(of: viewportID) {
-        viewport.dockTravel.begin(at: nil)
-        hiddenDock?.wrappedValue = false
-        viewport.attach(state, inset: contentTopInset, scale: scale)
-      }
-      .onDisappear {
-        viewport.dockTravel.begin(at: nil)
-        hiddenDock?.wrappedValue = false
-        viewport.detach(state)
-      }
-      .onScrollGeometryChange(for: LibraryViewport.self) { geometry in
-        .init(
-          id: viewportID,
-          offset: geometry.contentOffset.y + geometry.contentInsets.top,
-          height: geometry.containerSize.height)
-      } action: { _, value in
-        guard value.id == state.viewportID else { return }
-        viewport.pendingDock = hiddenDock
-        viewport.geometry = value
-        viewport.schedule(state, inset: contentTopInset, scale: scale)
-      }
-      .onScrollPhaseChange { old, phase in
-        if phase == .tracking || (phase == .interacting && old != .tracking) {
-          viewport.dockTravel.begin(at: viewport.geometry?.offset)
-        } else if phase != .interacting {
-          viewport.dockTravel.begin(at: nil)
-        }
-        viewport.moving = phase == .interacting || phase == .decelerating
-        viewport.schedule(state, inset: contentTopInset, scale: scale)
-      }
-      .onChange(of: state.scrollCommand) { _, command in if let command { execute(command) } }
-      .onChange(of: state.selectionMode) { _, selecting in
-        // Selecting takes the shelf away. A scroll still resting on it, such as the jump to the
-        // results of a filter, has no row left to hold and would end anywhere in the grid.
-        if selecting, state.input.header == nil, state.input.hasTopContent,
-          state.scrollPosition.index < state.leadingCount { restAtTop() }
-      }
-  }
-  private func restAtTop() {
-    viewport.pendingRestore = nil
-    withTransaction(Transaction(animation: nil)) { scroll.scrollTo(edge: .top) }
-  }
-  private func rowID(_ index: Int) -> LibraryRowID {
-    if index == 0 && state.input.header != nil { return .header }
-    if state.input.hasTopContent && index == (state.input.header == nil ? 0 : 1) { return .top }
-    if index < state.leadingCount { return .heading }
-    if let item = state.item(at: index - state.leadingCount) { return .tile(textKey(item.id)) }
-    return .placeholder(index - state.leadingCount)
-  }
-  private func execute(_ command: LibraryScrollCommand) {
-    if command.targetsTopEdge || (state.shelvesHidden && command.position == .init()) {
-      // The first row starts below the content padding. Target the actual scroll edge.
-      Logger(subsystem: "com.example.unifiedreader", category: "library").debug("Library handling scroll to top")
-      restAtTop()
-      return
-    }
-    viewport.pendingRestore = (command.position, rowID(command.position.index), $scroll)
-    if command.animated && !reduceMotion {
-      withAnimation(AppMotion.spatial) {
-        scroll.scrollTo(id: rowID(command.position.index), anchor: .top)
-      }
-    } else {
-      scroll.scrollTo(id: rowID(command.position.index), anchor: .top)
-    }
-    viewport.finishRestore()
-  }
-}
-
-private struct LibraryRail: View {
+struct LibraryRail: View {
   let state: LibraryScreenState
   let letters: [String]
   var body: some View {
@@ -298,7 +204,7 @@ private struct LibraryRail: View {
   }
 }
 
-private struct LibraryBackToTop: View {
+struct LibraryBackToTop: View {
   let state: LibraryScreenState
   let railVisible: Bool
   var body: some View {
@@ -383,11 +289,10 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
   let status: String?
   let downloads: AnyView?
   let leading: Leading
-  private var hidden: Binding<Bool> {
-    Binding(get: { state.shelvesHidden }, set: { state.shelvesHidden = $0 })
-  }
+  @Environment(\.loopColors) private var colors
   public init(
-    state: LibraryScreenState, connectionStatus: String? = nil, downloads: AnyView? = nil, @ViewBuilder leading: () -> Leading
+    state: LibraryScreenState, connectionStatus: String? = nil, downloads: AnyView? = nil,
+    @ViewBuilder leading: () -> Leading
   ) {
     self.state = state
     self.downloads = downloads
@@ -395,36 +300,49 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
     self.leading = leading()
   }
   public func body(content: Content) -> some View {
-    let toggle = state.input.hasTopContent && !state.selectionMode
-    content.environment(\.readingShelfToggle, toggle ? hidden : nil)
-      .modifier(ReadingHeaderBar(selecting: state.selectionMode) {
-      if state.selectionMode {
-        if state.input.addingToList != nil { leading }
-        LibrarySelectionTopBar(state: state)
-      } else {
-        leading
-        if let status {
-          AppCoverButton(status, action: { state.callbacks.onRetrySource?() }) {
-            AppStatusPill(status, tone: .neutral, collapsible: true)
+    let selecting = state.selectionMode
+    VStack(spacing: .zero) {
+      HStack(spacing: .zero) {
+        if state.selectionMode {
+          if state.input.addingToList != nil { leading }
+          LibrarySelectionTopBar(state: state)
+        } else {
+          leading
+          if let status {
+            AppCoverButton(status, action: { state.callbacks.onRetrySource?() }) {
+              AppStatusPill(status, tone: .neutral, collapsible: true)
+            }
           }
+          Spacer(minLength: .zero)
+          if let downloads { downloads.modifier(ReadingAction()) }
+          else { AppIconButton(.Download, label: "Downloads", action: state.callbacks.onDownloads).modifier(ReadingAction()) }
+          menu.modifier(ReadingAction())
         }
-        Spacer(minLength: .zero)
-        if toggle {
-          AppIconButton(state.shelvesHidden ? .ShowShelves : .HideShelves,
-            label: state.shelvesHidden ? "Show shelves" : "Hide shelves", action: { state.shelvesHidden.toggle() })
-            .modifier(ReadingAction(shelf: true, active: state.shelvesHidden))
-        }
-        if let downloads { downloads.modifier(ReadingAction()) }
-        else { AppIconButton(.Download, label: "Downloads", action: state.callbacks.onDownloads).modifier(ReadingAction()) }
-        menu.modifier(ReadingAction())
       }
-    })
+      .environment(\.loopOverReadingArt, false)
+      .appContentColor(colors.onBackground)
+      .padding(.horizontal, selecting ? LoopSelectionLayout.inset : AppLayout.gutter)
+      .padding(.top, selecting ? .zero : AppLayout.tinyGap)
+      .frame(minHeight: selecting ? LoopSelectionLayout.headerHeight : nil)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      content.mask(alignment: .top) {
+        GeometryReader { proxy in
+          LinearGradient(colors: [.clear, colors.onBackground],
+                         startPoint: .top, endPoint: .init(x: 0.5,
+                           y: AppLayout.contentTop / max(1, proxy.size.height + proxy.safeAreaInsets.bottom)))
+            .padding(.bottom, -proxy.safeAreaInsets.bottom)
+        }
+      }
+    }
+    #if os(iOS)
+    .toolbar(.hidden, for: .navigationBar)
+    #endif
+    .background(colors.background)
   }
   private var menu: some View {
     LibraryTopBarMoreMenu(
       onImportFile: { state.callbacks.onImportFile?() },
       refresh: state.input.source == .LOCAL ? nil : state.refresh.action,
-      shelvesHidden: state.input.hasTopContent ? hidden : nil,
       browse: state.browseControls
     ) { state.startSelection() }
   }
@@ -435,7 +353,13 @@ private struct LibraryGridTiles: View {
   let state: LibraryScreenState
   let columns: Int
   let viewport: LibraryViewportTracker
+  #if DEBUG
+  @Environment(\.pileBody) private var bodyRan
+  #endif
   var body: some View {
+    #if DEBUG
+    let _ = bodyRan?.record("grid")
+    #endif
     let context = state.effectiveContext
     let leading = state.leadingCount
     let window = state.paging

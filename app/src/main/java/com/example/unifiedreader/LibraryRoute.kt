@@ -289,7 +289,7 @@ internal fun LibraryRoute(
         LibraryBookPageHost(
             uiState = uiState,
             itemId = itemId,
-            actionContext = itemActionContextFor(uiState),
+            actionContext = itemActionContextFor(uiState).copy(seriesStackResolver = seriesStackResolver),
             coverImageUrlProvider = coverImageUrlProvider,
             onItemSelected = onItemSelected,
             onShowItem = { item -> bookPageStack = bookPageStack + item.id },

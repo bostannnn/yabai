@@ -121,6 +121,7 @@ internal fun LibrarySearchPanelHost(
         selectedSource = source,
         inSeries = uiState.isSeriesBrowseActive,
         tagPool = tagPool,
+        filterPanels = uiState.selectedLibraryFilterPanels,
         progressByItemId = uiState.displayProgressByItemId,
         locallyAvailableItemIds = uiState.locallyAvailableRemoteItemIds,
         coverImageUrlProvider = coverImageUrlProvider,

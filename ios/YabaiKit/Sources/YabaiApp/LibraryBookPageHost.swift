@@ -60,7 +60,6 @@ extension LibraryRoute {
     page.onDownloads = owner.showDownloadsSheet
     page.onDeleteImported = owner.onDeleteImportedItem
     page.onOpen = { [weak self] item in
-      self?.closeShelf()
       owner.hideDownloadsSheet()
       if let current = self?.series?.series, textEquals(current.id, item.id) { return }
       owner.onItemSelected(item)
@@ -74,7 +73,6 @@ extension LibraryRoute {
         let filters = libraryBookPageTagFilter(
           chip: chip, filters: ui.selectedLibraryFilters, panels: ui.selectedLibraryFilterPanels)
       else { return }
-      self?.closeShelf()
       owner.hideDownloadsSheet()
       self?.applyFilters(filters)
     }
@@ -89,7 +87,6 @@ extension LibraryRoute {
         owner.hideDownloadsSheet()
         switch action {
         case .open(let series):
-          self?.closeShelf()
           owner.onItemSelected(series)
         case .filter(let filters): self?.applyFilters(filters)
         }

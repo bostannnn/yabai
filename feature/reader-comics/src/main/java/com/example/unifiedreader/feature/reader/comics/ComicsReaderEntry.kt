@@ -28,6 +28,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderOpeningStep
 import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import com.example.unifiedreader.feature.reader.core.ReportReaderOpening
+import com.example.unifiedreader.feature.reader.core.readerCanvasColors
 import com.example.unifiedreader.feature.reader.core.rememberReaderOverlayState
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.InMemoryReaderPageNumberPreferencesStore
@@ -70,7 +71,7 @@ fun ComicsReaderScreen(
         )
         ReportReaderOpening(
             status = pagesUnavailableDiagnostic.openStatus(item),
-            colors = comicReaderPageColors(),
+            colors = readerCanvasColors(),
             retry = { openAttempt++ },
         )
         return
@@ -141,7 +142,9 @@ fun ComicsReaderScreen(
     }
     ReportReaderOpening(
         status = if (firstPageShown) ReaderOpenStatus.Open else ReaderOpenStatus.Opening(ReaderOpeningStep.Opening),
-        colors = comicReaderPageColors(),
+        colors = readerCanvasColors(),
+        pages = readerState.openingPages,
+        isFirstPage = readerState.currentPage == 0,
     )
     var previewLoadingArmed by remember(item.id) { mutableStateOf(false) }
     val overlayState = rememberReaderOverlayState(
