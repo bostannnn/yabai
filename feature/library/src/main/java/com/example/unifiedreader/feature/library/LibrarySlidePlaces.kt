@@ -12,19 +12,24 @@ import kotlin.math.abs
  * pane, 1 the strip, and everything in between is drawn, never laid out.
  */
 
-/** The list's two places in a [window], from its start edge. */
+/** The list's places in a [window], from its start edge: beside the pane, beside the strip, or over both. */
 @Immutable
 internal data class LibrarySlidePlaces(val window: Dp, val pane: Dp, val strip: Dp = LibraryStrip) {
-    /** The list is laid out this wide all the time. Beside the open pane its end hangs out of the window. */
-    val listWidth: Dp get() = window - strip
+    /**
+     * Where the list begins, with [cover] of the way over the books gone. It is laid out as wide as the window and pushed
+     * so far, so beside the books its end hangs out.
+     */
+    fun edge(progress: Float, cover: Float = 0f): Dp = lerp(pane, strip, progress) * (1f - cover)
 
-    fun edge(progress: Float): Dp = lerp(pane, strip, progress)
-
-    /** How far the list is pushed off its place beside the strip. */
-    fun push(progress: Float): Dp = edge(progress) - strip
+    /** How far the middle of what the window shows of the list lies before its middle beside the open pane. */
+    fun middleShift(edge: Dp): Dp = (pane - edge) / 2
 
     /** How much of the list is in the window. */
-    fun shown(narrow: Boolean): Dp = window - if (narrow) strip else pane
+    fun shown(narrow: Boolean, covers: Boolean = false): Dp = window - when {
+        covers -> 0.dp
+        narrow -> strip
+        else -> pane
+    }
 }
 
 /** The columns of the list beside the pane or the strip, in dp. */

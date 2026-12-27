@@ -1,0 +1,4 @@
+# Built by build.py from src/: about 1.6 MB each, with covers and fonts written in.
+/*.html
+# Frame sheets of the slow walk, for looking at locally.
+/seen/walk/

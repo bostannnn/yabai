@@ -33,8 +33,6 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -114,7 +112,11 @@ class LoopLibraryPileTest {
     private val header get() = rule.onNodeWithTag("library-pile")
     private val heading get() = rule.onNodeWithTag("library-list-top")
     private val reading get() = rule.onNode(hasContentDescription("In progress") and !isToggleable())
-    private val number get() = rule.onNode(hasContentDescription("In progress") and isToggleable())
+    private val number get() = rule.onNode(
+        SemanticsMatcher("the number in progress") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { Regex("\\d+ in progress").matches(it) } == true
+        },
+    )
 
     @Before
     fun aPhone() {
@@ -329,15 +331,16 @@ class LoopLibraryPileTest {
     fun theNumberShowsTheBooksInProgress() {
         launch()
         val rest = heading.top()
-        number.assertIsOff().performClick()
+        number.performClick()
         rule.runOnIdle { assertEquals(setOf(LibraryReadingStatus.IN_PROGRESS), filters.readingStatuses) }
         settle()
         assertTrue("what was picked comes up", heading.top() < rest / 2)
         rule.onRoot().captureLoop("pile-in-progress")
         rule.onNodeWithText("In progress").assertIsDisplayed()
+        // They are the list's now: the books behind it are gone, and a drag doesn't bring them.
         drag(0.5f)
-        number.assertIsOn().performClick()
-        rule.runOnIdle { assertTrue(filters.isEmpty) }
+        assertTrue(heading.top() < rest / 2)
+        number.assertDoesNotExist()
     }
 
     @Test

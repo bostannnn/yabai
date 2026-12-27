@@ -69,12 +69,15 @@ internal class LibraryFoldState(val grid: LazyGridState, range: Int) {
     var range by mutableIntStateOf(range)
         internal set
 
-    /** The list has to stay up: results, picking books. The books behind it are out of reach. */
+    /** The list has to stay up: it is alone, or books are picked. The books behind it are out of reach. */
     var held by mutableStateOf(false)
         internal set
 
-    /** 1 while the books are there, 0 while the list has to stay up and other controls take the bar. */
-    var presence: () -> Float = { 1f }
+    /**
+     * 1 while the books are there, 0 while the list covers them or other controls take the bar. It is state: a layer can
+     * ask for it before the first [SideEffect] has set it, and has to hear of it then.
+     */
+    var presence: () -> Float by mutableStateOf({ 1f })
         internal set
 
     val scrolled: Int
@@ -132,16 +135,18 @@ internal class LibraryFoldState(val grid: LazyGridState, range: Int) {
     }
 }
 
-/** The fold of [grid], whose list travels by [range]. While it is [held] the list comes up by itself and stays up. */
+/** The fold of [grid], whose list travels by [range]. It comes up by itself and stays up while it [cover]s the books or is [busy]. */
 @Composable
-internal fun rememberLibraryFold(grid: LazyGridState, range: Dp, held: Boolean): LibraryFoldState {
+internal fun rememberLibraryFold(grid: LazyGridState, range: Dp, busy: Boolean, cover: LibrarySheetCover): LibraryFoldState {
     val pixels = with(LocalDensity.current) { range.roundToPx() }
     val fold = remember(grid) { LibraryFoldState(grid, pixels) }
-    val presence = animateFloatAsState(if (held) 0f else 1f, AppMotion.effects(), label = "pile")
+    val held = busy || cover.covers
+    val free = animateFloatAsState(if (busy) 0f else 1f, AppMotion.effects(), label = "pile")
+    val presence = remember(free, cover) { { free.value * (1f - cover.share) } }
     SideEffect {
         fold.range = pixels
         fold.held = held
-        fold.presence = { presence.value }
+        fold.presence = presence
     }
     // The wheel, a keyboard, a jump: whatever moved the grid, it doesn't stay half way.
     LaunchedEffect(fold, pixels, held) {
@@ -218,7 +223,8 @@ private class LibraryFoldFling(
 /**
  * The list as a sheet: its ground with a round upper edge that travels with the first row, cut off there and at the
  * bar. The edge moves while drawing, so a scroll never lays the grid out again for it. A layer's own clip would keep
- * the touches out too, and the first row is where the books behind the list are touched.
+ * the touches out too, and the first row is where the books behind the list are touched. The paper goes on below the grid,
+ * for a list that is lifted while its header is open.
  */
 @Composable
 internal fun Modifier.libraryFoldSheet(fold: LibraryFoldState, ground: Color, edge: Color, radius: Dp): Modifier {
@@ -228,15 +234,16 @@ internal fun Modifier.libraryFoldSheet(fold: LibraryFoldState, ground: Color, ed
         val top = fold.listTop.toFloat()
         val corner = CornerRadius(radius.toPx())
         val line = 1.dp.toPx()
+        val foot = size.height + fold.range
         // It goes on below its place, so all four corners are alike: that is an outline Android can cut along without a mask.
         outline.rewind()
-        outline.addRoundRect(RoundRect(0f, top, size.width, size.height + 2 * corner.y, corner))
+        outline.addRoundRect(RoundRect(0f, top, size.width, foot + 2 * corner.y, corner))
         clipPath(outline) {
-            drawRect(ground, Offset(0f, top), Size(size.width, size.height - top))
+            drawRect(ground, Offset(0f, top), Size(size.width, foot - top))
             this@drawWithContent.drawContent()
         }
         drawRoundRect(
-            edge, Offset(-line, top + line / 2), Size(size.width + 2 * line, size.height - top + corner.y), corner, Stroke(line),
+            edge, Offset(-line, top + line / 2), Size(size.width + 2 * line, foot - top + corner.y), corner, Stroke(line),
         )
     }
 }

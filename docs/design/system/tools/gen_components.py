@@ -196,14 +196,16 @@ comp("AppNavigationRail", "Navigation", 420, """
 Expanded windows with sufficient height use a rail at least 88 dp wide. Sources sit at the top and Journal and Settings at the bottom.
 
 - Kit: `AppNavigationRail` + `AppNavigationRailItem`; `SourceNavigationRail` in feature:navigation chooses it (`sourceNavigationUsesRail()`).
-- A horizontal gradient blends 3% foreground into the canvas at the leading edge and fades to the canvas at the inner edge. Mirror it in right-to-left layouts. OLED and High Contrast use a solid canvas. High Contrast keeps the separator.
-- The active destination has a leading marker and a radial glow in the selected color. Keep the marker visible without the glow in High Contrast.
-- Content beside the rail starts `gutter` after its inner edge.
+- **On the back layer** (decided 2026-12-27, Android). The rail has no ground, line or shade of its own: it lies on the colour of the book in front, `AppBackLayer`, which starts at the screen's edge and goes on behind the clock. See [the frame](../../layout.md).
+- Icons and labels are white in every theme, as all text on a book's colour is. The chosen place is at 100% and weight 800, the others at 72% and weight 600.
+- **The mark** of the chosen place is a glass lozenge behind icon and label: 72 x 64, radius 22, white at 15% with an inner line of white at 20%. It glides from the old place to the new one (`AppMotion.spatial`) and is there at once with animations off. It grows with the text size.
+- High Contrast: the back layer is the plain raised surface, the mark is filled with the theme's ink and the chosen icon and label are cut out of it; the other places are at 100%.
+- Content beside the rail starts `gutter` after the sheet's edge, which is the rail's inner edge.
 - The keyboard doesn't move the rail: it covers the rail's foot, as it covers the page. A label is never squeezed or hidden to make room for it.
 - The rail is the screen's name: nothing on the screen repeats it.
 """, f"""
-<div class="yb yb-ground" style="display:flex;height:400px;border:1px solid var(--outline-variant);border-radius:12px;overflow:hidden;width:260px">
-  <nav class="yb-rail" style="justify-content:space-between">
+<div class="yb" style="display:flex;height:480px;border-radius:12px;overflow:hidden;width:260px;padding-top:24px;background:linear-gradient(#1f4737,#0c2620)">
+  <nav class="yb-rail is-on-colour" style="justify-content:space-between">
     <div style="display:flex;flex-direction:column;gap:12px;align-items:center">
       <div class="yb-rail-item"><span>{ic("collections_bookmark")}</span><span>Kavita</span></div>
       <div class="yb-rail-item"><span>{ic("folder")}</span><span>Local</span></div>
@@ -214,7 +216,7 @@ Expanded windows with sufficient height use a rail at least 88 dp wide. Sources 
       <div class="yb-rail-item is-selected"><span>{ic("settings")}</span><span>Settings</span></div>
     </div>
   </nav>
-  <div style="flex:1;padding:84px 24px 0" class="yb-caption">content starts 24 after the hairline</div>
+  <div style="flex:1;padding:84px 24px 0;border-top-left-radius:28px;background:var(--background)" class="yb-caption">the sheet: round at its top start corner, content starts 24 after its edge</div>
 </div>""")
 
 def phone_tab(icon, label, selected=False):
@@ -476,14 +478,14 @@ Use the adaptive sheet for modal content, including Library options, Downloads, 
 - **Presentation.** Android uses `AppAdaptiveSheet` with `AppSheetOptions`. iOS uses `AppSheetSurface` through the sheet and reader presenters. Keep alerts, system pickers and permanent panes separate.
 - **Backdrop.** Use one 22% dim layer without blur. Fade it with dismissal. Keep the existing layer when opening a nested chooser such as Fonts.
 - **Surface.** Follow the [Loop sheet](../../../../loop-system/components/controls.css). Mix 70% raised with 30% canvas in sRGB and fade to canvas at 46% along the 168° CSS gradient. Use the full measured panel bounds so the header, rows and safe area share one opaque surface. Keep light fixed to the panel while the body scrolls. Reader tabs have their [own gradient](../../../../loop-system/components/secondary.css) at 167° from 45% raised to canvas over the entire strip.
-- **Edges.** Use an 11% foreground outline and fine inner top highlight. A soft black shadow follows the silhouette. On phone reading panels it falls toward the page above the sheet. Retain the solid OLED and High Contrast surfaces with visible outlines. Docked filters remain part of the tablet layout.
+- **Edges.** Use an 11% foreground outline and fine inner top highlight. A soft black shadow follows the silhouette. On phone reading panels it falls toward the page above the sheet. Retain the solid OLED and High Contrast surfaces with visible outlines.
 - **From its edge.** The sheet comes from the bottom on a phone and from the side on a tablet, on Loop's springs (`AppMotion.SheetInStiffness` 112 with damping .94 in, 125 without overshoot out), and leaves the same way. While it comes, the page behind steps back: on a phone to 92.5% of its size around its middle, on a tablet to 95.5% towards the rail, with rounded corners. It is at rest when the sheet is 80% of the way in and moves in every second frame, so the sheet itself stays smooth: the two are separate windows. In a dark theme black shows behind it, in a light one a deeper shade of the paper. The header leads and the rows follow it, the lower ones a little later (`Modifier.followsSheet()` on each row, or the whole body as one block). A sheet over a sheet pushes the lower one back the same way. Over an open book nothing steps back: the passage keeps its place. Try it on the [motion page](../../../../loop-system/motion/index.html).
 - **In your hand.** Drag it back to its edge from the handle or from the top of its list: the page behind follows the finger. A flick, or a third of the way, closes it; anything less springs back.
 - **A cover slips into its details.** When a book's details come from the side, its cover leaves the page and flies into its place at the head of the panel, over everything, on the panel's own spring: eased at both ends, rising 22 on the way (`SheetCoverFlight`). Its place on the page stays empty until the details close and it flies home; with a finger on the panel it follows the finger. A series flies as the stack it is, and its details show the same issues as its stack in the Library. It doesn't fly when the cover is scrolled away in the panel, when another book was opened from these details, when its place on the page is gone, in High Contrast or with animations off: then the panel moves alone. On a phone the page opens out of the cover instead.
 - **On the iPhone** (built 2026-12-26) the page's top edge comes to rest just under the status bar: with Android's 4 below its middle position the edge would cut through the clock. The page and the sheet move on one clock, so the page needs no head start and no skipped frames. Only its picture moves: the page keeps its real place, because safe areas, touches and VoiceOver are measured from it. A closing sheet is a picture that slides away, so the page takes touches at once. Once a sheet follows the finger, the button under the finger is no longer pressed. The book page keeps its zoom out of the cover, over a page that stays still.
 - **Animations switched off** in the system: the sheet only fades, and the page behind stays still. High Contrast keeps the page still too.
 - **Compact.** Extend the surface to the bottom of the window with 34-unit top corners and a centred 38 × 4 handle. Apply the bottom safe inset inside the surface. Keep controls above the home indicator and system navigation. Fit short menus and scroll longer content.
-- **Wide.** Use a side panel, with Contents at the leading edge and reading settings at the trailing edge. The Android presets include 395 dp for reading settings, 440 dp for Library options and Contents, 474 dp for Downloads and 540 dp for book details. Allow space for system bars.
+- **Wide.** Use a side panel, with Contents at the leading edge and reading settings at the trailing edge. The Android presets include 395 dp for reading settings, 440 dp for Library options and Contents, 474 dp for Downloads and 540 dp for book details and Filters. A panel whose pages differ in length (Filters) fills the height, so it doesn't change its size from page to page. Allow space for system bars.
 - **From a bar button.** A short panel (Library options, New, a list's menu) opens directly under the bar it came from, at the gutter on its button's side (Sources at the start, under the source's name; the others at the end), and is as tall as what it holds. It never stands at the foot of a tablet, a screen away from the button.
 - **Navigation.** Use the shared panel header with a title, optional Back and trailing Close. Keep the passage in place when closing reader controls. Dismiss before launching a follow-up action or picker.
 - **Sections.** Use a 20-unit body inset. Place `AppSheetLabel` above a group of rows, `AppGroupLabel` above several groups and `AppSheetDivider` between sections. Leave a 16-unit gap with `AppSheetSectionEnd` unless the last row already supplies padding. Give full-width footer actions a 20-unit inset.
@@ -641,6 +643,23 @@ Use [Loop filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=
   <span class="yb-chip">EPUB <span class="yb-count">14</span></span>
   <span class="yb-chip is-selected">CBZ <span class="yb-count">20</span></span>
 </div>""")
+
+comp("AppReadPill", "Actions", 260, """
+# AppReadPill
+
+The one thing to do on a page, as a pill that floats over the list and stays while it scrolls: on a phone, reading the next issue of a series ([Library home](../LibraryHome/README.md), The page of a series).
+
+- Kit: `AppReadPill(label, onClick, cover)`. 54 tall, round, filled with the theme's ink (`onBackground`) and written on in its paper (`background`), so it is dark in Paper and light in Graphite. High Contrast has a border of 2 as well.
+- The issue's cover stands at its start, 28 × 42, then the label, 16 at 700 on one line, then an arrow of 20. 12 before the cover, so its corners stay inside the round end, 22 after the arrow, 12 between. Sizes are `readPill` in tokens.json.
+- It stands in the middle, 12 above the dock, and never on the dock or its Search. Where the dock hides on the way down the pill goes down with it and takes its place. The list ends 12 above the pill, so the last row can be read; Back to top and a toast stand above it.
+- It rises 30 and fades in after the page has come, and is gone while books are picked. With animations off it is there.
+- A cover beside the pill would only repeat the label to TalkBack: the pill is one button with the label as its name.
+- One pill to a page. In a window with the rail the action stands in the page's heading instead.
+""", f"""
+<div class="yb yb-ground" style="padding:28px;display:flex;flex-direction:column;align-items:center;gap:12px;width:360px">
+  <div style="height:54px;border-radius:27px;background:var(--on-surface);color:var(--surface);display:flex;align-items:center;gap:12px;padding:0 22px 0 8px;font:700 16px/20px var(--font-sans);box-shadow:0 10px 26px rgba(0,0,0,.28)"><span style="width:28px;height:42px;border-radius:2px;background:#1d4456"></span>Read issue 5<span aria-hidden="true">→</span></div>
+  <span class="yb-caption">12 above the dock</span>
+</div>""", width=416)
 
 comp("AppTabPill", "Actions", 160, """
 # AppTabPill

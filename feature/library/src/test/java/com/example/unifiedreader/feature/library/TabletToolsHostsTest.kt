@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TabletToolsHostsTest {
-    private val tools = TabletLibraryTools(search = {}, actions = {})
+    private val tools = TabletLibraryTools(search = { _, _ -> }, actions = {})
 
     @Test
     fun `the page a source switch leaves does not take the tools off the page it opens`() {
@@ -27,6 +27,6 @@ class TabletToolsHostsTest {
     fun `only the tools a page draws count as drawn`() {
         val hosts = TabletToolsHosts()
         hosts.join(Any(), tools)
-        assertFalse(hosts.draws(TabletLibraryTools(search = {}, actions = {})))
+        assertFalse(hosts.draws(TabletLibraryTools(search = { _, _ -> }, actions = {})))
     }
 }

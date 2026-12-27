@@ -45,6 +45,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 internal fun LibraryFilterRow(
     heading: LibraryGridHeading? = null,
     series: LibrarySeriesPage? = null,
+    download: LibraryPileCommand? = null,
     frame: LibraryListFrame? = null,
     showConnectionStatus: Boolean = true,
     scaleJacket: (@Composable (Modifier) -> Unit)? = null,
@@ -61,8 +62,6 @@ internal fun LibraryFilterRow(
     lockedSortLabel: String? = null,
     // null opens the filter sheet at the top; a panel opens it at that section.
     onOpenFilterPanel: (LibraryFilterPanel?) -> Unit,
-    // The filters are docked open beside the library: the Filters chip shows as selected.
-    filtersOpen: Boolean = false,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     onSortModeChanged: (LibrarySortMode) -> Unit,
     onGridCellSizeDpChanged: (Int) -> Unit,
@@ -82,7 +81,7 @@ internal fun LibraryFilterRow(
             LoopCatalogCommands(
                 filter = {
                     LibraryFiltersChip(
-                        appliedCount = appliedFilters.size, enabled = filtersEnabled, selected = filtersOpen,
+                        appliedCount = appliedFilters.size, enabled = filtersEnabled,
                         onClick = { onOpenFilterPanel(null) },
                     )
                 },
@@ -106,8 +105,8 @@ internal fun LibraryFilterRow(
         }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        LibraryHeadingCommands(frame, showConnectionStatus, heading, series != null, onFilterStateChanged, commands)
-        if (appliedFilters.isNotEmpty() && !filtersOpen) {
+        LibraryHeadingCommands(frame, showConnectionStatus, heading, series, download, onFilterStateChanged, commands)
+        if (appliedFilters.isNotEmpty()) {
             // What hangs out of the window beside the pane holds no chips.
             val room = if (frame?.slide == null) Modifier else Modifier.width(frame.commandRoom)
             AppliedFilterChips(appliedFilters, onOpenFilterPanel, onFilterStateChanged, room)
@@ -120,27 +119,32 @@ private fun LibraryHeadingCommands(
     frame: LibraryListFrame?,
     showConnectionStatus: Boolean,
     heading: LibraryGridHeading?,
-    inSeries: Boolean,
+    series: LibrarySeriesPage?,
+    download: LibraryPileCommand?,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     commands: @Composable () -> Unit,
 ) {
     val tools = frame?.tools
+    val onSheet = LocalHeader.current?.tools
     val title = @Composable {
         if (heading != null) {
             val gap = Modifier.padding(end = AppLayout.headingGap)
-            if (inSeries) SeriesHeading(heading, gap) else LibraryViewHeading(heading, onFilterStateChanged, gap)
+            if (series != null) SeriesTitle(heading, series.read, gap) else LibraryViewHeading(heading, onFilterStateChanged, gap)
         }
     }
     if (tools != null) {
         LibraryListCommands(
-            frame, tools, showConnectionStatus, commands = commands,
+            frame, tools, showConnectionStatus, inSeries = series != null, commands = commands,
             heading = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (inSeries) tools.back()
+                    if (series != null) tools.back()
                     title()
                 }
             },
+            lead = { if (series != null) SeriesCommands(series, download) },
         )
+    } else if (series != null && heading != null && onSheet != null) {
+        PhoneSeriesHeading(series, heading, onSheet, download, commands)
     } else {
         FlowRow(
             Modifier.fillMaxWidth(),

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppCoverShape
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.components.loopReadingGlass
@@ -61,33 +62,36 @@ import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
- * The books you are reading beside the list, on the deep colour of the one in front. The list slides over them until
- * only a strip is left, with a small cover and how far it is read. While the docked filters lie in the pane's place
- * ([covered]), its colour stays around them.
+ * The books you are reading beside the list, on the window's back layer in the deep colour of the one in front. The
+ * list slides over them until only a strip is left, with a small cover and how far it is read, or over all of it. Then
+ * the books are only not seen: they keep their places for the covers that fly back, and the window keeps their colour.
  */
 @Composable
-internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, content: LibraryPaneContent, covered: Boolean) {
+internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, content: LibraryPaneContent) {
     val there by animateFloatAsState(
-        targetValue = when {
-            covered -> 0f
-            content.setAside -> SetAsideAlpha
-            else -> 1f
-        },
+        targetValue = if (content.setAside) SetAsideAlpha else 1f,
         animationSpec = AppMotion.effects(), label = "pane",
     )
     val touch = remember { LibraryPileTouch() }
     Box(Modifier.fillMaxSize()) {
         val tones = pileTones(content.reading.books, content.coverImageUrlProvider)
-        val ground = Modifier.fillMaxSize().libraryPushedGround { Offset(slide.places.edge(slide.progress).toPx(), 0f) }
-        LibraryGround(content.reading.pile, tones, ground, content::coversWindow) {
-            if (content.presence() < 1f) size else Size((slide.places.edge(slide.progress) + LibraryListRadius).toPx(), size.height)
+        val pile = content.reading.pile
+        LendLibraryGround(pile, if (content.reading.isLoading) listOf(null) else tones, stays = content.host == null, content::coversWindow)
+        LendSheetEdge { Offset(slide.edge.toPx(), 0f) }
+        // A list's page lies over the sheet of Lists, and comes out of its folder in its own colour.
+        if (content.host != null || LocalAppBackLayer.current == null) {
+            val ground = Modifier.fillMaxSize().libraryPushedGround { Offset(slide.edge.toPx(), 0f) }
+            LibraryGround(pile, tones.known(), ground) {
+                if (content.presence() < 1f) size else Size((slide.edge + LibraryListRadius).toPx(), size.height)
+            }
         }
         // As one picture: covers that fade one by one show through each other.
-        Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer { alpha = there * content.presence() }) {
-            if (covered && there == 0f) return@Box
-            val books = Modifier.fillMaxSize().libraryPushedBooks { slide.places.edge(slide.progress).toPx() }
+        Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer {
+            alpha = if (slide.cover.isThere) 0f else there * content.presence()
+        }) {
+            val books = Modifier.fillMaxSize().libraryPushedBooks { slide.edge.toPx() }
             Box(books.clearAndSetSemantics {}) { PaneBooks(slide, metrics, content, touch) }
-            if (!covered && !content.setAside) PaneTouches(slide, metrics, content, touch)
+            if (!slide.cover.covers && !content.setAside) PaneTouches(slide, metrics, content, touch)
         }
     }
 }
@@ -216,11 +220,12 @@ private fun BoxScope.PaneTouches(slide: LibrarySlide, metrics: LibraryPaneMetric
 }
 
 /**
- * The list's own ground beside the pane: round at the two corners on the pane's side, the shade it throws there, and
- * the handle for a finger. It goes on under the window's lower and end edges. Drawn once: the list is only pushed.
+ * The list's own ground beside the pane: round at its top corner on the pane's side, the shade it throws there, and
+ * the handle for a finger. It goes on under the window's lower and end edges. Drawn once: the list is only pushed. Over
+ * the books it is a sheet like any other, without the shade and the handle.
  */
 @Composable
-internal fun Modifier.libraryListSheet(): Modifier = libraryPushedList {
+internal fun Modifier.libraryListSheet(cover: LibrarySheetCover): Modifier = libraryPushedList {
     val colors = LocalLoopColors.current
     val edges = LocalLibraryEdges.current
     drawWithCache {
@@ -229,20 +234,28 @@ internal fun Modifier.libraryListSheet(): Modifier = libraryPushedList {
         val tall = size.height + edges.calculateBottomPadding().toPx()
         val corner = CornerRadius(LibraryListRadius.toPx())
         val line = 1.dp.toPx()
-        // The end corners lie outside the window: with four alike it is an outline Android can fill without a mask.
-        val sheet = Size(wide + 2 * corner.x, tall)
+        // The other corners lie outside the window: with four alike it is an outline Android can fill without a mask.
+        val sheet = Size(wide + 2 * corner.x, tall + 2 * corner.y)
         val reach = SheetShade.toPx()
-        val shade = Brush.horizontalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = SheetShadeAlpha)), -reach, corner.x)
-        val rim = Path().apply { addRoundRect(RoundRect(-line / 2, -line, sheet.width, tall + line, corner)) }
+        // It goes round the corner and is gone at the top: the colour runs on there, under the clock.
+        val around = reach + corner.x
+        val dark = Color.Black.copy(alpha = SheetShadeAlpha)
+        val shade = Brush.horizontalGradient(listOf(Color.Transparent, dark), -reach, corner.x)
+        val shadeAbove = Brush.radialGradient(listOf(dark, Color.Transparent), Offset(corner.x, around), around)
+        val rim = Path().apply { addRoundRect(RoundRect(-line / 2, -line / 2, sheet.width, sheet.height, corner)) }
         val grip = Size(GripWidth.toPx(), GripHeight.toPx())
         val gripAt = Offset((AppLayout.inset.toPx() - grip.width) / 2, (size.height - grip.height) / 2)
         val ink = colors.onBackground.copy(alpha = GripAlpha)
         onDrawBehind {
+            val beside = 1f - cover.share
             scale(if (layoutDirection == LayoutDirection.Ltr) 1f else -1f, 1f) {
-                if (!colors.highContrast) drawRect(shade, Offset(-reach, 0f), Size(reach + corner.x, tall))
+                if (!colors.highContrast) {
+                    drawRect(shadeAbove, Offset(-reach, 0f), Size(around, around), alpha = beside)
+                    drawRect(shade, Offset(-reach, around), Size(around, tall - around), alpha = beside)
+                }
                 drawRoundRect(colors.background, size = sheet, cornerRadius = corner)
                 drawPath(rim, colors.hair, style = Stroke(line))
-                drawRoundRect(ink, gripAt, grip, CornerRadius(grip.width / 2))
+                drawRoundRect(ink, gripAt, grip, CornerRadius(grip.width / 2), alpha = beside)
             }
         }
     }

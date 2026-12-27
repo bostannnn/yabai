@@ -1,0 +1,318 @@
+# Android polish after 0.55.0
+
+Started on 27 December 2026. The owner tried 0.55.0 on their tablet: "I like most of it, but some elements are weird and I
+want to work on them". This plan holds those elements: what is weird, why, what was decided, and where each one stands.
+
+**How it runs.** Design first, with the owner, then code only for what they chose. Each element is looked at in the running
+app (PC emulator, tablet and phone size), then shown in a clickable mockup in `docs/design/loop-system/polish/`: the app as it
+is beside two or three clearly different versions, real covers, Graphite and Paper, tablet first, with movement that also plays
+slowly. The owner chooses. Good design and UX come before a match with Loop. Only the owner accepts a screen.
+
+**Who writes what.** This session: all Android code, this file, the polish mockups, both PC emulators. The iPhone's orchestrator
+(`local_98e2f20b`): `ios/`, `IOS_PORT_PLAN.md`, `LOOP_NATIVE_PLAN.md`. Shared: `docs/design/system/` and local `main`. Until
+`claude/iphone-review-1` and `-2` are merged, `LibraryHome/README.md`, `tools/gen_screens.py` and `motion/LIBRARY_BUILD.md` are
+not touched here; the other orchestrator is told before `tokens.json` changes. What is decided and built on Android goes to them
+as a short note with the commit and the values.
+
+## Where this stands
+
+27 December 2026. Points 1 and 2 were looked at on the PC's emulator with the 0.55.0 code and a pretend Kavita: tablet in Paper and
+Graphite, and at a phone's size. The pictures are in `docs/design/loop-system/polish/seen/`. Their mockup is
+[group1-frame.html](../design/loop-system/polish/group1-frame.html): today beside versions A, B and C. **The owner chooses.**
+No app code is changed. Group 1 is decided: A, with the colour of the book in front as ground. Group 2 has its mockup and waits for the owner's
+choice. Then the phone's series page, and group 3: the small faults and the three movements.
+
+**The mockups** are built by `python3 docs/design/loop-system/polish/build.py` from `polish/src/`: one file each, with Loop's
+covers and fonts written into it, because the app's preview pane loads nothing that lies beside a page. The built pages are not in git:
+run the script once in a new checkout, then the links below open.
+
+## The list
+
+| # | Element | Where | Status |
+|---|---|---|---|
+| 1 | The status bar (clock, battery) | Tablet | Decided: A, with your book as ground. To build |
+| 2 | The rail (Library, Lists, Journal, Settings) | Tablet | Decided: A, with your book as ground. To build |
+| 3 | The pile on the page of a series and on a filtered Library | Tablet and phone | Decided: the sheet alone; on the phone Read is a pill over the dock. To build |
+| 4 | Smaller faults: broken transitions and others | Tablet walked, phone not | Seven found; see the table |
+
+### 1 · The status bar
+
+- **The owner:** "it looks at odds and weird with everything else in the app."
+- **What the app does** (from the code, not yet seen running): on the tablet the book's deep colour runs along the whole top
+  edge at the height of the status bar, over the rail and over the list, and both start below it. It was done because Android
+  gives clock and battery one ink for the whole window (`LocalRailStatusGround` in `AppNavigationRail.kt`, `StatusIcons.kt`;
+  decision 4 in `LIBRARY_BUILD.md`, which already said the owner has to see it in Paper).
+- **Seen on the emulator:** only the Library, a series and a list's page have the band; Lists, Journal and Settings have a plain
+  paper bar with a dark clock. In Paper the band is a coloured stripe over a cream rail and a cream list. In Graphite it is still
+  there, blue-grey over black. On a phone there is no fault: the colour simply lies under the clock.
+- **What is wrong:** the band belongs to no layer. It is there for the clock's sake, and it shows.
+- **Decided:** nothing yet. See "Group 1" below.
+
+### 2 · The rail
+
+- **The owner:** everything else is redesigned and slides; the rail "is straight from the old design".
+- **What the app does:** `AppNavigationRail` in `core:ui-components`, 88 dp, on the screen's flat background with a faint
+  light along its edge, icon over label, a pill behind the chosen one. It predates the two layers: it takes no part in the
+  deep colour, in the list that slides, or in any movement.
+- **Seen on the emulator:** the rail is a paper column between the screen's edge and the colour, so the Library reads paper,
+  colour, paper. With the list slid over, a dark strip 108 wide stands between two cream fields. The chosen place is a small bar
+  at the edge and orange ink, which nothing else in the app uses. Sources (Kavita, Local, Add) and screens (Lists, Journal,
+  Settings) share the column; the phone keeps sources in the heading and has a glass dock for the screens.
+- **What is wrong:** it cuts the back layer off from the edge of the screen, and it never moves.
+- **Decided:** nothing yet. See "Group 1" below.
+
+### 3 · The pile on a series and on a filter
+
+- **The owner:** the pile that turns is good on the main page, to resume a book quickly. "Why would I need it when I open a
+  series?" Not sure it is good UX there, or on a filter.
+- **What the app does:** since slice 5 the page of a series is the Library's own screen with another pile, its issues with the
+  next one in front. Local and Grimmory have no page for a series; there a series is a filter, so the pile shows with it.
+- **First impression:** agreed. On the Library the pile answers "what was I reading?", a choice between books. In a series
+  there is one sensible answer, the next issue, and the issues are already the list beside it. The pile says the same thing
+  twice and costs a third of the tablet.
+- **Decided by the owner (27 December 2026):** "Drop the pile whenever the Library is filtered or searched, and on a series."
+  So the pile stays only on the unfiltered Library. What stands in its place (nothing, a small header, the next issue as one
+  line) is still to be shown in a mockup and chosen. Open: whether In progress, picked in the heading's menu, counts as a filter.
+
+### 4 · Smaller faults
+
+Collected while 1 to 3 are looked at on the emulator, with whatever the owner notes on the tablet. Each gets a line: where, what
+happens, what should happen.
+
+- **"Your library is here", after a first sync (tablet, Paper):** the clock and the battery are white on the cream page, so they
+  are gone. They should be dark. Picture: `polish/seen/t-first-sync-paper.jpg`.
+
+**The walk of 27 December 2026:** the tablet emulator, Paper, the pretend Kavita, every animation at a tenth of its speed, a
+picture about every tenth of a real second. The frames of four of them are in `polish/seen/walk/`. Not walked: the phone, an
+EPUB (the pretend server has comics only), a list's folder, the pile that spreads (one book in progress is no pile).
+
+| # | Where | What happens | What should happen | Status |
+|---|---|---|---|---|
+| F1 | "Your library is here" | Clock and battery white on cream | Dark | To fix |
+| F2 | A comic opens out of its cover (`book-opens.html`) | Half way, a small cover with the title shows through the first page while the reader's bars fade in. A comic's first page is its cover, so the film goes cover, title leaf, the same cover. The strip of pages is empty for about half a second | No title leaf for a comic: the cover grows into the first page. Bars after the film | Waits for keep or drop of the movement |
+| F3 | A series opens and closes | The whole page fades through a grey wash; the stack that was tapped does nothing | Falls away with group 2: the sheet slides over the pane | Rebuilt with group 2 |
+| F4 | Selecting books (`selection.html`) | The bar with "Add to list" is centred on the window, so it lies across the pane's edge, half on the dimmed pile | Centred on the list | To fix |
+| F5 | The front book's ⋯ opens its details (`cover-to-details.html`) | The cover flies from the pane across the whole grid, over the other covers, to the panel on the right, about 800 dp | The owner judges it on the tablet; a shorter way would be a cover that grows in the panel | Waits for keep or drop of the movement |
+| F6 | Filters open in the pane's place (`filters-open.html`) | The panel fades in over the pile while the pile's words are still readable, and comes from under the rail with its heading cut | One movement, nothing readable through anything | Goes with Filters from the right |
+| F7 | Changing place on the rail | The whole page fades through paper, pane and band too | Falls away with A: the colour stays and only the sheet changes | Rebuilt with group 1 |
+
+| F8 | Phone, selecting a book after Filters, a series pick, Clear all and Back | "1 selected" is drawn over the current book's title (`LibraryFoldState.kt`, `LibraryFoldBar.kt`); 0.55.0 does it too | The title gives way | To fix |
+| F9 | Tablet, "Saved to Lists" | The message is centred on the window and crosses the pane's edge (`UnifiedReaderScaffold.kt`) | Centred on the list | To fix |
+| F10 | A new smart list closed with a tap beside its sheet | The Library is left without its heading menu, on the phone too | The menu comes back | To fix |
+
+F8 to F10 were found by the session that built Filters, and left alone.
+
+**Filters come from the right** (the owner, 27 December 2026: "A side sheet from the right edge, like a book's details"). They
+stood where the pane is, and the pane goes away as soon as a filter is picked. On the tablet they are an `AppSideSheet` now, and
+F6 goes with the old panel.
+
+## Group 1 · the status bar and the rail
+
+One mockup for both, because the band exists only where the rail and the colour disagree about the top edge.
+
+| Version | The idea | The status bar | The rail |
+|---|---|---|---|
+| Now | | A band of the book's colour over rail and list | Paper column, sources and screens |
+| A · One back layer | The colour starts at the screen's edge; the list is the only sheet | White on the back layer, on every screen | Lies on the colour, white; a glass mark glides to the chosen place. Lists, Journal and Settings get a calm deep ground and become sheets too |
+| B · The dock | The phone's dock, upright | White on the colour in the Library, dark on paper elsewhere | Gone. Four places in a glass capsule; sources move into the heading, as on the phone |
+| C · Paper frame | The colour becomes a rounded card | Dark on paper everywhere, no band | Stays paper, with a soft mark behind the chosen icon |
+
+A switch on the page hides Android's bar and puts a clock into the rail or the dock, for every version.
+
+**Recommended: A.** It answers both points with the one idea the redesign already has, two layers, and it is what the phone
+does. The band stops being a stripe, because it is the back layer showing above the sheet. The rail keeps its reach and its
+labels. What it costs: in Paper the rail is dark on every screen, the other screens need a ground colour (the mockup's are a
+proposal), and `tokens.json` gets new values, so the iPhone's orchestrator is told first. Worth taking from B whatever is chosen:
+sources in the heading, so the rail holds four places like the phone's dock. Not recommended: hiding Android's bar. It takes the
+battery and the notifications away to solve what A solves anyway.
+
+**The owner's choice (27 December 2026): A, one back layer.** "Rail on the colour, list as the only sheet." The sources stay in
+the rail; the owner did not take the four places. Android's bar stays.
+
+**The details of A,** shown in [group1-a.html](../design/loop-system/polish/group1-a.html):
+
+| Detail | Choices | Recommended |
+|---|---|---|
+| The ground behind Lists, Journal and Settings | Calm (one deep neutral) · Each its own (Journal indigo, Lists brown) · Your book (the colour of the book in front, everywhere) | Your book |
+| The mark of the chosen place | Glass (a lozenge that glides) · Ink (no shape: full white and a dot) | Glass |
+| Labels under the icons | Shown · Icons only | Shown |
+| The sheet's corner | Top only · Top and bottom, with the colour showing below | Top only |
+
+**The owner's choice (27 December 2026): as recommended.** The ground behind every screen is the colour of the book in front
+("Your book"), the mark is the glass lozenge that glides, labels are shown, and the sheet is round at the top only.
+
+## Group 2 · where the pile goes away
+
+The mockup is [group2-pile.html](../design/loop-system/polish/group2-pile.html), drawn in the frame of A: a series, a search, a
+filter and In progress, today beside three versions. Looked at as it is in the emulator pictures of 27 December (slices 4 and 5):
+a series turns a pile of its own issues, search results stand beside a pile they have nothing to do with, and In progress shows
+the same books in the pile and in the grid.
+
+| Version | A series | Search, filter, In progress |
+|---|---|---|
+| Now | A pile of its issues that turns | The Library's pile stays beside the results |
+| 1 · The sheet alone | The issues at full width; Read in the heading, the next issue marked | Full width, nothing else |
+| 2 · One cover, standing still | A narrower pane (340) with the next issue alone, the line of issues and Read; nothing turns | The list slides over to the strip (108): the book in front stays one tap away |
+| 3 · A line on top | A band of colour above the sheet with cover, line of issues and Read | A slim line above the sheet to go on reading |
+
+**Recommended: 2.** On a series the big Read stays under the left thumb and the cover that was tapped has a place to land, but
+nothing turns and the pane is narrower. For search, filters and In progress it uses the slide the app already has, so there is
+little new to build, and it comes back by itself when the filter is cleared. Version 1 is the literal answer to "why would I
+need it"; its Read is a small button far from the thumbs. Version 3 costs height, which a landscape tablet has least of. The
+versions can be mixed: the series of one with the rest of another.
+
+**The owner's choice (27 December 2026): 1, the sheet alone.** "Full-width sheet everywhere; Read sits in the series heading."
+The recommendation was 2; the owner took the plainer one. So on the tablet the pile and its pane show only on the unfiltered
+Library. On a series, a search, a filter and In progress the sheet covers the pane, and only the rail and the top edge keep the
+colour. A series has Read in its heading and marks the next issue in the grid.
+
+**The phone** follows in [group2-phone.html](../design/loop-system/polish/group2-phone.html): the sheet covers the fold, and the
+open point is where Read goes, because a phone's heading has no room for it.
+
+| Version | Where Read is |
+|---|---|
+| Now | In the fold, under a pile of issues that turns |
+| P1 · A row under the heading | A full-width button between the heading and Filter; it scrolls away with the list |
+| P2 · Above the dock | A pill that floats over the dock and stays while you scroll |
+
+**Recommended: P2.** It is always under the thumb, also far down in a long series, and it says which issue. P1 is gone after
+one swipe.
+
+**The owner's choice (27 December 2026): P2.** "A pill over the dock that stays while you scroll." Search, filters and In
+progress on the phone have nothing to choose: the sheet covers the fold.
+
+## Build order
+
+Nothing is built yet. Each piece: the design system first (`docs/design/system/`), then the code, the unit tests of the changed
+modules, one look at the running screen beside its mockup, and the owner sees it before it is merged.
+
+| Piece | What | Where mostly | Depends on |
+|---|---|---|---|
+| 1 · The frame | A: the rail on the colour of the book in front, every screen a sheet with a round top corner, white clock, the glass mark that glides. The band and `LocalRailStatusGround` go. F1 and F7 with it | `core:ui-components` (`AppNavigationRail`), `feature:navigation`, the top-level screens in `app`, `LibraryLending.kt` | The iPhone's orchestrator knows about the new tokens |
+| 2 · The pile only on the Library | Tablet: on a series, a search, a filter and In progress the sheet covers the pane. A series has Read in its heading and marks the next issue. Phone: the sheet covers the fold, Read is a pill over the dock. F3 with it | `feature:library` (`LibrarySeriesPile.kt`, `LibrarySlide.kt`, `ParallelLibraryBody.kt`, the phone's fold) | Piece 1, because both change what the Library lends the rail |
+| 3 · Filters from the right | The tablet's Filters as an `AppSideSheet`; the docked panel goes. F6 with it | `feature:library` (the Filters files) | Piece 2 |
+| 4 · The selection bar | F4: centred on the list | `feature:library` | None; can ride with 3 |
+
+**Both reported on 27 December 2026 (see "Built, waiting for the owner's look"). Started** by the owner's word ("commit and start separate opus agents to build it"): piece 1 in session
+`polish-frame` (branch `claude/android-polish-frame…`) and pieces 3 and 4 together in session `polish-filters`
+(`claude/android-polish-filters…`), both on Opus, both cut from this plan's branch at `890a7cac`. They write different files.
+Piece 2 starts when the frame is in. Neither session edits this file; the orchestrator writes their results here.
+The frozen files (`LibraryHome/README.md`, `tools/gen_screens.py`, `motion/LIBRARY_BUILD.md`) are free: `claude/iphone-review-1`
+and `-2` are in `main` since 27 December (checked at `7061e34b`).
+
+**For the iPhone to follow, once built:** no pile beside a search, a filter, In progress or a series on the iPad either. `main`
+has "the pile stays beside a search on the iPad" (`7061e34b`), which is the opposite of what the owner chose for Android.
+
+## Built and merged into the plan's branch
+
+**The owner looked at the pictures on 27 December 2026 and said: "Merge and go on".** Both branches are in
+`claude/musing-meitner-f9cbcb` (`62071fe9`), not in `main`. The sum: 2,614 unit tests, none failed, 46 skipped; detekt and lint
+pass after one comment in `SourceNavigationFrame.kt` was wrapped (it was 180 wide, re-wrapped after the frame's own run).
+Piece 2 was built on top of it (next section). Not accepted yet: only the owner's tablet says how it feels.
+
+Pictures of both, beside 0.55.0: `output/captures/android-polish/Frame.html` and `Filters.html` in the orchestrator's checkout
+(local, not in git). Nothing is merged. The two branches merge with one conflict, in `docs/design/system/tools/gen_screens.py`.
+
+**Piece 1 · the frame** (`claude/android-polish-frame-bd0417`, `37ab4c19` design system, `8ce7f1c5` app; 27 December 2026).
+New in the kit: `AppBackLayer`, `AppSheetHost`, `AppRailMark`; `KeptBackLayer` in `core:ui-theme` keeps the colour over a
+restart, because the app can open straight on Settings. Tokens: one new group, `appFrame` (`rail`, `mark`, `sheet`, `change`),
+nothing renamed. 2,615 unit tests, detekt and lint pass; app tests compile and were not run.
+
+- Differs from the mockup: unchosen labels are white at 72%, not 68% (contrast on some book colours); the Library's books stand
+  still while the sheet covers them, only the other screens slide 28 dp; the list's shade on the pane fades out at the top; in
+  portrait the Library's list keeps both top corners; an open list or series shows its own colour while it is open.
+- High Contrast has a plain raised ground, a line round the sheet and a solid white mark. Other themes keep the book's colour.
+- Not checked: the swipe back between screens, covers of different hues (the pretend server's are all teal), the owner's tablet.
+- For piece 2: `libraryPushedPage(alone = true)` turns the back layer slate, so skip it when a filter hides the pile; a Library
+  page without a pane needs no `LendSheetEdge`.
+
+**Pieces 3 and 4 · Filters from the right, the selection bar** (`claude/android-polish-filters-5afbc3`, `cef14f67`, `f1a7f283`,
+`cdaddaef`). Filters are the kit's side sheet, 540 wide like a book's details; `LibraryFilterDock.kt` is gone. 2,603 unit
+tests, detekt and lint pass; `LoopShelvesTest` and `LoopCatalogTest` were changed to compile and not run.
+
+- What one sheet for phone and tablet changes on the tablet: a filter named by the heading (In progress) also shows as a chip with
+  Clear all; "Save as list" is at the foot, shows after a pick and closes the sheet; changing a smart list starts with its
+  summary; **Filters no longer reopen by themselves at launch.**
+- Not checked: TalkBack, right to left, an upright tablet, large text, the owner's tablet.
+- For piece 2: `LibraryPane`'s `covered` is always false and can go; the bar follows the list through `overLibraryList()`.
+
+Neither session republished the design system's artifact.
+
+## Built and merged into the plan's branch: piece 2, the pile only on the Library
+
+**The owner looked at the pictures on 27 December 2026 and said: "Merge it".** It is in `claude/musing-meitner-f9cbcb` (`217ee217`), not
+in `main`. The sum on the PC passed: all unit tests, detekt, lint and the debug app. The merged code is the session's own code (only
+this plan differs), so Gradle took most results from that run. Not accepted yet: only the owner's tablet says how it feels.
+
+Branch `claude/elastic-clarke-af3c77`, on top of `98beeadf`, last commit `32370d77` (27 December 2026). Pictures:
+`output/captures/android-polish/Pile.html` in the orchestrator's checkout (local). Its own run: 2,617 unit tests, none failed, 46
+skipped; detekt and lint pass; no baseline changed. `LoopIssuesTest`, `LoopLibraryPileTest`, `LoopShelvesTest` and `LibraryFoldTest`
+were changed to compile and not run.
+
+- **The rule:** the pile shows only with no series, no search and no filter. Finished, or two statuses together, count as a filter;
+  one Kavita library does not; a smart list's Library is the sheet alone from the start. Picking or adding books is not a filter:
+  the pane stays, dimmed. A tablet standing up takes the phone's form. When a filter is cleared the pile opens again if it was open.
+- **Tablet:** the sheet slides over the pane up to the rail and back, one movement. A series' heading: Back, title and count, the
+  line ("Issue 2 is 50% read · 1 more after it"), Read ("Read issue 5", "Continue issue 5", "Read issue 1 again"), Download with
+  its number, search, Filter and sort, the menu; a second row below 960 dp. The next issue's caption is in the accent colour
+  ("Up next · 22 pages" or "Reading · 40%"). `LibrarySeriesPile.kt` is gone. The spreading pile still works.
+- **Phone:** the sheet covers the fold to 12 below the status bar. Read is the kit's new `AppReadPill` over the dock; it stays
+  while the list scrolls and takes the dock's place when that hides.
+- **F8, F9, F10 are fixed.** F8 could not be reproduced on the old build: a cause found in the code was fixed and the steps are
+  clean now. F10: closing a new smart list's sheet in any way counts as Cancel and goes to Lists.
+- **Differs from the mockup:** the phone's covered sheet keeps the source's name (muted), Downloads and the menu, because filters
+  persist and the source picker would be out of reach; the phone's heading scrolls away with the list; a phone's series says
+  "Sort", not "Unread first"; the pill's cover starts 12 from its edge, not 8; the tablet's series title is 26, not 28.
+- **Tokens, only added:** `librarySheet` (`phoneTop` 12, `radius` 28, `coverStiffnessTablet` 110, `coverStiffnessPhone` 190,
+  `damping` 1, `line` 13, `read` 46/14/700, `seriesCommandsNeed` 960) and `readPill` (`height` 54, `start` 12, `end` 22, `gap` 12,
+  cover 28x42, `arrow` 20, `text` 16, `weight` 700, `aboveDock` 12, `rise` 30).
+- **Seen in the slowed frames, for the tablet to judge:** while a series opens, the list it leaves turns pale before the series'
+  sheet arrives; on the way back the right part of the grid is empty for about 0.4 s.
+- **Not checked:** the owner's devices, the motion at full speed, large text, High Contrast, TalkBack, right to left, manga and
+  book series, a series that is only a filter (Local, Grimmory). The design system's artifact is not republished.
+
+## Before the version (started 27 December 2026, stopped when the PC went off)
+
+The owner said "Prepare a version": one Codex review, one round of fixes, the app tests of the changed screens, the walks; then
+the owner is asked before `main` or a release.
+
+- **Review:** a fresh Codex session (gpt-6.3-astra, read only) over everything Android since 0.55.0, which is exactly this polish.
+  Ten findings, none a blocker; the report is `output/captures/android-polish/codex-review.md` (local).
+- **Fixed in `43f40707`:** clearing filters while a list picks books cleared the Library's own filters for good (also in 0.55.0);
+  on a filtered phone Library the source picker and Back could be pressed under the bar for picked books; a long title made the
+  tablet's Read button squeeze Back and the other commands (now 280 at most); a series' colour was kept for the other screens and
+  over a restart; "the last unread" was said while an earlier issue still waited (now "1 more unread"); the phone's Read pill
+  used the screen's own handler, not the series'; a picked cover was composed again on every frame of its growth.
+- **Not changed, with the reason:** a window with the rail but without room for the pane gets the tablet's series heading, which
+  has Read, so nothing is lost; `LoopLibraryPileTest.resultsAndPickingBringTheListUp` passes as it is; a series' issues are sorted
+  during composition, which is short for one series.
+- **On `43f40707`:** all unit tests, detekt, lint, the debug app and its test package pass on the PC.
+- **App tests on the tablet emulator, final code:** `LoopShelvesTest`, `LoopCatalogTest`, `LoopIssuesTest`, `LoopLibraryPileTest`,
+  `LoopNavigationTest`, `LoopLibraryMotionTest`, `LoopFacetTest`, `LoopListsOverviewTest`, `LoopJournalTest`, `LoopCoverPileTest`:
+  57 run, 56 passed. `LoopCatalogTest.showAllKeepsTheQueryOnTheResultsGrid` passed and failed by turns: a keyboard that comes up
+  late moved the list after "Show all" was found. The test now reaches and presses it again (`2fc130a1`); it passed four times in
+  a row, the first run after an install included, and the class passes (8 tests). The search panel is not part of this polish.
+- **Walks, on `2fc130a1`:** all 16 Android walks pass on the tablet emulator (`compact`, `grid`, `recovery`, `progress`, `pending`,
+  `write`, `defaults`, `seriesEnd`, `archive`, `reader`, `stopping`, `disconnected`, `transfer`, `resume`, `outage`, `catalog`).
+  Their pictures are in `output/captures/android-polish/walks/` (local) and were not compared one by one.
+- **For the next one who runs the walks:** they need an app that was installed, never updated. `adb install -r` over an older
+  build makes every walk wait a minute for the first-launch screen and fail at sign-in; uninstall both packages on the emulator
+  first. `pm clear` between walks is enough after that.
+- The PC went off once in the middle (exit 75); the work went on when the owner said it was back. The emulator is stopped.
+- **Released as 0.56.0 (versionCode 63) on the owner's word, 27 December 2026:** `main` was fast-forwarded to this branch, pushed
+  and tagged. The iPhone project's version in `ios/` was not touched (it is the iPhone orchestrator's). Nothing was judged on
+  the owner's tablet yet.
+
+## The three movements on trial
+
+The owner says keep or drop for each, after trying them on the tablet.
+
+| Movement | Switch | The owner's answer |
+|---|---|---|
+| The pile spreads into In progress | `PileSpreadEnabled` (`LibrarySpread.kt`) | Open |
+| The book opens out of its cover | `BookFilmEnabled` (`AppBookFilm.kt`) | Open |
+| The cover slips into its details | None of its own | Open |
+
+## Decisions
+
+None yet.

@@ -1,11 +1,9 @@
 package com.example.unifiedreader
 
-import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
-import com.example.unifiedreader.feature.navigation.sourceNavigationHasDock
-import com.example.unifiedreader.feature.navigation.sourceNavigationUsesDock
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,62 +22,66 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
-import com.example.unifiedreader.feature.settings.SourceSettingsEntry
-import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.profile
-import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
 import com.example.unifiedreader.core.model.shortDayLabel
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
-import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.downloads.DownloadsSheet
 import com.example.unifiedreader.feature.downloads.liveButtonState
 import com.example.unifiedreader.feature.journal.JournalScreen
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
-import com.example.unifiedreader.feature.library.ReadingHeaderHost
 import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
-import com.example.unifiedreader.feature.library.LocalLibraryCoverAsPrinted
 import com.example.unifiedreader.feature.library.LibraryViewMode
+import com.example.unifiedreader.feature.library.LocalLibraryCoverAsPrinted
+import com.example.unifiedreader.feature.library.LocalLibraryListSelection
+import com.example.unifiedreader.feature.library.ReadingHeaderHost
 import com.example.unifiedreader.feature.library.canSelectInLibrary
 import com.example.unifiedreader.feature.library.libraryDownloadSelectableItems
+import com.example.unifiedreader.feature.library.libraryListFoot
+import com.example.unifiedreader.feature.library.overLibraryList
 import com.example.unifiedreader.feature.library.rememberLibrarySelectionTip
+import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
+import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.lists.rememberListsRouteState
+import com.example.unifiedreader.feature.navigation.LibrarySourcePicker
 import com.example.unifiedreader.feature.navigation.SourceNavigationDestination
 import com.example.unifiedreader.feature.navigation.SourceNavigationFrame
 import com.example.unifiedreader.feature.navigation.canAddNavigationSource
 import com.example.unifiedreader.feature.navigation.knownConnectedServers
-import com.example.unifiedreader.feature.navigation.LibrarySourcePicker
 import com.example.unifiedreader.feature.navigation.navigationSources
+import com.example.unifiedreader.feature.navigation.sourceNavigationHasDock
+import com.example.unifiedreader.feature.navigation.sourceNavigationUsesDock
 import com.example.unifiedreader.feature.navigation.sourceNavigationUsesRail
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.feature.settings.SettingsPage
 import com.example.unifiedreader.feature.settings.SettingsPageSaver
-import com.example.unifiedreader.feature.settings.SettingsTagsPage
-import com.example.unifiedreader.feature.library.LocalLibraryListSelection
-import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.settings.SettingsScreen
+import com.example.unifiedreader.feature.settings.SettingsTagsPage
+import com.example.unifiedreader.feature.settings.SourceSettingsEntry
 import com.example.unifiedreader.feature.settings.SourceStartMode
 import com.example.unifiedreader.feature.settings.SyncSettingsGoneItem
 import com.example.unifiedreader.feature.settings.SyncSettingsItemRow
 import com.example.unifiedreader.feature.settings.SyncSettingsSourceGroup
 import com.example.unifiedreader.feature.settings.SyncSettingsUiState
+import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.feature.settings.direction.buildComicReadingDirectionLibraryRows
 import com.example.unifiedreader.feature.settings.formatSettingsMoment
 import com.example.unifiedreader.feature.settings.mode.buildComicReaderModeLibraryRows
@@ -93,6 +95,7 @@ import com.example.unifiedreader.ui.components.AppTopBarDefaults
 import com.example.unifiedreader.ui.components.LocalAppGlassState
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.components.rememberAppGlassState
+import com.example.unifiedreader.ui.theme.StatusIconsOver
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 import java.text.DateFormat
 import java.util.Date
@@ -390,6 +393,8 @@ fun UnifiedReaderScaffold(
         val editingLibrary = isLibraryDownloadSelectionMode || librarySearchPanel.isOpen || listMode != null
         val editingLists = listsState.isEditing || listsState.selection != null || listsState.bookSelection != null
         val showDock = uiState.topLevel.allowsDock(editingLibrary, editingLists) && sourceNavigationUsesDock()
+        // Beside the rail the clock stands on the book's colour on every screen. The bar of a screen may know better.
+        StatusIconsOver(colour = usesRail)
         ReadingHeaderHost {
         LibraryViewport(
             floating = showDock && uiState.topLevel.reachesEdges,
@@ -451,8 +456,9 @@ fun UnifiedReaderScaffold(
                         } else false
                     },
             ) {
-                // Toasts float over the content (beside the rail), blurring it like the bars.
-                AppToastHost(modifier = Modifier.padding(bottom = dockHeight).zIndex(1f), aboveNavigationBar = false)
+                // Toasts float over the content (beside the rail), blurring it like the bars; in the library over its list.
+                val toastPlace = if (uiState.topLevel == TopLevelDestination.Library) Modifier.overLibraryList() else Modifier
+                AppToastHost(toastPlace.padding(bottom = dockHeight + libraryListFoot()).zIndex(1f), aboveNavigationBar = false)
                 TopLevelScreens(uiState.topLevel, viewport, viewModel::onTopLevelSelected) { topLevel ->
                     when (topLevel) {
                         TopLevelDestination.Library -> LibraryRoute(
@@ -509,7 +515,11 @@ fun UnifiedReaderScaffold(
                             onDeleteRemoteLocalFile = viewModel::onDeleteRemoteLocalFile,
                             onSetReadStatus = viewModel::onSetReadStatus,
                             onFilterStateChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },
-                            onClearFilters = viewModel::clearLibraryFilters,
+                            // A list's library mode doesn't keep its picks, so clearing them there must not clear the Library's own.
+                            onClearFilters = {
+                                if (listMode == null) viewModel.clearLibraryFilters()
+                                else viewModel.onLibraryFiltersChanged(LibraryFilterState(), persist = false)
+                            },
                             onScrolledChanged = { contextKey, scrolled ->
                                 if (scrolled == null) libraryScrolled.remove(contextKey) else libraryScrolled[contextKey] = scrolled
                             },
@@ -630,7 +640,7 @@ fun UnifiedReaderScaffold(
                         )
                     }
                 }
-                // After docked filters and before the search handler. Adding to a list keeps its draft across a series.
+                // Before the search handler. Adding to a list keeps its draft across a series.
                 BackHandler(enabled = isLibraryDownloadSelectionMode && !(adding != null && uiState.isSeriesBrowseActive)) {
                     updateLibraryDownloadSelectionMode(false)
                 }
@@ -638,9 +648,10 @@ fun UnifiedReaderScaffold(
                 Box(modifier = Modifier.align(Alignment.TopCenter)) {
                     CompositionLocalProvider(LocalDrawerButtonDot provides (waitingUpdateVersion != null)) {
                         // The bar changes with the screen under it, on the screen's fade-through.
+                        val barChange = rememberTopLevelBarChange()
                         AnimatedContent(
                             targetState = uiState.topLevel,
-                            transitionSpec = { topBarFadeThrough() },
+                            transitionSpec = { barChange(targetState) },
                             contentAlignment = Alignment.TopCenter,
                             label = "topLevelTopBar",
                         ) { topLevel ->

@@ -53,11 +53,23 @@ On iPhone, follow the Compact frame with 16-point gutters and bottom sheets. The
 
 ## The frame
 
-1. **Gutter.** Content starts `gutter` from the window edge, or from the rail's hairline when the rail shows, and ends `gutter` from the other edge. This holds for the library grid, settings, the journal and first launch. A centred column with a maximum width (settings 800, journal 1140, first launch 560) keeps the gutter as its minimum. Large covers, the default size, are 176 wide at least (not 180), so the library grid keeps its columns with the 24 gutter: 4 at 800 portrait, and 5 beside the rail and the strip at 1280.
+1. **Gutter.** Content starts `gutter` from the window edge, or from the sheet's edge beside the rail, and ends `gutter` from the other edge. This holds for the library grid, settings, the journal and first launch. A centred column with a maximum width (settings 800, journal 1140, first launch 560) keeps the gutter as its minimum. Large covers, the default size, are 176 wide at least (not 180), so the library grid keeps its columns with the 24 gutter: 4 at 800 portrait, and 5 beside the rail and the strip at 1280.
 2. **Top bar.** `bar-top` 12 under the status bar, `bar-height` 56, its glass edge on the gutter line, so the bar's sides line up with the panels below it. Its icons sit 8 inside the glass. Every bar icon button is the kit's default size.
 3. **Content top.** The first content starts `content-top` 8 below the bar's 76 inset, on every screen: 84 below the status bar. No screen adds its own 4, 12 or 16.
 4. **Sections.** `section-gap` 24 between sections. A heading or group label is `heading-gap` 8 above what it heads. Cover tiles and side-by-side panels are `grid-gap` 16 apart.
 5. **Bottom.** `content-bottom` 24 after the last content, above the navigation bar inset.
+
+## One back layer · windows with the rail
+
+Decided 2026-12-27 for Android's tablet; windows with the dock or the drawer keep their plain ground. The values are `appFrame` in tokens.json.
+
+- **The back layer** is the deep colour of the book in front of the Library's pile ([its three tones](components/AppCoverPile/README.md)). It fills the window from edge to edge, and it lies behind the clock and the rail on every top-level screen: Library, Lists, Journal, Settings. It stays when you leave the Library, and through a book. With nothing in progress it is the quiet slate of "Nothing in progress". An open list's page puts its own colour there while it is open.
+- **The rail** lies on it with no ground of its own ([AppNavigationRail](components/AppNavigationRail/README.md)).
+- **Every top-level screen is a sheet on it.** The sheet starts below the status bar and right of the rail, on `background`, with a radius of 28 at its top start corner only; the other corners are the screen's. In the Library the sheet is the list, right of the pane, and the pane has no ground of its own. Nothing of a sheet, no fade of a bar either, goes up behind the clock.
+- **The clock and the battery** are white on all of them.
+- **Changing place:** the colour stays. The sheet's edge goes to its new place (damping 1, stiffness 190), the old content fades, and the new one fades in while it slides 28 towards the start. The Library's books stand still: the sheet uncovers and covers them. Back plays it the other way round, and a swipe back moves the sheet with the finger.
+- **Animations off:** the new sheet, its edge and the mark are there at once.
+- **High Contrast** has no book colour: the back layer is the plain raised surface, and a line edges the sheet. The other themes keep the book's colour, and their pattern is on the sheets.
 
 ## Alignment
 
@@ -72,7 +84,7 @@ On iPhone, follow the Compact frame with 16-point gutters and bottom sheets. The
 |---|---|---|---|---|
 | Settings group | `AppSettingsGroup` | the column, on the ground, no box | a `group-label` above it, flush | none: a row's icon and words stand on the label's line, and its touch and selected wash reach 8 past them |
 | Panel | `AppPanel`, Loop's soft fill, only for content that needs a box | the column | a heading inside or above it, flush | 20 |
-| Side sheet (book page, filters, downloads, journal day) | `AppSideSheet` | `sheet-width` 400, `sheet-margin` 12 from the window | `AppPanelHeader` (`panel-title`, optional subtitle, Back and Close in the same places on every sheet) | 20 |
+| Side sheet (book page, filters, downloads, journal day) | `AppSideSheet` | `sheet-width` 400, the book page and Filters 540; `sheet-margin` 12 from the window | `AppPanelHeader` (`panel-title`, optional subtitle, Back and Close in the same places on every sheet) | 20 |
 | Bottom sheet (any sheet under 600) | `AppSideSheet` opens as one on Compact; `AppSheetLayout` for a sheet that is only ever a bottom sheet | full | the same `AppPanelHeader` under the handle | 20 |
 | Search panel | `AppSearchPanel` | up to 680, centred on the bar's field, `gutter` from the window | its field row (64) and a divider | 20 |
 | Dialog | `AppDialogCard`, `AppListDialog` | up to `dialog-width` 380 | the card's title | 24 |

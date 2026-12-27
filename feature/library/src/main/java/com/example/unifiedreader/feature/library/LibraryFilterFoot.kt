@@ -13,14 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.LoopSecondaryAction
 import com.example.unifiedreader.ui.components.followsSheet
 
-/** On a list's behalf the panel ends with its own two actions, docked or not. */
+/** On a list's behalf the panel ends with its own two actions. */
 @Composable
 internal fun LibraryFilterListFoot(mode: LibraryFilterListMode) {
     FilterFoot(
@@ -41,13 +40,6 @@ internal fun LibraryFilterSheetFoot(shownCount: Int, onSaveAsList: (() -> Unit)?
         },
         primary = FootAction(libraryFilterShowButtonLabel(shownCount), onClose),
     )
-}
-
-/** Docked filters show the books as you pick, so all that is left to do with them is keeping them. */
-@Composable
-internal fun DockedSaveFooter(filterState: LibraryFilterState, onSave: (() -> Unit)?) {
-    if (onSave == null || filterState.isEmpty) return
-    LoopSecondaryAction("Save as list", onSave, Modifier.fillMaxWidth().footPadding())
 }
 
 @Composable

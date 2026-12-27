@@ -15,8 +15,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppCoverPileState
@@ -34,7 +36,15 @@ internal class LibraryFoldPage(
     val fling: FlingBehavior,
     val metrics: LibraryFoldMetrics,
     val reading: LibraryPiledBooks,
-)
+    /** The list alone covers the header and the bar: [LibraryListSheet.at] is where it lies now. */
+    val sheet: LibraryListSheet,
+) {
+    /** From the bar to the top of a list alone. */
+    val rise: Dp get() = LibraryFoldBar - sheet.top
+
+    /** How far the sheet is drawn from where the grid's scroll has put it, in pixels. */
+    fun lift(density: Density): Float = with(density) { sheet.at(this).y - LibraryFoldBar.toPx() - fold.listTop }
+}
 
 /** The books you are reading as they lie on each other, and what is done with the one in front. */
 @Stable
@@ -86,21 +96,24 @@ internal fun rememberLibraryFoldPage(
     grid: LazyGridState,
     width: Dp,
     height: Dp,
-    held: Boolean,
-    leadingRoom: Dp,
+    busy: Boolean,
+    cover: LibrarySheetCover,
 ): LibraryFoldPage {
     val statusBar = LocalLibraryEdges.current.calculateTopPadding()
     // The bar for the picked books takes room from the page. The covers keep their size while they make way for it.
     val open = remember(width) { arrayOf(height) }
-    if (!held) open[0] = height
+    if (!busy) open[0] = height
     val room = open[0]
     val fontScale = LocalDensity.current.fontScale
-    val metrics = remember(width, room, statusBar, fontScale, reading.content, leadingRoom) {
-        libraryFoldMetrics(width, room + statusBar, statusBar, fontScale, reading.content).copy(leadingRoom = leadingRoom)
+    val metrics = remember(width, room, statusBar, fontScale, reading.content) {
+        libraryFoldMetrics(width, room + statusBar, statusBar, fontScale, reading.content)
     }
-    val fold = rememberLibraryFold(grid, metrics.range, held)
+    val fold = rememberLibraryFold(grid, metrics.range, busy, cover)
     val fling = rememberLibraryFoldFling(fold)
-    return remember(fold, fling, metrics, reading) { LibraryFoldPage(fold, fling, metrics, reading) }
+    val top = librarySheetTop()
+    val sheet = remember(fold, cover, top) { LibraryListSheet(cover, top) { Offset(0f, LibraryFoldBar.toPx() + fold.listTop) } }
+    LendListSheet(sheet)
+    return remember(fold, fling, metrics, reading, sheet) { LibraryFoldPage(fold, fling, metrics, reading, sheet) }
 }
 
 @Composable

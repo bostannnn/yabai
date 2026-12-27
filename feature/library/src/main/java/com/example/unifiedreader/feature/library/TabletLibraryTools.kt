@@ -1,39 +1,45 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 /** The app owns the source, Search and download actions, and lends them to the list of a wide tablet. */
 internal class TabletLibraryTools(
-    val search: @Composable (showStatus: Boolean) -> Unit,
-    val actions: @Composable () -> Unit,
+    /** A page that comes or goes shows the pane's button only when it has a pane itself. */
+    val search: @Composable (showStatus: Boolean, showPane: Boolean) -> Unit,
+    /** The heading of a series ([inSeries]) has a download of its own. */
+    val actions: @Composable (inSeries: Boolean) -> Unit,
     /** The search under way; beside the books you are reading it stands in the list's row, too. */
-    val field: @Composable () -> Unit = {},
-    private val searching: () -> Boolean = { false },
+    private val searchField: () -> (@Composable () -> Unit)? = { null },
     val back: @Composable () -> Unit = {},
-    private val picking: () -> LibrarySelectionTools? = { null },
+    private val selection: () -> LibrarySelectionTools? = { null },
+    /** The library's name and its connection, for a list that covers the bar they stand in. */
+    val name: @Composable () -> Unit = {},
 ) {
-    val isSearching: Boolean get() = searching()
+    val isSearching: Boolean get() = searchField() != null
+    val isPicking: Boolean get() = selection() != null
 
     /** Books are picked for a list: its name and their number stand where the heading was. */
-    val adding: LibrarySelectionTools? get() = picking()
+    val adding: LibrarySelectionTools? get() = selection()?.takeIf { it.addingTo != null }
+
+    val field: @Composable () -> Unit = { searchField()?.invoke() }
 }
 
 /**
@@ -69,19 +75,19 @@ fun bindTabletLibraryTools(
     field: (@Composable () -> Unit)? = null,
     back: @Composable () -> Unit = {},
     searchLabel: String = "Search ${source.displayName()}",
-    actions: @Composable () -> Unit,
+    name: @Composable () -> Unit = {},
+    actions: @Composable (inSeries: Boolean) -> Unit,
 ): Boolean {
     return registerTabletTools(
         back = back,
-        searching = field != null && selection == null,
-        field = { field?.invoke() },
-        addsTo = selection?.takeIf { it.addingTo != null },
-        search = { showStatus ->
+        field = field.takeIf { selection == null },
+        selection = selection,
+        search = { showStatus, showPane ->
             if (selection != null) {
                 if (selection.addingTo == null) TabletSelection(selection)
             } else {
                 if (showStatus) status()
-                ReadingPaneButton(LocalLoopColors.current.onBackground)
+                if (showPane) ReadingPaneButton(LocalLoopColors.current.onBackground)
             }
             if (if (selection == null) field == null else selection.addingTo != null) {
                 LoopIconButton(
@@ -95,31 +101,31 @@ fun bindTabletLibraryTools(
                 )
             }
         },
-        actions = { if (selection != null) TabletDoneAdding(selection) else actions() },
+        actions = { inSeries -> if (selection != null) TabletDoneAdding(selection) else actions(inSeries) },
+        name = name,
     )
 }
 
 @Composable
 private fun registerTabletTools(
     back: @Composable () -> Unit,
-    searching: Boolean,
-    field: @Composable () -> Unit,
-    addsTo: LibrarySelectionTools?,
-    search: @Composable (Boolean) -> Unit,
-    actions: @Composable () -> Unit,
+    field: (@Composable () -> Unit)?,
+    selection: LibrarySelectionTools?,
+    search: @Composable (Boolean, Boolean) -> Unit,
+    actions: @Composable (Boolean) -> Unit,
+    name: @Composable () -> Unit,
 ): Boolean {
     val header = LocalHeader.current ?: return false
     val currentBack = rememberUpdatedState(back)
     val currentSearch = rememberUpdatedState(search)
     val currentField = rememberUpdatedState(field)
-    val currentSearching = rememberUpdatedState(searching)
     val currentActions = rememberUpdatedState(actions)
-    val currentAdding = rememberUpdatedState(addsTo)
+    val currentSelection = rememberUpdatedState(selection)
+    val currentName = rememberUpdatedState(name)
     val tools = remember {
         TabletLibraryTools(
-            { currentSearch.value(it) }, { currentActions.value() }, { currentField.value() },
-            { currentSearching.value }, { currentBack.value() },
-            { currentAdding.value },
+            { status, pane -> currentSearch.value(status, pane) }, { currentActions.value(it) }, { currentField.value },
+            { currentBack.value() }, { currentSelection.value }, { currentName.value() },
         )
     }
     DisposableEffect(header, tools) {
@@ -134,12 +140,15 @@ internal val TabletCommandTop = 10.dp
 internal val TabletCommandHeight = 48.dp
 internal val TabletCommandWidth = 720.dp
 
+/** Beside its name a series has Read and Download in the row, too. */
+internal val SeriesCommandWidth = 960.dp
+
 /** The app's tools for a list that has the window for itself, with [space] for a row of its own. */
 @Composable
-internal fun joinedTabletTools(eligible: Boolean, space: Dp): TabletLibraryTools? {
+internal fun joinedTabletTools(eligible: Boolean, space: Dp, always: Boolean = false): TabletLibraryTools? {
     val fits = space >= TabletCommandWidth && LocalDensity.current.fontScale <= 1.1f
     val tools = LocalHeader.current?.tools
-    return joinTools(tools?.takeIf { eligible && fits && !it.isSearching })
+    return joinTools(tools?.takeIf { eligible && (always || fits && !it.isSearching) })
 }
 
 /** The same beside the books you are reading, where the row always holds them. */

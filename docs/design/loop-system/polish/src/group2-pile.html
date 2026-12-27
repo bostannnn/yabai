@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Yabai polish · group 2 · where the pile goes away</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:Manrope;src:url(/*FONT manrope.ttf*/);font-weight:200 900}
+@font-face{font-family:Crimson;src:url(/*FONT CrimsonPro-Variable.ttf*/);font-weight:200 900}
+:root{--s:1;--d:calc(420ms*var(--s));--e:cubic-bezier(.3,.9,.3,1)}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1b1e;color:#e9e6e1;font:14px/1.4 Manrope,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:9;background:#1a1b1ef2;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;border-bottom:1px solid #ffffff14}
+header h1{font-size:15px;margin:0 8px 0 0;font-weight:700}
+.seg{display:inline-flex;background:#ffffff12;border-radius:99px;padding:3px}
+.seg button,.play{font:600 13px Manrope,sans-serif;color:#d8d4ce;background:none;border:0;border-radius:99px;padding:6px 13px;cursor:pointer}
+.seg button.on{background:#f3ede4;color:#1a1b1e}
+.play{background:#c9b6ff;color:#211636}
+#stage{display:grid;gap:26px 22px;padding:22px 20px 60px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#stage.one{grid-template-columns:1fr}
+figure{margin:0;min-width:0}
+figcaption{display:flex;gap:10px;align-items:baseline;margin:0 0 8px;cursor:pointer}
+figcaption b{font-size:15px}figcaption span{color:#a8a39b;font-size:13px}
+figcaption i{margin-left:auto;font-style:normal;color:#c9b6ff;font-size:12px}
+.fit{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px #ffffff1f,0 18px 40px #0008}
+.why{margin:8px 2px 0;color:#b9b4ac;font-size:13px;max-width:70ch}
+#stage.one figure.off{display:none}
+
+/* The device: 1280 x 800, one px is one dp */
+.dev{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;overflow:hidden;font-family:Manrope,sans-serif;color:var(--ink);user-select:none}
+.dev *{transition-timing-function:var(--e)}
+.back,.band,.rail,.pane,.sheet,.dock{position:absolute;transition:left var(--d),top var(--d),width var(--d),height var(--d),background-color var(--d),border-radius var(--d),color var(--d),opacity var(--d)}
+.back{inset:0}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 20%,#0006);pointer-events:none}
+.band{left:0;top:0;width:1280px;height:24px}
+.status{position:absolute;left:0;top:0;width:1280px;height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:600 13px Manrope;transition:color var(--d),opacity var(--d);z-index:6;pointer-events:none}
+.status svg{height:13px;margin-left:5px;fill:currentColor}
+.rail{left:0;width:88px;bottom:0;display:flex;flex-direction:column;align-items:center;padding:12px 0;z-index:4}
+.rail .gap{flex:1}
+.rail .line{width:20px;height:1px;background:currentColor;opacity:.2;margin:6px 0 10px}
+.it{position:relative;width:72px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 12px Manrope;cursor:pointer;border-radius:20px;transition:color var(--d),opacity var(--d)}
+.it svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sel{position:absolute;pointer-events:none;transition:top var(--d),left var(--d),opacity var(--d),background-color var(--d)}
+.clock{font:700 15px Manrope;margin-top:8px;opacity:0;height:0;transition:opacity var(--d)}
+.dock{left:16px;width:64px;border-radius:32px;padding:6px 0;display:flex;flex-direction:column;align-items:center;z-index:5;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 8px 24px #0004,inset 0 0 0 1px #ffffff2e}
+.dock .it{width:56px;height:56px;font-size:10px;gap:2px;border-radius:28px}
+.dock .it svg{width:22px;height:22px}
+.pane{color:#fff;overflow:hidden}
+.pane .full,.pane .mini{position:absolute;inset:0;transition:opacity var(--d)}
+.src{position:absolute;left:22px;top:18px;font:700 20px Manrope;display:flex;align-items:center;gap:6px;cursor:pointer}
+.src svg,.head svg.chev{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.pill{position:absolute;right:18px;top:16px;height:40px;padding:0 16px;border-radius:20px;background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffff40;font:700 14px Manrope;display:flex;align-items:center}
+.pile{position:absolute;left:50%;top:92px;width:0;height:300px}
+.pile img{position:absolute;width:196px;height:294px;left:-98px;top:0;object-fit:cover;border-radius:3px;box-shadow:0 10px 30px #0007;transition:transform calc(var(--d)*1.2) var(--e),opacity var(--d),filter var(--d);cursor:pointer}
+.words{position:absolute;left:0;right:0;top:416px;text-align:center;padding:0 36px}
+.words h2{font:800 28px/1.15 Manrope;margin:0;letter-spacing:-.02em}
+.words p{margin:6px 0 0;font:500 15px Manrope;opacity:.85}
+.bar{height:5px;border-radius:3px;background:#ffffff40;margin:22px auto 8px;width:300px;overflow:hidden}.bar b{display:block;height:100%;background:#fff;border-radius:3px;transition:width var(--d)}
+.nums{display:flex;justify-content:space-between;width:300px;margin:0 auto;font:600 13px Manrope;opacity:.9}
+.go{position:absolute;left:50%;transform:translateX(-50%);top:612px;width:300px;height:58px;border-radius:29px;background:#ffffff24;box-shadow:inset 0 0 0 1px #ffffff47;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font:700 17px Manrope}
+.mini{display:flex;flex-direction:column;align-items:center;padding-top:20px;gap:10px}
+.mini img{width:76px;height:114px;object-fit:cover;border-radius:2px;box-shadow:0 6px 16px #0006}
+.mini b{font:800 17px Manrope}.mini u{display:block;width:3px;height:120px;border-radius:2px;background:#ffffff40}
+.sheet{overflow:hidden;right:0;bottom:0}
+.scr{position:absolute;inset:0;transition:opacity var(--d),transform var(--d) var(--e);padding:0 28px}
+.scr.off{opacity:0;transform:translateX(28px);pointer-events:none}
+.head{height:80px;display:flex;align-items:center;gap:12px}
+.head h3{font:800 28px Manrope;letter-spacing:-.02em;margin:0;display:flex;align-items:baseline;gap:10px}
+.head h3 small{font:600 15px Manrope;opacity:.6}
+.head .sp{flex:1}
+.btn{height:46px;min-width:46px;border-radius:23px;background:var(--chip);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 13px;font:600 14px Manrope;cursor:pointer;transition:background-color var(--d)}
+.btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn.act{background:var(--accentSoft)}
+.grid{display:grid;gap:26px 18px;transition:opacity calc(var(--d)*.45)}
+.card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;border-radius:2px;box-shadow:0 2px 8px #0003}
+.card b{display:block;font:600 17px/1.2 Crimson,serif;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card span{font:600 12px Manrope;color:var(--muted)}
+.title{font:800 44px Manrope;letter-spacing:-.03em;margin:26px 0 18px}
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;max-width:980px}
+.row{padding:16px 0;border-bottom:1px solid var(--hair)}.row b{display:block;font:700 17px Manrope}.row span{color:var(--muted);font-size:14px}
+.lab{font:600 14px Manrope;color:var(--muted);margin:18px 0 2px;grid-column:1/-1}
+.folders{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;max-width:1100px}
+.folder{border-radius:18px;padding:16px;height:220px;color:#fff;position:relative;overflow:hidden}
+.folder b{font:700 18px Manrope}.folder span{display:block;font-size:13px;opacity:.8}
+.folder img{position:absolute;bottom:-20px;width:84px;height:126px;object-fit:cover;border-radius:2px;box-shadow:0 6px 14px #0006}
+.hero{height:250px;border-radius:26px;background:linear-gradient(120deg,#2a1d5c,#3d2a7e 45%,#1f3b78);color:#fff;padding:30px 34px;display:flex;flex-direction:column;justify-content:flex-end;margin-top:26px;position:relative;overflow:hidden}
+.hero b{font:800 34px Manrope;letter-spacing:-.02em}.hero span{opacity:.8}
+.hero .bars{position:absolute;right:34px;bottom:30px;display:flex;gap:8px;align-items:flex-end;height:150px}.hero .bars u{width:22px;border-radius:5px;background:#ffffff38}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}.stat{border-radius:22px;background:var(--chip);padding:20px 22px}.stat b{font:800 30px Manrope;display:block}.stat span{color:var(--muted)}
+
+.hdr{position:absolute;color:#fff;transition:opacity var(--d),height var(--d),top var(--d);overflow:hidden;z-index:2}
+.hdr>div{position:absolute;inset:0;display:flex;align-items:center;gap:18px;padding:0 28px 0 8px;transition:opacity var(--d)}
+.hdr img{object-fit:cover;border-radius:2px;box-shadow:0 6px 16px #0006}
+.hdr h4{font:800 26px Manrope;letter-spacing:-.02em;margin:0}.hdr p{margin:2px 0 0;font:500 14px Manrope;opacity:.85}
+.segs{display:flex;gap:3px;width:300px;margin-top:12px}.segs u{flex:1;height:5px;border-radius:3px;background:#ffffff40}.segs u.r{background:#fff}
+.glass{height:48px;padding:0 20px;border-radius:24px;background:#ffffff24;box-shadow:inset 0 0 0 1px #ffffff47;display:flex;align-items:center;gap:10px;font:700 15px Manrope;white-space:nowrap}
+.glass svg,.read svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.read{height:46px;padding:0 20px;border-radius:23px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:10px;font:700 14px Manrope;white-space:nowrap}
+.head h3{white-space:nowrap}.head p{margin:0;font:600 13px Manrope;color:var(--muted);white-space:nowrap}
+.field{flex:1;height:46px;border-radius:23px;box-shadow:inset 0 0 0 1.5px var(--ink);display:flex;align-items:center;gap:10px;padding:0 16px;font:600 15px Manrope}
+.field svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7}
+.card{cursor:default}.card.stack{cursor:pointer}.card.stack img{box-shadow:5px 5px 0 #0003,10px 10px 0 #00000022}
+.card.done img{opacity:.5}.card em{font:700 12px Manrope;font-style:normal;color:var(--accent)}
+.sub{font:800 20px Manrope;margin:0 0 14px}
+</style>
+<header>
+  <h1>Group 2 · where the pile goes away</h1>
+  <span class="seg" id="mode"><button data-v="paper" class="on">Paper</button><button data-v="graphite">Graphite</button></span>
+  <span class="seg" id="speed"><button data-v="1" class="on">1×</button><button data-v="4">¼×</button><button data-v="10">⅒×</button></span>
+  <span class="seg" id="scene"><button data-v="library" class="on">Library</button><button data-v="series">A series</button><button data-v="search">Search</button><button data-v="filter">Filter</button><button data-v="progress">In progress</button></span>
+  <span class="seg" id="view"><button data-v="all" class="on">Side by side</button><button data-v="now">Now</button><button data-v="v1">1</button><button data-v="v2">2</button><button data-v="v3">3</button></span>
+  <button class="play" id="play">▶ Play it</button>
+  <span style="color:#a8a39b">In the device: the stack "Star Courier" opens the series, the search and Filter buttons, "5 in progress", and Back. All are drawn in the frame you chose, A.</span>
+</header>
+<main id="stage"></main>
+<script>
+const $=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+const COVERS=/*COVERS*/{}
+const cover=n=>COVERS[n]
+const P={
+  lib:'<path d="M5 4v16M9.5 4v16M14 5.2l4.2 14.6"/>',folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',lists:'<path d="M7 4h11v13H7zM4.5 7v13h11M10 8.5h5M10 12h5"/>',
+  journal:'<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5v13M7 14v-3M9.3 14V9M15 14v-2M17.3 14v-4"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3.5l2 2.2 2.9-.4.9 2.8 2.6 1.4-1.2 2.5 1.2 2.5-2.6 1.4-.9 2.8-2.9-.4-2 2.2-2-2.2-2.9.4-.9-2.8-2.6-1.4L5 12 3.8 9.5l2.6-1.4.9-2.8 2.9.4z"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',panel:'<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/>',
+  filter:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',sort:'<path d="M4 7h10M4 12h7M4 17h4M17 6v12M14 15l3 3 3-3"/>',
+  down:'<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/>',more:'<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+  chev:'<path d="M4 6l4 4 4-4"/>',book:'<path d="M12 7C10 5.6 7.5 5.3 4.5 5.6v12c3-.3 5.500 0 7.500 1.400 2-1.400 4.500-1.700 7.500-1.400v-12C16.500 5.300 14 5.600 12 7zM12 7v12"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>'}
+const ico=(n,c='')=>'<svg class="'+c+'" viewBox="0 0 '+(n==='chev'?'16 16':'24 24')+'">'+P[n]+'</svg>'
+const T={
+  paper:{bg:'#FFF8F0',ink:'#1B1C1F',muted:'#5f5c59',chip:'#F4E8DB',hair:'#1b1c1f1f',accent:'#B4531F',accentSoft:'#D3E7EF',neutral:'#2c424b',journal:'#33276b',lists:'#5a3a2c'},
+  graphite:{bg:'#101214',ink:'#E7EAEE',muted:'#b2b1bd',chip:'#23232a',hair:'#ffffff1f',accent:'#F0A070',accentSoft:'#33475E',neutral:'#1e262e',journal:'#241c4d',lists:'#3a281f'}}
+const pileBooks=[{n:3,t:'The Salt Orchard',a:'Ines Marlow',p:71,c:'hsl(155 40% 20%)'},{n:4,t:'Дом у реки',a:'Илья Горский',p:62,c:'hsl(358 46% 25%)'},{n:5,t:'Glass Meridian',a:'J. R. Okafor',p:33,c:'hsl(268 36% 25%)'},{n:9,t:'A Field Guide to Fog',a:'Mae Blake',p:45,c:'hsl(204 38% 23%)'},{n:17,t:'Brass Equator',a:'J. R. Okafor',p:12,c:'hsl(19 56% 23%)'}]
+const titles=['The Lantern Keepers','Moths of Lisbon','The Salt Orchard','Дом у реки','Glass Meridian','Star Courier #2','Paper Cranes','Quiet Engines','A Field Guide to Fog','Северный ветер','The Glass Hours','Night Ferry','Saltwater Psalms','Orchard of Bones','The Lantern Road','The Last Lantern','Brass Equator','Small Weather','The Mapmaker’s Daughter','How to Lose a Moon','Bread and Static','Тихий сад','A Parliament of Ravens','Low Tide Kitchen']
+const authors=['Oona Fitch','Paulo Serra','Ines Marlow','Илья Горский','J. R. Okafor','M. Aster','Hana Moriya','Neil Voss','Mae Blake','Елена Мир','Jacinta Hill','Ken Lowe','Rae Moore','Liv Reed','Oona Fitch','Oona Fitch','J. R. Okafor','Tomas Reyes','Wren Ashby','Dee Calloway','Noor Halabi','Анна Левицкая','Pip Hallow','Marguerite Sol']
+
+const S={scene:'library',slid:false,book:0,issue:0,mode:'paper',view:'all'}
+const issueCover=i=>[25,6,26][(i-1)%3],NEXT=5,ISSUES=12
+const seriesPile=[5,6,7,8,4].map(i=>({n:issueCover(i),t:'Star Courier',a:'Issue '+i+' of '+ISSUES,p:Math.round((NEXT-1)/ISSUES*100),c:'hsl(196 48% 19%)'}))
+const V=[
+  {k:'now',name:'Now',sub:'the pile everywhere',why:'A series has its own pile of issues that turns. Search results and filters stand beside the Library\'s pile, which has nothing to do with them. In progress shows the same five books twice.'},
+  {k:'v1',name:'1 · The sheet alone',sub:'nothing in the pile\'s place',why:'The sheet slides over the whole pane. A series is its issues, with Read in the heading and the next issue marked. Search and filters get the full width. Only the rail and the top edge keep the colour.'},
+  {k:'v2',name:'2 · One cover, standing still',sub:'a narrow pane, no turning',why:'A series keeps a narrower pane with the next issue alone: its cover, the line of issues and Read. Nothing turns. For search, filters and In progress the list slides over to the strip you know, so the book you are reading is still one tap away.'},
+  {k:'v3',name:'3 · A line on top',sub:'the phone\'s way, lying flat',why:'The colour shows as a band above the sheet. For a series it holds the cover, the line of issues and Read. For search, filters and In progress it is one slim line to go on reading. The grid keeps the full width and loses some height.'}]
+const devs=[]
+const go=sc=>{S.scene=sc;document.querySelectorAll('#scene button').forEach(b=>b.classList.toggle('on',b.dataset.v===sc));apply()}
+const card=(n,t,a,cls='')=>'<div class="card '+cls+'"><img src="'+cover(n)+'"><b>'+t+'</b>'+a+'</div>'
+const tools=(sort)=>'<div class="btn" data-go="search">'+ico('search')+'</div><div class="btn" data-go="filter">'+ico('filter')+'Filter &nbsp;<span style="opacity:.3">|</span>&nbsp; '+ico('sort')+sort+'</div><div class="btn">'+ico('down')+'</div><div class="btn">'+ico('more')+'</div>'
+const backBtn='<div class="btn" data-go="library"><svg viewBox="0 0 24 24"><path d="M14.500 6l-6 6 6 6"/></svg></div>'
+
+function build(v){
+  const d=$('div','dev'),r={v,d}
+  r.back=d.appendChild($('div','back'));r.back.appendChild($('div','shade'))
+  r.pane=d.appendChild($('div','pane'))
+  r.full=r.pane.appendChild($('div','full'))
+  r.pill=r.full.appendChild($('div','pill'));r.pill.style.cursor='pointer';r.pill.onclick=()=>{if(S.scene!=='series')go(S.scene==='progress'?'library':'progress')}
+  r.pile=r.full.appendChild($('div','pile'))
+  r.imgs=[0,1,2,3,4].map(i=>{const im=r.pile.appendChild($('img'));im.onclick=()=>{if(r.still)return;const key=S.scene==='series'?'issue':'book';S[key]=i===S[key]?(S[key]+1)%5:i;apply()};return im})
+  r.words=r.full.appendChild($('div','words','<h2></h2><p></p><div class="bar"><b></b></div><div class="nums"><span></span><span></span></div>'))
+  r.go=r.full.appendChild($('div','go','<span style="display:flex;gap:12px;align-items:center">'+ico('book')+'<i style="font-style:normal"></i></span>'+ico('arrow')))
+  r.go.querySelectorAll('svg').forEach(s=>s.setAttribute('style','width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round'))
+  r.mini=r.pane.appendChild($('div','mini','<img><b></b><u></u>'))
+  r.hdr=d.appendChild($('div','hdr'))
+  r.hs=r.hdr.appendChild($('div',null,'<img style="width:76px;height:114px" src="'+cover(issueCover(NEXT))+'"><div><h4>Star Courier</h4><p>Issue '+NEXT+' of '+ISSUES+' · 7 more after it</p><div class="segs">'+Array.from({length:ISSUES},(_,i)=>'<u class="'+(i<NEXT-1?'r':'')+'"></u>').join('')+'</div></div><span style="flex:1"></span><div class="glass">'+ico('down')+'Download 8</div><div class="glass" style="padding:0 26px">'+ico('book')+'Read issue '+NEXT+' '+ico('arrow')+'</div>'))
+  r.hr=r.hdr.appendChild($('div',null,'<img style="width:30px;height:45px"><div style="font:700 15px Manrope"></div><div class="glass" style="height:38px;padding:0 16px;font-size:14px">'+ico('book')+'Continue</div>'))
+  r.sheet=d.appendChild($('div','sheet'))
+  const scr=(name,head,cards)=>{const e=$('div','scr off','<div class="head">'+head+'</div>');e.dataset.s=name;const g=e.appendChild($('div','grid',cards));r.grids.push(g);r.sheet.appendChild(e);r.scr.push(e);return e}
+  r.grids=[];r.scr=[]
+  const lib=scr('library','<h3>All books <small>24</small>'+ico('chev','chev')+'</h3><span class="sp"></span><div class="btn toggle">'+ico('panel')+'</div>'+tools('Last read'),
+    titles.map((t,i)=>i===5?card(25,'Star Courier','<span>12 issues</span>','stack'):card(i+1,t,'<span>'+authors[i]+'</span>')).join(''))
+  lib.querySelector('.stack').onclick=()=>go('series')
+  r.toggle=lib.querySelector('.toggle');r.toggle.onclick=()=>{S.slid=!S.slid;apply()}
+  const ser=scr('series',backBtn+'<div><h3>Star Courier <small>'+ISSUES+'</small></h3><p class="sline">Issue '+NEXT+' is next · 7 more after it</p></div><span class="sp"></span><div class="read">'+ico('book')+'Read issue '+NEXT+'</div>'+tools('Unread first'),
+    Array.from({length:ISSUES},(_,k)=>{const i=k+1;return card(issueCover(i),'Issue '+i,i<NEXT?'<span>Read</span>':i===NEXT?'<em>Up next · 22 pages</em>':'<span>22 pages</span>',i<NEXT?'done':'')}).join(''))
+  r.read=ser.querySelector('.read');r.sline=ser.querySelector('.sline')
+  scr('search','<div class="field">'+ico('search')+'the<span style="flex:1"></span><span data-go="library" style="cursor:pointer;font-size:20px;line-height:1">×</span></div><div class="btn">'+ico('filter')+'Filter &nbsp;<span style="opacity:.3">|</span>&nbsp; '+ico('sort')+'Last read</div><div class="btn">'+ico('more')+'</div>',
+    [1,3,11,15,16,19].map(n=>card(n,titles[n-1],'<span>'+authors[n-1]+'</span>')).join('')).insertBefore($('div','sub','Results <small style="font:600 14px Manrope;opacity:.6">6</small>'),r.grids[2])
+  scr('filter','<h3>All books <small>7 of 24</small>'+ico('chev','chev')+'</h3><span class="sp"></span><div class="btn">'+ico('search')+'</div><div class="btn act" data-go="library">'+ico('filter')+'Not started · PDF, CBZ &nbsp;×</div><div class="btn">'+ico('sort')+'Last read</div><div class="btn">'+ico('more')+'</div>',
+    [7,8,12,24,6,25,26].map(n=>card(n,n>24?'Star Courier #'+(n===25?1:3):titles[n-1],'<span>'+(n>24?'M. Aster':authors[n-1])+'</span>')).join(''))
+  scr('progress','<h3>In progress <small>5</small>'+ico('chev','chev')+'</h3><span class="sp"></span>'+tools('Last read'),
+    pileBooks.map(b=>card(b.n,b.t,'<span>'+b.a+' · '+b.p+'%</span>')).join(''))
+  r.sheet.querySelectorAll('[data-go]').forEach(e=>{e.style.cursor='pointer';e.onclick=()=>go(e.dataset.go)})
+  r.nav=d.appendChild($('div','rail'));r.sel=r.nav.appendChild($('div','sel'))
+  const item=(icon,label)=>r.nav.appendChild($('div','it',ico(icon)+'<span>'+label+'</span>'))
+  r.home=item('lib','Kavita');r.home.onclick=()=>go('library');item('folder','Local');item('plus','Add')
+  r.nav.appendChild($('div','gap'));r.nav.appendChild($('div','line'));item('lists','Lists');item('journal','Journal');item('settings','Settings')
+  r.status=d.appendChild($('div','status','<span>10:38</span><span><svg viewBox="0 0 16 13"><path d="M8 12.500L.500 3.500a11 11 0 0 1 15 0z"/></svg><svg viewBox="0 0 13 13"><path d="M12.500.500v12h-12z"/></svg><svg viewBox="0 0 8 13"><path d="M2.500 0h3v1.500h1.500a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-9.500a1 1 0 0 1 1-1h1.500z"/></svg></span>'))
+  return r
+}
+const px=n=>n+'px'
+const speed=()=>+getComputedStyle(document.documentElement).getPropertyValue('--s')
+function apply(){
+  const t=T[S.mode],sc=S.scene,top=24,series=sc==='series'
+  const data=series?seriesPile:pileBooks,idx=series?S.issue:S.book,b=data[idx],front=pileBooks[S.book]
+  devs.forEach(r=>{
+    const g=r.v.k,d=r.d
+    for(const [n,val] of Object.entries(t))d.style.setProperty('--'+n,val)
+    let pane='full',head=0
+    if(sc==='library')pane=S.slid?'strip':'full'
+    else if(g==='v1')pane='none'
+    else if(g==='v2')pane=series?'still':'strip'
+    else if(g==='v3'){pane='none';head=series?148:60}
+    r.still=pane==='still'
+    const paneW={full:400,strip:108,still:340,none:0}[pane],sheetX=88+paneW,sheetY=top+head
+    r.back.style.backgroundColor=b.c
+    r.status.style.color='#fff'
+    const p=r.pane.style
+    p.left='88px';p.top=px(top);p.width=px(paneW);p.height=px(800-top);p.backgroundColor='transparent'
+    const big=pane==='full'||pane==='still'
+    r.full.style.opacity=big?1:0;r.full.style.pointerEvents=big?'auto':'none';r.mini.style.opacity=pane==='strip'?1:0
+    if(big)r.full.style.width=px(paneW)
+    r.imgs.forEach((im,i)=>{const src=cover(data[i].n);if(im.dataset.n!==String(data[i].n)){im.dataset.n=data[i].n;im.src=src}
+      const o=((i-idx)%5+5)%5,side=o===1?1:o===4?-1:0
+      im.style.zIndex=o===0?3:side?2:1
+      im.style.transform=o===0?'none':side?'translateX('+side*(r.still?0:104)+'px) scale(.84)':'scale(.7)'
+      im.style.opacity=o===0?1:side&&!r.still?1:0;im.style.filter=o===0?'none':'brightness(.6)'})
+    r.words.querySelector('h2').textContent=b.t;r.words.querySelector('p').textContent=b.a
+    r.words.querySelector('.bar b').style.width=b.p+'%'
+    const sp=r.words.querySelectorAll('.nums span')
+    sp[0].textContent=series?NEXT-1+' read':b.p+'%';sp[1].textContent=series?'7 more after it':Math.round((100-b.p)*3.1)+' pages left'
+    r.go.querySelector('i').textContent=series?'Read':'Continue'
+    r.pill.textContent=series?'Download 8':'5 in progress'
+    r.pill.style.background=sc==='progress'?'#fff':'';r.pill.style.color=sc==='progress'?'#1b1c1f':''
+    r.mini.querySelector('img').src=cover(b.n);r.mini.querySelector('b').textContent=b.p+'%'
+    const h=r.hdr.style
+    h.left='88px';h.top=px(top);h.width='1192px';h.height=px(head||60);h.opacity=head?1:0;h.pointerEvents=head?'auto':'none'
+    r.hs.style.opacity=series?1:0;r.hr.style.opacity=series?0:1
+    r.hr.querySelector('img').src=cover(front.n);r.hr.children[1].textContent=front.t+' · '+front.p+'%'
+    const s=r.sheet.style
+    s.left=px(sheetX);s.top=px(sheetY);s.width=px(1280-sheetX);s.height=px(800-sheetY);s.backgroundColor=t.bg;s.color=t.ink;s.borderRadius='28px 0 0 0'
+    r.scr.forEach(e=>e.classList.toggle('off',e.dataset.s!==sc))
+    r.read.style.display=g==='v1'?'flex':'none';r.sline.style.display=g==='v1'?'':'none'
+    r.toggle.classList.toggle('act',S.slid)
+    const cols=Math.max(4,Math.floor((1280-sheetX-38)/190))
+    if(r.cols!==cols){const first=r.cols==null;r.cols=cols
+      const set=()=>r.grids.forEach(x=>{x.style.gridTemplateColumns='repeat('+cols+',1fr)';x.style.opacity=1})
+      if(first)set();else{r.grids.forEach(x=>x.style.opacity=.1);setTimeout(set,420*.5*speed())}}
+    r.nav.style.top=px(top);r.nav.style.color='#fff';r.nav.style.backgroundColor='transparent'
+    r.nav.querySelectorAll('.it').forEach(e=>{e.style.opacity=e===r.home?1:.68;e.style.fontWeight=e===r.home?800:600})
+    const q=r.sel.style;q.left=px(r.home.offsetLeft);q.top=px(r.home.offsetTop);q.width='72px';q.height='64px';q.borderRadius='22px';q.backgroundColor='#ffffff26';q.boxShadow='inset 0 0 0 1px #ffffff33'
+  })
+}
+const stage=document.getElementById('stage')
+V.forEach(v=>{
+  const f=$('figure'),cap=f.appendChild($('figcaption',null,'<b>'+v.name+'</b><span>'+v.sub+'</span><i>open alone</i>'))
+  const fit=f.appendChild($('div','fit')),r=build(v);fit.appendChild(r.d);r.fit=fit;r.fig=f
+  f.appendChild($('p','why',v.why));stage.appendChild(f);devs.push(r)
+  cap.onclick=()=>pick('view',S.view===v.k?'all':v.k)
+})
+function size(){devs.forEach(r=>{const w=r.fit.clientWidth;if(!w)return;r.fit.style.height=px(w*800/1280);r.d.style.transform='scale('+w/1280+')'})}
+function pick(group,val){
+  if(group==='scene')return go(val)
+  document.querySelectorAll('#'+group+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(val)))
+  if(group==='mode')S.mode=val
+  if(group==='speed')document.documentElement.style.setProperty('--s',val)
+  if(group==='view'){S.view=val;stage.classList.toggle('one',val!=='all');devs.forEach(r=>r.fig.classList.toggle('off',val!=='all'&&r.v.k!==val));size()}
+  apply()
+}
+document.querySelectorAll('.seg').forEach(g=>g.onclick=e=>{if(e.target.dataset.v)pick(g.id,e.target.dataset.v)})
+let run=0
+document.getElementById('play').onclick=()=>{
+  const me=++run,steps=['library','series','library','search','library','filter','library','progress','library']
+  let i=0;const next=()=>{if(me!==run||i>=steps.length)return;S.slid=false;go(steps[i++]);setTimeout(next,(i===1?500:1500)*Math.max(1,speed()*.8))};next()
+}
+addEventListener('resize',size)
+size();apply()
+</script>
+</html>

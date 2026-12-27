@@ -48,18 +48,16 @@ fun BoxWithConstraintsScope.LibraryBooksBeside(
 ) {
     val reading = rememberLibraryPiledBooks(pile, onRead) { onDetails?.invoke(it) }
     val pane = LibraryPaneContent(
-        reading, null, picking, coverImageUrlProvider, onCoverVisible,
+        reading, null, LibraryPaneState(picking), coverImageUrlProvider, onCoverVisible,
         LibraryPaneHost(hidden, onHiddenChange, modifier, { onDetails != null && !it.isSeriesContainer() }, presence, coversWindow),
     )
     CompositionLocalProvider(LocalPileLanding provides landing) {
-        LibraryListBesidePane(LibrarySlidePlaces(maxWidth, paneWidth), maxHeight, pane, NoFilters, false) { frame ->
+        LibraryListBesidePane(LibrarySlidePlaces(maxWidth, paneWidth), maxHeight, pane, false) { frame ->
             val rows = rememberLibraryRows(frame, maxWidth, false, cellSizeDp, grid, leading = 1, contextKey)
             content(LibraryBesideFrame(frame, rows, ReadingPaneAction(hidden) { onHiddenChange(!hidden) }))
         }
     }
 }
-
-private val NoFilters = LibraryDockedFilters(false, false, {}, false) {}
 
 /** The grid has one full-width introduction before its covers. The controls follow the window's end edge. */
 class LibraryBesideFrame internal constructor(

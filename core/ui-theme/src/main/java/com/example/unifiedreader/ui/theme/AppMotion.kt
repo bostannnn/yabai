@@ -69,6 +69,12 @@ object AppMotion {
     /** A shared-axis change slides both screens this far, forward toward the start edge. */
     val sharedAxisOffset: Dp = 30.dp
 
+    /** On the back layer the new page comes from this far beside its place on the sheet. */
+    val sheetChangeOffset: Dp = 28.dp
+
+    /** The sheet's edge on its way from one place of the rail to the next, without a bounce. */
+    fun <T> sheetEdge(visibilityThreshold: T? = null): FiniteAnimationSpec<T> = listFold(visibilityThreshold)
+
     /** Covers, chips and buttons shrink to this while pressed. */
     const val pressedScale: Float = 0.962f
 

@@ -2,26 +2,37 @@ package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.example.unifiedreader.ui.components.AppCoverPileState
-import com.example.unifiedreader.ui.components.LocalRailStatusGround
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
+import com.example.unifiedreader.ui.components.LocalAppBackLayerKeeper
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
+import com.example.unifiedreader.ui.components.LocalAppSheetPlace
 import com.example.unifiedreader.ui.components.LoopCoverTones
+import com.example.unifiedreader.ui.components.loopCoverTones
 import com.example.unifiedreader.ui.components.rememberLoopCoverGround
+import com.example.unifiedreader.ui.components.rememberLoopCoverTones
 
 /**
- * The colour behind the library, as large as the window. The list lies on it, and the clock and the battery stand on
- * it from edge to edge: the rail draws the piece over itself.
+ * The colour behind the library, as large as the window, where no back layer lies under the screens
+ * ([LendLibraryGround]) or a page covers its sheet with a colour of its own. The list lies on it, and the clock stands on it.
  *
  * Below the status bar only [shown] of it is drawn, from the library's start edge and the status bar. It is read while
  * drawing: the colour is three gradients, and nobody sees them under the covers.
@@ -31,11 +42,9 @@ internal fun LibraryGround(
     pile: AppCoverPileState,
     tones: List<LoopCoverTones>,
     modifier: Modifier = Modifier,
-    coversWindow: () -> Boolean = { true },
     shown: DrawScope.() -> Size,
 ) {
     val ground = rememberLoopCoverGround(pile, tones)
-    LendLibraryGround(ground, coversWindow)
     val edges = LocalLibraryEdges.current
     val window = LocalWindowInfo.current
     // What stands beside the library in the window: the rail. Set by the layout, which comes before the drawing.
@@ -66,14 +75,45 @@ internal fun LibraryGround(
     )
 }
 
-/** The rail draws [ground] behind the clock for as long as this page is there and [coversWindow], which is read while drawing. */
+/**
+ * The window's back layer takes the colours of [pile] for as long as this page is there and [coversWindow]. A page of
+ * the library [stays]: the colour of its front book is kept when the page is left. An unread cover (null in [tones])
+ * takes nothing over, so a page that comes back doesn't turn the window grey first.
+ */
 @Composable
-fun LendLibraryGround(ground: DrawScope.() -> Unit, coversWindow: () -> Boolean = { true }) {
-    val rail = LocalRailStatusGround.current ?: return
-    val covers by rememberUpdatedState(coversWindow)
-    val overRail = remember(ground) {
-        val draw: DrawScope.() -> Unit = { if (covers()) ground() }
-        draw
+internal fun LendLibraryGround(
+    pile: AppCoverPileState,
+    tones: List<LoopCoverTones?>,
+    stays: Boolean,
+    coversWindow: () -> Boolean = { true },
+) {
+    val keeper = LocalAppBackLayerKeeper.current ?: LocalAppBackLayer.current ?: return
+    val front = tones.getOrNull(pile.settled)
+    val known = remember(pile) { mutableStateOf(false) }
+    val leaving = LocalAppScreenLeaving.current
+    SideEffect {
+        if (front == null || leaving) return@SideEffect
+        known.value = true
+        if (stays) keeper.kept = front
     }
-    LendWhileShown(rail::draw, overRail)
+    val now = rememberLoopCoverTones(pile, tones.map { it ?: loopCoverTones(null) })
+    if (front != null || known.value) LendLibraryGround(now, coversWindow)
+}
+
+/** The same for a page with one colour, such as a list's. */
+@Composable
+fun LendLibraryGround(tones: () -> LoopCoverTones, coversWindow: () -> Boolean = { true }) {
+    val layer = LocalAppBackLayer.current ?: return
+    val latest by rememberUpdatedState(coversWindow)
+    val covers by remember { derivedStateOf { latest() } }
+    if (covers) LendWhileShown(layer::page, tones)
+}
+
+/** Tells the window's frame where this page's sheet begins, in pixels from the page's start and top. Read while drawing. */
+@Composable
+internal fun LendSheetEdge(edge: Density.() -> Offset) {
+    val place = LocalAppSheetPlace.current ?: return
+    val density = LocalDensity.current
+    val latest by rememberUpdatedState(edge)
+    LendWhileShown(place::edge, remember(density) { { with(density) { latest() } } })
 }

@@ -42,6 +42,8 @@ import com.example.unifiedreader.ui.components.AppToastMessage
 import com.example.unifiedreader.ui.components.LocalAppToastState
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
+import com.example.unifiedreader.ui.components.appBarOnSheet
 import com.example.unifiedreader.ui.theme.StatusIconsOver
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
@@ -60,14 +62,14 @@ internal fun ListsTopBar(
     onDrawerClick: (() -> Unit)?,
 ) {
     val onColour = state.isBarOnColour
-    StatusIconsOver(colour = state.isClockOnColour)
+    StatusIconsOver(colour = state.isClockOnColour || LocalAppBackLayer.current != null)
     if (state.pageHasRow) return
     val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
     val actions = listsBarActions(listsViewModel)
     val colors = LocalLoopColors.current
     val tone = if (onColour && !state.isBarRaised) colors.coverInk else colors.onBackground
     val ink by animateColorAsState(tone, AppMotion.effects(), label = "listsBarInk")
-    ThemedTopBarContainer(surfaceVisible = state.isBarRaised, scrimVisible = state.isBarScrimmed) {
+    ThemedTopBarContainer(Modifier.appBarOnSheet(), surfaceVisible = state.isBarRaised, scrimVisible = state.isBarScrimmed) {
         CompositionLocalProvider(LocalContentColor provides ink) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -38,4 +38,14 @@ class StatusIconsTest {
         icons.leave(library)
         assertFalse(icons.isLight)
     }
+
+    @Test
+    fun `a page over the whole app decides, also when the library arrives after it`() {
+        val start = mutableStateOf(false)
+        icons.enter(start, coversApp = true)
+        icons.enter(mutableStateOf(true))
+        assertFalse(icons.isLight)
+        icons.leave(start)
+        assertTrue(icons.isLight)
+    }
 }

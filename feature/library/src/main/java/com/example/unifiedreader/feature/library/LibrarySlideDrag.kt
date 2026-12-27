@@ -35,7 +35,7 @@ internal fun Modifier.librarySlideDrag(slide: LibrarySlide, enabled: Boolean, on
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val x = (if (toEnd > 0f) down.position.x else size.width - down.position.x).toDp()
-            val edge = slide.places.edge(slide.progress)
+            val edge = slide.edge
             val from = if (slide.showsPane) edge - SlideGripOutside else 0.dp
             if (x < from || x > edge + AppLayout.inset) return@awaitEachGesture
             val first = awaitSidewaysSlop(down.id) ?: return@awaitEachGesture

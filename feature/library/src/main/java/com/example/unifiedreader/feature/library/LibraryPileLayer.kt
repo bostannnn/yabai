@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppCoverPile
 import com.example.unifiedreader.ui.components.AppCoverShape
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LoopCoverTones
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.components.loopCoverTones
@@ -49,11 +50,16 @@ internal fun LibraryPileLayer(
     val metrics = page.metrics
     val reading = page.reading
     Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-        val ground = Modifier.libraryPushedGround { Offset(0f, LibraryFoldBar.toPx() + page.fold.listTop) }
-        LibraryGround(reading.pile, pileTones(reading.books, coverImageUrlProvider), ground) {
-            Size(size.width, (LibraryFoldBar + LibraryListRadius).toPx() + page.fold.listTop)
+        val tones = pileTones(reading.books, coverImageUrlProvider)
+        LendLibraryGround(reading.pile, if (reading.isLoading) listOf(null) else tones, stays = true)
+        LendSheetEdge { page.sheet.at(this) }
+        if (LocalAppBackLayer.current == null) {
+            val ground = Modifier.libraryPushedGround(page.sheet::at)
+            LibraryGround(reading.pile, tones.known(), ground) {
+                Size(size.width, page.sheet.at(this).y + LibraryListRadius.toPx())
+            }
         }
-        val books = Modifier.fillMaxSize().libraryPushedBooks { LibraryFoldBar.toPx() + page.fold.listTop }
+        val books = Modifier.fillMaxSize().libraryPushedBooks { page.sheet.at(this).y }
         Box(books.graphicsLayer {
             alpha = page.fold.presence()
             compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -72,7 +78,7 @@ internal fun LibraryPileLayer(
                 else -> PileWordsLayer(page) { BareWords(metrics, OpenAnything) }
             }
         }
-        Spacer(Modifier.fillMaxSize().libraryPushedList().listShade(page.fold))
+        Spacer(Modifier.fillMaxSize().libraryPushedList().listShade(page))
     }
 }
 
@@ -113,29 +119,32 @@ internal fun SweptWords(reading: LibraryPiledBooks, place: LibraryPilePlace) {
 }
 
 /** The shade that the list throws on the books behind it, deeper the further it has come up. */
-private fun Modifier.listShade(fold: LibraryFoldState): Modifier = drawBehind {
-    val edge = LibraryFoldBar.toPx() + fold.listTop
+private fun Modifier.listShade(page: LibraryFoldPage): Modifier = drawBehind {
+    val edge = page.sheet.at(this).y
     val from = edge - ShadeReach.toPx()
     val to = edge + LibraryListRadius.toPx()
-    val shade = Color.Black.copy(alpha = ShadeOpen + (ShadeUp - ShadeOpen) * fold.pose)
+    val shade = Color.Black.copy(alpha = ShadeOpen + (ShadeUp - ShadeOpen) * page.fold.pose)
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, shade), from, to), Offset(0f, from), Size(size.width, to - from))
 }
 
-/** The colours of the books' covers, slate where no book lies. */
+/** The colours of the books' covers, null while one isn't read yet; slate where no book lies. */
 @Composable
 internal fun pileTones(
     books: List<LibraryPileBook>,
     provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-): List<LoopCoverTones> =
+): List<LoopCoverTones?> =
     books.map { book -> key(book.item.id) { pileTones(book.item, provider) } }.ifEmpty { listOf(loopCoverTones(null)) }
 
 @Composable
-private fun pileTones(item: ReadableItem, provider: (ReadableItem, LibraryCoverImageVariant) -> String?): LoopCoverTones =
+internal fun pileTones(item: ReadableItem, provider: (ReadableItem, LibraryCoverImageVariant) -> String?): LoopCoverTones? =
     key(LocalLibraryCoverGeneration.current) {
         val cover = rememberLibraryCoverSwatches(item, provider)
-        // Slate until the cover is read. The drawn jacket's own ink would be another book's colour.
-        remember(cover, item) { loopCoverTones(cover.swatches ?: if (cover.loading) null else generatedJacketSwatches(item)) }
+        // The drawn jacket's own ink would be another book's colour while the cover is still being read.
+        remember(cover, item) { if (cover.loading) null else loopCoverTones(cover.swatches ?: generatedJacketSwatches(item)) }
     }
+
+/** Slate until the cover is read. */
+internal fun List<LoopCoverTones?>.known(): List<LoopCoverTones> = map { it ?: loopCoverTones(null) }
 
 @Composable
 private fun BoxScope.PiledBook(

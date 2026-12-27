@@ -11,13 +11,14 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.ui.components.AppScreenBack
-import com.example.unifiedreader.ui.components.AppScreenHost
+import com.example.unifiedreader.ui.components.AppSheetHost
 import com.example.unifiedreader.ui.components.appGlassSource
 
 /**
  * The top-level screens and the change from one to the next. They fill the window up to its edges, so the library's
  * colour can go on under the status bar while it fades in; so does a list's page; the other screens start below it, as
- * does the library's own content ([LibraryScreens]). Back goes to the Library first ([backTarget]), after whatever is open on the screen.
+ * does the library's own content ([LibraryScreens]). Beside the rail each is a sheet on the colour of the book in
+ * front ([AppSheetHost]). Back goes to the Library first ([backTarget]), after whatever is open on the screen.
  */
 @Composable
 internal fun TopLevelScreens(
@@ -29,7 +30,9 @@ internal fun TopLevelScreens(
     CompositionLocalProvider(LocalLibraryEdges provides edges) {
         Box(Modifier.fillMaxSize().reachingOut(edges).appGlassSource()) {
             val back = topLevel.backTarget()?.let { target -> AppScreenBack(target) { onSelected(target) } }
-            AppScreenHost(screen = topLevel, modifier = Modifier.fillMaxSize(), back = back) { shown ->
+            AppSheetHost(
+                topLevel, edges, hasOwnSheet = { it == TopLevelDestination.Library }, Modifier.fillMaxSize(), back,
+            ) { shown ->
                 Box(if (shown.reachesEdges) Modifier else Modifier.padding(edges)) { content(shown) }
             }
         }

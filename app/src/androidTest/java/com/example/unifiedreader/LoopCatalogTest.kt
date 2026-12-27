@@ -260,8 +260,7 @@ class LoopCatalogTest {
         heading.assertTextContains("In progress").assertTextContains("3")
         // The heading says it, so there is no chip to take away and nothing counted on Filter.
         rule.onNodeWithText("Clear all").assertDoesNotExist()
-        // On a tablet the docked Filters has the status itself, which toggles.
-        rule.onAllNodes(hasText("In progress") and !isToggleable()).assertCountEquals(1)
+        rule.onAllNodes(hasText("In progress")).assertCountEquals(1)
         rule.onNodeWithText(books[3].title).assertDoesNotExist()
         rule.onRoot().captureLoop("view")
         heading.performClick()
@@ -275,8 +274,23 @@ class LoopCatalogTest {
     private fun reachShowAll() {
         rule.waitUntil(5_000) { rule.onAllNodesWithText(books.first { "or" in it.title }.title).fetchSemanticsNodes().isNotEmpty() }
         val action = hasText("Show all 2 in All books")
-        if (rule.onAllNodes(action).fetchSemanticsNodes().isEmpty()) {
-            rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(action)
+        // The keyboard may still be coming up and move the list once more, so look until it stands.
+        rule.waitUntil(5_000) {
+            if (rule.onAllNodes(action).fetchSemanticsNodes().isEmpty()) {
+                runCatching { rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(action) }
+            }
+            rule.waitForIdle()
+            rule.onAllNodes(action).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /** A keyboard that comes up late moves the list after Show all was found: then it is reached again. */
+    private fun pressShowAll() {
+        var pressed = false
+        rule.waitUntil(10_000) {
+            reachShowAll()
+            pressed = runCatching { rule.onNodeWithText("Show all 2 in All books").performClick() }.isSuccess
+            pressed
         }
     }
 
@@ -304,8 +318,7 @@ class LoopCatalogTest {
         rule.onNodeWithText("Recently read").assertIsDisplayed()
         rule.onAllNodesWithText("Show all", substring = true).assertCountEquals(0)
         rule.runOnIdle { query.value = "or" }
-        reachShowAll()
-        rule.onNodeWithText("Show all 2 in All books").performClick()
+        pressShowAll()
         rule.waitUntil(5_000) { outcome != null }
         rule.runOnIdle { assertEquals(LibrarySearchPanelOutcome.ShowAll, outcome) }
     }
@@ -336,8 +349,7 @@ class LoopCatalogTest {
                 }
             }
         }
-        reachShowAll()
-        rule.onNodeWithText("Show all 2 in All books").performClick()
+        pressShowAll()
         rule.runOnIdle {
             assertEquals(false, controller.isOpen)
             assertEquals("or", query.value)

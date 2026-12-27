@@ -1,24 +1,24 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.unifiedreader.ui.components.LoopIcons
-import com.example.unifiedreader.ui.components.LoopIconButton
-import com.example.unifiedreader.ui.components.LoopIconStyle
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.LoopIconButton
+import com.example.unifiedreader.ui.components.LoopIconStyle
+import com.example.unifiedreader.ui.components.LoopIcons
 
 /** Height measured by the scaffold. Insets only the end of the scroll range and floating actions. */
 val LocalLibraryDockInset = staticCompositionLocalOf { 0.dp }
@@ -38,6 +38,12 @@ internal class HeaderState(val strip: MutableState<Boolean> = mutableStateOf(fal
     var bookOrigin: BookJacket? = null
     var paneToggle by mutableStateOf<ReadingPaneAction?>(null)
     var sort by mutableStateOf<HeaderAction?>(null)
+    /** The list beside the books, for a bar that lies over it. */
+    var listSlide by mutableStateOf<LibrarySlide?>(null)
+    /** The sheet of the page on screen, for the page that comes next to take over. */
+    var listSheet by mutableStateOf<LibraryListSheet?>(null)
+    /** What floats over the end of the list, for a message that has to stand above it. */
+    var listFoot by mutableStateOf(0.dp)
     var home by mutableStateOf<LibraryHome?>(null)
 }
 

@@ -38,6 +38,8 @@ internal fun CatalogCaption(
     title: String?,
     byline: String?,
     progress: String?,
+    // The next issue of a series: its line has the accent's colour.
+    marked: Boolean,
     fraction: Float?,
     variant: LibraryCoverImageVariant,
     menuContent: (@Composable () -> Unit)?,
@@ -52,6 +54,7 @@ internal fun CatalogCaption(
         CaptionDetails(
             byline = byline.takeIf { title != null && it != title },
             progress = progress,
+            marked = marked,
             stacked = small || captionNeedsRow(largeText, progress),
             largeText = largeText,
             menuContent = menuContent.takeIf { titleMenu == null },
@@ -137,6 +140,7 @@ private fun catalogTitleStyle(title: String, small: Boolean): TextStyle {
 private fun CaptionDetails(
     byline: String?,
     progress: String?,
+    marked: Boolean,
     stacked: Boolean,
     largeText: Boolean,
     menuContent: (@Composable () -> Unit)?,
@@ -172,7 +176,7 @@ private fun CaptionDetails(
                     text = progress,
                     modifier = if (stacked || byline == null) Modifier.weight(1f) else Modifier,
                     style = caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp, fontFeatureSettings = "tnum"),
-                    color = colors.action,
+                    color = if (marked) colors.spot else colors.action,
                     maxLines = if (largeText) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )

@@ -1,7 +1,6 @@
 package com.example.unifiedreader.ui.components
 
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.indication
@@ -17,38 +16,25 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.graphics.drawscope.inset
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Stable
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -59,28 +45,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
- * The colour a page lays under the whole status bar, over the rail too: Android gives the clock and the battery one
- * ink, so one ground has to do for both. The page draws it as large as the window; the rail shows its corner of it.
- */
-@Stable
-class RailStatusGround {
-    var draw by mutableStateOf<(DrawScope.() -> Unit)?>(null)
-}
-
-val LocalRailStatusGround = staticCompositionLocalOf<RailStatusGround?> { null }
-
-/**
- * The navigation of expanded windows uses at least 88 dp at the start edge, on the screen's own
- * background with a subtle light along the leading edge. [content] (the destinations) runs from the top and
- * scrolls when the window is short; [footer] sits at the bottom. The keyboard covers the rail's end instead
- * of squeezing it: nobody changes place while typing, and labels that come and go distract.
+ * The navigation of expanded windows uses at least 88 dp at the start edge. It has no ground of its own: it lies on
+ * the back layer ([AppBackLayer]), white in every theme, and one mark glides to the chosen place. [content] (the
+ * destinations) runs from the top and scrolls when the window is short; [footer] sits at the bottom. The keyboard
+ * covers the rail's end instead of squeezing it: nobody changes place while typing, and labels that come and go distract.
  */
 @Composable
 fun AppNavigationRail(
@@ -88,67 +62,41 @@ fun AppNavigationRail(
     footer: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = LocalLoopColors.current
-    val lineColor = colors.hair
-    val statusGround = LocalRailStatusGround.current
-    val window = LocalWindowInfo.current
-    val statusBars = WindowInsets.statusBars
-    Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .background(colors.background)
-            .railLight()
-            .appGroundPattern()
-            .drawBehind {
-                statusGround?.draw?.let { draw ->
-                    val rest = window.containerSize.width - size.width
-                    val ltr = layoutDirection == LayoutDirection.Ltr
-                    clipRect(bottom = statusBars.getTop(this).toFloat()) {
-                        inset(
-                            left = if (ltr) 0f else -rest, top = 0f, right = if (ltr) -rest else 0f,
-                            bottom = size.height - window.containerSize.height,
-                        ) { draw() }
-                    }
-                }
-                if (colors.highContrast) {
-                    val stroke = AppNavigationRailDefaults.lineWidth.toPx()
-                    val x = if (layoutDirection == LayoutDirection.Ltr) size.width - stroke / 2f else stroke / 2f
-                    drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
-                }
-            }
-            .windowInsetsPadding(
-                WindowInsets.appSystemBars.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
+    val ink = LocalLoopColors.current.coverInk
+    val mark = remember { AppRailMark() }
+    CompositionLocalProvider(LocalAppRailMark provides mark, LocalContentColor provides ink) {
+        Column(
+            modifier = modifier
+                .fillMaxHeight()
+                .windowInsetsPadding(
+                    WindowInsets.appSystemBars.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
+                )
+                .width(railItemWidth() + (AppNavigationRailDefaults.width - AppNavigationRailDefaults.itemWidth))
+                .appRailMark(mark)
+                .padding(vertical = AppNavigationRailDefaults.verticalPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = content,
             )
-            .width(railItemWidth() + (AppNavigationRailDefaults.width - AppNavigationRailDefaults.itemWidth))
-            .padding(vertical = AppNavigationRailDefaults.verticalPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AppNavigationRailDefaults.itemSpacing),
-            content = content,
-        )
-        Spacer(
-            Modifier.padding(vertical = AppLayout.headingGap)
-                .size(AppNavigationRailDefaults.indicatorHeight, AppNavigationRailDefaults.lineWidth)
-                .background(lineColor),
-        )
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AppNavigationRailDefaults.itemSpacing),
-            content = footer,
-        )
+            Spacer(
+                Modifier.padding(vertical = AppLayout.headingGap)
+                    .size(AppNavigationRailDefaults.lineLength, AppNavigationRailDefaults.lineWidth)
+                    .background(ink.copy(alpha = RailLineAlpha)),
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, content = footer)
+        }
     }
 }
 
 /**
- * One destination in an [AppNavigationRail]: a 24 dp icon in a 56 x 32 dp pill over a 12 sp
- * label. The selected destination's pill is the selected container, as a selected drawer row
- * or chip is. [badged] puts a dot on the icon for something waiting there (an update behind
- * Settings), read out as [badgeDescription].
+ * One destination in an [AppNavigationRail] or, [docked], in the phone's dock: a 24 dp icon over its label. In the rail
+ * the chosen one stands on the rail's mark, in the dock on a pill of its own. [badged] puts a dot on the icon for
+ * something waiting there (an update behind Settings), read out as [badgeDescription].
  */
 @Composable
 fun AppNavigationRailItem(
@@ -162,62 +110,51 @@ fun AppNavigationRailItem(
     docked: Boolean = false,
     showLabel: Boolean = true,
     role: Role = Role.Tab,
-    circularIcon: Boolean = false,
 ) {
-    val (indicatorColor, iconColor) = navigationColors(selected, docked)
-    val colors = LocalLoopColors.current
     val interactionSource = remember { MutableInteractionSource() }
-    Column(
-        modifier = modifier
-            .width(if (docked) AppNavigationRailDefaults.itemWidth else railItemWidth())
-            .heightIn(min = 48.dp)
-            .railMarker(selected && !docked, iconColor, glow = !colors.highContrast)
-            .background(indicatorColor, CircleShape)
-            .semantics { if (docked || !showLabel) contentDescription = label }
-            .selectable(
-                selected = selected,
-                role = role,
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick,
-            )
-            .padding(vertical = AppNavigationRailDefaults.itemVerticalPadding),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val touch = Modifier
+        .semantics { if (docked || !showLabel) contentDescription = label }
+        .selectable(selected, interactionSource, indication = null, role = role, onClick = onClick)
+    val ink = if (docked) dockInk(selected) else railInk(selected)
+    val place = if (docked) {
+        modifier.width(AppNavigationRailDefaults.itemWidth).heightIn(min = 48.dp).background(dockPill(selected), CircleShape)
+            .then(touch).padding(vertical = AppNavigationRailDefaults.itemVerticalPadding)
+    } else {
+        val shape = RoundedCornerShape(AppNavigationRailDefaults.markCorner)
+        modifier.width(railItemWidth() - AppNavigationRailDefaults.markInset * 2)
+            .heightIn(min = AppNavigationRailDefaults.markHeight)
+            .onRailMark(selected).clip(shape).then(touch).indication(interactionSource, ripple())
+    }
+    Column(place, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            modifier = Modifier
-                .appPressScale(interactionSource)
-                .size(
-                    if (circularIcon) AppNavigationRailDefaults.indicatorHeight else AppNavigationRailDefaults.indicatorWidth,
-                    AppNavigationRailDefaults.indicatorHeight,
-                )
-                .clip(CircleShape)
-                .then(if (circularIcon) Modifier.background(colors.raised) else Modifier)
-                .indication(interactionSource, ripple()),
+            modifier = Modifier.appPressScale(interactionSource).then(
+                if (docked) {
+                    Modifier.size(AppNavigationRailDefaults.indicatorWidth, AppNavigationRailDefaults.indicatorHeight)
+                        .clip(CircleShape).indication(interactionSource, ripple())
+                } else Modifier,
+            ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = if (badged) badgeDescription else null,
-                tint = iconColor,
+                tint = ink,
                 modifier = Modifier
                     .size(AppNavigationRailDefaults.iconSize)
-                    .appBadgeDot(visible = badged, color = colors.alert),
+                    .appBadgeDot(visible = badged, color = LocalLoopColors.current.alert),
             )
         }
-        if (!showLabel) return@Column
-        NavigationLabel(label, docked, iconColor, selected)
+        if (showLabel) NavigationLabel(label, docked, ink, selected)
     }
 }
 
 @Composable
-private fun NavigationLabel(label: String, docked: Boolean, iconColor: Color, selected: Boolean) {
+private fun NavigationLabel(label: String, docked: Boolean, ink: Color, selected: Boolean) {
     Text(
         text = label,
         modifier = Modifier.padding(top = AppNavigationRailDefaults.labelSpacing)
             .then(if (docked) Modifier.clearAndSetSemantics {} else Modifier),
-        color = iconColor,
+        color = ink,
         style = MaterialTheme.typography.labelMedium.copy(
             fontSize = if (docked) 11.sp else 12.sp,
             lineHeight = if (docked) 13.sp else MaterialTheme.typography.labelMedium.lineHeight,
@@ -244,64 +181,52 @@ object AppNavigationRailDefaults {
     val iconSize: Dp = 24.dp
     val labelSpacing: Dp = 4.dp
     val itemVerticalPadding: Dp = 4.dp
-    val itemSpacing: Dp = 4.dp
+
+    /** The mark of the chosen place: 72 wide and as high as its item, at least this. */
+    val markHeight: Dp = 64.dp
+    val markInset: Dp = 4.dp
+    val markCorner: Dp = 22.dp
 
     /** The first item lines up with the top bar, which floats this far below the status bar. */
     val verticalPadding: Dp = AppTopBarDefaults.topMargin
+    val lineLength: Dp = 20.dp
     val lineWidth: Dp = 1.dp
 }
 
-private const val RailLight = 0.03f
-private const val RailWash = 0.11f
+/** Less, and a label is below 4.5:1 where the light of a book's colour falls on the rail. */
+internal const val RailUnchosenAlpha = 0.72f
+private const val RailLineAlpha = 0.2f
 
+/** White on the book's colour. High Contrast fills the mark with the ink and cuts the chosen place out of it. */
 @Composable
-private fun Modifier.railLight(): Modifier {
+private fun railInk(selected: Boolean): Color {
     val colors = LocalLoopColors.current
-    if (colors.solidPanels) return this
-    val lit = colors.onBackground.copy(alpha = RailLight).compositeOver(colors.background)
-    return drawWithCache {
-        val stops = if (layoutDirection == LayoutDirection.Ltr) listOf(lit, colors.background) else listOf(colors.background, lit)
-        val brush = Brush.horizontalGradient(stops)
-        onDrawBehind { drawRect(brush) }
+    val target = when {
+        colors.highContrast -> if (selected) colors.background else colors.coverInk
+        selected -> colors.coverInk
+        else -> colors.coverInk.copy(alpha = RailUnchosenAlpha)
     }
-}
-
-private fun Modifier.railMarker(selected: Boolean, color: Color, glow: Boolean): Modifier {
-    if (!selected) return this
-    return drawWithCache {
-        val wash = Brush.radialGradient(listOf(color.copy(alpha = RailWash), color.copy(alpha = 0f)))
-        onDrawBehind {
-            if (glow) drawRect(wash)
-            val stroke = 4.dp.toPx()
-            val x = if (layoutDirection == LayoutDirection.Ltr) stroke / 2 else size.width - stroke / 2
-            val inset = 10.dp.toPx()
-            drawLine(color, Offset(x, inset), Offset(x, size.height - inset), stroke, StrokeCap.Round)
-        }
-    }
+    return animateColorAsState(target, AppMotion.effects(), label = "appRailInk").value
 }
 
 @Composable
-private fun navigationColors(selected: Boolean, docked: Boolean): Pair<Color, Color> {
+private fun dockPill(selected: Boolean): Color {
     val colors = LocalLoopColors.current
-    val indicatorColor by animateColorAsState(
-        targetValue = when {
-            !selected || !docked -> Color.Transparent
-            colors.highContrast -> colors.onBackground
-            else -> colors.wash
-        },
-        animationSpec = AppMotion.effects(),
-        label = "appRailIndicator",
-    )
-    val iconColor by animateColorAsState(
-        targetValue = when {
-            selected && docked && colors.highContrast -> colors.background
-            selected && !docked && !colors.highContrast -> colors.spot
-            selected -> colors.action
-            docked -> colors.onBackground
-            else -> colors.muted
-        },
-        animationSpec = AppMotion.effects(),
-        label = "appRailIcon",
-    )
-    return indicatorColor to iconColor
+    val target = when {
+        !selected -> Color.Transparent
+        colors.highContrast -> colors.onBackground
+        else -> colors.wash
+    }
+    return animateColorAsState(target, AppMotion.effects(), label = "appDockPill").value
+}
+
+@Composable
+private fun dockInk(selected: Boolean): Color {
+    val colors = LocalLoopColors.current
+    val target = when {
+        selected && colors.highContrast -> colors.background
+        selected -> colors.action
+        else -> colors.onBackground
+    }
+    return animateColorAsState(target, AppMotion.effects(), label = "appDockInk").value
 }

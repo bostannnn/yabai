@@ -16,12 +16,25 @@ class LibrarySlidePlacesTest {
     private val afterTurn = LibraryDeal(open, strip, narrow = true)
 
     @Test
-    fun theListKeepsItsWidthAndIsOnlyPushed() {
-        assertEquals(1084.dp, places.listWidth)
-        assertEquals(292.dp, places.push(0f))
-        assertEquals(0.dp, places.push(1f))
+    fun `a bar over the list keeps to its middle while the list slides`() {
+        val places = LibrarySlidePlaces(window = 1192.dp, pane = 400.dp, strip = 108.dp)
+        val besidePane = places.window - places.shown(narrow = false) / 2
+        fun middle(progress: Float) = besidePane - places.middleShift(places.edge(progress))
+        assertEquals(796f, middle(0f).value, 0.01f)
+        assertEquals((254f + 1192f) / 2, middle(0.5f).value, 0.01f)
+        assertEquals((108f + 1192f) / 2, middle(1f).value, 0.01f)
+        assertEquals(596f, (besidePane - places.middleShift(places.edge(0f, cover = 1f))).value, 0.01f)
+    }
+
+    @Test
+    fun `the list is pushed from the pane to the strip and from both over the whole window`() {
+        assertEquals(400.dp, places.edge(0f))
+        assertEquals(108.dp, places.edge(1f))
+        assertEquals(200.dp, places.edge(0f, cover = 0.5f))
+        for (progress in listOf(0f, 0.5f, 1f)) assertEquals(0.dp, places.edge(progress, cover = 1f))
         assertEquals(792.dp, places.shown(narrow = false))
-        assertEquals(places.listWidth, places.shown(narrow = true))
+        assertEquals(1084.dp, places.shown(narrow = true))
+        for (narrow in listOf(false, true)) assertEquals(1192.dp, places.shown(narrow, covers = true))
     }
 
     @Test
