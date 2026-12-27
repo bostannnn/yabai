@@ -77,7 +77,8 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | Being built (session `iphone-pile`) |
 | Built, 27 December | [The book opens](../design/loop-system/implementation/STATUS.md#the-book-opens), from stage 5: on trial, `BookFilmEnabled` switches it off; in `main`, awaits the owner's look | Later, from `bookFilm` in tokens.json, once the owner has judged it on the tablet |
 | Built, 27 December | [A cover slips into its details](../design/loop-system/implementation/STATUS.md#a-cover-slips-into-its-details) on the tablet, from stage 5; in `main`, awaits the owner's look | Later: the iPhone's own zoom opens the details; the iPad's panel can follow this |
-| Now | Slice 6, the covers that travel (session `android-throw`); one round of fixes after the review of everything since 0.54.0 | Slice 5 (session `iphone-pile`); a list's page in two layers (session `comics-and-pdf`) |
+| Built, 27 December | The fixes after the review of everything since 0.54.0 (below); in `main` | The same rules still have to be looked at there |
+| Now | Slice 6, the covers that travel, with the review's last three findings (session `android-throw`) | Slice 5 (session `iphone-pile`); a list's page in two layers (session `comics-and-pdf`) |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
@@ -88,6 +89,13 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`.
 - **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
   Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
+- **The review of everything since 0.54.0 on Android** (27 December 2026, two fresh Codex sessions, 22 findings, none a blocker).
+  Nineteen are fixed in `main` (`f556b89b`); three concern the covers that travel to a list's page and are fixed with slice 6. What was
+  decided on the way, for the iPhone too, where none of it has been looked at yet: a series lies on the pile while there is an
+  issue being read or one after the last finished; an earlier gap alone doesn't bring it back. Select all and Remove mean the books
+  that are shown. The count says "24 of 48" as soon as anything is left out. Download names only what nobody has asked for yet. Only
+  the issue you looked for is remembered over a rotation; the first one makes room for what was read since. A series' own cover
+  stays until its issue's has loaded, but no issue's cover stands in for the next one.
 - **Open on Android, seen on 27 December 2026:** after three hard downward flings on the pile, the next tap does nothing (seen on the
   emulator; older than the book that opens).
 - Small things seen on the way. **Fixed on Android (27 December 2026):** "All 1 read" for an unread book with Format filtered (a
