@@ -343,6 +343,34 @@ as background of all comics/books?" So **in the full window the status bar is a 
 list stays below it.** Nothing scrolls under the clock and battery. (The orchestrator first read this as "the list goes up under the
 status bar"; the owner corrected it the same day: that makes the clock slide over the app, which is why they asked for a colour.)
 
+**Round 2 is built and waits for the owner's look** (27 December 2026): branch `claude/android-polish-round2-44b4aa`, ten commits on
+top of `7d45e5a4`, last `567712f2`. **Not merged.** Pictures: `output/captures/android-polish/Round2.html` in the orchestrator's
+checkout (local). Its own run on the last commit: 2,627 unit tests, none failed, 46 skipped; detekt and lint pass; no baseline
+changed; the app tests compile and were not run (`LoopShelvesTest`, `LoopCatalogTest`, `LoopListsReviewTest`,
+`LoopJournalListsWalkthrough`, `LibraryBrowseOptionsSelectorTest` were changed).
+
+- **Widths (R2, R6):** full window, rail, strip, pane; the handle settles on the nearest, a throw faster than 250 goes one further;
+  one width for the app, kept over a restart. In the full window the band behind the clock has the list's colour and the list's
+  top does not move (`567712f2`, after the owner's correction). Back stays in the full window; the handle is the only way back,
+  TalkBack has actions for it. A series, a search and a filter follow the width between full and rail only; a list's page keeps
+  its own pane or strip; Lists, Journal and Settings keep the rail; an upright tablet keeps the fold. Nothing in progress: no
+  pane, no strip, no pane button, and the tablet's invitation is gone.
+- **Strip (R3):** every book in progress, 64 by 96, percent and bar, the front one outlined, the foot fades; the first 12, then
+  "+N" that opens In progress. A tap continues the book, a long press opens its details.
+- **Pane (R1):** the title always has the room of two lines (46) and the author's line its place, so Continue does not move.
+- **Commands (R4):** buttons 38, icons 18, 8 above and 18 below, touch 48; the same on a series and on a list.
+- **Captions (R5):** always the room of two title lines; on the phone too, which had the same fault.
+- **Sort (R8):** a menu at its button on a tablet; "Cover size and look" is its last row and opens a small sheet. The phone keeps
+  its sheet.
+- **A list opening (R7):** the flying covers stay under the list's sheet (`57da5fff`).
+- **Found while looking and fixed:** while books are picked the pile no longer ends at the rail; a long title over the Library ends
+  in three whole dots.
+- **Tokens:** new keys inside `librarySheet` only (`widths`, `strip`, `paneWords`, `commands`); no new group.
+- **Seen by the orchestrator in the pictures, not fixed:** with many books in progress the pile's covers on the left lie over the
+  rail's Local and Add; the sort menu hangs at the window's right edge rather than under Sort, and its first row looks pressed.
+- **Not checked:** the owner's tablet (the drag, the strip's scrolling), a real server, Grimmory, right to left, TalkBack by ear.
+  Older and left alone: a thin arc at the top left of an opened list's sheet.
+
 ## The three movements on trial
 
 The owner says keep or drop for each, after trying them on the tablet.
