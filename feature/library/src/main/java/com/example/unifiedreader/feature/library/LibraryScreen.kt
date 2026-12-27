@@ -62,6 +62,7 @@ import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.appOverhang
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -219,7 +220,10 @@ fun LibraryScreen(
     val behind = reading.takeUnless { pileBeside }
     val held = isDownloadSelectionMode || searchQuery.isNotBlank() || filterListMode != null
     val alone = !libraryShowsPile(selectedSource, filterState, searchQuery.isNotBlank(), filterListMode != null)
-    val cover = if (reading == null) null else rememberLibrarySheetCover(alone, spread?.waits == true, phone = !pileBeside)
+    // Without books in progress there is nothing beside the list either.
+    val bare = pileBeside && reading?.isEmpty != false
+    val cover = if (reading == null && !pileBeside) null
+        else rememberLibrarySheetCover(alone || bare, spread?.waits == true, phone = !pileBeside)
     LaunchedEffect(filterPanelRequest) { if (filterPanelRequest != 0) isFilterSheetOpen = true }
     val shownFilterFacets = rememberLibraryFilterFacetsWithTags(
         facets = filterFacets,
@@ -538,13 +542,14 @@ fun LibraryScreen(
     LibrarySpreadStage(
         spread, coverImageUrlProvider, onCoverVisible,
         pane = reading.takeIf { pileBeside }?.let {
-            LibraryPaneContent(it, command, LibraryPaneState(isDownloadSelectionMode, cover), coverImageUrlProvider, onCoverVisible)
+            LibraryPaneContent(it, command, isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible)
         },
+        cover = cover,
         joinTools = libraryPage && behind == null && !phoneSeries,
         ofSeries = series != null && !phoneSeries,
     ) { frame ->
         val (width, height) = maxWidth to maxHeight
-        LibraryListPage(series, without = reading == null, coverImageUrlProvider) {
+        LibraryListPage(series, without = reading == null, onSlide = frame.slide != null, coverImageUrlProvider) {
             val tools = frame.tools
             // The rail stands in a wide window's gutter, so the page keeps its edge; a phone's is too thin for it.
             val railBesideGrid = alphabetRailVisible && isLibraryCompactWindow()
@@ -820,8 +825,8 @@ fun LibraryScreen(
             if (page != null && !page.sheet.cover.isThere) LibraryFoldBar(page)
             if (tools != null) {
                 Box(
-                    Modifier.fillMaxWidth().libraryCommandGround(frame)
-                        .onSizeChanged { commandHeight = with(density) { it.height.toDp() } }
+                    Modifier.onSizeChanged { commandHeight = with(density) { it.height.toDp() } }
+                        .appOverhang(bottom = TabletCommandFoot).fillMaxWidth().libraryCommandGround(frame)
                         .padding(start = rows.start, end = gutter, top = TabletCommandTop),
                 ) { catalogCommands() }
             }

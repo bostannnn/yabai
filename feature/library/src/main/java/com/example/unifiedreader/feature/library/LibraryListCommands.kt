@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -24,6 +26,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
+import com.example.unifiedreader.ui.components.LocalLoopIconButtonSize
+import com.example.unifiedreader.ui.components.LoopIconButtonSize
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
@@ -51,7 +55,7 @@ internal fun LibraryListCommands(
     val title = remember { movableContentOf { shownHeading() } }
     val offered = remember { movableContentOf { shownLead() } }
     val filterAndSort = remember { movableContentOf { shownCommands() } }
-    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+    LibraryCommandRows {
         LibraryCommandLine(
             frame, fill = searching,
             start = {
@@ -82,6 +86,14 @@ internal fun LibraryListCommands(
                 },
             ) {}
         }
+    }
+}
+
+/** The rows over the covers of a wide tablet, with their buttons in their own size. */
+@Composable
+internal fun LibraryCommandRows(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    CompositionLocalProvider(LocalLoopIconButtonSize provides LoopIconButtonSize.Command) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap), content = content)
     }
 }
 
@@ -157,4 +169,4 @@ internal class LibraryListFrame(
 
 /** From the list's upper edge to the covers, before the row has been measured. */
 internal val LibraryListFrame.commandHeight: Dp
-    get() = TabletCommandTop + TabletCommandHeight + if (stacked) TabletCommandHeight + AppLayout.headingGap else 0.dp
+    get() = TabletCommandTop + TabletCommandHeight - TabletCommandFoot + if (stacked) TabletCommandHeight + AppLayout.headingGap else 0.dp

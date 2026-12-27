@@ -211,7 +211,7 @@ private fun LibrarySpread.allowed(out: Boolean): Boolean {
     val position = LibraryScrollPosition(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset)
     return canSpread(
         out, PileSpreadEnabled && ValueAnimator.areAnimatorsEnabled(),
-        covered || slide?.showsPane == false || slide?.moves == true,
+        covered || slide?.position?.width?.let { it != LibraryWidth.Pane } == true || slide?.moves == true,
         fold?.isUp == true && copies.isEmpty(), libraryFirstRowShows(position, firstRow, 0),
     )
 }

@@ -28,34 +28,43 @@ import com.example.unifiedreader.ui.components.appSheetPaper
 import com.example.unifiedreader.ui.components.rememberAppCoverPileState
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** One page of the library: the sheet of a series, a list beside or over the books, or a library [without] any. */
+/**
+ * One page of the library: the sheet of a series, a list beside or over the books, or a library [without] any. A list
+ * [onSlide] has its sheet already, and only lends the page's colour here.
+ */
 @Composable
 internal fun LibraryListPage(
     series: LibrarySeriesPage?,
     without: Boolean,
+    onSlide: Boolean,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    if (series == null) {
-        Box(Modifier.fillMaxSize().libraryPushedPage(without), content = content)
-    } else {
-        LibrarySeriesSheet(series, coverImageUrlProvider, content)
+    when {
+        series != null -> LibrarySeriesSheet(series, onSlide, coverImageUrlProvider, content)
+        onSlide -> {
+            if (without) LendNothingInFront()
+            Box(Modifier.fillMaxSize(), content = content)
+        }
+        else -> Box(Modifier.fillMaxSize().libraryPushedPage(without), content = content)
     }
 }
 
 @Composable
 private fun LibrarySeriesSheet(
     series: LibrarySeriesPage,
+    onSlide: Boolean,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val onBackLayer = LocalAppBackLayer.current != null
-    val sheet = rememberSheetAlone(librarySheetTop())
     // The colour is that of the issue to read. While it isn't known the last one stays.
     val pile = rememberAppCoverPileState(count = 1)
     val tones = listOf(series.read?.item?.let { pileTones(it, coverImageUrlProvider) })
     // Only while it is open: the other screens keep the colour of the book in front of the Library.
     LendLibraryGround(pile, tones, stays = false)
+    if (onSlide) return Box(Modifier.fillMaxSize(), content = content)
+    val onBackLayer = LocalAppBackLayer.current != null
+    val sheet = rememberSheetAlone(librarySheetTop())
     Box(Modifier.fillMaxSize()) {
         if (!onBackLayer) {
             LibraryGround(pile, tones.known(), Modifier.libraryPushedGround(sheet::at)) {

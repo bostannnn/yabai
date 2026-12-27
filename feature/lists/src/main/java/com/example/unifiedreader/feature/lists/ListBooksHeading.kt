@@ -3,6 +3,8 @@
 package com.example.unifiedreader.feature.lists
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -31,6 +33,7 @@ import com.example.unifiedreader.core.model.availableLibraryFilterPanels
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.LibraryFiltersChip
 import com.example.unifiedreader.feature.library.libraryAppliedFilterCount
+import com.example.unifiedreader.feature.library.librarySortIsMenu
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppIconButton
@@ -46,6 +49,10 @@ import com.example.unifiedreader.ui.components.LoopCatalogCommand
 import com.example.unifiedreader.ui.components.LoopCatalogCommands
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.LoopCommandMenu
+import com.example.unifiedreader.ui.components.LoopMenuCheck
+import com.example.unifiedreader.ui.components.LoopMenuChoice
+import com.example.unifiedreader.ui.components.LoopMenuDivider
 import com.example.unifiedreader.ui.components.appCount
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
@@ -153,16 +160,20 @@ private fun ListOrderCommand(
 ) {
     var expanded by remember(list.id) { mutableStateOf(false) }
     val colors = LocalLoopColors.current
-    LoopCatalogCommand(
-        onClick = { expanded = true }, active = list.hideFinished, onClickLabel = "Open the list's order",
-        modifier = Modifier.semantics {
-            contentDescription = "List order: ${list.order.label}" + if (list.hideFinished) ", finished books hidden" else ""
-        },
-    ) {
-        Icon(LoopIcons.CatalogSort, null, Modifier.size(18.dp), tint = colors.spot)
-        CommandLabel(list.order.label)
+    val asMenu = librarySortIsMenu()
+    Box {
+        LoopCatalogCommand(
+            onClick = { expanded = true }, active = list.hideFinished, onClickLabel = "Open the list's order",
+            modifier = Modifier.semantics {
+                contentDescription = "List order: ${list.order.label}" + if (list.hideFinished) ", finished books hidden" else ""
+            },
+        ) {
+            Icon(LoopIcons.CatalogSort, null, Modifier.size(18.dp), tint = colors.spot)
+            CommandLabel(list.order.label)
+        }
+        if (asMenu) ListOrderMenu(expanded, list, onSetOrder, onSetHideFinished) { expanded = false }
     }
-    if (expanded) {
+    if (expanded && !asMenu) {
         LoopDetailSheet(onDismissRequest = { expanded = false }) {
             AppPanelHeader("List order", onClose = { dismiss() })
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
@@ -191,6 +202,30 @@ private fun ListOrderCommand(
                 Icon(AppIcons.Check, null, Modifier.padding(start = AppLayout.headingGap))
             }
         }
+    }
+}
+
+/** On a tablet the orders open at their button, like the library's. */
+@Composable
+private fun BoxScope.ListOrderMenu(
+    expanded: Boolean,
+    list: UserList,
+    onSetOrder: (UserListOrder) -> Unit,
+    onSetHideFinished: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    LoopCommandMenu(expanded, onDismiss) {
+        list.orders.forEach { option ->
+            LoopMenuChoice(option.label, selected = option == list.order, onClick = {
+                onDismiss()
+                if (option != list.order) onSetOrder(option)
+            })
+        }
+        LoopMenuDivider()
+        LoopMenuCheck("Hide finished", list.hideFinished, { hides ->
+            onDismiss()
+            onSetHideFinished(hides)
+        })
     }
 }
 

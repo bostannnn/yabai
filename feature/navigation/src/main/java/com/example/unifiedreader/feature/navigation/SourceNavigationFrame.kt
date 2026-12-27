@@ -2,11 +2,9 @@ package com.example.unifiedreader.feature.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.material3.DrawerState
@@ -14,11 +12,25 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.ui.components.AppBackLayer
 import com.example.unifiedreader.ui.components.AppBackLayerGround
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LocalAppBackLayerKeeper
+import com.example.unifiedreader.ui.components.LocalAppRailRoom
+import com.example.unifiedreader.ui.components.appNavigationRailRoom
 import com.example.unifiedreader.ui.components.appSystemBars
 import com.example.unifiedreader.ui.components.rememberAppBackLayer
 
@@ -59,20 +71,20 @@ fun SourceNavigationFrame(
         val keeper = LocalAppBackLayerKeeper.current ?: rememberAppBackLayer()
         CompositionLocalProvider(LocalAppBackLayer provides keeper.takeIf { railShown }) {
             if (railShown) AppBackLayerGround(keeper, Modifier.fillMaxSize())
-            Row(modifier = Modifier.fillMaxSize()) {
-                if (railShown) {
-                    SourceNavigationRail(
-                        sourceOrder = sourceOrder,
-                        selectedDestination = selectedDestination,
-                        onDestinationSelected = onDestinationSelected,
-                        settingsBadge = settingsBadge,
-                        showAddSource = showAddSource,
-                    )
-                }
+            if (railShown) {
+                SourceNavigationRail(
+                    sourceOrder = sourceOrder,
+                    selectedDestination = selectedDestination,
+                    onDestinationSelected = onDestinationSelected,
+                    modifier = Modifier.zIndex(1f).underSheet(keeper),
+                    settingsBadge = settingsBadge,
+                    showAddSource = showAddSource,
+                )
+            }
+            val room = if (railShown) appNavigationRailRoom() else 0.dp
+            CompositionLocalProvider(LocalAppRailRoom provides room) {
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
+                    Modifier.fillMaxSize()
                         // The rail already keeps clear of the start edge's cutout and bars.
                         .then(
                             if (railShown) {
@@ -88,3 +100,30 @@ fun SourceNavigationFrame(
         }
     }
 }
+
+/**
+ * The rail lies above the screens, for its touches, and is only seen where their sheet hasn't come over it. It goes with
+ * the sheet a little and fades. With the sheet all over it the rail isn't there, for a finger and for TalkBack too.
+ */
+@Composable
+private fun Modifier.underSheet(layer: AppBackLayer): Modifier {
+    val width = remember { intArrayOf(0) }
+    val covered by remember(layer) { derivedStateOf { width[0] > 0 && layer.sheetOverRail() >= width[0] - 1 } }
+    val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
+    return layout { measurable, constraints ->
+        val rail = measurable.measure(constraints)
+        width[0] = rail.width
+        layout(rail.width, rail.height) { if (!covered) rail.place(0, 0) }
+    }.drawWithContent {
+        val over = layer.sheetOverRail()
+        if (over <= 0f) return@drawWithContent drawContent()
+        val left = if (toEnd > 0f) 0f else over
+        clipRect(left, 0f, left + (size.width - over).coerceAtLeast(0f), size.height) { this@drawWithContent.drawContent() }
+    }.graphicsLayer {
+        val share = (layer.sheetOverRail() / size.width).coerceIn(0f, 1f)
+        alpha = 1f - share
+        translationX = -toEnd * share * RailShift.toPx()
+    }
+}
+
+private val RailShift = 40.dp

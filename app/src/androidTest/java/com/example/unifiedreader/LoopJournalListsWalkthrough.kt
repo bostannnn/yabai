@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.After
@@ -152,7 +153,8 @@ class LoopJournalListsWalkthrough {
         capture("manual", "Edit")
         open("List order")
         capture("listSort", "Hide finished")
-        open("Done")
+        // A phone's sheet has Done; a tablet's menu closes with Back.
+        if (compose.onAllNodes(hasText("Done")).fetchSemanticsNodes().isEmpty()) Espresso.pressBack() else open("Done")
         open("Edit")
         capture("edit", "Reading order")
         find(hasContentDescription("Options for The Salt Orchard")).performScrollTo().performClick()

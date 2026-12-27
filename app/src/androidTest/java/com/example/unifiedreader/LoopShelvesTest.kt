@@ -275,7 +275,7 @@ class LoopShelvesTest {
     fun finishedWithoutActiveBooks() {
         val finished = ItemProgressSummary("Finished", 1f, 200, 200, isFinished = true)
         showHome(ThemeMode.Graphite, LibraryShelvesState(), finished = mapOf(books.last().id to finished))
-        rule.onNodeWithContentDescription("Nothing in progress", substring = true).assertIsDisplayed()
+        assertNoPane()
         rule.onNodeWithContentDescription("Details").assertDoesNotExist()
         rule.onRoot().captureLoop("inactive")
     }
@@ -367,7 +367,15 @@ class LoopShelvesTest {
                 }
             }
         }
-        if (pile != null) rule.onNodeWithTag("library-pane").assertIsDisplayed()
+        if (!shelves?.continueReading.isNullOrEmpty()) rule.onNodeWithTag("library-pane").assertIsDisplayed()
+    }
+
+    /** With nothing in progress the list has the whole width beside the rail: no pane, no strip and no button for them. */
+    private fun assertNoPane() {
+        rule.onNodeWithTag("library-pane").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Hide reading pane").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Show reading pane").assertDoesNotExist()
+        rule.onNodeWithTag("library-grid-card-book-0").assertIsDisplayed()
     }
 
     @Composable
@@ -444,7 +452,7 @@ class LoopShelvesTest {
         }
         rule.mainClock.autoAdvance = true
         if (count == 0) {
-            rule.onNodeWithContentDescription("Nothing in progress", substring = true).assertIsDisplayed()
+            assertNoPane()
             return
         }
         checkHomeFilters()

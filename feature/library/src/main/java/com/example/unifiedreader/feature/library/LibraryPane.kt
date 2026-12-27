@@ -2,7 +2,6 @@ package com.example.unifiedreader.feature.library
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -25,32 +25,29 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.components.AppCoverShape
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
@@ -77,7 +74,6 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
         val tones = pileTones(content.reading.books, content.coverImageUrlProvider)
         val pile = content.reading.pile
         LendLibraryGround(pile, if (content.reading.isLoading) listOf(null) else tones, stays = content.host == null, content::coversWindow)
-        LendSheetEdge { Offset(slide.edge.toPx(), 0f) }
         // A list's page lies over the sheet of Lists, and comes out of its folder in its own colour.
         if (content.host != null || LocalAppBackLayer.current == null) {
             val ground = Modifier.fillMaxSize().libraryPushedGround { Offset(slide.edge.toPx(), 0f) }
@@ -87,23 +83,41 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
         }
         // As one picture: covers that fade one by one show through each other.
         Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer {
-            alpha = if (slide.cover.isThere) 0f else there * content.presence()
+            alpha = if (slide.hidesBooks) 0f else there * content.presence()
         }) {
             val books = Modifier.fillMaxSize().libraryPushedBooks { slide.edge.toPx() }
-            Box(books.clearAndSetSemantics {}) { PaneBooks(slide, metrics, content, touch) }
+            val column = rememberScrollState()
+            Box(Modifier.endsSoftlyAtRail().then(books).clearAndSetSemantics {}.graphicsLayer {
+                alpha = pileAsColumn(slide.toStrip, column.value > 0)
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }) { PaneBooks(slide, metrics, content, touch) }
+            LibraryStripColumn(slide, content, column, books)
             if (!slide.cover.covers && !content.setAside) PaneTouches(slide, metrics, content, touch)
         }
     }
 }
 
+/** The outer covers fade out before the rail: they never lie behind its words. The layer ends there with the pane. */
+private fun Modifier.endsSoftlyAtRail(): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+        val fade = RailFade.toPx()
+        val ltr = layoutDirection == LayoutDirection.Ltr
+        val (from, to) = if (ltr) 0f to fade else size.width to size.width - fade
+        val brush = Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = from, endX = to)
+        onDrawWithContent {
+            drawContent()
+            drawRect(brush, Offset(minOf(from, to), 0f), Size(fade, size.height), blendMode = BlendMode.DstIn)
+        }
+    }
+
 @Composable
 private fun BoxScope.PaneBooks(slide: LibrarySlide, metrics: LibraryPaneMetrics, content: LibraryPaneContent, touch: LibraryPileTouch) {
     val reading = content.reading
     val place = Modifier.padding(top = metrics.coverTop).fillMaxWidth().height(metrics.cover.height)
-        .libraryFoldedCover(metrics, { slide.progress }, metrics::coverAt)
+        .libraryFoldedCover(metrics, { slide.toStrip }, metrics::coverAt)
     when {
         reading.books.isNotEmpty() -> {
-            PiledBooks(reading, metrics, touch, { slide.progress }, content.coverImageUrlProvider, content.onCoverVisible, place)
+            PiledBooks(reading, metrics, touch, { slide.toStrip }, content.coverImageUrlProvider, content.onCoverVisible, place)
             PaneWords(slide, metrics) {
                 reading.near().forEach { index ->
                     key(index) {
@@ -117,13 +131,13 @@ private fun BoxScope.PaneBooks(slide: LibrarySlide, metrics: LibraryPaneMetrics,
                     }
                 }
             }
-            StripWords(slide, reading)
         }
         reading.isLoading -> {
             QuietPile(metrics, place)
             PaneWords(slide, metrics) { QuietWords(metrics) }
         }
-        else -> PaneWords(slide, metrics) { BareWords(metrics, content.invitation, title = content.emptyTitle) }
+        // In the library the list goes over the pane then.
+        content.host != null -> PaneWords(slide, metrics) { BareWords(metrics, content.invitation, title = reading.description) }
     }
 }
 
@@ -133,8 +147,8 @@ private fun PaneWords(slide: LibrarySlide, metrics: LibraryPaneMetrics, content:
     val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     Box(
         Modifier.fillMaxWidth().padding(top = metrics.wordsTop).graphicsLayer {
-            alpha = 1f - pileRamp(slide.progress, WordsLeave, WordsGone)
-            translationX = -toEnd * slide.progress * WordsAway.toPx()
+            alpha = 1f - pileRamp(slide.toStrip, WordsLeave, WordsGone)
+            translationX = -toEnd * slide.toStrip * WordsAway.toPx()
             compositingStrategy = CompositingStrategy.ModulateAlpha
         },
         contentAlignment = Alignment.TopCenter,
@@ -162,70 +176,34 @@ private fun ContinueLabel(action: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** How far the small cover's book is read, under it. */
-@Composable
-private fun StripWords(slide: LibrarySlide, reading: LibraryPiledBooks) {
-    Box(
-        Modifier.width(LibraryStrip).padding(top = StripCoverTop + StripCover.height + StripWordsGap).graphicsLayer {
-            alpha = pileRamp(slide.progress, StripWordsCome, StripWordsThere)
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-        },
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        reading.near().forEach { index ->
-            key(index) {
-                val words = reading.words[index]
-                Column(
-                    Modifier.sweptWith(reading.pile, index, StripWordsTravel),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(StripLineGap),
-                ) {
-                    Text(
-                        words.facts.firstOrNull().orEmpty(), color = LocalLoopColors.current.coverInk, fontSize = 14.sp,
-                        fontWeight = FontWeight(780), letterSpacing = (-0.03).em, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    PileProgress(words, Modifier.width(StripCover.width).height(StripLine))
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun BoxScope.PaneTouches(slide: LibrarySlide, metrics: LibraryPaneMetrics, content: LibraryPaneContent, touch: LibraryPileTouch) {
     val reading = content.reading
-    if (slide.showsPane) {
+    if (slide.laid == LibraryWidth.Pane) {
         LibraryPileTouches(
-            reading, metrics, touch, content.invitation, Modifier.fillMaxSize(), emptyTitle = content.emptyTitle,
+            reading, metrics, touch, content.invitation, Modifier.fillMaxSize(), emptyTitle = reading.description,
             hasDetails = reading.front?.item?.let(content::hasDetails) == true,
         )
         content.command?.let {
             LibraryPileButton(
                 it, wide = true,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = PaneToolsTop, end = AppLayout.gridGap).graphicsLayer {
-                    alpha = 1f - pileRamp(slide.progress, ToolsLeave, ToolsGone)
+                    alpha = 1f - pileRamp(slide.toStrip, ToolsLeave, ToolsGone)
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 },
             )
         }
-    } else if (reading.books.isNotEmpty()) {
-        val words = reading.words[reading.pile.settled.coerceIn(reading.words.indices)]
-        Box(
-            Modifier.padding(top = StripCoverTop - AppLayout.headingGap).width(LibraryStrip)
-                .padding(horizontal = AppLayout.gridGap).fillMaxWidth().height(StripTouch)
-                .clip(AppCoverShape.shape)
-                .clickable(role = Role.Button, onClick = reading::readFront)
-                .semantics { contentDescription = "${reading.description}, ${words.action}: ${words.spoken}" },
-        )
     }
 }
 
 /**
  * The list's own ground beside the pane: round at its top corner on the pane's side, the shade it throws there, and
  * the handle for a finger. It goes on under the window's lower and end edges. Drawn once: the list is only pushed. Over
- * the books it is a sheet like any other, without the shade and the handle.
+ * the books it throws no shade, like any other sheet. Over the rail its round corner goes out of the window, and the band
+ * behind the clock takes the sheet's colour. The sheet's top stays below that band.
  */
 @Composable
-internal fun Modifier.libraryListSheet(cover: LibrarySheetCover): Modifier = libraryPushedList {
+internal fun Modifier.libraryListSheet(slide: LibrarySlide): Modifier = libraryPushedList {
     val colors = LocalLoopColors.current
     val edges = LocalLibraryEdges.current
     drawWithCache {
@@ -235,7 +213,8 @@ internal fun Modifier.libraryListSheet(cover: LibrarySheetCover): Modifier = lib
         val corner = CornerRadius(LibraryListRadius.toPx())
         val line = 1.dp.toPx()
         // The other corners lie outside the window: with four alike it is an outline Android can fill without a mask.
-        val sheet = Size(wide + 2 * corner.x, tall + 2 * corner.y)
+        val sheet = Size(wide + 3 * corner.x, tall + 3 * corner.y)
+        val clock = edges.calculateTopPadding().toPx()
         val reach = SheetShade.toPx()
         // It goes round the corner and is gone at the top: the colour runs on there, under the clock.
         val around = reach + corner.x
@@ -247,15 +226,21 @@ internal fun Modifier.libraryListSheet(cover: LibrarySheetCover): Modifier = lib
         val gripAt = Offset((AppLayout.inset.toPx() - grip.width) / 2, (size.height - grip.height) / 2)
         val ink = colors.onBackground.copy(alpha = GripAlpha)
         onDrawBehind {
-            val beside = 1f - cover.share
+            // Beside the strip and further on it is all there. At the rail the sheet lies as those of the other screens.
+            val beside = (slide.edge / slide.places.strip).coerceIn(0f, 1f)
+            val out = slide.sheetCorner(this) - Offset(slide.edge.toPx(), 0f)
             scale(if (layoutDirection == LayoutDirection.Ltr) 1f else -1f, 1f) {
                 if (!colors.highContrast) {
                     drawRect(shadeAbove, Offset(-reach, 0f), Size(around, around), alpha = beside)
                     drawRect(shade, Offset(-reach, around), Size(around, tall - around), alpha = beside)
                 }
-                drawRoundRect(colors.background, size = sheet, cornerRadius = corner)
-                drawPath(rim, colors.hair, style = Stroke(line))
-                drawRoundRect(ink, gripAt, grip, CornerRadius(grip.width / 2), alpha = beside)
+                translate(out.x, out.y) {
+                    drawRoundRect(colors.background, size = sheet, cornerRadius = corner)
+                    drawPath(rim, colors.hair, style = Stroke(line))
+                }
+                val fromStart = (slide.edge + slide.places.rail).toPx()
+                drawRect(colors.background, Offset(-fromStart, -clock), Size(fromStart + wide, clock), alpha = slide.clockBand)
+                drawRoundRect(ink, gripAt, grip, CornerRadius(grip.width / 2))
             }
         }
     }
@@ -273,16 +258,7 @@ private val ContinueHeight = 54.dp
 private val ContinueSpace = 10.dp
 private val ContinueIcon = 20.dp
 
-private val StripWordsGap = 14.dp
-private val StripWordsTravel = 40.dp
-private const val StripWordsCome = 0.72f
-private const val StripWordsThere = 0.96f
-private val StripLineGap = 6.dp
-private val StripLine = 3.dp
-
-/** The small cover with its words, and a little around them. */
-private val StripTouch = 154.dp
-
+private val RailFade = 28.dp
 private val PaneToolsTop = 14.dp
 private const val ToolsLeave = 0.05f
 private const val ToolsGone = 0.5f

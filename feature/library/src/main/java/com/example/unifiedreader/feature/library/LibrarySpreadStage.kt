@@ -111,6 +111,7 @@ internal fun LibrarySpreadStage(
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     pane: LibraryPaneContent?,
+    cover: LibrarySheetCover?,
     joinTools: Boolean,
     ofSeries: Boolean,
     modifier: Modifier = Modifier,
@@ -124,7 +125,7 @@ internal fun LibrarySpreadStage(
             LocalPileLanding provides (if (spread == null) LocalPileLanding.current else landing),
             LocalLibrarySpread provides spread,
         ) {
-            ParallelLibraryBody(pane, joinTools, ofSeries, content)
+            ParallelLibraryBody(pane, cover, joinTools, ofSeries, content)
         }
         if (spread != null) LibrarySpreadCovers(spread, coverImageUrlProvider, onCoverVisible)
     }

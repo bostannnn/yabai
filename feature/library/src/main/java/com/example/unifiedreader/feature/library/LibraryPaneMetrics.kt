@@ -28,6 +28,7 @@ internal data class LibraryPaneMetrics(
     override val progressGap: Dp get() = PaneProgressGap
     override val factsWidth: Dp get() = PaneFacts
     override val stacked: Boolean get() = false
+    override val lineRoom: Dp get() = ByLine * (titleLine / TitleLine)
 
     /** The front cover, [progress] of the way (0 open, 1 in the strip): it gets small first and moves after that. */
     fun coverAt(progress: Float): LibraryFoldedCover {
@@ -59,12 +60,12 @@ internal fun libraryPaneMetrics(width: Dp, height: Dp, fontScale: Float, content
     return LibraryPaneMetrics(width, cover, top, wordsTop = top + tall + WordsGap, wordsEnd = top + tall + words, titleLine)
 }
 
-/** What is left of the pane while the list lies over it: the small cover, how far it is read, and its line. */
+/** What is left of the pane while the list lies over it: the books as one column of small covers. */
 internal val LibraryStrip = 108.dp
-internal val StripCover = DpSize(60.dp, 90.dp)
+internal val StripCover = DpSize(64.dp, 96.dp)
 
-/** As high as the first covers of the list. */
-internal val StripCoverTop = 74.dp
+/** Where the front cover lies in the column, below the sheet's top. */
+internal val StripCoverTop = 18.dp
 
 private const val PaneTitleSize = 31f
 private val PaneProgressGap = 18.dp
@@ -79,7 +80,8 @@ private const val AboveShare = 0.385f
 private const val LineShare = 0.3f
 
 private val WordsGap = 24.dp
-private val TitleLine = 35.dp
+/** Two lines of a long title, which is 20 high then; a short one has one of 31 in the middle of it. */
+private val TitleLine = 46.dp
 private val ByLine = 23.dp
 private val FactLine = 17.dp
 private val ContinueLine = 20.dp
