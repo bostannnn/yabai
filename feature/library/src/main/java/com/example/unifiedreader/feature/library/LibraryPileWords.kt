@@ -113,8 +113,8 @@ private fun PileTitle(title: String, metrics: LibraryPilePlace, modifier: Modifi
     Text(
         title, modifier.padding(horizontal = TitleInset),
         style = style.copy(fontSize = (metrics.titleSize * share.coerceIn(least, 1f)).sp, lineHeight = TitleLeading.em)
-            // Android measures the dots at the end without the tight spacing, and cuts them off.
-            .let { if (twoLines) it.copy(letterSpacing = SmallTracking.em) else it },
+            // Android measures the dots at the end without a tighter spacing, and cuts them off.
+            .let { if (twoLines) it.copy(letterSpacing = 0.em) else it },
         maxLines = if (twoLines) 2 else 1,
         overflow = TextOverflow.Ellipsis,
     )
@@ -224,7 +224,6 @@ private const val WordsRise = 0.42f
 private const val SweepStart = 0.08f
 private const val SweepEnd = 0.55f
 private const val LeastTitle = 20f
-private const val SmallTracking = -0.02f
 private const val SureToFit = 0.98f
 private const val TitleLeading = 1.12f
 private val TitleInset = 48.dp
