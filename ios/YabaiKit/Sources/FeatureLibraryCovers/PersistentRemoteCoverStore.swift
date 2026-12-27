@@ -31,11 +31,24 @@ public final class PersistentRemoteCoverStore: Sendable {
     var warmedLegacy = Set<[UInt16]>()
   }
   private let state = Mutex(State())
+  // A second store for the same cache must wait for the first sweep and leave live files alone.
+  private static let sweptCaches = Mutex(Set<String>())
+  let stagingDirectory: URL
   let filesDirectory: URL
   private let cacheDirectory: URL
   public init(filesDirectory: URL, cacheDirectory: URL) {
     self.filesDirectory = filesDirectory
     self.cacheDirectory = cacheDirectory
+    stagingDirectory = cacheDirectory.appendingPathComponent("remote-cover-staging", isDirectory: true)
+    let manager = FileManager.default
+    try? manager.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
+    let root = cacheDirectory.resolvingSymlinksInPath().path
+    Self.sweptCaches.withLock { swept in
+      if swept.insert(root).inserted {
+        try? manager.removeItem(at: stagingDirectory)
+      }
+      try? manager.createDirectory(at: stagingDirectory, withIntermediateDirectories: true)
+    }
   }
   public func cachedCoverFile(
     storageDirectoryName: String, fileName: String, legacyDirectoryName: String? = nil

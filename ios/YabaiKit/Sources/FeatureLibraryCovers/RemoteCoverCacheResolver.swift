@@ -91,7 +91,7 @@ public final class RemoteCoverCacheResolver: Sendable {
         original = source
       } else {
         // Stage outside both indexed folders, on the same volume as the final rename.
-        let staging = coverStore.filesDirectory.appendingPathComponent(UUID().uuidString + ".cover")
+        let staging = coverStore.stagingDirectory.appendingPathComponent(UUID().uuidString + ".cover")
         defer { try? FileManager.default.removeItem(at: staging) }
         try await downloadOriginal(staging)
         original = try await coverStore.withStorageLock(storageDirectoryName: folder) { [self] in
@@ -148,7 +148,7 @@ public final class RemoteCoverCacheResolver: Sendable {
     sourceFile: URL, thumbnailDirectory: String, thumbnailName: String,
     variant: LibraryCoverVariant, checkCurrent: @Sendable () throws -> Void
   ) async throws -> URL {
-    let staging = coverStore.filesDirectory.appendingPathComponent(UUID().uuidString + ".jpg")
+    let staging = coverStore.stagingDirectory.appendingPathComponent(UUID().uuidString + ".jpg")
     defer { try? FileManager.default.removeItem(at: staging) }
     guard try await thumbnailGenerator.ensureThumbnail(
       sourceFile: sourceFile, destinationFile: staging, variant: variant) != nil

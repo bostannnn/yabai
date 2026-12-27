@@ -10,6 +10,30 @@ private let STORAGE = RemoteCoverStorageDirectory(
   storageDirectoryName: "resolver-cover-store-test",
   legacyDirectoryName: "resolver-cover-store-test-legacy")
 struct RemoteCoverCacheResolverTest {
+  @Test func firstStoreSweepsStagingAndAnotherStorePreservesLiveDownload() async throws {
+    let files = CoverTestFiles()
+    let staging = files.cache.appendingPathComponent("remote-cover-staging")
+    let unrelated = files.files.appendingPathComponent("unrelated.jpg")
+    try files.write(unrelated)
+    for name in ["old.cover", "old.jpg", "old.cover.tmp", "old.jpg.tmp"] {
+      try files.write(staging.appendingPathComponent(name))
+    }
+    let resolver = RemoteCoverCacheResolver(
+      coverStore: files.store, thumbnailGenerator: LibraryCoverThumbnailGenerator())
+    #expect(try FileManager.default.contentsOfDirectory(atPath: staging.path).isEmpty)
+    #expect(isNonemptyCoverFile(unrelated))
+    let result = try await resolver.resolveCoverFile(
+      storage: STORAGE, baseFileName: "live.cover", variant: .Grid
+    ) { destination in
+      #expect(destination.deletingLastPathComponent().path == staging.path)
+      try files.image(destination, jpeg: true)
+      _ = files.store
+      #expect(isNonemptyCoverFile(destination))
+    }
+    try expectBluePixel(coverImage(result))
+    #expect(try FileManager.default.contentsOfDirectory(atPath: staging.path).isEmpty)
+  }
+
   @Test(
     "warmCacheIndexes drops the thumbnail folders of an earlier file key and keeps the current ones"
   ) func warmCache() async throws {
@@ -167,6 +191,38 @@ final class RemoteCoverConcurrencyTest: Sendable {
     do { _ = try await slow.value } catch is CancellationError {}
     #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "slow.cover", variant: .Grid) == nil)
     #expect(try FileManager.default.subpathsOfDirectory(atPath: files.files.path).isEmpty)
+  }
+
+  @Test func clearDuringThumbnailLeavesNoFiles() async throws {
+    let name = "slow.cover"
+    let folder = thumbnailDirectoryName(storageDirectoryName: STORAGE.storageDirectoryName, variant: .Grid)
+    let mutex = resolver.coverStore.storageMutex(folder)
+    // Hold publication until clear has invalidated the original and queued on the same lock.
+    try await mutex.lock()
+    let finished = Mutex(false)
+    let thumbnail = Task {
+      defer { finished.withLock { $0 = true } }
+      return try await resolver.resolveCoverFile(storage: STORAGE, baseFileName: name, variant: .Grid) {
+        try files.image($0, jpeg: true)
+      }
+    }
+    while mutex.queuedWaiterCount == 0 && !finished.withLock({ $0 }) { await Task.yield() }
+    #expect(mutex.queuedWaiterCount == 1)
+    let staging = files.cache.appendingPathComponent("remote-cover-staging")
+    let staged = try? FileManager.default.contentsOfDirectory(atPath: staging.path)
+    #expect(staged?.count == 1 && staged?.first?.hasSuffix(".jpg") == true)
+    let clear = Task {
+      defer { finished.withLock { $0 = true } }
+      try await resolver.clearCachedCovers(storage: STORAGE)
+    }
+    while mutex.queuedWaiterCount < 2 && !finished.withLock({ $0 }) { await Task.yield() }
+    mutex.unlock()
+    try await clear.value
+    await #expect(throws: CancellationError.self) { try await thumbnail.value }
+    #expect(resolver.indexedThumbnail(storage: STORAGE, baseFileName: name, variant: .Grid) == nil)
+    #expect(resolver.cachedCover(storage: STORAGE, baseFileName: name, variant: .Grid) == nil)
+    #expect(try FileManager.default.subpathsOfDirectory(atPath: files.files.path).isEmpty)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: staging.path).isEmpty)
   }
 
   @Test func indexNeverSeesPartialDownload() async throws {
