@@ -172,7 +172,6 @@ public enum ListsFilter: Hashable, Sendable {
     }
   }
 }
-public let ServerRowLimit = 12
 public let RecentLimit = 6
 public let FoundBookLimit = 60
 public final class ListsCatalog: Sendable {
@@ -220,7 +219,7 @@ public final class ListsCatalog: Sendable {
     [ListsPair(.All, nil), ListsPair(.Yours, visibleOf(.Yours).count)]
       + servers.map { ListsPair(.Server($0), visibleOf(.Server($0)).count) }
   }
-  public func overview(rowLimit: Int = ServerRowLimit) throws -> ListsOverview {
+  public func overview() throws -> ListsOverview {
     let pinned = visibleOf(.All).filter { preference($0).isPinned }.sorted {
       (preference($0).pinnedAtEpochMillis ?? 0) < (preference($1).pinnedAtEpochMillis ?? 0)
     }
@@ -228,7 +227,7 @@ public final class ListsCatalog: Sendable {
     func inRow(_ list: UserList) -> Bool {
       !ids.contains(list.id) && (showing.finished == .WithTheRest || !isFinished(list))
     }
-    let rows = try servers.compactMap { source -> ListsServerRow? in
+    let rows = servers.compactMap { source -> ListsServerRow? in
       let filter = ListsFilter.Server(source)
       let shown = visibleOf(filter)
       if shown.isEmpty { return nil }
@@ -237,7 +236,7 @@ public final class ListsCatalog: Sendable {
       let openedSet = Set(opened)
       let rest = candidates.filter { !openedSet.contains($0) }.sorted(by: byName)
       return ListsServerRow(
-        filter: filter, count: shown.count, lists: try takeLists(opened + rest, rowLimit))
+        filter: filter, count: shown.count, lists: opened + rest)
     }
     return ListsOverview(
       pinned: pinned, yours: visibleOf(.Yours).filter(inRow), servers: rows,

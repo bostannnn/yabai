@@ -245,7 +245,7 @@ import Testing
   }
 
   #if os(macOS)
-    @Test func listsOverviewCoverStartsAtCompactGutter() async throws {
+    @Test func listsOverviewCoverLiesInItsFolder() async throws {
       try await withFrame { frame, directory in
         let book = try await imported(frame, directory)
         let graph = frame.graph
@@ -257,7 +257,8 @@ import Testing
         let overview = try await coverFrame { cover in
           ListsScreen(state: screen, contentTopInset: .zero, cover: cover)
         }
-        #expect(abs(overview.minX - appGutter()) < 1)
+        let fan = AppListFolderDefaults.phone().cover(0, width: 393 - 2 * appGutter())
+        #expect(abs(overview.minX - appGutter() - fan.minX) < 1 && abs(overview.width - fan.width) < 1)
 
         frame.select(.search)
         frame.library.lists.query(want.name)

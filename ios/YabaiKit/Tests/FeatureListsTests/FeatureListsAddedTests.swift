@@ -203,16 +203,16 @@ struct FeatureListsAddedTests {
       catalog: catalog, filter: .All, page: nil, underWay: nil, query: "", openFold: nil,
       columns: 1, rowColumns: 1)
     #expect(
-      try all.map { try $0.cell.key } == ["places", "heading:yours", "tile:yours:list:v", "hidden"])
+      try all.map { try $0.cell.key } == ["places", "folder:all:list:v", "hidden"])
     #expect(all[0].top == 0 && all[0].bottom == 0)
-    #expect(all[2].top == 0 && all[2].bottom > 0)
+    #expect(all[1].top > 0 && all[1].bottom == 0)
     let page = catalog.placePage(.Yours, ListsPlaceChoice(kind: .All, sort: .Name, view: .Rows))
     let folded = try buildListsCells(
       catalog: catalog, filter: .Yours, page: page, underWay: nil, query: "", openFold: .Hidden,
       columns: 1, rowColumns: 2)
     #expect(
       try folded.map { try $0.cell.key } == [
-        "places", "tools", "heading:main", "letter:V", "rows:letter:V:list:v", "folds",
+        "places", "tools", "heading:main", "folder:main:list:v", "folds",
         "rows:hidden:list:h",
       ])
     let empty = try buildListsCells(

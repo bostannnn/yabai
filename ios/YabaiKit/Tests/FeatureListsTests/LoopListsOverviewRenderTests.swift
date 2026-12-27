@@ -28,26 +28,75 @@ import YabaiUI
     }.environment(\.loopSheet, true), "newmenu")
   }
 
-  @Test func gridRespondsToWidthAndSavedSize() async throws {
+  @Test func gridRespondsToWidth() async throws {
     let state = try ListsScreenState(catalog: ListsBrowseTest().catalog(), actions: listsScreenActions())
-    let small = ListsScreen(state: state, contentTopInset: .zero, cellSizeDp: LibraryCoverSize.Small.cellSizeDp)
-    try await capture(small, "lists-compact")
-    let compact = state.columns
-    let size = CGSize(width: 1080, height: 730)
-    try await capture(small, "lists-wide", size: size)
-    let wide = state.columns
-    #expect(wide > compact)
-    let large = ListsScreen(state: state, contentTopInset: .zero, cellSizeDp: LibraryCoverSize.Large.cellSizeDp)
-    try await capture(large, "lists-wide-large", size: size)
-    #expect(state.columns < wide && state.columns > compact)
+    let screen = ListsScreen(state: state, contentTopInset: .zero)
+    try await capture(screen, "lists-compact")
+    #expect(state.columns == 1)
+    try await capture(screen, "lists-wide", size: CGSize(width: 1080, height: 730))
+    #expect(state.columns == 3)
     let revision = state.revision
     try state.resizeGrid(columns: state.columns)
     #expect(revision == state.revision)
   }
 
-  private func capture(_ view: some View, _ name: String, size: CGSize = CGSize(width: 393, height: 730)) async throws {
+  @Test func drawers() async throws {
+    let f = ListsBrowseTest()
+    let done = f.list(UserListIds.Finished, "Finished", .Finished, 3).copy { $0.order = .DateAdded }
+    let titles = ["Juniper", "Copper Hill", "A Long Voyage", "Star Courier", "Moonrise", "The Lantern"]
+    func named(_ list: UserList, _ start: Int) -> UserList {
+      list.copy { value in
+        value.entries = list.entries.enumerated().map { index, entry in
+          entry.copy { $0.title = titles[(start + index) % titles.count] }
+        }
+      }
+    }
+    let own = [named(f.wantToRead, 0), named(f.mine, 2), f.smart, named(done, 4)]
+    for theme in [DesignTokens.graphite, DesignTokens.paper] {
+      let suffix = theme.id.rawValue
+      let state = try ListsScreenState(catalog: f.catalog(own: own, preferences: [f.mine.id: .init(pinnedAtEpochMillis: 1)]),
+                                       actions: listsScreenActions())
+      let screen = ListsScreen(state: state, contentTopInset: .zero, searchQuery: .constant(""))
+      try await capture(screen, "few-\(suffix)", theme: theme)
+      try await capture(screen, "columns-\(suffix)", size: CGSize(width: 1080, height: 730), theme: theme)
+      #expect(state.columns == 3)
+      try await capture(screen.environment(\.phonePreviewScale, DynamicTypeSize.accessibility1.phoneBodyPoints / 17)
+        .dynamicTypeSize(.accessibility1), "accessibility-\(suffix)", theme: theme)
+      #expect(!state.overlaps)
+      let many = (1...200).map { named(f.list("id\($0)", "Reading list \($0)", .User, 3), $0) }
+      let middle = try ListsScreenState(catalog: f.catalog(own: many, servers: []), actions: listsScreenActions())
+      middle.reportScroll(index: 101, offset: 19)
+      try await capture(ListsScreen(state: middle, contentTopInset: .zero, searchQuery: .constant("")),
+                        "middle-\(suffix)", theme: theme)
+      #expect(middle.route.gridState.firstVisibleItemIndex == 101)
+      #expect(middle.route.gridState.firstVisibleItemScrollOffset == 19)
+    }
+  }
+
+  @Test(arguments: [200, 1000]) func onlyTheWindowAsksForArt(count: Int) async throws {
+    let f = ListsBrowseTest()
+    let catalog = f.catalog(own: (0..<count).map { f.list("id\($0)", "List \($0)", .User, 1) }, servers: [])
+    let state = try ListsScreenState(catalog: catalog, actions: listsScreenActions())
+    var jackets = Set<String>()
+    var palettes = Set<String>()
+    let art = ListFolderArt(cover: { item in
+      jackets.insert(item.id)
+      return libraryListCover(item)
+    }, tones: { item, variant in
+      #expect(variant == .ShelfRow)
+      palettes.insert(item.id)
+      return nil
+    })
+    try await capture(ListsScreen(state: state, contentTopInset: .zero, art: art), "range-\(count)")
+    #expect(!jackets.isEmpty && jackets == palettes)
+    #expect(jackets.count <= 9)
+    #expect(jackets.isSubset(of: Set((0..<9).map { "id\($0):0" })))
+  }
+
+  private func capture(_ view: some View, _ name: String, size: CGSize = CGSize(width: 393, height: 730),
+                       theme: AppTheme = DesignTokens.graphite) async throws {
     let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height, alignment: .top)
-      .appTheme(DesignTokens.graphite).background(DesignTokens.graphite.colors.background.color))
+      .appTheme(theme).background(theme.colors.background.color))
     let window = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: .borderless,
                           backing: .buffered, defer: false)
     window.contentView = host

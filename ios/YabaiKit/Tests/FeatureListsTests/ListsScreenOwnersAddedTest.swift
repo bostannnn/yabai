@@ -39,9 +39,9 @@ func listsScreenActions() -> ListsScreenActions {
     let state = try ListsScreenState(catalog: catalog, actions: listsScreenActions())
     #expect(
       state.cells.contains {
-        if case .Tile(_, let list, _) = $0.cell { list.kind == .WantToRead } else { false }
+        if case .Folder(_, let list, _, _, _, _, _) = $0.cell { list.kind == .WantToRead } else { false }
       })
-    #expect(state.cells.contains { if case .Strip = $0.cell { true } else { false } })
+    #expect(state.cells.contains { if case .Folder(_, let list, _, _, _, _, _) = $0.cell { list.server != nil } else { false } })
     let revision = state.revision
     state.selectAll()
     try state.synchronize()
@@ -50,7 +50,7 @@ func listsScreenActions() -> ListsScreenActions {
     try state.setChoice(.init(kind: .Smart, sort: .Name, view: .Covers))
     #expect(state.page?.groups.flatMap(\.lists).map(\.id) == [fixture.smart.id])
   }
-  @Test func finishedStartsItsOwnCoverRowAfterW() throws {
+  @Test func finishedEndsThePileAfterW() throws {
     let winter = fixture.list("winter", "Winter fiction", .User, 1)
     let done = fixture.list(UserListIds.Finished, "Finished", .Finished, 1)
     let catalog = fixture.catalog(own: [fixture.wantToRead, winter, done])
@@ -59,11 +59,11 @@ func listsScreenActions() -> ListsScreenActions {
     try state.setChoice(.init(kind: .All, sort: .Name, view: .Covers))
     let rows = state.rows.map { row in
       row.cells.compactMap { cell -> String? in
-        if case .Tile(_, let list, _) = cell.cell { return list.name }
+        if case .Folder(_, let list, _, _, _, _, _) = cell.cell { return list.name }
         return nil
       }
     }.filter { !$0.isEmpty }
-    #expect(rows == [["Want to read", "Winter fiction"], ["Finished"]])
+    #expect(rows == [["Want to read", "Winter fiction", "Finished"]])
   }
 
   @Test func addedLettersAndFolds() throws {
@@ -73,7 +73,7 @@ func listsScreenActions() -> ListsScreenActions {
     try state.setFilter(.Server(.GRIMMORY))
     try state.setChoice(.init(kind: .All, sort: .Name, view: .Rows))
     #expect(state.page?.letters?.contains("S") == true)
-    #expect(state.cells.contains { if case .Letter("S") = $0.cell { true } else { false } })
+    #expect(state.cells.contains { if case .Folder("main", _, _, 0, _, _, _) = $0.cell { true } else { false } })
     let index = try #require(state.letterTargets["S"])
     state.reportScroll(index: index, offset: 0); #expect(state.currentLetter == "S")
     try state.toggleFold(.Hidden)

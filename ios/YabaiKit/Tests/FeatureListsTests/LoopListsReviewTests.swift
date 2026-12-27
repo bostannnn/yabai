@@ -30,9 +30,9 @@ import Testing
     #expect(AppLayout.actionMaxWidth == 360)
   }
 
-  @Test func tileNamesCanWrapAtAccessibilitySizes() {
-    #expect(ListTile.nameLines(.large) == 1)
-    #expect(ListTile.nameLines(.accessibility1) == 2)
+  @Test func folderNamesCanWrapAtAccessibilitySizes() {
+    #expect(AppListFolderDefaults.phone().nameLines == 2)
+    #expect(AppListFolderDefaults.phone(accessibility: true).nameLines == nil)
   }
 
   @Test func addBooksSelection() async throws {
@@ -98,10 +98,8 @@ import Testing
   @Test func serverListsAndCreate() async throws {
     let catalog = fixture.catalog()
     let state = try ListsScreenState(catalog: catalog, actions: listsScreenActions())
-    let tile = try #require(state.presentations[fixture.mine.id])
-    try await mount(AppSheetLayout(title: "List actions", height: .content) {
-      ListActionChoices(presentation: tile, cover: libraryListCover, menu: state.menu(fixture.mine)) {}
-    }.environment(\.loopSheet, true), "manage")
+    #expect(state.menu(fixture.mine).map(\.id) == ["pin", "hide", "select", "edit"])
+    try await mount(ListsScreen(state: state, contentTopInset: .zero), "manage")
     let filter = ListsFilter.Server(.GRIMMORY)
     try state.setFilter(filter)
     try await mount(ListsScreen(state: state, contentTopInset: .zero), "placeLists")

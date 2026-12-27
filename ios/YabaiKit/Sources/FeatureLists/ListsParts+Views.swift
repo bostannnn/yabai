@@ -8,9 +8,6 @@ public typealias ListCover = @MainActor (ReadableItem) -> AnyView
 @MainActor public func libraryListCover(_ item: ReadableItem) -> AnyView {
   AnyView(LibraryCover(item: item))
 }
-private let ListTileGap: CGFloat = 6
-private let ListBadgeInset: CGFloat = 8
-private let ListBadgeSize: CGFloat = 32
 private let UnderWayCoverWidth: CGFloat = 88
 private let UnderWayLineGap: CGFloat = 4
 
@@ -55,81 +52,6 @@ struct ListJackets: View {
     return index == (items.isEmpty ? 3 : items.count) - 1 ? .bottomTrailing : .center
   }
 }
-struct ListTile: View {
-  @Environment(\.dynamicTypeSize) private var type
-  static func nameLines(_ size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 2 : 1 }
-  @State private var showsActions = false
-  @Environment(\.loopColors) private var colors
-  let presentation: ListPresentation
-  let caption: String
-  let selected: Bool?
-  let cover: ListCover
-  let onClick: () -> Void
-  let menu: [AppContextAction]
-  var body: some View {
-    AppCoverButton(presentation.list.name, action: onClick) {
-      VStack(alignment: .leading, spacing: ListTileGap) {
-        ListJackets(items: presentation.coverItems, cover: cover)
-          .overlay(alignment: .topTrailing) {
-            if presentation.list.isBuiltFromRules {
-              AppCoverBadge(color: .surfaceContainerHigh, round: true) {
-                AppIcon(.Tune, size: AppListRowDefaults.markSize).frame(
-                  width: ListBadgeSize, height: ListBadgeSize)
-              }.padding(ListBadgeInset).accessibilityLabel("Updates itself")
-            }
-          }.overlay(alignment: .topLeading) {
-            if let selected { AppRoundCheck(checked: selected).padding(ListBadgeInset) }
-          }
-        Text(presentation.list.name).loopText(AppListCoverDefaults.titleStyle).lineLimit(Self.nameLines(type))
-          .foregroundStyle(selected == true ? colors.action : colors.onBackground)
-        Text(caption).loopText(DesignTokens.Typography.bodySmall).foregroundStyle(
-          colors.muted
-        ).lineLimit(Self.nameLines(type))
-        if let fraction = presentation.fraction { AppProgressBar(fraction: Double(fraction)) }
-      }.background(
-        selected == true
-          ? colors.wash : .clear
-      )
-      .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover))
-    }
-    .accessibilityValue(presentation.list.isBuiltFromRules ? "Updates itself, " + caption : caption)
-    .accessibilityAddTraits(selected == true ? .isSelected : [])
-    .appContextMenu(selected == nil ? menu : [])
-    .overlay(alignment: .topLeading) {
-      if selected == nil && !menu.isEmpty {
-        AppIconButton(.MoreHoriz, label: "List actions for \(presentation.list.name)", tonal: true,
-                      size: ListBadgeSize) { showsActions = true }.padding(ListBadgeInset)
-      }
-    }
-    .modifier(AppSideSheet(isPresented: $showsActions, title: "List actions", height: .content, loop: true) {
-      ListActionChoices(presentation: presentation, cover: cover, menu: menu) { showsActions = false }
-    })
-  }
-}
-
-struct ListActionChoices: View {
-  let presentation: ListPresentation
-  let cover: ListCover
-  let menu: [AppContextAction]
-  let dismiss: () -> Void
-  var body: some View {
-    VStack(spacing: .zero) {
-      HStack(spacing: AppLayout.headingGap) {
-        ListJackets(items: presentation.coverItems, cover: cover).frame(width: UnderWayCoverWidth)
-        VStack(alignment: .leading, spacing: UnderWayLineGap) {
-          Text(presentation.list.name).loopText(DesignTokens.Typography.bodyLarge)
-          Text(presentation.tileCaption).loopText(DesignTokens.Typography.bodySmall)
-        }
-        Spacer()
-      }.padding(AppLayout.inset)
-      ForEach(menu) { item in
-        AppSettingsRow(item.title, supporting: item.supporting, icon: item.icon,
-                       onClick: { dismiss(); item.action() }, enabled: item.enabled)
-      }
-    }.padding(.bottom, AppLayout.contentBottom)
-  }
-}
-
 struct ListRow: View {
   let presentation: ListPresentation
   let line: String

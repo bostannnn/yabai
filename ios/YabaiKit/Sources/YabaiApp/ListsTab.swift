@@ -19,7 +19,7 @@ struct ListsTab: View {
     AppBackground {
       if let screen = host.screen {
         ListsScreen(
-          state: screen, contentTopInset: .zero, cover: host.cover, cellSizeDp: library.ui.libraryGridCellSizeDp,
+          state: screen, contentTopInset: .zero, cover: host.cover, art: host.folderArt,
           searchQuery: Binding(get: { state.searchQuery }, set: host.query),
           onScrolledChanged: { state.scrolled = $0 }
         )
@@ -41,7 +41,7 @@ struct ListsTab: View {
           Spacer()
           AppTextButton("Select all", action: screen.selectAll)
         }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
-          .background(colors.background)
+          .background(colors.background.ignoresSafeArea(edges: .top))
       } else if !selecting {
         HStack(spacing: AppLayout.headingGap) {
           if state.filter != .All {
@@ -53,7 +53,7 @@ struct ListsTab: View {
             onNewSmart: bar.newSmart, onNewList: bar.newList,
             onImport: bar.requestImport, onWhatShows: bar.whatShows, onSelect: bar.selectSeveral)
         }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
-          .background(colors.background)
+          .background(colors.background.ignoresSafeArea(edges: .top))
       }
     }
     .appInternalBackAction(enabled: !selecting && state.filter != .All && !host.pagePushed) {

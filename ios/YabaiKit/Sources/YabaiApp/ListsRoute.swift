@@ -261,6 +261,16 @@ import YabaiUI
         onCoverVisible: graph.owner.ensureCoverCached))
   }
 
+  /// One for the frame's life: folders compare it by identity.
+  @ObservationIgnored private(set) lazy var folderArt: ListFolderArt = {
+    let provider: LibraryCoverURLProvider = graph.owner.coverImageUrlFor
+    let visible: LibraryCoverVisibleAction = graph.owner.ensureCoverCached
+    return ListFolderArt(cover: { item in
+      AnyView(VisibleResolvedLibraryCover(item: item, coverImageUrlProvider: provider,
+        onCoverVisible: visible, imageVariant: ListFolderArt.variant))
+    }, tones: provider)
+  }()
+
   func journalCover(_ item: ReadableItem) -> AnyView {
     AnyView(
       VisibleResolvedLibraryCover(

@@ -66,7 +66,7 @@ struct ListsBrowseTest {
     #expect(overview.servers[0].lists.isEmpty)
     let grimmory = overview.servers[1]
     #expect(grimmory.count == 22)
-    #expect(grimmory.lists.count == ServerRowLimit)
+    #expect(grimmory.lists.count == 21)
     #expect(
       grimmory.lists.prefix(4).map(\.name) == ["Shelf 4", "Shelf 15", "Biographies", "Shelf 1"])
     #expect(overview.hiddenCount == 1)
