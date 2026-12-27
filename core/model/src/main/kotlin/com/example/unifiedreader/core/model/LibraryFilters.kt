@@ -263,39 +263,36 @@ fun buildContextualLibraryFilterFacets(
     // Where each tag goes (Settings › Tags): places to Set in, times to When, the rest to About.
     tagKindOf: (String) -> LibraryTagKind = { LibraryTagKind.THEME },
 ): LibraryFilterFacets {
-    // Each dimension's values (and their counts) come from the items every *other* filter leaves.
-    fun itemsWithout(dimensionCleared: LibraryFilterState): List<ReadableItem> = applyLibraryFilters(
-        items = items,
-        filters = dimensionCleared,
-        downloadedRemoteItemIds = downloadedRemoteItemIds,
-        readingStatusProvider = readingStatusProvider,
-        pageCountProvider = pageCountProvider,
-    )
-    val fileLocationOf = { item: ReadableItem -> item.fileLocation(downloadedRemoteItemIds) }
-    val formatItems = itemsWithout(filters.copy(formats = emptySet()))
-    val locationItems = itemsWithout(filters.copy(fileLocations = emptySet()))
-    val libraries = tallyTextFacet(itemsWithout(filters.copy(libraries = emptySet()))) { item -> listOf(item.libraryId) }
-    val authors = tallyTextFacet(itemsWithout(filters.copy(authors = emptySet()))) { item -> item.facetMetadata().authors }
-    val series = tallyTextFacet(itemsWithout(filters.copy(series = emptySet()))) { item -> item.facetMetadata().series }
-    val publishers = tallyTextFacet(itemsWithout(filters.copy(publishers = emptySet()))) { item -> item.facetMetadata().publishers }
-    val genres = tallyTextFacet(itemsWithout(filters.copy(genres = emptySet()))) { item -> item.facetMetadata().genres }
-    val tags = tallyTextFacet(itemsWithout(filters.copy(tags = emptySet()))) { item ->
-        item.facetMetadata().tags.filter { tag -> tagKindOf(tag) == LibraryTagKind.THEME }
+    val tally = ContextualFacetTally(tagKindOf)
+    items.forEach { item ->
+        val location = item.fileLocation(downloadedRemoteItemIds)
+        val status = readingStatusProvider(item)
+        val pages = pageCountProvider(item)
+        val metadata = item.facetMetadata()
+        tally.check(LibraryFilterPanel.Format, filters.formats.matches(item.format))
+        tally.check(LibraryFilterPanel.Library, filters.libraries.matches(item.libraryId))
+        tally.check(LibraryFilterPanel.Location, filters.fileLocations.matches(location))
+        tally.check(LibraryFilterPanel.ReadingStatus, filters.readingStatuses.matches(status))
+        tally.check(LibraryFilterPanel.Pages, filters.pages?.matches(pages) ?: true)
+        tally.check(LibraryFilterPanel.Author, filters.authors.matchesAny(metadata.authors))
+        tally.check(LibraryFilterPanel.Series, filters.series.matchesAny(metadata.series))
+        tally.check(LibraryFilterPanel.Publisher, filters.publishers.matchesAny(metadata.publishers))
+        tally.check(LibraryFilterPanel.Genre, filters.genres.matchesAny(metadata.genres))
+        tally.check(LibraryFilterPanel.Tag, filters.tags.matchesAny(metadata.tags))
+        tally.check(LibraryFilterPanel.Language, filters.languages.matchesAny(metadata.languages))
+        tally.check(LibraryFilterPanel.SetIn, filters.places.matchesPlace(metadata))
+        tally.check(LibraryFilterPanel.When, filters.times.matchesTime(metadata.tags))
+        tally.check(LibraryFilterPanel.Mood, filters.moods.matchesAny(metadata.moods))
+        tally.add(item, location, status, pages, metadata)
     }
-    val languages = tallyTextFacet(itemsWithout(filters.copy(languages = emptySet()))) { item ->
-        item.facetMetadata().languages
-    }
-    val places = tallyTextFacet(itemsWithout(filters.copy(places = emptySet()))) { item ->
-        item.facetMetadata().libraryFilterPlaces(tagKindOf)
-    }
-    val times = tallyTextFacet(itemsWithout(filters.copy(times = emptySet()))) { item ->
-        item.facetMetadata().libraryFilterTimes(tagKindOf)
-    }
-    val moods = tallyTextFacet(itemsWithout(filters.copy(moods = emptySet()))) { item -> item.facetMetadata().moods }
-    return LibraryFilterFacets(
-        formats = formatItems.map(ReadableItem::format).distinctByEnumOrder(),
+    return tally.facets()
+}
+
+private fun ContextualFacetTally.facets(): LibraryFilterFacets =
+    LibraryFilterFacets(
+        formats = formats.filterValues { it > 0 }.keys.toList(),
         libraries = libraries.values.distinctByTextOrder(),
-        fileLocations = locationItems.map(fileLocationOf).distinctByEnumOrder(),
+        fileLocations = fileLocations.filterValues { it > 0 }.keys.toList(),
         authors = authors.values.distinctByAuthorOrder(),
         series = series.values.distinctByTextOrder(),
         publishers = publishers.values.distinctByTextOrder(),
@@ -306,13 +303,9 @@ fun buildContextualLibraryFilterFacets(
         times = times.values.distinctByTextOrder(),
         moods = moods.values.distinctByTextOrder(),
         counts = LibraryFilterFacetCounts(
-            formats = tallyEnumFacet(formatItems, items.mapTo(HashSet(), ReadableItem::format)) { item -> item.format },
-            fileLocations = tallyEnumFacet(locationItems, items.mapTo(HashSet(), fileLocationOf), fileLocationOf),
-            readingStatuses = tallyEnumFacet(
-                items = itemsWithout(filters.copy(readingStatuses = emptySet())),
-                domain = LibraryReadingStatus.entries,
-                valueOf = readingStatusProvider,
-            ),
+            formats = formats,
+            fileLocations = fileLocations,
+            readingStatuses = readingStatuses,
             libraries = libraries.counts,
             authors = authors.counts,
             series = series.counts,
@@ -323,11 +316,10 @@ fun buildContextualLibraryFilterFacets(
             places = places.counts,
             times = times.counts,
             moods = moods.counts,
-            views = countLibraryViews(items, downloadedRemoteItemIds, readingStatusProvider),
+            views = views.counts(),
         ),
-        pages = buildLibraryPageHistogram(itemsWithout(filters.copy(pages = null)), pageCountProvider),
+        pages = pages.histogram(),
     )
-}
 
 /** The filter section a tag of the book page or the search stands in; null for one Filters has no section for. */
 val LibraryBrowseChip.filterPanel: LibraryFilterPanel?

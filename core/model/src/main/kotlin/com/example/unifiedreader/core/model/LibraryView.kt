@@ -79,21 +79,33 @@ fun countLibraryViews(
     downloadedRemoteItemIds: Set<String>,
     readingStatusProvider: (ReadableItem) -> LibraryReadingStatus?,
 ): Map<LibraryView, Int> {
-    val byLibrary = HashMap<String, Int>()
-    var inProgress = 0
-    var notStarted = 0
-    var onThisDevice = 0
+    val tally = LibraryViewTally()
     items.forEach { item ->
-        byLibrary.merge(item.libraryId, 1, Int::plus)
-        when (readingStatusProvider(item)) {
+        tally.add(item.libraryId, item.fileLocation(downloadedRemoteItemIds), readingStatusProvider(item))
+    }
+    return tally.counts()
+}
+
+internal class LibraryViewTally {
+    private val byLibrary = HashMap<String, Int>()
+    private var total = 0
+    private var inProgress = 0
+    private var notStarted = 0
+    private var onThisDevice = 0
+
+    fun add(libraryId: String, location: LibraryFileLocation, status: LibraryReadingStatus?) {
+        total++
+        byLibrary.merge(libraryId, 1, Int::plus)
+        when (status) {
             LibraryReadingStatus.IN_PROGRESS -> inProgress++
             LibraryReadingStatus.NOT_STARTED -> notStarted++
             LibraryReadingStatus.FINISHED, null -> Unit
         }
-        if (item.fileLocation(downloadedRemoteItemIds) == LibraryFileLocation.LOCAL) onThisDevice++
+        if (location == LibraryFileLocation.LOCAL) onThisDevice++
     }
-    return buildMap {
-        put(LibraryView.All, items.size)
+
+    fun counts(): Map<LibraryView, Int> = buildMap {
+        put(LibraryView.All, total)
         put(LibraryView.InProgress, inProgress)
         put(LibraryView.NotStarted, notStarted)
         put(LibraryView.OnThisDevice, onThisDevice)
