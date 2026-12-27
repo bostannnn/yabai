@@ -130,9 +130,9 @@ struct LibraryScrollTracking: ViewModifier {
         guard !mount.replaced else { return }
         if phase == .tracking || (phase == .interacting && old != .tracking) {
           viewport.pendingRestore = nil
-          viewport.dockTravel.begin(at: viewport.geometry?.offset)
+          viewport.dragBegan()
         } else if phase != .interacting {
-          viewport.dockTravel.begin(at: nil)
+          viewport.dragEnded()
         }
         viewport.moving = phase == .interacting || phase == .decelerating
         viewport.schedule(state, inset: contentTopInset, scale: scale)

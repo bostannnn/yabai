@@ -74,6 +74,15 @@ struct LibraryMeasure: ViewModifier {
   var moving = false
   var dockTravel = LibraryDockTravel()
   var pendingDock: Binding<Bool>?
+  private var dragOver = false
+
+  func dragBegan() {
+    dragOver = false
+    dockTravel.begin(at: geometry?.offset)
+  }
+
+  /// A busy phone delivers the last movement and the lifted finger together. The dock still counts that movement.
+  func dragEnded() { dragOver = true }
 
   func attach(_ state: LibraryScreenState, by list: LibraryListMount? = nil, inset: CGFloat, scale: CGFloat) {
     list?.takeOver(from: mount)
@@ -142,6 +151,10 @@ struct LibraryMeasure: ViewModifier {
   private func flush() {
     guard scheduled else { return }
     scheduled = false
+    defer {
+      if dragOver { dockTravel.begin(at: nil) }
+      dragOver = false
+    }
     guard let state = screen, !state.isLeaving, state.viewportID == viewportID else { return }
     if rowsChanged {
       frames = rows.values.sorted { $0.index < $1.index }

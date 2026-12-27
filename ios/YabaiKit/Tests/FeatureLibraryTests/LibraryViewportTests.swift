@@ -184,6 +184,34 @@ extension LibraryViewportTests {
     #expect(replacement.visibleIndices.isEmpty)
   }
 
+  /// On a busy phone the last movement and the lifted finger arrive in one turn, before the dock was asked.
+  @Test func aPullThatEndsInTheSameTurnStillBringsTheDockBack() async throws {
+    let tracker = LibraryViewportTracker()
+    let screen = LibraryScreenState(input: .init(source: .KAVITA, browseContextKey: "dock"))
+    var hidden = true
+    let dock = Binding(get: { hidden }, set: { hidden = $0 })
+    func turn() async {
+      await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+    }
+    func move(to y: CGFloat) {
+      tracker.pendingDock = dock
+      tracker.geometry = .init(id: screen.viewportID, offset: y, height: 700)
+      tracker.schedule(screen, inset: 0, scale: 3)
+    }
+    tracker.attach(screen, inset: 0, scale: 3)
+    move(to: 1000)
+    await turn()
+    tracker.dragBegan()
+    move(to: 935)
+    tracker.dragEnded()
+    await turn()
+    #expect(!hidden)
+    // The drag is over: what moves by itself afterwards leaves the dock alone.
+    move(to: 1300)
+    await turn()
+    #expect(!hidden)
+  }
+
   @Test func nativeRestoreAndSecondJumpKeepPixelOffsets() async throws {
     var input = LibraryScreenInput(
       source: .KAVITA, browseContextKey: "restore",
