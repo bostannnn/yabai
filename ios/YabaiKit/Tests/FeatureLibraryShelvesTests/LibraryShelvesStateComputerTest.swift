@@ -87,7 +87,7 @@ struct LibraryShelvesStateComputerTest {
           two.id: shelfProgress("Finished", fraction: 1, lastReadAt: 120, isFinished: true),
         ]))
     #expect(state.continueReading.isEmpty && state.nextInSeries.isEmpty)
-    // The one state difference: Android keeps recentlyFinished for tablets until slice 4.
+    // Neither app has a shelf of finished books any more: they live in the list Finished.
     // On iOS completed books belong to Finished, unless needed for a continuation.
     #expect(!state.hasContent && state.pile.isEmpty && state.allItems().isEmpty)
   }

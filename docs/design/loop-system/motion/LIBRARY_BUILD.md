@@ -366,26 +366,15 @@ page stalls was not looked into.
 
 - **Uncertain:** the header is in step only while `onScrollGeometryChange` arrives in the frame that moves the list. It did in every
   frame here; whether Apple promises it is not known. If a phone shows a gap, the way out is the one in the page, without its stall.
-- For slice 3: read the offset in small modifiers only, as the trial does; give the list a clip at the bar's lower edge.
-- **On the owner's iPhone:** the test app opens into the trial by itself, draws its own covers, and has a name and an identifier of its own, so it
-  lies beside yabai and can't touch its library. At the bottom are the three swipes below and a count of late frames, for scrolling and for swipes.
-  The way in the page and the marks are gone from it since the choice. From `ios/`:
-
-  ```bash
-  xcodebuild build -configuration Debug -project Yabai.xcodeproj -scheme YabaiUITests -destination 'generic/platform=iOS' \
-    -derivedDataPath /tmp/yabai-fold-trial -allowProvisioningUpdates DEVELOPMENT_TEAM=<Team-ID> \
-    OTHER_SWIFT_FLAGS='$(inherited) -D YABAI_FOLD_TRIAL' SWIFT_OPTIMIZATION_LEVEL=-O \
-    PRODUCT_BUNDLE_IDENTIFIER=com.example.unifiedreader.foldtrial INFOPLIST_KEY_CFBundleDisplayName='Fold trial'
-  ```
-
-- Slice 3 deletes `LoopFoldTrial*.swift`, their hook in `YabaiRoot.swift` and `LoopFoldTrialTests.swift`.
+- The owner tried it on their iPhone on 27 December 2026 and saw no difference between the two. The screen was a throwaway: slice 3 removed
+  `LoopFoldTrial*.swift` and its test. It is in the history at `3d3cbc58`.
 
 ### The sideways swipe, three to compare
 
 The owner on 27 December 2026: "swiping left/right don't feel satisfactory, feels like books are stuck". The numbers agree: with the covers three
 fifths apart the one under the finger ran ahead of it (1.33) and then stood still (0.18), a throw turned one book at any speed, and a touch
-stopped a travelling pile. The test app has three swipes, `AppCoverPileState.swipe`: **Old**, **Deck** and **Throw**. **The owner chose Throw**
-the same day; the others go with slice 3, and Android gets the same from these values. The maths is in `AppCoverPilePose.swift` and `AppCoverPileTurns.swift`, pure and tested.
+stopped a travelling pile. The test app had three swipes: **Old**, **Deck** and **Throw**. **The owner chose Throw**
+the same day; it is the only one left, on both platforms. The maths is in `AppCoverPilePose.swift` and `AppCoverPileTurns.swift`, pure and tested.
 
 | | Deck | Throw |
 | --- | --- | --- |
@@ -525,6 +514,56 @@ the `grid` walk, which compares the place of the first book before and after the
 
 **Seen on the way, not changed:** a phone on its side has no dock, and the library's name opens only the choice of library, so Lists,
 Journal and Settings are reached there only by pulling the drawer from the edge. It was so before.
+
+### Slice 3 on iPhone
+
+Built on 27 December 2026 by Codex in four parts, against Android's finished one: [the numbers and the books](../../../../ios/reviews/loop-library-fold-1-logic-brief.md),
+[the header and the bar](../../../../ios/reviews/loop-library-fold-2-header-brief.md), [the page](../../../../ios/reviews/loop-library-fold-3-page-brief.md),
+[what goes](../../../../ios/reviews/loop-library-fold-4-cleanup-brief.md), each with its report beside it. The files have Android's names in
+`FeatureLibrary`; the design page is [LibraryHome](../../system/project/components/LibraryHome/README.md).
+
+**What differs from Android, and why**
+
+- **The list is a scroll view that begins under the bar,** not one that is clipped there: iOS gives a scroll view the touches of its whole
+  frame. A wheel that refreshes turns in white over the colour.
+- **Search stays in the dock,** so nothing takes the place of the number button when the list is up.
+- **The clock is white only while the books lie under it.** iOS takes its colour from the theme or from a navigation bar, and this page has none.
+  A second, clear window that takes no touches asks for white (`LibraryStatusBar.swift`). It goes with a sheet, another tab, a page or a reader.
+- **An iPad on its side** has the pile in a pane beside the list, and the pane hides without sliding. Beside the rail the colour begins below
+  the clock, with a round corner: a white clock on the pale rail could not be read, and iOS has one colour for the whole bar. Android's tablet
+  runs the colour over the rail instead. An iPad standing up has the phone's page.
+- **A long press shows the system's menu** with the cover lifted, and Book page is one of its lines.
+- **A tap that catches a throw opens nothing,** as on Android. It is decided when the finger comes down, and the last twentieth of a book, which
+  nobody sees, counts as lying still. VoiceOver and the keyboard don't ask.
+
+**What was removed.** The reading card and its header, the shelf tabs and the strip, See all with its pages, "Hide Continue reading", the trial, the two
+other swipes. `LibrarySeriesReadingCard` stays on the page of a series until slice 5. A scene saved by the version before still opens.
+
+**What the next pieces should know**
+
+- **The page of a list** can use the same three things, all `package` in `FeatureLibrary` and without the Library's state: `LibraryFoldPage`
+  (`update(items:progressByItemId:)` takes any books), `LibraryPileLayer` with `LibraryFoldBar` for what lies behind, and `FoldList` with a heading and
+  rows of its own. `LibraryFoldScroll` moves them. `LoopListsReviewTests` builds such a page with twelve books, folds it and opens it.
+- **One position.** `LibraryFoldState` owns the scroll view's position. SwiftUI writes it back during layout; that write must not be observed,
+  or the page builds itself again and again. Only commands are.
+- Read `fold.offset` and the pile's `position` in a small modifier, never in the body of a page. A test counts the bodies.
+- Android's new rules for a series (slice 5: `librarySeriesFront`, the numbers of volumes, Unread first) are not here yet.
+
+**Checked** (27 December 2026)
+
+- The whole Swift package after merging `main` with comics and PDF: 4,199 tests in 28 targets, one failure, the token file that had not been generated
+  again after the merge; generated, and its tests pass. The 9 known theme issues stay.
+- In the running app, in Paper, High Contrast and three large text sizes: open, up, far down and back, a swipe, a throw, Details, the long press, Filters, More,
+  picking, search and its results, one title in a view, a series and back, refresh, a comic, a book and a PDF opened from the pile and closed again.
+  On an 11-inch iPad upright and on its side, with the pane open, hidden and under Filters. Pictures: `output/captures/loop-library-phone-ios/Compare.html` (local).
+- **Not checked:** a real iPhone or iPad, how it feels and how smooth it is, VoiceOver by ear, Reduce Motion in the running app, Graphite in the running app (only
+  in the gallery), and that a tap on a running throw opens nothing (unit tests only).
+
+**App tests to run before the version:** `LoopLibraryPileTests` and `LoopCoverPileTests` (new, never run whole), and those changed to the new page and only
+compiled: `LoopAcceptanceTests`, `LoopAccessibilityTests`, `LoopCatalogWalkthroughTests`, `LoopFormatTests`, `LoopJournalListsWalkthrough`,
+`LoopLibraryViewTests`, `LoopTabletWalkthrough`, `W1LibraryTests`, `W3ReaderTests`, `W6MeasureTests`, `W9SimulatorMeasureTests`,
+`W10SimulatorReaderTests`, `W11PhoneWalk2Tests`, `W12ReaderFixesTests`, `W12ReaderSheetsTests`, `W12SimulatorSpeedTests`, `W13ContinuousReaderTests`.
+Record one hard throw of the list and look at it frame by frame.
 
 ## Slice 4 · Tablet: the two layers side by side
 

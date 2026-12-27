@@ -70,12 +70,12 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 | Order | Android | iPhone (Codex) |
 |---|---|---|
 | Done, in `main` since 26 December | Loop's look for search, filters and sort; sheets from their edge; six small faults (below); [slice 2](../design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-android): deep colour, real covers, the pile | The Library menu and the list Finished; search, filters and sort; sheets from their edge |
-| Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; in `main`, awaits the owner's look | Slice 2 is in `main` (nothing shows it yet); the owner tried slice 3's movement and picked Throw |
+| Built, 27 December | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-android), the new Library on a phone and an upright tablet; in `main`, awaits the owner's look | Slice 2 is in `main`; the owner tried slice 3's movement and picked Throw |
 | Built, 26 and 27 December | Loop's look for comics and PDF, from stage 5; in `main` | The same, see [STATUS](../design/loop-system/implementation/STATUS.md#comics-and-pdf); in `main`, awaits the owner's look |
-| Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | Slice 3 is being built, against Android's finished one, with Throw (session `iphone-pile`); stage 4 waits for Android |
+| Built, 27 December | [Slice 4](../design/loop-system/motion/LIBRARY_BUILD.md#slice-4-on-android), the new Library on the tablet, and the Throw swipe in the pile; both in `main`, await the owner's look and the numbers from their tablet | [Slice 3](../design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-iphone), the new Library on iPhone and iPad, with Throw; on branch `claude/loop-pile-ios-44936f`, awaits the merge and the owner's look |
 | Built, 27 December | [Lists as folders](../design/loop-system/implementation/STATUS.md#lists-as-folders) in a drawer, from stage 4; in `main`, awaits the owner's look. The Library's two layers on a list's page come after slice 5 | Being built at the same time (session `comics-and-pdf`), from `listFolder` in tokens.json; what the prototype leaves open, Android decides |
 | Built, 27 December | [Slice 5](../design/loop-system/motion/LIBRARY_BUILD.md#slice-5-on-android), Kavita's stacks and the page of a series; in `main`, awaits the owner's look | After slice 3 |
-| Now | The book opens out of its cover (stage 5), then the small faults below (session `android-throw`); after that the Library's two layers on a list's page and slice 6, the covers that travel | Slice 3 (session `iphone-pile`), Lists as folders (session `comics-and-pdf`) |
+| Now | The book opens out of its cover (stage 5), then the small faults below (session `android-throw`); after that the Library's two layers on a list's page and slice 6, the covers that travel | Lists as folders (session `comics-and-pdf`) |
 
 - **0.54.0 is out** (26 December 2026, the owner's word): Android on GitHub, build 31 on the owner's iPhone (renewed the same evening as build 32, until 2 January 2027, 22:47), everything up to
   Android's slice 2. No Android version could be released between slices 3 and 4. With slice 4 one can, after the checks named in its notes.
@@ -115,7 +115,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   tables printed by the Swift itself. Decided on the way: the direction is clear after Android's own 8 dp, not 10, so the list never takes
   a thumb's arc first; a tick is the one the Journal's rating has, which every Android version knows; a finger that lay still for 40 ms
   before it left has no speed (Android's rule; the iPhone waits 80); **a tap on a pile still on its way opens nothing**, or a throw stopped
-  with a finger would open a book nobody chose. The iPhone's slice 3 should do that last one too. Checked on
+  with a finger would open a book nobody chose. The iPhone does that last one too since its slice 3. Checked on
   the PC's phone: `LoopCoverPileTest` (5) and `LoopLibraryPileTest` (22); stills in `output/captures/loop-android-throw/`. Not checked: how
   it feels and how smooth it is on a real device, and Android's animation switch outside the unit tests.
 - **Android is built and tested on the owner's Linux PC** since the same night (`CLAUDE.md`, "Which tests to run"). Tried there on `main`:

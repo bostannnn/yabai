@@ -20,6 +20,19 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-27, the new Library on iPhone and iPad (slice 3 of the Library plan, for 0.55.0)**
+
+- Branch `claude/loop-pile-ios-44936f`: `7b759700`, `1537fbd7`, `aefa8dc3`, `49a50042`, and `main` merged in after them. Codex wrote it from four briefs. What was
+  built, what differs from Android and why, what was checked and which app tests to run: [`LIBRARY_BUILD.md`](docs/design/loop-system/motion/LIBRARY_BUILD.md#slice-3-on-iphone).
+  Pictures: `output/captures/loop-library-phone-ios/Compare.html`.
+- For the reader: the books you are reading lie as covers on their own colour, the list slides up over them, a throw runs through several books, and
+  "In progress" shows them in the list. The reading card, the shelf tabs and See all are gone.
+- **Ready for the page of a list:** the pile, the fold and the list are used without the Library's state.
+- Not checked: a real iPhone. How the list and the swipe feel has to be judged on the owner's.
+- Seen on the way, older than this slice: the EPUB reader has no clock while its bars are shown, comics and PDF have one; a comic series says
+  "4 issues" three times on its tile (Android's slice 5 fixed that there).
+- **Next on iPhone:** Lists as folders (session `comics-and-pdf`) with the Library's layers on a list's page, then slice 5, Kavita's stacks and the page of a series.
+
 **2026-12-27, comics and PDF in Loop's look (iPhone, for the next version)**
 
 - Branch `claude/loop-comics-pdf-ios`. It ports the two readers as Android has them (`86d70276`, `68735bee`). What was built, what differs and why:
@@ -44,7 +57,7 @@ change, and the reviewer applies it.
 
 **2026-12-26, the pile of covers, and the trial for the new Library (slice 2 of the Library plan, for 0.55.0)**
 
-- `8a841fec` (slice 2, in `main`) and `5d81c934` (the trial, branch `claude/loop-pile-ios-44936f`). Nothing in the app shows them yet. What was built, what
+- `8a841fec` (slice 2, in `main`) and `5d81c934` (the trial, gone again with slice 3). What was built, what
   differs from Android and what slice 3 needs: [`LIBRARY_BUILD.md`](docs/design/loop-system/motion/LIBRARY_BUILD.md#slice-2-on-iphone).
   Pictures: `output/captures/loop-library-pile-ios/Compare.html`, and `Trial.html` beside it.
 - **The trial says: the header lies behind the list**, fed by `onScrollGeometryChange`
@@ -53,18 +66,13 @@ change, and the reviewer applies it.
 - **The owner tried it on their iPhone** (27 December 2026): no difference between the two ways, so it stays behind the list. The sideways
   swipe felt "stuck". The test app now has three, Old, Deck and Throw, and the owner picked **Throw**: "throw is good, let's use it"
   ([values](docs/design/loop-system/motion/LIBRARY_BUILD.md#the-sideways-swipe-three-to-compare)).
-- **Next: slice 3, in four Codex briefs, written and not started.** [1, the numbers and the books](ios/reviews/loop-library-fold-1-logic-brief.md),
-  [2, the header and the bar](ios/reviews/loop-library-fold-2-header-brief.md), [3, the page](ios/reviews/loop-library-fold-3-page-brief.md),
-  [4, what goes](ios/reviews/loop-library-fold-4-cleanup-brief.md). They run one after the other and need Android's slice 3 in `main`. Before
-  the first one Claude merges `main`, moves `pileN` from `android` to `companions` in `native-glyphs.cjs` and runs it, runs `gen-tokens.py`, and makes the
-  fixture `LibraryFold.json` from the Kotlin. A better swipe changes only the kit's pile, not these briefs.
 - Checked: the whole package with `main` merged in (4,153 tests in 28 targets, no failures, the 9 known theme issues); Kotlin's 421 covers without a difference; the gallery by eye beside Android and the prototype; the trial's two app
   tests with recordings read frame by frame. `testLoadingGridPlacement` now closes
   "Save Password?" while it waits; it passed in its one run, in which iOS did not ask.
 - Not checked: a real iPhone, VoiceOver by ear, the pile's own app tests (`LoopCoverPileTests`: run them before the next version). The
   code review waits for the next version too ([what to look at](ios/reviews/loop-pile-3-review-brief.md)).
-- Not republished to the Design System artifact: `AppCoverPile`. `gen_components.py` would undo hand edits in the pages `AppSearchPanel` and
-  `AppSideSheet`: put those into the generator before running it for them.
+- Not republished to the Design System artifact: `AppCoverPile`. `gen_screens.py` would undo what Android's slice 5 wrote by hand
+  into `LibraryHome` (stacks, the issue browser, another library): put that into the generator before running it.
 
 **2026-12-26, version 0.54.0, build 31**
 
@@ -2880,7 +2888,10 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-27 | On the iPhone on its side, Pages opens at the right edge like the settings, with three columns; the title keeps its second line there. | One place for panels in landscape (decision of 2026-12-07); the bar is as high with one line as with two. |
 | 2026-12-27 | The bars of all three readers are not an accessibility group. | See the status entry of the same day: a group past the safe area hides its buttons from VoiceOver over a scroll view. |
 | 2026-12-26 | The rows of a sheet fade in with the system's offset and opacity, not a modifier of our own. | Ours was worked out on the main thread for every frame. |
-| 2026-12-26 | The new Library's header lies behind the scrolling list and follows it by `onScrollGeometryChange`. Not a row of the page held by `visualEffect`. Holds until the owner's iPhone has confirmed it. | In the trial neither showed a gap, but the page stalled on every throw back to the top, and it needs a second header for the bar. Android is built the same way. |
+| 2026-12-26 | The new Library's header lies behind the scrolling list and follows it by `onScrollGeometryChange`. Not a row of the page held by `visualEffect`. The owner saw no difference on their iPhone (27 December). | In the trial neither showed a gap, but the page stalled on every throw back to the top, and it needs a second header for the bar. Android is built the same way. |
+| 2026-12-27 | The clock over the Library's colour is made white by a second, clear window that takes no touches. | The page has no navigation bar, and `preferredColorScheme` would turn the whole page dark. |
+| 2026-12-27 | On an iPad with the rail the colour begins below the clock. | White on the pale rail can't be read, and iOS has one colour for the whole status bar. |
+| 2026-12-27 | A touch that catches a running throw never opens a book; decided when the finger comes down. | Android's rule. Within a twentieth of a book the pile counts as lying still, or a tap after every swipe would be lost. |
 | 2026-12-26 | The pile of covers runs on its own frame clock, not on SwiftUI's animations. | A finger has to catch it halfway, and covers and colour need one position in one frame. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
