@@ -311,6 +311,22 @@ the owner is asked before `main` or a release.
   enough. The iPhone orchestrator was told (27 December 2026); the fix is theirs, in `ios/`. **Next time: ask them to allow a new
   group before it is merged into `main`.**
 
+## Round 2 · the owner's list after 0.56.0 on the tablet (27 December 2026)
+
+The owner: "I like it quite a bit. It feels pretty unique. But it still needs polishing, but this time I actually think that it
+is polishing, and not a complete do over." Design first again: mockups, the owner chooses, then code. Nothing is built yet.
+
+| # | What the owner sees | First reading (from the code, not yet looked at on the emulator) |
+|---|---|---|
+| R1 | In the pile's pane, Continue and the other words stand at a different height from book to book. | Not a loading fault. `PaneBooks` in `LibraryPane.kt` puts Continue 22 dp under the words, and the title is one or two lines (`LibraryPileWords.kt`), so a long title pushes Continue down. Fix: the words get a fixed room, Continue a fixed place. |
+| R2 | The handle should go further: hide the strip too, and further still the rail, so the books take the whole window. Four widths: full window; rail; rail and strip; rail and full pane. | New. Needs a way back from the full window (the handle stays at the edge) and the widths remembered. To mock up. |
+| R3 | The strip shows one book. It should show all books in progress, in a vertical column. | New. To mock up: small covers that scroll, the front one marked, what a tap does. |
+| R4 | The books lie too close under the row of commands (search, Filter, sort, download, more): the space above the row and below it differ. No more space below; make the icons smaller and move them a little up. | A layout fix in `TabletLibraryTools.kt` and `LibraryListCommands.kt`. To mock up with the real sizes. |
+| R5 | The three dots under a cover stand at a different place from book to book; it looks chaotic. | Not understood yet: in `LibraryCoverActionCard.kt` they stand at the end of the title's line in every cell. Ask the owner for a picture. |
+| R6 | Local with nothing in progress still shows the strip. | Agreed: no books in progress, no pane and no strip, on every source. |
+| R7 | A list still has the pane (perhaps good). Its animation is broken: the pile's books are drawn over the list's books for a few seconds. | A fault to reproduce on the emulator. Whether a list keeps the pane is the owner's choice, after seeing it fixed. |
+| R8 | Sort opens in a sheet that slides in; the three dots open a plain menu. The plain menu is better for sort. | Agreed, to check in the code how sort opens today. |
+
 ## The three movements on trial
 
 The owner says keep or drop for each, after trying them on the tablet.
