@@ -8,6 +8,7 @@ import com.example.unifiedreader.core.database.entity.UserListEntryEntity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +54,24 @@ class UserListDaoTest {
 
         assertEquals(listOf("b3", "b1", "b2"), dao.getEntries("list:a").map { it.itemId })
         assertEquals(listOf(0, 1, 2), dao.getEntries("list:a").map { it.position })
+    }
+
+    @Test
+    fun `reorder reads the requested order at most twice regardless of list size`() {
+        dao.addEntries("list:a", (1..10).map { entry("b$it") }, atEpochMillis = 5)
+        val ids = listOf("b3", "b1")
+        var reads = 0
+        val order = object : AbstractList<String>() {
+            override val size = ids.size
+            override fun get(index: Int): String {
+                reads++
+                return ids[index]
+            }
+        }
+
+        dao.reorder("list:a", order, atEpochMillis = 7)
+
+        assertTrue("Read $reads ids for an order of ${ids.size}", reads <= 2 * ids.size)
     }
 
     @Test

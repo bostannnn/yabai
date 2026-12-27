@@ -61,4 +61,7 @@ interface ProgressSyncStore {
     fun clearItem(
         itemId: String,
     )
+
+    /** The committed catalog contains this id again, even if it has no progress. */
+    fun restoreItem(itemId: String) = Unit
 }

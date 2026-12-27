@@ -180,6 +180,7 @@ fun <Entry> applyRemoteCatalogProgress(
     val store = progressSyncStore ?: return
     entries.forEach { entry ->
         val item = itemOf(entry)
+        store.restoreItem(item.id)
         applyRemoteProgressSyncDecision(
             store = store,
             item = item,

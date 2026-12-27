@@ -240,7 +240,7 @@ suspend fun pushDirtyGrimmoryJournalEntries(
             // Outside this batch: leave it for a later push.
             if (!itemsAreWholeCatalog) return@forEach
             // A Grimmory book missing from the catalog was deleted on the server; stop retrying it.
-            repository.markJournalEntrySyncState(entry.itemId, SyncState.CLEAN)
+            repository.settleJournalEntryIfCurrent(entry, SyncState.CLEAN)
             return@forEach
         }
         var syncedRemoteReviewNoteId = entry.remoteReviewNoteId
@@ -290,8 +290,7 @@ suspend fun pushDirtyGrimmoryJournalEntries(
                 }
             }
         }.onSuccess {
-            repository.updateJournalEntryRemoteReviewNoteId(entry.itemId, syncedRemoteReviewNoteId)
-            repository.markJournalEntrySyncState(entry.itemId, SyncState.CLEAN)
+            repository.settleJournalEntryIfCurrent(entry, SyncState.CLEAN, syncedRemoteReviewNoteId)
         }.onFailure { error ->
             when (error) {
                 is CancellationException,
@@ -300,7 +299,7 @@ suspend fun pushDirtyGrimmoryJournalEntries(
             // Unreachable server: let the address failover around this push try the other address.
             if (error.isRetryableNetworkFailure()) throw error
             failures += error
-            repository.markJournalEntrySyncState(entry.itemId, SyncState.FAILED)
+            repository.settleJournalEntryIfCurrent(entry, SyncState.FAILED)
         }
     }
     if (pushReadingSessions) repository.getDirtyReadingSessionsForSource(SourceType.GRIMMORY)

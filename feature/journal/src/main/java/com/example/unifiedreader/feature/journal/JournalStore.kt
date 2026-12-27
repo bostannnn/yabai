@@ -239,12 +239,13 @@ class RoomJournalRepository(
         }
     }
 
-    override suspend fun updateJournalEntryRemoteReviewNoteId(
-        itemId: String,
+    override suspend fun settleJournalEntryIfCurrent(
+        expected: ItemJournalEntry,
+        syncState: SyncState,
         remoteReviewNoteId: String?,
     ) {
         withContext(ioDispatcher) {
-            journalDao.updateJournalEntryRemoteReviewNoteId(itemId, remoteReviewNoteId)
+            journalDao.settleJournalEntryIfCurrent(expected.toEntity(), syncState.name, remoteReviewNoteId)
         }
     }
 
