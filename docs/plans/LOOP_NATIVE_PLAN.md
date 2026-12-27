@@ -88,6 +88,8 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
   `seriesEnd`, `pending`, `defaults`, `outage`, `transfer`, `resume`, `catalog` and `reader`.
 - **Decided by the owner on 27 December 2026 ("Yes, Library first"):** on a tablet, Back from Settings, Lists or Journal goes to the
   Library first; only from the Library does it leave the app. Built with slice 4, on a phone too, which left the app from there as well.
+- **Open on Android, seen on 27 December 2026:** after three hard downward flings on the pile, the next tap does nothing (seen on the
+  emulator; older than the book that opens).
 - Small things seen on the way. **Fixed on Android (27 December 2026):** "All 1 read" for an unread book with Format filtered (a
   series now says how many are read only while all its books are in view); a genre, author, tag or language spelled with other
   capitals is one name, in the count and in the books it finds; Short and Very long together, and all four lengths, show their pick;
