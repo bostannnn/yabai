@@ -8,11 +8,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.State
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -66,7 +67,7 @@ internal fun GridCoverCard(
     val labels = gridLabels(coverSize, progress, lengthLabel, item.seriesCountLabel(), rating)
     // A picked cover steps back a little inside an accent ring.
     val picked = isSelectionMode && isSelected
-    val coverScale by animateFloatAsState(
+    val coverScale = animateFloatAsState(
         targetValue = if (picked) SelectedCoverScale else 1f,
         animationSpec = AppMotion.spatial(),
         label = "libraryGridCoverSelection",
@@ -94,7 +95,7 @@ internal fun GridCoverCard(
             .fillMaxWidth()
             .aspectRatio(LibraryCoverAspectRatio)
             .then(if (isSeries && !comicPile) Modifier.librarySeriesStack() else Modifier)
-            .scale(coverScale),
+            .scaledBy(coverScale),
         captionStyle = LibraryCaptionStyle.Grid,
         supportingText = item.gridByline(imageVariant, title),
         trailingText = mark ?: labels.metadata,
@@ -222,3 +223,9 @@ fun BoxScope.LibraryCoverMarks(
 private val SelectionInset = 9.dp
 private const val SelectedCoverScale = 0.94f
 private val SelectedCoverRingWidth = 3.dp
+
+/** Read while drawing, so a cover that grows or shrinks is not composed again on every frame. */
+private fun Modifier.scaledBy(scale: State<Float>): Modifier = graphicsLayer {
+    scaleX = scale.value
+    scaleY = scale.value
+}

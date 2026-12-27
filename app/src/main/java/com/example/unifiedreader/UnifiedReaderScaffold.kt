@@ -515,7 +515,11 @@ fun UnifiedReaderScaffold(
                             onDeleteRemoteLocalFile = viewModel::onDeleteRemoteLocalFile,
                             onSetReadStatus = viewModel::onSetReadStatus,
                             onFilterStateChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },
-                            onClearFilters = viewModel::clearLibraryFilters,
+                            // A list's library mode doesn't keep its picks, so clearing them there must not clear the Library's own.
+                            onClearFilters = {
+                                if (listMode == null) viewModel.clearLibraryFilters()
+                                else viewModel.onLibraryFiltersChanged(LibraryFilterState(), persist = false)
+                            },
                             onScrolledChanged = { contextKey, scrolled ->
                                 if (scrolled == null) libraryScrolled.remove(contextKey) else libraryScrolled[contextKey] = scrolled
                             },

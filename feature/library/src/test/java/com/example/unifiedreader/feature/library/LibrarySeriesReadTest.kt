@@ -37,6 +37,8 @@ class LibrarySeriesReadTest {
         val issues = series(3)
         assertEquals("Issue 3 is next · the last one", librarySeriesRead(issues, mapOf("1" to finished, "2" to finished))?.line)
         assertEquals("Issue 2 is next · the last unread", librarySeriesRead(issues, mapOf("1" to finished, "3" to finished))?.line)
+        // An earlier issue still waits, so the one under way is not the last unread.
+        assertEquals("Issue 2 is 40% read · 1 more unread", librarySeriesRead(issues, mapOf("2" to reading, "3" to finished))?.line)
         assertEquals("Issue 1 is next", librarySeriesRead(series(1), emptyMap())?.line)
     }
 

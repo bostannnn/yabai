@@ -48,7 +48,7 @@ fun librarySeriesRead(
     )
 }
 
-/** "7 more after it", "the last one"; nothing for an issue on its own. */
+/** "7 more after it", "the last one", "2 more unread" when only earlier ones wait; nothing for an issue on its own. */
 private fun List<ReadableItem>.waitingAfter(item: ReadableItem, progress: Map<String, ItemProgressSummary>): String? {
     val at = indexOf(item)
     val after = (at + 1 until size).count { progress[this[it].id]?.isComplete != true }
@@ -56,6 +56,8 @@ private fun List<ReadableItem>.waitingAfter(item: ReadableItem, progress: Map<St
         size == 1 -> null
         after > 0 -> "${formatCount(after)} more after it"
         at == lastIndex -> "the last one"
+        (0 until at).any { progress[this[it].id]?.isComplete != true } ->
+            "${formatCount((0 until at).count { progress[this[it].id]?.isComplete != true })} more unread"
         else -> "the last unread"
     }
 }

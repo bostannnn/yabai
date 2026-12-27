@@ -828,7 +828,7 @@ fun LibraryScreen(
             val scrolled by remember(gridState) {
                 derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
             }
-            if (phoneSeries) LibraryReadPill(series!!, shown = !isDownloadSelectionMode, read, coverImageUrlProvider)
+            if (phoneSeries) LibraryReadPill(series!!, shown = !isDownloadSelectionMode, series.onRead, coverImageUrlProvider)
             LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
             LaunchedEffect(scrolled, dockScroll) { if (!scrolled) dockScroll?.reveal() }
             Box(Modifier.matchParentSize().librarySlideStays(frame.slide)) {

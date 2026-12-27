@@ -54,7 +54,8 @@ private fun LibrarySeriesSheet(
     // The colour is that of the issue to read. While it isn't known the last one stays.
     val pile = rememberAppCoverPileState(count = 1)
     val tones = listOf(series.read?.item?.let { pileTones(it, coverImageUrlProvider) })
-    LendLibraryGround(pile, tones, stays = true)
+    // Only while it is open: the other screens keep the colour of the book in front of the Library.
+    LendLibraryGround(pile, tones, stays = false)
     Box(Modifier.fillMaxSize()) {
         if (!onBackLayer) {
             LibraryGround(pile, tones.known(), Modifier.libraryPushedGround(sheet::at)) {

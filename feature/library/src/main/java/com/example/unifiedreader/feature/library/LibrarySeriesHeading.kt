@@ -1,5 +1,8 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +62,7 @@ internal fun SeriesCommands(page: LibrarySeriesPage, download: LibraryPileComman
         val colors = LocalLoopColors.current
         AppButton(
             onClick = { page.onRead(read.item) },
-            modifier = Modifier.height(ReadHeight),
+            modifier = Modifier.height(ReadHeight).widthIn(max = ReadWidth),
             colors = AppButtonDefaults.filledColors(containerColor = colors.onBackground, contentColor = colors.background),
         ) {
             Icon(AppIcons.MenuBook, null, Modifier.padding(end = AppLayout.headingGap).size(CommandIcon))
@@ -138,8 +141,10 @@ internal fun LibrarySheetRow(
 ) {
     Row(modifier.fillMaxWidth().heightIn(min = TabletCommandHeight), verticalAlignment = Alignment.CenterVertically) {
         // The bar for picked books is a little lower than its circle.
-        Box(Modifier.graphicsLayer { alpha = if (tools.isPicking) 0f else 1f }) { leading() }
-        Box(Modifier.weight(1f).padding(end = AppLayout.headingGap)) { if (tools.isSearching) tools.field() else name() }
+        Box(Modifier.graphicsLayer { alpha = if (tools.isPicking) 0f else 1f }.asleep(tools.isPicking)) { leading() }
+        Box(Modifier.weight(1f).padding(end = AppLayout.headingGap).asleep(tools.isPicking)) {
+            if (tools.isSearching) tools.field() else name()
+        }
         // While books are picked, the bar for them lies over this.
         if (tools.isPicking) return@Row
         if (!tools.isSearching) {
@@ -152,4 +157,14 @@ internal fun LibrarySheetRow(
 }
 
 private val ReadHeight = 46.dp
+
+// A book without a number is read by its title, which may be long: Back and the other commands keep their room.
+private val ReadWidth = 280.dp
 private val CommandIcon = 18.dp
+
+/** What lies under the bar for picked books takes no touch and is not read out while that bar is there. */
+private fun Modifier.asleep(on: Boolean): Modifier = if (!on) this else clearAndSetSemantics {}.pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+    }
+}
