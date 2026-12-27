@@ -42,8 +42,8 @@
   - In the prototype In progress is a page of its own on a phone, with a title and a Back button. In the app it stays a view of the Library, so the list slides up under the covers instead.
   - The prototype has no flight on the tablet, its grid only changes. The app has one there too.
   - Only covers fly whose place is on the screen, at least a fifth of it. The pile's books on the left are the last ones of In progress, so they mostly stay.
-  - The button always opens In progress at its first book. It used to open where you had left it, and the covers can't fly to a place far down.
-  - Back brings the covers home only when the button led to In progress. Chosen in the heading's menu, it keeps the Back it had.
+  - On a phone the button always opens In progress at its first book. It used to open where you had left it, and the covers can't fly to a place far down. A wide tablet still opens it there; then nothing flies and the grid shows at once.
+  - Back brings the covers home only when the button led to In progress, and to the view it was pressed in. Chosen in the heading's menu, it keeps the Back it had.
   - A series and a list have no such button (theirs is Download), so nothing spreads there. Covers do travel there with another order.
   - A server's whole library loads its pages afresh with every order and filter. It changes as it did before.
 - **Found by running it, fixed.** A picture of the old grid, meant to fade out, came back cut off now and then; the old covers fade themselves now. The list jumped up under the covers from the second time on. The place of a cover in the second row wasn't known yet on a phone, so only two covers flew; it is worked out from the first row now.

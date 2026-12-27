@@ -109,17 +109,21 @@ internal class LibraryGridDeal(
         }
         if (motion != CardMotion.Appear) return animation
         return animation.graphicsLayer {
-            val elapsed = millis
-            val order = arrivals
-            val rank = order?.get(id)
-            val share = when {
-                elapsed >= TotalMillis -> 1f
-                order == null -> 0f
-                rank == null -> 1f
-                else -> arrivalShare(elapsed, rank)
-            }
+            val share = shownShare(id)
             alpha = share
             translationY = (1f - share) * Lift.toPx()
+        }.touchedOnceShown { shownShare(id) }
+    }
+
+    private fun shownShare(id: String): Float {
+        val elapsed = millis
+        val order = arrivals
+        val rank = order?.get(id)
+        return when {
+            elapsed >= TotalMillis -> 1f
+            order == null -> 0f
+            rank == null -> 1f
+            else -> arrivalShare(elapsed, rank)
         }
     }
 }

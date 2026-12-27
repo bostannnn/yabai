@@ -7,7 +7,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performSemanticsAction
@@ -474,7 +473,7 @@ class EpubReaderEdgeTapSmokeTest {
         composeRule.onNodeWithText("Opening").assertIsSelected()
         composeRule.onNodeWithContentDescription("Close").performClick()
         composeRule.runOnIdle { assertEquals(0, finishes) }
-        finishFromTheEnd(slider)
+        finishAtTheEnd()
         composeRule.runOnIdle {
             assertEquals(1, finishes)
             val finished = requireNotNull(store.getProgress(item))
@@ -484,9 +483,10 @@ class EpubReaderEdgeTapSmokeTest {
     }
 
     /** Only the book's end offers it, so no page in the middle finishes a book by accident. */
-    private fun finishFromTheEnd(slider: SemanticsNodeInteraction) {
+    private fun finishAtTheEnd() {
         composeRule.onNodeWithContentDescription("Finish book").assertDoesNotExist()
-        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+        composeRule.onNodeWithContentDescription("Reading position")
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithContentDescription("Finish book").fetchSemanticsNodes().isNotEmpty()
         }

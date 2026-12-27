@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.library
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,10 +94,11 @@ internal fun rememberLibraryScrollRestore(
 ): State<LibraryScrollPosition?> {
     val previous = remember(grid) { arrayOf(contextKey) }
     val pending = remember(grid, contextKey) { mutableStateOf(start.takeIf { it.index > 0 }) }
-    LaunchedEffect(grid, contextKey) {
-        val changed = previous[0] != contextKey
+    // Before the new rows are measured. A jump a frame later cuts the leaving covers' fade short, and they stay on screen.
+    SideEffect {
+        if (previous[0] == contextKey) return@SideEffect
         previous[0] = contextKey
-        if (changed && start.index == 0) grid.restore(start)
+        if (start.index < count && !grid.atPosition(start)) grid.requestScrollToItem(start.index, start.offset)
     }
     pending.value?.let { saved ->
         val append = paged?.loadState?.append

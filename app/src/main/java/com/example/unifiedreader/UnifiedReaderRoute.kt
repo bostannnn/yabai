@@ -7,7 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import com.example.unifiedreader.feature.library.LocalLibraryOpenedFromPile
+import com.example.unifiedreader.feature.library.LocalLibraryPileReturn
+import com.example.unifiedreader.feature.library.rememberLibraryPileReturn
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.core.model.SourceType
 import kotlinx.coroutines.delay
@@ -176,7 +177,7 @@ fun UnifiedReaderAppContent(
             LocalAppBookPlaces provides bookFilm.places,
             LocalAppToastState provides viewModel.toasts,
             LocalAppSheetStack provides remember { AppSheetStack() },
-            LocalLibraryOpenedFromPile provides rememberSaveable { mutableStateOf<SourceType?>(null) },
+            LocalLibraryPileReturn provides rememberLibraryPileReturn(),
         ) {
             AppBackground(
                 modifier = Modifier.fillMaxSize().then(bookFilm.places.modifier).stepsBackForSheets(),

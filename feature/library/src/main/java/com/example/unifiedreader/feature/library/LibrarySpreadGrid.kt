@@ -18,9 +18,16 @@ internal class LibrarySpreadGrid(
     }
 }
 
-internal fun LazyGridLayoutInfo.spreadGrid(first: Rect, direction: LayoutDirection): LibrarySpreadGrid? {
+internal fun LazyGridLayoutInfo.spreadGrid(first: Rect, direction: LayoutDirection): LibrarySpreadGrid? =
+    cardPitch()?.let { LibrarySpreadGrid(first, maxSpan, it, mainAxisItemSpacing, direction) }
+
+/** The cards of a list whose first row can be at the top of a window of [height], with a row that is cut off. */
+internal fun LazyGridLayoutInfo.cardsThatFit(height: Int): Int = cardPitch()?.let { spreadReach(height, it, maxSpan) } ?: 0
+
+internal fun spreadReach(height: Int, pitch: Int, columns: Int): Int = (height / pitch.coerceAtLeast(1) + 1) * columns
+
+private fun LazyGridLayoutInfo.cardPitch(): Int? {
     val cards = visibleItemsInfo.filter { it.contentType == LibraryScreenContentTypes.GridItem }
     val row = cards.firstOrNull()?.row ?: return null
-    val height = cards.filter { it.row == row }.maxOf { it.size.height }
-    return LibrarySpreadGrid(first, maxSpan, height + mainAxisItemSpacing, mainAxisItemSpacing, direction)
+    return cards.filter { it.row == row }.maxOf { it.size.height } + mainAxisItemSpacing
 }

@@ -100,7 +100,7 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
 - **The review of what came after it on Android** (night of 27 December 2026, two fresh Codex sessions over `911ae3ae..` slice 6 and the
   change of library: 20 findings, 10 important). In `main`: the second session's eleven (Lists, readers, Journal) and two of the first
   session's nine. The other seven (the pile that spreads: Back in the first moment, taps on covers that aren't there yet, a jump by
-  letter, the cost of planning) are with session `android-throw`. What changed for the reader, and what the iPhone has to be compared with:
+  letter, the cost of planning) are fixed too, see "The review of the covers that travel". What changed for the reader, and what the iPhone has to be compared with:
   - **The Library closed when a book left the pile** while In progress stood behind it (new with slice 6, never on a device). The app
     test `LoopLibraryPileTest` found it, not the review.
   - Undo in a list puts back the entries as they were, with their dates and places, also books whose server is off
@@ -138,11 +138,33 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
     already on, so In progress hid the rest of the series. It now replaces them and ends the search. They don't come back by
     themselves: one tap in the heading's menu does it.
   - **Back to the pile** was forgotten as soon as a series, a book or another tab had been open over In progress (since the pile's
-    button exists): Back then left the app. The app now remembers it above its screens (`LocalLibraryOpenedFromPile`). Left: after
-    a search with Show all, In progress comes back, but Back doesn't go to the pile.
+    button exists): Back then left the app. The app now remembers it above its screens (`LibraryPileReturn`), see the next point.
   - **The iPhone needs the same.** Only a series opened from a list is whole there (`AppViewModel.openListSeries`); from the Library, the filter and
-    the search go on inside, by its code. It also needs: picks in a series that are not saved, "See all" for Local and Grimmory, and
-    a check that Back finds the pile after a series.
+    the search go on inside, by its code. It also needs: picks in a series that are not saved, and "See all" for Local and Grimmory. The
+    way back from In progress is in the next point.
+- **The review of the covers that travel** (a fresh Codex session, 27 December 2026): seven findings about the Library's grid and the pile's button. All
+  seven were real and are fixed on Android.
+  - **Back from In progress** goes to the view the button was pressed in, not always to all books: its reading status, "On this
+    device" and library come back, other filters stay as they are now. It is kept for each library, also through a search with Show all.
+    Pressing the button again still goes to all books. Back works from the press on: before the grid is there it calls the opening off.
+  - **Opening In progress far down** (tablet) left the grid blank for up to a second. It shows at once now, and so it does when none
+    of the pile's books are in it, because of another filter.
+  - **A cover that doesn't show yet** opened its book when touched. It takes a finger once it is half visible (`touchedOnceShown`).
+  - **A letter on the rail, or the button back to the top,** ends the flight. The flight plans only for the rows a screen can hold.
+  - **Found on the way, older than this:** Show all from In progress, scrolled down, left its covers standing under the results. The
+    grid now moves before the new list is laid out (`rememberLibraryScrollRestore`).
+  - **What the iPhone needs of it** (its code was read, nothing was run there):
+    - **Now, without a flight: the way back from In progress (3, 4).** The Library has no Back there; besides the heading's menu the pile's button is the only way out, and it always
+      goes to all books (`libraryInProgress`, `LibraryFoldList.swift`). So the button itself should return to the view it was pressed in: status,
+      "On this device" and library as they were, the other filters as they are now. Android's button goes to all books because Back does this.
+      Keep what was left for each library in the app's state, not in `LibraryScreenState`, so that a series, a book, a search or another tab
+      doesn't lose it, and forget it when In progress is picked in the heading's menu. The rules are in `LibraryPileReturn.kt`, the cases in
+      `LibraryPileReturnTest.kt`.
+    - **With the flight (`coverTravel`), not before:** In progress opened below its first row shows at once (1); a cover takes a tap, a long press and
+      its menu only once it is half visible, while the list scrolls (2); the button calls off an opening that is still under way (5); a letter
+      on the rail and the way to the top end the flight (6); plan only for the rows a screen can hold (9).
+    - **Not needed, by its code:** the covers left standing after Show all. That came from the way Android's grid fades out what leaves it, and the
+      iPhone's grid has no such fade. One look is enough: In progress, scrolled down, search, Show all.
 - Small things seen on the way. **Fixed on Android (27 December 2026):** "All 1 read" for an unread book with Format filtered (a
   series now says how many are read only while all its books are in view); a genre, author, tag or language spelled with other
   capitals is one name, in the count and in the books it finds; Short and Very long together, and all four lengths, show their pick;

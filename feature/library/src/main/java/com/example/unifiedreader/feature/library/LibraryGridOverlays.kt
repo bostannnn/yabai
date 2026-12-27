@@ -76,6 +76,7 @@ internal fun BoxScope.LibraryGridOverlays(
 ) {
     val dockInset = LocalLibraryDockInset.current
     val scope = rememberCoroutineScope()
+    val spread = LocalLibrarySpread.current
     // The rail names places in All titles, so it waits until that row reaches the top instead of running
     // over the reading card. It fades with the sort too, keeping its letters while it does.
     val titlesRow = leadingContentItemCount - 1
@@ -108,6 +109,8 @@ internal fun BoxScope.LibraryGridOverlays(
             activeSection = active,
             onSectionSelected = { section ->
                 alphabet.starts[section]?.let { item ->
+                    // Covers on their way to the first rows have no place among other books.
+                    spread?.stop()
                     scope.launch { grid.scrollToItem(leadingContentItemCount + item, -headingHeight) }
                 }
             },
@@ -125,7 +128,7 @@ internal fun BoxScope.LibraryGridOverlays(
                 bottom = AppLayout.contentBottom + dockInset,
             ),
     ) {
-        LibraryBackToTopButton(onClick = { scope.launch { onBackToTop() } })
+        LibraryBackToTopButton(onClick = { spread?.stop().also { scope.launch { onBackToTop() } } })
     }
 }
 
