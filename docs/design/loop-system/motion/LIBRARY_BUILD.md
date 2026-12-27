@@ -762,6 +762,8 @@ each with its report beside it. The files have Android's names in `FeatureLibrar
 **What differs from Android, and why**
 
 - **A series is pushed by the system,** with its swipe from the edge, instead of Android's own transition. Leaving a series for another library ends at once.
+- **The pile's button goes back to the view it was pressed in** (since the [review round](../../../../ios/reviews/iphone-review-round.md)). On Android Back does that
+  and the button goes to all books; the Library on the iPhone has no Back.
 - **Search stays in the dock,** also in a series. The heading there says "Issues 25" on an iPad too, because the name stands in the pile beside it.
 - **The change of library is a stage of its own,** not SwiftUI's transitions: with those, turning round half way builds a third page and loses the first one's place.
 - **A library without books** is only paper, so it changes as a whole; one with books and nothing in progress keeps its short header.
@@ -782,8 +784,6 @@ each with its report beside it. The files have Android's names in `FeatureLibrar
 
 **Known and left**
 
-- **The Library's filter and search follow you into a series.** Android stopped that on 27 December (`6f8ef9d3`); it is point 1 of the
-  [review round](../../../../ios/reviews/iphone-review-round.md).
 - Turning an iPad upright shows the list closed over the books, since slice 3.
 
 **Checked** (27 December 2026)

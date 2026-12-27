@@ -101,15 +101,15 @@ extension LibraryFilterState {
   internal func toggling(panel: LibraryFilterPanel, value: String) -> Self {
     switch panel {
     case .Library: copy { $0.libraries = $0.libraries.toggle(value) }
-    case .Author: copy { $0.authors = $0.authors.toggle(value) }
-    case .Series: copy { $0.series = $0.series.toggle(value) }
-    case .Publisher: copy { $0.publishers = $0.publishers.toggle(value) }
-    case .Genre: copy { $0.genres = $0.genres.toggle(value) }
-    case .Tag: copy { $0.tags = $0.tags.toggle(value) }
-    case .Language: copy { $0.languages = $0.languages.toggle(value) }
-    case .SetIn: copy { $0.places = $0.places.toggle(value) }
-    case .When: copy { $0.times = $0.times.toggle(value) }
-    case .Mood: copy { $0.moods = $0.moods.toggle(value) }
+    case .Author: copy { $0.authors = $0.authors.toggleName(value) }
+    case .Series: copy { $0.series = $0.series.toggleName(value) }
+    case .Publisher: copy { $0.publishers = $0.publishers.toggleName(value) }
+    case .Genre: copy { $0.genres = $0.genres.toggleName(value) }
+    case .Tag: copy { $0.tags = $0.tags.toggleName(value) }
+    case .Language: copy { $0.languages = $0.languages.toggleName(value) }
+    case .SetIn: copy { $0.places = $0.places.toggleName(value) }
+    case .When: copy { $0.times = $0.times.toggleName(value) }
+    case .Mood: copy { $0.moods = $0.moods.toggleName(value) }
     default: self
     }
   }
@@ -239,7 +239,7 @@ struct LibraryFacetOrder: Sendable {
       if cancellable && index.isMultiple(of: 128) { try Task.checkCancellation() }
       guard needle.isEmpty || libraryCaseInsensitiveIndex(row.label, needle) != nil else { continue }
       let value = LibraryFacetPageValue(value: row.value, label: row.label, count: counts?.countOf(panel, row.value),
-                                        selected: selected.contains(row.value))
+                                        selected: selected.holds(row.value, in: panel))
       if value.selected {
         picked.append(value)
         // Keep the rail slot even when the last value moves up to Selected.

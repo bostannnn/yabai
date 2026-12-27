@@ -118,6 +118,26 @@ import YabaiUI
     #expect(!visit.state.listAtTop)
   }
 
+  @Test func aPickBringsTheListUpAndThePilesButtonGoesBackToThePile() async throws {
+    let visit = FoldVisit()
+    defer { visit.close() }
+    try await visit.at(.init())
+    let left = LibraryFilterState(readingStatuses: [.NOT_STARTED])
+    func show(_ filters: LibraryFilterState, _ key: String) {
+      visit.change { $0.filters = filters; $0.browseContextKey = key }
+    }
+    show(.init(readingStatuses: [.IN_PROGRESS]), "reading")
+    try await visit.at(up)
+    visit.state.requestScrollToTop()
+    try await visit.at(.init())
+    visit.state.backToPile = left
+    show(left, "left")
+    try await visit.at(.init())
+    #expect(!visit.fold.isUp && visit.state.backToPile == nil)
+    show(.init(), "home")
+    try await visit.at(up)
+  }
+
   @Test func aScrollNeverStopsHalfWayEvenAfterResize() async throws {
     let visit = FoldVisit(saved: .init(offset: 15))
     defer { visit.close() }

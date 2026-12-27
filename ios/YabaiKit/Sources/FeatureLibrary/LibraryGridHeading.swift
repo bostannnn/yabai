@@ -49,19 +49,24 @@ func libraryHeadingView(source: SourceType, filters: LibraryFilterState, searchA
   searchActive || !choosesView ? .All : filters.libraryView(source)
 }
 
+package func libraryViewTitle(_ view: LibraryView, kind: LibraryCatalogKind,
+                            libraryTitlesById: ModelStringMap<String>) -> String {
+  switch view {
+  case .All: kind == .Books ? "All books" : kind == .Comics ? "All comics" : "All titles"
+  case .InProgress: "In progress"
+  case .NotStarted: "Not started"
+  case .OnThisDevice: "On this device"
+  case .Library(let id): nonblank(libraryTitlesById[id]) ?? "Library"
+  }
+}
+
 func libraryGridHeading(
   kind: LibraryCatalogKind, source: SourceType, filters: LibraryFilterState,
   searchActive: Bool, choosesView: Bool, viewCounts: ModelOrderedMap<LibraryView, Int>,
   libraryTitlesById: ModelStringMap<String>, shownCount: Int?, totalCount: Int?, locale: Locale = .current
 ) -> LibraryGridHeading {
   func title(_ view: LibraryView) -> String {
-    switch view {
-    case .All: kind == .Books ? "All books" : kind == .Comics ? "All comics" : "All titles"
-    case .InProgress: "In progress"
-    case .NotStarted: "Not started"
-    case .OnThisDevice: "On this device"
-    case .Library(let id): nonblank(libraryTitlesById[id]) ?? "Library"
-    }
+    libraryViewTitle(view, kind: kind, libraryTitlesById: libraryTitlesById)
   }
   let format = { (value: Int) in libraryIntegerLabel(value, locale: locale) }
   if searchActive { return LibraryGridHeading(title: "Results", count: shownCount.map(format)) }

@@ -84,7 +84,7 @@ import YabaiUI
       currentState: uiState, updateState: state.update, connectedSources: sources)
   }
   public func onLibraryFiltersChanged(_ filters: LibraryFilterState, persist: Bool = true) {
-    library.filters(filters, source: uiState.selectedSource, persist: persist)
+    library.filters(filters, source: nil, persist: persist)
   }
   public func onLibraryFiltersChanged(_ filters: LibraryFilterState, source: SourceType, persist: Bool = true) {
     library.filters(filters, source: source, persist: persist)
@@ -138,11 +138,9 @@ import YabaiUI
 
   public func onItemSelected(_ item: ReadableItem) { reader.selection(item, nil) }
   package func openListSeries(_ series: ReadableItem) {
-    openLibrarySource(series.sourceType)
-    onItemSelected(series)
-    services.browse.onLibraryFiltersChanged(
-      currentState: uiState, updateState: state.clearingListSeriesFilters, scope: scope,
-      filters: .init(), sourceType: series.sourceType, persist: false)
+    services.reader.opening.invalidateSelection()
+    state.update { $0.openedFromList(series) }
+    sync.refresh()
   }
   public func onListItemSelected(_ item: ReadableItem, listContext: AppReaderListContext?) {
     reader.selection(item, listContext)

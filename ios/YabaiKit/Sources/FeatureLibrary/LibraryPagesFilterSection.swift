@@ -61,6 +61,7 @@ import Observation
     }
     public func setIncludeUnknown(_ value: Bool) {
         guard let range else { return }
-        onRangeChanged(range.copy { $0.includeUnknown = value })
+        let next = range.copy { $0.includeUnknown = value }
+        onRangeChanged(next.keepsEverything ? nil : next)
     }
 }

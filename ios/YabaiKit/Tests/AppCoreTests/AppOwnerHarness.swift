@@ -39,7 +39,9 @@ import YabaiUI
 
   init(hydrated: Bool = true, composite: DatabaseRemoteCatalogRepository? = nil,
        saved: AppActiveRouteSnapshot? = nil, restores: [String] = [],
-       sessions: any ReaderSessionStore = PendingStore(), initialCatalog: LaunchCatalog? = nil) throws {
+       sessions: any ReaderSessionStore = PendingStore(), initialCatalog: LaunchCatalog? = nil,
+       sampleItems: [ReadableItem]? = nil) throws {
+    if let sampleItems { catalog.items.set(sampleItems) }
     if let initialCatalog {
       catalog.libraries.set(initialCatalog.libraries)
       catalog.items.set(initialCatalog.items)

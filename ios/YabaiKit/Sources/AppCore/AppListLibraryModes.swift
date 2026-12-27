@@ -52,7 +52,7 @@ public func addBooksSource(_ list: UserList, _ uiState: AppUiState) -> SourceTyp
   public func pickSmartSource(_ source: SourceType) {
     state.isSmartSourcePickOpen = false
     startListLibraryMode(
-      .NewSmart(sourceType: source, previousFilters: app.uiState.libraryFiltersBySource[source] ?? .init()),
+      .NewSmart(sourceType: source, previousFilters: app.uiState.ownLibraryFilters(source)),
       filters: .init())
   }
 
@@ -60,7 +60,7 @@ public func addBooksSource(_ list: UserList, _ uiState: AppUiState) -> SourceTyp
     if list.changesInFilters, let picks = list.smart?.filter {
       startListLibraryMode(
         .ChangeFilters(listId: list.id, listName: list.name, sourceType: picks.sourceType,
-                       previousFilters: app.uiState.libraryFiltersBySource[picks.sourceType] ?? .init()),
+                       previousFilters: app.uiState.ownLibraryFilters(picks.sourceType)),
         filters: picks.filters)
     } else {
       state.openList(list.id)
@@ -82,6 +82,7 @@ public func addBooksSource(_ list: UserList, _ uiState: AppUiState) -> SourceTyp
 
   public func listFilterMode(onSaveAsList: @escaping (LibraryFilterState) -> Void) -> LibraryFilterListMode? {
     let ui = app.uiState
+    guard !ui.isSeriesBrowseActive else { return nil }
     let filters = ui.selectedLibraryFilters
     switch state.libraryMode {
     case .NewSmart:

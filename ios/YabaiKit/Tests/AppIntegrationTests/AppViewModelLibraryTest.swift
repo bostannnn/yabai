@@ -379,7 +379,7 @@ import Testing
     #expect(model.libraryScrollPositionFor(key) == LibraryScrollPosition(index: 1, offset: 12))
   }
 
-  @Test("changing search in a series creates a fresh root browse context")
+  @Test("a search in a series leaves the root where it was")
   func searchInSeries() async throws {
     defer { graph.clearViewModel() }
     let model = try graph.createViewModel(sampleItems: [akiraIssue(1), akiraIssue(2)])
@@ -389,10 +389,8 @@ import Testing
     model.onItemSelected(series)
     model.onLibrarySearchQueryChanged("issue 2")
     try await model.onBackPressed()
-    try await waitForUiState { !model.uiState.isSeriesBrowseActive && model.uiState.selectedLibrarySearchQuery == "issue 2" }
-    let filtered = model.uiState.libraryBrowseContextKey
-    #expect(filtered != root)
-    #expect(model.libraryScrollPositionFor(filtered) == LibraryScrollPosition())
+    try await waitForUiState { !model.uiState.isSeriesBrowseActive && model.uiState.selectedLibrarySearchQuery.isEmpty }
+    #expect(model.uiState.libraryBrowseContextKey == root)
     #expect(model.libraryScrollPositionFor(root) == LibraryScrollPosition(index: 9, offset: 24))
   }
 
@@ -681,9 +679,9 @@ import Testing
     let initialItems = model.uiState.itemsIdentity
     // An empty lookup publishes nothing. TaskScope removes the lookup only after
     // StoredSessionObservation has returned, including any MainActor update.
-    // 12 startup observers + two session listeners + catalog and capture upstreams
+    // 13 startup observers + two session listeners + catalog and capture upstreams
     // + the pending progress debounce remain for this empty, idle graph.
-    let observers = 12 + 2 + 2 + 1
+    let observers = 13 + 2 + 2 + 1
     try await waitForUiState {
       guard let result = cache.firstRead.value, model.uiState.itemsIdentity !== initialItems,
             graph.clock.isWaiting(1_500), scope.trackedTaskCount == observers else { return false }
@@ -783,7 +781,7 @@ import Testing
     #expect(model.uiState.connection(.GRIMMORY).hasStoredSession)
   }
 
-  @Test("refresh grimmory library uses stored session and keeps source on grimmory")
+  @Test("sync now in settings uses the stored session and opens grimmory")
   func refreshGrimmory() async throws {
     defer { graph.clearViewModel() }
     let syncer = FakeGrimmoryCatalogSyncer(result: .init(
@@ -795,7 +793,9 @@ import Testing
       grimmoryCoverRepository: covers)
     try await performAndWait { model.ensureCoverCached(book, variant: .Grid) }
     #expect(model.coverImageUrlFor(book, variant: .Grid) == "file:///tmp/grimmory-cover.png")
+    model.onTopLevelSelected(.Settings)
     try await waitForServer(model, .GRIMMORY) { try model.refreshServerLibrary(.GRIMMORY) }
+    #expect(model.uiState.topLevel == .Library)
     #expect(syncer.lastRequest?.password == nil)
     #expect(syncer.lastRequest?.accessToken == "saved-access-token")
     #expect(syncer.lastRequest?.refreshToken == "saved-refresh-token")
