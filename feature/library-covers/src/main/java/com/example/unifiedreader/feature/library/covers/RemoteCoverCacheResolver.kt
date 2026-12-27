@@ -20,50 +20,29 @@ class RemoteCoverCacheResolver @Inject constructor(
         baseFileName: String,
         variant: LibraryCoverVariant,
         legacyBaseFileNames: List<String> = emptyList(),
+        indexOnly: Boolean = false,
     ): CachedCoverAsset? {
-        val thumbnailDirectory = thumbnailDirectoryName(
-            storageDirectoryName = storage.storageDirectoryName,
-            variant = variant,
-        )
-        val thumbnailName = thumbnailFileName(
-            baseFileName = baseFileName,
-            variant = variant,
-        )
-        coverStore.cachedThumbnailFile(thumbnailDirectory, thumbnailName)?.let { thumbnailFile ->
-            return CachedCoverAsset(
-                file = thumbnailFile,
-                isPersistent = true,
-                matchesRequestedVariant = true,
-            )
+        val directory = thumbnailDirectoryName(storage.storageDirectoryName, variant)
+        val name = thumbnailFileName(baseFileName, variant)
+        val thumbnail = if (indexOnly) {
+            coverStore.indexedThumbnailFile(directory, name)
+        } else {
+            coverStore.cachedThumbnailFile(directory, name)
         }
-        return coverStore.cachedCoverFile(
-            storageDirectoryName = storage.storageDirectoryName,
-            fileName = baseFileName,
-            legacyDirectoryName = storage.legacyDirectoryName,
-        )?.let { cachedCover ->
-            CachedCoverAsset(
-                file = cachedCover.file,
-                isPersistent = cachedCover.isPersistent,
-                matchesRequestedVariant = false,
-            )
-        } ?: legacyBaseFileNames
-            .asSequence()
-            .filterNot { legacyBaseFileName -> legacyBaseFileName == baseFileName }
-            .mapNotNull { legacyBaseFileName ->
-                coverStore.cachedCoverFile(
-                    storageDirectoryName = storage.storageDirectoryName,
-                    fileName = legacyBaseFileName,
-                    legacyDirectoryName = storage.legacyDirectoryName,
-                )
-            }
+        if (thumbnail != null) {
+            return CachedCoverAsset(thumbnail, isPersistent = true, matchesRequestedVariant = true)
+        }
+
+        fun original(fileName: String) = if (indexOnly) {
+            coverStore.indexedCoverFile(storage, fileName)
+        } else {
+            coverStore.cachedCoverFile(storage.storageDirectoryName, fileName, storage.legacyDirectoryName)
+        }
+        val cover = original(baseFileName) ?: legacyBaseFileNames.asSequence()
+            .filterNot { it == baseFileName }
+            .mapNotNull(::original)
             .firstOrNull()
-            ?.let { cachedCover ->
-                CachedCoverAsset(
-                    file = cachedCover.file,
-                    isPersistent = cachedCover.isPersistent,
-                    matchesRequestedVariant = false,
-                )
-        }
+        return cover?.let { CachedCoverAsset(it.file, it.isPersistent, matchesRequestedVariant = false) }
     }
 
     suspend fun resolveCoverFile(
@@ -142,6 +121,7 @@ class RemoteCoverCacheResolver @Inject constructor(
     suspend fun warmCacheIndexes(
         storage: RemoteCoverStorageDirectory,
         variants: Iterable<LibraryCoverVariant> = LibraryCoverVariant.entries,
+        onIndexed: () -> Unit = {},
     ) {
         coverStore.warmStorageDirectoryIndex(
             storageDirectoryName = storage.storageDirectoryName,
@@ -155,14 +135,15 @@ class RemoteCoverCacheResolver @Inject constructor(
                 )
             }
             .distinct()
+        thumbnailDirectories.forEach { directoryName ->
+            coverStore.warmStorageDirectoryIndex(directoryName)
+        }
+        onIndexed()
         // Thumbnails of an earlier file key (cropped to 2:3 before v3) are never read again: drop them.
         coverStore.deleteStorageDirectoriesWithPrefix(
             prefix = thumbnailDirectoryPrefix(storage.storageDirectoryName),
             keep = thumbnailDirectories,
         )
-        thumbnailDirectories.forEach { directoryName ->
-            coverStore.warmStorageDirectoryIndex(directoryName)
-        }
     }
 
     suspend fun clearCachedCovers(

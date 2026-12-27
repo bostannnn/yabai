@@ -31,12 +31,24 @@ abstract class SourceCoverRepository<Session : AddressedSession<Session>, Api> p
     /** Downloads [item]'s cover, renewing the sign-in if it has expired. */
     protected abstract suspend fun downloadCover(api: Api, session: Session, item: ReadableItem): ByteArray
 
+    final override fun indexedCover(
+        item: ReadableItem,
+        variant: LibraryCoverImageVariant,
+    ): CachedRemoteCover? = lookupCover(item, variant, indexOnly = true)
+
     override fun cachedCover(
         item: ReadableItem,
         variant: LibraryCoverImageVariant,
+    ): CachedRemoteCover? = lookupCover(item, variant, indexOnly = false)
+
+    private fun lookupCover(
+        item: ReadableItem,
+        variant: LibraryCoverImageVariant,
+        indexOnly: Boolean,
     ): CachedRemoteCover? {
         if (item.sourceType != sourceType) return null
         return coverCacheResolver.cachedCover(
+            indexOnly = indexOnly,
             storage = storage,
             baseFileName = item.coverCacheFileName(),
             variant = variant.toCoverAssetVariant(),
@@ -82,6 +94,10 @@ abstract class SourceCoverRepository<Session : AddressedSession<Session>, Api> p
 
     override suspend fun warmCacheIndexes() {
         coverCacheResolver.warmCacheIndexes(storage)
+    }
+
+    override suspend fun warmCacheIndexes(onIndexed: () -> Unit) {
+        coverCacheResolver.warmCacheIndexes(storage, onIndexed = onIndexed)
     }
 
     override suspend fun clearCachedCovers() {

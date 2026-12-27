@@ -90,6 +90,9 @@ class AppViewModel @Inject constructor(
     internal val seriesSizeOf: suspend (List<ReadableItem>) -> Long? = { seriesDownloadSize?.of(it) }
     var uiState by mutableStateOf(initialUiStateFactory.create())
         private set
+    // The cover folders are listed while the library is read, so the first grid finds its covers in memory.
+    // Nothing waits for it: a cover the list has not reached yet arrives through the usual request.
+    internal val initialCoverWarmup = libraryActionsCoordinator.prepareCoverSource(uiState.selectedSource)
     var downloadsSnapshot by mutableStateOf(DownloadEntriesSnapshot(emptyList()))
         private set
     var isDownloadsSheetVisible by mutableStateOf(false)
