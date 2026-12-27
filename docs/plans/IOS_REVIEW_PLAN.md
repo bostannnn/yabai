@@ -5,7 +5,9 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 
 ## Where this stands
 
-**27 December 2026: the list is written. The owner chooses. Nothing is fixed.**
+**28 December 2026: the owner chose four groups; they are fixed and on local `main`, not on the phone.** What is fixed,
+what was taken out again and what is left is in "Phase 2 log" at the end. The tables below are the list as it was
+written on 27 December.
 
 - Read from local `main` at `4903bc01`.
 - Seven Codex readers (gpt-6.3-astra, read only), one per area: the Library screens; covers and the app's derived state; sync,
@@ -223,4 +225,46 @@ Sent on 27 December 2026 with this list:
 
 ## Phase 2 log
 
-Nothing chosen yet.
+**28 December 2026, round 1.** The owner chose: the start, lost data, what a finger feels, the plain visual fixes. Codex
+(gpt-6.3-astra) wrote, two at a time on two branches; three Opus reviews, one per pair of pieces; each review's findings
+went back in one fix round. Joined on `claude/ios-review-all`, merged with `main`. The whole package: 4,498 tests in 28
+targets pass. The app builds for the simulator. Nothing was measured, nothing is on the phone, no app test or server walk
+was run (they run once before the next version).
+
+| Row | State | Proof | Kotlin |
+|---|---|---|---|
+| P2 | Fixed: one catalog read at a cold start | a count: 2 reads and 2 maps before, 1 each now; loading also ends when a read fails or the observer is cancelled | the same sharing in `RemoteCatalogRepositories.kt:184-213` |
+| P3 | Fixed: the start no longer waits for the archive cache; opening a comic (CBZ too) waits for it | tests with the clean-up held open | iPhone only |
+| P4, cheap half | Fixed: a waiting snapshot is replaced by a newer one; a snapshot without changes keeps the identities, so the Library and Lists do not recompute. Hydration of the selected source always renews the identity (review: without it the Library could stay cut to the saved start window) | counts: 4 full computes for a burst before, 1 now; a theme change 1 before, 0 now | conflate, and reuse equal lists |
+| P1, the lock | Fixed: a lock per cover, no network inside the folder lock; unfinished downloads go to one staging folder that is swept at the start | two downloads in flight at once; one download for two requests; clear during a download leaves nothing | Android has its own (10efc842) |
+| P5 | Fixed: the lock guards only the caches; the full compute checks for cancellation; a cancelled one keeps the index it built. The quick compute stays on the main actor (Android's lesson) | a quick compute returns while a full one is held; two quick filter taps apply in order | add cancellation checks |
+| P9 | Fixed: hashed membership beside the ordered list | 5,000 books: one pass | none |
+| P10, page search | Fixed: arithmetic, binary search as fallback | tests for loads, appends, gaps | none |
+| P11 | Fixed: an index by id per catalog revision | 5,100 reads for 5,000 books and 200 look-ups | `UnifiedReaderScaffold.kt:775` |
+| P21b | Fixed: one display link, paused when nobody waits | 60 links for 60 frames before, 1 now. The real link's rate is not checked on a device | none |
+| P21a | **Taken out again.** Written (`bc0c5867` on `claude/ios-review-reader`), then reverted: the review traced four ways it lost reading state (a page turned while the book prepares, the stored chapter blanked by a quick open and close, a turn not written when preparation ends in the background, a note opened during loading). In Paged, Readium still scans its positions before the book shows, so the gain was small. To do it again: first record on the phone what opening an EPUB waits for | | none |
+| R1 | Fixed: a book that returns through a sync (full, delta, Kavita's quick one) saves and takes progress again | failed before | Android 53571303 |
+| R2 | Fixed: positions are cleared only after the catalog is committed | a failed and a cancelled commit keep every position | `finalizeRemoteCatalogSync` |
+| R3 | Fixed: only what was uploaded is marked sent; the server's new note id is kept when the entry was edited meanwhile | edit during an upload that creates, and one that deletes, a note | Android 53571303, a8ea7a54 |
+| R7 | Fixed: a cancelled check restores the state it found; only the newest result is published; a cancelled newer check lets the older running one publish; a network change during a check gives one more; "Try again" gets the real answer | five tests, each failed before | track who owns a check |
+| R14 | Fixed: journal writes of one book run in the order asked, each in one transaction; Mark read and unread and the reader's session flush go through the same order | saves, delete, late page, read then unread, session against delete | the same ordering |
+| R20 | Fixed: no automatic refresh under the "can't open this book" page, and the pause is not used up | the test copies the route's guard | iPhone only |
+| V1 | Fixed: Large and below give two columns from 375 pt; Huge is one cover per row as before | seen on an iPhone SE simulator, dark, light and large text | `LibraryGridConfiguration.kt:77-80` |
+| V2, V3, V4, V11, V17, V21 | Fixed in code, with unit or render tests. **Not seen on a simulator:** each needs taps | | V3 and V11 have Kotlin twins |
+| V10 | Partly: the pile's title takes a third line; the Journal's month follows the text size. Open: the pile's covers still shrink to letters on a small phone with large text (seen) | | |
+
+**Left open by this round**
+- R3 on Kavita: a review cleared before its first pull is not deleted on the server and can come back. Older than this
+  work. Needs to know whether Kavita accepts deleting a review that is not there.
+- P5: on Kavita's root, while the shelves are uncommitted after a sync, a tap schedules the full compute and shows nothing
+  until it ends (it no longer freezes). Existing limit.
+- P2: "loading" now ends with the database's observation, which reads on the writer; a long write that gets in first
+  delays it. Keep in mind if a start after an update feels slow.
+- `ListFlightRenderTests.graphiteStageFromDrawerToGrid` failed once in a whole-package run and passed four times since,
+  alone and in a second whole run. Cause under load not found.
+- Files that earlier builds left in the root of Application Support from unfinished cover downloads are not removed.
+- Not chosen and untouched: the other half of P1 (queue order) and of P4, R6, and everything else in the tables.
+
+**Before the next version on the phone:** a recording of build 34's fresh start first (`/tmp/kavita/rev/fresh.sh`, with
+the owner and the phone), so there is a before; then the Codex review of everything since the last version, the app tests
+of the changed screens and the server walks, as `CLAUDE.md` says.
