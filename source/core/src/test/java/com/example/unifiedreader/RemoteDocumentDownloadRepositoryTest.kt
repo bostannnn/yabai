@@ -7,10 +7,14 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.core.model.remoteItemId
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -19,6 +23,33 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class RemoteDocumentDownloadRepositoryTest {
+    @Test
+    fun `a different file starts while a duplicate waits and reuses the first download`() = runBlocking {
+        val first = testRemoteComic("held")
+        val second = testRemoteComic("independent")
+        val release = CompletableDeferred<Unit>()
+        val calls = mutableListOf<String>()
+        val repository = TestRemoteDocumentDownloadRepository(DownloadedRemoteComicCacheInvalidationDispatcher()) { item ->
+            calls += item.id
+            if (item.id == first.id) release.await()
+        }
+
+        val worker = async(start = CoroutineStart.UNDISPATCHED) { repository.downloadToLocalStorage(first) }
+        val reader = async(start = CoroutineStart.UNDISPATCHED) { repository.prepareDocumentForReading(first) }
+        val other = async(start = CoroutineStart.UNDISPATCHED) { repository.downloadToLocalStorage(second) }
+        try {
+            assertFalse(reader.isCompleted)
+            assertEquals(listOf(first.id, second.id), calls)
+        } finally {
+            release.complete(Unit)
+        }
+        assertNotNull(other.await())
+        val reused = checkNotNull(reader.await())
+        assertEquals(worker.await(), reused.uri)
+        assertFalse(reused.downloadedFromNetwork)
+        assertEquals(listOf(first.id, second.id), calls)
+    }
+
     @Test
     fun `download invalidates stored document cache entry`() = runBlocking {
         val invalidatedItemIds = mutableListOf<String>()
@@ -59,6 +90,7 @@ class RemoteDocumentDownloadRepositoryTest {
 
 private class TestRemoteDocumentDownloadRepository(
     private val cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher,
+    private val onDownload: suspend (ReadableItem) -> Unit = {},
 ) : RemoteDocumentDownloadRepository<TestDownloadStoredSession>(
     context = ApplicationProvider.getApplicationContext(),
     sourceType = SourceType.KAVITA,
@@ -80,6 +112,7 @@ private class TestRemoteDocumentDownloadRepository(
         remoteItemId: String,
         destination: File,
     ) {
+        onDownload(item)
         destination.parentFile?.mkdirs()
         destination.writeText("downloaded:$remoteItemId")
     }

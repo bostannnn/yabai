@@ -13,7 +13,9 @@ import com.example.unifiedreader.feature.downloads.RemoteDownloadQueueController
 import com.example.unifiedreader.feature.downloads.awaitReplacement
 import com.example.unifiedreader.ui.components.AppToastMessage
 import javax.inject.Inject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -67,7 +69,8 @@ class AppRemoteDownloadController @Inject constructor(
         items: List<ReadableItem>,
         canScheduleSource: (SourceType) -> Boolean,
         onResult: (DownloadQueueActionResult) -> Unit = {},
-    ) {
+    ): Deferred<DownloadQueueActionResult> {
+        val submission = CompletableDeferred<DownloadQueueActionResult>()
         scope.launch {
             val allItems = downloadSeriesMembers(items, readableItemLookup::getSeriesMemberItems)
             val result = remoteDownloadQueueController.enqueueBatch(
@@ -75,12 +78,16 @@ class AppRemoteDownloadController @Inject constructor(
                 allItems = allItems,
                 canScheduleSource = canScheduleSource,
             )
+            submission.complete(result)
             onResult(result)
             if (result.outcome == DownloadQueueOutcome.Queued) {
                 items.mapTo(mutableSetOf(), ReadableItem::sourceType)
                     .forEach { sourceType -> checkSourceIfUnknown(sourceType) }
             }
+        }.invokeOnCompletion { cause ->
+            if (cause != null) submission.completeExceptionally(cause)
         }
+        return submission
     }
 
     /**
