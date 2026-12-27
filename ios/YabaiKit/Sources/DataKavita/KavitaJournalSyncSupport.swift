@@ -116,7 +116,7 @@ public func pullKavitaJournalCache(
   for entry in try await repository.getDirtyJournalEntriesForSource(sourceType: .KAVITA) {
     guard let item = items[entry.itemId] else {
       if itemsAreWholeCatalog {
-        try await repository.markJournalEntrySyncState(itemId: entry.itemId, syncState: .CLEAN)
+        try await repository.settleJournalEntry(uploaded: entry, syncState: .CLEAN, note: .unchanged)
       }
       continue
     }
@@ -156,10 +156,10 @@ public func pullKavitaJournalCache(
       try rethrowKavitaCancellationOrUnauthorized(error)
       if isRetryableNetworkFailure(error) { throw error }
       failures.append(error)
-      try await repository.markJournalEntrySyncState(itemId: entry.itemId, syncState: .FAILED)
+      try await repository.settleJournalEntry(uploaded: entry, syncState: .FAILED, note: .unchanged)
       continue
     }
-    try await repository.markJournalEntrySyncState(itemId: entry.itemId, syncState: .CLEAN)
+    try await repository.settleJournalEntry(uploaded: entry, syncState: .CLEAN, note: .unchanged)
   }
   return failures
 }

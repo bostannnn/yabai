@@ -21,6 +21,13 @@ extension AppUiState {
   }
 }
 
+extension AppViewModel {
+  func libraryRefreshSource(active: Bool) -> SourceType? {
+    guard remoteReaderIssue == nil else { return nil }
+    return routeState.refreshSource(active: active, downloads: isDownloadsSheetVisible)
+  }
+}
+
 extension AnyTransition {
   static var phoneFadeThrough: AnyTransition {
     let delay = Double(AppMotion.screenFadeOutMillis) / 1000
@@ -122,8 +129,7 @@ struct UnifiedReaderRoute: View {
     let owner = graph.owner
     let ui = owner.routeState
     let known = knownConnectedServers(sessions: ui.serverSessions)
-    let refresh = ui.refreshSource(
-      active: phase == .active, downloads: owner.isDownloadsSheetVisible)
+    let refresh = owner.libraryRefreshSource(active: phase == .active)
     return content(frame)
     .onLatest(of: ui, initial: true) { _, value in frame.update(value, savedReview: $savedReview) }
     .onLatest(of: known, initial: true) { _, sources in
@@ -153,6 +159,7 @@ struct UnifiedReaderRoute: View {
       do {
         try await Task.sleep(for: .seconds(2))
         try Task.checkCancellation()
+        guard owner.libraryRefreshSource(active: phase == .active) == refresh else { return }
         owner.onLibraryShown()
       } catch { frame.showFailure(error) }
     }

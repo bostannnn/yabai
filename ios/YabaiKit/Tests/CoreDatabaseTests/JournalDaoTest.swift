@@ -6,6 +6,27 @@ import Testing
 @testable import CoreDatabase
 
 struct JournalDaoTest {
+  @Test func uploadSettlementChecksEachFieldAndAllowsNilRating() async throws {
+    let dao = JournalDao(database: try UnifiedReaderDatabaseFactory.inMemory())
+    let original = journalEntry(itemId: "book", reviewText: "old", syncState: "DIRTY", remoteReviewNoteId: "9")
+    for edited in [
+      original.copy { $0.rating = nil },
+      original.copy { $0.rating = 8 },
+      original.copy { $0.updatedAtEpochMillis += 1 },
+      original.copy { $0.reviewText = "new" },
+    ] {
+      try await dao.insertJournalEntry(entry: edited)
+      try await dao.settleJournalEntry(uploaded: original, syncState: "CLEAN", note: .replace(nil))
+      #expect(try await dao.getJournalEntry(itemId: "book") == edited)
+      try await dao.settleJournalEntry(uploaded: original, syncState: "FAILED", note: .unchanged)
+      #expect(try await dao.getJournalEntry(itemId: "book") == edited)
+      try await dao.settleJournalEntry(uploaded: edited, syncState: "CLEAN", note: .replace(nil))
+      let saved = try #require(try await dao.getJournalEntry(itemId: "book"))
+      #expect(saved.syncState == "CLEAN")
+      #expect(saved.remoteReviewNoteId == nil)
+    }
+  }
+
   @Test("replace clean source journal cache preserves dirty local entry conflicts")
   func test1() async throws {
     let database = try UnifiedReaderDatabaseFactory.inMemory()

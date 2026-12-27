@@ -164,8 +164,17 @@ struct OwnerJournal: JournalRepository {
     if cancelWrites.value { throw URLError(.cancelled) }
   }
   func saveJournalEntry(item: ReadableItem, rating: Int?, reviewText: String) async throws {}
-  func saveJournalEntry(item: JournalItemRef, rating: Int?, reviewText: String) async throws {}
-  func deleteItemJournal(itemId: String) async throws {}
+  let firstSave = ReaderTestGate()
+  let releaseSave = ReaderTestGate()
+  let savedText = CurrentValueFlow<String?>(nil)
+  func saveJournalEntry(item: JournalItemRef, rating: Int?, reviewText: String) async throws {
+    if reviewText == "first" {
+      firstSave.open()
+      try await releaseSave.wait()
+    }
+    savedText.set(reviewText)
+  }
+  func deleteItemJournal(itemId: String) async throws { savedText.set(nil) }
 }
 
 struct OwnerShelves: LibraryShelvesInputResolver {

@@ -33,6 +33,19 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
   private typealias PendingProbe = @Sendable () async throws -> RemoteSourceConnectivityProbeResult
   private let healthChecks: [any RemoteSourceHealthCheck]
   private let policy: RemoteSourceConnectivityPolicy
+  private final class Probe: Sendable {
+    let previous: SourceConnectivityState?
+    let error: (any Error)?
+    init(previous: SourceConnectivityState?, error: (any Error)?) {
+      self.previous = previous
+      self.error = error
+    }
+  }
+  private struct Active: Sendable {
+    let probe: Probe
+    var followUp: (@Sendable () -> Void)?
+  }
+  private let active = Mutex<[SourceType: Active]>([:])
   private let checkedConfiguredSources = Mutex(false)
   private let askedForScreen = Mutex<Set<SourceType>>([])
   public let sourceErrorsFlow = RemoteSourceErrorsFlow()
@@ -59,7 +72,6 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
     guard first else { return { try Task.checkCancellation() } }
     var checks: [PendingProbe] = []
     for check in healthChecks where check.consumeStartupProbeBudget() {
-      try Task.checkCancellation()
       if case .pending(let run) = beginCheck(check) { checks.append(run) }
     }
     return { [checks, self] in try await runChecks(checks) }
@@ -67,8 +79,8 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
 
   private func runChecks(_ checks: [PendingProbe]) async throws {
     try await withThrowingTaskGroup(of: Void.self) { group in
+      // Even a cancelled child must enter its probe to undo synchronous registration.
       for check in checks {
-        try Task.checkCancellation()
         group.addTask { _ = try await check() }
       }
       // awaitAll has no consumed results here. A throwing next cancels and joins the siblings.
@@ -82,7 +94,12 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
   func checkForScreen(_ source: SourceType) async throws {
     guard policy.reachabilityFor(source) == .Unknown,
       askedForScreen.withLock({ $0.insert(source).inserted }) else { return }
-    _ = try await retrySource(sourceType: source)
+    do {
+      _ = try await retrySource(sourceType: source)
+    } catch {
+      _ = askedForScreen.withLock { $0.remove(source) }
+      throw error
+    }
   }
 
   public func retrySource(sourceType: SourceType, askedByUser: Bool = false) async throws -> RemoteSourceConnectivityProbeResult {
@@ -97,27 +114,73 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
     return beginCheck(check, askedByUser: askedByUser)
   }
 
+  // Decide under the same lock as completion so a path change cannot fall between
+  // observing Checking and registering the follow-up. Repeated changes coalesce.
+  func sourcesOnNewConnection(followUp: @escaping @Sendable (SourceType) -> Void) -> [SourceType] {
+    active.withLock { active in
+      for source in active.keys where source != .LOCAL {
+        active[source]?.followUp = { followUp(source) }
+      }
+      return policy.reachabilityFlow.value.compactMap { source, status in
+        source != .LOCAL && status == .Offline && active[source] == nil ? source : nil
+      }
+    }
+  }
+
   // Register probes in list order, before their first suspension. The policy keeps insertion order.
   private func beginCheck(_ check: any RemoteSourceHealthCheck, askedByUser: Bool = false) -> RemoteSourceProbe<RemoteSourceConnectivityProbeResult> {
     let source = check.sourceType
-    policy.markChecking(source)
-    sourceErrorsFlow.state.update { $0[source] = nil }
+    let probe = active.withLock { active in
+      // An overlapping retry inherits the last stable state, never another probe's Checking.
+      let prior = active[source]?.probe
+      let probe = Probe(
+        previous: prior == nil ? policy.reachabilityFlow.value[source] : prior?.previous,
+        error: prior == nil ? sourceErrorsFlow.value[source] : prior?.error)
+      active[source] = Active(probe: probe)
+      policy.markChecking(source)
+      sourceErrorsFlow.state.update { $0[source] = nil }
+      return probe
+    }
     let deadline = ContinuousClock.now.advanced(by: .milliseconds(600))
     switch check.beginCheck() {
     case .immediate(let value):
-      return .immediate(finish(source, .success(value)))
+      return .immediate(complete(source, probe, .success(value)))
     case .pending(let run):
       return .pending { [self] in
-        try Task.checkCancellation()
-        let result = try await runSuspendCatching(run)
-        try Task.checkCancellation()
-        if askedByUser, case .failure = result {
-          try await Task.sleep(until: deadline, clock: .continuous)
+        do {
           try Task.checkCancellation()
+          let result = try await runSuspendCatching(run)
+          try Task.checkCancellation()
+          if askedByUser, case .failure = result {
+            try await Task.sleep(until: deadline, clock: .continuous)
+            try Task.checkCancellation()
+          }
+          return complete(source, probe, result)
+        } catch {
+          _ = complete(source, probe, nil)
+          throw error
         }
-        return finish(source, result)
       }
     }
+  }
+
+  private func complete(
+    _ source: SourceType, _ probe: Probe, _ result: Result<RemoteSourceHealthCheckResult, any Error>?
+  ) -> RemoteSourceConnectivityProbeResult {
+    var followUp: (@Sendable () -> Void)?
+    let outcome = active.withLock { active -> RemoteSourceConnectivityProbeResult in
+      guard active[source]?.probe === probe else { return .noHealthCheck }
+      followUp = active.removeValue(forKey: source)?.followUp
+      if let result, followUp == nil { return finish(source, result) }
+      // Cancellation or a probe of a superseded network. Preserve independent sync updates.
+      policy.reachabilityFlow.update {
+        if $0[source] == .Checking { $0[source] = probe.previous }
+      }
+      sourceErrorsFlow.state.update { $0[source] = probe.error }
+      return .noHealthCheck
+    }
+    followUp?()
+    return outcome
   }
 
   private func finish(_ source: SourceType, _ result: Result<RemoteSourceHealthCheckResult, any Error>)

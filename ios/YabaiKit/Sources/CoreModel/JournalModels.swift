@@ -665,6 +665,11 @@ public protocol JournalEventRecorder: Sendable {
 public protocol JournalReadingSessionRecorder: Sendable {
   func recordReadingSession(input: JournalReadingSessionInput) async throws
 }
+public enum JournalReviewNoteUpdate: Sendable {
+  case unchanged
+  case replace(String?)
+}
+
 public protocol JournalRepository: JournalEventRecorder {
   func observeSnapshot() -> ModelFlow<JournalSnapshot>
   func observeSnapshot(extraCatalogItems: ModelFlow<[ReadableItem]>) -> ModelFlow<JournalSnapshot>
@@ -691,6 +696,9 @@ public protocol JournalRepository: JournalEventRecorder {
   func getCleanJournalEntriesForSource(sourceType: SourceType) async throws -> [ItemJournalEntry]
   func getDirtyReadingSessionsForSource(sourceType: SourceType) async throws
     -> [JournalReadingSession]
+  func settleJournalEntry(
+    uploaded: ItemJournalEntry, syncState: SyncState, note: JournalReviewNoteUpdate
+  ) async throws
   func markJournalEntrySyncState(itemId: String, syncState: SyncState) async throws
   func updateJournalEntryRemoteReviewNoteId(itemId: String, remoteReviewNoteId: String?)
     async throws
@@ -752,6 +760,20 @@ extension JournalRepository {
   public func getDirtyReadingSessionsForSource(sourceType: SourceType) async throws
     -> [JournalReadingSession]
   { [] }
+  public func settleJournalEntry(
+    uploaded: ItemJournalEntry, syncState: SyncState, note: JournalReviewNoteUpdate
+  ) async throws {
+    // In-memory repositories. The persistent repository compares and writes in one SQL statement.
+    let dirty = try await getDirtyJournalEntriesForSource(sourceType: uploaded.sourceType)
+    guard dirty.contains(where: {
+      textEquals($0.itemId, uploaded.itemId) && $0.updatedAtEpochMillis == uploaded.updatedAtEpochMillis
+        && $0.rating == uploaded.rating && textEquals($0.reviewText, uploaded.reviewText)
+    }) else { return }
+    if case .replace(let id) = note {
+      try await updateJournalEntryRemoteReviewNoteId(itemId: uploaded.itemId, remoteReviewNoteId: id)
+    }
+    try await markJournalEntrySyncState(itemId: uploaded.itemId, syncState: syncState)
+  }
   public func markJournalEntrySyncState(itemId: String, syncState: SyncState) async throws {}
   public func updateJournalEntryRemoteReviewNoteId(itemId: String, remoteReviewNoteId: String?)
     async throws

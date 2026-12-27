@@ -7,6 +7,57 @@ import Testing
 @testable import YabaiUI
 
 @MainActor struct AppOwnerRecoveryAddedTest {
+  @Test func networkChangesDuringProbeGetOneFollowUp() async throws {
+    let h = try AppOwnerHarness()
+    defer { h.stop() }
+    let sync = try #require(Mirror(reflecting: h.owner).descendant("sync") as? AppOwnerSync)
+    h.owner.retrySelectedSourceConnection()
+    try await libraryWait { h.probe.calls.value == 1 }
+    sync.onNewConnection()
+    sync.onNewConnection()
+    #expect(h.probe.calls.value == 1)
+    h.probe.gate.open()
+    try await drainReaderScope(h.scope)
+    #expect(h.probe.calls.value == 2)
+    #expect(h.policy.reachabilityFor(.KAVITA) == .Online)
+  }
+
+  @Test func networkReturnAlsoRetriesOtherPendingSource() async throws {
+    let h = try AppOwnerHarness()
+    defer { h.stop() }
+    let sync = try #require(Mirror(reflecting: h.owner).descendant("sync") as? AppOwnerSync)
+    h.policy.markUnavailable(.GRIMMORY)
+    var ui = h.owner.uiState
+    ui.pendingRemoteSyncSummary = .init(groups: [
+      .init(sourceType: .KAVITA, connectivityState: .Unknown, items: [])
+    ])
+    sync.state.publish(ui)
+    h.probe.gate.open()
+    sync.onNewConnection()
+    try await drainReaderScope(h.scope)
+    #expect(h.probe.calls.value == 1)
+  }
+
+  @Test(arguments: [false, true])
+  func delayedSaveCannotOvertakeSecondSaveOrDelete(delete: Bool) async throws {
+    let h = try AppOwnerHarness()
+    defer { h.stop() }
+    let item = akiraIssue(1).toJournalEntry(
+      rating: nil, reviewText: "", reviewedAtEpochMillis: nil, updatedAtEpochMillis: 0).toItemRef()
+    h.journal.savedText.set("original")
+    h.owner.saveJournalEntry(item, rating: 1, reviewText: "first")
+    try await h.journal.firstSave.wait()
+    if delete { h.owner.deleteItemJournal(item.itemId) }
+    else { h.owner.saveJournalEntry(item, rating: 2, reviewText: "second") }
+    // Give an independently launched write a chance to finish while the first is suspended.
+    for _ in 0..<100 where h.journal.savedText.value == "original" {
+      try await Task.sleep(for: .milliseconds(1))
+    }
+    h.journal.releaseSave.open()
+    try await drainReaderScope(h.scope)
+    #expect(h.journal.savedText.value == (delete ? nil : "second"))
+  }
+
   @Test func addedNetworkReturnImmediatelyAfterStartRetriesOfflineSource() async throws {
     let h = try AppOwnerHarness()
     defer { h.stop() }

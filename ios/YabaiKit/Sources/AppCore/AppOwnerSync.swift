@@ -49,15 +49,23 @@ import DataRepository
 
   func onNewConnection() {
     guard !Task.isCancelled, !state.scope.isCancelled else { return }
-    let unavailable = services.policy.reachabilityFlow.value.compactMap { source, status in
-      source != .LOCAL && status == .Offline ? source : nil
+    let unavailable = services.checks.sourcesOnNewConnection { [weak services, weak state, scope = state.scope] source in
+      scope.launch { @MainActor in
+        guard let services, let state else { return }
+        AppOwnerSync(services: services, state: state).retry(extra: [source], includePending: false)
+      }
     }
     if !unavailable.isEmpty { retry(extra: unavailable) }
   }
 
-  func retry(extra: [SourceType] = [], flushAfterProbe: Bool = true) {
-    let groups = state.uiState.pendingRemoteSyncSummary.groups
-    let sources = ModelOrderedSet((groups.map(\.sourceType) + extra).filter { $0 != .LOCAL })
+  func retry(extra: [SourceType] = [], flushAfterProbe: Bool = true, includePending: Bool = true) {
+    let pending = state.uiState.pendingRemoteSyncSummary.groups.compactMap { group -> SourceType? in
+      guard includePending else { return nil }
+      // A network change already scheduled the follow-up for each running probe.
+      if !extra.isEmpty, services.policy.reachabilityFor(group.sourceType) == .Checking { return nil }
+      return group.sourceType
+    }
+    let sources = ModelOrderedSet((pending + extra).filter { $0 != .LOCAL })
     guard !sources.isEmpty, !state.scope.isCancelled, !Task.isCancelled else { return }
     // Skip unconfigured checks without suspending. Register only the first real probe
     // now, since Kotlin waits for each result before starting the next source.
@@ -68,7 +76,6 @@ import DataRepository
       state.scope.launch { @MainActor [self] in
         var failed: [SourceProgressSyncFailure] = []
         for source in [first] + rest {
-          try Task.checkCancellation()
           let result = source == first
             ? try await probe() : try await services.checks.retrySource(sourceType: source)
           switch result {
