@@ -399,6 +399,13 @@ On the owner's word ("Prepare a version"). Nothing is on `main`, nothing is push
   test. A cutout is not emulated. The design pages are not republished to the artifact.
 - **Not checked:** the owner's tablet (the drag, the strip's scrolling), a real server, Grimmory, right to left, TalkBack by ear.
 
+- **Released as 0.57.0 on the owner's word** (27 December 2026): local `main` merged first (only iPhone files came in), the sum
+  passed on the PC, `main` and the tag are `3baeeb91`, versionCode 64. GitHub built `yabai-0.57.0.apk` (85.7 MB, sha256
+  `b8232454…`); the notes are reworded by hand. CI's unit tests failed once on Robolectric's download (network, as with 0.56.0)
+  and passed when run again. The iOS jobs are the iPhone work's: "First launch and tabs" is red on `main` as before, and the
+  release run shows red only because its Swift tests were cancelled. The push also published the iPhone's local commits on
+  `main`; that session was told, with round 2's values.
+
 ## The three movements on trial
 
 The owner says keep or drop for each, after trying them on the tablet.
