@@ -3,8 +3,81 @@ import FeatureLists
 import GRDB
 import Testing
 @testable import AppCore
+@testable import CoreCommon
 
 @MainActor struct RecoveryTests {
+  private func wantRemoval(_ h: ListsHarness) async throws -> ListBookChange {
+    let book = listIssue(1)
+    try await h.observe()
+    try await h.store.addItems(listId: UserListIds.WantToRead, items: [book])
+    try await pendingUntil { h.model.lists.first?.entries.count == 1 }
+    h.model.catalog = [book.id: book]
+    return ListBookChange(list: try #require(h.model.lists.first), picked: [book.id], remove: true)
+  }
+
+  @Test(arguments: ["fastMirror", "slowMirror", "localFailure"])
+  func wantToReadSaveOnlyDependsOnLocalWrites(scenario: String) async throws {
+    let h = try ListsHarness()
+    defer { h.stop() }
+    let draft = try await wantRemoval(h).after
+    let state = h.model.routeState
+    state.editDraft = draft
+    let local = ReaderTestGate()
+    if scenario == "localFailure" {
+      try await h.dao.database.write {
+        try $0.execute(sql: """
+          CREATE TEMP TRIGGER failRemoval BEFORE DELETE ON user_list_entries
+          BEGIN SELECT RAISE(ABORT, 'write failed'); END
+          """)
+      }
+    } else {
+      h.mirror.fails.set(true)
+      if scenario == "fastMirror" {
+        h.mirror.failureGate.open()
+        h.model.writer.enqueue(on: h.scope) { try await local.wait() }
+      }
+    }
+    ListsTopBar(model: h.model, toast: h.toast).save()
+    if scenario == "fastMirror" {
+      // Only the gate and the queued save should remain once any eager mirror has finished.
+      try await pendingUntil { h.scope.trackedTaskCount == 2 }
+      #expect(h.mirror.removed.value.isEmpty && h.messages.isEmpty)
+      #expect(state.saving)
+      local.open()
+    } else if scenario == "slowMirror" {
+      try await pendingUntil { !state.saving && !h.mirror.removed.value.isEmpty }
+      #expect(!state.isEditing && h.messages.isEmpty)
+      h.mirror.failureGate.open()
+    }
+    try await drainReaderScope(h.scope)
+    #expect(!state.saving)
+    #expect(h.messages.count == 1 && h.messages.first?.isError == true)
+    let entries = try await h.dao.getEntries(listId: draft.listId)
+    if scenario == "localFailure" {
+      #expect(state.editDraft == draft && entries.count == 1)
+      #expect(h.mirror.removed.value.isEmpty)
+    } else {
+      #expect(!state.isEditing && entries.isEmpty)
+      #expect(h.mirror.removed.value == [["series-7"]])
+      #expect(h.messages.first?.text == "Kavita's Want to read didn't change: Offline")
+    }
+  }
+
+  @Test func wantToReadImmediateUndoMirrorsInOrder() async throws {
+    let h = try ListsHarness()
+    defer { h.stop() }
+    let change = try await wantRemoval(h)
+    let local = ReaderTestGate()
+    h.model.writer.enqueue(on: h.scope) { try await local.wait() }
+    let undo = h.model.changeBooks(change: change)
+    undo()
+    try await pendingUntil { h.scope.trackedTaskCount == 3 }
+    #expect(h.mirror.changes.value.isEmpty)
+    local.open()
+    try await drainReaderScope(h.scope)
+    #expect(h.mirror.changes.value == ["remove", "add"])
+  }
+
   @Test func backWhileTrimmingRejectsReadNext() async throws {
     let h = try AppOwnerHarness()
     defer { h.stop() }

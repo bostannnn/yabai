@@ -185,9 +185,10 @@ public final class LibraryGridPagingWindow {
             } catch {
               try Task.checkCancellation()
               if isCancellation(error) { throw CancellationError() }
-              // The source owns a single database watch. Keep the tiles and wait for
-              // request() to build a fresh source and wake this observer.
+              // Changes can go unseen until the next watch. Keep the tiles, but never
+              // append to them using offsets from before the gap.
               Logger(subsystem: "yabai", category: "Library").error("Grid observation failed")
+              outdated = true
               self.source = nil
               continue
             }
@@ -236,7 +237,7 @@ public final class LibraryGridPagingWindow {
     // Keep the latest hint while a load is running. An idle, already loaded tile
     // does not need a task or an observable loading-state transition.
     if loadActive { demandedIndex = index; return }
-    guard failedRequest != nil || pages.isEmpty || requestForTile(index) != nil else { return }
+    guard outdated || failedRequest != nil || pages.isEmpty || requestForTile(index) != nil else { return }
     demandedIndex = index
     let ticket = generation
     loadActive = true
@@ -258,6 +259,10 @@ public final class LibraryGridPagingWindow {
     }
   }
   private func serve(_ index: Int) async throws {
+    if outdated && source == nil && failedRequest?.refresh != true {
+      try await refreshSource(invalidated: true)
+      return
+    }
     if let failed = failedRequest {
       try await request(key: failed.key, size: failed.size, refresh: failed.refresh)
       return
@@ -312,11 +317,13 @@ public final class LibraryGridPagingWindow {
         page = try await source.load(key: nil, loadSize: size)
         try Task.checkCancellation()
       }
-      guard ticket == generation else { return }
+      guard ticket == generation, refresh || self.source != nil else { return }
       snapshot = nil
       if refresh {
         pages = [page]
-        outdated = false
+        // A watch can fail during the load. A complete page is still usable on its
+        // own, but the next demand must refresh it before appending anything.
+        outdated = self.source == nil
       } else {
         pages.removeAll { $0.itemsBefore == page.itemsBefore }
         pages.append(page)

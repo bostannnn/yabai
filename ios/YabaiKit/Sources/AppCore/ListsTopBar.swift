@@ -63,7 +63,7 @@ import YabaiUI
         draft, onCreated: { [state] in state.finishSave(request, succeeded: true, createdId: $0) },
         onServerSaved: saved, onFailure: failure)
     } else if let draft = state.editDraft {
-      model.applyDraft(draft, onServerSaved: saved, onFailure: failure)
+      AppListDrafts(model).applyDraft(draft, onServerSaved: saved, onFailure: failure, onMirrorFailure: report)
     }
   }
 

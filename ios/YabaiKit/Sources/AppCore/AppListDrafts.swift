@@ -97,7 +97,10 @@ import FeatureLists
     }
   }
 
-  func applyDraft(_ draft: UserListDraft, onServerSaved: @escaping ListCallback, onFailure: @escaping ListCallback) {
+  func applyDraft(
+    _ draft: UserListDraft, onServerSaved: @escaping ListCallback, onFailure: @escaping ListCallback,
+    onMirrorFailure: ListCallback? = nil
+  ) {
     let id = draft.listId
     if draft.isOnServer {
       guard let shelf = shelf(id) else { return onFailure("This list is unavailable") }
@@ -110,7 +113,14 @@ import FeatureLists
       }
       return
     }
-    saveLocal(onServerSaved, onFailure) { [store] in
+    saveLocal({ savedId in
+      onServerSaved(savedId)
+      guard let want = lists.first(where: { textEquals($0.id, id) && $0.kind == .WantToRead }) else { return }
+      let removed = draft.removedItemIds.compactMap { catalog[$0] }
+      if !removed.isEmpty {
+        servers.mirrorWantToRead(want, removed, catalog: catalog, added: false, onMirrorFailure ?? onFailure)
+      }
+    }, onFailure) { [store] in
       try await store.updateDetails(listId: id, name: draft.name, description: draft.description)
       try await store.setOrder(listId: id, order: draft.order)
       if !draft.removedItemIds.isEmpty {
@@ -118,10 +128,6 @@ import FeatureLists
       }
       try await store.reorder(listId: id, orderedItemIds: draft.itemIds)
       return id
-    }
-    if let want = lists.first(where: { textEquals($0.id, id) && $0.kind == .WantToRead }) {
-      let removed = draft.removedItemIds.compactMap { catalog[$0] }
-      if !removed.isEmpty { servers.mirrorWantToRead(want, removed, catalog: catalog, added: false, onFailure) }
     }
   }
 
@@ -149,9 +155,15 @@ import FeatureLists
     let mirrored = list.kind == .WantToRead ? change.removed.compactMap { catalog[$0.itemId] } : []
     applyDraft(change.after, onServerSaved: { _ in }, onFailure: onFailure)
     return { [writer, scope, store, servers, catalog] in
-      writer.enqueue(on: scope) { try await change.undo(store: store) }
-      if !mirrored.isEmpty {
-        servers.mirrorWantToRead(list, mirrored, catalog: catalog, added: true, onFailure)
+      writer.enqueue(on: scope) {
+        try await change.undo(store: store)
+        // Queue the add after the removal even when Undo was tapped during the save.
+        if !mirrored.isEmpty {
+          try await MainActor.run {
+            try Task.checkCancellation()
+            servers.mirrorWantToRead(list, mirrored, catalog: catalog, added: true, onFailure)
+          }
+        }
       }
     }
   }

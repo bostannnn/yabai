@@ -11,6 +11,8 @@ private final class RetryCatalog: LibraryGridRootsPagingSource {
     var subscriptions = 0
     var requests: [Int?] = []
     var failing = true
+    var books: [String]?
+    var loadGate: AsyncStream<Void>?
     var events: AsyncThrowingStream<Void, Error>.Continuation?
   }
   let state = Mutex(State())
@@ -23,12 +25,22 @@ private final class RetryCatalog: LibraryGridRootsPagingSource {
   }
 
   func load(key: Int?, loadSize: Int) async throws -> LibraryGridRootsPage {
-    let fail = state.withLock {
+    if let gate = state.withLock({ $0.loadGate }) {
+      for await _ in gate {}
+      try Task.checkCancellation()
+    }
+    let (fail, books) = state.withLock {
       $0.requests.append(key)
-      return $0.failing
+      return ($0.failing, $0.books)
     }
     if fail { throw Failure.unavailable }
     let start = key ?? 0
+    if let books {
+      let data = books.dropFirst(start).prefix(loadSize).map { screenItem($0) }
+      let end = start + data.count
+      return .init(data: data, prevKey: start > 0 ? start : nil, nextKey: end < books.count ? end : nil,
+                   itemsBefore: start, itemsAfter: books.count - end)
+    }
     return .init(
       data: [screenItem(String(start))], prevKey: start > 0 ? start : nil,
       nextKey: start + 1, itemsBefore: start, itemsAfter: 500 - start)
@@ -36,18 +48,8 @@ private final class RetryCatalog: LibraryGridRootsPagingSource {
 }
 
 @MainActor struct LibraryPagingRetryTests {
-  @Test func failedWatchRestartsOnPageDemand() async throws {
+  private func failWatch(_ source: RetryCatalog) async throws {
     final class WatchError: Error {}
-    let source = RetryCatalog()
-    source.state.withLock { $0.failing = false }
-    let builds = Mutex(0)
-    let window = LibraryGridPagingWindow(config: .init(sortMode: .LAST_READ)) {
-      builds.withLock { $0 += 1 }
-      return source
-    }
-    let observer = Task { try? await window.observe() }
-    defer { observer.cancel() }
-    try await settle { window.revision == 1 }
     weak var pending: WatchError?
     do {
       let error = WatchError()
@@ -60,15 +62,76 @@ private final class RetryCatalog: LibraryGridRootsPagingSource {
     }
     // Wait until the observer has consumed and released the failure.
     try await settle { pending == nil }
+  }
+
+  @Test func failedWatchRestartsOnPageDemand() async throws {
+    let source = RetryCatalog()
+    source.state.withLock { $0.failing = false }
+    let builds = Mutex(0)
+    let window = LibraryGridPagingWindow(config: .init(sortMode: .LAST_READ)) {
+      builds.withLock { $0 += 1 }
+      return source
+    }
+    let observer = Task { try? await window.observe() }
+    defer { observer.cancel() }
+    try await settle { window.revision == 1 }
+    try await failWatch(source)
     #expect(source.state.withLock { $0.subscriptions } == 1)
     window.demand(0)
     #expect(window.isLoading)
     try await settle { window.revision == 2 && source.state.withLock { $0.subscriptions } == 2 }
     #expect(builds.withLock { $0 } == 2)
-    #expect(source.state.withLock { $0.requests } == [nil, 1])
+    #expect(source.state.withLock { $0.requests } == [nil, 0])
     source.state.withLock { $0.events }?.yield(())
     try await settle { window.revision == 3 }
-    #expect(source.state.withLock { $0.requests } == [nil, 1, 0])
+    #expect(source.state.withLock { $0.requests } == [nil, 0, 0])
+  }
+
+  @Test func failedWatchRefreshesAroundAnchorAfterInsertion() async throws {
+    let source = RetryCatalog()
+    source.state.withLock {
+      $0.failing = false
+      $0.books = ["a", "b", "c", "d", "e", "f"]
+    }
+    let window = LibraryGridPagingWindow(config: .init(
+      pageSize: 2, prefetchDistance: 1, enablePlaceholders: true, initialLoadSize: 4)) { source }
+    let observer = Task { try await window.observe() }
+    defer { observer.cancel() }
+    try await settle { window.revision == 1 }
+    window.setFirstVisibleIndex(3)
+    try await failWatch(source)
+    source.state.withLock { $0.books?.insert("new", at: 0) }
+    window.demand(3)
+    try await settle { window.revision == 2 }
+    #expect(source.state.withLock { $0.requests } == [nil, 1])
+    #expect(window.loadedStart == 1 && window.itemCount == 7)
+    #expect(window.loadedItems.map(\.id) == ["a", "b", "c", "d"].map { screenItem($0).id })
+    #expect(window.item(at: 3) == screenItem("c"))
+  }
+
+  @Test func failedWatchDuringFirstPageRetryKeepsTilesForNextDemand() async throws {
+    let source = RetryCatalog()
+    let gate = AsyncStream<Void>.makeStream()
+    defer { gate.continuation.finish() }
+    source.state.withLock { $0.failing = false; $0.loadGate = gate.stream }
+    let builds = Mutex(0)
+    let window = LibraryGridPagingWindow(config: .init(sortMode: .LAST_READ)) {
+      let attempt = builds.withLock { $0 += 1; return $0 }
+      if attempt == 1 { throw RetryCatalog.Failure.unavailable }
+      return source
+    }
+    let observer = Task { try await window.observe() }
+    defer { observer.cancel() }
+    try await settle { window.failure != nil }
+    window.retry()
+    try await settle { source.state.withLock { $0.subscriptions == 1 } }
+    try await failWatch(source)
+    gate.continuation.finish()
+    try await settle { !window.isLoading }
+    try #require(window.item(at: 0) == screenItem("0"))
+    #expect(window.failure == nil)
+    try await window.access(0)
+    #expect(source.state.withLock { $0.requests } == [nil, 0])
   }
 
   private func settle(_ condition: () -> Bool) async throws {
