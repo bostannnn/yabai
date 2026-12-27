@@ -23,7 +23,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
@@ -112,9 +111,7 @@ internal fun LibrarySpreadStage(
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     pane: LibraryPaneContent?,
-    filters: LibraryDockedFilters,
     joinTools: Boolean,
-    topInset: Dp,
     modifier: Modifier = Modifier,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
@@ -126,7 +123,7 @@ internal fun LibrarySpreadStage(
             LocalPileLanding provides (if (spread == null) LocalPileLanding.current else landing),
             LocalLibrarySpread provides spread,
         ) {
-            ParallelLibraryBody(pane, filters, joinTools, topInset, content)
+            ParallelLibraryBody(pane, joinTools, content)
         }
         if (spread != null) LibrarySpreadCovers(spread, coverImageUrlProvider, onCoverVisible)
     }

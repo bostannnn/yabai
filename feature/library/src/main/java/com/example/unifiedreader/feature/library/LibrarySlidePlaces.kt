@@ -23,6 +23,9 @@ internal data class LibrarySlidePlaces(val window: Dp, val pane: Dp, val strip: 
     /** How far the list is pushed off its place beside the strip. */
     fun push(progress: Float): Dp = edge(progress) - strip
 
+    /** How far the middle of what the window shows of the list lies before its middle beside the open pane. */
+    fun middleShift(progress: Float): Dp = (pane - edge(progress)) / 2
+
     /** How much of the list is in the window. */
     fun shown(narrow: Boolean): Dp = window - if (narrow) strip else pane
 }

@@ -1,6 +1,8 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
@@ -217,6 +220,23 @@ internal fun Modifier.librarySlideRow(slide: LibrarySlide?): Modifier {
         val seen = places.window - places.edge(slide.progress)
         translationX = toEnd * ((seen - places.shown(slide.deal?.narrow ?: slide.narrow)) / 2).toPx()
     }
+}
+
+@Composable
+internal fun LendListSlide(slide: LibrarySlide) {
+    LendWhileShown((LocalHeader.current ?: return)::listSlide, slide)
+}
+
+/**
+ * A bar over the foot of the library, in the middle of the list and never on the books beside it. It is as wide as the
+ * list beside the open pane all the time, and moves with the list's middle while that slides.
+ */
+@Composable
+internal fun Modifier.overLibraryList(): Modifier {
+    val slide = LocalHeader.current?.listSlide ?: return this
+    val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
+    return wrapContentWidth(Alignment.End).width(slide.places.shown(narrow = false))
+        .graphicsLayer { translationX = -toEnd * slide.places.middleShift(slide.progress).toPx() }
 }
 
 /** With no more than this of the first row gone, its covers still go along. */

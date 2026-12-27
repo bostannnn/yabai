@@ -3,16 +3,12 @@ package com.example.unifiedreader.feature.library
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,12 +21,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.appSystemBars
 
-private val TabletFilterInset = 14.dp
 private const val PaneFontLimit = 1.3f
 // Leave four Large columns at 1280 dp after the rail, gutters and grid gaps.
 // The width bounds still protect narrow panes and keep wide screens adaptive.
@@ -41,34 +35,14 @@ fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
     return (width * PaneShare).coerceIn(350.dp, 420.dp)
 }
 
-/** Filters docked beside the list. On a wide tablet they lie in the pane's place. */
-internal class LibraryDockedFilters(
-    val open: Boolean,
-    /** Set until the panel has gone. */
-    val there: Boolean,
-    val close: () -> Unit,
-    private val deferBack: Boolean,
-    private val content: @Composable (Modifier) -> Unit,
-) {
-    @Composable
-    fun Panel(modifier: Modifier = Modifier) {
-        CompositionLocalProvider(LocalDeferFilterBack provides deferBack) { content(modifier) }
-    }
-}
-
-// A panel can open after the search or selection handler was installed. Back still closes those first.
-internal val LocalDeferFilterBack = compositionLocalOf { false }
-
 /**
- * The library's list and what stands beside it: the books you are reading ([pane]) or the docked [filters], or
- * nothing, and then the list has the window for itself.
+ * The library's list and what stands beside it: the books you are reading ([pane]) or nothing, and
+ * then the list has the window for itself.
  */
 @Composable
 internal fun ParallelLibraryBody(
     pane: LibraryPaneContent?,
-    filters: LibraryDockedFilters,
     joinTools: Boolean,
-    topInset: Dp,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -78,10 +52,10 @@ internal fun ParallelLibraryBody(
             val bar = LocalLibraryEdges.current.calculateBottomPadding() -
                 WindowInsets.appSystemBars.asPaddingValues().calculateBottomPadding()
             LibraryListBesidePane(
-                LibrarySlidePlaces(maxWidth, room), maxHeight + bar.coerceAtLeast(0.dp), pane, filters, joinTools, content,
+                LibrarySlidePlaces(maxWidth, room), maxHeight + bar.coerceAtLeast(0.dp), pane, joinTools, content,
             )
         } else {
-            LibraryListAlone(maxWidth, room, filters, joinTools, topInset, content)
+            LibraryListAlone(maxWidth, joinTools && room != null, content)
         }
     }
 }
@@ -89,23 +63,13 @@ internal fun ParallelLibraryBody(
 @Composable
 private fun LibraryListAlone(
     window: Dp,
-    pane: Dp?,
-    filters: LibraryDockedFilters,
     joinTools: Boolean,
-    topInset: Dp,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
-    val gutter = appGutter()
-    val side = if (filters.there) pane ?: (AppLayout.sheetWidth + gutter) else 0.dp
-    val room = window - side - gutter * 2
-    val tools = joinedTabletTools(joinTools && pane != null, room)
-    val top = if (tools != null) TabletFilterInset else topInset + AppLayout.contentTop
-    val bottom = if (tools != null) TabletFilterInset else AppLayout.contentBottom
-    Row(Modifier.fillMaxSize()) {
-        filters.Panel(Modifier.width(side).fillMaxHeight().padding(start = gutter, end = AppLayout.gridGap, top = top, bottom = bottom))
-        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-            content(LibraryListFrame(slide = null, tools, window, stacked = false, commandRoom = room))
-        }
+    val room = window - appGutter() * 2
+    val tools = joinedTabletTools(joinTools, room)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        content(LibraryListFrame(slide = null, tools, window, stacked = false, commandRoom = room))
     }
 }
 
@@ -115,7 +79,6 @@ internal fun LibraryListBesidePane(
     places: LibrarySlidePlaces,
     height: Dp,
     pane: LibraryPaneContent,
-    filters: LibraryDockedFilters,
     joinTools: Boolean,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
@@ -123,21 +86,19 @@ internal fun LibraryListBesidePane(
     val preference = LocalHeader.current?.strip ?: rememberSaveable { mutableStateOf(false) }
     val strip = host?.hidden ?: preference.value
     val change = host?.onHiddenChange ?: { hidden: Boolean -> preference.value = hidden }
-    val slide = rememberLibrarySlide(places, strip = strip && !filters.open)
+    val slide = rememberLibrarySlide(places, strip = strip)
     val fontScale = LocalDensity.current.fontScale
     val metrics = remember(places, height, fontScale, pane.reading.content) {
         libraryPaneMetrics(places.pane, height, fontScale, pane.reading.content)
     }
-    if (host == null) BindPaneButton(hidden = strip && !filters.open) {
-        // The filters lie in the pane's place, so hiding it puts them away too.
-        change(filters.open || !strip)
-        if (filters.open) filters.close()
+    if (host == null) {
+        BindPaneButton(hidden = strip) { change(!strip) }
+        LendListSlide(slide)
     }
     val margins = appGutter() * 2
     val tools = joinedPaneTools(joinTools)
-    Box(Modifier.fillMaxSize().librarySlideDrag(slide, enabled = !filters.open && !pane.setAside, onLetGo = change)) {
-        LibraryPane(slide, metrics, pane, covered = filters.open)
-        filters.Panel(Modifier.width(places.pane).fillMaxHeight().padding(TabletFilterInset))
+    Box(Modifier.fillMaxSize().librarySlideDrag(slide, enabled = !pane.setAside, onLetGo = change)) {
+        LibraryPane(slide, metrics, pane, covered = false)
         BoxWithConstraints(
             Modifier.align(Alignment.TopEnd).width(places.listWidth).fillMaxHeight()
                 .librarySlidWith(slide).then(host?.sheet ?: Modifier).libraryListSheet(),

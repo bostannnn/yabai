@@ -8,12 +8,8 @@ import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.PagingData
@@ -67,8 +62,6 @@ import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppWindowWidth
-import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.theme.AppMotion
 import kotlinx.coroutines.Dispatchers
@@ -144,7 +137,7 @@ fun LibraryScreen(
     onSaveFiltersAsList: ((LibraryFilterState) -> Unit)? = null,
     // Filters opened on a list's behalf (a new smart list, a smart list's filters), with its own buttons.
     filterListMode: LibraryFilterListMode? = null,
-    // Opens Filters (docked or as a sheet) each time it goes up.
+    // Opens Filters each time it goes up.
     filterPanelRequest: Int = 0,
     // Picking books for a list: every book can be selected, not only those still to download.
     selectAnyItem: Boolean = false,
@@ -223,17 +216,7 @@ fun LibraryScreen(
     val reading = pile?.let { rememberLibraryPiledBooks(it, read, details) }
     // The books the list slides up over; null where they lie beside it.
     val behind = reading.takeUnless { pileBeside }
-    // On an Expanded window the filters dock beside the library instead of opening as a sheet, unless its list is one.
-    val dockFilters = behind == null && currentAppWindowWidth() == AppWindowWidth.Expanded && !touchExplorationEnabled()
-    val filterDock = rememberLibraryFilterDockState()
-    LaunchedEffect(filterPanelRequest) {
-        if (filterPanelRequest == 0) return@LaunchedEffect
-        if (dockFilters) filterDock.show() else isFilterSheetOpen = true
-    }
-    // Filters replace the reading pane. Reserve their space until the closing animation finishes.
-    val filterDockTransition = remember(filterDock.loaded) { MutableTransitionState(dockFilters && filterDock.open) }
-    filterDockTransition.targetState = dockFilters && filterDock.open
-    val filtersDocked = filterDockTransition.targetState || !filterDockTransition.isIdle
+    LaunchedEffect(filterPanelRequest) { if (filterPanelRequest != 0) isFilterSheetOpen = true }
     val shownFilterFacets = rememberLibraryFilterFacetsWithTags(
         facets = filterFacets,
         pool = filterPool,
@@ -399,7 +382,7 @@ fun LibraryScreen(
         foldStart.record(gridState)
     }
     val held = isDownloadSelectionMode || searchQuery.isNotBlank() || filterListMode != null
-    val change = rememberSpreadChange(spread, gridState, browseContextKey, filterState, filtersDocked || held, startPosition)
+    val change = rememberSpreadChange(spread, gridState, browseContextKey, filterState, held, startPosition)
     val deal = rememberLibraryGridDeal(gridState, browseContextKey, isPaged, change != null, startPosition)
     val gridItemCount = if (isPaged) pagedItems!!.itemCount else visibleItems.size
     val pendingScrollRestore = rememberLibraryScrollRestore(
@@ -546,7 +529,7 @@ fun LibraryScreen(
     val libraryPage = catalogKind != null || series != null
     val command = series?.downloadCommand() ?: librarySpreadCommand(
         spread, selectedSource, filterState, filterFacets.counts.views, reading?.books?.size ?: 0,
-        held || isFilterSheetOpen || filtersDocked, onFilterStateChanged,
+        held || isFilterSheetOpen, onFilterStateChanged,
     )
     LibrarySpreadStage(
         spread, coverImageUrlProvider, onCoverVisible,
@@ -554,39 +537,6 @@ fun LibraryScreen(
             LibraryPaneContent(it, command, setAside = isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible)
         },
         joinTools = libraryPage && behind == null,
-        topInset = contentTopInset,
-        filters = LibraryDockedFilters(
-            filterDockTransition.targetState, filtersDocked, filterDock::hide,
-            deferBack = searchQuery.isNotBlank() || (isDownloadSelectionMode && listSelection == null),
-        ) { filterFrame ->
-            AnimatedVisibility(
-                visibleState = filterDockTransition,
-                enter = slideInHorizontally(AppMotion.spatial(IntOffset.VisibilityThreshold)) { width -> -width / 3 } +
-                    fadeIn(AppMotion.effects()),
-                // The slide ends with the fade, so the covers don't wait beside an empty strip for a spring to settle.
-                exit = slideOutHorizontally(AppMotion.effects(IntOffset.VisibilityThreshold)) { width -> -width / 3 } +
-                    fadeOut(AppMotion.effects()),
-            ) {
-                LibraryFilterDockedPanel(
-                    filterPanels = filterPanels,
-                    filterState = filterState,
-                    filterFacets = shownFilterFacets,
-                    libraryTitlesById = libraryTitlesById,
-                    shownCount = shownItemCount(),
-                    totalCount = totalItemCount,
-                    initialPanel = openFilterPanel,
-                    openRequest = filterDock.openRequest,
-                    onFilterStateChanged = onFilterStateChanged,
-                    onClearFilters = onClearFilters,
-                    onHide = filterDock::hide,
-                    onSaveAsList = onSaveFiltersAsList?.let { save -> { save(filterState) } },
-                    listMode = filterListMode,
-                    covers = filterCovers,
-                    headingView = libraryHeadingView(selectedSource, filterState, searchQuery.isNotBlank(), filterListMode == null),
-                    modifier = filterFrame,
-                )
-            }
-        },
     ) { frame ->
         val (width, height) = maxWidth to maxHeight
         Box(Modifier.fillMaxSize().libraryPushedPage(alone = reading == null)) {
@@ -717,14 +667,8 @@ fun LibraryScreen(
                     lockedSortLabel = lockedSortLabel,
                     onOpenFilterPanel = { panel ->
                         openFilterPanel = panel
-                        when {
-                            !dockFilters -> isFilterSheetOpen = true
-                            // The Filters chip shows and hides the docked panel; a value's chip opens its section.
-                            panel == null && filterDock.open -> filterDock.hide()
-                            else -> filterDock.show()
-                        }
+                        isFilterSheetOpen = true
                     },
-                    filtersOpen = filtersDocked,
                     onFilterStateChanged = onFilterStateChanged,
                     onSortModeChanged = onSortModeChanged,
                     onGridCellSizeDpChanged = onGridCellSizeDpChanged,
@@ -889,7 +833,7 @@ fun LibraryScreen(
         }
     }
 
-    if (isFilterSheetOpen && !dockFilters) {
+    if (isFilterSheetOpen) {
         LibraryFilterSheet(
             filterPanels = filterPanels,
             filterState = filterState,

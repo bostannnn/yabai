@@ -29,6 +29,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
@@ -38,7 +39,6 @@ import com.example.unifiedreader.ui.components.appGlassSource
 import com.example.unifiedreader.ui.components.rememberAppGlassState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -383,19 +383,15 @@ class LoopShelvesTest {
         if (InstrumentationRegistry.getArguments().getString("wide") == "true") {
             val first = rule.onNodeWithTag("library-grid-card-book-0").fetchSemanticsNode().boundsInRoot
             rule.onNodeWithContentDescription("Filters").performClick()
-            val panel = rule.onNodeWithContentDescription("Hide filters").assertIsDisplayed()
-            reading.assertDoesNotExist()
-            val catalog = rule.onNodeWithTag("library-grid-card-book-0").assertIsDisplayed()
-            assertTrue(panel.fetchSemanticsNode().boundsInRoot.right < catalog.fetchSemanticsNode().boundsInRoot.left)
-            if (joinedTablet()) {
-                assertEquals(first, catalog.fetchSemanticsNode().boundsInRoot)
-                rule.onNodeWithText("Save as list").assertIsNotEnabled()
-            }
-            rule.onRoot().captureLoop("wide-filters")
+            rule.onNodeWithContentDescription("Close filters").assertIsDisplayed()
+            // The books beside the list stay where they are, behind the sheet.
+            reading.assertExists()
+            rule.onNodeWithText("Save as list").assertDoesNotExist()
+            rule.onNode(isDialog()).captureLoop("wide-filters")
             checkActiveFilters()
-            rule.onNodeWithContentDescription("Hide filters").performClick()
+            rule.onNodeWithContentDescription("Close filters").performClick()
             reading.assertIsDisplayed()
-            assertEquals(first, catalog.fetchSemanticsNode().boundsInRoot)
+            assertEquals(first, rule.onNodeWithTag("library-grid-card-book-0").fetchSemanticsNode().boundsInRoot)
         }
     }
 
@@ -408,15 +404,11 @@ class LoopShelvesTest {
         rule.onNode(hasText("In progress") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).performClick()
         rule.runOnIdle { assertTrue(LibraryReadingStatus.IN_PROGRESS in filters.readingStatuses) }
         rule.onNodeWithText("Clear all").assertIsDisplayed()
-        rule.onRoot().captureLoop("wide-filters-active")
-        if (joinedTablet()) {
-            val save = rule.onNodeWithText("Save as list").assertIsEnabled().assertIsDisplayed()
-            val close = rule.onNodeWithContentDescription("Hide filters").fetchSemanticsNode().boundsInRoot
-            assertEquals(close.center.y, save.fetchSemanticsNode().boundsInRoot.center.y, 1f)
-            assertTrue(rule.onNodeWithText("Clear all").fetchSemanticsNode().boundsInRoot.top > close.bottom)
-            save.performClick()
-            rule.runOnIdle { assertEquals(filters, savedFilters) }
-        }
+        rule.onNode(isDialog()).captureLoop("wide-filters-active")
+        // Keeping them as a list closes the sheet.
+        rule.onNodeWithText("Save as list").assertIsEnabled().performClick()
+        rule.runOnIdle { assertEquals(filters, savedFilters) }
+        rule.onNodeWithContentDescription("Filters").performClick()
         rule.onNodeWithText("Clear all").performClick()
         rule.runOnIdle { assertTrue(filters.isEmpty) }
     }

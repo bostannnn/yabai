@@ -126,7 +126,7 @@ internal class LibraryListFrame(
     val slide: LibrarySlide?,
     /** The app's search, downloads and more, when the list's own row holds them. */
     val tools: TabletLibraryTools?,
-    /** The width of the window without the pane, the strip and the filters. */
+    /** The width of the window without the pane and the strip. */
     val window: Dp,
     /** Filter and Sort have a row of their own. */
     val stacked: Boolean,

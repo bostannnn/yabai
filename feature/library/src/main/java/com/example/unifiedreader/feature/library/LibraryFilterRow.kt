@@ -61,8 +61,6 @@ internal fun LibraryFilterRow(
     lockedSortLabel: String? = null,
     // null opens the filter sheet at the top; a panel opens it at that section.
     onOpenFilterPanel: (LibraryFilterPanel?) -> Unit,
-    // The filters are docked open beside the library: the Filters chip shows as selected.
-    filtersOpen: Boolean = false,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     onSortModeChanged: (LibrarySortMode) -> Unit,
     onGridCellSizeDpChanged: (Int) -> Unit,
@@ -82,7 +80,7 @@ internal fun LibraryFilterRow(
             LoopCatalogCommands(
                 filter = {
                     LibraryFiltersChip(
-                        appliedCount = appliedFilters.size, enabled = filtersEnabled, selected = filtersOpen,
+                        appliedCount = appliedFilters.size, enabled = filtersEnabled,
                         onClick = { onOpenFilterPanel(null) },
                     )
                 },
@@ -107,7 +105,7 @@ internal fun LibraryFilterRow(
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         LibraryHeadingCommands(frame, showConnectionStatus, heading, series != null, onFilterStateChanged, commands)
-        if (appliedFilters.isNotEmpty() && !filtersOpen) {
+        if (appliedFilters.isNotEmpty()) {
             // What hangs out of the window beside the pane holds no chips.
             val room = if (frame?.slide == null) Modifier else Modifier.width(frame.commandRoom)
             AppliedFilterChips(appliedFilters, onOpenFilterPanel, onFilterStateChanged, room)

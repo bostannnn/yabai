@@ -16,6 +16,16 @@ class LibrarySlidePlacesTest {
     private val afterTurn = LibraryDeal(open, strip, narrow = true)
 
     @Test
+    fun `a bar over the list keeps to its middle while the list slides`() {
+        val places = LibrarySlidePlaces(window = 1192.dp, pane = 400.dp, strip = 108.dp)
+        val besidePane = places.window - places.shown(narrow = false) / 2
+        fun middle(progress: Float) = besidePane - places.middleShift(progress)
+        assertEquals(796f, middle(0f).value, 0.01f)
+        assertEquals((254f + 1192f) / 2, middle(0.5f).value, 0.01f)
+        assertEquals((108f + 1192f) / 2, middle(1f).value, 0.01f)
+    }
+
+    @Test
     fun theListKeepsItsWidthAndIsOnlyPushed() {
         assertEquals(1084.dp, places.listWidth)
         assertEquals(292.dp, places.push(0f))
