@@ -736,7 +736,7 @@ fun LibraryScreen(
                     }
                 }
                 libraryHeadingItem(sheet, grabber = sheet != null || phoneSeries, rows.start, rows.end) {
-                    if (cover != null && page != null) LibraryCoveringBar(cover)
+                    if (page != null) LibraryCoveringBar(page.sheet)
                     Column(
                         // A series' stack rises into the gap under the chips; this keeps the row's gap clear of it.
                         modifier = if (tools == null) Modifier.padding(bottom = LibrarySeriesStackRaise) else Modifier,

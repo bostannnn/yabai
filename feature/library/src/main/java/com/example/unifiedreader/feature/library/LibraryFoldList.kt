@@ -154,13 +154,15 @@ private fun Modifier.hangingBy(room: Dp) = layout { measurable, constraints ->
 
 /** The bar's name and tools, on a list that covers the bar. They grow as the sheet rises, so the heading below keeps its place. */
 @Composable
-internal fun LibraryCoveringBar(cover: LibrarySheetCover, modifier: Modifier = Modifier) {
+internal fun LibraryCoveringBar(sheet: LibraryListSheet, modifier: Modifier = Modifier) {
+    val cover = sheet.cover
     val tools = LocalHeader.current?.tools ?: return
     if (cover.isAway && !cover.covers) return
     LibrarySheetRow(
         tools,
         modifier.clipToBounds().layout { measurable, constraints ->
             val row = measurable.measure(constraints)
+            sheet.row = row.height
             layout(row.width, (row.height * cover.share).roundToInt()) { row.place(0, 0) }
         }.graphicsLayer { alpha = cover.share },
         name = tools.name,

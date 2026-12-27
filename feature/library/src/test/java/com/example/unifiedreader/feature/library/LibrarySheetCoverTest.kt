@@ -43,6 +43,8 @@ class LibrarySheetCoverTest {
             assertTrue(cover.isAway)
             assertEquals(Offset(400f, 100f), sheet.at(density))
             assertEquals(Offset(-400f, -88f), sheet.left(density))
+            sheet.row = 48
+            assertEquals("the row that grows above the covers", Offset(-400f, -40f), sheet.left(density))
             cover.go(over = true, phone = false)
             assertTrue(cover.isThere)
             assertEquals(Offset(0f, 12f), sheet.at(density))

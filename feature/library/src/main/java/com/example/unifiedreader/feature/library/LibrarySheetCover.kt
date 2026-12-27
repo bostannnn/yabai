@@ -86,12 +86,16 @@ internal class LibraryListSheet(val cover: LibrarySheetCover, val top: Dp, place
     var atBooks by mutableStateOf(place)
         internal set
 
+    /** The row on top of the list that grows as the sheet goes over the books, in pixels: the covers have that way less to go. */
+    var row = 0
+
     fun at(density: Density): Offset = with(density) { lerp(rest(this), Offset(0f, top.toPx()), cover.share) }
 
     fun rest(density: Density): Offset = atBooks?.invoke(density) ?: with(density) { Offset(0f, top.toPx()) }
 
-    /** What is left of the way over the books. */
-    fun left(density: Density): Offset = with(density) { Offset(0f, top.toPx()) } - at(density)
+    /** What is left of the way over the books for the covers on the sheet. */
+    fun left(density: Density): Offset =
+        with(density) { Offset(0f, top.toPx() + row * (1f - cover.share)) } - at(density)
 }
 
 /**
