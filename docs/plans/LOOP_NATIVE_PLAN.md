@@ -111,11 +111,22 @@ version tag, anything on their phone or tablet, and accepting a screen. Each pie
     already on, so In progress hid the rest of the series. It now replaces them and ends the search. They don't come back by
     themselves: one tap in the heading's menu does it.
   - **Back to the pile** was forgotten as soon as a series, a book or another tab had been open over In progress (since the pile's
-    button exists): Back then left the app. The app now remembers it above its screens (`LocalLibraryOpenedFromPile`). Left: after
-    a search with Show all, In progress comes back, but Back doesn't go to the pile.
+    button exists): Back then left the app. The app now remembers it above its screens (`LibraryPileReturn`), see the next point.
   - **The iPhone needs the same.** Only a series opened from a list is whole there (`AppViewModel.openListSeries`); from the Library, the filter and
     the search go on inside, by its code. It also needs: picks in a series that are not saved, "See all" for Local and Grimmory, and
     a check that Back finds the pile after a series.
+- **The review of the covers that travel** (a fresh Codex session, 27 December 2026): seven findings about the Library's grid and the pile's button. All
+  seven were real and are fixed on Android.
+  - **Back from In progress** goes to the view the button was pressed in, not always to all books: its reading status, "On this
+    device" and library come back, other filters stay as they are now. It is kept for each library, also through a search with Show all.
+    Pressing the button again still goes to all books. Back works from the press on: before the grid is there it calls the opening off.
+  - **Opening In progress far down** (tablet) left the grid blank for up to a second. It shows at once now, and so it does when none
+    of the pile's books are in it, because of another filter.
+  - **A cover that doesn't show yet** opened its book when touched. It takes a finger once it is half visible (`touchedOnceShown`).
+  - **A letter on the rail, or the button back to the top,** ends the flight. The flight plans only for the rows a screen can hold.
+  - **Found on the way, older than this:** Show all from In progress, scrolled down, left its covers standing under the results. The
+    grid now moves before the new list is laid out (`rememberLibraryScrollRestore`).
+  - **The iPhone** has no flight yet. When it gets one (`coverTravel`), it needs these rules; Back to the view that was left can come before.
 - Small things seen on the way. **Fixed on Android (27 December 2026):** "All 1 read" for an unread book with Format filtered (a
   series now says how many are read only while all its books are in view); a genre, author, tag or language spelled with other
   capitals is one name, in the count and in the books it finds; Short and Very long together, and all four lengths, show their pick;

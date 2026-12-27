@@ -6,6 +6,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -72,7 +73,7 @@ internal class LibrarySpreadPlaces(private val jackets: AppBookPlaces?) {
     var fold: LibraryFoldState? = null
     var slide: LibrarySlide? = null
     var direction = LayoutDirection.Ltr
-    var ids by mutableStateOf<Lazy<List<String>>>(lazyOf(emptyList()))
+    var items by mutableStateOf(emptyList<ReadableItem>(), referentialEqualityPolicy())
     var laidOut by mutableStateOf("")
     private var borrowed = emptySet<String>()
     private val pile = mutableMapOf<String, Landing>()
@@ -110,7 +111,8 @@ internal class LibrarySpreadPlaces(private val jackets: AppBookPlaces?) {
         val window = Rect(Offset.Zero, stage.size.toSize())
         val visible = layout.visibleItemsInfo.filter { it.contentType == LibraryScreenContentTypes.GridItem }
             .mapNotNull { it.key as? String }
-        val order = if (out) ids.value else visible
+        // The rest of a long list is below the window, wherever the list comes to lie.
+        val order = if (out) items.take(layout.cardsThatFit(stage.size.height)).map(ReadableItem::id) else visible
         val rise = if (out) fold?.listTop ?: 0 else 0
         val needed = books.mapNotNull { spreadCardId(it.item, order) } + order.take(1)
         val measured = needed.distinct().filter(visible::contains).mapNotNull { id ->
