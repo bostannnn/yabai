@@ -22,7 +22,7 @@ change, and the reviewer applies it.
 
 **2026-12-27, Lists, the readers and the Journal compared with Android's two reviews (part 2 of the iPhone's review round, for the next version)**
 
-- Branch `claude/iphone-review-2`. [The round](ios/reviews/iphone-review-round.md), [the brief](ios/reviews/iphone-review-2-brief.md),
+- In `main` since 27 December (it was `claude/iphone-review-2`). [The round](ios/reviews/iphone-review-round.md), [the brief](ios/reviews/iphone-review-2-brief.md),
   [Codex's report](ios/reviews/iphone-review-2-swift.md). Part 1, the Library and series, is another session's.
 - **The eight points:**
   1. Undo in a list: **was wrong, fixed.** It rebuilt the entries from the books it could find. Now the same records, dates and places come back
