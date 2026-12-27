@@ -113,14 +113,26 @@ import FeatureLibrary
   ) {
     updateState { [browse, writer] current in
       let root = current.withFiltersBack()
+      var state = root.toLibraryBrowseState()
+      let suspended = root.suspendedFilters[sourceType]
+      if let suspended { state.filtersBySource[sourceType] = suspended }
       let next = browse.updateFilterPanels(
-        currentState: root.toLibraryBrowseState(), selectedSource: sourceType, panels: panels)
+        currentState: state, selectedSource: sourceType, panels: panels)
       writer.enqueue(on: scope) {
         try await browse.persistFilters(
           sourceType: sourceType, filters: next.filtersBySource[sourceType] ?? .init())
         try await browse.persistFilterPanels(sourceType: sourceType, panels: panels)
       }
-      return root.withLibraryBrowseState(next)
+      guard suspended != nil else { return root.withLibraryBrowseState(next) }
+      // Only the saved picks change. Keep the current search and any series visit intact.
+      var result = current
+      result.libraryFilterPanelsBySource = next.filterPanelsBySource
+      if result.libraryFiltersAside?.source == sourceType {
+        result.libraryFiltersAside?.suspendedFilters = next.filtersBySource[sourceType]
+      } else {
+        result.suspendedFilters[sourceType] = next.filtersBySource[sourceType]
+      }
+      return result
     }
   }
   public func onLibraryGridCellSizeChanged(

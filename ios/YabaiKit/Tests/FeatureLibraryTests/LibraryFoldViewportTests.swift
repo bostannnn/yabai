@@ -138,6 +138,63 @@ import YabaiUI
     try await visit.at(up)
   }
 
+  @Test func pileReturnBeatsASavedGenreAndAShorterReadingListStillComesUp() async throws {
+    let visit = FoldVisit()
+    defer { visit.close() }
+    try await visit.at(.init())
+    let reading = LibraryFilterState(readingStatuses: [.IN_PROGRESS])
+    let saved = LibraryScrollPosition(index: 32, offset: 24)
+    let books = visit.state.input.items
+    visit.change {
+      $0.filters = reading
+      $0.browseContextKey = "reading"
+      $0.initialScrollPosition = saved
+      $0.items = Array(books.prefix(2))
+    }
+    visit.change { $0.initialScrollPosition = saved }
+    try await visit.at(up)
+    visit.state.requestScrollToTop()
+    try await visit.at(.init())
+    let genre = LibraryFilterState(genres: ["Noir"])
+    visit.change {
+      $0.filters = reading.copy { $0.genres = genre.genres }
+      $0.browseContextKey = "reading-noir"
+      $0.initialScrollPosition = .init()
+    }
+    try await visit.at(up)
+    visit.state.requestScrollToTop()
+    try await visit.at(.init())
+    visit.state.backToPile = genre
+    visit.change {
+      $0.filters = genre
+      $0.browseContextKey = "noir"
+      $0.initialScrollPosition = saved
+      $0.items = books
+    }
+    visit.change { $0.initialScrollPosition = saved }
+    try await visit.at(.init())
+    #expect(visit.state.backToPile == nil && !visit.fold.isUp)
+    visit.change {
+      $0.filters = reading
+      $0.browseContextKey = "reading"
+    }
+    try await visit.at(saved)
+  }
+
+  @Test func aMovingViewportCannotCancelTheHeadingWhenPicksChange() async throws {
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "home")
+    input.foldPage = LibraryFoldPage()
+    let state = LibraryScreenState(input: input)
+    input.filters = .init(readingStatuses: [.IN_PROGRESS])
+    state.update(input)
+    input.browseContextKey = "reading"
+    state.update(input)
+    state.reportViewport(position: .init(), visible: [0], scrolling: true)
+    state.update(input)
+    try await state.restoreIfReady()
+    #expect(state.scrollCommand?.position == up && state.pendingScrollRestore == nil)
+  }
+
   @Test func aScrollNeverStopsHalfWayEvenAfterResize() async throws {
     let visit = FoldVisit(saved: .init(offset: 15))
     defer { visit.close() }
@@ -254,6 +311,32 @@ import YabaiUI
     visit.change { $0.items.insert(screenItem("another"), at: 0) }
     try await visit.at(.init())
     #expect(visit.state.scrollCommand?.position == .init())
+  }
+
+  @Test func aSearchCanRotateToABesidePileAndOnlyOrdinarySelectionLocksIt() async throws {
+    let visit = FoldVisit()
+    defer { visit.close() }
+    try await visit.at(.init())
+    visit.change { $0.searchQuery = "Alice"; $0.browseContextKey = "results" }
+    try await visit.at(up)
+    #expect(visit.fold.held)
+    visit.mount.window.setContentSize(.init(width: 1150, height: 760))
+    try await visit.settle { visit.fold.apart && !visit.fold.held && !visit.fold.isUp }
+    visit.change { $0.searchQuery = ""; $0.filterListMode = .init(
+      title: "Books", primaryLabel: "Save", onPrimary: {}, onCancel: {}) }
+    visit.state.startSelection()
+    try await visit.settle { visit.fold.held }
+    visit.state.closeSelection()
+    try await visit.settle { !visit.fold.held }
+    visit.change { $0.filterListMode = nil; $0.addingToList = "Summer" }
+    visit.state.startSelection()
+    visit.mount.host.layoutSubtreeIfNeeded()
+    #expect(visit.state.selectionMode && !visit.fold.held && !visit.fold.isUp)
+    visit.state.closeSelection()
+    visit.change { $0.addingToList = nil; $0.searchQuery = "Alice" }
+    visit.mount.window.setContentSize(.init(width: 393, height: 700))
+    try await visit.settle { !visit.fold.apart && visit.fold.held && visit.fold.isUp }
+    try await visit.at(up)
   }
 
   @Test func paneAndLowWindowUseTheWholeWindowAndKeepTheBook() async throws {

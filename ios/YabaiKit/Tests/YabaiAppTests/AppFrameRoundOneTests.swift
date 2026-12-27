@@ -361,7 +361,7 @@ import YabaiUI
         updated.saved.isFilterSheetOpen && sheet.page == .Genre && sheet.saved.facetQuery == "Fan")
       let dock = LibraryFilterSheetHost(screen: updated, docked: true)
       #expect(dock.owner === sheet)
-      #expect(updated.pendingScrollRestore?.index == 1)
+      #expect(updated.pendingScrollRestore == nil && updated.scrollCommand?.position.index == 1)
       #if os(macOS)
         try await eventually {
           grid.layoutSubtreeIfNeeded()

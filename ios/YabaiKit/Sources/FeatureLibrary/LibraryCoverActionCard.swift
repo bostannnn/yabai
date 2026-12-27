@@ -178,6 +178,7 @@ private struct StackVisibility: Hashable {
 }
 
 public struct LibraryCoverActionCard: View {
+  @Environment(\.libraryOnlineCoverSources) private var online
   @State private var jacket = LibraryJacketIdentity()
   @Environment(\.libraryCoverGeneration) private var generation
   let stack: LibrarySeriesStack?
@@ -359,20 +360,31 @@ public struct LibraryCoverActionCard: View {
 
   @ViewBuilder private var cover: some View {
     let front = stack.flatMap { nonblank(provider($0.front, variant)) }
+    let previews = stack?.behind.prefix(2) ?? []
     let face = LibraryCover(
       item: item, coverURL: front ?? provider(item, variant), isDownloaded: downloaded, isRead: read,
       fadeRead: fadeRead,
       showReadBadge: showReadBadge, pile: pile, imageVariant: variant,
       progress: gridSize != nil ? nil : progress,
       rating: rating, selection: selection, countOnCover: countOnCover, pileToStart: pileToStart,
-      behindURLs: stack?.behind.prefix(2).map { nonblank(provider($0, .ShelfPreview)) } ?? [],
+      behindURLs: previews.map { nonblank(provider($0, .ShelfPreview)) },
       waitingForFront: stack != nil && front == nil,
       jacketID: item.isComicSeries ? jacket.of(rootID: item.id, frontID: stack?.front.id) : nil)
     if item.isComicSeries {
       face.task(id: stack.map { StackVisibility(stack: $0, variant: variant, generation: generation) }) {
         guard let stack else { return }
         onCoverVisible(stack.front, variant)
-        for issue in stack.behind.prefix(2) { onCoverVisible(issue, .ShelfPreview) }
+        for issue in previews { onCoverVisible(issue, .ShelfPreview) }
+      }
+      .onChange(of: online) { previous, current in
+        guard let stack else { return }
+        @MainActor func retry(_ issue: ReadableItem, _ size: LibraryCoverImageVariant) {
+          guard current.contains(issue.sourceType), !previous.contains(issue.sourceType),
+                nonblank(provider(issue, size)) == nil else { return }
+          onCoverVisible(issue, size)
+        }
+        retry(stack.front, variant)
+        for issue in previews { retry(issue, .ShelfPreview) }
       }
     } else if (item.issueCount ?? 0) > 1 && !item.isComicSeries {
       face.librarySeriesStack()

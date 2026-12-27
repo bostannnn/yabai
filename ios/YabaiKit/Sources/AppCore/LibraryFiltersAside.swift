@@ -7,7 +7,7 @@ public struct LibraryFiltersAside: Hashable, Sendable {
   public let seriesKey: String
   public let filters: LibraryFilterState
   public let searchQuery: String
-  let suspendedFilters: LibraryFilterState?
+  var suspendedFilters: LibraryFilterState?
 
   public static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.source == rhs.source && textEquals(lhs.seriesKey, rhs.seriesKey)

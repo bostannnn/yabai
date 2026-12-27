@@ -38,6 +38,47 @@ import YabaiUI
     #expect(screen.renderedItems == issues)
   }
 
+  @Test func selectionTracksTheDisplayedIssuesDuringASameSizeRefresh() async throws {
+    let scope = TaskScope()
+    defer { scope.cancel() }
+    let issues = stackIssues(4)
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "story", items: Array(issues.prefix(3)))
+    input.selectAnyItem = true
+    let visit = makePage(input, scope: scope)
+    let screen = visit.screen
+    try await visit.update(issues: input.items, input: input, unreadFirst: true).value
+    screen.startSelection()
+    input.items = Array(issues.dropFirst())
+    let refresh = visit.update(issues: input.items, input: input, unreadFirst: true)
+    screen.selectAll()
+    #expect(screen.selectedIds == screen.gridItems.map(\.id))
+    #expect(!screen.canSelect(issues[3]))
+    try await refresh.value
+    #expect(screen.selectedIds == ["2", "3"])
+    screen.selectAll()
+    #expect(screen.selectedIds == ["2", "3", "4"] && screen.gridItems == input.items)
+    input.actionContext.progressByItemId = ["2": .init(label: "Read", fraction: 1)]
+    let progress = visit.update(issues: input.items, input: input, unreadFirst: true)
+    #expect(screen.gridItems == input.items && !screen.loading)
+    try await progress.value
+    #expect(screen.gridItems.last?.id == "2" && screen.renderedItems == input.items)
+  }
+
+  @Test func restoredPicksWaitForTheirIssues() async throws {
+    let scope = TaskScope()
+    defer { scope.cancel() }
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "story", items: stackIssues(3))
+    input.selectAnyItem = true
+    let visit = makePage(input, scope: scope)
+    let screen = visit.screen
+    let first = visit.update(issues: input.items, input: input, unreadFirst: true)
+    #expect(screen.gridItems.isEmpty)
+    screen.restoreSelection(["2"])
+    #expect(screen.selectionMode && screen.selectedIds == ["2"])
+    try await first.value
+    #expect(screen.selectionMode && screen.selectedIds == ["2"] && screen.gridItems.count == 3)
+  }
+
   @Test func gridAloneMovesAndThePileKeepsAllIssues() async throws {
     let scope = TaskScope()
     defer { scope.cancel() }

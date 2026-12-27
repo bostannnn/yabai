@@ -27,9 +27,11 @@ import Testing
       ui.sourceConnectivityBySource[.GRIMMORY] = .Checking
       route.update(ui)
       #expect(!route.itemActions().sourceUnreachable)
+      #expect(route.home?.input.onlineCoverSources == [])
       ui.sourceConnectivityBySource[.GRIMMORY] = .Online
       route.update(ui)
       #expect(!route.itemActions().sourceUnreachable)
+      #expect(route.home?.input.onlineCoverSources == [.GRIMMORY])
     }
   }
 

@@ -186,6 +186,34 @@ import Testing
     try await libraryWait { owner.uiState.selectedLibraryFilters == onlyBooks }
   }
 
+  @Test(arguments: [false, true])
+  func panelChangesSaveOnlyVisiblePicksOutsideShowAll(inSeries: Bool) async throws {
+    let h = try start()
+    defer { h.stop() }
+    let owner = h.owner
+    let picks = LibraryFilterState(formats: [.CBZ], genres: ["Noir"])
+    owner.onLibraryFiltersChanged(picks, persist: false)
+    owner.showAllSearchResults("Courier")
+    if inSeries {
+      owner.onItemSelected(try series())
+      owner.onLibrarySearchQueryChanged("Courier 2")
+    }
+    owner.onLibraryFilterPanelsChanged(.KAVITA, panels: [.Genre, .Format])
+    try await libraryWait { h.browse.store.value.filtersBySource[.KAVITA] == picks }
+    let genre = LibraryFilterState(genres: ["Noir"])
+    owner.onLibraryFilterPanelsChanged(.KAVITA, panels: [.Genre])
+    try await libraryWait { h.browse.store.value.filtersBySource[.KAVITA] == genre }
+    #expect(owner.uiState.selectedLibraryFilters.isEmpty)
+    if inSeries {
+      #expect(owner.uiState.selectedLibrarySearchQuery == "Courier 2")
+      try await owner.onBackPressed()
+    }
+    #expect(owner.uiState.selectedLibrarySearchQuery == "Courier")
+    #expect(owner.uiState.selectedLibraryFilters.isEmpty)
+    owner.onLibrarySearchQueryChanged("")
+    try await libraryWait { owner.uiState.selectedLibraryFilters == genre }
+  }
+
   @Test func losingTheSeriesDuringHydrationRestoresTheLibrary() async throws {
     let h = try start()
     defer { h.stop() }

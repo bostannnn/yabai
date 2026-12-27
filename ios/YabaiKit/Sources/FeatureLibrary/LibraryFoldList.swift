@@ -86,7 +86,8 @@ struct LibraryFoldList: View {
   var body: some View {
     @Bindable var fold = page.fold
     FoldList(page: page, art: art, touch: touch, range: rows.range, beside: rows.beside,
-             held: screen.state.holdsFold, sticky: rows.sticky, headingHeight: $heading,
+             held: rows.beside ? screen.state.pickingBooks : screen.state.holdsFold,
+             sticky: rows.sticky, headingHeight: $heading,
              height: height, bottom: bottom, bookActions: screen.state.pileActions) {
       screen.catalogHeading
     } rows: {

@@ -198,7 +198,7 @@ import QuartzCore
         place(Float(goal))
         fade = nil
         opacity = 1
-        if isMoving { isMoving = false }
+        if finger == nil && isMoving { isMoving = false }
     }
 
     private func settle(_ to: Int, speed: Float) {

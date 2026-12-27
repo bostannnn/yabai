@@ -67,6 +67,7 @@ public struct LibraryScreen: View {
     .safeAreaInset(edge: .bottom, spacing: .zero) {
       if !state.isLeaving { LibraryPagingNotice(state: state) }
     }
+    .environment(\.libraryOnlineCoverSources, state.input.onlineCoverSources)
     .environment(\.libraryMarqueesEnabled, marqueeEnabled
       && (frontScreen == nil || frontScreen == ObjectIdentifier(state))
       && !state.saved.isFilterSheetOpen && !state.browseControls.saved.expanded && state.quickBook == nil && state.deleteImportedItem == nil)

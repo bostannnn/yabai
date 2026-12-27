@@ -61,10 +61,12 @@ import Testing
     #expect(!state.confirming && state.batch?.label == "Downloading 4")
     state.press(offline: false, sizeOf: nil) { opens += 1 }
     #expect(opens == 1)
+    state.press(offline: true, sizeOf: nil) { opens += 1 }
+    #expect(opens == 2 && !state.confirming)
     input.actionContext.locallyAvailableItemIds = ModelStringSet(issues.map(\.id))
     try await visit.update(issues: issues, input: input, unreadFirst: true, queued: []).value
     state.press(offline: false, sizeOf: nil) { opens += 1 }
-    #expect(state.batch?.label == "On this device" && !state.confirming && opens == 1)
+    #expect(state.batch?.label == "On this device" && !state.confirming && opens == 2)
   }
 
   @Test func dismissalCancelsTheQuestionAndLateRepliesCannotReplaceIt() async throws {

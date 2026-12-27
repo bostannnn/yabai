@@ -120,8 +120,8 @@ struct LibraryTopBar: ViewModifier {
     let command = reading.map { value in
       AnyView(LibraryPileCommand(icon: .PileN, label: value.label, count: value.count,
         description: "In progress", selected: value.shown) {
-          if value.shown { screen.backToPile = value.filters }
-          else { route.pileReturn.opened(source: screen.input.source, from: screen.input.filters) }
+          screen.backToPile = value.shown && value.filters != screen.input.filters ? value.filters : nil
+          if !value.shown { route.pileReturn.opened(source: screen.input.source, from: screen.input.filters) }
           screen.callbacks.onFilterStateChanged(value.filters)
         }.accessibilityIdentifier("library-in-progress"))
     }

@@ -64,6 +64,10 @@ extension LibraryRoute {
     input.isLoadingSource =
       !ui.isSelectedSourceHydrated || ui.isSelectedLibraryLocalAvailabilityPending
     input.sourceUnreachable = actions.sourceUnreachable
+    // Checking can retain the previous connection badge, but fetching requires a positive answer.
+    input.onlineCoverSources = Set(ui.sourceConnectivityBySource.compactMap { source, status in
+      status == .Online && source != .LOCAL ? source : nil
+    })
     input.sourceNotConnected = source != .LOCAL && !ui.connection(source).hasStoredSession
     input.filters = ui.selectedLibraryFilters
     input.filterPanels = ui.selectedLibraryFilterPanels
