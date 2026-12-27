@@ -3,8 +3,10 @@ package com.example.unifiedreader.feature.lists
 import android.animation.ValueAnimator
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,6 +70,12 @@ fun ListFlightStage(
     modifier: Modifier = Modifier,
 ) {
     FlightControl(flight, open, backEnabled, onBack)
+    val density = LocalDensity.current
+    val status = WindowInsets.statusBars.getTop(density)
+    SideEffect {
+        flight.clock = status / 2f
+        flight.buttons = status + with(density) { BarMiddle.toPx() }
+    }
     Box(modifier.onPlaced { flight.stage = it }) {
         // Under a page the drawer isn't there for TalkBack either.
         val quiet = if (flight.shown == null) Modifier else Modifier.clearAndSetSemantics {}
@@ -142,7 +150,7 @@ private fun Modifier.flyingPage(flight: ListFlight): Modifier = graphicsLayer {
     }
     clip = plan != null
     shape = if (plan == null) RectangleShape else {
-        FlightWindow(between(plan.folder, Rect(Offset.Zero, size), progress), flightCorner(progress).toPx())
+        FlightWindow(flightWindow(plan.folder, Rect(Offset.Zero, size), progress), flightCorner(progress).toPx())
     }
 }
 
@@ -157,7 +165,7 @@ private fun FlyingParts(
     // Covers may rise over the folder's upper edge, but never hang out below it.
     Box(
         Modifier.fillMaxSize().clearAndSetSemantics {}.graphicsLayer {
-            val window = between(plan.folder, Rect(Offset.Zero, size), flight.progress)
+            val window = flightWindow(plan.folder, Rect(Offset.Zero, size), flight.progress)
             clip = true
             alpha = flightRamp(flight.progress, 0f, FolderHandsOver)
             shape = FlightWindow(window.copy(top = window.top - AboveFolder.toPx()), flightCorner(flight.progress).toPx())
@@ -165,7 +173,7 @@ private fun FlyingParts(
     ) {
         val books = remember(list, itemsById) { list.folderBooks(itemsById) }
         plan.covers.asReversed().forEach { cover ->
-            books.getOrNull(cover.index)?.let { book -> FlyingCover(flight, cover, book, art) }
+            (cover.item ?: books.getOrNull(cover.index))?.let { book -> FlyingCover(flight, cover, book, art) }
         }
         plan.name?.let { (from, to) ->
             Text(
@@ -180,7 +188,8 @@ private fun FlyingParts(
                     scaleY = size
                     transformOrigin = TransformOrigin(0f, 0f)
                 },
-                color = LocalLoopColors.current.coverInk, style = ListPageNameStyle,
+                color = LocalLoopColors.current.coverInk,
+                style = AppListFolderDefaults.nameStyle(ListPageNameSize),
                 maxLines = ListPageNameLines, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -223,7 +232,8 @@ private const val FingerShare = 0.6f
 /** Until here the folder is still there under the page, so its line fades instead of blinking. */
 internal const val FolderHandsOver = 0.12f
 private const val CornerOpens = 0.55f
-private const val FolderNameShare = 22f / 32f
+private val BarMiddle = 28.dp
+private const val FolderNameShare = 22f / ListPageNameSize
 private val FolderCorner = 26.dp
 private val CoverCorner = 5.dp
 private val AboveFolder = 60.dp

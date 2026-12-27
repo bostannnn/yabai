@@ -1,33 +1,20 @@
 package com.example.unifiedreader.feature.lists
 
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -36,29 +23,19 @@ import com.example.unifiedreader.core.model.ListRules
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.pill
 import com.example.unifiedreader.feature.library.ItemProgressSummary
-import com.example.unifiedreader.feature.library.LibraryGridMetrics
+import com.example.unifiedreader.feature.library.LibraryBesideFrame
 import com.example.unifiedreader.feature.library.LibraryRatingBadgeState
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppListFolderDefaults
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSwitch
-import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.loopCoverTones
 import com.example.unifiedreader.ui.theme.AppMotion
 import kotlin.math.roundToInt
 
-/**
- * One list, in two layers: on the colour of its first book its name, description and facts, Continue (or
- * Read) and its second button (Change filters, Add books or Edit), the Order chip and Hide
- * finished on a sheet over it, then its books as covers in the library's grid ([cellSizeDp] wide at least), numbered
- * when the list is in Your order. Filters narrows what shows, with the library's own panel over
- * the list's books; the picks live on this page only. A book that left the library keeps its cover, greyed.
- * [selection] holds the picked books while selecting ([canSelect]: a list you pick); use Select books or
- * long-press a cover to start.
- */
+/** Filters and Hide finished narrow the grid only. Reading and the pile follow the whole list. */
 @Composable
 fun UserListPage(
     list: UserList,
@@ -89,64 +66,62 @@ fun UserListPage(
     ratingByItemId: Map<String, LibraryRatingBadgeState> = emptyMap(),
     tones: ListTones = { loopCoverTones(null) },
     contentBottomInset: Dp = Dp.Hairline,
+    library: ListPageLibrary = remember { ListPageLibrary() },
+    onBack: () -> Unit = {},
+    row: ListPageRow = remember { ListPageRow() },
 ) {
-    val gridState = rememberLazyGridState()
-    val top = contentTopInset + AppLayout.contentTop
-    val sheet = rememberListPageSheet(gridState, top)
-    ReportsScroll(sheet, contentTopInset, onScrolledChanged)
+    val grid = rememberLazyGridState()
     val next = remember(books) { books.nextToRead() }
     val narrowing = rememberListNarrowing(list, books, onDeviceItemIds)
     if (narrowing.isOpen) ListNarrowingSheet(narrowing, libraryTitlesById, tagKindOf)
     val picking = ListPicking(canSelect, selection, onSelectionChange)
-    val mixesSources = remember(books) { books.map { it.entry.sourceType }.distinct().size > 1 }
-    val rises = remember(sheet) { Modifier.graphicsLayer { translationY = sheet.lift } }
-    val onSheet = rises.padding(top = AppLayout.headingGap)
-    val brought = remember(list) { list.sortedEntries().take(AppListFolderDefaults.Covers).map(UserListEntry::itemId) }
-    Box(modifier) {
-        ListPageGround(sheet, books.firstOrNull()?.let { tones(it.item ?: it.entry.asReadableItem()) }, Modifier.matchParentSize())
-        LazyVerticalGrid(
-            columns = LibraryGridMetrics(cellSizeDp),
-            state = gridState,
-            contentPadding = listPagePadding(top, contentBottomInset),
-            horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
-            verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
-        ) {
-            wholeLine("header") {
-                // The header ends with the colour; the sheet's own first gap is the grid's.
-                UserListHeader(list, books, next, cover, onOpenBook, onEdit, onAddBooks, Modifier.padding(bottom = AppLayout.inset))
+    val mixesSources = remember(books) { books.any { it.entry.sourceType != books.first().entry.sourceType } }
+    val brought = remember(books) { books.take(AppListFolderDefaults.Covers).map { it.entry.itemId } }
+    val keep: (@Composable (Modifier) -> Unit)? = keepDownloadedLine?.let { line ->
+        { place -> KeepDownloadedRow(list, line, onSetKeepDownloaded, place) }
+    }
+    BoxWithConstraints(modifier) {
+        val edges = LocalLibraryEdges.current
+        val direction = LocalLayoutDirection.current
+        val width = maxWidth - edges.calculateLeftPadding(direction) - edges.calculateRightPadding(direction)
+        val height = maxHeight - edges.calculateTopPadding() - edges.calculateBottomPadding()
+        val pane = listPaneWidth(width, height, LocalDensity.current.fontScale, books.isEmpty())
+        val tiles: LazyGridScope.(Modifier, LibraryBesideFrame?) -> Unit = { rise, frame ->
+            if (narrowing.shown.isEmpty() && (books.isNotEmpty() || onAddBooks == null)) {
+                wholeLine("empty") { UserListEmpty(list, books, narrowing.narrows, rise) }
             }
-            // Nothing to download, order or narrow in an empty list: only its header, or why nothing is in it.
-            if (books.isEmpty()) {
-                if (onAddBooks == null) {
-                    wholeLine("empty") { UserListEmpty(list, books, narrowed = false, onSheet) }
-                }
-                return@LazyVerticalGrid
-            }
-            if (keepDownloadedLine != null) {
-                wholeLine("keep-downloaded") {
-                    KeepDownloadedRow(list, keepDownloadedLine, onSetKeepDownloaded, onSheet)
-                }
-            }
-            wholeLine("books-heading") {
-                ListBooksHeading(list, narrowing, picking, onEdit, onSetOrder, onSetHideFinished, onSheet)
-            }
-            items(items = narrowing.shown, key = ShownListBook::key) { shown ->
-                val itemId = shown.book.entry.itemId
+            itemsIndexed(narrowing.shown, key = { _, shown -> shown.key }) { index, shown ->
+                val id = shown.book.entry.itemId
+                val move = if (frame?.moving == true) Modifier else movesToItsPlace()
                 UserListBookTile(
-                    book = shown.book,
-                    number = if (list.isReadingOrder) shown.position + 1 else null,
-                    isNext = shown.book == next && list.isReadingOrder,
-                    showSource = mixesSources,
-                    cover = cover,
-                    selected = selection?.contains(itemId),
-                    onClick = { picking.tap(shown.book, onOpenBook) },
-                    onLongClick = picking.starts(itemId),
-                    modifier = movesToItsPlace().then(rises),
-                    coverModifier = if (itemId in brought) Modifier.broughtByFolder(itemId) else Modifier,
-                    everyBookIsRead = list.kind == UserListKind.Finished,
-                    rating = ratingByItemId[itemId],
+                    shown.book, if (list.isReadingOrder) shown.position + 1 else null,
+                    shown.book == next && list.isReadingOrder, mixesSources, cover, selection?.contains(id),
+                    onClick = { picking.tap(shown.book, onOpenBook) }, onLongClick = picking.starts(id),
+                    modifier = move.then(frame?.card(index) ?: rise),
+                    coverModifier = folderCover(frame, id, brought),
+                    everyBookIsRead = list.kind == UserListKind.Finished, rating = ratingByItemId[id],
                 )
             }
+        }
+        if (pane == null) {
+            ListPagePhone(
+                grid, list, books.isEmpty(), hasPlaces = books.isEmpty() && onAddBooks != null, narrowing.shown.size,
+                books.firstOrNull()?.let { tones(it.item ?: it.entry.asReadableItem()) },
+                contentTopInset, contentBottomInset, cellSizeDp, onScrolledChanged,
+                header = { UserListHeader(list, books, next, cover, onOpenBook, onEdit, onAddBooks, it) },
+                heading = { ListBooksHeading(list, narrowing, picking, onEdit, onSetOrder, onSetHideFinished, it) },
+                keep = keep, tiles = { tiles(it, null) },
+            )
+        } else {
+            ListPageWide(
+                grid, pane, cellSizeDp, list, narrowing, library, selection != null,
+                onOpenBook, onBack, row, commands = { BooksCommands(list, narrowing, onEdit, onSetOrder, onSetHideFinished) },
+                introduction = {
+                    ListIntroduction(list, books, onEdit, onAddBooks)
+                    keep?.invoke(Modifier)
+                },
+                tiles = { tiles(Modifier, it) },
+            )
         }
     }
 }
@@ -157,21 +132,8 @@ private fun LazyGridItemScope.movesToItsPlace() = Modifier.animateItem(
     fadeOutSpec = AppMotion.effects(),
 )
 
-private fun LazyGridScope.wholeLine(key: String, content: @Composable () -> Unit) =
+internal fun LazyGridScope.wholeLine(key: String, content: @Composable () -> Unit) =
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
-
-@Composable
-private fun listPagePadding(top: Dp, bottom: Dp): PaddingValues {
-    val gutter = appGutter()
-    val edges = LocalLibraryEdges.current
-    val direction = LocalLayoutDirection.current
-    return PaddingValues(
-        start = gutter + edges.calculateStartPadding(direction),
-        end = gutter + edges.calculateEndPadding(direction),
-        top = top,
-        bottom = AppLayout.contentBottom + bottom,
-    )
-}
 
 /** Picking books on the page: [picked] is null until it starts. */
 internal class ListPicking(
@@ -209,21 +171,12 @@ private fun KeepDownloadedRow(list: UserList, line: String, onChange: (Boolean) 
     }
 }
 
-/** Whether the header has gone up under the bar, so the bar gets its surface and the list's name. */
-@Composable
-private fun ReportsScroll(sheet: ListPageSheet, bar: Dp, onScrolledChanged: (Boolean) -> Unit) {
-    val barEdge = with(LocalDensity.current) { bar.toPx() }
-    val scrolled by remember(sheet, barEdge) { derivedStateOf { sheet.edge < barEdge } }
-    LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
-    val flight = LocalListFlight.current ?: return
-    SideEffect { flight.page.hasScrolled = { sheet.edge < barEdge } }
-}
-
 /** One of the covers that come out of the folder: it says where it is, and waits until its picture has landed. */
 @Composable
-private fun Modifier.broughtByFolder(itemId: String): Modifier {
-    val flight = LocalListFlight.current ?: return this
-    return onPlaced { flight.page.covers[itemId] = it }.graphicsLayer { alpha = if (flight.hidesCover(itemId)) 0f else 1f }
+private fun folderCover(frame: LibraryBesideFrame?, itemId: String, brought: List<String>): Modifier {
+    val flight = LocalListFlight.current
+    if (flight == null || frame != null || itemId !in brought) return Modifier
+    return Modifier.onPlaced { flight.page.covers[itemId] = it }.graphicsLayer { alpha = if (flight.hidesCover(itemId)) 0f else 1f }
 }
 
 object UserListPageDefaults {
@@ -244,6 +197,13 @@ internal fun List<UserListBook>.seriesSummaryLine(): String {
     val series = if (size == 1) "1 series" else "$size series"
     val issues = sumOf { it.item?.issueCount ?: 0 }
     return if (issues > 0) "$series · $issues issues" else series
+}
+
+/** "48 books · 24 read". */
+internal fun UserList.countLine(books: List<UserListBook>): String = when (kind) {
+    UserListKind.ServerCollection -> books.seriesSummaryLine()
+    UserListKind.Finished -> books.finishedSummaryLine()
+    else -> books.summaryLine()
 }
 
 /** "Your list · Kavita and Local", "Built in", "Smart list · updates itself", "Grimmory shelf · on the server". */

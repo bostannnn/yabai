@@ -77,12 +77,12 @@ internal fun Modifier.sweptWith(pile: AppCoverPileState, index: Int, far: Dp): M
 }
 
 @Composable
-internal fun BookWords(words: LibraryPileWords, metrics: LibraryPilePlace, modifier: Modifier = Modifier) {
+internal fun BookWords(words: LibraryPileWords, metrics: LibraryPilePlace, modifier: Modifier = Modifier, details: Boolean = true) {
     val colors = LocalLoopColors.current
     Column(modifier.widthIn(max = WidestWords).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth()) {
             PileTitle(words.title, metrics, Modifier.align(Alignment.Center))
-            Icon(
+            if (details) Icon(
                 AppIcons.MoreHoriz, null,
                 Modifier.align(Alignment.TopEnd).padding(end = MoreInset).height(metrics.titleLine).width(MoreIcon),
                 tint = colors.coverSecondInk,
@@ -184,9 +184,14 @@ private fun PileFacts(facts: List<String>, metrics: LibraryPilePlace, modifier: 
 
 /** Nothing in progress, and what to do about it. */
 @Composable
-internal fun BareWords(metrics: LibraryPilePlace, invitation: String, modifier: Modifier = Modifier) {
+internal fun BareWords(
+    metrics: LibraryPilePlace,
+    invitation: String,
+    modifier: Modifier = Modifier,
+    title: String = NothingInProgress,
+) {
     Column(modifier.widthIn(max = WidestWords).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        PileTitle(NothingInProgress, metrics)
+        PileTitle(title, metrics)
         PileLine(invitation, Modifier.padding(horizontal = WordsInset), lines = 2)
     }
 }

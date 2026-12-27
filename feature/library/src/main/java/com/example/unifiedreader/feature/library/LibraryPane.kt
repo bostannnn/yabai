@@ -79,11 +79,11 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
     Box(Modifier.fillMaxSize()) {
         val tones = pileTones(content.reading.books, content.coverImageUrlProvider)
         val ground = Modifier.fillMaxSize().libraryPushedGround { Offset(slide.places.edge(slide.progress).toPx(), 0f) }
-        LibraryGround(content.reading.pile, tones, ground) {
-            Size((slide.places.edge(slide.progress) + LibraryListRadius).toPx(), size.height)
+        LibraryGround(content.reading.pile, tones, ground, content::coversWindow) {
+            if (content.presence() < 1f) size else Size((slide.places.edge(slide.progress) + LibraryListRadius).toPx(), size.height)
         }
         // As one picture: covers that fade one by one show through each other.
-        Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer { alpha = there }) {
+        Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer { alpha = there * content.presence() }) {
             if (covered && there == 0f) return@Box
             val books = Modifier.fillMaxSize().libraryPushedBooks { slide.places.edge(slide.progress).toPx() }
             Box(books.clearAndSetSemantics {}) { PaneBooks(slide, metrics, content, touch) }
@@ -107,7 +107,7 @@ private fun BoxScope.PaneBooks(slide: LibrarySlide, metrics: LibraryPaneMetrics,
                             Modifier.sweptWith(reading.pile, index, PaneWordsTravel),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            BookWords(reading.words[index], metrics)
+                            BookWords(reading.words[index], metrics, details = content.hasDetails(reading.books[index].item))
                             ContinueLabel(reading.words[index].action, Modifier.padding(top = ContinueGap).width(metrics.factsWidth))
                         }
                     }
@@ -119,7 +119,7 @@ private fun BoxScope.PaneBooks(slide: LibrarySlide, metrics: LibraryPaneMetrics,
             QuietPile(metrics, place)
             PaneWords(slide, metrics) { QuietWords(metrics) }
         }
-        else -> PaneWords(slide, metrics) { BareWords(metrics, OpenAnyBook) }
+        else -> PaneWords(slide, metrics) { BareWords(metrics, content.invitation, title = content.emptyTitle) }
     }
 }
 
@@ -190,7 +190,10 @@ private fun StripWords(slide: LibrarySlide, reading: LibraryPiledBooks) {
 private fun BoxScope.PaneTouches(slide: LibrarySlide, metrics: LibraryPaneMetrics, content: LibraryPaneContent, touch: LibraryPileTouch) {
     val reading = content.reading
     if (slide.showsPane) {
-        LibraryPileTouches(reading, metrics, touch, OpenAnyBook, Modifier.fillMaxSize())
+        LibraryPileTouches(
+            reading, metrics, touch, content.invitation, Modifier.fillMaxSize(), emptyTitle = content.emptyTitle,
+            hasDetails = reading.front?.item?.let(content::hasDetails) == true,
+        )
         content.command?.let {
             LibraryPileButton(
                 it, wide = true,
@@ -207,7 +210,7 @@ private fun BoxScope.PaneTouches(slide: LibrarySlide, metrics: LibraryPaneMetric
                 .padding(horizontal = AppLayout.gridGap).fillMaxWidth().height(StripTouch)
                 .clip(AppCoverShape.shape)
                 .clickable(role = Role.Button, onClick = reading::readFront)
-                .semantics { contentDescription = "${words.action}: ${words.spoken}" },
+                .semantics { contentDescription = "${reading.description}, ${words.action}: ${words.spoken}" },
         )
     }
 }
@@ -247,7 +250,6 @@ internal fun Modifier.libraryListSheet(): Modifier = libraryPushedList {
 
 internal const val LibraryPaneTag = "library-pane"
 internal const val SetAsideAlpha = 0.38f
-private const val OpenAnyBook = "Open any book to start"
 
 private val PaneWordsTravel = 130.dp
 private val WordsAway = 90.dp

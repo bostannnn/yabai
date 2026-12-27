@@ -32,7 +32,6 @@ import com.example.unifiedreader.feature.lists.SmartListDraft
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.UserListDraft
 import com.example.unifiedreader.feature.lists.UserListKind
-import com.example.unifiedreader.feature.lists.books
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
@@ -63,19 +62,14 @@ internal fun ListsTopBar(
     // The library's books, for Undo after Remove.
     catalog: List<ReadableItem> = emptyList(),
 ) {
-    val onShelfFailure = rememberShelfFailureToast()
-    val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
-    val actions = ListsBarActions(
-        onPin = { listId, pinned -> listsViewModel.setPinned(listOf(listId), pinned) },
-        onHide = { listId, hidden -> listsViewModel.setHidden(listOf(listId), hidden) },
-        onChangeBooks = { list, picked, remove ->
-            changeListBooks(list, picked, remove = remove, listsViewModel = listsViewModel, catalog = catalog, onFailure = onShelfFailure)
-        },
-    )
     val onColour = state.isBarOnColour
-    StatusIconsOver(colour = onColour)
+    StatusIconsOver(colour = state.isClockOnColour)
+    if (state.pageHasRow) return
+    val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
+    val actions = listsBarActions(listsViewModel, catalog)
     val colors = LocalLoopColors.current
-    val ink by animateColorAsState(if (onColour) colors.coverInk else colors.onBackground, AppMotion.effects(), label = "listsBarInk")
+    val tone = if (onColour && !state.isBarRaised) colors.coverInk else colors.onBackground
+    val ink by animateColorAsState(tone, AppMotion.effects(), label = "listsBarInk")
     ThemedTopBarContainer(surfaceVisible = state.isBarRaised) {
         CompositionLocalProvider(LocalContentColor provides ink) {
             Row(
@@ -119,7 +113,7 @@ private fun RowScope.ListsBar(
             title = draft.barTitle(), icon = AppIcons.ArrowBack, iconLabel = "Cancel editing",
             leaveLabel = "Cancel", canLeave = !state.saving,
         ) { state.editDraft = null }
-        state.openListId != null && state.bookSelection != null -> ListBooksSelectionBar(state, actions.onChangeBooks)
+        state.openListId != null && state.bookSelection != null -> ListBooksSelection(state, actions.onChangeBooks)
         else -> Crossfade(state.openListId, Modifier.fillMaxWidth(), AppMotion.effects(), label = "listsBar") { listId ->
             if (listId == null) ListsHeader(state, onDrawerClick) else ListPageHeader(listId, state, preferences[listId], actions)
         }
@@ -187,7 +181,7 @@ private fun ListPageHeader(listId: String, state: ListsRouteState, preference: L
         AppIconButton(onClick = { state.back() }) {
             Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Back to lists")
         }
-        Crossfade(if (state.isBarRaised) name else "", Modifier.weight(1f), AppMotion.effects(), label = "listsBarName") { shown ->
+        Crossfade(if (state.isPageScrolled) name else "", Modifier.weight(1f), AppMotion.effects(), label = "listsBarName") { shown ->
             Text(
                 shown, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -198,11 +192,11 @@ private fun ListPageHeader(listId: String, state: ListsRouteState, preference: L
 }
 
 /**
- * The bar while books are picked on a list's page: Close, how many, Move to the top (a list with
- * an order of its own) and Remove, each saved at once.
+ * While books are picked on a list's page, in the bar or over the books of a wide window: Close, how many, Move to the
+ * top (a list with an order of its own) and Remove, each saved at once.
  */
 @Composable
-private fun RowScope.ListBooksSelectionBar(
+internal fun ListBooksSelection(
     state: ListsRouteState,
     onChangeBooks: (list: UserList, picked: Set<String>, remove: Boolean) -> () -> Unit,
 ) {
@@ -224,28 +218,30 @@ private fun RowScope.ListBooksSelectionBar(
             ),
         )
     }
-    AppIconButton(onClick = { state.bookSelection = null }) {
-        Icon(imageVector = AppIcons.Close, contentDescription = "Stop selecting")
-    }
-    Text(
-        text = "${picked.size} selected",
-        style = MaterialTheme.typography.titleMedium,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
-    if (list != null && picked.size < list.entries.size) {
-        AppIconButton(onClick = { state.bookSelection = list.entries.mapTo(LinkedHashSet()) { entry -> entry.itemId } }) {
-            Icon(AppIcons.SelectAll, "Select all")
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(BarGap), Alignment.CenterVertically) {
+        AppIconButton(onClick = { state.bookSelection = null }) {
+            Icon(imageVector = AppIcons.Close, contentDescription = "Stop selecting")
         }
-    }
-    if (list != null && list.kind != UserListKind.ServerShelf && list.kind != UserListKind.ServerCollection) {
-        AppIconButton(onClick = { change(remove = false) }, enabled = picked.isNotEmpty()) {
-            Icon(AppIcons.VerticalAlignTop, "Move to the top")
+        Text(
+            text = "${picked.size} selected",
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (list != null && picked.size < list.entries.size) {
+            AppIconButton(onClick = { state.bookSelection = list.entries.mapTo(LinkedHashSet()) { entry -> entry.itemId } }) {
+                Icon(AppIcons.SelectAll, "Select all")
+            }
         }
-    }
-    AppButton(onClick = { change(remove = true) }, enabled = list != null && picked.isNotEmpty()) {
-        Text(text = "Remove", fontWeight = FontWeight.SemiBold)
+        if (list != null && list.kind != UserListKind.ServerShelf && list.kind != UserListKind.ServerCollection) {
+            AppIconButton(onClick = { change(remove = false) }, enabled = picked.isNotEmpty()) {
+                Icon(AppIcons.VerticalAlignTop, "Move to the top")
+            }
+        }
+        AppButton(onClick = { change(remove = true) }, enabled = list != null && picked.isNotEmpty()) {
+            Text(text = "Remove", fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

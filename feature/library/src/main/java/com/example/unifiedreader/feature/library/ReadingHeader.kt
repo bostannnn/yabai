@@ -48,7 +48,11 @@ internal fun readingPaneAction(): ReadingPaneAction? = LocalHeader.current?.pane
 
 @Composable
 internal fun ReadingPaneButton(tint: Color, modifier: Modifier = Modifier) {
-    val action = readingPaneAction() ?: return
+    ReadingPaneButton(readingPaneAction() ?: return, tint, modifier)
+}
+
+@Composable
+internal fun ReadingPaneButton(action: ReadingPaneAction, tint: Color, modifier: Modifier = Modifier) {
     LoopIconButton(
         icon = action.icon,
         label = action.label,

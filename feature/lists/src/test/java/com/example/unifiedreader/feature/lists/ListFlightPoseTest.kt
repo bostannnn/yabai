@@ -40,4 +40,14 @@ class ListFlightPoseTest {
         assertEquals(0f, restComes(0.4f), 0f)
         assertTrue(flightCover(covers[0], 0.45f, arc = 30f).top < flightCover(covers[0], 0.45f, arc = 0f).top)
     }
+
+    @Test
+    fun `the window stays the size of the folder until the page has taken over from it`() {
+        val page = Rect(0f, 0f, 400f, 900f)
+
+        assertEquals(folder, flightWindow(folder, page, 0f))
+        assertEquals(folder, flightWindow(folder, page, FolderHandsOver))
+        assertTrue(flightWindow(folder, page, 0.5f).height > folder.height)
+        assertEquals(page, flightWindow(folder, page, 1f))
+    }
 }

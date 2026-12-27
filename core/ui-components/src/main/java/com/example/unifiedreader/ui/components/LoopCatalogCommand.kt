@@ -26,12 +26,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** Two independent 48 dp targets share a 38 dp visual track and a centered divider. */
+/** Two independent 48 dp targets share a 38 dp visual track and a centered divider. Where only one is offered it has the track alone. */
 @Composable
 fun LoopCatalogCommands(
-    filter: @Composable () -> Unit,
+    filter: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
-    order: @Composable () -> Unit,
+    order: (@Composable () -> Unit)?,
 ) {
     val colors = LocalLoopColors.current
     Row(
@@ -43,9 +43,9 @@ fun LoopCatalogCommands(
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        filter()
-        Box(Modifier.size(1.dp, 16.dp).background(colors.onBackground.copy(alpha = 0.14f)))
-        order()
+        filter?.invoke()
+        if (filter != null && order != null) Box(Modifier.size(1.dp, 16.dp).background(colors.onBackground.copy(alpha = 0.14f)))
+        order?.invoke()
     }
 }
 

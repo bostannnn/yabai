@@ -16,6 +16,10 @@ internal fun between(from: Rect, to: Rect, share: Float) = Rect(
     lerp(from.right, to.right, share), lerp(from.bottom, to.bottom, share),
 )
 
+/** What the page is seen through: its folder until the page has taken over from it, then more, up to the whole [page]. */
+internal fun flightWindow(folder: Rect, page: Rect, progress: Float): Rect =
+    between(folder, page, ((progress - FolderHandsOver) / (1f - FolderHandsOver)).coerceAtLeast(0f))
+
 /** The covers leave 5 % after one another and rise in an arc on the way; [arc] is the height of the first one's. */
 internal fun flightCover(cover: ListFlightCover, progress: Float, arc: Float): Rect {
     val late = cover.index * CoverDelay
@@ -26,7 +30,8 @@ internal fun flightCover(cover: ListFlightCover, progress: Float, arc: Float): R
 
 /** How much darker a cover still is than on the page: the ones behind come out of the shade. */
 internal fun flightShade(cover: ListFlightCover, progress: Float, shade: Float): Float =
-    shade * (1f - flightRamp(progress, CoverLeaves + cover.index * CoverDelay, CoverLands + cover.index * CoverDelay))
+    lerp(shade, if (cover.rank == 0) 0f else if (cover.rank == 1) NearShade else FarShade,
+        flightRamp(progress, CoverLeaves + cover.index * CoverDelay, CoverLands + cover.index * CoverDelay))
 
 internal fun flightName(progress: Float): Float = flightRamp(progress, 0f, NameLands)
 
@@ -45,3 +50,6 @@ private const val NameLands = 0.85f
 private const val SheetStarts = 0.12f
 private const val RestStarts = 0.55f
 private const val RestThere = 0.95f
+
+private const val NearShade = 0.3f
+private const val FarShade = 0.52f

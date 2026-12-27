@@ -150,7 +150,7 @@ private fun BoxScope.PiledBook(
         coverImageUrlProvider = coverImageUrlProvider,
         onCoverVisible = onCoverVisible,
         imageVariant = LibraryCoverImageVariant.GridLarge,
-        modifier = Modifier.fillMaxSize().then(if (front) jacket.modifier else Modifier),
+        modifier = Modifier.fillMaxSize().pileLanding(reading, index).then(if (front) jacket.modifier else Modifier),
         showReadBadge = false,
     )
     if (front && touch.focused) {

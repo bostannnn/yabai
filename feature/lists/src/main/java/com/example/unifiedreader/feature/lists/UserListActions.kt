@@ -23,18 +23,26 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.appActionWidth
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import java.util.concurrent.TimeUnit
 
 @Composable
-internal fun ListActions(list: UserList, ink: ListPageInk, onEdit: () -> Unit, onAddBooks: (() -> Unit)?) {
+internal fun ListActions(
+    list: UserList,
+    ink: ListPageInk,
+    onEdit: () -> Unit,
+    onAddBooks: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     if (list.smart == null && list.kind == UserListKind.ServerMagicShelf) return
     FlowRow(
-        Modifier.padding(top = AppLayout.headingGap),
+        modifier,
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
@@ -45,6 +53,32 @@ internal fun ListActions(list: UserList, ink: ListPageInk, onEdit: () -> Unit, o
             HeaderAction("Edit", AppIcons.Edit, ink, onEdit)
         }
     }
+}
+
+@Composable
+internal fun ListRules(list: UserList, ink: ListPageInk, onEdit: () -> Unit) {
+    val rules = list.smart?.rules ?: return
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+    ) {
+        rules.pills().forEach { pill ->
+            Text(
+                pill,
+                Modifier.glass(ink, CircleShape).clickable(enabled = list.isEditable, onClickLabel = "Change filters", onClick = onEdit)
+                    .padding(horizontal = AppLayout.gridGap, vertical = AppLayout.headingGap),
+                color = ink.first, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+/** What puts books into a list you can't edit here; null for the ones you can. */
+internal fun UserList.howItFills(): String? = when {
+    kind == UserListKind.Stalled -> "Started, then left for ${TimeUnit.MILLISECONDS.toDays(StalledAfterMillis)} days."
+    kind == UserListKind.ServerMagicShelf && smart?.rules == null ->
+        server?.let { "Change these rules in ${it.sourceType.displayName()}'s web app." }
+    else -> null
 }
 
 @Composable
@@ -72,14 +106,18 @@ internal fun FirstBooksButton(onAddBooks: () -> Unit, modifier: Modifier = Modif
     }
 }
 
-/** A light pane on the colour. Without one, and in High Contrast, an outline. */
+/** A light pane on the colour, a grey one on paper; in High Contrast an outline. */
 @Composable
 internal fun Modifier.glass(ink: ListPageInk, shape: Shape): Modifier = clip(shape).then(
-    if (ink.onColour) Modifier.background(ink.first.copy(alpha = GlassFill)).border(1.dp, ink.first.copy(alpha = GlassEdge), shape)
-    else Modifier.border(1.dp, ink.second, shape),
+    when {
+        ink.onColour -> Modifier.background(ink.first.copy(alpha = GlassFill)).border(1.dp, ink.first.copy(alpha = GlassEdge), shape)
+        LocalLoopColors.current.highContrast -> Modifier.border(1.dp, ink.second, shape)
+        else -> Modifier.background(ink.first.copy(alpha = PaperFill))
+    },
 )
 
 private const val GlassFill = 0.14f
+private const val PaperFill = 0.07f
 private const val GlassEdge = 0.12f
 private val ActionHeight = 44.dp
 private val ActionIcon = 18.dp

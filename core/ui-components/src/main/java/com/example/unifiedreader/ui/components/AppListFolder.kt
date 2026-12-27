@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -220,24 +221,32 @@ object AppListFolderDefaults {
 
     /** On a phone the folders slide over each other. */
     @Composable
-    fun phone(): AppListFolderSize = folder(height = 196.dp, pitch = 112.dp, cover = 76.dp, nameStyle(22, -1.1f))
+    fun phone(): AppListFolderSize = folder(height = 196.dp, pitch = 112.dp, cover = 76.dp, nameSize = 22)
 
     /** On a tablet they lie still, in columns, and show more of themselves. */
     @Composable
-    fun tablet(): AppListFolderSize = folder(height = 236.dp, pitch = 132.dp, cover = 80.dp, nameStyle(20, -1f))
+    fun tablet(): AppListFolderSize = folder(height = 236.dp, pitch = 132.dp, cover = 80.dp, nameSize = 20)
 
     /** Larger text gets more room, so the two lines never run under the next folder. */
     @Composable
-    private fun folder(height: Dp, pitch: Dp, cover: Dp, name: TextStyle): AppListFolderSize {
+    private fun folder(height: Dp, pitch: Dp, cover: Dp, nameSize: Int): AppListFolderSize {
         val more = LargeTextRoom * (LocalDensity.current.fontScale - 1f).coerceIn(0f, 1f)
-        return remember(height, pitch, cover, more) { AppListFolderSize(height + more, pitch + more, cover, name) }
+        val name = nameStyle(nameSize)
+        return remember(height, pitch, cover, more, name) { AppListFolderSize(height + more, pitch + more, cover, name) }
     }
 
-    private fun nameStyle(size: Int, spacing: Float) = TextStyle(
-        fontWeight = FontWeight.ExtraBold, fontSize = size.sp, lineHeight = 1.1.em, letterSpacing = spacing.sp,
-        // As wide as the page's name when it is drawn smaller: no rounding to whole pixels.
-        textMotion = TextMotion.Animated,
-    )
+    /** A list's name, on its folder and on its page: the same letters in every size, because one grows into the other. */
+    @Composable
+    fun nameStyle(size: Int): TextStyle {
+        val font = MaterialTheme.typography.titleLarge.fontFamily
+        return remember(font, size) {
+            TextStyle(
+                fontFamily = font, fontWeight = FontWeight.ExtraBold, fontSize = size.sp, lineHeight = 1.12.em, letterSpacing = (-0.05).em,
+                // As wide as the page's name when it is drawn smaller: no rounding to whole pixels.
+                textMotion = TextMotion.Animated,
+            )
+        }
+    }
 }
 
 private val LargeTextRoom = 64.dp

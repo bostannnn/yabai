@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.comicVolumeLabel
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.core.model.volumeNumber
@@ -51,6 +52,8 @@ data class LibraryPileBook(
     val timeLeftMillis: Long? = null,
     /** Set for the next book of the reading order that is under way: it has its own words and its own way in. */
     val order: LibraryReadingOrderCard? = null,
+    /** Mixed piles give the whole issue number or the writer, even for long series. */
+    val fullByline: Boolean = false,
 ) {
     val item: ReadableItem get() = entry.item
 }
@@ -93,7 +96,7 @@ internal data class LibraryPileWords(
 internal fun libraryPileWords(book: LibraryPileBook): LibraryPileWords {
     val series = book.entry.series?.takeIf { it.index in it.read.indices }
     val title = book.item.libraryPrimaryText()
-    val line = book.order?.overline ?: book.item.placeLine(series)
+    val line = book.order?.overline ?: book.item.placeLine(series, book.fullByline)
     val facts = book.facts(series)
     return LibraryPileWords(
         title = title,
@@ -102,6 +105,7 @@ internal fun libraryPileWords(book: LibraryPileBook): LibraryPileWords {
         series = series?.takeIf { it.count <= MostParts },
         facts = facts,
         action = book.order?.readLabel ?: when {
+            book.item.isSeriesContainer() -> "Open"
             book.progress?.isComplete == true -> "Read again"
             book.isStarted -> "Continue"
             else -> "Read"
@@ -116,7 +120,7 @@ private val LibraryPileBook.isStarted: Boolean get() = progress.readingStatus() 
 
 private fun LibraryPileBook.facts(series: LibraryPileSeries?): List<String> {
     val left = when {
-        series != null && series.count > MostParts -> series.position()
+        !fullByline && series != null && series.count > MostParts -> series.position()
         isStarted && timeLeftMillis != null -> libraryReadingTimeLeftLabel(timeLeftMillis)
         else -> series?.waitingLabel()
     }
@@ -129,11 +133,12 @@ private fun LibraryPileBook.facts(series: LibraryPileSeries?): List<String> {
 }
 
 /** The author; for an issue, which one of how many. */
-private fun ReadableItem.placeLine(series: LibraryPileSeries?): String? {
+private fun ReadableItem.placeLine(series: LibraryPileSeries?, fullByline: Boolean): String? {
     val issue = issueLabel()
     return when {
+        fullByline && kind == ReadableItemKind.COMIC && (series == null || issue == null) -> comicMetadata?.writers?.firstOrNull()
         series == null -> librarySecondaryText()
-        series.count > MostParts -> issue?.label ?: librarySecondaryText()
+        !fullByline && series.count > MostParts -> issue?.label ?: librarySecondaryText()
         issue == null -> librarySecondaryText() ?: series.position()
         // A series that starts at number 100 has no "Issue 104 of 11".
         issue.number > series.count -> issue.label

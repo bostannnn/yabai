@@ -74,12 +74,24 @@ class ListsRouteState(
     /** The open list on its way out of its folder and back. */
     val flight = ListFlight()
 
-    val isBarRaised: Boolean get() = if (openListId == null) scrolled else isPageScrolled
+    val pageHasRow: Boolean
+        get() = flight.shown != null && flight.page.pane != null && !isEditing && !saving &&
+            (openListId != null || flight.isUnderBar)
 
-    /** The bar lies on the colour of the open list's first book. An empty list has none. */
+    val isBarRaised: Boolean
+        get() = when {
+            bookSelection != null -> true
+            openListId == null -> scrolled
+            else -> isPageScrolled && openListSnapshot?.entries?.isEmpty() == true
+        }
+
+    /** The sheet stops below the bar. Its ink stays light even when the small name takes over. */
     val isBarOnColour: Boolean
-        get() = openListId != null && !isPageScrolled && !isEditing && !saving &&
-            openListSnapshot?.entries?.isNotEmpty() == true && flight.isUnderBar
+        get() = !isEditing && !saving && flight.shown?.entries?.isNotEmpty() == true && flight.isUnderBar
+
+    /** The clock and the battery stand higher than the buttons, so the colour reaches them later; a raised bar covers it. */
+    val isClockOnColour: Boolean get() = isBarOnColour && flight.isUnderClock && (pageHasRow || !isBarRaised)
+
     private var naming by mutableStateOf(false)
     var isNewListOpen: Boolean
         get() = naming
