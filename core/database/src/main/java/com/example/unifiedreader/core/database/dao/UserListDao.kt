@@ -67,7 +67,8 @@ abstract class UserListDao {
         val entries = getEntries(listId)
         val byId = entries.associateBy(UserListEntryEntity::itemId)
         val named = orderedItemIds.mapNotNull(byId::get)
-        val rest = entries.filter { it.itemId !in orderedItemIds.toSet() }
+        val namedIds = orderedItemIds.toSet()
+        val rest = entries.filter { it.itemId !in namedIds }
         upsertEntries((named + rest).mapIndexed { index, entry -> entry.copy(position = index) })
         getList(listId)?.let { upsertList(it.copy(updatedAtEpochMillis = atEpochMillis)) }
     }

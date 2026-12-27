@@ -171,7 +171,7 @@ suspend fun pushDirtyKavitaJournalEntries(
             // Outside this batch: leave it for a later push.
             if (!itemsAreWholeCatalog) return@forEach
             // A Kavita chapter missing from the catalog was removed on the server; stop retrying it.
-            repository.markJournalEntrySyncState(entry.itemId, SyncState.CLEAN)
+            repository.settleJournalEntryIfCurrent(entry, SyncState.CLEAN)
             return@forEach
         }
         runSuspendCatching {
@@ -220,7 +220,7 @@ suspend fun pushDirtyKavitaJournalEntries(
                 )
             }
         }.onSuccess {
-            repository.markJournalEntrySyncState(entry.itemId, SyncState.CLEAN)
+            repository.settleJournalEntryIfCurrent(entry, SyncState.CLEAN)
         }.onFailure { error ->
             when (error) {
                 is CancellationException,
@@ -229,7 +229,7 @@ suspend fun pushDirtyKavitaJournalEntries(
             // Unreachable server: let the address failover around this push try the other address.
             if (error.isRetryableNetworkFailure()) throw error
             failures += error
-            repository.markJournalEntrySyncState(entry.itemId, SyncState.FAILED)
+            repository.settleJournalEntryIfCurrent(entry, SyncState.FAILED)
         }
     }
     return failures

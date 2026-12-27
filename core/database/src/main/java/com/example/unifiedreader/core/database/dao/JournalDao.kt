@@ -114,8 +114,16 @@ abstract class JournalDao {
     @Query("UPDATE item_journal_entries SET syncState = :syncState WHERE itemId = :itemId")
     abstract fun updateJournalEntrySyncState(itemId: String, syncState: String): Int
 
-    @Query("UPDATE item_journal_entries SET remoteReviewNoteId = :remoteReviewNoteId WHERE itemId = :itemId")
-    abstract fun updateJournalEntryRemoteReviewNoteId(itemId: String, remoteReviewNoteId: String?): Int
+    @Transaction
+    open fun settleJournalEntryIfCurrent(
+        expected: ItemJournalEntryEntity,
+        syncState: String,
+        remoteReviewNoteId: String?,
+    ) {
+        // Two edits can share a timestamp. Compare the entire upload snapshot inside the transaction.
+        if (getJournalEntry(expected.itemId) != expected) return
+        insertJournalEntry(expected.copy(syncState = syncState, remoteReviewNoteId = remoteReviewNoteId))
+    }
 
     @Transaction
     open fun replaceCleanSourceJournalCache(

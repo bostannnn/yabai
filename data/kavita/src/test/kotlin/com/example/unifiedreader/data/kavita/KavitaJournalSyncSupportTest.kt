@@ -739,12 +739,14 @@ private class RecordingJournalRepository(
     override suspend fun getDirtyJournalEntriesForSource(sourceType: SourceType): List<ItemJournalEntry> =
         dirtyEntries.filter { entry -> entry.sourceType == sourceType }
 
-    override suspend fun markJournalEntrySyncState(itemId: String, syncState: SyncState) {
-        markedSyncStates[itemId] = syncState
-    }
-
-    override suspend fun updateJournalEntryRemoteReviewNoteId(itemId: String, remoteReviewNoteId: String?) {
-        remoteReviewNoteIds[itemId] = remoteReviewNoteId
+    override suspend fun settleJournalEntryIfCurrent(
+        expected: ItemJournalEntry,
+        syncState: SyncState,
+        remoteReviewNoteId: String?,
+    ) {
+        if (expected !in dirtyEntries) return
+        markedSyncStates[expected.itemId] = syncState
+        if (syncState == SyncState.CLEAN) remoteReviewNoteIds[expected.itemId] = remoteReviewNoteId
     }
 }
 

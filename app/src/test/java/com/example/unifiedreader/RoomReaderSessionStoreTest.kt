@@ -38,6 +38,38 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 class RoomReaderSessionStoreTest {
     @Test
+    fun `returning catalog item without remote progress accepts reader writes again`() = runTest {
+        val progress = FakeReadingProgressDaoForStore()
+        val sessions = RecordingReaderSessionStateDao()
+        val store = RoomReaderSessionStore(progress, sessions, StandardTestDispatcher(testScheduler), writeScope = this)
+        val item = testItem()
+        val missing = item.copy(id = "still-missing")
+        store.hydrate()
+        store.progressStoreForPull().use { pull ->
+            clearRemoteCatalogProgressItems(setOf(item.id, missing.id), pull)
+        }
+        store.progressStoreForPull().use { pull ->
+            applyRemoteCatalogProgress(
+                entries = listOf(item),
+                progressSyncStore = pull,
+                nowEpochMillis = 100L,
+                itemOf = { it },
+                progressOf = { null },
+                missingRemoteClearsLocal = { false },
+                remoteClearOverridesLocal = { false },
+            )
+        }
+
+        store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 5), pageCount = 12)
+        store.saveProgress(missing, ReaderLocator(LocatorType.PAGE, page = 6), pageCount = 14)
+        store.flushPendingWrites()
+
+        assertEquals(5, store.getProgress(item)?.page)
+        assertEquals(5, progress.entities.single().page)
+        assertEquals(12, sessions.entities.single().pageCount)
+    }
+
+    @Test
     fun `cancelling the uploader after settlement cannot leave a dirty row for restart`() = runTest {
         val item = testItem()
         val progress = FakeReadingProgressDaoForStore()
