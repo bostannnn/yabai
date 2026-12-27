@@ -21,7 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -291,7 +293,10 @@ private fun DownloadRunningBlock(
 ) {
     val item = context.displayItem(entry)
     val sample = liveTransfers.collectAsState().value[entry.id]?.takeIf { it.itemId == entry.currentItemId }
-    val progress = if (sample == null) entry.fileProgressFraction() else sample.fraction
+    // The worker clears the byte sample before the queue publishes the completed file.
+    val lastSample = remember(entry.id, entry.currentItemId) { mutableStateOf<TransferProgress?>(null) }
+    if (sample != null) SideEffect { lastSample.value = sample }
+    val progress = entry.fileProgressFraction(sample ?: lastSample.value)
     val detail = listOfNotNull(sample?.label, entry.fileProgressLabel()).joinToString(" · ")
     val colors = LocalLoopColors.current
     AppPanel(modifier.fillMaxWidth().padding(horizontal = RunningPanelMargin, vertical = LoopLayout.segmentInset)) {
@@ -341,9 +346,10 @@ private fun TransferControl(entry: DownloadEntry, progress: Float?, onCancel: (S
     }
 }
 
+/** A retained offline book still has its [item] after its history [entry] is cleared. */
 @Composable
-private fun DownloadRow(
-    entry: DownloadEntry,
+internal fun DownloadRow(
+    entry: DownloadEntry?,
     item: ReadableItem?,
     line: String,
     context: DownloadRowContext,
@@ -353,8 +359,9 @@ private fun DownloadRow(
     trailing: @Composable RowScope.() -> Unit,
 ) {
     // A flat row on the sheet: its text on the sheet's inset, the ripple a little wider.
+    val status = entry?.status ?: DownloadEntryStatus.Completed
     AppBookRow(
-        title = item?.libraryPrimaryText() ?: entry.selectedItemTitle,
+        title = item?.libraryPrimaryText() ?: requireNotNull(entry).selectedItemTitle,
         titleStyle = LoopType.title.copy(fontSize = 22.sp, lineHeight = 26.sp),
         titleMaxLines = 2,
         modifier = modifier.padding(horizontal = 8.dp),
@@ -365,14 +372,14 @@ private fun DownloadRow(
             AppBookRowLine(
                 text = line,
                 color = when {
-                    lineIsError || entry.status == DownloadEntryStatus.Canceled -> LocalLoopColors.current.danger
-                    entry.status == DownloadEntryStatus.Completed -> LocalLoopColors.current.positive
+                    lineIsError || status == DownloadEntryStatus.Canceled -> LocalLoopColors.current.danger
+                    status == DownloadEntryStatus.Completed -> LocalLoopColors.current.positive
                     else -> LocalLoopColors.current.muted
                 },
                 // An error, or a stopped download beside its two buttons, wraps instead of losing its end.
                 maxLines = when {
                     lineIsError -> 3
-                    entry.status == DownloadEntryStatus.Canceled || entry.status == DownloadEntryStatus.Canceling -> 2
+                    status == DownloadEntryStatus.Canceled || status == DownloadEntryStatus.Canceling -> 2
                     else -> 1
                 },
             )
@@ -383,13 +390,14 @@ private fun DownloadRow(
 }
 
 @Composable
-private fun DownloadCover(
+internal fun DownloadCover(
     item: ReadableItem?,
-    entry: DownloadEntry,
+    entry: DownloadEntry?,
     context: DownloadRowContext,
     width: Dp,
+    modifier: Modifier = Modifier,
 ) {
-    Box(modifier = Modifier.size(width = width, height = width * 1.5f)) {
+    Box(modifier = modifier.size(width = width, height = width * 1.5f)) {
         if (item != null) {
             LaunchedEffect(item.id) {
                 context.onCoverVisible(item, LibraryCoverImageVariant.ShelfRow)
@@ -403,7 +411,7 @@ private fun DownloadCover(
             )
         } else {
             Icon(
-                imageVector = if (entry.status == DownloadEntryStatus.Failed) AppIcons.ErrorOutline else AppIcons.Download,
+                imageVector = if (entry?.status == DownloadEntryStatus.Failed) AppIcons.ErrorOutline else AppIcons.Download,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.Center),

@@ -11,9 +11,11 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import com.example.unifiedreader.feature.library.LocalLibraryDockInset
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppSheetHost
+import com.example.unifiedreader.ui.components.LocalAppDockInset
 import com.example.unifiedreader.ui.components.LocalAppRailRoom
 import com.example.unifiedreader.ui.components.appGlassSource
 
@@ -30,7 +32,7 @@ internal fun TopLevelScreens(
     onSelected: (TopLevelDestination) -> Unit,
     content: @Composable (TopLevelDestination) -> Unit,
 ) {
-    CompositionLocalProvider(LocalLibraryEdges provides edges) {
+    CompositionLocalProvider(LocalLibraryEdges provides edges, LocalAppDockInset provides LocalLibraryDockInset.current) {
         Box(Modifier.fillMaxSize().reachingOut(edges, LocalAppRailRoom.current).appGlassSource()) {
             val back = topLevel.backTarget()?.let { target -> AppScreenBack(target) { onSelected(target) } }
             AppSheetHost(

@@ -37,6 +37,7 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppRowsOnGround
 import com.example.unifiedreader.ui.components.AppSettingsDefaults
 import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LocalAppDockInset
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.appOverhang
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -124,7 +125,7 @@ internal fun SettingsPageContainer(
                     start = horizontalPadding,
                     end = horizontalPadding,
                     top = contentTopInset + AppLayout.contentTop,
-                    bottom = AppLayout.contentBottom,
+                    bottom = AppLayout.contentBottom + LocalAppDockInset.current,
                 ),
             verticalArrangement = Arrangement.spacedBy(AppLayout.sectionGap),
         ) {

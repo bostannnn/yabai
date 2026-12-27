@@ -97,9 +97,13 @@ internal fun DownloadEntry.fileCountLabel(): String? =
 internal fun DownloadEntry.fileProgressLabel(): String? =
     if (totalItemCount > 1) "${completedItemCount.coerceAtMost(totalItemCount)} of $totalItemCount files" else null
 
-/** How far a download of several files has got; null for one file. */
-internal fun DownloadEntry.fileProgressFraction(): Float? =
-    if (totalItemCount > 1) completedItemCount.coerceAtMost(totalItemCount).toFloat() / totalItemCount else null
+/** Each file is one share of the entry, including the fraction of the current file already received. */
+internal fun DownloadEntry.fileProgressFraction(sample: TransferProgress? = null): Float? {
+    val partial = runningFraction(sample)
+    if (totalItemCount == 0) return null
+    if (totalItemCount == 1 && completedItemCount == 0) return partial
+    return ((completedItemCount + (partial ?: 0f)) / totalItemCount).coerceIn(0f, 1f)
+}
 
 /** The book's second line (an author, a series), when it says more than its title. */
 internal fun downloadItemDetail(item: ReadableItem?): String? =
