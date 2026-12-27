@@ -20,6 +20,16 @@ class LibrarySheetCoverTest {
     private val whole = LibraryFilterState()
 
     @Test
+    fun `the folded grid stops at the selection bar with and without the handle`() {
+        val viewport = 700f
+        val rise = 47
+        assertEquals(viewport, libraryFoldContentBottom(viewport + rise, rise, lift = 0f), 0f)
+        assertEquals(viewport + rise, libraryFoldContentBottom(viewport + rise, rise, lift = -rise.toFloat()), 0f)
+        val moving = libraryFoldContentBottom(viewport + 300, hangs = 300, lift = -120f)
+        assertEquals(viewport, moving - 120f, 0f)
+    }
+
+    @Test
     fun `the books lie only at the whole library and at one of the server's libraries`() {
         fun shows(filters: LibraryFilterState, searching: Boolean = false, forList: Boolean = false) =
             libraryShowsPile(SourceType.KAVITA, filters, searching, forList)

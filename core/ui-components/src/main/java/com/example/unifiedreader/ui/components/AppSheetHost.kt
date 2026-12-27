@@ -53,6 +53,9 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 class AppSheetPlace {
     var edge by mutableStateOf<(() -> Offset)?>(null)
     internal val at: Offset get() = edge?.invoke() ?: Offset.Zero
+
+    // A pane beside the list paints its own ground. Even the fill would show through its smoothed corner.
+    internal fun paperAt(corner: Offset): Offset? = if (at.x > 0f) null else corner
 }
 
 val LocalAppSheetPlace = staticCompositionLocalOf<AppSheetPlace?> { null }
@@ -103,9 +106,8 @@ fun <S> AppSheetHost(
         val sheet = when {
             layer == null -> Modifier
             hasOwnSheet(shown) -> Modifier.besideSheet(change, place, start, top)
-            // A list with its own pane paints up to the clip. The outer half of our stroke would still show.
             else -> Modifier.besideSheet(change, place, start, top)
-                .paper(drawEdge = { place.at.x <= 0f }) { start + Offset(0f, top) }
+                .paper { place.paperAt(start + Offset(0f, top)) }
                 .clip(remember(start, top) { SheetShape(start + Offset(0f, top)) })
         }
         CompositionLocalProvider(LocalAppSheetPlace provides place) {
@@ -183,7 +185,7 @@ internal class SheetChange {
 
 /** The paper of a sheet whose corner is at the offset, on under the window's other edges. */
 @Composable
-private fun Modifier.paper(drawEdge: () -> Boolean = { true }, at: () -> Offset?): Modifier {
+private fun Modifier.paper(at: () -> Offset?): Modifier {
     val colors = LocalLoopColors.current
     val pattern = rememberGroundPattern()
     return drawBehind {
@@ -193,7 +195,7 @@ private fun Modifier.paper(drawEdge: () -> Boolean = { true }, at: () -> Offset?
         val paper = Size(sheet.width, sheet.height)
         drawRoundRect(colors.background, place, paper, corner)
         if (pattern != null) drawRoundRect(pattern, place, paper, corner)
-        if (drawEdge()) drawRoundRect(colors.hair, place, paper, corner, style = Stroke(1.dp.toPx()))
+        drawRoundRect(colors.hair, place, paper, corner, style = Stroke(1.dp.toPx()))
     }
 }
 
