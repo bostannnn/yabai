@@ -20,26 +20,45 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-28: the owner chose the fixes (as the review session reports), two writers are at work; what Android fixed that the iPhone should follow**
+**2026-12-28: round 1 of the review's fixes is in `main` (`31e8693e`); build 35 is not made yet**
 
-The review session below runs the iPhone's fixes and merges them; its log is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md). Until it is done, this plan's session writes no code in `ios/`. All iPhone files were free when it started.
+Another session ran it: the owner chose, Codex wrote, three Opus reviews with one fix round each. The full table, with the proof for each, is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md), "Phase 2 log". No writer is running; all of `ios/` is free. In short:
 
-Android's first round of fixes is on local `main` since `56a9bcc8` ([ANDROID_REVIEW_PLAN.md](docs/plans/ANDROID_REVIEW_PLAN.md), "Phase 2 log"; the ids here are that list's). Not in a released version yet. Port from these commits:
+- **The start:** the catalog is read once instead of twice; the first frame no longer waits for the deletion of the unpacked comics (opening a comic waits instead); a newer snapshot replaces one that is still waiting (4 full computes for a burst before, 1 now).
+  Read again in the code for this entry: loading also ends when a read fails, and no comic opens before the deletion is done.
+- **Lost data:** R1, R2, R3 (the server's note id is kept), journal saves and Mark read/unread in the order asked, a server that stuck at "Checking", no automatic refresh under the "can't open this book" page.
+- **What a finger feels:** covers of one server side by side; a tap on Sort or a filter doesn't wait for a background compute; selection, grid pages and Downloads rows are looked up, not searched; one display link in the reader.
+- **Visual:** V1 (two covers per row on a small iPhone; Huge stays at one), V2, V3, V4, V11, V17, V21, part of V10. **Only V1 was seen** on a simulator; the others need taps.
+- **Taken out again:** the early opening of an EPUB (`bc0c5867`, reverted in `40ae744a`). It could lose a page turned while the book was preparing.
+
+**Checked on the merged code (`31e8693e`):** 4,498 unit tests in 28 bundles, none failed, run twice (by that session and once more for this entry).
+**Not done:** no app test, no walk with the pretend server, nothing measured, nothing on the phone.
+
+**Before build 35 goes on the phone, in this order:**
+
+1. Record a fresh start of **build 34** on the owner's phone (`/tmp/kavita/rev/fresh.sh`, about a minute; phone connected, unlocked, Yabai closed by its owner). Afterwards there is no "before" any more.
+2. Look at V2, V3, V4, V11, V17 and V21 on a simulator.
+3. One Codex review of everything since build 34, one round of fixes, the app tests of the changed screens, every walk with `--release`.
+4. Install on the owner's word, record the same start again and compare.
+
+**Open:** a review cleared on Kavita before its first pull can come back; the pile's covers shrink to letters on a small iPhone with large text; `ListFlightRenderTests.graphiteStageFromDrawerToGrid` failed once in a whole run in that session and has passed in every run since.
+
+**What Android fixed that the iPhone should follow.** Android's fixes are in 0.58.0 ([ANDROID_REVIEW_PLAN.md](docs/plans/ANDROID_REVIEW_PLAN.md), "Phase 2 log"; the ids here are that list's), released on 28 December on the owner's word:
 
 | Android | What it does | On the iPhone |
 |---|---|---|
-| R1 `53571303` | A book that returns to the catalog loses its "gone" mark (`ProgressSyncStore.restoreItem`) | Same fault; being fixed |
-| R3 `53571303`, `a8ea7a54` | `settleJournalEntryIfCurrent` replaces `markJournalEntrySyncState` + `updateJournalEntryRemoteReviewNoteId`. If the entry changed during the upload, it stays unsent **but keeps the server's new note id**; the first version lost that id | Same fault; being fixed |
-| P1 `10efc842` | One lock per cover file; the folder lock only for index, repair and reset | Same fault; being fixed |
-| R16 `9f1af160` | Back during "Read next" opens nothing | Same fault (R18 there) |
-| E4 `148ae3f3` | "Keep the next 3 downloaded" works when a list mixes servers | Same fault (E9 there) |
-| V12 `729cf67e` | The Downloads ring counts the whole batch | Same fault (V23 there) |
+| R1 `53571303` | A book that returns to the catalog loses its "gone" mark (`ProgressSyncStore.restoreItem`) | Fixed |
+| R3 `53571303`, `a8ea7a54` | `settleJournalEntryIfCurrent` replaces `markJournalEntrySyncState` + `updateJournalEntryRemoteReviewNoteId`. If the entry changed during the upload, it stays unsent **but keeps the server's new note id**; the first version lost that id | Fixed |
+| P1 `10efc842` | One lock per cover file; the folder lock only for index, repair and reset | Fixed |
+| R16 `9f1af160` | Back during "Read next" opens nothing | Same fault (R18 there), open |
+| E4 `148ae3f3` | "Keep the next 3 downloaded" works when a list mixes servers | Same fault (E9 there), open |
+| V12 `729cf67e` | The Downloads ring counts the whole batch | Same fault (V23 there), open |
 | P2 `b8fd9261` | Filters are counted in one pass (`ContextualFacetTally`), results unchanged | Not compared yet; fixtures should not move |
 | R8, E2, S7, S9, V5, V13 | A cancelled cover preload ends; a failed cache write is caught; loading rows keep their height; no chevron on rows that act at once; two smaller visual ones | Likely, by Android's writers; not checked in the Swift |
 
-**Android's second round** (local `main` since `b00a5581`, "Round 2" in the same list), compared with the Swift:
+**Android's second round** (`b00a5581`, "Round 2" in the same list), compared with the Swift:
 
-- P3 `9369a47f`, a snapshot that only carries a setting keeps the books: the iPhone's writers have their own fix on their branch (`1a163d80`, `75471801`), not in `main` yet.
+- P3 `9369a47f`, a snapshot that only carries a setting keeps the books: fixed on the iPhone in its own way (`1a163d80`, `75471801`).
 - P8 `b600c066`, search keeps each book's normalised words: the iPhone has its index. Left: the six recent titles sort all dated books first (`LibrarySearchPanelState.recentBooks`). Small.
 - P9 `54efe14e`, drawing a card never asks the disk: on the iPhone a card asks for its own file until the folder has been read, about 0.3 s at a start. Known and left on purpose in build 34, so that no empty jacket shows first.
   Android chose the other way (a cover may come a moment later). Decide with the recording of a fresh start.
@@ -5367,3 +5386,9 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 - It reads, it doesn't fix. Its order is a suggestion: the start first, then the three small data faults, then what a finger feels. The owner decides.
 - A cause read from the code is a candidate, not the cause: the guess before build 34 was wrong in the same place, and only the recording showed what the phone was doing.
+
+**2026-12-28: round 1 of the review's fixes**
+
+- A part that was written and tested was taken out again after a review by another reader: the EPUB that opened early could lose a page. Its own tests had been green. Android had the same with the Library's recompute.
+- Both apps have the same faults in lost data, so the second fix read the first one's commits: Android's first version of the review fix lost the server's note id, and the iPhone's has a test for that case.
+- The start has three fixes and no measurement. Build 34 has to be recorded before build 35 replaces it.
