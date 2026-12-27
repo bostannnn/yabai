@@ -2,82 +2,35 @@ package com.example.unifiedreader
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.snapshotFlow
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.filterPanel
 import com.example.unifiedreader.core.model.filteringBy
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
+import com.example.unifiedreader.feature.library.LibraryPanelSearch
+import com.example.unifiedreader.feature.library.LibrarySearchCatalog
+import com.example.unifiedreader.feature.library.LibrarySearchFindings
 import com.example.unifiedreader.feature.library.LibrarySearchPanel
 import com.example.unifiedreader.feature.library.LibrarySearchPanelOutcome
-import com.example.unifiedreader.feature.library.buildVisibleLibraryItems
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.example.unifiedreader.feature.library.LibrarySearchRequest
+import com.example.unifiedreader.feature.library.LocalLibrarySearchDispatcher
+import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 
-/**
- * The library's search panel, open or not. It opens out of where the bar's field was then, and keeps
- * its own words: the library behind it stays as it is until Show all.
- */
-@Stable
-internal class LibrarySearchPanelController {
-    var isOpen by mutableStateOf(false)
-        private set
-    var query by mutableStateOf("")
-
-    /** Where the bar's field is now; [openedFrom] is where it was when the panel opened. */
-    var anchor by mutableStateOf<Rect?>(null)
-    var openedFrom by mutableStateOf<Rect?>(null)
-        private set
-
-    private val setAside = mutableMapOf<LibraryScreenKey, LibraryFilterState>()
-
-    fun open(currentQuery: String) {
-        query = currentQuery
-        openedFrom = anchor
-        isOpen = true
-    }
-
-    fun close() {
-        isOpen = false
-    }
-
-    /** Show all turned [filters] off, so the grid shows every match. */
-    fun setAside(screen: LibraryScreenKey, filters: LibraryFilterState) {
-        if (!filters.isEmpty) setAside[screen] = filters
-    }
-
-    /** The filters to put back now that [screen] shows [query] with [filters], or null. A series that was left keeps none. */
-    fun filtersToRestore(screen: LibraryScreenKey, query: String, filters: LibraryFilterState): LibraryFilterState? {
-        setAside.keys.retainAll { it.seriesKey == null || it == screen }
-        val kept = setAside[screen] ?: return null
-        return when {
-            // Other filters were picked since: those are the ones wanted now.
-            !filters.isEmpty && filters != kept -> null.also { setAside.remove(screen) }
-            filters.isEmpty && query.isBlank() -> kept.also { setAside.remove(screen) }
-            else -> null
-        }
-    }
-}
-
-/** What the panel shows: the books [query] finds. Older words' books stay up until the new ones are found. */
-internal data class LibrarySearchFindings(val query: String, val items: List<ReadableItem>)
-
-/** Every book of the open source (or series) that [query] names, whatever the library's filters hide. */
-internal fun AppUiState.searchWholeSource(query: String): List<ReadableItem> = buildVisibleLibraryItems(
-    sourceItems = sourceItems,
-    filterState = LibraryFilterState(),
-    searchQuery = query,
-    sortMode = selectedLibrarySortMode,
-    sortReversed = selectedLibrarySortReversed,
-    forceSeriesIssueOrder = isSeriesBrowseActive,
+/** Search the whole open source (or series), whatever the library's filters hide. */
+internal fun AppUiState.searchWholeSource(query: String, sorting: LibraryTagSorting) = LibrarySearchRequest(
+    query = query,
+    catalog = LibrarySearchCatalog(sourceItems),
+    inSeries = isSeriesBrowseActive,
+    sorting = sorting,
+    panels = selectedLibraryFilterPanels,
 )
 
 /**
@@ -108,11 +61,7 @@ internal fun LibrarySearchPanelHost(
     // In a series the tags don't apply (its filters keep their own facets).
     val tagPool = if (uiState.isSeriesBrowseActive) emptyList() else uiState.sourceItems
     val query = controller.query
-    val found by produceState(LibrarySearchFindings("", emptyList()), query, uiState.sourceItems, uiState.isSeriesBrowseActive) {
-        if (query.isNotBlank()) {
-            value = LibrarySearchFindings(query, withContext(Dispatchers.Default) { uiState.searchWholeSource(query) })
-        }
-    }
+    val found = rememberSearchFindings(uiState, query, source)
     LibrarySearchPanel(
         query = query,
         onQueryChange = { controller.query = it },
@@ -122,7 +71,7 @@ internal fun LibrarySearchPanelHost(
         selectedSource = source,
         inSeries = uiState.isSeriesBrowseActive,
         tagPool = tagPool,
-        filterPanels = uiState.selectedLibraryFilterPanels,
+        tagSuggestions = found.suggestions.takeUnless { query.isBlank() }.orEmpty(),
         progressByItemId = uiState.displayProgressByItemId,
         locallyAvailableItemIds = uiState.locallyAvailableRemoteItemIds,
         coverImageUrlProvider = coverImageUrlProvider,
@@ -151,3 +100,14 @@ internal fun LibrarySearchPanelHost(
 
 @Composable
 internal fun rememberLibrarySearchPanelController(): LibrarySearchPanelController = remember { LibrarySearchPanelController() }
+
+/** The books and tags [query] finds. The last complete answer stays up until the next one is found. */
+@Composable
+private fun rememberSearchFindings(uiState: AppUiState, query: String, source: SourceType): LibrarySearchFindings {
+    val dispatcher = LocalLibrarySearchDispatcher.current
+    val sorting = LocalLibraryTagSorting.current.sortingFor(source) ?: LibraryTagSorting()
+    val request by rememberUpdatedState(uiState.searchWholeSource(query, sorting))
+    return produceState(LibrarySearchFindings("", emptyList(), emptyList()), dispatcher) {
+        LibraryPanelSearch(dispatcher).collect(snapshotFlow { request }) { value = it }
+    }.value
+}

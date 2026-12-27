@@ -66,7 +66,38 @@ fun librarySearchTagSuggestions(
 ): List<LibrarySearchTagSuggestion> {
     val phrase = searchMatchTokens(query).joinToString(" ")
     if (phrase.length < MinSuggestionLength) return emptyList()
-    val rows = listOf(
+    val counts = SuggestionCounts(sorting, panels)
+    items.forEach { counts.add(it, phrase) }
+    return counts.matches(phrase, limit) {}
+}
+
+/** The panel counts all names once, in first-seen order, then searches just the distinct names. */
+class LibrarySearchTagIndex(
+    private val items: List<ReadableItem>,
+    sorting: LibraryTagSorting,
+    panels: Collection<LibraryFilterPanel>?,
+) {
+    private val counts = SuggestionCounts(sorting, panels)
+    private var indexed = 0
+
+    fun suggestions(query: String, limit: Int = 6, checkActive: () -> Unit): List<LibrarySearchTagSuggestion> {
+        val phrase = searchMatchTokens(query).joinToString(" ")
+        if (phrase.length < MinSuggestionLength) return emptyList()
+        val remaining = items.listIterator(indexed)
+        while (remaining.hasNext()) {
+            checkActive()
+            counts.add(remaining.next())
+            indexed++
+        }
+        return counts.matches(phrase, limit, checkActive)
+    }
+}
+
+private class SuggestionCounts(
+    private val sorting: LibraryTagSorting,
+    panels: Collection<LibraryFilterPanel>?,
+) {
+    private val rows = listOf(
         LibraryBrowseRow.SET_IN,
         LibraryBrowseRow.WHEN,
         LibraryBrowseRow.ABOUT,
@@ -74,31 +105,41 @@ fun librarySearchTagSuggestions(
         LibraryBrowseRow.MOOD,
         LibraryBrowseRow.SHELF,
     ).filter { row -> panels == null || LibraryBrowseChip(row, "").filterPanel in panels }
-    val counts = linkedMapOf<Pair<LibraryBrowseRow, String>, Pair<String, Int>>()
-    items.forEach { item ->
-        rows.forEach { row ->
-            item.libraryBrowseValues(row, sorting)
-                .filter { value -> value.searchKey().startsWithWord(phrase) }
-                .distinctBy { value -> value.searchKey() }
-                .forEach { value ->
-                    val key = row to value.searchKey()
-                    val (name, count) = counts[key] ?: (value to 0)
-                    counts[key] = name to count + 1
+    private val counts = linkedMapOf<Pair<LibraryBrowseRow, String>, LibrarySearchTagSuggestion>()
+
+    fun add(item: ReadableItem, phrase: String? = null) {
+        val facets = item.facetMetadata()
+        for (row in rows) {
+            val seen = mutableSetOf<String>()
+            for (value in facets.browseValues(row, null, sorting)) {
+                val name = value.searchKey()
+                if ((phrase == null || name.startsWithWord(phrase)) && seen.add(name)) {
+                    val key = row to name
+                    val previous = counts[key]
+                    counts[key] = previous?.copy(count = previous.count + 1)
+                        ?: LibrarySearchTagSuggestion(LibraryBrowseChip(row, value), 1)
                 }
+            }
         }
     }
-    return counts.map { (key, value) -> LibrarySearchTagSuggestion(LibraryBrowseChip(key.first, value.first), value.second) }
-        .sortedWith(
-            compareBy<LibrarySearchTagSuggestion> { suggestion ->
-                val name = suggestion.chip.value.searchKey()
+
+    fun matches(phrase: String, limit: Int, checkActive: () -> Unit): List<LibrarySearchTagSuggestion> {
+        val matches = counts.entries.filter {
+            checkActive()
+            it.key.second.startsWithWord(phrase)
+        }
+        return matches.sortedWith(
+            compareBy<Map.Entry<Pair<LibraryBrowseRow, String>, LibrarySearchTagSuggestion>> {
+                checkActive()
+                val name = it.key.second
                 when {
                     name == phrase -> 0
                     name.startsWith(phrase) -> 1
                     else -> 2
                 }
-            }.thenByDescending { suggestion -> suggestion.count },
-        )
-        .take(limit)
+            }.thenByDescending { it.value.count },
+        ).take(limit).map { it.value }
+    }
 }
 
 private const val MinSuggestionLength = 2

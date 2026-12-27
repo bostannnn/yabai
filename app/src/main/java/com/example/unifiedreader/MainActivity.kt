@@ -7,7 +7,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.feature.library.LocalLibraryBookDescriptionLoader
+import com.example.unifiedreader.feature.library.LocalLibrarySearchDispatcher
 import com.example.unifiedreader.feature.reader.epub.discardRestoredEpubNavigators
 import com.example.unifiedreader.feature.reader.epub.installEpubNavigatorRestoreFactory
 import com.example.unifiedreader.ui.components.AppLaunchSplashHold
@@ -19,6 +21,9 @@ import javax.inject.Inject
 class MainActivity : FragmentActivity() {
     @Inject
     lateinit var bookDescriptions: BookDescriptionRepository
+
+    @Inject
+    lateinit var appDispatchers: AppDispatchers
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -39,6 +44,7 @@ class MainActivity : FragmentActivity() {
             CompositionLocalProvider(
                 LocalAppLaunchSplashHold provides launchHold,
                 LocalLibraryBookDescriptionLoader provides bookDescriptions,
+                LocalLibrarySearchDispatcher provides appDispatchers.default,
             ) {
                 UnifiedReaderRoute()
             }

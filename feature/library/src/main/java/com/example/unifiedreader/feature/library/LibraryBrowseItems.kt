@@ -70,7 +70,7 @@ fun List<ReadableItem>.sortedInCanonicalSeriesIssueOrder(): List<ReadableItem> =
     )
     .map(IndexedValue<ReadableItem>::value)
 
-private fun canonicalSeriesIssueComparator(): Comparator<ReadableItem> =
+internal fun canonicalSeriesIssueComparator(): Comparator<ReadableItem> =
     Comparator<ReadableItem> { left, right ->
         compareNaturalStrings(
             left.seriesIssueOrderKey(),
