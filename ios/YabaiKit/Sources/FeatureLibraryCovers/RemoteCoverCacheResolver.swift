@@ -54,49 +54,62 @@ public final class RemoteCoverCacheResolver: Sendable {
     storage: RemoteCoverStorageDirectory, baseFileName: String, variant: LibraryCoverVariant,
     legacyBaseFileNames: [String] = [], downloadOriginal: @Sendable (URL) async throws -> Void
   ) async throws -> URL {
-    let cachedFile = coverStore.persistentCoverFile(
-      storageDirectoryName: storage.storageDirectoryName, fileName: baseFileName)
     let directory = thumbnailDirectoryName(
       storageDirectoryName: storage.storageDirectoryName, variant: variant)
     let name = thumbnailFileName(baseFileName: baseFileName, variant: variant)
-    let thumbnailFile = coverStore.thumbnailCoverFile(
-      thumbnailDirectoryName: directory, fileName: name)
     if let existing = coverStore.cachedThumbnailFile(
       thumbnailDirectoryName: directory, fileName: name)
     {
       return existing
     }
-    @Sendable func ensure(_ source: URL) async throws -> URL {
-      try await self.ensureThumbnailOrOriginal(
-        sourceFile: source, thumbnailDirectory: directory, thumbnailName: name,
-        destinationThumbnailFile: thumbnailFile, variant: variant)
-    }
-    if isNonemptyCoverFile(cachedFile) { return try await ensure(cachedFile) }
-    if let legacy = findLegacyCachedCover(
-      storage: storage, baseFileName: baseFileName, legacyBaseFileNames: legacyBaseFileNames)
-    {
-      return try await ensure(legacy.file)
-    }
-    return try await coverStore.withStorageLock(storageDirectoryName: storage.storageDirectoryName)
-    {
-      if let legacyDirectory = storage.legacyDirectoryName,
-        let migrated = try await self.coverStore.moveLegacyCoverIfPresent(
-          storageDirectoryName: storage.storageDirectoryName, fileName: baseFileName,
-          legacyDirectoryName: legacyDirectory), isNonemptyCoverFile(migrated)
-      {
-        return try await ensure(migrated)
+    let folder = storage.storageDirectoryName
+    return try await coverStore.withCoverLock(storageDirectoryName: folder, fileName: baseFileName) {
+      [self] checkCurrent in
+      let source = try await coverStore.withStorageLock(storageDirectoryName: folder) {
+        [self] () -> URL? in
+        try checkCurrent()
+        let cachedFile = coverStore.persistentCoverFile(
+          storageDirectoryName: folder, fileName: baseFileName)
+        if isNonemptyCoverFile(cachedFile) { return cachedFile }
+        if let legacy = findLegacyCachedCover(
+          storage: storage, baseFileName: baseFileName, legacyBaseFileNames: legacyBaseFileNames)
+        {
+          return legacy.file
+        }
+        guard let legacyDirectory = storage.legacyDirectoryName else { return nil }
+        return try await coverStore.moveLegacyCoverIfPresent(
+          storageDirectoryName: folder, fileName: baseFileName, legacyDirectoryName: legacyDirectory)
       }
-      if isNonemptyCoverFile(cachedFile) { return try await ensure(cachedFile) }
-      if let legacy = self.findLegacyCachedCover(
-        storage: storage, baseFileName: baseFileName, legacyBaseFileNames: legacyBaseFileNames)
-      {
-        return try await ensure(legacy.file)
+      let original: URL
+      if let source {
+        // A previous request for this original may have filled the cache while we waited.
+        if let existing = coverStore.cachedThumbnailFile(
+          thumbnailDirectoryName: directory, fileName: name)
+        {
+          return existing
+        }
+        original = source
+      } else {
+        // Stage outside both indexed folders, on the same volume as the final rename.
+        let staging = coverStore.filesDirectory.appendingPathComponent(UUID().uuidString + ".cover")
+        defer { try? FileManager.default.removeItem(at: staging) }
+        try await downloadOriginal(staging)
+        original = try await coverStore.withStorageLock(storageDirectoryName: folder) { [self] in
+          try checkCurrent()
+          let cachedFile = coverStore.persistentCoverFile(
+            storageDirectoryName: folder, fileName: baseFileName)
+          // A stored document may have backfilled the original during the download.
+          if !isNonemptyCoverFile(cachedFile) {
+            try staging.moveReplacing(target: cachedFile)
+          }
+          coverStore.recordPersistentCoverFile(
+            storageDirectoryName: folder, fileName: baseFileName, file: cachedFile)
+          return cachedFile
+        }
       }
-      try await downloadOriginal(cachedFile)
-      self.coverStore.recordPersistentCoverFile(
-        storageDirectoryName: storage.storageDirectoryName, fileName: baseFileName, file: cachedFile
-      )
-      return try await ensure(cachedFile)
+      return try await ensureThumbnailOrOriginal(
+        sourceFile: original, thumbnailDirectory: directory, thumbnailName: name,
+        variant: variant, checkCurrent: checkCurrent)
     }
   }
   @concurrent public func warmCacheIndexes(
@@ -133,18 +146,28 @@ public final class RemoteCoverCacheResolver: Sendable {
   }
   private func ensureThumbnailOrOriginal(
     sourceFile: URL, thumbnailDirectory: String, thumbnailName: String,
-    destinationThumbnailFile: URL, variant: LibraryCoverVariant
+    variant: LibraryCoverVariant, checkCurrent: @Sendable () throws -> Void
   ) async throws -> URL {
-    // Generation uses a deterministic staging name. Serialize it with index sweeps
-    // and repairs for this variant, including simultaneous shelf preview/row requests.
+    let staging = coverStore.filesDirectory.appendingPathComponent(UUID().uuidString + ".jpg")
+    defer { try? FileManager.default.removeItem(at: staging) }
+    guard try await thumbnailGenerator.ensureThumbnail(
+      sourceFile: sourceFile, destinationFile: staging, variant: variant) != nil
+    else {
+      try checkCurrent()
+      return sourceFile
+    }
+    // Only publication needs to exclude repairs, clears and index scans.
     return try await coverStore.withStorageLock(storageDirectoryName: thumbnailDirectory) { [self] in
-      let generated = try await thumbnailGenerator.ensureThumbnail(
-        sourceFile: sourceFile, destinationFile: destinationThumbnailFile, variant: variant)
-      if let generated {
-        coverStore.recordThumbnailFile(
-          thumbnailDirectoryName: thumbnailDirectory, fileName: thumbnailName, file: generated)
+      try checkCurrent()
+      let destinationThumbnailFile = coverStore.thumbnailCoverFile(
+        thumbnailDirectoryName: thumbnailDirectory, fileName: thumbnailName)
+      if !isNonemptyCoverFile(destinationThumbnailFile) {
+        try staging.moveReplacing(target: destinationThumbnailFile)
       }
-      return generated ?? sourceFile
+      coverStore.recordThumbnailFile(
+        thumbnailDirectoryName: thumbnailDirectory, fileName: thumbnailName,
+        file: destinationThumbnailFile)
+      return destinationThumbnailFile
     }
   }
   private func findLegacyCachedCover(

@@ -24,6 +24,7 @@ public final class PersistentRemoteCoverStore: Sendable {
   }
   private struct State {
     var mutexes: [[UInt16]: AsyncMutex] = [:]
+    var covers: [[UInt16]: [[UInt16]: (mutex: AsyncMutex, users: Int)]] = [:]
     var persistent: [[UInt16]: [[UInt16]: IndexedFile]] = [:]
     var legacy: [[UInt16]: [[UInt16]: URL]] = [:]
     var warmed = Set<[UInt16]>()
@@ -96,6 +97,40 @@ public final class PersistentRemoteCoverStore: Sendable {
     storageDirectoryName: String, block: @Sendable () async throws -> T
   ) async throws -> T {
     try await storageMutex(storageDirectoryName).withLock(block)
+  }
+  // All variants share the original. Count queued callers too, so the last one
+  // releases the entry even when a waiter is cancelled.
+  func withCoverLock<T: Sendable>(
+    storageDirectoryName: String, fileName: String,
+    block: @Sendable (_ checkCurrent: @Sendable () throws -> Void) async throws -> T
+  ) async throws -> T {
+    let folder = textKey(storageDirectoryName), name = textKey(fileName)
+    let mutex = state.withLock { state in
+      var entry = state.covers[folder]?[name] ?? (mutex: AsyncMutex(), users: 0)
+      entry.users += 1
+      state.covers[folder, default: [:]][name] = entry
+      return entry.mutex
+    }
+    defer {
+      state.withLock { state in
+        guard let entry = state.covers[folder]?[name], entry.mutex === mutex else { return }
+        if entry.users == 1 {
+          state.covers[folder]?[name] = nil
+        } else {
+          state.covers[folder]?[name]?.users -= 1
+        }
+      }
+    }
+    return try await mutex.withLock {
+      try await block {
+        try Task.checkCancellation()
+        guard self.activeCoverMutex(folder: folder, name: name) === mutex
+        else { throw CancellationError() }
+      }
+    }
+  }
+  func activeCoverMutex(folder: [UInt16], name: [UInt16]) -> AsyncMutex? {
+    state.withLock { $0.covers[folder]?[name]?.mutex }
   }
   @concurrent public func warmStorageDirectoryIndex(
     storageDirectoryName: String, legacyDirectoryName: String? = nil
@@ -202,16 +237,12 @@ public final class PersistentRemoteCoverStore: Sendable {
     additionalStorageDirectories: [String] = []
   ) async throws {
     try await withStorageLock(storageDirectoryName: storageDirectoryName) {
+      // Invalidate before touching any folder. An old thumbnail already committing
+      // holds its variant lock, so the removal below will run after it.
+      self.state.withLock { $0.covers[textKey(storageDirectoryName)] = nil }
       try? FileManager.default.removeItem(at: self.storageDirectory(storageDirectoryName))
       if let legacyDirectoryName {
         try? FileManager.default.removeItem(at: self.legacyStorageDirectory(legacyDirectoryName))
-      }
-      for name in additionalStorageDirectories {
-        try? FileManager.default.removeItem(at: self.storageDirectory(name))
-        self.state.withLock {
-          $0.persistent[textKey(name)] = [:]
-          $0.warmed.insert(textKey(name))
-        }
       }
       self.state.withLock {
         $0.persistent[textKey(storageDirectoryName)] = [:]
@@ -219,6 +250,15 @@ public final class PersistentRemoteCoverStore: Sendable {
         if let legacyDirectoryName {
           $0.legacy[textKey(legacyDirectoryName)] = [:]
           $0.warmedLegacy.insert(textKey(legacyDirectoryName))
+        }
+      }
+      for name in additionalStorageDirectories where !textEquals(name, storageDirectoryName) {
+        try await self.withStorageLock(storageDirectoryName: name) {
+          try? FileManager.default.removeItem(at: self.storageDirectory(name))
+          self.state.withLock {
+            $0.persistent[textKey(name)] = [:]
+            $0.warmed.insert(textKey(name))
+          }
         }
       }
     }

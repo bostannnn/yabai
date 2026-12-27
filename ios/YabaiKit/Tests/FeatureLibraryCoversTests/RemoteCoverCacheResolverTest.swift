@@ -1,6 +1,9 @@
+import CoreModel
 import Foundation
+import Synchronization
 import Testing
 
+@testable import DataRepository
 @testable import FeatureLibraryCovers
 
 private let STORAGE = RemoteCoverStorageDirectory(
@@ -66,6 +69,128 @@ struct RemoteCoverCacheResolverTest {
     ) { _ in Issue.record("Existing legacy original should not trigger a download.") }
     #expect(isNonemptyCoverFile(resolved))
     #expect(resolved.lastPathComponent.contains("resolver-test-cover-hash"))
+  }
+}
+
+final class RemoteCoverConcurrencyTest: Sendable {
+  private let files: CoverTestFiles
+  private let resolver: RemoteCoverCacheResolver
+  private let entered = CoverGate()
+  private let release = CoverGate()
+  private let calls = Mutex(0)
+
+  init() {
+    let files = CoverTestFiles()
+    self.files = files
+    resolver = RemoteCoverCacheResolver(
+      coverStore: files.store, thumbnailGenerator: LibraryCoverThumbnailGenerator())
+  }
+
+  private func download(_ name: String, variant: LibraryCoverVariant = .Grid) async throws -> URL {
+    try await resolver.resolveCoverFile(storage: STORAGE, baseFileName: name, variant: variant) {
+      destination in
+      calls.withLock { $0 += 1 }
+      await entered.open()
+      await release.wait()
+      try files.image(destination, jpeg: true)
+    }
+  }
+
+  // With the first download suspended, a waiter on its folder cannot progress.
+  // Observe that queue so a regression fails without a sleep or a deadlock.
+  private func checkProgress(_ finished: () -> Bool) async {
+    let folder = resolver.coverStore.storageMutex(STORAGE.storageDirectoryName)
+    while !finished() && folder.queuedWaiterCount == 0 { await Task.yield() }
+    #expect(finished())
+    await release.open()
+  }
+
+  @Test func differentCoversDownloadTogether() async throws {
+    async let first = download("first.cover")
+    await entered.wait()
+    async let second = download("second.cover")
+    await checkProgress { calls.withLock { $0 } >= 2 }
+    let results = try await [first, second]
+    #expect(results.allSatisfy(isNonemptyCoverFile))
+  }
+
+  @Test(arguments: [false, true])
+  func diskHitDuringDownload(legacy: Bool) async throws {
+    let original = legacy
+      ? files.cache.appendingPathComponent("resolver-cover-store-test-legacy/hit.cover")
+      : files.files.appendingPathComponent(STORAGE.storageDirectoryName + "/hit.cover")
+    try files.image(original, jpeg: true)
+    async let slow = download("slow.cover")
+    await entered.wait()
+    let done = Mutex(false)
+    let hit = Task {
+      defer { done.withLock { $0 = true } }
+      return try await resolver.resolveCoverFile(
+        storage: STORAGE, baseFileName: "hit.cover", variant: .Grid
+      ) { _ in Issue.record("Disk hit downloaded again") }
+    }
+    await checkProgress { done.withLock { $0 } }
+    try expectBluePixel(coverImage(await hit.value))
+    _ = try await slow
+  }
+
+  @Test(arguments: [LibraryCoverVariant.Grid, .Shelf])
+  func twoRequestsDownloadOneOriginal(variant: LibraryCoverVariant) async throws {
+    async let grid = download("shared.cover")
+    await entered.wait()
+    let mutex = resolver.coverStore.activeCoverMutex(
+      folder: textKey(STORAGE.storageDirectoryName), name: textKey("shared.cover"))
+    async let second = download("shared.cover", variant: variant)
+    if let mutex {
+      while mutex.queuedWaiterCount == 0 && calls.withLock({ $0 }) == 1 { await Task.yield() }
+      #expect(mutex.queuedWaiterCount == 1)
+    } else {
+      Issue.record("Missing lock for the active download")
+    }
+    await release.open()
+    let results = try await [grid, second]
+    #expect(calls.withLock { $0 } == 1)
+    #expect(results.map(\.lastPathComponent) == ["shared-grid-v3.jpg", "shared-\(variant.fileKey).jpg"])
+    for file in results { try expectBluePixel(coverImage(file)) }
+  }
+
+  @Test func clearDuringDownloadLeavesNoFiles() async throws {
+    let slow = Task { try await download("slow.cover") }
+    await entered.wait()
+    let done = Mutex(false)
+    let clear = Task {
+      defer { done.withLock { $0 = true } }
+      try await resolver.clearCachedCovers(storage: STORAGE)
+    }
+    await checkProgress { done.withLock { $0 } }
+    try await clear.value
+    do { _ = try await slow.value } catch is CancellationError {}
+    #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "slow.cover", variant: .Grid) == nil)
+    #expect(try FileManager.default.subpathsOfDirectory(atPath: files.files.path).isEmpty)
+  }
+
+  @Test func indexNeverSeesPartialDownload() async throws {
+    let slow = Task {
+      try await resolver.resolveCoverFile(storage: STORAGE, baseFileName: "slow.cover", variant: .Grid) {
+        destination in
+        try files.write(destination)
+        await entered.open()
+        await release.wait()
+        try files.image(destination, jpeg: true)
+      }
+    }
+    await entered.wait()
+    let done = Mutex(false)
+    let scan = Task {
+      defer { done.withLock { $0 = true } }
+      try await resolver.warmCacheIndexes(storage: STORAGE)
+      #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "slow.cover", variant: .Grid) == nil)
+    }
+    await checkProgress { done.withLock { $0 } }
+    try await scan.value
+    let result = try await slow.value
+    #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "slow.cover", variant: .Grid)?.file == result)
+    try expectBluePixel(coverImage(result))
   }
 }
 
