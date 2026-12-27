@@ -63,12 +63,16 @@ internal class LibraryPiledBooks(
     val content: LibraryFoldContent get() = if (isEmpty) LibraryFoldContent.Line else LibraryFoldContent.Books
 
     fun readFront() {
-        front?.let { book -> book.order?.onRead?.invoke() ?: open.read(book.item) }
+        front?.let(::read)
     }
 
+    fun read(book: LibraryPileBook) = book.order?.onRead?.invoke() ?: open.read(book.item)
+
     fun showDetails() {
-        front?.let { open.details(it.item) }
+        front?.let(::showDetails)
     }
+
+    fun showDetails(book: LibraryPileBook) = open.details(book.item)
 
     /** The books whose words can be seen: the one in front and its two neighbours. */
     fun near(): List<Int> = listOf(pile.front - 1, pile.front, pile.front + 1).map { book ->

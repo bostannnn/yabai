@@ -62,10 +62,10 @@ internal fun libraryPaneMetrics(width: Dp, height: Dp, fontScale: Float, content
 
 /** What is left of the pane while the list lies over it: the books as one column of small covers. */
 internal val LibraryStrip = 108.dp
-internal val StripCover = DpSize(60.dp, 90.dp)
+internal val StripCover = DpSize(64.dp, 96.dp)
 
 /** Where the front cover lies in the column, below the sheet's top. */
-internal val StripCoverTop = 74.dp
+internal val StripCoverTop = 18.dp
 
 private const val PaneTitleSize = 31f
 private val PaneProgressGap = 18.dp

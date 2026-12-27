@@ -124,6 +124,8 @@ internal class LibraryPileCommand(
     val icon: ImageVector,
     val label: String,
     val compact: String?,
+    /** How many books are in progress, also those that don't lie on the pile. */
+    val count: Int = 0,
     val press: (() -> Unit)? = null,
 )
 
@@ -180,7 +182,7 @@ internal fun libraryInProgress(
     val count = viewCounts[LibraryView.InProgress] ?: onPile
     if (count < 2) return null
     val number = formatCount(count)
-    return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number) {
+    return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number, count) {
         if (filters.libraryView(source) != LibraryView.InProgress) pick(filters.withView(LibraryView.InProgress, source))
     }
 }
