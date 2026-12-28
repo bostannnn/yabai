@@ -122,7 +122,7 @@ class LoopListsDrawerTest {
         rule.onNode(hasScrollToIndexAction()).performTouchInput { swipe(center, center - Offset(0f, 260.dp.toPx()), 900) }
         rule.settle()
         rule.onRoot().captureLoop("lists-drawer-scrolled")
-        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(folders() - 1)
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(lastCell())
         rule.settle()
         rule.onRoot().captureLoop("lists-drawer-end")
     }
@@ -143,7 +143,7 @@ class LoopListsDrawerTest {
             list.performScrollToIndex(0)
             list.performTouchInput { swipe(center, center - Offset(0f, (150 + jump * 9).dp.toPx()), 900) }
             if (jump % 2 == 0) rule.settle()
-            list.performScrollToIndex(folders() - 1)
+            list.performScrollToIndex(lastCell())
             rule.settle()
             val picture = rule.onRoot().captureToImage().asAndroidBitmap()
             val ground = picture.getPixel(2, picture.height / 2)
@@ -225,6 +225,24 @@ class LoopListsDrawerTest {
     fun anEmptyListAndAPlaceWithHundreds() {
         servers = serverLists(400)
         launch()
+        if (rule.runOnIdle { state.gridState.layoutInfo.visibleItemsInfo.any { it.column > 0 } }) {
+            val grid = rule.onNode(hasScrollToIndexAction())
+            val short = rule.onNode(hasText("Finished") and hasClickAction())
+            grid.performScrollToIndex(200)
+            rule.settle()
+            val held = short.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            // Rebuilding the cells must leave the retained folder following the same grid.
+            servers = serverLists(401)
+            rule.settle()
+            grid.performScrollToIndex(300)
+            rule.settle()
+            assertEquals(held, short.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+            val laidOut = rule.onAllNodes(hasText("Kavita list", substring = true)).fetchSemanticsNodes()
+            assertTrue(laidOut.size in 1 until 100)
+            grid.performScrollToIndex(0)
+            rule.settle()
+            assertTrue(short.fetchSemanticsNode().boundsInRoot != held)
+        }
         filter = ListsFilter.Server(SourceType.KAVITA)
         rule.settle()
         rule.onRoot().captureLoop("lists-hundreds")
@@ -242,7 +260,8 @@ class LoopListsDrawerTest {
     private fun near(one: Int, other: Int): Boolean =
         listOf(16, 8, 0).sumOf { shift -> abs((one shr shift and 0xff) - (other shr shift and 0xff)) } < 24
 
-    private fun folders() = own.size + servers.size
+    // Headings and blanks count as grid items too, even where the last row has only one folder.
+    private fun lastCell() = rule.runOnIdle { state.gridState.layoutInfo.totalItemsCount - 1 }
 
     private fun film(name: String, frames: Int) {
         repeat(frames) { frame ->

@@ -40,6 +40,7 @@ internal sealed interface ListsCell {
         val index: Int,
         val count: Int,
         val last: Boolean,
+        val slot: ListsPileSlot,
         val startsLine: Boolean = true,
     ) : ListsCell {
         override val key = "folder:$section:${list.id}"
@@ -186,6 +187,7 @@ private class ListsCellBuilder(
     /** The sections of one band, line by line: a section's own columns, then the next one's. */
     private fun folders(band: List<Pair<ListsDrawerSection, Int>>, withPlace: Boolean) {
         val lines = band.maxOf { (section, width) -> rowsIn(section.lists.size, width) }
+        val pileBand = ListsBand(cells.size, columns, lines)
         repeat(lines) { line ->
             var column = 0
             band.forEach { (section, width) ->
@@ -197,7 +199,9 @@ private class ListsCellBuilder(
                     } else {
                         ListsCell.Folder(
                             section.id, list, lazy { list.folderLine(progress, withPlace) }, index, section.lists.size,
-                            last = line == lines - 1, startsLine = column == 0,
+                            last = line == lines - 1,
+                            slot = ListsPileSlot(pileBand, column, line, rowsIn(section.lists.size - across, width)),
+                            startsLine = column == 0,
                         )
                     }
                     column++

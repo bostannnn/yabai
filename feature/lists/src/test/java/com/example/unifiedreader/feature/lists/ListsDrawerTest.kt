@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.lists
 
+import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -54,6 +55,56 @@ class ListsDrawerTest {
         assertEquals(9, drawer.count { it is ListsCell.Folder })
         assertTrue(drawer.takeLast(3).filterIsInstance<ListsCell.Folder>().all(ListsCell.Folder::last))
         assertEquals(cells.size, cells.map(ListsCell::key).toSet().size)
+    }
+
+    @Test
+    fun `a short place stays beside a spanning place and the final blank still leaves room`() {
+        val catalog = ListsCatalog(yours.take(1), servers.take(5), emptyMap(), ListsShowing(), emptyMap())
+        val cells = buildListsCells(catalog, ListsFilter.All, null, null, "", null, columns = 3, rowColumns = 2)
+        val headings = cells.map { it.cell }.filterIsInstance<ListsCell.Heading>()
+        val folders = cells.map { it.cell }.filterIsInstance<ListsCell.Folder>()
+        val band = ListsBand(first = 3, columns = 3, rows = 3)
+
+        assertEquals(listOf(1, 2), headings.map { it.columns })
+        assertEquals(ListsPileSlot(band, 0, 0, 1), folders.first().slot)
+        assertEquals(ListsPileSlot(band, 2, 1, 2), folders[4].slot)
+        assertEquals(ListsPileSlot(band, 1, 2, 3), folders.last().slot)
+        assertTrue(cells.last().cell is ListsCell.Blank)
+        assertEquals(2, cells.lastFolderIndex())
+        assertEquals(ListsPileEnd(348.dp), cells.pileEnd(600.dp, 236.dp, 24.dp, columns = 3))
+        val caption = PlacedListsCell(ListsCell.Hidden(1), 8.dp, 0.dp)
+        assertEquals(ListsPileEnd(24.dp, 324.dp), (cells + caption).pileEnd(600.dp, 236.dp, 24.dp, columns = 3))
+    }
+
+    @Test
+    fun `the next band starts its rows over after the headings`() {
+        val cells = buildListsCells(catalog(), ListsFilter.All, null, null, "", null, columns = 2, rowColumns = 2)
+        val folders = cells.map { it.cell }.filterIsInstance<ListsCell.Folder>()
+        val first = folders.first().slot.band
+        val second = folders.last().slot.band
+
+        assertEquals(ListsBand(3, 2, 5), first)
+        assertEquals(first.items.last + 2, second.first)
+        assertEquals(0, cells.lastFolderIndex())
+    }
+
+    @Test
+    fun `Recent and the main section fill rows independently on a place page`() {
+        val catalog = catalog()
+        val filter = ListsFilter.Server(SourceType.KAVITA)
+        val page = catalog.placePage(filter, ListsChoices().placeChoice(filter))
+        val cells = buildListsCells(catalog, filter, page, null, "", null, columns = 3, rowColumns = 2)
+        val folders = cells.map { it.cell }.filterIsInstance<ListsCell.Folder>()
+        val recent = folders.filter { it.section == "recent" }
+        val main = folders.filter { it.section == "main" }
+
+        assertEquals(5, recent.size)
+        assertEquals(recent.last().slot.band.items.last + 2, main.first().slot.band.first)
+        assertEquals(listOf(0, 1, 2, 0, 1), main.map { it.slot.column })
+        assertEquals(listOf(2, 2, 1, 2, 2), main.map { it.slot.count })
+        assertEquals(1, cells.lastFolderIndex())
+        val folded = PlacedListsCell(ListsCell.Folds(emptyList(), yours), 8.dp, 0.dp)
+        assertEquals(ListsPileEnd(24.dp, 332.dp), (cells + folded).pileEnd(600.dp, 236.dp, 24.dp, columns = 3))
     }
 
     @Test
