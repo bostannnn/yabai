@@ -33,6 +33,8 @@ internal class JournalMotion(
 ) {
     val enabled: Boolean
         get() = scale?.scaleFactor != 0f && ValueAnimator.areAnimatorsEnabled()
+    private val risesNow: Boolean
+        get() = hourly && enabled && lifecycle.currentState == Lifecycle.State.RESUMED
     var enteredAt by mutableLongStateOf(JournalStill)
         private set
     var millis by mutableLongStateOf(JournalStill)
@@ -40,7 +42,7 @@ internal class JournalMotion(
     val visibility = Modifier.onVisibilityChanged(minFractionVisible = VisibleFraction) { visible ->
         enteredAt = if (visible) SystemClock.elapsedRealtime() else JournalStill
         // Start at the foot of the bar even if the first draw precedes the collector.
-        if (visible && hourly && enabled && lifecycle.currentState == Lifecycle.State.RESUMED) millis = 0L
+        if (visible && risesNow) millis = 0L
     }
 
     suspend fun play(start: Long) {
