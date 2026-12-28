@@ -26,7 +26,8 @@ class RemoteDownloadWorkerRunner(
     suspend fun runEntry(
         entryId: String,
     ): RemoteDownloadWorkerOutcome {
-        val entry = store.getEntry(entryId) ?: return RemoteDownloadWorkerOutcome.Success
+        val entry = replacementStarts.forEntry(entryId) { store.getEntry(entryId) }
+            ?: return RemoteDownloadWorkerOutcome.Success
         if (entry.status == DownloadEntryStatus.Completed || entry.status == DownloadEntryStatus.Canceled) {
             return RemoteDownloadWorkerOutcome.Success
         }

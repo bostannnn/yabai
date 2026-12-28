@@ -6,9 +6,13 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.remoteLibraryId
+import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.downloads.RemoteDownloadQueueController
+import com.example.unifiedreader.feature.downloads.RemoteDownloadWorkerRunner
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.covers.VisibleLibraryCoverRegistry
+import com.example.unifiedreader.ui.components.AppToastMessage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -205,24 +209,53 @@ class AppCatalogDownloadRaceTest {
     }
 
     @Test
-    fun `Undo during a scan reads the disk again so the scan is not left unpublished`() = runTest {
-        val books = listOf(book, added)
+    fun `removal during a scan deletes now and one Undo downloads only the previously stored issues`() = runTest {
+        val first = sampleItem(id = "first", format = FormatType.CBZ).copy(remoteFileType = "series")
+        val second = first.copy(id = "second", remoteId = "second")
+        val key = checkNotNull(first.seriesGroupKey())
+        val series = first.copy(id = seriesContainerId(first.sourceType, key), remoteId = key)
+        val books = listOf(first, second, first.copy(id = "missing", remoteId = "missing"))
         val catalog = Catalog(this, books)
-        catalog.stored += listOf(book.id, added.id)
+        catalog.policy.markReachable(first.sourceType)
+        catalog.stored += listOf(first.id, second.id)
         catalog.startHeldScan(books).complete(Unit)
         runCurrent()
-        catalog.assertDownloaded(setOf(book.id, added.id))
 
         val scan = catalog.startHeldScan(books)
         runCurrent()
-        val undo = catalog.removeWithUndo(added)
-        // The scan ends while the download is off the screen: its result no longer fits and is dropped.
+        catalog.removeWithUndo(series)
+        runCurrent()
+        assertTrue(catalog.stored.isEmpty())
+        assertTrue(catalog.queue.entries.isEmpty())
         scan.complete(Unit)
         runCurrent()
-        undo()
+        catalog.assertDownloaded(emptySet())
+
+        val toast = catalog.toasts.single()
+        assertEquals("Undo", toast.actionLabel)
+        requireNotNull(toast.onAction).invoke()
+        runCurrent()
+        assertEquals(listOf(first.id, second.id), catalog.queue.entries.single().actionItemIds)
+        assertEquals(setOf(first.id, second.id), catalog.stored)
+    }
+
+    @Test
+    fun `offline Undo reports the server without a queued job or restored device marks`() = runTest {
+        val catalog = Catalog(this, listOf(book))
+        catalog.stored += book.id
+        catalog.startHeldScan(listOf(book)).complete(Unit)
+        runCurrent()
+        catalog.removeWithUndo(book)
+        runCurrent()
+        catalog.policy.markUnavailable(book.sourceType)
+        requireNotNull(catalog.toasts.single().onAction).invoke()
         runCurrent()
 
-        catalog.assertDownloaded(setOf(book.id, added.id))
+        assertEquals("Can't reach Kavita", catalog.toasts.last().text)
+        assertTrue(catalog.toasts.last().isError)
+        assertTrue(catalog.queue.entries.isEmpty())
+        assertTrue(catalog.stored.isEmpty())
+        catalog.assertDownloaded(emptySet())
     }
 
     // The reducer already has the new catalog while the screen still shows the previous one.
@@ -260,7 +293,9 @@ class AppCatalogDownloadRaceTest {
         private val dispatchers = AppDispatchers(io = dispatcher, default = dispatcher)
         private val documents = FakeLocalDocumentRepository()
         private val reader = FakeReaderSessionStore()
-        private val policy = RemoteSourceConnectivityPolicy()
+        val policy = RemoteSourceConnectivityPolicy()
+        val queue = TestDownloadQueueStore()
+        val toasts = mutableListOf<AppToastMessage>()
         private val covers = RemoteCoverController(
             coverDataSources = emptyMap(),
             coverAccess = emptyMap(),
@@ -281,7 +316,12 @@ class AppCatalogDownloadRaceTest {
                 ),
                 catalogStateCoordinator = coordinator,
                 remoteDownloadQueueController = RemoteDownloadQueueController(
-                    TestDownloadQueueStore(), ImmediateDownloadWorkScheduler(scope), sources,
+                    queue,
+                    ImmediateDownloadWorkScheduler(scope).apply {
+                        runner = RemoteDownloadWorkerRunner(queue, sources, emptyList())
+                    },
+                    sources,
+                    ioDispatcher = dispatcher,
                 ),
                 readableItemLookup = object : ReadableItemLookup {
                     override suspend fun getItemById(itemId: String): ReadableItem? = null
@@ -296,19 +336,14 @@ class AppCatalogDownloadRaceTest {
 
         fun delete(item: ReadableItem): CompletableDeferred<Unit> {
             state = state.withRemoteItemLocalState(setOf(item.id), setOf(item.id))
-            controller.onDeleteRemoteLocalFile({ state }, { reducer -> state = reducer(state) }, scope, item) { toast ->
-                requireNotNull(toast.onDismissed).invoke()
-            }
+            removeWithUndo(item)
             return gate
         }
 
-        /** Removes the download on screen only and returns the toast's Undo. */
-        fun removeWithUndo(item: ReadableItem): () -> Unit {
-            var undo: (() -> Unit)? = null
+        fun removeWithUndo(item: ReadableItem) {
             controller.onDeleteRemoteLocalFile({ state }, { reducer -> state = reducer(state) }, scope, item) { toast ->
-                undo = toast.onAction
+                toasts += toast
             }
-            return requireNotNull(undo)
         }
 
         fun startHeldScan(items: List<ReadableItem>): CompletableDeferred<Unit> {

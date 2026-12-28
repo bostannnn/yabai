@@ -14,10 +14,13 @@ import com.example.unifiedreader.feature.downloads.DownloadQueueActionResult
 import com.example.unifiedreader.feature.downloads.DownloadQueueOutcome
 import com.example.unifiedreader.feature.downloads.RemoteDownloadQueueController
 import com.example.unifiedreader.feature.downloads.awaitReplacement
+import com.example.unifiedreader.feature.downloads.restoreRemovedDownloads
+import com.example.unifiedreader.ui.components.AppToastIcon
 import com.example.unifiedreader.ui.components.AppToastMessage
 import javax.inject.Inject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
@@ -54,7 +57,7 @@ class AppRemoteDownloadController @Inject constructor(
         item: ReadableItem,
         canScheduleSource: (SourceType) -> Boolean,
         onResult: (DownloadQueueActionResult) -> Unit,
-    ): String? {
+    ) {
         // Only the selected item's series issues are needed, not the whole catalog.
         val result = remoteDownloadQueueController.enqueue(
             item = item,
@@ -63,7 +66,6 @@ class AppRemoteDownloadController @Inject constructor(
         )
         onResult(result)
         if (result.outcome == DownloadQueueOutcome.Queued) checkSourceIfUnknown(item.sourceType)
-        return result.entryId
     }
 
     fun onDownloadRemoteItems(
@@ -107,12 +109,13 @@ class AppRemoteDownloadController @Inject constructor(
         onResult: (DownloadQueueActionResult) -> Unit,
     ): Boolean = runSuspendCatching {
         val entryId = scope.async {
-            remoteDownloadQueueController.enqueueReplacement(item.id) {
-                if (!deleteRemoteLocalFile(stateProvider, updateState, scope, item)) return@enqueueReplacement null
-                enqueueItem(item, canScheduleSource) { queued ->
-                    if (queued.outcome != DownloadQueueOutcome.AlreadyAvailable) onResult(queued)
-                }
-            }
+            checkSourceIfUnknown(item.sourceType)
+            remoteDownloadQueueController.enqueueReplacement(item, canScheduleSource) {
+                val removed = libraryActionsCoordinator.deleteRemoteLocalFile(item, stateProvider().items)
+                catalogStateCoordinator.refreshAfterDeletion(scope, stateProvider, updateState)
+                deletionGeneration++
+                removed
+            }?.also(onResult)?.entryId
         }.await()
         entryId != null && remoteDownloadQueueController.awaitReplacement(entryId, item.id)
     }.getOrDefault(false)
@@ -188,10 +191,8 @@ class AppRemoteDownloadController @Inject constructor(
         entryId: String,
     ): ReadableItem? = remoteDownloadQueueController.resolveOpenItem(entryId)
 
-    /**
-     * The download looks gone at once, but its files are deleted only when the toast [showToast]
-     * puts up leaves, so its Undo can put the download back.
-     */
+    internal val removals get() = remoteDownloadQueueController.removals
+
     fun onDeleteRemoteLocalFile(
         stateProvider: () -> AppUiState,
         updateState: AppUiStateUpdater,
@@ -199,48 +200,37 @@ class AppRemoteDownloadController @Inject constructor(
         item: ReadableItem,
         showToast: (AppToastMessage) -> Unit = {},
     ) {
-        val before = stateProvider()
-        val removedIds = resolveRemoteDownloadActionItems(selectedItem = item, items = before.items)
-            .mapTo(mutableSetOf(), ReadableItem::id) + item.id
+        val actions = resolveRemoteDownloadActionItems(item, stateProvider().items)
+        val removedIds = actions.mapTo(mutableSetOf(), ReadableItem::id) + item.id
         updateState { state ->
             state.copy(
                 downloadedRemoteItemIds = state.downloadedRemoteItemIds - removedIds,
                 locallyAvailableRemoteItemIds = state.locallyAvailableRemoteItemIds - removedIds,
             )
         }
-        showToast(
-            AppToasts.removedDownload(
-                item = item,
-                onUndo = {
-                    updateState { state ->
-                        state.copy(
-                            downloadedRemoteItemIds = state.downloadedRemoteItemIds +
-                                (removedIds intersect before.downloadedRemoteItemIds),
-                            locallyAvailableRemoteItemIds = state.locallyAvailableRemoteItemIds +
-                                (removedIds intersect before.locallyAvailableRemoteItemIds),
-                        )
-                    }
-                    // A scan under way was read without these marks and is dropped when it ends: read again.
-                    catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(
-                        scope, stateProvider, updateState, stateProvider().items,
-                    )
-                },
-                onGone = { scope.launch { deleteRemoteLocalFile(stateProvider, updateState, scope, item) } },
-            ),
-        )
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val removed = removals.remove(actions)
+            deletionGeneration++
+            catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(scope, stateProvider, updateState, stateProvider().items)
+            if (removed.isEmpty()) {
+                showToast(AppToastMessage("Couldn’t remove the download", AppToastIcon.Error))
+            } else {
+                showToast(AppToasts.removedDownload(item) {
+                    scope.launch { undoRemoval(removed, showToast) }
+                })
+            }
+        }
     }
 
-    private suspend fun deleteRemoteLocalFile(
-        stateProvider: () -> AppUiState,
-        updateState: AppUiStateUpdater,
-        scope: CoroutineScope,
-        item: ReadableItem,
-    ): Boolean {
-        val removed = libraryActionsCoordinator.deleteRemoteLocalFile(item, stateProvider().items)
-        catalogStateCoordinator.refreshAfterDeletion(scope, stateProvider, updateState)
-        // The catalog already changed when Undo appeared. Notify the sheet when disk catches up.
-        deletionGeneration++
-        return removed
+    private suspend fun undoRemoval(items: List<ReadableItem>, showToast: (AppToastMessage) -> Unit) {
+        checkSourceIfUnknown(items.first().sourceType)
+        val message = remoteDownloadQueueController.restoreRemovedDownloads(
+            items, remoteSourceConnectivityPolicy::canScheduleDownload,
+        ) { source ->
+            remoteSourceConnectivityPolicy.isUnavailable(source) ||
+                remoteSourceConnectivityStartupCoordinator.retrySource(source) is RemoteSourceConnectivityProbeResult.Offline
+        }
+        if (message != null) showToast(AppToastMessage(message, AppToastIcon.Error))
     }
 }
 

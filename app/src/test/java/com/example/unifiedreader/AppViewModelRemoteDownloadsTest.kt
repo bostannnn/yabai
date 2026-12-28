@@ -682,6 +682,7 @@ class AppViewModelRemoteDownloadsTest {
         assertEquals(setOf(remoteBook.id), viewModel.uiState.downloadedRemoteItemIds)
 
         viewModel.onDeleteRemoteLocalFile(remoteBook)
+        assertNull(grimmoryContentRepository.storedDocumentUri(remoteBook))
         waitForUiState { viewModel.uiState.downloadedRemoteItemIds.isEmpty() }
 
         assertTrue(viewModel.uiState.downloadedRemoteItemIds.isEmpty())

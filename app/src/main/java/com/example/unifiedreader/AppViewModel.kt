@@ -45,6 +45,8 @@ import com.example.unifiedreader.ui.components.AppToastState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.jvm.JvmSuppressWildcards
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -165,6 +167,7 @@ class AppViewModel @Inject constructor(
         libraryGridPager.alphabetSections(uiState.selectedSource, sortMode)
 
     fun onTopLevelSelected(destination: TopLevelDestination) {
+        pendingBookOpen?.cancel()
         readerCoordinator.onTopLevelSelected(
             destination = destination,
             updateState = ::updateUiState,
@@ -172,6 +175,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun openLibrarySource(sourceType: SourceType) {
+        pendingBookOpen?.cancel()
         readerCoordinator.onLibrarySourceSelected(
             sourceType = sourceType,
             updateState = ::updateUiState,
@@ -292,6 +296,8 @@ class AppViewModel @Inject constructor(
         )
     }
 
+    private var pendingBookOpen: Job? = null
+
     fun onItemSelected(item: ReadableItem) {
         onListItemSelected(item, listContext = null)
     }
@@ -303,15 +309,19 @@ class AppViewModel @Inject constructor(
 
     /** A book opened from a list: with a [listContext], Read next follows the list instead of the series. */
     fun onListItemSelected(item: ReadableItem, listContext: AppReaderListContext?) {
-        updateUiState { state -> state.copy(readerListContext = listContext) }
-        readerCoordinator.onItemSelected(
-            item = item,
-            updateState = ::updateUiState,
-            scope = viewModelScope,
-            refreshProgress = ::refreshProgress,
-            onSyncFailures = ::reportProgressSyncFailures,
-            selectedReaderItem = null,
-        )
+        pendingBookOpen?.cancel()
+        pendingBookOpen = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            remoteDownloadController.removals.await(item.id)
+            updateUiState { state -> state.copy(readerListContext = listContext) }
+            readerCoordinator.onItemSelected(
+                item = item,
+                updateState = ::updateUiState,
+                scope = viewModelScope,
+                refreshProgress = ::refreshProgress,
+                onSyncFailures = ::reportProgressSyncFailures,
+                selectedReaderItem = null,
+            )
+        }
     }
 
     /** The list a book was opened from, put back after the app was stopped while that book was open. */
@@ -452,6 +462,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun onBackPressed() {
+        pendingBookOpen?.cancel()
         if (uiState.readerOpenIssue == null) trimReaderCachesBeforeLeavingReader()
         readerCoordinator.onBackPressed(
             stateProvider = { uiState },
@@ -732,7 +743,8 @@ class AppViewModel @Inject constructor(
     suspend fun queuedFiles(snapshot: DownloadEntriesSnapshot) = remoteDownloadController.queuedFiles(snapshot)
 
     fun openDownloadedEntry(entryId: String) {
-        viewModelScope.launch {
+        pendingBookOpen?.cancel()
+        pendingBookOpen = viewModelScope.launch {
             val item = remoteDownloadController.resolveOpenItem(entryId) ?: return@launch
             val catalogItem = uiState.items.firstOrNull { catalogEntry -> catalogEntry.id == item.id }
             hideDownloadsSheet()

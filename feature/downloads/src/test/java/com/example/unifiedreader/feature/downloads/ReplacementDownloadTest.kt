@@ -45,6 +45,52 @@ class ReplacementDownloadTest {
     }
 
     @Test
+    fun rejectedReplacementLeavesTheOldCopyAndNoReservation() = runBlocking {
+        source.downloadToLocalStorage(book)
+        val scheduler = object : DownloadWorkScheduler {
+            override suspend fun scheduleEntry(entryId: String) = error("Schedule rejected")
+            override fun cancelEntry(entryId: String) = Unit
+        }
+        val controller = RemoteDownloadQueueController(store, scheduler, listOf(source))
+        val result = controller.enqueueReplacement(book, { true }) { source.deleteStoredDocument(book) }
+
+        assertEquals(DownloadQueueOutcome.SchedulingFailed, result?.outcome)
+        assertTrue(store.getEntries().isEmpty())
+        assertTrue(source.storedDocumentUri(book) != null)
+    }
+
+    @Test
+    fun replacementIsReservedAndScheduledBeforeDeletionAndWorkerWaits() = runBlocking {
+        source.downloadToLocalStorage(book)
+        val worker = RemoteDownloadWorkerRunner(store, listOf(source), emptyList())
+        val scheduler = RecordingDownloadWorkScheduler()
+        val controller = RemoteDownloadQueueController(store, scheduler, listOf(source))
+        val result = controller.enqueueReplacement(book, { true }) {
+            val id = scheduler.scheduledEntryIds.single()
+            assertEquals(DownloadEntryStatus.Queued, store.getEntry(id)?.status)
+            val work = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { worker.runEntry(id) }
+            assertFalse(work.isCompleted)
+            source.deleteStoredDocument(book)
+        }
+
+        val id = checkNotNull(result?.entryId)
+        withTimeout(5_000) { assertTrue(controller.awaitReplacement(id, book.id)) }
+        assertEquals(listOf(book.id, book.id), source.downloadedItemIds)
+    }
+
+    @Test
+    fun activeBatchAndOfflineSourceBothProtectTheStoredCopy() = runBlocking {
+        source.downloadToLocalStorage(book)
+        val offline = queue.enqueueReplacement(book, { false }) { source.deleteStoredDocument(book) }
+        assertEquals(DownloadQueueOutcome.SchedulingFailed, offline?.outcome)
+        val batch = threeBookEntry(DownloadEntryStatus.Running)
+        store.putEntry(batch)
+        assertNull(queue.enqueueReplacement(book, { true }) { source.deleteStoredDocument(book) })
+        assertEquals(batch.id, store.getEntries().single().id)
+        assertTrue(source.storedDocumentUri(book) != null)
+    }
+
+    @Test
     fun lateSchedulerFailureDoesNotOverwriteRunningWork() = runBlocking {
         val scheduler = object : DownloadWorkScheduler {
             override suspend fun scheduleEntry(entryId: String) {

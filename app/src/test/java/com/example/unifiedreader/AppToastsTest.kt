@@ -97,17 +97,21 @@ class AppToastsTest {
     }
 
     @Test
-    fun `a removed download is deleted when its toast leaves, and Undo keeps it`() {
+    fun `Undo runs at most once and a departing toast cannot start a download`() {
         val toasts = AppToastState()
-        var deleted = 0
         var undone = 0
-        toasts.show(AppToasts.removedDownload(localBook(), onUndo = { undone++ }, onGone = { deleted++ }))
-
-        // The next toast replaces it: it has left without Undo, so the file goes.
+        val old = AppToasts.removedDownload(localBook()) { undone++ }
+        toasts.show(old)
         toasts.show(AppToastMessage(text = "Marked as finished"))
-
-        assertEquals(1, deleted)
+        requireNotNull(old.onAction).invoke()
         assertEquals(0, undone)
+
+        val current = AppToasts.removedDownload(localBook()) { undone++ }
+        toasts.show(current)
+        val undo = requireNotNull(current.onAction)
+        undo()
+        undo()
+        assertEquals(1, undone)
     }
 
     private fun localBook(): ReadableItem = ReadableItem(

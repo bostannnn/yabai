@@ -1,7 +1,51 @@
 package com.example.unifiedreader.feature.downloads
 
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.core.model.runSuspendCatching
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+
+// WorkManager can start before scheduleEntry returns. Hold only this new entry's first read
+// until its old file is gone, or the reservation has been rolled back.
+internal val replacementStarts = DownloadSubmissions()
+
+internal suspend fun DownloadQueueStore.reserveReplacement(
+    entry: DownloadEntry,
+    scheduler: DownloadWorkScheduler,
+    canSchedule: (SourceType) -> Boolean,
+    removeCopy: suspend () -> Boolean,
+): DownloadQueueActionResult? = replacementStarts.forEntry(entry.id) {
+    val source = entry.sourceType
+    val offline = DownloadQueueActionResult("Can't reach ${source.displayName()}", true, DownloadQueueOutcome.SchedulingFailed)
+    if (!canSchedule(source)) return@forEntry offline
+    if (!putEntryIfNoActiveTrackedItems(entry)) return@forEntry null
+    var ready = false
+    try {
+        val accepted = runSuspendCatching { scheduler.scheduleEntry(entry.id) }.isSuccess
+        when {
+            !accepted -> DownloadQueueActionResult(SchedulingFailureMessage, true, DownloadQueueOutcome.SchedulingFailed)
+            !canSchedule(source) -> offline
+            getEntry(entry.id)?.status != DownloadEntryStatus.Queued -> null
+            !removeCopy() -> null
+            else -> {
+                ready = true
+                DownloadQueueActionResult(
+                    message = "Downloading ${entry.selectedItemTitle}",
+                    entryId = entry.id,
+                    queuedItemIds = entry.actionItemIds,
+                )
+            }
+        }
+    } finally {
+        if (!ready) withContext(NonCancellable) {
+            deleteEntry(entry.id)
+            scheduler.cancelEntry(entry.id)
+        }
+    }
+}
 
 /**
  * Collect from the store after insertion, so the first snapshot includes even a fast completion.

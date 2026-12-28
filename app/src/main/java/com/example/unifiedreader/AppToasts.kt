@@ -34,18 +34,22 @@ internal object AppToasts {
         icon = AppToastIcon.Removed,
     )
 
-    /** The file goes when the toast leaves ([onGone]); Undo ([onUndo]) keeps it. */
-    fun removedDownload(
-        item: ReadableItem,
-        onUndo: () -> Unit,
-        onGone: () -> Unit,
-    ): AppToastMessage = AppToastMessage(
-        text = "Removed the download of ${item.libraryDisplayLabel()}",
-        icon = AppToastIcon.Removed,
-        actionLabel = "Undo",
-        onAction = onUndo,
-        onDismissed = onGone,
-    )
+    fun removedDownload(item: ReadableItem, onUndo: () -> Unit): AppToastMessage {
+        // A replaced toast can still receive a tap while it animates out.
+        var active = true
+        return AppToastMessage(
+            text = "Removed the download of ${item.libraryDisplayLabel()}",
+            icon = AppToastIcon.Removed,
+            actionLabel = "Undo",
+            onAction = {
+                if (active) {
+                    active = false
+                    onUndo()
+                }
+            },
+            onDismissed = { active = false },
+        )
+    }
 
     /** What a download request did; View opens the Downloads sheet while something is downloading. */
     fun download(
