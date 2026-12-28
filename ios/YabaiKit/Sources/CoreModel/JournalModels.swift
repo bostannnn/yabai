@@ -700,6 +700,7 @@ public protocol JournalRepository: JournalEventRecorder {
     ratingOnlyPreservationExcludedItemIds: ModelStringSet?) async throws
   func getDirtyJournalEntriesForSource(sourceType: SourceType) async throws -> [ItemJournalEntry]
   func getCleanJournalEntriesForSource(sourceType: SourceType) async throws -> [ItemJournalEntry]
+  func getJournalItemIdsForSource(sourceType: SourceType) async throws -> ModelStringSet
   func getDirtyReadingSessionsForSource(sourceType: SourceType) async throws
     -> [JournalReadingSession]
   func settleJournalEntry(
@@ -763,6 +764,7 @@ extension JournalRepository {
   public func getCleanJournalEntriesForSource(sourceType: SourceType) async throws
     -> [ItemJournalEntry]
   { [] }
+  public func getJournalItemIdsForSource(sourceType: SourceType) async throws -> ModelStringSet { [] }
   public func getDirtyReadingSessionsForSource(sourceType: SourceType) async throws
     -> [JournalReadingSession]
   { [] }

@@ -35,17 +35,23 @@ The owner opened the orchestrating session (`local_98e2f20b`) again and asked it
 - **Checked:** 4,627 unit tests in 28 bundles, none failed; all 24 walks with the pretend server in 30 minutes, without a stall.
 - **The start on the phone** (one run, 16:50, opened before, no sync in it): the main thread 641 ms in the first five seconds (builds 34 / 35 / 36: 659 / 877 / 729), quiet after about 2 s. All threads 3.0 s of processor time (build 36: 2.7), of which
   about 0.4 s went into fetching Grimmory's lists off the main thread, which build 36's run did not do.
-- **Owed:** a recording of a Kavita sync. The app syncs by itself when it comes to the front and the last sync is 15 minutes old (`AppLibraryAutoRefreshCoordinator`), so it needs no tap.
+- **The sync on the phone** (one run, 17:39): opened on the Library, the sync began 3 s after the start and was done after 10 s. From second 3 on the main thread worked 0.8 s in all, 54 to 135 ms in most seconds and 303 ms in the last one;
+  the longest pause was 0.24 s, once, when the new catalog reached the screen. Build 35's first run after its install, also with a Kavita sync: 5.6 s of main thread spread over seconds 9 to 22, up to 628 ms in one second, longest pause 0.31 s. One run each, so take the size of
+  the difference, not the exact numbers. Traces: `/tmp/kavita/b37/sync3.trace`, `/tmp/yabai-ios-review/b35/fresh1.trace` (gone after a restart).
+- **How to record a sync without a tap:** the automatic sync only runs with the Library on screen, so start the app with `xcrun devicectl device process launch --terminate-existing --device <id> -- com.example.unifiedreader -top_level Library`.
+  The override lasts for that start only and isn't saved. The `--` matters: without it devicectl reads `-t` as its own option. A sync is due 15 minutes after the last one.
 
 **Next, in this order:**
 
 1. The owner's look at build 37. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
-2. **Kavita's paging (E1):** the iPhone asks for the first page only and takes it for the whole catalog. The Kotlin has the fix (`78856423`); port it with fixtures once it is in `main`.
+2. **The next build carries three fixes** (on local `main` since 28 December, evening; the owner's word was "Start the fixes"). Each has a test that failed on the old code first. 4,638 unit tests in 28 bundles, none failed. Not on the phone yet; before that: one Codex review, the walks with `--release`, a look at a Kavita sync.
+   - **Kavita's paging (E1),** port of `78856423` and the repeated-page check of `c51d8dc2`: series, recent updates and reading history read every page the `Pagination` header announces (`DataKavita/KavitaPagination.swift`). A short, repeated or failed page, or 10,000 rows without the header,
+     fails the sync with "Kavita returned an incomplete list. Try syncing again.", and nothing is removed. **Here and not on Android:** the list of reading lists goes the same way (`KavitaListsApi.kt:75` still asks for page 0 only).
+     Not known: whether the owner's server announces a total that matches its rows for reading history. If it doesn't, the Journal stops updating from Kavita: look at that after the install.
+   - **A book's journal removed during a sync stays removed.** The pull now remembers every book the journal knew (`JournalPull.items`). A book with nothing left at the end gets neither its review nor its events and sessions back. This also covers a review that was still to be sent, and a book with reading history alone, which Android's fix doesn't.
+   - **A slow server check can't say Offline after a sync has reached the server** (`RemoteSourceConnectivityPolicy.finishChecking`). **Here and not on Android:** an answer from the server also ends an Offline that was set while the check was waiting. Left out: Android's part for a changed account during a check, which belongs to R5.
 3. **One look for the screens** (V6 to V9, V12 to V14, V19): page headings, Back, empty screens, the message over the tab bar. Mockups for the owner first.
 4. Small faults: the Downloads ring (V23), two title lines under every cover size, V5 and V22 (the theme), sync options 2 to 4.
-   Two more from Android's review (28 December), both read in the Swift, neither reproduced; each gets a test that fails first:
-   - **A book's journal removed while a sync is running can come back in part.** `JournalCacheMerge.swift` keeps the removed entry away, but the server's events and sessions for that book are only held back when their ids are marked dirty or local.
-   - **A slow server check can say Offline after a sync has just reached the server.** `RemoteSourceConnectivityStartupCoordinator.complete` lets the newest check publish without asking whether something else marked the source online meanwhile. Offline also holds back the sync that runs by itself.
 5. **The pile only on the Library's front page** ("Let's go with A", the owner in the Android session on 28 December, for both platforms; passed on by the review session, not said here). On the iPhone the series' own pile
    goes; on the iPad there is none beside a filter, a search or In progress, and none on a list's page. The design system first, and only when the owner asks for it here.
 6. The Journal's moving light: about 20 ms a frame on the owner's Android tablet for as long as the Journal is open (measured by the Android session). The iPhone draws the same light and took a fifth of one core in the recordings of 27 December.

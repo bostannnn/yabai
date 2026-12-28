@@ -40,6 +40,41 @@ struct JournalDaoTest {
   }
 
   @Test(arguments: [SourceType.KAVITA, .GRIMMORY])
+  func aJournalRemovedDuringAPullTakesItsHistoryAlong(source: SourceType) async throws {
+    let dao = JournalDao(database: try UnifiedReaderDatabaseFactory.inMemory())
+    func entry(_ id: String, _ state: String) -> ItemJournalEntryEntity {
+      journalEntry(itemId: id, reviewText: "text", syncState: state).copy { $0.sourceType = source.rawValue }
+    }
+    func event(_ id: String) -> JournalReadingEventEntity {
+      journalEvent(id: "event-\(id)", itemId: id, occurredAt: 150).copy { $0.sourceType = source.rawValue }
+    }
+    func session(_ id: String) -> JournalReadingSessionEntity {
+      journalSession(id: "session-\(id)", itemId: id, syncState: "CLEAN").copy { $0.sourceType = source.rawValue }
+    }
+    // Removed below: a synced review, one still to be sent, and a book with reading history alone.
+    let removed = ["synced", "unsent", "history only"], kept = ["kept", "kept history"]
+    try await dao.insertJournalEntries(
+      entries: [entry("synced", "CLEAN"), entry("unsent", "DIRTY"), entry("kept", "CLEAN")])
+    for id in removed + kept { try await dao.insertReadingSession(session: session(id)) }
+    let known = try await dao.getJournalItemIdsForSource(sourceType: source.rawValue)
+    #expect(Set(known) == Set(removed + kept))
+    let start = try await dao.getCleanJournalEntriesForSource(sourceType: source.rawValue)
+
+    for id in removed { try await dao.deleteItemJournal(itemId: id) }
+    let incoming = removed + kept + ["new"]
+    let pull = JournalPull(source: source, clean: start.compactMap { $0.toDomainOrNull() }, items: ModelStringSet(known))
+    try await JournalPull.$current.withValue(pull) {
+      try await dao.replaceCleanSourceJournalCache(
+        sourceType: source.rawValue, events: incoming.map(event),
+        entries: ["synced", "unsent", "kept", "new"].map { entry($0, "CLEAN") }, sessions: incoming.map(session),
+        preserveRatingOnlyEntriesWhenIncomingMissing: source == .KAVITA)
+    }
+    #expect(Set(try await dao.getJournalItemIdsForSource(sourceType: source.rawValue)) == Set(kept + ["new"]))
+    for id in kept + ["new"] { #expect(try await dao.getReadingSessionsForItem(itemId: id).count == 1) }
+    #expect(try await dao.getJournalEntry(itemId: "new") != nil)
+  }
+
+  @Test(arguments: [SourceType.KAVITA, .GRIMMORY])
   func unchangedCleanReviewsFollowServerEditsAndDeletions(source: SourceType) async throws {
     let dao = JournalDao(database: try UnifiedReaderDatabaseFactory.inMemory())
     let old = journalEntry(itemId: "book", reviewText: "old", syncState: "CLEAN").copy {

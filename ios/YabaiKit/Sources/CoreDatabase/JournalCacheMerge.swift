@@ -35,6 +35,9 @@ extension JournalDao {
       var protectedEntries = ModelStringSet(
         try Self.getDirtyJournalEntryIdsForSource(db, sourceType: sourceType))
       let preserveFields = preserveReviewFieldsWhenIncomingBlank || preserveRatingOnlyEntriesWhenIncomingMissing
+      // A book whose journal was removed during the pull has nothing left here: its history stays away with its entry.
+      let left = pull == nil ? [] : ModelStringSet(try Self.getJournalItemIdsForSource(db, sourceType: sourceType))
+      let removed = ModelStringSet(pull?.items.filter { !left.contains($0) } ?? [])
       let current: ModelStringMap<ItemJournalEntryEntity>
       if pull != nil || preserveFields {
         current = ModelStringMap(
@@ -52,6 +55,7 @@ extension JournalDao {
         }
         // A local deletion during the pull must not be undone by stale server text.
         for id in pull.clean.keys where current[id] == nil { protectedEntries.insert(id) }
+        for id in removed { protectedEntries.insert(id) }
       }
       let clean = preserveFields ? current : [:]
       let merged = entries.filter { !protectedEntries.contains($0.itemId) }.map { entry in
@@ -114,9 +118,12 @@ extension JournalDao {
       } else {
         try Self.deleteCleanJournalEntriesForSource(db, sourceType: sourceType)
       }
-      try Self.insertReadingEvents(db, events: events.filter { !protectedEventIds.contains($0.id) })
+      try Self.insertReadingEvents(
+        db, events: events.filter { !protectedEventIds.contains($0.id) && !removed.contains($0.itemId) })
       try Self.insertReadingSessions(
-        db, sessions: localSessions + sessions.filter { !protectedSessions.contains($0.id) })
+        db, sessions: localSessions + sessions.filter {
+          !protectedSessions.contains($0.id) && !removed.contains($0.itemId)
+        })
       try Self.insertJournalEntries(db, entries: merged + reviews + ratings)
     }
   }

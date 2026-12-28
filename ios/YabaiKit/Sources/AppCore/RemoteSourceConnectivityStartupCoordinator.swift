@@ -133,10 +133,11 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
     let source = check.sourceType
     let probe = active.withLock { active in
       // An overlapping retry inherits the last stable state, never another probe's Checking.
-      let prior = active[source]?.last?.probe
+      let state = policy.reachabilityFlow.value[source]
+      let prior = state == .Checking ? active[source]?.last?.probe : nil
       let probe = Probe(
-        previous: prior == nil ? policy.reachabilityFlow.value[source] : prior?.previous,
-        error: prior == nil ? sourceErrorsFlow.value[source] : prior?.error)
+        previous: state == .Checking ? prior?.previous : state,
+        error: state == .Checking ? prior?.error : sourceErrorsFlow.value[source])
       active[source, default: []].append(Active(probe: probe))
       policy.markChecking(source)
       sourceErrorsFlow.state.update { $0[source] = nil }
@@ -183,10 +184,9 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
       }
       if let result, followUp == nil { return finish(source, result, publish: true) }
       // Cancellation or a probe of a superseded network. Preserve independent sync updates.
-      policy.reachabilityFlow.update {
-        if $0[source] == .Checking { $0[source] = probe.previous }
+      if policy.finishChecking(source, probe.previous) {
+        sourceErrorsFlow.state.update { $0[source] = probe.error }
       }
-      sourceErrorsFlow.state.update { $0[source] = probe.error }
       return result.map { finish(source, $0, publish: false) } ?? .noHealthCheck
     }
     followUp?()
@@ -201,18 +201,17 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
     if publish { sourceErrorsFlow.state.update { $0[source] = nil } }
     switch result {
     case .success(.notConfigured):
-      if publish { policy.clear(source) }
+      if publish { policy.finishChecking(source, nil) }
       return .notConfigured
     case .success(.online):
-      if publish { policy.markReachable(source) }
+      if publish { policy.finishChecking(source, .Online) }
       return .online
     case .failure(let error):
       if isRemoteServerAddressRetryableFailure(error) {
-        if publish { policy.markUnavailable(source) }
+        if publish { policy.finishChecking(source, .Offline) }
         return .offline(error)
       }
-      if publish {
-        policy.clear(source)
+      if publish, policy.finishChecking(source, nil) {
         sourceErrorsFlow.state.update { $0[source] = error }
       }
       return .failed(error)

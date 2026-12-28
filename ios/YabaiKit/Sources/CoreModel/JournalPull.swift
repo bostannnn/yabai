@@ -6,9 +6,12 @@ package struct JournalPull: Sendable {
 
   package let source: SourceType
   package let clean: ModelStringMap<ItemJournalEntry>
+  /// Every book the journal knew at the start, by an entry in any state, an event or a session.
+  package let items: ModelStringSet
 
-  package init(source: SourceType, clean: [ItemJournalEntry]) {
+  package init(source: SourceType, clean: [ItemJournalEntry], items: ModelStringSet = []) {
     self.source = source
     self.clean = ModelStringMap(clean.map { ($0.itemId, $0) })
+    self.items = items
   }
 }

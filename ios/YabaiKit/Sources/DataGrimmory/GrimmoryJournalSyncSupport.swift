@@ -18,6 +18,8 @@ public func pullGrimmoryJournalCache(
   onBookHistoryLoaded: @Sendable (Int, Int) -> Void = { _, _ in }
 ) async throws {
   guard let repository = journalRepository else { return }
+  // The ids first: a book removed between the two reads then counts as removed.
+  let known = try await repository.getJournalItemIdsForSource(sourceType: .GRIMMORY)
   let start = try await repository.getCleanJournalEntriesForSource(sourceType: .GRIMMORY)
   let changed: ModelStringSet?
   if changedBooksOnly {
@@ -67,7 +69,7 @@ public func pullGrimmoryJournalCache(
   let progressEvents = entries.filter { replacements?.contains($0.item.id) ?? true }.compactMap {
     $0.toFinishedProgressJournalEvent()
   }.filter { !finished.contains($0.itemId) }
-  try await JournalPull.$current.withValue(JournalPull(source: .GRIMMORY, clean: start)) {
+  try await JournalPull.$current.withValue(JournalPull(source: .GRIMMORY, clean: start, items: known)) {
     try await repository.replaceCleanSourceJournalCache(
       sourceType: .GRIMMORY, events: events + progressEvents, entries: journalEntries,
       sessions: sessions,

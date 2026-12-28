@@ -49,6 +49,7 @@ public protocol JournalStore: Sendable {
     -> [ItemJournalEntryEntity]
   func getCleanJournalEntriesForSource(sourceType: String) async throws
     -> [ItemJournalEntryEntity]
+  func getJournalItemIdsForSource(sourceType: String) async throws -> [String]
   func getDirtyReadingSessionsForSource(sourceType: String) async throws
     -> [JournalReadingSessionEntity]
   func updateJournalEntrySyncState(itemId: String, syncState: String)
@@ -363,6 +364,9 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
     try await journalDao.getCleanJournalEntriesForSource(sourceType: sourceType.rawValue).compactMap {
       $0.toDomainOrNull()
     }
+  }
+  public func getJournalItemIdsForSource(sourceType: SourceType) async throws -> ModelStringSet {
+    ModelStringSet(try await journalDao.getJournalItemIdsForSource(sourceType: sourceType.rawValue))
   }
   public func getDirtyReadingSessionsForSource(sourceType: SourceType) async throws
     -> [JournalReadingSession]

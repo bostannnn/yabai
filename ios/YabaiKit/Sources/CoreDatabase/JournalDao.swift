@@ -423,6 +423,21 @@ public struct JournalDao: Sendable {
     return try ItemJournalEntryEntity.fetchAll(db, sql: query.sql, arguments: query.arguments)
   }
 
+  /// Every book of the source with anything in the journal: an entry in any state, an event or a session.
+  public func getJournalItemIdsForSource(sourceType: String) async throws -> [String] {
+    try await database.read { db in
+      try Self.getJournalItemIdsForSource(db, sourceType: sourceType)
+    }
+  }
+  static func getJournalItemIdsForSource(_ db: Database, sourceType: String) throws -> [String] {
+    let tables = ["item_journal_entries", "journal_reading_events", "journal_reading_sessions"]
+    let query = DatabaseQuery(
+      sql: tables.map { "SELECT itemId FROM \($0) WHERE sourceType = :sourceType" }.joined(
+        separator: " UNION "),
+      bindings: ["sourceType": .value(sourceType.databaseValue)])
+    return try String.fetchAll(db, sql: query.sql, arguments: query.arguments)
+  }
+
   public func getDirtyJournalEntryIdsForSource(sourceType: String) async throws -> [String] {
     try await database.read { db in
       try Self.getDirtyJournalEntryIdsForSource(db, sourceType: sourceType)
