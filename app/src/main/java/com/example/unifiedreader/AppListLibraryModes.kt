@@ -144,12 +144,24 @@ internal fun finishAddingBooks(
     onFailure: (String) -> Unit,
 ) {
     val mode = state.libraryMode as? ListLibraryMode.AddBooks ?: return
-    mode.finishSelection(saveChanges, viewModel.uiState.items) { items, inList ->
-        listsViewModel.listFor(mode.listId, state)?.let { list ->
-            listsViewModel.setInList(list, items, inList, onFailure)
-        }
+    if (saveChanges) listsViewModel.listFor(mode.listId, state)?.let { list ->
+        listsViewModel.savePicks(list, mode, viewModel.uiState.items, onFailure)
     }
     endListLibraryMode(state, viewModel, openListId = mode.listId)
+}
+
+/** Both writes use the same snapshot. Keep the expanded additions for the removal's series check. */
+private fun AppListsViewModel.savePicks(
+    list: UserList,
+    mode: ListLibraryMode.AddBooks,
+    items: List<ReadableItem>,
+    onFailure: (String) -> Unit,
+) {
+    var additions = emptyList<ReadableItem>()
+    mode.finishSelection(saveChanges = true, items) { books, inList ->
+        setInList(list, books, inList, additions, onFailure)
+        if (inList) additions = books
+    }
 }
 
 /** Books were picked and the library left without Done: save them, or let them go. */
@@ -171,9 +183,7 @@ internal fun UnsavedListPicksDialog(
                 text = "Save",
                 onClick = {
                     state.unsavedPicks = null
-                    picks.mode.finishSelection(saveChanges = true, catalog()) { items, inList ->
-                        listsViewModel.setInList(picks.list, items, inList, onFailure)
-                    }
+                    listsViewModel.savePicks(picks.list, picks.mode, catalog(), onFailure)
                 },
             )
         },

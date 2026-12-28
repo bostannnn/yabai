@@ -82,6 +82,7 @@ data class AppUiState(
     /** A library's own filters and search, held back while one of its series is open. */
     val libraryFiltersAside: LibraryFiltersAside? = null,
     val librarySearchQueriesBySource: Map<SourceType, String> = emptyMap(),
+    val smartListPreviewSource: SourceType? = null,
     val librarySortsBySource: Map<SourceType, LibrarySortMode> = emptyMap(),
     val libraryReversedSorts: Set<SourceType> = emptySet(),
     val libraryFilterPanelsBySource: Map<SourceType, List<LibraryFilterPanel>> = emptyMap(),
@@ -134,8 +135,11 @@ data class AppUiState(
     val selectedLibraryFilters: LibraryFilterState
         get() = libraryFiltersBySource[selectedSource] ?: LibraryFilterState()
 
+    val isSmartListPreview: Boolean
+        get() = selectedSource == smartListPreviewSource && !isSeriesBrowseActive
+
     val selectedLibrarySearchQuery: String
-        get() = librarySearchQueriesBySource[selectedSource].orEmpty()
+        get() = if (isSmartListPreview) "" else librarySearchQueriesBySource[selectedSource].orEmpty()
 
     val selectedLibrarySortMode: LibrarySortMode
         get() = librarySortsBySource[selectedSource] ?: defaultLibrarySortMode

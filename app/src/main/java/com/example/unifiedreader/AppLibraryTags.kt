@@ -9,10 +9,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
+import com.example.unifiedreader.core.model.LibraryTagField
 import com.example.unifiedreader.core.model.LibraryTagSortChange
 import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.libraryTagKey
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.tags.LibraryTagChoiceStore
 import com.example.unifiedreader.feature.library.tags.LibraryTagSortingContext
@@ -31,8 +33,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Where you put each source's tags; kept out of [AppModule], which should not grow. */
@@ -51,21 +54,53 @@ object AppLibraryTagsModule {
 class AppLibraryTagsViewModel @Inject constructor(
     private val store: LibraryTagChoiceStore,
 ) : ViewModel() {
+    private val writeLock = Mutex()
+    private class PendingChoice(val change: LibraryTagSortChange, var written: Boolean = false)
+
+    private val pending = mutableMapOf<SourceType, MutableMap<Pair<LibraryTagField, String>, PendingChoice>>()
+    private var stored: Map<SourceType, LibraryTagSorting>? = null
     private val shown = MutableStateFlow<Map<SourceType, LibraryTagSorting>?>(null)
 
     /** Every source's sorting; null until the database has answered. A change shows at once, before it is stored. */
     val sortings: StateFlow<Map<SourceType, LibraryTagSorting>?> = shown.asStateFlow()
 
     init {
-        viewModelScope.launch { store.sortings.collect { stored -> shown.value = stored } }
+        viewModelScope.launch {
+            store.sortings.collect {
+                stored = it
+                publish()
+            }
+        }
     }
 
     fun sort(source: SourceType, changes: List<LibraryTagSortChange>) {
         if (changes.isEmpty()) return
-        shown.update { current ->
-            current?.let { sortings -> sortings + (source to (sortings[source] ?: LibraryTagSorting()).with(changes)) }
+        val choices = pending.getOrPut(source) { mutableMapOf() }
+        val batch = changes.map { change -> PendingChoice(change) }
+        batch.forEach { choices[it.change.field to libraryTagKey(it.change.name)] = it }
+        publish()
+        viewModelScope.launch {
+            writeLock.withLock { store.sort(source, changes) }
+            batch.forEach { it.written = true }
+            publish()
         }
-        viewModelScope.launch { store.sort(source, changes) }
+    }
+
+    // Room may emit before or after sort returns, and can skip intermediate writes.
+    private fun publish() {
+        val current = stored ?: return
+        val result = current.toMutableMap()
+        pending.forEach { (source, choices) ->
+            if (choices.isEmpty()) return@forEach
+            val base = current[source] ?: LibraryTagSorting()
+            val overlaid = base.with(choices.values.map { it.change })
+            result[source] = overlaid
+            choices.entries.removeAll { (key, choice) ->
+                val (field, name) = key
+                choice.written && base.choiceOf(field, name) == overlaid.choiceOf(field, name)
+            }
+        }
+        shown.value = result
     }
 }
 

@@ -35,7 +35,7 @@ class AppLibraryBrowseController @Inject constructor(
         // What is picked on a series' page stays with that visit (see LibraryFiltersAside).
         val inSeries = ofLibrary == null && currentState.isSeriesBrowseActive
         updateLibraryBrowseState(
-            updateState = if (inSeries) updateState else updateState.ofLibraries(),
+            updateState = if (inSeries) updateState else updateState.ofLibraries(ofLibrary, preview = saveIn == null),
         ) { state ->
             libraryBrowseStateCoordinator.updateFilters(
                 currentState = state,
@@ -57,6 +57,7 @@ class AppLibraryBrowseController @Inject constructor(
         updateState: AppUiStateUpdater,
         query: String,
     ) {
+        if (currentState.isSmartListPreview) return
         val sourceType = currentState.selectedSource
         updateLibraryBrowseState(
             updateState = updateState,
@@ -208,4 +209,10 @@ class AppLibraryBrowseController @Inject constructor(
 }
 
 /** Changes the libraries' own filters: what an open series had picked for itself goes. */
-private fun AppUiStateUpdater.ofLibraries(): AppUiStateUpdater = { transform -> invoke { state -> transform(state.withFiltersBack()) } }
+private fun AppUiStateUpdater.ofLibraries(listSource: SourceType? = null, preview: Boolean = false): AppUiStateUpdater = { transform ->
+    invoke { state ->
+        val changed = transform(state.withFiltersBack())
+        // Only entering or leaving a smart list supplies an explicit source. Ordinary filter taps keep the mode.
+        if (listSource == null) changed else changed.copy(smartListPreviewSource = listSource.takeIf { preview })
+    }
+}

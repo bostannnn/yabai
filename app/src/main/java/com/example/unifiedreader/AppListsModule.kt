@@ -182,7 +182,13 @@ class AppListsViewModel @Inject constructor(
         }
     }
 
-    fun setInList(list: UserList, items: List<ReadableItem>, inList: Boolean, onFailure: (String) -> Unit = {}) {
+    fun setInList(
+        list: UserList,
+        items: List<ReadableItem>,
+        inList: Boolean,
+        additions: List<ReadableItem> = emptyList(),
+        onFailure: (String) -> Unit = {},
+    ) {
         serverLists.forList(list)?.let { store ->
             onServer(store, onFailure) { store.setInShelf(list.id, items, inList) }
             return
@@ -190,7 +196,7 @@ class AppListsViewModel @Inject constructor(
         viewModelScope.launch {
             if (inList) store.addItems(list.id, items) else store.removeItems(list.id, items.map(ReadableItem::id))
         }
-        if (list.kind == UserListKind.WantToRead) mirrorWantToRead(list, items, inList, onFailure)
+        if (list.kind == UserListKind.WantToRead) mirrorWantToRead(list, items, inList, onFailure, additions)
     }
 
     /** Kavita's Want to read follows the app's for Kavita books; the app's list has changed either way. */
@@ -199,9 +205,9 @@ class AppListsViewModel @Inject constructor(
         changed: List<ReadableItem>,
         added: Boolean,
         onFailure: (String) -> Unit,
+        additions: List<ReadableItem> = emptyList(),
     ): Job? {
-        val changedIds = changed.mapTo(HashSet(), ReadableItem::id)
-        val remaining = list.entries.filter { it.itemId !in changedIds }.mapNotNull { entry -> catalog[entry.itemId] }
+        val remaining = list.entries.mapNotNullTo(additions.toMutableList()) { catalog[it.itemId] }
         val seriesIds = wantToReadSeriesChange(changed, added, remaining, serverWantToRead::seriesIdOf)
         if (seriesIds.isEmpty()) return null
         return viewModelScope.launch {
@@ -351,7 +357,10 @@ class AppListsViewModel @Inject constructor(
                     change.before.isOnServer -> onFailure("This list is unavailable")
                     else -> {
                         change.undo(store)
-                        if (mirrored.isNotEmpty()) mirrorWantToRead(list, mirrored, added = true, onFailure = onFailure)
+                        if (mirrored.isNotEmpty()) {
+                            val beforeUndo = list.copy(entries = list.entries.filterNot { it.itemId in change.after.removedItemIds })
+                            mirrorWantToRead(beforeUndo, mirrored, added = true, onFailure = onFailure)
+                        }
                     }
                 }
             }

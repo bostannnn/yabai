@@ -58,6 +58,16 @@ class FinishedListsTest {
         assertFalse(listOf(kept.copy(bookCount = 3)).alreadyKeeps(list))
     }
 
+    @Test
+    fun `replacing a book at the same count permits another finish but reordering does not`() {
+        val kept = listOf(list.toFinishedList(items, emptyList(), nowEpochMillis = 1_000))
+        val changed = list.copy(entries = list.entries.dropLast(1) + book("e").toUserListEntry(3, 1))
+        val reordered = list.copy(entries = list.entries.reversed().mapIndexed { index, entry -> entry.copy(position = index) })
+
+        assertFalse(kept.alreadyKeeps(changed))
+        assertTrue(kept.alreadyKeeps(reordered))
+    }
+
     private fun session(itemId: String, start: Long, millis: Long) = JournalReadingSession(
         id = "s:$itemId",
         itemId = itemId,

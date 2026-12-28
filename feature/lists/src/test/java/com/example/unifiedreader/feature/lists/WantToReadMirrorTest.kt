@@ -17,6 +17,15 @@ class WantToReadMirrorTest {
     }
 
     @Test
+    fun `adding another issue and a new series mirrors only the new series`() {
+        val change = wantToReadSeriesChange(
+            listOf(issue("a2"), issue("b1")), added = true, remaining = listOf(issue("a1")), seriesIdOf = ::series,
+        )
+
+        assertEquals(setOf("9"), change)
+    }
+
+    @Test
     fun `a series comes off only once none of its books is left`() {
         assertEquals(
             emptySet<String>(),

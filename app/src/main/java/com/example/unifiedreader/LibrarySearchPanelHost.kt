@@ -51,12 +51,8 @@ internal fun LibrarySearchPanelHost(
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
 ) {
     val source = uiState.selectedSource
-    val setFiltersAside by rememberUpdatedState(onFiltersSetAside)
     val screen = libraryScreenKey(uiState)
-    LaunchedEffect(screen, uiState.selectedLibrarySearchQuery, uiState.selectedLibraryFilters) {
-        controller.filtersToRestore(screen, uiState.selectedLibrarySearchQuery, uiState.selectedLibraryFilters)
-            ?.let { setFiltersAside(it) }
-    }
+    RestoreFiltersAfterSearch(controller, uiState, screen, onFiltersSetAside)
     if (!controller.isOpen) return
     // In a series the tags don't apply (its filters keep their own facets).
     val tagPool = if (uiState.isSeriesBrowseActive) emptyList() else uiState.sourceItems
@@ -81,7 +77,7 @@ internal fun LibrarySearchPanelHost(
             controller.close()
             when (outcome) {
                 LibrarySearchPanelOutcome.Cancel -> Unit
-                LibrarySearchPanelOutcome.ShowAll -> {
+                LibrarySearchPanelOutcome.ShowAll -> if (!uiState.isSmartListPreview) {
                     controller.setAside(screen, uiState.selectedLibraryFilters)
                     onSearchQueryChanged(controller.query)
                     if (!uiState.selectedLibraryFilters.isEmpty) onFiltersSetAside(LibraryFilterState())
@@ -96,6 +92,23 @@ internal fun LibrarySearchPanelHost(
             }
         },
     )
+}
+
+/** Puts back the filters that were set aside for a search, once that search is cleared. */
+@Composable
+private fun RestoreFiltersAfterSearch(
+    controller: LibrarySearchPanelController,
+    uiState: AppUiState,
+    screen: LibraryScreenKey,
+    onFiltersSetAside: (LibraryFilterState) -> Unit,
+) {
+    val setFiltersAside by rememberUpdatedState(onFiltersSetAside)
+    LaunchedEffect(screen, uiState.selectedLibrarySearchQuery, uiState.selectedLibraryFilters, uiState.isSmartListPreview) {
+        // The preview masks the query. Only clearing the library's real search should restore its filters.
+        if (uiState.isSmartListPreview) return@LaunchedEffect
+        controller.filtersToRestore(screen, uiState.selectedLibrarySearchQuery, uiState.selectedLibraryFilters)
+            ?.let { setFiltersAside(it) }
+    }
 }
 
 @Composable

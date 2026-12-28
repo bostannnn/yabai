@@ -63,4 +63,7 @@ fun UserList.toFinishedList(
 
 /** Whether the journal already keeps [list] as finished as it is now (same books), so its card isn't shown again. */
 fun List<FinishedList>.alreadyKeeps(list: UserList): Boolean =
-    any { finished -> finished.listId == list.id && finished.bookCount == list.entries.size }
+    any { finished ->
+        finished.listId == list.id && finished.bookCount == list.entries.size &&
+            finished.itemIds.toSet() == list.entries.mapTo(HashSet(), UserListEntry::itemId)
+    }

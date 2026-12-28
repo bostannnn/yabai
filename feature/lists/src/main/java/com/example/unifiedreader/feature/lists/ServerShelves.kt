@@ -10,6 +10,9 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.decodeListRules
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -160,6 +163,8 @@ class RoomServerShelfStore(
     override val sourceType: SourceType = client.sourceType
     override val kind: UserListKind = client.kind
 
+    // A refresh replaces a whole kind or list. Keep its snapshot and Room write together
+    // with respect to every edit of this store, including the server round trip.
     private val refreshLock = Mutex()
     private var lastRefreshAttemptAt: Long? = null
     private val listRefreshedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -182,11 +187,12 @@ class RoomServerShelfStore(
         val contents = client.fetchShelves() ?: return@withLock
         val kept = io { dao.getLists(sourceType.name, kind.name).associateBy(ServerListEntity::id) }
         // A list read without its books keeps the ones held here, unless its count says they changed.
+        val fetched = mutableListOf<String>()
         val itemsByList = contents.associate { (shelf, itemIds) ->
             val id = serverListId(sourceType, kind, shelf.remoteId)
             id to (itemIds ?: io { dao.getItems(id) }.map(ServerListItemEntity::itemId).takeIf { held ->
                 kept[id] != null && held.size == shelf.itemCount
-            } ?: client.fetchItems(shelf.remoteId).also { listRefreshedAt[id] = at })
+            } ?: client.fetchItems(shelf.remoteId).also { fetched += id })
         }
         io {
             val lists = contents.map { (shelf, _) ->
@@ -198,21 +204,26 @@ class RoomServerShelfStore(
             }
             dao.replaceKind(sourceType.name, kind.name, lists, items)
         }
+        fetched.forEach { id -> listRefreshedAt[id] = at }
     }
 
-    override suspend fun refreshList(listId: String, force: Boolean) {
+    override suspend fun refreshList(listId: String, force: Boolean) = refreshLock.withLock {
+        refreshListLocked(listId, force)
+    }
+
+    private suspend fun refreshListLocked(listId: String, force: Boolean) {
         val at = now()
         val last = listRefreshedAt[listId]
         if (!force && last != null && at - last < refreshCooldownMillis) return
-        listRefreshedAt[listId] = at
         val list = io { dao.getList(listId) } ?: return
         val itemIds = client.fetchItems(list.remoteId)
         io { dao.replaceItems(listId, itemIds.distinct()) }
+        listRefreshedAt[listId] = at
     }
 
-    override suspend fun reorder(listId: String, orderedItemIds: List<String>) {
-        if (!client.isOrdered) return
-        val list = io { dao.getList(listId) } ?: return
+    override suspend fun reorder(listId: String, orderedItemIds: List<String>) = refreshLock.withLock {
+        if (!client.isOrdered) return@withLock
+        val list = io { dao.getList(listId) } ?: return@withLock
         val current = io { dao.getItems(listId) }.map(ServerListItemEntity::itemId).toMutableList()
         val target = fullOrder(current, orderedItemIds)
         target.forEachIndexed { index, itemId ->
@@ -226,57 +237,80 @@ class RoomServerShelfStore(
         }
     }
 
-    override suspend fun createShelf(name: String, items: List<ReadableItem>): String {
+    override suspend fun createShelf(name: String, items: List<ReadableItem>): String = refreshLock.withLock {
         val shelf = client.createShelf(name.trim())
         val id = serverListId(sourceType, kind, shelf.remoteId)
         io { dao.upsertList(shelf.toEntity(id, sourceType, kind, kept = null, atEpochMillis = now())) }
         // The shelf is kept before its books go on it, so a failure there still leaves it listed.
-        setInShelf(id, items, inShelf = true)
-        return id
+        changeShelf(id, items.ownIds(), onShelf = true)
+        id
     }
 
-    override suspend fun createRuled(name: String, rules: ListRules): String {
+    override suspend fun createRuled(name: String, rules: ListRules): String = refreshLock.withLock {
         val shelf = client.createRuled(name.trim(), rules)
         val id = serverListId(sourceType, kind, shelf.remoteId)
         io { dao.upsertList(shelf.toEntity(id, sourceType, kind, kept = null, atEpochMillis = now())) }
         // The server picks the books; a failure reading them leaves the list, which a refresh fills.
-        runSuspendCatching { refreshList(id, force = true) }
-        return id
+        runSuspendCatching { refreshListLocked(id, force = true) }
+        id
     }
 
-    override suspend fun updateRuled(listId: String, name: String, rules: ListRules) {
-        val list = io { dao.getList(listId) } ?: return
+    override suspend fun updateRuled(listId: String, name: String, rules: ListRules) = refreshLock.withLock {
+        val list = io { dao.getList(listId) } ?: return@withLock
         val updated = client.updateRuled(list.toRemote(), name.trim().ifEmpty { list.name }, rules)
         io { dao.getList(listId)?.let { dao.upsertList(it.copy(name = updated.name, rules = updated.rules)) } }
-        refreshList(listId, force = true)
+        refreshListLocked(listId, force = true)
     }
 
-    override suspend fun rename(listId: String, name: String) {
-        val list = io { dao.getList(listId) } ?: return
+    override suspend fun rename(listId: String, name: String) = refreshLock.withLock {
+        val list = io { dao.getList(listId) } ?: return@withLock
         val trimmed = name.trim()
-        if (trimmed.isEmpty() || trimmed == list.name) return
+        if (trimmed.isEmpty() || trimmed == list.name) return@withLock
         val renamed = client.renameShelf(list.toRemote(), trimmed)
         io { dao.getList(listId)?.let { dao.upsertList(it.copy(name = renamed.name)) } }
+        Unit
     }
 
-    override suspend fun delete(listId: String) {
-        val list = io { dao.getList(listId) } ?: return
+    override suspend fun delete(listId: String) = refreshLock.withLock {
+        val list = io { dao.getList(listId) } ?: return@withLock
         client.deleteShelf(list.remoteId)
         io { dao.deleteList(listId) }
     }
 
-    override suspend fun setInShelf(listId: String, items: List<ReadableItem>, inShelf: Boolean) =
-        changeShelf(listId, items.filter { item -> item.sourceType == sourceType }.map(ReadableItem::id), inShelf)
+    override suspend fun setInShelf(listId: String, items: List<ReadableItem>, inShelf: Boolean) = refreshLock.withLock {
+        changeShelf(listId, items.ownIds(), inShelf)
+    }
 
-    override suspend fun removeFromShelf(listId: String, itemIds: Collection<String>) =
+    private fun List<ReadableItem>.ownIds() = filter { it.sourceType == sourceType }.map(ReadableItem::id)
+
+    override suspend fun removeFromShelf(listId: String, itemIds: Collection<String>) = refreshLock.withLock {
         changeShelf(listId, itemIds.toList(), onShelf = false)
+    }
 
     private suspend fun changeShelf(listId: String, itemIds: List<String>, onShelf: Boolean) {
         val ids = itemIds.distinct()
         if (ids.isEmpty()) return
         val list = io { dao.getList(listId) } ?: return
-        client.setOnShelf(list.remoteId, ids, onShelf = onShelf)
-        io { if (onShelf) dao.addItems(listId, ids) else dao.deleteItems(listId, ids) }
+        // Reading lists accept one issue at a time. Flush the confirmed prefix even if the next
+        // request fails, without making Room reread the entire list for every addition.
+        val accepted = mutableListOf<String>()
+        try {
+            if (client.isOrdered && onShelf) {
+                ids.forEach { id ->
+                    currentCoroutineContext().ensureActive()
+                    client.setOnShelf(list.remoteId, listOf(id), onShelf = true)
+                    accepted += id
+                }
+            } else {
+                client.setOnShelf(list.remoteId, ids, onShelf)
+                accepted += ids
+            }
+        } finally {
+            if (accepted.isNotEmpty()) withContext(NonCancellable) {
+                io { if (onShelf) dao.addItems(listId, accepted) else dao.deleteItems(listId, accepted) }
+            }
+        }
+        currentCoroutineContext().ensureActive()
     }
 
     override suspend fun setOrder(listId: String, order: UserListOrder) = updateLocal(listId) {
@@ -287,8 +321,8 @@ class RoomServerShelfStore(
         it.copy(hideFinished = hideFinished)
     }
 
-    private suspend fun updateLocal(listId: String, change: (ServerListEntity) -> ServerListEntity) = io {
-        dao.getList(listId)?.let { dao.upsertList(change(it)) }
+    private suspend fun updateLocal(listId: String, change: (ServerListEntity) -> ServerListEntity) = refreshLock.withLock {
+        io { dao.getList(listId)?.let { dao.upsertList(change(it)) } }
         Unit
     }
 

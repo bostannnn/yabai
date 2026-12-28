@@ -21,8 +21,8 @@ interface ServerWantToRead {
 
 /**
  * The series a change to Want to read puts on the server's Want to read ([added]) or takes off it.
- * A series comes off only once none of its books is left in Want to read: [remaining] are the books
- * still there after the change.
+ * [remaining] holds the original picks plus any simultaneous additions when removing books.
+ * A series on both sides of the edit stays on the server without a request in either direction.
  */
 fun wantToReadSeriesChange(
     changed: Collection<ReadableItem>,
@@ -31,7 +31,7 @@ fun wantToReadSeriesChange(
     seriesIdOf: (ReadableItem) -> String?,
 ): Set<String> {
     val series = changed.mapNotNullTo(LinkedHashSet(), seriesIdOf)
-    if (added) return series
-    val stillWanted = remaining.mapNotNullTo(HashSet(), seriesIdOf)
+    val removedIds: Set<String> = if (added) emptySet() else changed.mapTo(HashSet(), ReadableItem::id)
+    val stillWanted = remaining.asSequence().filterNot { it.id in removedIds }.mapNotNullTo(HashSet(), seriesIdOf)
     return series - stillWanted
 }
