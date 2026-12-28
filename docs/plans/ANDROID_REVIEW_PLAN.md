@@ -5,10 +5,10 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 
 ## Where this stands
 
-**29 December 2026: rounds 1 and 2 are released as 0.58.0. Round 3 (the bugs that lose data or leave wrong state) is
-written and reviewed on seven branches, but not built or tested: the PC was off that night. Nothing of round 3 is on
-`main`.** Next: switch the PC on (or allow a build on the Mac), then test, fix and merge piece by piece as the Phase 2 log
-says at its end.
+**28 December 2026: rounds 1 and 2 are released as 0.58.0. Round 3 (the bugs that lose data or leave wrong state) is
+tested and on local `main`, not released: six of its seven pieces and the download queue's limit. The sign-in piece
+(R5a, R14, R15) is held back and must be redone.** Next: the pre-version check (owed since 0.58.0), then a version; the
+sign-in piece; the owner's open decisions. The end of the Phase 2 log has the details.
 
 - Read from local `main` at `4903bc01` (0.57.0 plus docs).
 - Seven Codex readers (gpt-6.3-astra, read only), one per area: the Library screen; covers and derived state; sync, sources
@@ -367,7 +367,7 @@ each Downloads row's book by scanning the catalog; `LibraryGridConfiguration.kt:
 375 dp phone. Already here: R2, P15 (the catalog read twice at a cold start). Its lesson: opening an EPUB before its
 positions are ready lost reading state in four ways there and was taken out.
 
-### Round 3 (night of 28 to 29 December 2026): written, not tested
+### Round 3 (night of 27 to 28 December 2026): written overnight, tested and merged in the morning
 
 **The owner's choice:** go on overnight with the high and medium bugs only, in step with the iPhone review session; skip
 the low ones and everything that needs a decision.
@@ -398,6 +398,26 @@ lint once, and local `main` with `--ff-only`. **Expect merge conflicts:** 14 and
 **For the iPhone's orchestrator, round 3 (the writers' shallow look):** likely in the Swift too: E9 (uploads inside the
 catalog failover), R13, R9, the moved chapter in the quick sync. Not there: E1, R17 (the Swift journal already orders its
 writes). Its own notes to this session are above and in `15-ios-traps.txt`.
+
+**Tested and merged on 28 December 2026, with the PC on.** Each piece was merged with the ones before it, its modules'
+unit tests and detekt run, its new tests run against the old code, then squashed into one commit:
+
+| Piece | Commit | On the old code | What the build found |
+|---|---|---|---|
+| 20 download queue | `a7a689e6` | its test fails | nothing |
+| 14 Kavita sync | `271832b9` | six tests fail | one test compared the failure by identity; the commit's own context hands back a copy |
+| 18 lists | `a84dd086` | twelve tests fail | detekt: `LibrarySearchPanelHost` too complex; the restoring effect moved to its own function |
+| 17 device marks | `7bd1f670` | the tests do not compile (new seams) | detekt: the refresh loop split out of `refreshDownloadedRemoteItemIdsAsync`, two helpers out of the two classes; no behaviour change |
+| 16 uploads, reader settings | `1c0d8eef` | nine tests fail, two modules do not compile | two new reader tests made a bitmap the test runtime cannot make; one test of piece 14 adapted to `CatalogJournal` |
+| 19 downloads, readers | `517d5a5c` | the tests do not compile (new seams) | a merge conflict with 17 in `AppRemoteDownloadController.deleteRemoteLocalFile` (kept 17's refresh and 19's counter); detekt: `rememberQueuedFiles` moved to `DownloadQueuedFiles.kt` with `rememberUpdatedState` |
+| 13 journal saves | `190ed0ec` | the tests do not compile (new seams) | **it did not compile:** Room's generated override clashed with the two `@Transaction` methods that take a function; `@JvmSuppressWildcards` on the parameter |
+
+Then once, on everything together: all unit tests, the four JVM modules, detekt, lint, the debug app and the app tests'
+compilation: BUILD SUCCESSFUL, 0 failures. **Not done:** no app test was run, nothing was looked at on the emulator, no
+review of the last writer rounds beyond these tests. In the first full run an old test hung for twelve minutes with an
+idle processor (`SourceNavigationPreferencesStoreTest`, "data store persists source order for startup cache reads", in
+`feature:navigation`, which no piece touches); it passed in the next run. It is the hang `CLAUDE.md` describes and
+is worth a fix of its own. `15-sessions` stays on its branch, unmerged.
 
 **A fault of round 1, found by the iPhone review and confirmed in the Kotlin (29 December): it is in 0.57 and 0.58.0.**
 `148ae3f3` replaced the one download lock per server by one per file, so that opening a book no longer waits behind the

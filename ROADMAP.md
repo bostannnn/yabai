@@ -43,9 +43,9 @@ The plan's own status section is the detail and wins over this file. When a plan
 
 - **Android review after 0.57.0** ([`ANDROID_REVIEW_PLAN.md`](docs/plans/ANDROID_REVIEW_PLAN.md)): the review of
   27 December 2026 for performance, races, errors, visual inconsistencies and refactor candidates. Two rounds of fixes are
-  in 0.58.0 (its Phase 2 log), released without the pre-version check. Round 3 (data loss and wrong state) is written and
-  reviewed on seven `review-fix/*` branches, untested: the PC was off. Next: test and merge them piece by piece; judge
-  the performance pieces on the tablet; the owner's open decisions (the rest of P2, G-B, R5b, R7, the design items).
+  in 0.58.0 (its Phase 2 log), released without the pre-version check. Round 3 (data loss and wrong state, and the
+  download queue's limit) is tested and on local `main`, not released; its sign-in piece is held back. Next: the
+  pre-version check and a version; redo the sign-in piece; judge the performance pieces on the tablet; the owner's open decisions (the rest of P2, G-B, R5b, R7, the design items).
 - **Code practices** ([`CODE_PRACTICES_PLAN.md`](docs/plans/CODE_PRACTICES_PLAN.md)): steps 1-5 done. Next: step 6
   (move behaviour out of `app`), then step 7 (security and release hardening: cleartext traffic, the Kavita API key in
   URLs).
