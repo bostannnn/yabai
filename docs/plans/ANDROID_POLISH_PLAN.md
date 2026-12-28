@@ -569,9 +569,17 @@ Month on the tablet emulator and the Lists on a phone.
 - Tests: `AppCardPileMetricsTest` (the unmeasured card), app test `LoopJournalReviewTest.yearPilesAfterMonth` (Month, then Year,
   scroll: the first card stays). Seen on the PC tablet emulator: the Year piles in both columns to the end. All unit tests, the
   JVM modules, detekt, lint; `LoopJournalReviewTest` 10 and `LoopJournalTest` 3 pass.
-- **Lists on a tablet: to build.** Today the folders pile only in one column (a phone); on a tablet they lie in columns and
-  scroll away. The owner wants each column to pile like the Journal's Month and the page to end with every column's last folder
-  in front. Open in the build: a short column beside a long one has to keep its last folder laid out in a lazy grid.
+- **Lists on a tablet: built.** The folders pile in every column, on All (a place per column) and on a place's page (rows of
+  two or three: each column is a pile, they move together). A short column holds its last folder in front until the longest is
+  done; a place with one list waits at the top. The lazy grid drops a folder whose own place is far above, so the few folders a
+  much shorter column still shows live outside the grid (`ListsRetainedFolders`, five per column at most); long columns stay
+  lazy. Search results and an open fold stay plain. `ListsPileGeometry` holds the maths. Design system: `AppListFolder` and
+  `ListsScreen` guidelines and their generators.
+- Seen on the PC emulator: tablet All (5, 6 and 1 lists) to the end, a place with 300 lists in three columns in the middle,
+  the phone's one pile to the end. `LoopListsDrawerTest` 5, `LoopListsOverviewTest` 2 and `LoopListsReviewTest` 7 pass on both
+  sizes. After the merge with `main`: all unit tests, the JVM modules, detekt, lint.
+- Not seen: the flight of a retained folder to its page and back, a tap on one, smoothness on the owner's tablet.
+- **For the iPhone:** its Lists pile only in one column too (`ListsPile.swift`, `row.columns == 1`); an iPad is not a target.
 - **Rule for the next version:** before it goes out, look at Month and Year after switching both ways, and at Lists on a phone
   and a tablet, with full data.
 - Not measured yet: the Journal's light on 0.62.0 (the tablet kept dropping off adb).
