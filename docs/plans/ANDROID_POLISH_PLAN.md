@@ -624,7 +624,12 @@ series' page, one for Lists.
 - **Before 0.64.0:** the 15 server walks and `LoopInstalledCatalogWalkthrough` (17) pass on the PC tablet emulator (after a clean
   install: over an older build the app skips its first-launch question and every walk stops at sign-in). From the iPhone's
   findings: no autocorrection in the field, six recent covers on an upright tablet and seven on its side.
-- **Found on the way, older than Search (0.63.0 has it):** after a cold start with the server out of reach the Library shows
-  its books, but search finds nothing: the request's catalogue (`uiState.sourceItems`) stays empty. Not fixed.
+- **Found on the way, older than Search (0.63.0 and 0.64.0 have it), fixed on 29 December, not released:** after a cold start
+  the Library showed its books but search found nothing. Seen with the server out of reach; the cause does not need that: the
+  saved order of the grid holds series ids that no book answers to, so `sourceItems` came out empty, and the recompute's
+  signature leaves out hydration, so it could stay so. Search now reads the whole catalogue the device has
+  (`LibraryDerivedState`'s search catalogue, `LibraryOfflineSearchTest`); the grid's cold-start order is untouched. Checked on
+  the emulator: the catalog walk, the process killed, the server gone, "isl" finds five books. The owner's answers the same
+  day: the tools stay at the top of Lists, Sort on All stays.
 - Not seen: TalkBack, text size 1.3 by eye, the movement of the field on the owner's devices.
 
