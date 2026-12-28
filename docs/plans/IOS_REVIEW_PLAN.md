@@ -5,7 +5,7 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 
 ## Where this stands
 
-**28 December 2026: two rounds of fixes and the fix round of the whole-range review are on local `main` and, as build 35, on the phone.** Round 1 (28 December): the four groups
+**28 December 2026: two rounds of fixes and the fix round of the whole-range review are on local `main` and, as build 36, on the phone.** Round 1 (28 December): the four groups
 the owner chose. Round 2 (the night after): the high and medium bugs of sections 2 and 3, and four performance rows. What
 is fixed, what was taken out again and what is left is in "Phase 2 log" at the end. The tables below are the list as it
 was written on 27 December.
@@ -398,8 +398,26 @@ is not known whether the app had been opened since). **It is not faster than bui
 - **Owed before the next build goes on the phone:** `W12ReaderFixesTests/testEPUBTurnsAndReopen` for the reader change, the
   walks, and a recording of its fresh start to see whether the main thread is back near 660 ms and the index near 130 ms.
 
-**Build 35 is on the owner's iPhone** since 28 December 2026, over build 34 with its data, from `d96f2c70`, on the
-owner's word in chat. The signing still ends on 2 January 2027, 22:47. Not pushed. **Open:** the owner's look at it; one
-recording of build 35's fresh start (`/tmp/kavita/rev/fresh.sh 25s <out>`) to set against build 34's numbers above; R5 and
-R13 (the owner's decisions), R6 and E1 (need the device or the server); the visual fixes that need taps were never seen
-on a simulator.
+**Build 36 is on the owner's iPhone** since 28 December 2026, 14:50, over build 35 with its data, on the owner's word in
+chat, from local `main` at `99becbfa` for everything under `ios/` (the two start fixes and the reader's chapter marks of
+`5067cf61`). Checked on that code: 4,616 unit tests in 28 targets, none failed; every walk, 23 of 23 in 28 minutes; app
+tests `testEPUBTurnsAndReopen`, `testContinuousScrollAndCustomSizeSurviveReopen`, `testALetterLandsBelowTheHeading`,
+`testLibraryViewsAndFinished`, 4 of 4. Not pushed. The signing still ends on 2 January 2027, 22:47.
+
+**Fresh start, the three builds** (Time Profiler on the phone, one comparable run each: opened before, no sync in it):
+
+| | Build 34 | Build 35 | Build 36 |
+|---|---|---|---|
+| Processor time, all threads, first 5 s | 5.1 s | 3.3 s | 2.7 s |
+| Main thread, first 5 s | 659 ms | 877 ms | 729 ms |
+| Quiet after about | 2.0 s | 1.8 s | 1.6 s |
+
+Build 36's first start after the install (the other run): 4.1 s on all threads, 1,173 ms on the main thread with a second
+burst near 4 s; in it `indexFiles` took 191 ms (build 35: 690), the index was built off the main thread (122 ms) and
+`computeQuick` on the main thread took 62 ms (build 35: 188). The second run's trace carries no function names, so its
+split is not known. The main thread is still about 70 ms above build 34's; one run each, so that difference proves
+nothing. Traces: `/tmp/yabai-ios-review/b34`, `b35`, `b36` on the Mac (gone after a restart).
+
+**Open:** the owner's look at build 36; R5 and R13 (the owner's decisions), R6 and E1 (need the device or the server); the
+visual fixes that need taps were never seen on a simulator; what a sync costs on the main thread (35 to 60 % busy in build
+35's first recording) has no "before" and was not looked at.
