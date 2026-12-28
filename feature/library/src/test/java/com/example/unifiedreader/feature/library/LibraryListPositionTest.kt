@@ -94,8 +94,10 @@ class LibraryListPositionTest {
                 assertEquals(width, position.width)
                 val action = host.paneAction(position)
                 assertTrue(action.hidden)
+                assertEquals(if (hidden) "Show the strip" else "Show reading pane", action.label)
                 action.toggle()
                 assertEquals(saved, position.width)
+                assertEquals(if (hidden) "Show reading pane" else "Hide reading pane", host.paneAction(position).label)
             }
         }
     }

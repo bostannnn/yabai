@@ -159,6 +159,8 @@ class EpubTableOfContentsModelTest {
         ) + chapters + tocEntry(id = "notes", title = "Notes", href = "https://example.com/notes.xhtml", progression = 0.99)
 
         assertEquals((2..19).toList(), entries.epubTocChapterIndices())
+        val book = EpubBookProgress(20, entries.mapNotNull { it.progression?.toFloat() }.distinct(), entries)
+        assertEquals(chapters.map { it.progression?.toFloat() }, book.sliderChapterMarks())
         assertEquals(EpubTocChapterPosition(index = 6, count = 18), entries.epubTocChapterPosition(chapters[5]))
         assertNull(entries.epubTocChapterPosition(entries.first()))
         assertNull(entries.epubTocChapterPosition(entries.last()))
@@ -180,6 +182,8 @@ class EpubTableOfContentsModelTest {
         }
 
         assertEquals(listOf(0, 4, 8), entries.epubTocChapterIndices())
+        val book = EpubBookProgress(20, entries.mapNotNull { it.progression?.toFloat() }, entries)
+        assertEquals(listOf(0.25f, 0.5f, 0.75f), book.sliderChapterMarks())
         assertEquals(EpubTocChapterPosition(index = 2, count = 3), entries.epubTocChapterPosition(entries[6]))
     }
 

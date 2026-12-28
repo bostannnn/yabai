@@ -67,7 +67,7 @@ internal fun EpubReaderChrome(
             EpubDock(
                 progress = progress,
                 position = buildEpubDockPositionLabel(page, pageCount, secondSpreadPage.takeIf { preview == null && !continuous }),
-                chapterMarks = bookProgress.chapterMarks,
+                chapterMarks = remember(bookProgress) { bookProgress.sliderChapterMarks() },
                 isRightToLeft = isRightToLeft,
                 onPreview = { preview = it },
                 onSeek = onProgressSelected,
@@ -77,6 +77,11 @@ internal fun EpubReaderChrome(
         },
         panels = panels,
     )
+}
+
+internal fun EpubBookProgress.sliderChapterMarks(): List<Float> {
+    val starts = tocEntries.epubTocChapterIndices().mapNotNullTo(mutableSetOf()) { tocEntries[it].progression?.toFloat() }
+    return chapterMarks.filter { it in starts }
 }
 
 /** The chapter under the book's title. Its number is left out when the title already begins with one. */

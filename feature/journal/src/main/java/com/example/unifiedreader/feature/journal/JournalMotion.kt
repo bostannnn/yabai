@@ -45,10 +45,11 @@ internal class JournalMotion(
         if (visible && risesNow) millis = 0L
     }
 
-    suspend fun play(start: Long) {
+    suspend fun play(start: Long, values: List<Long>?) {
+        val onlyHour = journalOnlyReadingHour(values)
         try {
             if (hourly) millis = SystemClock.elapsedRealtime() - start
-            while (true) {
+            while (journalNeedsFrame(millis, onlyHour)) {
                 val elapsed = withInfiniteAnimationFrameMillis { SystemClock.elapsedRealtime() - start }
                 millis = if (hourly) elapsed else System.currentTimeMillis()
                 delay(journalFrameDelay(elapsed))
@@ -58,6 +59,13 @@ internal class JournalMotion(
         }
     }
 }
+
+// The chart selects the peak by default. Panel lights have no hourly values.
+internal fun journalOnlyReadingHour(values: List<Long>?): Int? =
+    values?.let { hours -> hours.indices.singleOrNull { hours[it] > 0L } }
+
+internal fun journalNeedsFrame(elapsed: Long, onlyHour: Int?): Boolean =
+    onlyHour == null || journalBarRise(elapsed, onlyHour) < 1f
 
 // Aim for the next tick on the original timeline, even after a late display frame.
 internal fun journalFrameDelay(elapsed: Long): Long {
@@ -76,7 +84,7 @@ internal fun rememberJournalMotion(values: List<Long>? = null): JournalMotion {
         val changedAt = SystemClock.elapsedRealtime()
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             snapshotFlow { if (motion.enabled) motion.enteredAt else JournalStill }.collectLatest { entered ->
-                if (entered != JournalStill) motion.play(maxOf(changedAt, entered))
+                if (entered != JournalStill) motion.play(maxOf(changedAt, entered), values)
             }
         }
     }

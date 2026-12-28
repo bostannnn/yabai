@@ -24,10 +24,14 @@ val LocalLibraryDockInset = staticCompositionLocalOf { 0.dp }
 internal class HeaderAction(val label: String, val open: () -> Unit)
 
 /** The button that slides the list over the books beside it, and back. */
-internal class ReadingPaneAction(val hidden: Boolean, val toggle: () -> Unit) {
+internal class ReadingPaneAction(val hidden: Boolean, private val showStrip: Boolean = false, val toggle: () -> Unit) {
     val icon: ImageVector
         @Composable get() = if (hidden) LoopIcons.ShowPane else LoopIcons.HidePane
-    val label get() = if (hidden) "Show reading pane" else "Hide reading pane"
+    val label get() = when {
+        showStrip -> "Show the strip"
+        hidden -> "Show reading pane"
+        else -> "Hide reading pane"
+    }
 }
 
 internal class HeaderState(
