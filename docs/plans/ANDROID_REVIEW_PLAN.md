@@ -718,3 +718,20 @@ main thread (`libraryRecomputeOffMain == false`). The app shipped no baseline pr
   switch the tab at once and show the first page or a loading state. The same has always been true for Kavita.
 - For the iPhone: the same structure (`AppLibraryStateRecomputeCoordinator.swift`), no slowness seen by the owner; Swift is
   compiled ahead. Its session is told what was added.
+
+## To check: eight faults the iPhone's review found (its note of 28 December 2026; read in Android's code there, not run)
+
+None is confirmed on Android yet. One reading pass, then fixes for what holds.
+
+1. Kavita paging: `readKavitaPages` notices a repeated page only where the caller gives an item id. Do reading history and
+   recently updated series pass one? If not, a repeated page with a matching total loses rows.
+2. A journal removed during a sync comes back: `beginJournalPull` runs inside the pull, after the book list has loaded and again
+   when a 401 repeats the block. The iPhone reads the known ids once when the sync begins.
+3. Connection check: cancelling a newer check that joined a running one puts the source back to Unknown, and `finishChecking`
+   then drops the older check's answer.
+4. Lists' search, Select several started from a result: the picker and Select all must use the found lists.
+5. Lists' search: the keyboard's Search key opens the first result, a list before a book.
+6. Lists' search: an issue of an imported order that is not in the library has no page; the iPhone says "Not in your library"
+   and opens the list that names it (now in `AppSearchPanel`'s rules).
+7. Lists' search: a found book shows its author and is found by it.
+8. "Search Kavita for …" right after a cold start on Lists: the words must wait until the Library is there.
