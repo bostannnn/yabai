@@ -45,6 +45,7 @@ from run_server_walk import SCENARIOS  # noqa: E402
 WALKS = {walk: ("LoopOfflineServerTests", start, 0) for start, _, walk in SCENARIOS.values() if walk}
 WALKS |= {
     "testServerFormSettles": ("LoopNavigationSettleTests", "ready", 0),
+    "testRemoveDownloadAndUndo": ("LoopOfflineServerTests", "ready", 0),
     "testAddingASource": ("LoopSettingsWalkthrough", "reject", 0),
     "testLeavingTheFormByTheTab": ("LoopSettingsWalkthrough", "ready", 0),
     "testDisconnectedServer": ("LoopSettingsWalkthrough", "empty", 0),
