@@ -520,3 +520,12 @@ On `claude/magical-bose-f39566`; not in `main`, not released.
   bars and takes no focus. Seen piling on the emulator, with the pretend month's few panels only. The recommendation was M.
 - **Checks:** all unit tests, the four JVM modules, detekt and lint pass on the PC. App tests changed to compile, not run:
   `LoopListEditorTest` (a new tablet test for the list's colour, handle and Back), `LoopListsReviewTest`.
+- **The Journal's light made cheap** (`22baac7a`, the owner: "Fix the light first"): the same look at a third of the redraws
+  (glows 8 a second, the beam 16, bars 25 only while they move), one shared clock, the light in its own layer, no frames between
+  the bars' shimmers. On the tablet 0.60.0 used 61% of one core with the Journal standing still; the new figure needs the next
+  signed build. Details in [the review plan](ANDROID_REVIEW_PLAN.md), round 4.
+- **Before the version (28 December, night):** a fresh review, one fix round (a blocker in Kavita paging and seven smaller
+  faults; the Journal's place on rotation is left open), all unit tests, detekt, lint, 58 app tests and the 16 walks pass. In the
+  round: on a phone the dock no longer covers the bottom of a piled Journal card; the clock's colour follows a drag to Full.
+  Merged into local `main`. **Not pushed, not released.** For the owner to try on the tablet after the next version: the list
+  alone, the Journal's two piles, Remove download with Undo, and the Journal's battery use.

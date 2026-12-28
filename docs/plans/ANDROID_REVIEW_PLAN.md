@@ -5,7 +5,7 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 
 ## Where this stands
 
-**28 December 2026, evening: the owner resumed fixes ("Do all A, B, C, D"). Round 4 is on the review's branch, not in `main`, not released: see "Round 4" at the end of the Phase 2 log.** Before that: the owner paused review fixes after 0.59.0. Rounds 1 and 2 shipped in 0.58.0.
+**28 December 2026, night: round 4, the cheaper Journal light and the fix round of the review before the version are merged into local `main`; the check before the version passed (58 app tests, 16 walks). Nothing is pushed or released.** Before that, 28 December 2026, evening: the owner resumed fixes ("Do all A, B, C, D"). Round 4 is on the review's branch, not in `main`, not released: see "Round 4" at the end of the Phase 2 log.** Before that: the owner paused review fixes after 0.59.0. Rounds 1 and 2 shipped in 0.58.0.
 Round 3 shipped six pieces and the queue limit in 0.59.0. The pre-version check passed (24 app tests,
 16 walks). The [tablet polish](ANDROID_POLISH_PLAN.md) followed in 0.60.0 and passed its own check.
 
@@ -537,8 +537,49 @@ second account.
 | Library, standing still (after it settled) | 0 | | | |
 
 So scrolling and reading are sound, and the morning's "52.6% late" was mostly the Journal standing open: its moving light draws
-25 frames a second and each takes about 20 ms, all counted as slow drawing. That is the one proven cost: half a core and the GPU
-for as long as the Journal is on screen. Two smaller ones: the first frame of Lists (85 ms) and of a series (125 ms). Not fixed yet.
+25 frames a second and each takes about 20 ms, all counted as slow drawing. That is the one proven cost. Measured with `top` on
+the tablet (0.60.0): the app uses **61 to 62% of one core while the Journal stands still** (RenderThread 32%, the main thread 11 to
+14%, two hwuiTask threads 13%), the same at the top, the middle and the bottom of the page, against 0 to 9% standing on Lists. (An
+earlier line here said "half a core"; that was a guess from the frame counter.) Two smaller ones: the first frame of Lists (85 ms)
+and of a series (125 ms), not fixed.
+
+**The light made cheap** (`22baac7a`, the owner: "Make the Journal's light cheap"). The look, colours, travel and periods are
+unchanged. What changed: a panel's glows redraw 8 times a second and the time panel's beam 16 (they were 24), the bars keep 25
+while they move; every panel ticks on one shared clock (120, 60 and 40 ms, whole frames at 120 Hz), so the panels of one rate
+redraw in the same display frame; the light is drawn in a layer of its own behind the panel's content, so a tick no longer
+re-records the panel's texts and charts; the beam's 24 curves are computed once; the By hour chart asks for no frame between
+shimmers (88 frames in 8 s where there were 200) and stops for good with one hour. Unit tests: `JournalMotionTest`,
+`JournalChartFrameTest`. **Not proven on the tablet:** it takes a signed build; measure the same way after the next version
+(`top -p <pid>` and `dumpsys gfxinfo` with the Journal standing still; before: 61%, 150 frames in 6 s). The iPhone draws the
+same light at 24 a second and its chart has no gaps either (its session is told).
+
+### Before the version after 0.60.0 (28 December 2026, night)
+
+One review by a fresh Codex session of `0.60.0..HEAD` (`reports/preversion4`, read, not run): one blocker and eight smaller
+findings. One fix round, three writers:
+
+| # | Finding | Done |
+|---|---|---|
+| 1 | **Blocker.** A Kavita server that moves its page header on but repeats a page's contents fills the total; the missing series then count as removed and their saved positions are cleared | A repeated id fails the whole sync (`KavitaPagination.kt`); test in `KavitaCatalogPagingTest` |
+| 2 | Undo after Remove download with Wi-Fi gone but the server still marked Online: the entry waits in the queue, nothing is said | Undo looks at the device's connection and says "Can't reach …"; nothing is queued |
+| 3 | Undo for a series while "Keep the next 3" has queued one of its issues: the whole batch is refused silently | The other issues are queued one by one |
+| 4 | Download again, the app closed while the catalogue refreshes after the old file is deleted: neither copy nor a queued download is left | The reservation is committed right after the deletion |
+| 5 | Removing a book from the Journal during a pull: its rating stays removed, its reading events and sessions come back | The pull leaves out incoming history of entries removed since it began |
+| 6 | A slow start-up probe shows Offline after a manual sync has succeeded | A probe publishes only while the source is still Checking, and a change of server or account ends it (`RemoteSourceConnectivityPolicy`) |
+| 7 | Phone: the dock covers the bottom rows of a tall piled Journal card before the next card covers it | The pile's viewport leaves out the dock |
+| 8 | Rotating a tablet halfway down the Journal, or a panel appearing above, lands on another panel | **Left open:** needs anchoring by measured position, more than a small fix |
+| 9 | Light theme: the clock stays white during a drag to Full until release | The colour follows the drag, as in the Library |
+
+The iPhone has 1 (it reads one page of 10,000), 2, 3, 5 and 6 in its own code; 4 not. Its session is told.
+
+**Checks on the final code (`claude/magical-bose-f39566` with `main` merged in):** all unit tests, the four JVM modules, detekt
+and lint pass on the PC. App tests on the PC's tablet emulator, each class named: `LoopJournalReviewTest` (9), `LoopJournalTest`
+(3), `LoopListEditorTest` (5), `LoopListsReviewTest` (7), `LoopLibraryPileTest` (23), `LoopIssuesTest` (3), `LoopCatalogTest` (8):
+58 pass. One test was changed: `LoopJournalReviewTest.scoreGroups` looks for the score in the dialog, because two piles now show
+a book's score beside it. All 16 walks with the pretend server pass. (A first run of the walks failed at the first-launch
+question: it shows only on an app that was never updated, and the build had been installed twice on that emulator. Install
+clean before the walks.) The Journal's light was seen on the emulator: inside the panel's shape, behind its content.
+**Not released, not on the tablet.** Open from this round: finding 8; the light's cost on the tablet.
 
 ### Two decisions reported by the iPhone's review session (28 December 2026)
 
