@@ -142,6 +142,7 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
     let pull = progressSyncStore?.forRemotePull()
     let report: @Sendable (KavitaSyncProgress) -> Void = { sink.yield($0) }
     let started = nowEpochMillis()
+    let known = try await journalRepository.itemIdsAtStart(of: .KAVITA)
     let result = try await runWithServerAddressFailover(
       baseUrl: request.baseUrl, backupBaseUrl: request.backupBaseUrl,
       activeBaseUrl: request.activeBaseUrl
@@ -209,7 +210,7 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
           if !fast || request.pullJournalDuringFastSync {
             try await pullJournalCache(
               api: api, tokens: tokens, libraries: saved.result.libraries,
-              entries: saved.entries, onProgress: report)
+              entries: saved.entries, known: known, onProgress: report)
           }
         }
         return try await pushDirtyJournalEntries(
@@ -336,7 +337,7 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
 
   private func pullJournalCache(
     api: any KavitaApi, tokens: KavitaRunTokens, libraries: [Library],
-    entries: [KavitaChapterCatalogEntry],
+    entries: [KavitaChapterCatalogEntry], known: ModelStringSet,
     onProgress: @Sendable (KavitaSyncProgress) -> Void
   ) async throws {
     _ = try await runSuspendCatching {
@@ -344,7 +345,7 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
         onProgress(KavitaSyncSteps.readingHistory)
         try await pullKavitaJournalCache(
           api: api, accessToken: token, libraries: libraries, entries: entries,
-          journalRepository: self.journalRepository)
+          journalRepository: self.journalRepository, knownAtStart: known)
       }
     }
     try Task.checkCancellation()

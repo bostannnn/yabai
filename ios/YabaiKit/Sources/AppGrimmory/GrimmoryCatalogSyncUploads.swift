@@ -45,7 +45,7 @@ struct GrimmoryCatalogSyncUploads: Sendable {
 
   func run(
     request: GrimmoryCatalogSyncRequest, api: any GrimmoryApi, activeBaseUrl: String,
-    tokens: GrimmorySyncTokens, entries: [GrimmoryBookCatalogEntry], refresh: Bool,
+    tokens: GrimmorySyncTokens, entries: [GrimmoryBookCatalogEntry], refresh: Bool, known: ModelStringSet,
     onProgress: @Sendable (GrimmorySyncProgress) -> Void
   ) async throws -> GrimmorySyncUploadsResult {
     // Carry a renewal across stages and across retries on a different address.
@@ -62,7 +62,7 @@ struct GrimmoryCatalogSyncUploads: Sendable {
         latest = latest.after(progress)
         onProgress(GrimmorySyncSteps.readingHistory(loaded: 0, total: 0))
         if let pull = try await pullJournal(
-          server, latest, entries, changedBooksOnly: refresh, onProgress: onProgress)
+          server, latest, entries, changedBooksOnly: refresh, known: known, onProgress: onProgress)
         {
           latest = latest.after(pull)
         }
@@ -107,7 +107,7 @@ struct GrimmoryCatalogSyncUploads: Sendable {
 
   private func pullJournal(
     _ api: any GrimmoryApi, _ tokens: GrimmorySyncTokens,
-    _ entries: [GrimmoryBookCatalogEntry], changedBooksOnly: Bool,
+    _ entries: [GrimmoryBookCatalogEntry], changedBooksOnly: Bool, known: ModelStringSet,
     onProgress: @Sendable (GrimmorySyncProgress) -> Void
   ) async throws -> GrimmoryTokenRefreshResult<Void>? {
     do {
@@ -116,7 +116,7 @@ struct GrimmoryCatalogSyncUploads: Sendable {
       ) { token in
         try await pullGrimmoryJournalCache(
           api: api, accessToken: token, entries: entries,
-          journalRepository: journalRepository, changedBooksOnly: changedBooksOnly
+          journalRepository: journalRepository, changedBooksOnly: changedBooksOnly, knownAtStart: known
         ) { loaded, total in
           onProgress(GrimmorySyncSteps.readingHistory(loaded: loaded, total: total))
         }

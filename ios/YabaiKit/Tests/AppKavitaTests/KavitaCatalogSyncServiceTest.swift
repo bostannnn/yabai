@@ -328,6 +328,8 @@ struct KavitaCatalogSyncServiceTest {
       )
     )
     let journalRepository = KavitaRecordingJournalRepository()
+    // One book's journal is removed while the book list loads, another before the sign-in is renewed.
+    journalRepository.itemIdAnswers.withLock { $0 = [["a", "b", "c"], ["b", "c", "new"], ["c", "new"]] }
     let service = KavitaCatalogSyncService(
       kavitaApiFactory: ClosureKavitaApiFactory { _ in api },
       remoteCatalogWriter: RecordingKavitaRemoteCatalogWriter(),
@@ -349,6 +351,7 @@ struct KavitaCatalogSyncServiceTest {
     #expect(api.refreshTokens == ["saved-refresh-token"])
     #expect(result.session?.accessToken == "fresh-access-token")
     #expect(journalRepository.replaceCount == 1)
+    #expect(journalRepository.itemsOfPull.withLock { $0 } == ["a", "b", "c", "new"])
   }
 
   @Test("sync renews a turned-down request without starting over and reports the new pair at once")
@@ -1545,6 +1548,12 @@ final class KavitaRecordingJournalRepository: JournalRepository {
       count: 0, events: [JournalReadingEvent](), entries: [ItemJournalEntry](),
       sessions: [JournalReadingSession]()
     ))
+  /// What the journal holds each time it is asked. The last answer stays.
+  let itemIdAnswers = Mutex<[ModelStringSet]>([])
+  let itemsOfPull = Mutex<ModelStringSet?>(nil)
+  func getJournalItemIdsForSource(sourceType: SourceType) async throws -> ModelStringSet {
+    itemIdAnswers.withLock { $0.count > 1 ? $0.removeFirst() : $0.first ?? [] }
+  }
   var replaceCount: Int { cache.withLock { $0.count } }
   var lastEvents: [JournalReadingEvent] { cache.withLock { $0.events } }
   var lastEntries: [ItemJournalEntry] { cache.withLock { $0.entries } }
@@ -1569,6 +1578,7 @@ final class KavitaRecordingJournalRepository: JournalRepository {
     preserveRatingOnlyEntriesWhenIncomingMissing: Bool,
     ratingOnlyPreservationExcludedItemIds: ModelStringSet?
   ) async throws {
+    itemsOfPull.withLock { $0 = JournalPull.current?.items }
     cache.withLock { $0 = ($0.count + 1, events, entries, sessions) }
   }
 }

@@ -13,10 +13,11 @@ private struct KavitaPagination: Decodable, Equatable {
 
 extension KavitaTransport {
   /// Reads every page the server's `Pagination` header announces. Missing rows can delete books or cached history, so a
-  /// list that isn't whole is an error. `query` puts the page's two parameters among the request's own.
-  func pages<Row: Decodable>(
+  /// list that isn't whole is an error. `id` tells one row from another, so that a repeated page is noticed; rows
+  /// without a number of their own are compared whole. `query` puts the page's two parameters among the request's own.
+  func pages<Row: Decodable, ID: Hashable>(
     _ path: String, method: String = "GET", token: String,
-    body: (any KavitaWireValue)? = nil, id: (Row) -> Int? = { _ in nil },
+    body: (any KavitaWireValue)? = nil, id: (Row) -> ID?,
     query: ([(String, String)]) -> [(String, String)] = { $0 }
   ) async throws -> [Row] {
     func page(_ number: Int) async throws -> (rows: [Row], paging: KavitaPagination?) {

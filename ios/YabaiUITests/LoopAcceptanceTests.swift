@@ -329,16 +329,16 @@ final class LoopAcceptanceTests: XCTestCase {
     XCTAssertTrue(button("Filters").wait(for: \.isHittable, toEqual: true, timeout: 10))
   }
 
-  @MainActor func test9SearchLocalBooks() {
-    launch()
-    XCTAssertTrue(button("Downloads").waitForExistence(timeout: 20))
+  @MainActor func test9SearchLocalBooks() throws {
+    try startAccessibilityCatalog()
+    expectFront("Signal Flags")
     let search = button("library-search")
     XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 10))
     search.tap()
     let field = app.textFields["library-search-field"].firstMatch
     XCTAssertTrue(field.waitForExistence(timeout: 10))
     XCTAssertTrue(element("Recently read").waitForExistence(timeout: 10))
-    XCTAssertTrue(element("Field Notes").waitForExistence(timeout: 10))
+    XCTAssertTrue(element("Harbour Lights").waitForExistence(timeout: 10))
     XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show all '")).firstMatch.exists)
     XCTAssertFalse(app.buttons.matching(NSPredicate(format: "value CONTAINS 'Resume from saved location'")).firstMatch.exists)
     attachScreen("search")
@@ -353,11 +353,11 @@ final class LoopAcceptanceTests: XCTestCase {
     clear.tap()
     XCTAssertTrue(element("No matches").waitForNonExistence(timeout: 10))
     field.tap()
-    field.typeText("Field")
+    field.typeText("Harbour")
     let showAll = button("Show all 1 in All books")
     XCTAssertTrue(showAll.wait(for: \.isHittable, toEqual: true, timeout: 10))
     XCTAssertTrue(element("Books").exists)
-    XCTAssertTrue(element("Field Notes").exists)
+    XCTAssertTrue(element("Harbour Lights").exists)
     if app.keyboards.firstMatch.exists {
       XCTAssertLessThanOrEqual(showAll.frame.maxY, app.keyboards.firstMatch.frame.minY)
     }
@@ -367,11 +367,11 @@ final class LoopAcceptanceTests: XCTestCase {
     // The words stay above the books they found. Pressed, they are searched again.
     let applied = button("library-applied-search")
     XCTAssertTrue(applied.waitForExistence(timeout: 10))
-    XCTAssertTrue(element("Field Notes").waitForExistence(timeout: 10))
+    XCTAssertTrue(element("Harbour Lights").waitForExistence(timeout: 10))
     attachScreen("results")
     applied.tap()
     XCTAssertTrue(field.waitForExistence(timeout: 10))
-    XCTAssertEqual(field.value as? String, "Field")
+    XCTAssertEqual(field.value as? String, "Harbour")
     open("Cancel")
     XCTAssertTrue(applied.wait(for: \.isHittable, toEqual: true, timeout: 10))
     open("Clear search")

@@ -253,9 +253,10 @@ import YabaiUI
   }
 
   private func bookLine(_ book: ListsFoundBook) -> String {
-    book.whereLine { list in
+    let line = book.whereLine { list in
       previews.position(of: book.entry.itemId, in: list, tile: presentations[list.id])
     }
+    return book.entry.isMissingIssue ? "Not in your library · " + line : line
   }
 
   public func setFilter(_ filter: ListsFilter) throws {
@@ -290,9 +291,33 @@ import YabaiUI
     route.selection = ids
     actions.onSelectionChange(ids)
   }
+  private var filtering: Bool { !trimmed(route.searchQuery).isEmpty }
+  /// The rows to pick from: during a search what it found, wherever it is, otherwise the open place's lists.
+  public var pickable: [UserList] {
+    if filtering { return searchResult.lists }
+    return catalog.listsOf(shown).filter { route.selection?.contains($0.id) == true || !catalog.isLeftOut($0) }
+  }
   public func selectAll() {
+    if filtering { return select(ModelStringSet(searchResult.lists.map(\.id))) }
     if ownsRoute { route.updateSelectableIds(from: catalog) }
     select(ModelStringSet(route.selectableIds))
+  }
+  /// The keyboard's Search key opens the first result, a list before a book.
+  public func submit() {
+    guard filtering, route.selection == nil, (try? synchronize()) != nil else { return }
+    if let list = searchResult.lists.first {
+      actions.onOpenList(list)
+    } else if let book = searchResult.books.first {
+      open(book)
+    }
+  }
+  /// A found book opens its page. An issue that isn't in the library has none: the list that names it opens.
+  public func open(_ book: ListsFoundBook) {
+    if book.entry.isMissingIssue {
+      if let list = book.lists.first { actions.onOpenList(list) }
+    } else {
+      actions.onOpenBook(itemsById[book.entry.itemId] ?? book.entry.asReadableItem())
+    }
   }
   public func tap(_ list: UserList) {
     guard var selection = route.selection else {
