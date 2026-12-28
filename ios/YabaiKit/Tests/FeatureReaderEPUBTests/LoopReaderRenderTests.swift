@@ -29,6 +29,23 @@ import YabaiUI
     try capture(EpubReaderChrome(screen: screen), "chrome")
   }
 
+  /// For the eye: chapter ticks on both sides of the knob, mirrored, and in a book with very many chapters.
+  @Test func chapterTicks() throws {
+    let marks: [[Float]] = [[0.08, 0.17, 0.31, 0.36, 0.52, 0.66, 0.81, 0.9], (1..<120).map { Float($0) / 120 }, []]
+    let dock = VStack(spacing: 18) {
+      ForEach(marks.indices, id: \.self) { row in
+        ForEach([false, true], id: \.self) { reversed in
+          LoopReaderBar {
+            LoopReaderAction("list", "Contents", "contents", action: {})
+            ReaderDockSeek(position: 0.33, marks: marks[row], percent: "33%", label: "225 / 684", reversed: reversed,
+                           accessibilityValue: "", onPreview: { _ in }, onSeek: { _ in }, onStep: { _ in })
+          }
+        }
+      }
+    }.padding(14)
+    try capture(dock, "chapter-ticks")
+  }
+
   @Test func linkedFootnote() throws {
     let note = EpubFootnoteContent(body: "12. A short footnote from the book.", endnoteLink: .init(href: "notes.xhtml#n12"))
     try capture(EpubFootnoteCard(footnote: note, type: .init(fontFamily: .Serif, fontSize: 1.25, lineHeight: 1.5),

@@ -90,7 +90,8 @@ import FeatureReaderCore
     }
     services.startupRetry.retryAfterHydration(
       scope: scope, onSyncFailures: sync.failures, onSyncAttempt: reader.recordRemoteSyncAttempt)
-    services.catalog.observeCatalog(scope: scope, stateProvider: provider, updateState: update)
+    services.catalog.observeCatalog(
+      scope: scope, stateProvider: provider, recompute: services.initial.recompute, updateState: update)
     let entries = services.downloads.observeEntries()
     observe(entries, current: entries.currentValue?()) { [state, sync] snapshot in
       state.receive(snapshot, refresh: sync.refreshAvailability)

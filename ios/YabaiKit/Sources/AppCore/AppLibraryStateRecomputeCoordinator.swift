@@ -5,7 +5,7 @@ import FeatureLibraryShelves
 public typealias LibraryStatePublisher = @MainActor @Sendable (AppUiState) -> Void
 
 @MainActor public final class AppLibraryStateRecomputeCoordinator {
-  private let computer: LibraryDerivedStateComputer
+  let computer: LibraryDerivedStateComputer
   private let shelfComputer: LibraryShelvesStateComputer
   private let resolver: (any LibraryShelvesInputResolver)?
   private let pending: AppLibraryPendingRecompute

@@ -383,6 +383,21 @@ is not known whether the app had been opened since). **It is not faster than bui
   asking for their own file. Cause not read yet.
 - `decodesCompletely` cost 59 ms in this start.
 
+**Both slower spots fixed after build 35, 28 December 2026 (on local `main`, not on the phone).**
+- The index: P4 keeps the items' identity when only the libraries change, so the shelves could be current while the source
+  index was stale, and the quick compute then rebuilt it on the main actor. The catalog observer now prepares the index off
+  the main actor before the snapshot is published (`LibraryDerivedStateComputer.prepareSourceIndex`,
+  `AppCatalogStateCoordinator.observeCatalog`); filter taps stay synchronous. A count: index builds on the main thread at
+  a cold start with a saved catalog, 1 before, 0 after, the same first Library state. Whether this is the order of events
+  on the phone is not proven. Kotlin: prepare the index before `computeQuick`.
+- The covers' index: each of the seven folders was already read once per start and no change adds entries, so why the
+  phone's file checks took five times longer is **not explained**. The index now takes name, kind and size from the folder
+  listing in one pass (`nonemptyRegularFileNames` in `StoredFile.swift`), with no `lstat` per file; a test keeps the
+  result the same for a file, an empty file, a folder and a link. Kotlin still checks each entry.
+- The whole package with `main`'s reader change (chapter marks, `5067cf61`): 4,616 tests in 28 targets, none failed.
+- **Owed before the next build goes on the phone:** `W12ReaderFixesTests/testEPUBTurnsAndReopen` for the reader change, the
+  walks, and a recording of its fresh start to see whether the main thread is back near 660 ms and the index near 130 ms.
+
 **Build 35 is on the owner's iPhone** since 28 December 2026, over build 34 with its data, from `d96f2c70`, on the
 owner's word in chat. The signing still ends on 2 January 2027, 22:47. Not pushed. **Open:** the owner's look at it; one
 recording of build 35's fresh start (`/tmp/kavita/rev/fresh.sh 25s <out>`) to set against build 34's numbers above; R5 and

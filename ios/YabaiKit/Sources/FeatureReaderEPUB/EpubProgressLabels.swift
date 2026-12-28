@@ -27,7 +27,11 @@ func epubLastVisiblePage(_ page: Int, total: Int, second: Int?) -> Int {
     return second
 }
 
-func epubFolioLabel(_ page: Int, total: Int, second: Int?) -> String? {
+/// The line under a page: where you are in the book, then what is left of the chapter. The book's rest stands in
+/// while the chapter's isn't known.
+func epubFolioLabel(_ page: Int, total: Int, second: Int?, chapterLeft: Int? = nil) -> String? {
     guard page > 0, page <= total else { return nil }
-    return "\(epubPositionCounter(page, total: total, second: second))\u{2003} · \u{2003}\(total - epubLastVisiblePage(page, total: total, second: second)) left"
+    let left = chapterLeft.map { epubChapterPagesLeftLabel($0, short: false) }
+        ?? "\(total - epubLastVisiblePage(page, total: total, second: second)) left"
+    return "\(epubPositionCounter(page, total: total, second: second))\u{2003} · \u{2003}\(left)"
 }

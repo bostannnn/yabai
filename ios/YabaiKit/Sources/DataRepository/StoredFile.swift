@@ -15,3 +15,18 @@ package func isNonemptyRegularFile(_ file: URL) -> Bool {
 package func storedFileNames(_ directory: URL) -> [String] {
   (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
 }
+
+/// Read the prefetched attributes on the listing's own URLs. Reconstructing a URL
+/// before reading its values would lose the cache and require a lookup per entry.
+package func nonemptyRegularFileNames(_ directory: URL) -> [String] {
+  let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
+  guard let entries = try? FileManager.default.contentsOfDirectory(
+    at: directory, includingPropertiesForKeys: Array(keys))
+  else { return [] }
+  return entries.compactMap { entry in
+    guard let values = try? entry.resourceValues(forKeys: keys),
+      values.isRegularFile == true, values.isSymbolicLink == false, (values.fileSize ?? 0) > 0
+    else { return nil }
+    return entry.lastPathComponent
+  }
+}

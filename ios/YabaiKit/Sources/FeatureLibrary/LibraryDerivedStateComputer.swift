@@ -125,9 +125,39 @@ public final class LibraryDerivedStateComputer: Sendable {
   private struct Shared: Sendable {
     var generation: UInt64 = 0
     var sourceIndexBuilds = 0
+    var mainThreadIndexBuilds = 0
     var caches = Caches()
+
+    mutating func recordIndexBuild() {
+      sourceIndexBuilds += 1
+      if Thread.isMainThread { mainThreadIndexBuilds += 1 }
+    }
   }
   private let shared = Mutex(Shared())
+
+  // Keep the displayed catalog hot for taps until its replacement is ready to publish.
+  // Only install the index, never a worker's copy of the projection or LRUs.
+  package func prepareSourceIndex(libraries: [Library], items: [ReadableItem])
+    -> (@MainActor @Sendable () -> Void)?
+  {
+    let key = SourceIndexCacheKey(libraries: libraries, items: items)
+    let current = shared.withLock { $0.caches.sourceKey }
+    guard key != current else { return nil }
+    // A failed warm-up leaves normal compute error handling in charge.
+    guard let index = try? LibrarySourceIndex.build(libraries: libraries, items: items)
+    else { return nil }
+    shared.withLock { $0.recordIndexBuild() }
+    return { [self] in
+      var sourceKey: SourceIndexCacheKey? = key
+      var sourceIndex: LibrarySourceIndex? = index
+      shared.withLock { state in
+        // An older full compute must not replace the new index when it finishes.
+        state.generation &+= 1
+        swap(&state.caches.sourceKey, &sourceKey)
+        swap(&state.caches.sourceIndex, &sourceIndex)
+      }
+    }
+  }
 
   // The arrays and bounded LRUs are copy-on-write. Even key comparisons can walk a catalog,
   // so do them on a local snapshot. An older worker must not evict a newer tap's projection.
@@ -142,7 +172,7 @@ public final class LibraryDerivedStateComputer: Sendable {
       var sourceKey: SourceIndexCacheKey? = key
       var sourceIndex: LibrarySourceIndex? = index
       shared.withLock { state in
-        state.sourceIndexBuilds += 1
+        state.recordIndexBuild()
         guard state.generation == ticket else { return }
         swap(&state.caches.sourceKey, &sourceKey)
         swap(&state.caches.sourceIndex, &sourceIndex)
@@ -161,6 +191,7 @@ public final class LibraryDerivedStateComputer: Sendable {
     self.observeFullStage = observeFullStage
   }
   internal var sourceIndexBuilds: Int { shared.withLock { $0.sourceIndexBuilds } }
+  internal var mainThreadIndexBuilds: Int { shared.withLock { $0.mainThreadIndexBuilds } }
   internal var derivedStateCacheHits: Int { shared.withLock { $0.caches.derivedHits } }
   internal var filterFacetsCacheHits: Int { shared.withLock { $0.caches.facetsHits } }
   public func compute(_ input: LibraryDerivedStateInput) throws -> LibraryDerivedState {

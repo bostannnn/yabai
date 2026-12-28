@@ -27,5 +27,22 @@ struct EpubFrameLocation: Hashable, Sendable {
         h.combine(pageCount); h.combine(secondSpreadPage); h.combine(resourcePage)
     }
 }
+extension EpubReaderScreenState {
+    /// What the line under the page describes. During an automatic turn that is the page on its way in, all of it:
+    /// its number beside the old page's chapter would say "End of chapter" on the first page of the next one.
+    var frameLocation: EpubFrameLocation {
+        guard let incoming, let model = publication?.model else {
+            return .init(currentHref: currentHref, currentProgress: currentProgress, currentPage: currentPage,
+                         pageCount: pageCount, secondSpreadPage: secondSpreadPage, resourcePage: framePage)
+        }
+        let locator = incoming.locator.withReadingOrderIndex(model.readingOrderIndexOf(incoming.locator))
+        return .init(currentHref: epubRemoveFragment(locator.href),
+                     currentProgress: locator.locations.totalProgression ?? currentProgress,
+                     currentPage: currentPage, pageCount: pageCount,
+                     secondSpreadPage: incoming.page.totalPages == nil ? nil : model.epubSecondSpreadPage(
+                        locator: locator, resourcePage: incoming.page, resourcePositions: bookProgress.resourcePositions),
+                     resourcePage: incoming.page)
+    }
+}
 let EpubPageHeadSideInset: Float = 48
 let EpubPageHeadsTag = "epub-page-heads"
