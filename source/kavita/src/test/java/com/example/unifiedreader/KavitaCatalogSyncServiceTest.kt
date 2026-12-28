@@ -37,6 +37,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import java.io.File
+import java.io.IOException
 import java.util.Collections
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -253,6 +254,41 @@ class KavitaCatalogSyncServiceTest {
 
         assertTrue(writer.lastItems.isEmpty())
         assertEquals(0, result.itemCount)
+    }
+
+    @Test
+    fun `a journal upload outage does not repeat or fail the saved catalog`() = runBlocking {
+        val chapter = kavitaChapterEntry("99", "5", "12")
+        val journal = KavitaRecordingJournalRepository(listOf(journalEntry(chapter.item, rating = 8)))
+        var attempts = 0
+        val catalog = FakeKavitaApi(
+            libraries = listOf(kavitaLibrary("5")),
+            series = listOf(kavitaSeriesEntry("12", "5")),
+            entriesBySeriesId = mapOf("12" to listOf(chapter)),
+        )
+        val api = object : KavitaApi by catalog {
+            override suspend fun getChapterInfo(
+                accessToken: String,
+                chapterId: String,
+                includeDimensions: Boolean,
+            ): KavitaChapterInfoDto {
+                attempts++
+                throw IOException("Journal offline")
+            }
+        }
+        val service = KavitaCatalogSyncService(
+            kavitaApiFactory = KavitaApiFactory { api },
+            remoteCatalogWriter = RecordingKavitaRemoteCatalogWriter(),
+            journalRepository = journal,
+        )
+
+        val result = service.sync(savedSessionRequest().copy(backupBaseUrl = "https://backup.example"))
+
+        assertEquals(1, catalog.libraryAccessTokens.size)
+        assertEquals(2, attempts)
+        assertTrue(journal.settledEntries.isEmpty())
+        assertEquals(1, result.itemCount)
+        assertEquals("Journal offline", result.progressPushFailures.single().message)
     }
 
     @Test
@@ -1606,6 +1642,7 @@ private class KavitaRecordingJournalRepository(
     private val dirtyEntries: List<ItemJournalEntry> = emptyList(),
 ) : JournalRepository {
     private val snapshot = MutableStateFlow(JournalSnapshot())
+    val settledEntries = mutableListOf<ItemJournalEntry>()
     var replaceCount = 0
     var lastEvents = emptyList<JournalReadingEvent>()
     var lastEntries = emptyList<ItemJournalEntry>()
@@ -1624,6 +1661,14 @@ private class KavitaRecordingJournalRepository(
     override suspend fun getDirtyJournalEntriesForSource(
         sourceType: SourceType,
     ): List<ItemJournalEntry> = dirtyEntries.filter { entry -> entry.sourceType == sourceType }
+
+    override suspend fun settleJournalEntryIfCurrent(
+        expected: ItemJournalEntry,
+        syncState: SyncState,
+        remoteReviewNoteId: String?,
+    ) {
+        settledEntries += expected
+    }
 
     override suspend fun replaceCleanSourceJournalCache(
         sourceType: SourceType,

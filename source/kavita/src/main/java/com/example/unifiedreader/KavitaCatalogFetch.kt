@@ -89,8 +89,8 @@ internal fun buildKavitaFastCatalogDeltaPlan(
         .asSequence()
         .filter { item ->
             val groupId = item.kavitaCatalogSyncGroupId()
-            groupId in removedItemGroupIds ||
-                (groupId in changedGroupIds && item.id !in changedItemIds)
+            // A chapter can move out of a removed series and keep its id and reading position.
+            (groupId in removedItemGroupIds || groupId in changedGroupIds) && item.id !in changedItemIds
         }
         .mapTo(mutableSetOf(), ReadableItem::id)
     val currentItemsById = linkedMapOf<String, ReadableItem>()

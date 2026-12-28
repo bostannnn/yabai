@@ -10,11 +10,15 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.progress.ProgressSyncSnapshot
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 data class RemoteCatalogFetch<Entry>(
     val libraries: List<Library>,
@@ -69,26 +73,28 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
             stored = stored,
         )
         if (delta != null) {
-            remoteCatalogWriter.applySourceCatalogDelta(delta)
-            clearRemoteCatalogProgressItems(itemIds = delta.removeItemIds, progressSyncStore = progressSyncStore)
+            commitThenClearProgress(delta.removeItemIds, progressSyncStore) {
+                remoteCatalogWriter.applySourceCatalogDelta(delta)
+            }
         }
         delta != null
     } else {
-        clearStaleRemoteProgress(
+        // The old rows identify removals, but their positions still belong to them until the write succeeds.
+        val staleItemIds = staleRemoteItemIds(
             sourceType = sourceType,
-            incomingItemIds = items.mapTo(mutableSetOf(), ReadableItem::id),
+            items = items,
             remoteCatalogWriter = remoteCatalogWriter,
             progressSyncStore = progressSyncStore,
         )
         onProgress(savingMessage, 0.92f)
-        remoteCatalogWriter.replaceSourceCatalog(
-            sourceType = sourceType,
-            libraries = libraries.map { library -> library.toEntity() },
-            items = items.map { item ->
-                item.toEntity(updatedAtEpochMillis = nowEpochMillis)
-            },
-            syncGroups = syncGroups,
-        )
+        commitThenClearProgress(staleItemIds, progressSyncStore) {
+            remoteCatalogWriter.replaceSourceCatalog(
+                sourceType = sourceType,
+                libraries = libraries.map { library -> library.toEntity() },
+                items = items.map { item -> item.toEntity(updatedAtEpochMillis = nowEpochMillis) },
+                syncGroups = syncGroups,
+            )
+        }
         true
     }
     onProgress(applyingProgressMessage, 0.97f)
@@ -197,6 +203,22 @@ fun <Entry> applyRemoteCatalogProgress(
     }
 }
 
+/**
+ * Positions of removed books go only once the catalog without them is saved, and then for sure: a
+ * cancellation between the two would leave positions no later sync can find.
+ */
+suspend fun commitThenClearProgress(
+    removedItemIds: Set<String>,
+    progressSyncStore: ProgressSyncStore?,
+    commit: suspend () -> Unit,
+) {
+    currentCoroutineContext().ensureActive()
+    withContext(NonCancellable) {
+        commit()
+        clearRemoteCatalogProgressItems(itemIds = removedItemIds, progressSyncStore = progressSyncStore)
+    }
+}
+
 fun clearRemoteCatalogProgressItems(
     itemIds: Set<String>,
     progressSyncStore: ProgressSyncStore?,
@@ -205,19 +227,18 @@ fun clearRemoteCatalogProgressItems(
     itemIds.forEach(store::clearItem)
 }
 
-private suspend fun clearStaleRemoteProgress(
+private suspend fun staleRemoteItemIds(
     sourceType: SourceType,
-    incomingItemIds: Set<String>,
+    items: List<ReadableItem>,
     remoteCatalogWriter: RemoteCatalogWriter,
     progressSyncStore: ProgressSyncStore?,
-) {
-    val store = progressSyncStore ?: return
-    remoteCatalogWriter.getItemsForSourceType(sourceType)
+): Set<String> {
+    if (progressSyncStore == null) return emptySet()
+    val incomingItemIds = items.mapTo(mutableSetOf(), ReadableItem::id)
+    return remoteCatalogWriter.getItemsForSourceType(sourceType)
         .asSequence()
         .map(ReadableItem::id)
-        .filterNot(incomingItemIds::contains)
-        .distinct()
-        .forEach(store::clearItem)
+        .filterNotTo(mutableSetOf(), incomingItemIds::contains)
 }
 
 private const val DEFAULT_REMOTE_SERIES_DETAIL_REQUEST_CONCURRENCY = 6

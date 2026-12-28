@@ -12,12 +12,15 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteLibraryId
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.core.model.progress.ProgressSyncLocator
 import com.example.unifiedreader.core.model.progress.ProgressSyncSnapshot
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,6 +29,77 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RemoteCatalogSyncSupportTest {
+    @Test
+    fun `a failed catalog replacement keeps all positions including unsent ones`() = runTest {
+        for (source in listOf(SourceType.KAVITA, SourceType.GRIMMORY)) {
+            val items = previousItems(source)
+            val store = savedPositions(items)
+            val before = store.currentProgressByItemId()
+            val failure = IllegalStateException("Commit failed")
+            val writer = SupportTestRemoteCatalogWriter(items) { throw failure }
+
+            val result = runSuspendCatching { replaceCatalog(items.first(), writer, store) }
+
+            // The commit runs in its own context, so the failure may arrive as a copy with this caller's stack.
+            val thrown = result.exceptionOrNull()
+            assertTrue(thrown is IllegalStateException)
+            assertEquals(failure.message, thrown?.message)
+            assertEquals(before, store.currentProgressByItemId())
+        }
+    }
+
+    @Test
+    fun `cancellation before replacement leaves every position and the catalog intact`() = runTest {
+        val items = previousItems(SourceType.KAVITA)
+        val store = savedPositions(items)
+        val before = store.currentProgressByItemId()
+        val writer = SupportTestRemoteCatalogWriter(items)
+
+        val sync = launch {
+            replaceCatalog(items.first(), writer, store) { cancel() }
+        }
+        sync.join()
+
+        assertTrue(sync.isCancelled)
+        assertEquals(before, store.currentProgressByItemId())
+        assertNull(writer.replacedSourceType)
+    }
+
+    private fun previousItems(source: SourceType) = listOf("kept", "removed", "unsent").map { id ->
+        remoteItem(id).copy(sourceType = source, id = source.remoteItemId(id), libraryId = source.remoteLibraryId("lib-1"))
+    }
+
+    private fun savedPositions(items: List<ReadableItem>) = RecordingProgressSyncStore().apply {
+        items.forEachIndexed { index, item ->
+            saveProgress(
+                item = item,
+                locator = ProgressSyncLocator(locatorType = LocatorType.PAGE, page = index + 1),
+                syncState = if (index == 1) SyncState.CLEAN else SyncState.DIRTY,
+                pageCount = item.pageCount,
+                updatedAtEpochMillis = 100L,
+            )
+        }
+    }
+
+    private suspend fun replaceCatalog(
+        kept: ReadableItem,
+        writer: RemoteCatalogWriter,
+        store: ProgressSyncStore,
+        onSaving: () -> Unit = {},
+    ) = finalizeRemoteCatalogSync(
+        sourceType = kept.sourceType,
+        fetch = RemoteCatalogFetch(libraries = emptyList(), entries = listOf(kept)),
+        remoteCatalogWriter = writer,
+        progressSyncStore = store,
+        nowEpochMillis = 999L,
+        onProgress = { message, _ -> if (message == "Saving") onSaving() },
+        savingMessage = "Saving",
+        applyingProgressMessage = "Applying",
+        itemOf = { it },
+        progressOf = { null },
+        writeOnlyChanges = kept.sourceType == SourceType.GRIMMORY,
+    ) { RemoteCatalogProgressPushResult<Unit>(null, emptyList()) }
+
     @Test
     fun `finalize remote catalog sync clears stale items applies remote progress and pushes dirty progress`() = runTest {
         val incomingItem = remoteItem(id = "issue-1")
@@ -242,6 +316,7 @@ private fun remoteItem(
 
 private class SupportTestRemoteCatalogWriter(
     private val existingItems: List<ReadableItem> = emptyList(),
+    private val beforeReplace: () -> Unit = {},
 ) : RemoteCatalogWriter {
     var replacedSourceType: SourceType? = null
     var replacedLibraries: List<LibraryEntity> = emptyList()
@@ -257,6 +332,7 @@ private class SupportTestRemoteCatalogWriter(
         items: List<ReadableItemEntity>,
         syncGroups: List<RemoteCatalogSyncGroupEntity>,
     ) {
+        beforeReplace()
         replacedSourceType = sourceType
         replacedLibraries = libraries
         replacedItems = items

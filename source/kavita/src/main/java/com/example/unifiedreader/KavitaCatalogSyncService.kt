@@ -177,44 +177,24 @@ class KavitaCatalogSyncService(
                     series = series,
                     nowEpochMillis = syncStartedAt,
                 ),
-            ) { items ->
-                RemoteCatalogProgressPushResult<KavitaSession>(
-                    session = null,
-                    failures = pushDirtyProgress(
-                        api = api,
-                        tokens = tokens,
-                        items = items,
-                        onProgress = onProgress,
-                    ),
-                )
+            ) {
+                // Both kinds of sync upload separately, after leaving catalog failover.
+                RemoteCatalogProgressPushResult<KavitaSession>(session = null, failures = emptyList())
             }
-            runSuspendCatching {
-                pullJournalCache(
-                    api = api,
-                    tokens = tokens,
-                    libraries = fetch.libraries,
-                    entries = fetch.entries,
-                    onProgress = onProgress,
-                )
-            }.onFailure { error ->
-                if (error is CancellationException) throw error
-            }
-            val journalFailures = pushDirtyJournalEntries(
+            SavedKavitaCatalog(
                 api = api,
                 tokens = tokens,
-                entries = fetch.entries.map(KavitaChapterCatalogEntry::item),
-                onProgress = onProgress,
-            )
-            KavitaCatalogSyncResult(
-                libraryCount = syncOutcome.libraryCount,
-                itemCount = syncOutcome.itemCount,
-                supportedFormatCounts = syncOutcome.supportedFormatCounts,
-                libraries = fetch.libraries,
-                session = tokens.sessionToSave,
-                progressPushFailures = syncOutcome.progressPushFailures + journalFailures,
+                items = fetch.entries.map(KavitaChapterCatalogEntry::item),
+                journalEntries = fetch.entries,
+                result = KavitaCatalogSyncResult(
+                    libraryCount = syncOutcome.libraryCount,
+                    itemCount = syncOutcome.itemCount,
+                    supportedFormatCounts = syncOutcome.supportedFormatCounts,
+                    libraries = fetch.libraries,
+                ),
             )
         }
-        result.value.copy(activeBaseUrl = result.activeBaseUrl)
+        uploadAfterSave(request, result, onProgress, onSessionRenewed)
     }
 
     private suspend fun fastSyncCatalog(
@@ -278,65 +258,77 @@ class KavitaCatalogSyncService(
                 onProgress = onProgress,
             )
             onProgress(KavitaSyncSteps.saving(0f))
-            remoteCatalogWriter.applySourceCatalogDelta(
-                RemoteCatalogDelta(
-                    sourceType = SourceType.KAVITA,
-                    libraries = deltaPlan.libraries.map { library -> library.toEntity() },
-                    upsertItems = deltaPlan.upsertItems.map { item ->
-                        item.toEntity(updatedAtEpochMillis = syncStartedAt)
-                    },
-                    removeItemIds = deltaPlan.removeItemIds,
-                    syncGroups = deltaPlan.syncGroups,
-                    removeSyncGroupIds = deltaPlan.removeSyncGroupIds,
-                ),
-            )
-            clearRemoteCatalogProgressItems(
-                itemIds = deltaPlan.removeItemIds,
-                progressSyncStore = progressSyncStore,
-            )
+            commitThenClearProgress(deltaPlan.removeItemIds, progressSyncStore) {
+                remoteCatalogWriter.applySourceCatalogDelta(
+                    RemoteCatalogDelta(
+                        sourceType = SourceType.KAVITA,
+                        libraries = deltaPlan.libraries.map { library -> library.toEntity() },
+                        upsertItems = deltaPlan.upsertItems.map { item ->
+                            item.toEntity(updatedAtEpochMillis = syncStartedAt)
+                        },
+                        removeItemIds = deltaPlan.removeItemIds,
+                        syncGroups = deltaPlan.syncGroups,
+                        removeSyncGroupIds = deltaPlan.removeSyncGroupIds,
+                    ),
+                )
+            }
             applyFastSyncProgressEntries(
                 progressSyncStore = progressSyncStore,
                 entries = progressEntries,
                 nowEpochMillis = syncStartedAt,
                 onProgress = onProgress,
             )
-            val progressFailures = pushDirtyProgress(
+            SavedKavitaCatalog(
                 api = api,
                 tokens = tokens,
                 items = deltaPlan.currentItems,
-                onProgress = onProgress,
-            )
-            if (request.pullJournalDuringFastSync) {
-                runSuspendCatching {
-                    pullJournalCache(
-                        api = api,
-                        tokens = tokens,
-                        libraries = deltaPlan.libraries,
-                        entries = progressEntries,
-                        onProgress = onProgress,
-                    )
-                }.onFailure { error ->
-                    if (error is CancellationException) throw error
-                }
-            }
-            val journalFailures = pushDirtyJournalEntries(
-                api = api,
-                tokens = tokens,
-                entries = deltaPlan.currentItems,
-                onProgress = onProgress,
-            )
-            KavitaCatalogSyncResult(
-                libraryCount = deltaPlan.libraries.size,
-                itemCount = deltaPlan.currentItems.size,
-                supportedFormatCounts = deltaPlan.currentItems.groupingBy(ReadableItem::format).eachCount(),
-                libraries = deltaPlan.libraries,
-                session = tokens.sessionToSave,
-                progressPushFailures = progressFailures + journalFailures,
-                catalogChangedItemIds = deltaPlan.upsertItems.mapTo(mutableSetOf(), ReadableItem::id),
-                catalogRemovedItemIds = deltaPlan.removeItemIds,
+                journalEntries = progressEntries.takeIf { request.pullJournalDuringFastSync },
+                result = KavitaCatalogSyncResult(
+                    libraryCount = deltaPlan.libraries.size,
+                    itemCount = deltaPlan.currentItems.size,
+                    supportedFormatCounts = deltaPlan.currentItems.groupingBy(ReadableItem::format).eachCount(),
+                    libraries = deltaPlan.libraries,
+                    catalogChangedItemIds = deltaPlan.upsertItems.mapTo(mutableSetOf(), ReadableItem::id),
+                    catalogRemovedItemIds = deltaPlan.removeItemIds,
+                ),
             )
         }
-        result.value.copy(activeBaseUrl = result.activeBaseUrl)
+        uploadAfterSave(request, result, onProgress, onSessionRenewed)
+    }
+
+    private suspend fun uploadAfterSave(
+        request: KavitaCatalogSyncRequest,
+        saved: RemoteServerAddressResult<SavedKavitaCatalog>,
+        onProgress: (KavitaSyncProgress) -> Unit,
+        onSessionRenewed: suspend (KavitaSession) -> Unit,
+    ): KavitaCatalogSyncResult {
+        val catalog = saved.value
+        var session = catalog.tokens.sessionToSave
+        var progressFailures = emptyList<Throwable>()
+        val uploads = runSuspendCatching {
+            runWithServerAddressFailover(request.baseUrl, request.backupBaseUrl, saved.activeBaseUrl) { address ->
+                val api = if (address == saved.activeBaseUrl) catalog.api else kavitaApiFactory.create(address)
+                // Renew against the selected address, carrying any renewal into the next attempt.
+                val tokens = KavitaRunTokens(api, initial = session ?: catalog.tokens.current) { fresh ->
+                    session = fresh
+                    onSessionRenewed(fresh)
+                }
+                progressFailures = pushDirtyProgress(api, tokens, catalog.items, onProgress)
+                catalog.journalEntries?.let { entries ->
+                    runSuspendCatching {
+                        pullJournalCache(api, tokens, catalog.result.libraries, entries, onProgress)
+                    }
+                }
+                pushDirtyJournalEntries(api, tokens, catalog.items, onProgress)
+            }
+        }.getOrElse { error ->
+            RemoteServerAddressResult(value = listOf(error), activeBaseUrl = saved.activeBaseUrl)
+        }
+        return catalog.result.copy(
+            session = session,
+            activeBaseUrl = uploads.activeBaseUrl,
+            progressPushFailures = progressFailures + uploads.value,
+        )
     }
 
     private suspend fun pushDirtyProgress(
@@ -517,6 +509,14 @@ class KavitaCatalogSyncService(
         }
     }
 }
+
+private class SavedKavitaCatalog(
+    val api: KavitaApi,
+    val tokens: KavitaRunTokens,
+    val items: List<ReadableItem>,
+    val journalEntries: List<KavitaChapterCatalogEntry>?,
+    val result: KavitaCatalogSyncResult,
+)
 
 /**
  * The tokens a run starts with: a new sign-in when the request carries the password, else the saved

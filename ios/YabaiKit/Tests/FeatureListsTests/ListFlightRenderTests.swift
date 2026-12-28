@@ -130,7 +130,9 @@ import YabaiUI
       try await Task.sleep(for: .milliseconds(4))
       if flight.plan?.origin == recent, let value = flight.presentedProgress { seen.append(value) }
     }
-    #expect(!seen.isEmpty && seen == seen.sorted(), "Left at \(left), then \(seen.prefix(8))")
+    // The restart may still carry what `presented` counts as landed (0.0005, under half a point). A busy Mac can sample it.
+    let grows = zip(seen, seen.dropFirst()).allSatisfy { $1 >= $0 - 0.0005 }
+    #expect(!seen.isEmpty && grows, "Left at \(left), then \(seen.prefix(8))")
     #expect(flight.focus == .name && flight.plan == nil)
   }
 }
