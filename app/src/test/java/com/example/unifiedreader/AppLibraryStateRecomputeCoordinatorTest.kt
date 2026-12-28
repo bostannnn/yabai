@@ -509,7 +509,10 @@ class AppLibraryStateRecomputeCoordinatorTest {
             publishState = seriesStates::add,
         )
 
-        val seriesState = seriesStates.first()
+        // Opening an unretained series now waits for the worker even when it needs no shelves.
+        assertTrue(seriesStates.isEmpty())
+        advanceUntilIdle()
+        val seriesState = seriesStates.single()
         assertFalse(seriesState.shouldReserveLibraryShelvesSlot)
         assertFalse(seriesState.libraryShelvesState.hasContent)
         val backStates = mutableListOf<AppUiState>()

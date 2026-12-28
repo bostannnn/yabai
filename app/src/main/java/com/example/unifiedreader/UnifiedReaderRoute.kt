@@ -18,6 +18,7 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import android.view.ViewTreeObserver
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -72,6 +74,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 @Composable
 fun UnifiedReaderRoute() {
     val viewModel: AppViewModel = hiltViewModel()
+    val view = LocalView.current
+    // A pre-draw can still be vetoed by the launch splash. Remove the listener outside draw.
+    DisposableEffect(view, viewModel) {
+        val listener = object : ViewTreeObserver.OnDrawListener {
+            override fun onDraw() {
+                view.post {
+                    view.viewTreeObserver.removeOnDrawListener(this)
+                    viewModel.onFirstDraw()
+                }
+            }
+        }
+        view.viewTreeObserver.addOnDrawListener(listener)
+        onDispose { view.viewTreeObserver.removeOnDrawListener(listener) }
+    }
     val updates: AppUpdatesViewModel = hiltViewModel()
     val lists: AppListsViewModel = hiltViewModel()
     val tags: AppLibraryTagsViewModel = hiltViewModel()

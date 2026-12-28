@@ -20,6 +20,23 @@ import java.lang.ref.WeakReference
  * shelves, which a loading root presentation falls back to.
  */
 internal class AppLibraryRetainedPresentations {
+    // A speculative root has never been displayed. Unlike a visited view, it cannot be shown
+    // stale, even if the same books are still on its shelves. At most one per connected source.
+    private val prepared = mutableMapOf<SourceType, Pair<LibraryPreparationKey, LibraryPresentation>>()
+
+    fun retainPrepared(state: AppUiState) {
+        prepared[state.selectedSource] = state.libraryPreparationKey() to state.libraryPresentation()
+    }
+
+    fun hasPreparation(state: AppUiState): Boolean {
+        val entry = prepared[state.selectedSource] ?: return false
+        return state.isSelectedSourceHydrated && entry.first == state.libraryPreparationKey()
+    }
+
+    fun dropObsoletePreparations(keys: List<LibraryPreparationKey>) {
+        prepared.values.removeAll { it.first !in keys }
+    }
+
     private val presentationsByView =
         object : LinkedHashMap<LibraryPresentationViewKey, RetainedLibraryPresentation>(RETAINED_VIEWS_LIMIT, 0.75f, true) {
             override fun removeEldestEntry(
@@ -56,13 +73,10 @@ internal class AppLibraryRetainedPresentations {
      * book that is no longer in the catalog.
      */
     fun presentationFor(state: AppUiState): LibraryPresentation? {
-        val retained = presentationsByView[state.libraryPresentationViewKey()] ?: return null
-        if (retained.items.get() !== state.items &&
-            !retained.presentation.libraryShelvesState.hasOnlyCurrentItems(state)
-        ) {
-            return null
-        }
-        return retained.presentation
+        if (hasPreparation(state)) return prepared.getValue(state.selectedSource).second
+        return presentationsByView[state.libraryPresentationViewKey()]?.takeIf { retained ->
+            retained.items.get() === state.items || retained.presentation.libraryShelvesState.hasOnlyCurrentItems(state)
+        }?.presentation
     }
 
     /** [state]'s server's last root shelves, marked loading, when they hold only books still in the catalog. */
