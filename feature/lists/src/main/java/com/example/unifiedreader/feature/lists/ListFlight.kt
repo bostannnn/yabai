@@ -178,6 +178,9 @@ internal class ListPagePlaces(private val onBooksChanged: () -> Unit) {
     /** The list has gone up so far that its first covers are no longer where the folder's would go. */
     var hasScrolled: () -> Boolean = { false }
 
+    /** On a tablet the page's sheet has gone over the rail and the clock: the clock stands on paper. */
+    var isOverClock: Boolean by mutableStateOf(false)
+
     /** The page has left: nothing of it stays behind here. */
     fun clear() {
         entries = emptyList()
@@ -185,6 +188,7 @@ internal class ListPagePlaces(private val onBooksChanged: () -> Unit) {
         name = null
         covers.clear()
         hasScrolled = { false }
+        isOverClock = false
     }
 
     /** Null when the page only fades, because there is no [folder] on the screen to fly from or to. */

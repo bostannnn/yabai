@@ -87,6 +87,7 @@ internal fun ListPageWide(
             landing = { item, rank, turned -> places.cover(item, rank, turned, flight) },
         ) { frame ->
             val showRail = frame.showRail
+            SideEffect { flight?.page?.isOverClock = showRail != null }
             val canGoBack = !picking && !narrowing.isOpen && flight?.isFlying != true && !LocalAppScreenLeaving.current
             BackHandler(enabled = showRail != null && canGoBack) { showRail?.invoke() }
             Column(Modifier.fillMaxSize()) {

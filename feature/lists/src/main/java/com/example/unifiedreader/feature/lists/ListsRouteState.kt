@@ -102,7 +102,11 @@ class ListsRouteState(
     val isBarScrimmed: Boolean get() = isBarRaised && !(bookSelection != null && isBarOnColour)
 
     /** The clock and the battery stand higher than the buttons, so the colour reaches them later. */
-    val isClockOnColour: Boolean get() = isBarOnColour && flight.isUnderClock && (pageHasRow || !isBarScrimmed)
+    val isClockOnColour: Boolean
+        get() = isBarOnColour && flight.isUnderClock && (pageHasRow || !isBarScrimmed) && !flight.page.isOverClock
+
+    /** A list's sheet that covers the whole window has put its paper behind the clock. */
+    val isClockOnPaper: Boolean get() = flight.page.isOverClock
 
     private var naming by mutableStateOf(false)
     var isNewListOpen: Boolean

@@ -62,7 +62,7 @@ internal fun ListsTopBar(
     onDrawerClick: (() -> Unit)?,
 ) {
     val onColour = state.isBarOnColour
-    StatusIconsOver(colour = state.isClockOnColour || LocalAppBackLayer.current != null)
+    StatusIconsOver(colour = !state.isClockOnPaper && (state.isClockOnColour || LocalAppBackLayer.current != null))
     if (state.pageHasRow) return
     val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
     val actions = listsBarActions(listsViewModel)

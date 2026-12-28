@@ -61,6 +61,20 @@ class ListNarrowingTest {
     }
 
     @Test
+    fun `a list's sheet over the whole window puts paper behind the clock until the page leaves`() {
+        val state = ListsRouteState(openListId = list.id)
+        state.flight.settle(list)
+        assertFalse(state.isClockOnPaper)
+
+        state.flight.page.isOverClock = true
+        assertTrue(state.isClockOnPaper)
+        assertFalse(state.isClockOnColour)
+
+        state.flight.page.clear()
+        assertFalse(state.isClockOnPaper)
+    }
+
+    @Test
     fun `picking books keeps the list's colour behind the clock and an empty list has none`() {
         val state = ListsRouteState(openListId = list.id)
         state.flight.settle(list)
