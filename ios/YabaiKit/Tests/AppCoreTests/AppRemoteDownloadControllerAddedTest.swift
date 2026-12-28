@@ -94,7 +94,9 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
   func remove(_ item: ReadableItem, catalog: AppCatalogStateCoordinator? = nil) throws -> AppToastMessage {
     controller.onDeleteRemoteLocalFile(
       stateProvider: provider, updateState: update,
-      scope: scope, item: item, catalog: catalog, showToast: { toast = $0 })
+      scope: scope, item: item, catalog: catalog,
+      onRemovalFailure: { [weak self] in self?.toast = AppToasts.downloadRemovalFailed() },
+      showToast: { [weak self] in self?.toast = $0 })
     return try #require(toast)
   }
 }
@@ -258,29 +260,108 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
     #expect(entry.status == .PausedConnectivity)
   }
 
-  @Test func addedDeleteSupportsUndoThenRecomputesFullLibraryOnDismissal() async throws {
+  @Test(arguments: ["Download", "Download again", "Batch"])
+  func immediatelyRequestRemovedBook(_ request: String) async throws {
     let d = try DownloadActions()
-    defer { d.scope.cancel() }
+    defer { d.scope.cancel(); d.toast = nil }
+    d.policy.markReachable(.KAVITA)
     let issue = akiraIssue(1)
     _ = d.comics.stored.withLock { $0.insert(issue.id) }
-    d.state.downloadedRemoteItemIds = [issue.id, grimmoryBook.id]
-    d.state.locallyAvailableRemoteItemIds = [issue.id, grimmoryBook.id]
-    let undo = try d.remove(issue)
-    #expect(d.state.downloadedRemoteItemIds == [grimmoryBook.id])
-    #expect(d.state.locallyAvailableRemoteItemIds == [grimmoryBook.id])
-    #expect(d.comics.deleted.withLock { $0.isEmpty })
+    d.comics.downloads.set([])
+    let notice = try d.remove(issue)
+    switch request {
+    case "Batch":
+      try await d.controller.onDownloadRemoteItems(
+        stateProvider: d.provider, updateState: d.update, scope: d.scope,
+        items: [issue, grimmoryBook], canScheduleSource: d.ready, onResult: d.report).value
+    case "Download again":
+      try await d.controller.onDownloadAgain(
+        stateProvider: d.provider, updateState: d.update, scope: d.scope,
+        item: issue, canScheduleSource: d.ready, onResult: d.report).value
+    default: try await d.enqueue(issue).value
+    }
+    #expect(d.results.map(\.outcome) == [.Queued])
+    let worker = RemoteDownloadWorkerRunner(
+      store: d.store, remoteDownloadDataSources: [d.comics], completionSideEffects: [])
+    for id in d.scheduler.scheduled.value { _ = try await worker.runEntry(entryId: id) }
+    notice.onDismissed?()
+    try await drainReaderScope(d.scope)
+    #expect(d.comics.downloads.value == [issue.id])
+    #expect(d.comics.storedDocumentUri(item: issue) != nil)
+  }
+
+  @Test func openCompletedEntryDuringRemovalRechecksTheFile() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel(); d.toast = nil }
+    d.policy.markReachable(.KAVITA)
+    let issue = akiraIssue(1)
+    d.comics.downloads.set([])
+    try await d.enqueue(issue).value
+    let id = try #require(d.scheduler.scheduled.value.first)
+    let worker = RemoteDownloadWorkerRunner(
+      store: d.store, remoteDownloadDataSources: [d.comics], completionSideEffects: [])
+    _ = try await worker.runEntry(entryId: id)
+    #expect(try await d.controller.resolveOpenItem(entryId: id)?.id == issue.id)
+    d.comics.holdDeletionUntilLookup.withLock { $0 = ReaderTestGate() }
+    _ = try d.remove(issue)
+    #expect(try await d.controller.resolveOpenItem(entryId: id) == nil)
+  }
+
+  @Test func dropControllerWithoutDismissingRemoval() async throws {
+    let issue = akiraIssue(1)
+    let (scope, comics) = try { () throws -> (TaskScope, LibraryTestDownloads) in
+      let d = try DownloadActions()
+      _ = d.comics.stored.withLock { $0.insert(issue.id) }
+      _ = try d.remove(issue)
+      d.toast = nil
+      return (d.scope, d.comics)
+    }()
+    defer { scope.cancel() }
+    try await drainReaderScope(scope)
+    #expect(comics.storedDocumentUri(item: issue) == nil)
+  }
+
+  @Test(arguments: [true, false])
+  func refusedDeleteRestoresBothMarks(_ throwsError: Bool) async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel(); d.toast = nil }
+    d.state.downloadedRemoteItemIds = [grimmoryBook.id]
+    d.state.locallyAvailableRemoteItemIds = [grimmoryBook.id]
+    d.books.throwOnRemoval.withLock { $0 = throwsError }
+    d.books.refuseRemoval.withLock { $0 = true }
+    _ = try d.remove(grimmoryBook)
+    try await drainReaderScope(d.scope)
+    #expect(d.toast?.text == "Couldn’t remove the download")
+    #expect(d.state.downloadedRemoteItemIds.contains(grimmoryBook.id))
+    #expect(d.state.locallyAvailableRemoteItemIds.contains(grimmoryBook.id))
+  }
+
+  @Test(arguments: [true, false])
+  func undoRemovedSeriesRequiresServer(_ online: Bool) async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel(); d.toast = nil }
+    if online { d.policy.markReachable(.KAVITA) } else { d.policy.markUnavailable(.KAVITA) }
+    let roots = try deriveSeriesGrouping(sourceType: .KAVITA, items: d.issues).rootItems
+    let series = try #require(roots.first { $0.isSeriesContainer() })
+    let ids = d.issues.prefix(2).map(\.id)
+    d.comics.stored.withLock { $0 = ModelStringSet(ids) }
+    d.state.downloadedRemoteItemIds = ModelStringSet(ids + [grimmoryBook.id])
+    d.state.locallyAvailableRemoteItemIds = ModelStringSet(ids + [series.id, grimmoryBook.id])
+    let undo = try d.remove(series)
+    #expect(undo.onDismissed == nil)
     undo.onAction?()
-    #expect(d.state.downloadedRemoteItemIds == [grimmoryBook.id, issue.id])
-    #expect(d.state.locallyAvailableRemoteItemIds == [grimmoryBook.id, issue.id])
-    let gone = try d.remove(issue)
-    #expect(d.comics.deleted.withLock { $0.isEmpty })
-    gone.onDismissed?()
-    try await pendingUntil { d.updates == 4 }
-    #expect(d.comics.deleted.withLock { $0 } == [issue.id])
+    try await drainReaderScope(d.scope)
+    #expect(d.comics.stored.withLock { $0.isEmpty })
     #expect(d.state.isRemoteItemLocalStateKnown)
     #expect(d.state.downloadedRemoteItemIds == [grimmoryBook.id])
     #expect(d.state.locallyAvailableRemoteItemIds == [grimmoryBook.id])
-    d.toast = nil
+    if online {
+      #expect(d.scheduler.scheduled.value.count == 1)
+      #expect(try await d.store.getEntries().map(\.actionItemIds) == [ids])
+    } else {
+      #expect(d.scheduler.scheduled.value.isEmpty)
+      #expect(d.toast?.text == "Can't reach Kavita" && d.toast?.isError == true)
+    }
   }
 
   @Test func lateRemovalPreservesCompletedCatalogScan() async throws {

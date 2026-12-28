@@ -58,13 +58,11 @@ struct AppToastsTest {
     #expect(AppToasts.unreadableFile().isError)
   }
 
-  @Test func aRemovedDownloadIsDeletedWhenItsToastLeavesAndUndoKeepsIt() {
+  @Test func dismissingRemovalDoesNotUndo() {
     let toasts = AppToastState()
-    var deleted = 0
     var undone = 0
-    toasts.show(AppToasts.removedDownload(localBook(), onUndo: { undone += 1 }, onGone: { deleted += 1 }))
+    toasts.show(AppToasts.removedDownload(localBook(), onUndo: { undone += 1 }))
     toasts.show(AppToastMessage(text: "Marked as finished"))
-    #expect(deleted == 1)
     #expect(undone == 0)
   }
 
@@ -87,7 +85,7 @@ struct AppToastsTest {
     #expect(removal.text == "Removed Glass Meridian from your library")
     #expect(removal.icon == .removed)
     var undone = false
-    let download = AppToasts.removedDownload(localBook(), onUndo: { undone = true }, onGone: {})
+    let download = AppToasts.removedDownload(localBook(), onUndo: { undone = true })
     #expect(download.text == "Removed the download of Glass Meridian")
     #expect(download.actionLabel == "Undo")
     download.onAction?()
