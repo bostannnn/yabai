@@ -10,12 +10,14 @@ class ReaderSliderTest {
         assertEquals(listOf(8f, 16f, 48f), tickPositions(marks))
         assertEquals(listOf(56f, 48f, 16f), tickPositions(marks, isRightToLeft = true))
         assertEquals(emptyList<Float>(), tickPositions(emptyList()))
+        assertEquals(listOf(32f), tickPositions(listOf(0.05f, 0.5f, 0.95f)))
     }
 
     @Test
     fun denseChaptersKeepTheFirstTickAndMeasureFromTheLastVisibleOne() {
         val marks = (128..1023).map { it / 1024f }
-        val expected = listOf(8f, 14f, 20f, 26f, 32f, 38f, 44f, 50f, 56f, 62f)
+        // 62 would stand 2 from the end: none closer to an end than to each other.
+        val expected = listOf(8f, 14f, 20f, 26f, 32f, 38f, 44f, 50f, 56f)
         assertEquals(expected, tickPositions(marks))
         assertEquals(expected.map { 64f - it }, tickPositions(marks, isRightToLeft = true))
     }

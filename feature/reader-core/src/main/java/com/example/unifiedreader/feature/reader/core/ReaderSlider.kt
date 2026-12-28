@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -21,15 +20,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.LoopColors
 import kotlin.math.roundToInt
-
-private val TrackHeight = 4.dp
-private val ChapterTickWidth = 1.5.dp
-private val ChapterTickHeight = 8.dp
-private val ChapterTickSpacing = 6.dp
-private const val TrackAlpha = 0.15f
-private const val ChapterTickAlpha = 0.55f
 
 /** Preview while dragging and commit once on release. Accessibility seeks in reading order. */
 @Composable
@@ -87,49 +78,6 @@ fun ReaderSlider(
         drawRoundRect(colors.edge, origin - Offset(1.dp.toPx(), 1.dp.toPx()), Size(thumb.width + pad.x, thumb.height + pad.y), radius)
         drawRoundRect(colors.raised, origin, thumb, radius)
         drawRoundRect(colors.action, origin + pad, Size(thumb.width - 2 * pad.x, thumb.height - 2 * pad.y), radius)
-    }
-}
-
-private fun DrawScope.drawReaderTrack(
-    colors: LoopColors,
-    progress: Float,
-    isRightToLeft: Boolean,
-    chapterMarks: List<Float>,
-) {
-    val track = Size(size.width, TrackHeight.toPx())
-    val start = Offset(0f, center.y - track.height / 2)
-    drawRect(colors.onBackground.copy(alpha = TrackAlpha), start, track)
-    val offset = if (isRightToLeft) track.width * (1f - progress) else 0f
-    drawRect(colors.action, start.copy(x = offset), track.copy(width = track.width * progress))
-    if (chapterMarks.isEmpty()) return
-    val tick = Size(ChapterTickWidth.toPx(), ChapterTickHeight.toPx())
-    forEachChapterTick(chapterMarks, track.width, ChapterTickSpacing.toPx(), isRightToLeft) { mark, x ->
-        val color = if (mark <= progress) colors.onAction else colors.onBackground
-        drawRoundRect(
-            color = color.copy(alpha = ChapterTickAlpha),
-            topLeft = Offset(x - tick.width / 2, center.y - tick.height / 2),
-            size = tick,
-            cornerRadius = CornerRadius(tick.width / 2),
-        )
-    }
-}
-
-/** Thin sorted marks in reading order before mirroring so both directions keep the same chapters. */
-internal inline fun forEachChapterTick(
-    chapterMarks: List<Float>,
-    width: Float,
-    minSpacing: Float,
-    isRightToLeft: Boolean,
-    draw: (mark: Float, x: Float) -> Unit,
-) {
-    if (width <= 0f) return
-    var last = -minSpacing
-    for (mark in chapterMarks) {
-        val distance = mark * width
-        if (mark > 0f && mark < 1f && distance - last >= minSpacing) {
-            draw(mark, readerSliderFraction(mark, isRightToLeft) * width)
-            last = distance
-        }
     }
 }
 
