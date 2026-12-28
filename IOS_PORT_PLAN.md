@@ -20,9 +20,9 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-28, night: search without a tab is built on the iPhone and the iPad. Not on the owner's phone yet**
+**2026-12-28, night: search without a tab is built on the iPhone and the iPad, and build 40 with it is on the owner's iPhone (code of `ca747dc2`)**
 
-Built as the mockups show it, Library and Lists. Compared with them on an iPhone 16 Pro simulator and an 11-inch iPad, upright and on its side, with the keyboard up. On the iPhone simulator also with the made-up Kavita library of 21 titles and on a series' page. Not looked at on a real device. All 4,648 unit tests pass on the final code.
+Built as the mockups show it, Library and Lists. Compared with them on an iPhone 16 Pro simulator and an 11-inch iPad, upright and on its side, with the keyboard up. On the iPhone simulator also with the made-up Kavita library of 21 titles and on a series' page. On the owner's phone it was only installed and started. All 4,648 unit tests pass on the final code.
 
 - **The Library:** Search is the first button of the joined group (`LibraryFilterRow`), on a series' page too. `LibrarySearchLayer` lays the search over the page, which keeps its place. After "Show all" the words lie above the books (`LibraryAppliedSearch`); pressed, they open the search again.
 - **Lists:** one field (`AppSearchBar`), `ListsSearch.swift` holds the index and the rows. The last row hands the words to the Library (`PhoneFrame.searchLibrary`).
