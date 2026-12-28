@@ -7,10 +7,13 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.jvm.JvmSuppressWildcards
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +30,10 @@ class RemoteSourceConnectivityStartupCoordinator @Inject constructor(
     val sourceErrorsFlow: StateFlow<Map<SourceType, Throwable>> = sourceErrors.asStateFlow()
     private var checkedConfiguredSources = false
     private val askedForScreen = ConcurrentHashMap.newKeySet<SourceType>()
+    private val active = mutableMapOf<SourceType, Probe>()
+
+    // Identity is the generation. Overlapping checks inherit the last stable state, never Checking.
+    private class Probe(val previous: SourceConnectivityState, val error: Throwable?)
 
     suspend fun checkConfiguredSources() = coroutineScope {
         if (checkedConfiguredSources) return@coroutineScope
@@ -61,33 +68,80 @@ class RemoteSourceConnectivityStartupCoordinator @Inject constructor(
         healthCheck: RemoteSourceHealthCheck,
         failureShownAfterMillis: Long = 0L,
     ): RemoteSourceConnectivityProbeResult {
-        remoteSourceConnectivityPolicy.markChecking(healthCheck.sourceType)
-        sourceErrors.update { current -> current - healthCheck.sourceType }
-        return checkedNoSoonerThan(failureShownAfterMillis) { healthCheck.check() }.fold(
+        val context = currentCoroutineContext()
+        context.ensureActive()
+        val source = healthCheck.sourceType
+        val probe = beginCheck(source)
+        try {
+            val result = checkedNoSoonerThan(failureShownAfterMillis) { healthCheck.check() }
+            return synchronized(active) {
+                context.ensureActive()
+                finishCheck(source, result, publish = active.remove(source, probe))
+            }
+        } catch (cancelled: CancellationException) {
+            cancelCheck(source, probe)
+            throw cancelled
+        }
+    }
+
+    private fun beginCheck(source: SourceType): Probe = synchronized(active) {
+        val state = remoteSourceConnectivityPolicy.reachabilityFor(source)
+        val probe = if (state == SourceConnectivityState.Checking) {
+            val prior = active[source]
+            Probe(prior?.previous ?: SourceConnectivityState.Unknown, prior?.error)
+        } else {
+            Probe(state, sourceErrors.value[source])
+        }
+        active[source] = probe
+        remoteSourceConnectivityPolicy.markChecking(source)
+        sourceErrors.update { current -> current - source }
+        probe
+    }
+
+    private fun cancelCheck(source: SourceType, probe: Probe) {
+        synchronized(active) {
+            if (!active.remove(source, probe)) return
+            if (remoteSourceConnectivityPolicy.reachabilityFor(source) != SourceConnectivityState.Checking) return
+            probe.error?.let { error -> sourceErrors.update { it + (source to error) } }
+            when (probe.previous) {
+                SourceConnectivityState.Online -> remoteSourceConnectivityPolicy.markReachable(source)
+                SourceConnectivityState.Offline -> remoteSourceConnectivityPolicy.markUnavailable(source)
+                else -> remoteSourceConnectivityPolicy.clear(source)
+            }
+        }
+    }
+
+    private fun finishCheck(
+        source: SourceType,
+        result: Result<RemoteSourceHealthCheckResult>,
+        publish: Boolean,
+    ): RemoteSourceConnectivityProbeResult =
+        result.fold(
             onSuccess = { checked ->
                 when (checked) {
                     RemoteSourceHealthCheckResult.NotConfigured -> {
-                        remoteSourceConnectivityPolicy.clear(healthCheck.sourceType)
+                        if (publish) remoteSourceConnectivityPolicy.clear(source)
                         RemoteSourceConnectivityProbeResult.NotConfigured
                     }
                     RemoteSourceHealthCheckResult.Online -> {
-                        remoteSourceConnectivityPolicy.markReachable(healthCheck.sourceType)
+                        if (publish) remoteSourceConnectivityPolicy.markReachable(source)
                         RemoteSourceConnectivityProbeResult.Online
                     }
                 }
             },
             onFailure = { throwable ->
                 if (throwable.isRemoteServerAddressRetryableFailure()) {
-                    remoteSourceConnectivityPolicy.markUnavailable(healthCheck.sourceType)
+                    if (publish) remoteSourceConnectivityPolicy.markUnavailable(source)
                     RemoteSourceConnectivityProbeResult.Offline(throwable)
                 } else {
-                    remoteSourceConnectivityPolicy.clear(healthCheck.sourceType)
-                    sourceErrors.update { current -> current + (healthCheck.sourceType to throwable) }
+                    if (publish) {
+                        sourceErrors.update { current -> current + (source to throwable) }
+                        remoteSourceConnectivityPolicy.clear(source)
+                    }
                     RemoteSourceConnectivityProbeResult.Failed(throwable)
                 }
             },
         )
-    }
 
     private suspend fun <T> checkedNoSoonerThan(failureMillis: Long, check: suspend () -> T): Result<T> = coroutineScope {
         val shown = launch { delay(failureMillis) }

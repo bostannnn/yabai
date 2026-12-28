@@ -1,0 +1,139 @@
+package com.example.unifiedreader
+
+import com.example.unifiedreader.core.model.SourceConnectivityState
+import com.example.unifiedreader.core.model.SourceType
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RemoteSourceConnectivityStartupCoordinatorRaceTest {
+    private val source = SourceType.KAVITA
+    private val policy = RemoteSourceConnectivityPolicy()
+    private val first = CompletableDeferred<RemoteSourceHealthCheckResult>()
+    private val second = CompletableDeferred<RemoteSourceHealthCheckResult>()
+    private val healthCheck = object : RemoteSourceHealthCheck {
+        override val sourceType = source
+        private val answers = listOf(first, second).iterator()
+
+        override fun consumeStartupProbeBudget() = true
+        override suspend fun check() = answers.next().await()
+    }
+    private val coordinator = RemoteSourceConnectivityStartupCoordinator(listOf(healthCheck), policy)
+
+    @Test
+    fun `cancelling startup restores an untracked source`() = runTest {
+        val startup = launch { coordinator.checkConfiguredSources() }
+        runCurrent()
+        assertEquals(SourceConnectivityState.Checking, policy.reachabilityFor(source))
+
+        startup.cancelAndJoin()
+
+        assertNull(coordinator.currentStates()[source])
+        assertNull(coordinator.sourceErrorsFlow.value[source])
+    }
+
+    @Test
+    fun `cancellation from the check propagates and restores the previous error`() = runTest {
+        val failure = IllegalStateException("Unauthorized")
+        first.completeExceptionally(failure)
+        coordinator.retrySource(source)
+        val retry = launch { coordinator.retrySource(source) }
+        runCurrent()
+        assertNull(coordinator.sourceErrorsFlow.value[source])
+
+        second.cancel(CancellationException("Check cancelled"))
+        retry.join()
+
+        assertTrue(retry.isCancelled)
+        assertSame(failure, coordinator.sourceErrorsFlow.value[source])
+        assertEquals(SourceConnectivityState.Unknown, policy.reachabilityFor(source))
+    }
+
+    @Test
+    fun `cancelling an overlapping retry during its refusal delay restores the last stable state`() = runTest {
+        policy.markUnavailable(source)
+        val older = launch { coordinator.retrySource(source) }
+        runCurrent()
+        second.completeExceptionally(IOException("refused"))
+        val retry = launch { coordinator.retrySource(source, askedByUser = true) }
+        runCurrent()
+        assertEquals(SourceConnectivityState.Checking, policy.reachabilityFor(source))
+
+        retry.cancelAndJoin()
+        assertEquals(SourceConnectivityState.Offline, policy.reachabilityFor(source))
+        first.complete(RemoteSourceHealthCheckResult.Online)
+        older.join()
+        assertEquals(SourceConnectivityState.Offline, policy.reachabilityFor(source))
+    }
+
+    @Test
+    fun `an older success cannot overwrite a newer failure`() = runTest {
+        val older = async { coordinator.retrySource(source) }
+        runCurrent()
+        second.completeExceptionally(IOException("timeout"))
+        coordinator.retrySource(source)
+
+        first.complete(RemoteSourceHealthCheckResult.Online)
+
+        assertEquals(RemoteSourceConnectivityProbeResult.Online, older.await())
+        assertEquals(SourceConnectivityState.Offline, policy.reachabilityFor(source))
+    }
+
+    @Test
+    fun `checking another server does not supersede the first server`() = runTest {
+        val grimmory = object : RemoteSourceHealthCheck {
+            override val sourceType = SourceType.GRIMMORY
+            override suspend fun check() = RemoteSourceHealthCheckResult.Online
+        }
+        val servers = RemoteSourceConnectivityStartupCoordinator(listOf(healthCheck, grimmory), policy)
+        val kavita = launch { servers.retrySource(source) }
+        runCurrent()
+        servers.retrySource(SourceType.GRIMMORY)
+
+        first.completeExceptionally(IOException("timeout"))
+        kavita.join()
+
+        assertEquals(SourceConnectivityState.Offline, policy.reachabilityFor(source))
+        assertEquals(SourceConnectivityState.Online, policy.reachabilityFor(SourceType.GRIMMORY))
+    }
+
+    @Test
+    fun `manual retry wins over a late screen check error`() = runTest {
+        val screen = launch { coordinator.checkForScreen(source) }
+        runCurrent()
+        second.complete(RemoteSourceHealthCheckResult.Online)
+        coordinator.retrySource(source, askedByUser = true)
+
+        first.completeExceptionally(IllegalStateException("Unauthorized"))
+        screen.join()
+
+        assertEquals(SourceConnectivityState.Online, policy.reachabilityFor(source))
+        assertNull(coordinator.sourceErrorsFlow.value[source])
+    }
+
+    @Test
+    fun `cancelling the older check leaves the newer retry in charge`() = runTest {
+        val older = launch { coordinator.checkForScreen(source) }
+        runCurrent()
+        val retry = launch { coordinator.retrySource(source, askedByUser = true) }
+        runCurrent()
+
+        older.cancelAndJoin()
+        assertEquals(SourceConnectivityState.Checking, policy.reachabilityFor(source))
+        second.complete(RemoteSourceHealthCheckResult.Online)
+        retry.join()
+        assertEquals(SourceConnectivityState.Online, policy.reachabilityFor(source))
+    }
+}
