@@ -418,6 +418,37 @@ burst near 4 s; in it `indexFiles` took 191 ms (build 35: 690), the index was bu
 split is not known. The main thread is still about 70 ms above build 34's; one run each, so that difference proves
 nothing. Traces: `/tmp/yabai-ios-review/b34`, `b35`, `b36` on the Mac (gone after a restart).
 
-**Open:** the owner's look at build 36; R5 and R13 (the owner's decisions), R6 and E1 (need the device or the server); the
-visual fixes that need taps were never seen on a simulator; what a sync costs on the main thread (35 to 60 % busy in build
-35's first recording) has no "before" and was not looked at.
+**After build 36, 28 December 2026 (on local `main`, not on the phone, not pushed).** The owner looked at build 36:
+"pretty much okay". Then:
+
+- **R13, the owner's decision: delete at once.** Remove download deletes the file immediately; nothing waits for the
+  toast any more. Download, Download again, batches, opening a finished queue entry and opening the book from the Library
+  wait for a running removal of the same book before they look at storage (`waitForRemovals` in
+  `AppRemoteDownloadController`, used by `AppReaderOpening`). Undo queues an ordinary download; offline it says "Can't
+  reach" and the server's name. Tests that failed before: the removal with a download on its heels, and
+  `openFromLibraryDuringRemoval` (online no replacement came, offline the reader opened the file being deleted). Kotlin
+  still defers the deletion until the toast leaves (`AppRemoteDownloadController.kt:228`); the Android orchestrator knows.
+- **R5, the owner's decision: try to send, then drop.** Before a source is signed in to another server or account, try
+  once to send the unsent progress and ratings to the old server; what cannot be sent is dropped and never reaches the
+  new one. The same server at a new address keeps everything. Not built: a read-only Codex reader is scoping it
+  (`/tmp/yabai-ios-review/r5/reader.report.md`).
+- **What a sync costs, traced.** In build 35's first recording the main thread was busy 5.2 s of the 14 s a Kavita sync
+  took: about 2 s of SwiftUI graph updates, 0.95 s of layer redisplay (0.56 s of it gradients drawn in software), 0.94 s
+  of display-link animation. The cause in code: each progress report of a sync (about 100 and then 24 for Kavita, no
+  throttle) changes the connection's fraction and label, the whole state is published again, and `LibraryRoute.update`
+  replaced the Library's input and raised its revision every time. Covers are not checked again by a sync. Options, in
+  order of gain: 1 skip hand-offs in which only the sync's progress changed; 2 the refresh ring's `TimelineView`
+  (`AppProgress.swift:56-98`) redraws at the display's rate while a sync runs; 3 the pile's gradient canvas
+  (`LoopCoverField.swift`) is drawn in software; 4 the cover prefetch restarts on keys that are wider than needed.
+- **Option 1 is built (the owner chose it alone).** `AppUiState.hasSameLibraryPresentation(as:)`
+  (`AppCore/AppLibraryRouteProjection.swift`) and one line in `UnifiedReaderScaffold.update`. A count
+  (`LibraryObservationTests`): for 100 progress reports the Library's revisions, input replacements and pile assignments
+  went from 100 each to 0; sync boundaries, errors, catalogs, shelves, filters, sorting, cover resets, download marks
+  and source changes still get through. Settings and the first-sync screen read the owner's state directly, so their
+  progress line still moves. Proof on the phone is owed: a recording of an ordinary sync on a build that has it.
+- Checked on `bb58f6dc`: 4,624 unit tests in 28 targets, none failed. No app tests, no walks, no install.
+
+**Open:** R5 (scoped, then built); a next build with R13 and the sync fix needs the owner's word, the walks, the app
+tests of the changed screens (Downloads, the Library's Remove download) and a recording of a sync; sync options 2 to 4;
+R6 needs a try on the phone and E1 needs to know whether the owner's Kavita caps or pages the series answer; the visual
+fixes that need taps were never seen on a simulator.
