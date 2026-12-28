@@ -2,11 +2,13 @@ package com.example.unifiedreader.feature.journal
 
 import com.example.unifiedreader.core.database.dao.JournalDao
 import com.example.unifiedreader.core.database.dao.RemoteCatalogDao
+import com.example.unifiedreader.core.database.entity.ItemJournalEntryEntity
 import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.profile
+import com.example.unifiedreader.journal.JournalPull
 import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.journal.journalMediaType
 import kotlinx.coroutines.CoroutineDispatcher
@@ -177,6 +179,11 @@ class RoomJournalRepository(
             .mapNotNull { entity -> entity.toDomainOrNull() }
     }
 
+    override suspend fun beginJournalPull(sourceType: SourceType): JournalPull = withContext(ioDispatcher) {
+        // Read pending rows too so a deletion during the pull is visible even for an unsent edit.
+        JournalPull(sourceType, journalDao.getJournalEntriesForSource(sourceType.name).mapNotNull { it.toDomainOrNull() })
+    }
+
     override suspend fun replaceCleanSourceJournalCache(
         sourceType: SourceType,
         events: List<JournalReadingEvent>,
@@ -193,21 +200,33 @@ class RoomJournalRepository(
         ratingOnlyPreservationExcludedItemIds: Set<String>?,
     ) {
         withContext(ioDispatcher) {
-            journalDao.replaceCleanSourceJournalCache(
-                sourceType = sourceType.name,
-                events = events.map { event -> event.copy(syncState = SyncState.CLEAN).toEntity() },
-                entries = entries.map { entry -> entry.copy(syncState = SyncState.CLEAN).toEntity() },
-                sessions = sessions.map { session -> session.copy(syncState = SyncState.CLEAN).toEntity() },
-                preserveReviewFieldsWhenIncomingBlank = preserveReviewFieldsWhenIncomingBlank,
-                preserveRatingWhenIncomingBlank = preserveRatingWhenIncomingBlank,
-                preserveReadingEventsWhenIncomingIncomplete = preserveReadingEventsWhenIncomingIncomplete,
-                preserveReadingSessionsWhenIncomingIncomplete = preserveReadingSessionsWhenIncomingIncomplete,
-                readingEventReplacementItemIds = readingEventReplacementItemIds,
-                readingSessionReplacementItemIds = readingSessionReplacementItemIds,
-                journalEntryReplacementItemIds = journalEntryReplacementItemIds,
-                preserveRatingOnlyEntriesWhenIncomingMissing = preserveRatingOnlyEntriesWhenIncomingMissing,
-                ratingOnlyPreservationExcludedItemIds = ratingOnlyPreservationExcludedItemIds,
-            )
+            val cleanEvents = events.map { event -> event.copy(syncState = SyncState.CLEAN).toEntity() }
+            val cleanSessions = sessions.map { session -> session.copy(syncState = SyncState.CLEAN).toEntity() }
+            val incoming = entries.map { entry -> entry.copy(syncState = SyncState.CLEAN).toEntity() }
+            val pull = coroutineContext[JournalPull]?.takeIf { it.sourceType == sourceType }
+            fun replace(mergedEntries: List<ItemJournalEntryEntity>) {
+                journalDao.replaceCleanSourceJournalCache(
+                    sourceType = sourceType.name,
+                    events = cleanEvents,
+                    entries = mergedEntries,
+                    sessions = cleanSessions,
+                    preserveReviewFieldsWhenIncomingBlank = preserveReviewFieldsWhenIncomingBlank,
+                    preserveRatingWhenIncomingBlank = preserveRatingWhenIncomingBlank,
+                    preserveReadingEventsWhenIncomingIncomplete = preserveReadingEventsWhenIncomingIncomplete,
+                    preserveReadingSessionsWhenIncomingIncomplete = preserveReadingSessionsWhenIncomingIncomplete,
+                    readingEventReplacementItemIds = readingEventReplacementItemIds,
+                    readingSessionReplacementItemIds = readingSessionReplacementItemIds,
+                    journalEntryReplacementItemIds = journalEntryReplacementItemIds,
+                    preserveRatingOnlyEntriesWhenIncomingMissing = preserveRatingOnlyEntriesWhenIncomingMissing,
+                    ratingOnlyPreservationExcludedItemIds = ratingOnlyPreservationExcludedItemIds,
+                )
+            }
+            if (pull == null) {
+                replace(incoming)
+            } else {
+                val atStart = pull.entries.associate { it.itemId to it.toEntity() }
+                journalDao.commitJournalPull(sourceType.name, atStart, incoming, ::replace)
+            }
         }
     }
 

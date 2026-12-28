@@ -18,6 +18,7 @@ import com.example.unifiedreader.journal.journalMediaType
 import com.example.unifiedreader.journal.settleAcceptedJournalUpload
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,6 +31,7 @@ suspend fun pullKavitaJournalCache(
     journalRepository: JournalRepository?,
 ) {
     val repository = journalRepository ?: return
+    val pull = repository.beginJournalPull(SourceType.KAVITA)
     val itemByRemoteChapterId = entries
         .map(KavitaChapterCatalogEntry::item)
         .mapNotNull { item -> item.remoteId?.toIntOrNull()?.let { it to item } }
@@ -127,24 +129,26 @@ suspend fun pullKavitaJournalCache(
     val ratingOnlyPreservationExcludedItemIds = nativeRatingsByChapterId.keys
         .mapNotNull { chapterId -> itemByRemoteChapterId[chapterId]?.id }
         .toSet()
-    repository.replaceCleanSourceJournalCache(
-        sourceType = SourceType.KAVITA,
-        events = historyEvents + progressEvents,
-        entries = mergeKavitaJournalEntries(
-            reviewEntries = reviewEntries,
-            nativeRatingsByChapterId = nativeRatingsByChapterId,
-            itemByRemoteChapterId = itemByRemoteChapterId,
-        ),
-        sessions = historySessions,
-        preserveReviewFieldsWhenIncomingBlank = reviewLookup.shouldPreserveCachedReviews,
-        preserveRatingWhenIncomingBlank = reviewLookup.shouldPreserveCachedReviews || ratingFetchFailed,
-        preserveReadingEventsWhenIncomingIncomplete = historyFetchFailed,
-        preserveReadingSessionsWhenIncomingIncomplete = historyFetchFailed,
-        readingEventReplacementItemIds = readingEventReplacementItemIds,
-        readingSessionReplacementItemIds = readingEventReplacementItemIds,
-        preserveRatingOnlyEntriesWhenIncomingMissing = true,
-        ratingOnlyPreservationExcludedItemIds = ratingOnlyPreservationExcludedItemIds,
-    )
+    withContext(pull) {
+        repository.replaceCleanSourceJournalCache(
+            sourceType = SourceType.KAVITA,
+            events = historyEvents + progressEvents,
+            entries = mergeKavitaJournalEntries(
+                reviewEntries = reviewEntries,
+                nativeRatingsByChapterId = nativeRatingsByChapterId,
+                itemByRemoteChapterId = itemByRemoteChapterId,
+            ),
+            sessions = historySessions,
+            preserveReviewFieldsWhenIncomingBlank = reviewLookup.shouldPreserveCachedReviews,
+            preserveRatingWhenIncomingBlank = reviewLookup.shouldPreserveCachedReviews || ratingFetchFailed,
+            preserveReadingEventsWhenIncomingIncomplete = historyFetchFailed,
+            preserveReadingSessionsWhenIncomingIncomplete = historyFetchFailed,
+            readingEventReplacementItemIds = readingEventReplacementItemIds,
+            readingSessionReplacementItemIds = readingEventReplacementItemIds,
+            preserveRatingOnlyEntriesWhenIncomingMissing = true,
+            ratingOnlyPreservationExcludedItemIds = ratingOnlyPreservationExcludedItemIds,
+        )
+    }
 }
 
 private data class KavitaReviewLookup(
