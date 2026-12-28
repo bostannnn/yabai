@@ -448,7 +448,36 @@ nothing. Traces: `/tmp/yabai-ios-review/b34`, `b35`, `b36` on the Mac (gone afte
   progress line still moves. Proof on the phone is owed: a recording of an ordinary sync on a build that has it.
 - Checked on `bb58f6dc`: 4,624 unit tests in 28 targets, none failed. No app tests, no walks, no install.
 
-**Open:** R5 (scoped, then built); a next build with R13 and the sync fix needs the owner's word, the walks, the app
+**R5 scoped, 28 December 2026 (a read-only Codex reader, nothing built).** It is larger than the list said.
+- **Nothing stored tells one server or account from another.** The keychain holds the name, the addresses, the entered
+  user name and the tokens; no table but `remote_library_cache_entries` carries more than the source type. Today's
+  `matchesServerIdentity` (`SourceSessionContracts.swift:28-37`) is "same user name and any shared address": a new
+  server at the old address passes, a moved server with no shared address fails. Kavita's login gives a numeric user id
+  and `/api/Account`; Grimmory has `/api/v1/users/me`. Neither client reads a server installation id; whether the
+  owner's server versions give one is not checked.
+- **The decision belongs after the candidate signed in and before its session is published.** Today `executeConnect`
+  returns with the credentials already saved, so sign-in and commit must be split first
+  (`RemoteSourceConnectionController.finishConnect`, about line 106; Kavita saves through `KavitaSessionSaving`, not the
+  shared helper). There is no sign-out or "forget server" in the app, and no source-wide reset.
+- **What would carry over** (all keyed by source type and remote id only): progress and reader state, read marks, journal
+  events, sessions and entries with their unsent edits, server lists, the source's entries in the owner's own lists and
+  in Finished, the download queue and the downloaded files (an existing file wins before the session is asked), covers on
+  disk and in memory, comic page previews, descriptions, the catalog and its index, saved routes and drafts. Work in
+  flight (uploads, list writes, downloads, cover preloads, a sync) has no generation to check a late result against.
+- **The ordinary flush cannot be the "send once".** It skips journal uploads after a failed progress push
+  (`RemoteArtifactSync.swift:58-81`) and sends ratings together with reviews, deletions and Grimmory's reading sessions.
+- **Order proposed:** sign the candidate in, identify, confirm with the owner, freeze and drain the source's work, one
+  send to the old server, retire the old data, publish the new session, full sync. Seven pieces for two writers: identity
+  (first, alone), the connection split, the database reset, files and saved UI, the barrier for work in flight, the final
+  send, recovery after an interruption.
+- **Kotlin has the same fault** (`SourceSessionContracts.kt:32-48`, both progress and journal sync services select by
+  source type). Not yet told to the Android orchestrator as work, only as a note.
+- **The owner must decide before a writer starts:** what happens to downloads (the reader suggests showing count and size
+  and asking), to the journal and Finished history of the old server (keep as read-only history or drop), to the old
+  server's books in the owner's own lists, to unsent reviews, and what to do when the old install has no stored identity
+  (ask "is this the same server and account?").
+
+**Open:** R5 (scoped above; waits for the owner's answers); a next build with R13 and the sync fix needs the owner's word, the walks, the app
 tests of the changed screens (Downloads, the Library's Remove download) and a recording of a sync; sync options 2 to 4;
 R6 needs a try on the phone and E1 needs to know whether the owner's Kavita caps or pages the series answer; the visual
 fixes that need taps were never seen on a simulator.
