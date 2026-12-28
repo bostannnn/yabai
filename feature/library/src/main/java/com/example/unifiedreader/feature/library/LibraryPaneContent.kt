@@ -31,4 +31,27 @@ internal class LibraryPaneHost(
     val presence: () -> Float = { 1f },
     /** The page has come up to the edges of the window. */
     val coversWindow: () -> Boolean = { true },
-)
+) {
+    val savedWidth: LibraryWidth get() = if (hidden) LibraryWidth.Strip else LibraryWidth.Pane
+
+    /** Rail and Full belong only to this visit. Keep the saved pane choice underneath them. */
+    fun sync(position: LibraryListPosition) {
+        if (position.width == LibraryWidth.Pane || position.width == LibraryWidth.Strip) position.choose(savedWidth)
+    }
+
+    fun choose(position: LibraryListPosition, width: LibraryWidth) {
+        position.choose(width)
+        if (width != savedWidth && (width == LibraryWidth.Pane || width == LibraryWidth.Strip)) {
+            onHiddenChange(width == LibraryWidth.Strip)
+        }
+    }
+
+    fun paneAction(position: LibraryListPosition): ReadingPaneAction {
+        val next = when (position.width) {
+            LibraryWidth.Pane -> LibraryWidth.Strip
+            LibraryWidth.Strip -> LibraryWidth.Pane
+            LibraryWidth.Rail, LibraryWidth.Full -> savedWidth
+        }
+        return ReadingPaneAction(hidden = position.width != LibraryWidth.Pane) { choose(position, next) }
+    }
+}

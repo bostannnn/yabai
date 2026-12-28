@@ -111,9 +111,8 @@ internal fun LibraryListBesidePane(
 ) {
     val host = pane?.host
     val over = cover ?: remember { LibrarySheetCover(covers = pane == null) }
-    val slide = if (host == null) rememberLibrarySlide(places, libraryPosition(), over)
-        else rememberLibrarySlide(places, rememberOwnPosition(host.hidden), over, HostWidths)
-    val position = slide.position
+    val position = if (host == null) libraryPosition() else rememberOwnPosition(host)
+    val slide = rememberLibrarySlide(places, position, over)
     val change: (LibraryWidth) -> Unit = { it.chosenOn(position, host, bare = over.covers) }
     LendSheetEdge { slide.sheetCorner(this) }
     if (host == null) {
@@ -154,25 +153,22 @@ internal fun LibraryListBesidePane(
     }
 }
 
-private fun LibraryWidth.chosenOn(position: LibraryListPosition, host: LibraryPaneHost?, bare: Boolean) = when {
-    host != null -> host.onHiddenChange(this == LibraryWidth.Strip)
+internal fun LibraryWidth.chosenOn(position: LibraryListPosition, host: LibraryPaneHost?, bare: Boolean) = when {
+    host != null -> host.choose(position, this)
     bare && this != LibraryWidth.Full -> position.showRail()
     else -> position.choose(this)
 }
 
-private val HostWidths = listOf(LibraryWidth.Strip, LibraryWidth.Pane)
-
 @Composable
 private fun libraryPosition(): LibraryListPosition = LocalHeader.current?.position ?: rememberLibraryListPosition(store = null)
 
-/** A page with its own pane goes only between that and its strip. */
+/** A list opens at its saved pane or strip. Wider choices last until this page leaves. */
 @Composable
-private fun rememberOwnPosition(strip: Boolean): LibraryListPosition {
+private fun rememberOwnPosition(host: LibraryPaneHost): LibraryListPosition {
     val scope = rememberCoroutineScope()
-    val width = if (strip) LibraryWidth.Strip else LibraryWidth.Pane
-    val position = remember { LibraryListPosition(width, width, scope) }
-    SideEffect { position.choose(width) }
-    LaunchedEffect(position, width, position.throws) { position.go(width) }
+    val position = remember { LibraryListPosition(host.savedWidth, host.savedWidth, scope) }
+    SideEffect { host.sync(position) }
+    LaunchedEffect(position, position.width, position.throws) { position.go(position.width) }
     return position
 }
 

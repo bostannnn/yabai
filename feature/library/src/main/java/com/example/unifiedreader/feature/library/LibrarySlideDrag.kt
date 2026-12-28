@@ -17,6 +17,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppLayout
@@ -36,15 +37,7 @@ internal fun Modifier.librarySlideDrag(slide: LibrarySlide, enabled: Boolean, on
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val x = (if (toEnd > 0f) down.position.x else size.width - down.position.x).toDp() - slide.places.rail
-            val edge = slide.edge
-            val from = when (slide.laid) {
-                LibraryWidth.Pane -> edge - SlideGripOutside
-                LibraryWidth.Strip -> 0.dp
-                // Before it lies the rail, or nothing.
-                LibraryWidth.Rail, LibraryWidth.Full -> edge
-            }
-            val until = edge + if (slide.laid == LibraryWidth.Full) HandleTouch else AppLayout.inset
-            if (x < from || x > until) return@awaitEachGesture
+            if (!slide.laid.canGrab(x, slide.edge)) return@awaitEachGesture
             val first = awaitSidewaysSlop(down.id) ?: return@awaitEachGesture
             val speed = VelocityTracker().apply { addPointerInputChange(down) }
             val position = slide.position
@@ -65,6 +58,16 @@ internal fun Modifier.librarySlideDrag(slide: LibrarySlide, enabled: Boolean, on
             }
         }
     }
+}
+
+internal fun LibraryWidth.canGrab(x: Dp, edge: Dp): Boolean {
+    val from = when (this) {
+        LibraryWidth.Pane, LibraryWidth.Rail -> edge - SlideGripOutside
+        LibraryWidth.Strip -> 0.dp
+        LibraryWidth.Full -> edge
+    }
+    val until = edge + if (this == LibraryWidth.Full) HandleTouch else AppLayout.inset
+    return x >= from && x <= until
 }
 
 private fun Density.dp(pixels: Float): Float = pixels / density

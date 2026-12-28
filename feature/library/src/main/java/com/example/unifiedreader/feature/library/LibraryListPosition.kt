@@ -74,9 +74,14 @@ internal class LibraryListPosition(width: LibraryWidth, beside: LibraryWidth, pr
     }
 
     suspend fun go(goal: LibraryWidth) {
-        val places = page?.places
-        if (places == null || page?.isBare == true && x(places) > 0.dp) return land(goal)
-        val seen = if (page?.isBare == true) minOf(goal, LibraryWidth.Rail) else goal
+        val places = page?.places ?: return land(goal)
+        val bare = page?.isBare == true
+        if (bare && x(places) > 0.dp) {
+            if (goal != LibraryWidth.Full) return land(goal)
+            // A tap starts at the visible edge even when the saved width is Pane or Strip.
+            land(LibraryWidth.Rail)
+        }
+        val seen = if (bare) minOf(goal, LibraryWidth.Rail) else goal
         slide(places, seen)
         // The books came back on the way: the list goes on to them. Otherwise nobody sees it go.
         if (seen != goal && page?.isBare != true) slide(places, goal)

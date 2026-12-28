@@ -25,12 +25,13 @@ import com.example.unifiedreader.ui.components.AppLayout
 
 /**
  * The place of the list's handle, which the sheet draws. The finger's way is [librarySlideDrag]'s; here TalkBack finds
- * the widths. Over the whole window a tap brings the rail back, and Android leaves a swipe from here to the list
- * instead of taking it for Back.
+ * the widths. A tap brings the rail back, or covers it on a page without a pane. At the window's edge Android
+ * leaves a swipe from here to the list instead of taking it for Back.
  */
 @Composable
 internal fun BoxScope.LibraryListHandle(slide: LibrarySlide, onChoose: (LibraryWidth) -> Unit) {
-    val reach = if (slide.places.rail > 0.dp) slide.places.reach(slide.cover.covers) else return
+    val reach = slide.places.reach(slide.cover.covers)
+    if (reach.size < 2) return
     val choose by rememberUpdatedState(onChoose)
     val whole = slide.laid == LibraryWidth.Full
     if (whole) {
@@ -40,9 +41,12 @@ internal fun BoxScope.LibraryListHandle(slide: LibrarySlide, onChoose: (LibraryW
                 .pointerInput(slide) { detectTapGestures { choose(slide.position.beside) } },
         )
     }
-    val press = if (!whole) Modifier.width(AppLayout.inset).height(HandleReach) else Modifier.size(HandleTouch).clickable(
-        interactionSource = null, indication = null, onClickLabel = "Show the navigation", role = Role.Button,
-    ) { choose(slide.position.beside) }
+    val area = if (whole) Modifier.size(HandleTouch) else Modifier.width(AppLayout.inset).height(HandleReach)
+    val tap = slide.handleTap()
+    val press = if (tap == null) area else area.clickable(
+        interactionSource = null, indication = null, role = Role.Button,
+        onClickLabel = if (whole) "Show the navigation" else "Hide the navigation",
+    ) { choose(tap) }
     Box(
         Modifier.align(Alignment.CenterStart).then(press).semantics {
             contentDescription = "Width of the list"
@@ -52,6 +56,12 @@ internal fun BoxScope.LibraryListHandle(slide: LibrarySlide, onChoose: (LibraryW
             }
         },
     )
+}
+
+internal fun LibrarySlide.handleTap(): LibraryWidth? = when {
+    laid == LibraryWidth.Full -> position.beside
+    laid == LibraryWidth.Rail && cover.covers && places.rail > 0.dp -> LibraryWidth.Full
+    else -> null
 }
 
 /** What a finger needs, around the grip. */

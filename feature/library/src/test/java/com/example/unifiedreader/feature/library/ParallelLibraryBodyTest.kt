@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.AppLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,5 +47,25 @@ class ParallelLibraryBodyTest {
         val places = LibrarySlidePlaces(window = 1034.dp, pane = 350.dp, rail = 88.dp, inset = 48.dp)
         assertEquals((-88).dp, places.edge(LibraryWidth.Full))
         assertEquals(1122.dp, places.shown(LibraryWidth.Full))
+    }
+
+    @Test
+    fun theGripAtTheRailReachesBothSidesOfTheEdge() {
+        val edge = 0.dp
+        assertTrue(LibraryWidth.Rail.canGrab(edge - SlideGripOutside, edge))
+        assertFalse(LibraryWidth.Rail.canGrab(edge - SlideGripOutside - 1.dp, edge))
+        assertTrue(LibraryWidth.Rail.canGrab(edge + AppLayout.inset, edge))
+        assertFalse(LibraryWidth.Rail.canGrab(edge + AppLayout.inset + 1.dp, edge))
+    }
+
+    @Test
+    fun aListClippedAtTheRailCanHideItsStripAndBringItBack() {
+        val places = LibrarySlidePlaces(window = 1192.dp, pane = 400.dp, strip = 108.dp)
+        val reach = places.reach(bare = false)
+        assertEquals(listOf(LibraryWidth.Rail, LibraryWidth.Strip, LibraryWidth.Pane), reach)
+        assertEquals(LibraryWidth.Rail, librarySettles(places, 20.dp, 0f, reach))
+        assertEquals(LibraryWidth.Rail, librarySettles(places, 90.dp, -900f, reach))
+        assertEquals(LibraryWidth.Rail, librarySettles(places, 0.dp, -900f, reach))
+        assertEquals(LibraryWidth.Strip, librarySettles(places, 20.dp, 900f, reach))
     }
 }
