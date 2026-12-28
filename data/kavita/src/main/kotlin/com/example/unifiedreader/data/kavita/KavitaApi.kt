@@ -350,39 +350,28 @@ class KtorKavitaApi(
         if (!resolvedApiKey.isNullOrBlank()) {
             activeApiKey = resolvedApiKey
         }
-        val response = httpClient.post("$normalizedBaseUrl/api/Series/all-v2") {
-            bearerAuth(accessToken)
-            contentType(ContentType.Application.Json)
-            url {
-                parameters.append("PageNumber", "0")
-                parameters.append("PageSize", "10000")
-                parameters.append("context", "1")
+        readKavitaPages<KavitaSeriesDto> { page ->
+            httpClient.post("$normalizedBaseUrl/api/Series/all-v2") {
+                bearerAuth(accessToken)
+                contentType(ContentType.Application.Json)
+                kavitaPage(page)
+                url { parameters.append("context", "1") }
+                setBody(KavitaFilterV2Dto())
             }
-            setBody(KavitaFilterV2Dto())
+        }.mapNotNull { series ->
+            series.toEntry(baseUrl = normalizedBaseUrl, apiKey = resolvedApiKey)
         }
-        response.throwIfKavitaError()
-        response.body<List<KavitaSeriesDto>>()
-            .mapNotNull { series ->
-                series.toEntry(
-                    baseUrl = normalizedBaseUrl,
-                    apiKey = resolvedApiKey,
-                )
-            }
     }
 
     override suspend fun getRecentlyUpdatedSeries(
         accessToken: String,
     ): List<KavitaSeriesUpdateEntry> = authenticatedRequest {
-        val response = httpClient.post("$normalizedBaseUrl/api/Series/recently-updated-series") {
-            bearerAuth(accessToken)
-            url {
-                parameters.append("PageNumber", "0")
-                parameters.append("PageSize", "10000")
+        readKavitaPages<KavitaGroupedSeriesDto> { page ->
+            httpClient.post("$normalizedBaseUrl/api/Series/recently-updated-series") {
+                bearerAuth(accessToken)
+                kavitaPage(page)
             }
-        }
-        response.throwIfKavitaError()
-        response.body<List<KavitaGroupedSeriesDto>>()
-            .mapNotNull(KavitaGroupedSeriesDto::toUpdateEntry)
+        }.mapNotNull(KavitaGroupedSeriesDto::toUpdateEntry)
     }
 
     override suspend fun getSeriesDetail(
@@ -589,16 +578,13 @@ class KtorKavitaApi(
         accessToken: String,
         libraryId: Int,
     ): List<KavitaReadingHistoryItemDto> = authenticatedRequest {
-        val response = httpClient.get("$normalizedBaseUrl/api/Stats/reading-history") {
-            bearerAuth(accessToken)
-            url {
-                parameters.append("Libraries", libraryId.toString())
-                parameters.append("PageNumber", "0")
-                parameters.append("PageSize", "10000")
+        readKavitaPages<KavitaReadingHistoryItemDto> { page ->
+            httpClient.get("$normalizedBaseUrl/api/Stats/reading-history") {
+                bearerAuth(accessToken)
+                url { parameters.append("Libraries", libraryId.toString()) }
+                kavitaPage(page)
             }
         }
-        response.throwIfKavitaError()
-        response.body()
     }
 
     override suspend fun downloadPageImage(
