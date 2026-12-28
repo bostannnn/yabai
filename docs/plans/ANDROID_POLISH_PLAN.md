@@ -589,9 +589,9 @@ Month on the tablet emulator and the Lists on a phone.
 - **Released as 0.63.0** (28 December 2026, versionCode 70) on the owner's word, without walks. To try on the tablet: the Year
   after Month and back, Lists on All and on a long place, a tap on a folder at the top of a short column.
 
-## Waiting for the owner's word: Search without its own tab (handed over by the iPhone's session, 28 December 2026)
+## Next after the slow first tap: Search without its own tab (handed over by the iPhone's session, 28 December 2026)
 
-Not started. The owner approved the mockups in the iPhone's session ("In the list" on tablets) and said the iPhone builds it
+The owner, 28 December: "Start Android's Search after the slow-tap fix". Not started. The owner approved the mockups in the iPhone's session ("In the list" on tablets) and said the iPhone builds it
 first and passes it on; whether and when Android starts is for the owner to say here.
 
 - Mockups: `docs/design/loop-system/search/` (`python3 build.py`, open `search.html`). Rules: `AppSearchPanel`, `AppTabBar`,
