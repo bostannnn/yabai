@@ -5,10 +5,12 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.core.model.resolveRemoteDownloadActionItems
+import com.example.unifiedreader.core.model.runSuspendCatching
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** What a download request did, worded for a toast. [isError] when nothing was queued. */
@@ -273,7 +275,36 @@ class RemoteDownloadQueueController(
         .filter { entry ->
             entry.status == DownloadEntryStatus.Completed || entry.status == DownloadEntryStatus.Canceled
         }
-        .count { entry -> store.deleteEntry(entry.id) > 0 }
+        .count { entry ->
+            // Only a canceled row can be retried. Recheck it under the same lock as retry.
+            if (entry.status == DownloadEntryStatus.Completed) {
+                store.deleteEntry(entry.id) > 0
+            } else {
+                submissions.forEntry(entry.id) {
+                    store.getEntry(entry.id)?.status == DownloadEntryStatus.Canceled && store.deleteEntry(entry.id) > 0
+                }
+            }
+        }
+
+    /** A missing result means unknown. Only a successful check can establish that a file is gone. */
+    suspend fun queuedFiles(snapshot: DownloadEntriesSnapshot): Map<String, Set<String>> = withContext(ioDispatcher) {
+        val checked = mutableMapOf<QueuedDownloadItem, Boolean>()
+        val results = mutableMapOf<String, Set<String>>()
+        for (entry in snapshot.entries) {
+            if (entry.status != DownloadEntryStatus.Completed || entry.actionItems.isEmpty()) continue
+            runSuspendCatching {
+                entry.actionItems.filter { queued ->
+                    ensureActive()
+                    check(queued.id in entry.completedItemIds)
+                    checked.getOrPut(queued) {
+                        val item = queued.toReadableItem()
+                        checkNotNull(remoteDownloadDataSources.downloadDataSourceFor(item)).storedDocumentUri(item) != null
+                    }
+                }.mapTo(mutableSetOf(), QueuedDownloadItem::id)
+            }.onSuccess { results[entry.id] = it }
+        }
+        results
+    }
 
     suspend fun resolveOpenItem(
         entryId: String,

@@ -71,7 +71,6 @@ fun PdfReaderScreen(
         val info by rememberPdfDocumentInfo(item, document)
         val session = rememberPdfReaderSession(
             item = item,
-            documentKey = document.cacheKey,
             pageCount = (info as? PdfDocumentInfoState.Ready)?.pageCount ?: 0,
             openMode = openMode,
             store = sessionStore,

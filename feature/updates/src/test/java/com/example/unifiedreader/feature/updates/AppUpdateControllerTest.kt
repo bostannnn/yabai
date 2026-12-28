@@ -184,6 +184,80 @@ class AppUpdateControllerTest {
     }
 
     @Test
+    fun `a withdrawn release stays gone after restart`() = runTest {
+        val controller = availableController()
+        releaseSource.failure = IOException("offline")
+        controller.checkNow()
+        advanceUntilIdle()
+        assertEquals("0.13.0", preferences.stored.latestRelease?.version.toString())
+
+        releaseSource.failure = null
+        releaseSource.release = null
+        controller.checkNow()
+        advanceUntilIdle()
+
+        assertEquals(AppUpdateStatus.UpToDate, controller.state.value.status)
+        val restarted = controllerAfterRestart()
+        restarted.onLibraryShown()
+        advanceUntilIdle()
+        assertEquals(AppUpdateStatus.Idle, restarted.state.value.status)
+        assertNull(restarted.state.value.pendingOffer)
+    }
+
+    @Test
+    fun `withdrawal waits for the preferences write before reporting success`() = runTest {
+        val controller = availableController()
+        val gate = CompletableDeferred<Unit>()
+        preferences.writeGate = gate
+        controller.checkNow()
+        advanceUntilIdle()
+        assertEquals(AppUpdateStatus.Checking, controller.state.value.status)
+        assertEquals("0.13.0", preferences.stored.latestRelease?.version.toString())
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(AppUpdateStatus.UpToDate, controller.state.value.status)
+        assertNull(controllerAfterRestart().state.value.newerRelease)
+    }
+
+    @Test
+    fun `a failed withdrawal write reports a check failure and can retry`() = runTest {
+        val controller = availableController()
+        preferences.writeFailure = IOException("Disk full")
+        controller.checkNow()
+        advanceUntilIdle()
+        assertEquals(AppUpdateStatus.Failed(AppUpdateFailure.CheckFailed, null), controller.state.value.status)
+        assertEquals("0.13.0", preferences.stored.latestRelease?.version.toString())
+
+        preferences.writeFailure = null
+        controller.retry()
+        advanceUntilIdle()
+        assertEquals(AppUpdateStatus.UpToDate, controller.state.value.status)
+        assertNull(controllerAfterRestart().state.value.newerRelease)
+    }
+
+    @Test
+    fun `a failed automatic withdrawal write keeps the offer hidden and retries after the failure interval`() = runTest {
+        preferences.stored = AppUpdatePreferences(latestRelease = release("0.13.0"), lastRunVersion = "0.12.0")
+        preferences.writeFailure = IOException("Disk full")
+        var time = now
+        val controller = controller { time }
+        controller.onLibraryShown()
+        advanceUntilIdle()
+        assertEquals(AppUpdateStatus.Idle, controller.state.value.status)
+        assertEquals(AppUpdateDialog.None, controller.state.value.dialog)
+        assertNull(controller.state.value.lastCheckAtMillis)
+        assertNull(controller.state.value.pendingOffer)
+
+        preferences.writeFailure = null
+        time += AppUpdateController.FAILED_CHECK_RETRY_MILLIS
+        controller.onLibraryShown()
+        advanceUntilIdle()
+        assertEquals(2, releaseSource.calls)
+        assertNull(preferences.stored.latestRelease)
+    }
+
+    @Test
     fun `manual check opens the release notes without starting the download`() = runTest {
         releaseSource.release = release("0.13.0")
         val controller = controller()
@@ -581,6 +655,8 @@ class AppUpdateControllerTest {
     private class InMemoryPreferencesStore : AppUpdatePreferencesStore {
         var stored = AppUpdatePreferences()
         var readFailure: Throwable? = null
+        var writeGate: CompletableDeferred<Unit>? = null
+        var writeFailure: Throwable? = null
 
         override suspend fun read(): AppUpdatePreferences {
             readFailure?.let { throw it }
@@ -588,6 +664,8 @@ class AppUpdateControllerTest {
         }
 
         override suspend fun update(transform: (AppUpdatePreferences) -> AppUpdatePreferences) {
+            writeGate?.await()
+            writeFailure?.let { throw it }
             stored = transform(stored)
         }
     }

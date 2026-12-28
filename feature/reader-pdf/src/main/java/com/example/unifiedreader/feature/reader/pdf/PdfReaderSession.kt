@@ -4,7 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
@@ -26,7 +27,6 @@ internal class PdfReaderSession(
 @Composable
 internal fun rememberPdfReaderSession(
     item: ReadableItem,
-    documentKey: String,
     pageCount: Int,
     openMode: ReaderOpenMode,
     store: ReaderSessionStore?,
@@ -34,7 +34,8 @@ internal fun rememberPdfReaderSession(
     onBack: () -> Unit,
     onCompletionRequested: () -> Unit,
 ): PdfReaderSession {
-    val reading = remember(item.id, documentKey, openMode) { PdfReadingPosition() }
+    // The document key changes from loading to its URI during recreation.
+    val reading = rememberSaveable(item.id, openMode, saver = PdfPositionSaver) { PdfReadingPosition() }
     RestorePdfPosition(reading, item, store, pageCount, openMode)
     val page = reading.position.pageIndex
     LaunchedEffect(reading, pageCount, reading.restored) {
@@ -76,17 +77,34 @@ private fun RestorePdfPosition(
     val saved = store?.progressByItemIdFlow?.collectAsStateWithLifecycle()?.value?.get(item.id)
     LaunchedEffect(reading, pageCount, hydrated, saved) {
         if (reading.restored || !hydrated || pageCount <= 0) return@LaunchedEffect
-        if (!reading.position.userNavigated) {
-            val page = initialPdfPageIndex(saved ?: store?.getProgress(item), pageCount, openMode)
-            reading.position = PdfReaderPosition(page)
-        }
-        reading.restored = true
+        reading.restore(pageCount) { initialPdfPageIndex(saved ?: store?.getProgress(item), pageCount, openMode) }
     }
 }
+
+// Save a turn synchronously, even if progress has not hydrated yet. Hydration itself must run again.
+internal val PdfPositionSaver = Saver<PdfReadingPosition, List<Any>>(
+    save = { reading ->
+        reading.position.takeIf { it.userNavigated }?.let { arrayListOf<Any>(it.pageIndex, it.isFinished) }
+    },
+    restore = { saved ->
+        PdfReadingPosition().apply {
+            position = PdfReaderPosition(saved[0] as Int, userNavigated = true, isFinished = saved[1] as Boolean)
+        }
+    },
+)
 
 internal class PdfReadingPosition {
     var position by mutableStateOf(PdfReaderPosition())
     var restored by mutableStateOf(false)
+
+    fun restore(pageCount: Int, initialPage: () -> Int) {
+        position = if (position.userNavigated) {
+            position.copy(pageIndex = position.pageIndex.coerceIn(0, pageCount - 1))
+        } else {
+            PdfReaderPosition(initialPage())
+        }
+        restored = true
+    }
 
     // Completion can be dismissed. Only leaving the reader ends the timed session.
     fun next(item: ReadableItem, store: ReaderSessionStore?, count: Int, onComplete: () -> Unit) {

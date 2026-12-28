@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import com.example.unifiedreader.core.database.dao.ImportedComicArchiveDao
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.reader.comics.PersistentComicPagePreviewStore
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
@@ -122,6 +123,13 @@ class LocalDocumentRepository private constructor(
     override fun getPageCount(item: ReadableItem): Int = store.findRecord(item.id)?.pageCount ?: 0
 
     override fun getDocumentUri(item: ReadableItem): Uri? = store.findRecord(item.id)?.uri?.let(Uri::parse)
+
+    internal suspend fun documentUriForReading(item: ReadableItem): Uri? {
+        if (item.sourceType == SourceType.LOCAL && !isHydratedFlow.value && findRecord(item.id) == null) {
+            hydrate()
+        }
+        return getDocumentUri(item)
+    }
 
     private fun warmImportedCovers(
         itemIds: List<String>,

@@ -1,6 +1,6 @@
 package com.example.unifiedreader
 
-import java.util.concurrent.ConcurrentHashMap
+import com.example.unifiedreader.DownloadedRemoteComicArchiveEntryCache.Entry
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -8,44 +8,40 @@ class DownloadedRemoteComicEntryCacheCoordinator(
     private val archiveEntryCache: DownloadedRemoteComicArchiveEntryCache,
 ) {
     private val entryLoadMutex = Mutex()
-    private val generationByItemId = ConcurrentHashMap<String, Int>()
 
-    suspend fun entryNamesFor(
+    internal suspend fun entryNamesFor(
         itemId: String,
-        loadEntryNames: suspend () -> List<String>,
-    ): List<String> {
-        archiveEntryCache.get(itemId)?.takeIf(List<String>::isNotEmpty)?.let { return it }
-        return entryLoadMutex.withLock {
-            loadCurrentEntryNames(
-                itemId = itemId,
-                loadEntryNames = loadEntryNames,
-            )
+        currentUri: suspend (retry: Boolean) -> String?,
+        loadEntryNames: suspend (String) -> List<String>,
+    ): Entry? {
+        val initial = archiveEntryCache.currentEntry(itemId)
+        val uri = currentUri(false) ?: return null
+        return if (initial.uri == uri && initial.names.isNotEmpty() && archiveEntryCache.currentEntry(itemId) === initial) {
+            initial
+        } else {
+            entryLoadMutex.withLock { loadCurrentEntryNames(itemId, initial, uri, currentUri, loadEntryNames) }
         }
     }
 
     fun invalidate(
         itemId: String,
     ) {
-        generationByItemId.compute(itemId) { _, generation -> (generation ?: 0) + 1 }
         archiveEntryCache.invalidate(itemId)
     }
 
-    private fun generationFor(
-        itemId: String,
-    ): Int = generationByItemId[itemId] ?: 0
-
     private suspend fun loadCurrentEntryNames(
         itemId: String,
-        loadEntryNames: suspend () -> List<String>,
-    ): List<String> {
+        initial: Entry,
+        initialUri: String,
+        currentUri: suspend (retry: Boolean) -> String?,
+        loadEntryNames: suspend (String) -> List<String>,
+    ): Entry? {
         while (true) {
-            archiveEntryCache.get(itemId)?.takeIf(List<String>::isNotEmpty)?.let { return it }
-            val requestGeneration = generationFor(itemId)
-            val loadedEntryNames = loadEntryNames()
-            if (generationFor(itemId) == requestGeneration) {
-                archiveEntryCache.put(itemId, loadedEntryNames)
-                return loadedEntryNames
-            }
+            // Capture the generation before resolving the file, including on every retry.
+            val entry = archiveEntryCache.currentEntry(itemId)
+            val uri = if (entry === initial) initialUri else currentUri(true) ?: return null
+            val loaded = if (entry.uri == uri && entry.names.isNotEmpty()) entry else Entry(uri, loadEntryNames(uri))
+            if (archiveEntryCache.publish(itemId, entry, loaded)) return loaded
         }
     }
 }

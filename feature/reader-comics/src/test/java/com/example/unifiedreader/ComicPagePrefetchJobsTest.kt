@@ -2,9 +2,11 @@ package com.example.unifiedreader
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -52,6 +54,23 @@ class ComicPagePrefetchJobsTest {
         assertEquals(listOf("p1"), cancelled)
         assertEquals(0, startedAgain)
         assertEquals(setOf("p2", "p3"), finished.toSet())
+    }
+
+    @Test
+    fun `late cancellation keeps the replacement tracked`() {
+        val finishing = CompletableDeferred<Unit>()
+        val replacement = CompletableDeferred<Unit>()
+        val old = suspend { withContext(NonCancellable) { finishing.await() } }
+        jobs.retarget(listOf("p1" to old)) { false }
+        jobs.cancelWhere { it == "p1" }
+        jobs.retarget(listOf("p1" to suspend { replacement.await() })) { false }
+        finishing.complete(Unit)
+        scope.runCurrent()
+
+        var duplicates = 0
+        jobs.retarget(listOf("p1" to suspend { duplicates++ })) { false }
+        replacement.complete(Unit)
+        assertEquals(0, duplicates)
     }
 
     @Test

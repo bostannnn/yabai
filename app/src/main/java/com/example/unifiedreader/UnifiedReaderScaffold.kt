@@ -46,6 +46,7 @@ import com.example.unifiedreader.core.model.shortDayLabel
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.feature.downloads.DownloadsSheet
 import com.example.unifiedreader.feature.downloads.liveButtonState
+import com.example.unifiedreader.feature.downloads.rememberQueuedFiles
 import com.example.unifiedreader.feature.journal.JournalScreen
 import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
 import com.example.unifiedreader.feature.library.LibraryViewMode
@@ -738,6 +739,10 @@ fun UnifiedReaderScaffold(
                 if (viewModel.isDownloadsSheetVisible) {
                     DownloadsSheet(
                         snapshot = viewModel.downloadsSnapshot,
+                        queuedFiles = rememberQueuedFiles(
+                            viewModel.downloadsSnapshot, uiState.locallyAvailableRemoteItemIds,
+                            viewModel.downloadDeletionGeneration, viewModel::queuedFiles,
+                        ),
                         downloadedItems = remember(uiState.items, uiState.locallyAvailableRemoteItemIds) {
                             uiState.items.filter { it.id in uiState.locallyAvailableRemoteItemIds }
                         },

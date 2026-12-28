@@ -21,13 +21,16 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertArrayEquals
@@ -266,6 +269,27 @@ class ImportedComicArchiveRepositoryTest {
         repository.import(Uri.fromFile(pdfFile))
 
         assertTrue(initialized)
+    }
+
+    @Test
+    fun `cold PDF and EPUB lookups join the import load before reporting a missing file`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val dao = RepositoryImportedComicArchiveDao()
+        val records = listOf(FormatType.PDF, FormatType.EPUB).map { format ->
+            LocalDocumentRecord(format.name, "content://imports/$format", "Book", "Book", format, 0, emptyList())
+                .also { dao.insertOrReplace(it.toEntity()) }
+        }
+        val ready = CompletableDeferred<Unit>()
+        val repository = LocalDocumentRepository(context, dao, AppStartupTasks { ready.await() }, backgroundScope)
+        val loading = async(start = CoroutineStart.UNDISPATCHED) { repository.hydrate() }
+        val lookups = records.map { record ->
+            async(start = CoroutineStart.UNDISPATCHED) { repository.documentUriForReading(recordToReadableItem(record)) }
+        }
+
+        assertTrue(lookups.none { it.isCompleted })
+        ready.complete(Unit)
+        loading.await()
+        assertEquals(records.map { Uri.parse(it.uri) }, lookups.map { it.await() })
     }
 
     @Test

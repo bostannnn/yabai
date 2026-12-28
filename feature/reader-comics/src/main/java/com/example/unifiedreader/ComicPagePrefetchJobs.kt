@@ -46,7 +46,7 @@ class ComicPagePrefetchJobs(
                         // Prefetch is best effort and should stop immediately when the plan changes.
                     } finally {
                         synchronized(lock) {
-                            jobs.remove(cacheKey)
+                            if (jobs[cacheKey] === coroutineContext[Job]) jobs.remove(cacheKey)
                         }
                     }
                 }

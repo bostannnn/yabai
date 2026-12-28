@@ -37,6 +37,7 @@ class DownloadedRemoteComicPageSource @Inject constructor(
     readerWorkCoordinator: ReaderWorkCoordinator = ReaderWorkCoordinator(),
     @ApplicationScope applicationScope: CoroutineScope,
     private val appDispatchers: AppDispatchers = AppDispatchers(),
+    private val readableItemLookup: ReadableItemLookup? = null,
 ) : ArchiveComicPageSource(
     context = context,
     comicArchiveCodecs = defaultComicArchiveCodecs(context),
@@ -60,8 +61,8 @@ class DownloadedRemoteComicPageSource @Inject constructor(
     override fun getPages(
         item: ReadableItem,
     ): List<ComicPageSpec> {
-        if (!hasStoredDocument(item)) return emptyList()
-        val cachedEntryNames = archiveEntryCache.get(item.id).orEmpty()
+        val uri = storedDocumentUriFor(item)?.takeIf { item.format.isComicReaderFormat() } ?: return emptyList()
+        val cachedEntryNames = archiveEntryCache.get(item.id, uri.toString()).orEmpty()
         return if (cachedEntryNames.isNotEmpty()) {
             cachedEntryNames.toComicPageSpecs(item)
         } else {
@@ -85,7 +86,7 @@ class DownloadedRemoteComicPageSource @Inject constructor(
         }
         val dataSource = remoteDownloadDataSources.downloadDataSourceFor(item)
         val storedUri = dataSource?.storedDocumentUri(item)
-        val cachedEntryNames = archiveEntryCache.get(item.id)
+        val cachedEntryNames = storedUri?.let { archiveEntryCache.get(item.id, it.toString()) }
         val archiveDiagnostic = archiveDiagnosticsByItemId[item.id]
         val (title, kind) = when {
             unsupportedFormatMessage != null -> "Unsupported downloaded comic format" to ComicPagesUnavailableKind.Unsupported
@@ -144,14 +145,14 @@ class DownloadedRemoteComicPageSource @Inject constructor(
     }.flowOn(appDispatchers.io)
 
     override suspend fun recordFor(item: ReadableItem): LocalDocumentRecord? {
-        val entryNames = archiveEntryNamesFor(item) ?: return null
-        return localRecordForCachedEntries(item = item, entryNames = entryNames)
+        val archive = archiveEntryNamesFor(item) ?: return null
+        return localRecordForCachedEntries(item, archive.uri, archive.names)
     }
 
     override fun knownRecordFor(item: ReadableItem): LocalDocumentRecord? {
-        if (!hasStoredDocument(item)) return null
-        val entryNames = archiveEntryCache.get(item.id).orEmpty()
-        return localRecordForCachedEntries(item = item, entryNames = entryNames)
+        val uri = storedDocumentUriFor(item)?.takeIf { item.format.isComicReaderFormat() } ?: return null
+        val entryNames = archiveEntryCache.get(item.id, uri.toString()).orEmpty()
+        return localRecordForCachedEntries(item, uri.toString(), entryNames)
     }
 
     /** Pages are numbered in the archive's page order, which the record keeps. */
@@ -161,14 +162,18 @@ class DownloadedRemoteComicPageSource @Inject constructor(
     private suspend fun resolvedArchivePagesFor(
         item: ReadableItem,
     ): List<ComicPageSpec>? = archiveEntryNamesFor(item)
-        ?.toComicPageSpecs(item)
+        ?.names?.toComicPageSpecs(item)
 
     private suspend fun archiveEntryNamesFor(
         item: ReadableItem,
-    ): List<String>? {
-        val uri = storedDocumentUriFor(item) ?: return null
-        return entryCacheCoordinator.entryNamesFor(item.id) {
-            val resolvedArchive = resolveArchiveCodecAndEntries(item = item, uri = uri)
+    ): DownloadedRemoteComicArchiveEntryCache.Entry? {
+        var current = item
+        return entryCacheCoordinator.entryNamesFor(item.id, currentUri = { retry ->
+            // The repository derives the filename from the format and remote file ID.
+            if (retry) current = readableItemLookup?.getItemById(item.id) ?: item
+            storedDocumentUriFor(current)?.toString()
+        }) { uri ->
+            val resolvedArchive = resolveArchiveCodecAndEntries(item = current, uri = Uri.parse(uri))
                 ?: return@entryNamesFor emptyList()
             archiveFormatByItemId[item.id] = resolvedArchive.codec.format
             resolvedArchive.imageEntries
@@ -250,13 +255,13 @@ class DownloadedRemoteComicPageSource @Inject constructor(
 
     private fun localRecordForCachedEntries(
         item: ReadableItem,
+        uri: String,
         entryNames: List<String>,
     ): LocalDocumentRecord? {
-        val uri = storedDocumentUriFor(item) ?: return null
         if (entryNames.isEmpty()) return null
         return LocalDocumentRecord(
             id = item.id,
-            uri = uri.toString(),
+            uri = uri,
             displayName = item.title,
             title = item.title,
             format = archiveFormatByItemId[item.id] ?: item.format,

@@ -65,7 +65,7 @@ object AppReaderModule {
             ),
             journalReadingSessionRecorder = journalReadingSessionRecorder,
             documentUriProvider = { item ->
-                localDocumentRepository.getDocumentUri(item)
+                localDocumentRepository.documentUriForReading(item)
                     ?: remoteDownloadDataSources.firstOrNull { dataSource ->
                         dataSource.supports(item)
                     }?.storedDocumentUri(item)
@@ -83,7 +83,7 @@ object AppReaderModule {
             ),
             journalReadingSessionRecorder = journalReadingSessionRecorder,
             documentUriProvider = { item ->
-                localDocumentRepository.getDocumentUri(item)
+                localDocumentRepository.documentUriForReading(item)
                     ?: remoteDownloadDataSources.firstOrNull { dataSource ->
                         dataSource.supports(item)
                     }?.storedDocumentUri(item)

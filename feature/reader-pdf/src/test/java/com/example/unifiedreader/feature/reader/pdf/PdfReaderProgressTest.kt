@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.reader.pdf
 
+import androidx.compose.runtime.saveable.SaverScope
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
@@ -18,6 +19,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PdfReaderProgressTest {
+    @Test
+    fun `Read next starts at zero but rotation after a turn restores the new page`() {
+        val old = ReaderProgressSnapshot("pdf", LocatorType.PAGE, page = 3)
+        val start = ReaderOpenMode.StartFromBeginning
+        val scope = object : SaverScope {
+            override fun canBeSaved(value: Any) = true
+        }
+        val reading = PdfReadingPosition()
+        assertNull(with(PdfPositionSaver) { scope.save(reading) })
+        assertEquals(0, initialPdfPageIndex(old, 4, start))
+
+        reading.position = reading.position.moveTo(2, 4)
+        assertNull(reading.position.forSave(4, reading.restored))
+        val saved = requireNotNull(with(PdfPositionSaver) { scope.save(reading) })
+        val rotated = requireNotNull(PdfPositionSaver.restore(saved))
+        assertFalse(rotated.restored)
+        assertEquals(2, rotated.position.pageIndex)
+        rotated.restore(4) { initialPdfPageIndex(old, 4, start) }
+        assertEquals(2, requireNotNull(rotated.position.forSave(4, rotated.restored)).pageIndex)
+    }
+
     @Test
     fun `Next on the last page survives immediate close and disposal and reopens at the beginning`() {
         val finished = PdfReaderPosition().moveTo(3, 4).next(4)

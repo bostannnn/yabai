@@ -729,6 +729,9 @@ class AppViewModel @Inject constructor(
 
     fun clearCompletedDownloads() = remoteDownloadController.clearCompletedDownloads(viewModelScope)
 
+    val downloadDeletionGeneration get() = remoteDownloadController.deletionGeneration
+    suspend fun queuedFiles(snapshot: DownloadEntriesSnapshot) = remoteDownloadController.queuedFiles(snapshot)
+
     fun openDownloadedEntry(entryId: String) {
         viewModelScope.launch {
             val item = remoteDownloadController.resolveOpenItem(entryId) ?: return@launch

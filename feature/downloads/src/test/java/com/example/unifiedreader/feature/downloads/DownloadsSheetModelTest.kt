@@ -175,6 +175,29 @@ class DownloadsSheetModelTest {
     }
 
     @Test
+    fun `a deleted issue leaves the offline rows even when its series remains`() {
+        val issue = entry("series", DownloadEntryStatus.Completed, done = 1)
+        val retained = setOf("series", "series-2")
+        assertEquals(DownloadsSheetSection.Finished, issue.rowSection(retained + "series-1"))
+        assertEquals(DownloadsSheetSection.Failed, issue.rowSection(retained))
+        assertEquals("Removed from device", issue.attentionLabel(retained, now).substringBefore(" · "))
+    }
+
+    @Test
+    fun `a partially removed batch no longer promises every file offline`() {
+        val batch = entry("series", DownloadEntryStatus.Completed, files = 3, done = 3)
+        val retained = setOf("series-1", "series-3")
+        assertEquals(DownloadsSheetSection.Failed, batch.rowSection(retained))
+        assertEquals("2 of 3 files", batch.attentionLabel(retained, now).substringBefore(" · "))
+        val opened = mutableListOf<Pair<String, SourceType>>()
+        val open = batch.retainedBookAction(retained) { id, source -> opened += id to source }
+        requireNotNull(open).invoke()
+        assertEquals(listOf("series" to SourceType.KAVITA), opened)
+        assertNull(batch.retainedBookAction(emptySet()) { _, _ -> })
+        assertEquals(DownloadsSheetSection.Finished, batch.rowSection(retained + "series-2"))
+    }
+
+    @Test
     fun `only a finished single book opens straight away`() {
         assertEquals(true, entry("a", DownloadEntryStatus.Completed, files = 1, done = 1).opensDirectly)
         assertEquals(false, entry("b", DownloadEntryStatus.Completed, files = 3, done = 3).opensDirectly)

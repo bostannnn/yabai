@@ -4,17 +4,27 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 class DownloadedRemoteComicArchiveEntryCache @Inject constructor() {
-    private val pageEntryNamesByItemId = ConcurrentHashMap<String, List<String>>()
+    // Identity distinguishes successive loads even when both lists are empty.
+    internal class Entry(val uri: String = "", val names: List<String> = emptyList())
+
+    private val pageEntryNamesByItemId = ConcurrentHashMap<String, Entry>()
 
     fun get(
         itemId: String,
-    ): List<String>? = pageEntryNamesByItemId[itemId]
+        uri: String,
+    ): List<String>? = pageEntryNamesByItemId[itemId]?.takeIf { it.uri == uri }?.names
+
+    internal fun currentEntry(itemId: String): Entry = pageEntryNamesByItemId.getOrPut(itemId) { Entry() }
+
+    internal fun publish(itemId: String, expected: Entry, loaded: Entry): Boolean =
+        pageEntryNamesByItemId.replace(itemId, expected, loaded)
 
     fun put(
         itemId: String,
+        uri: String,
         entryNames: List<String>,
     ) {
-        pageEntryNamesByItemId[itemId] = entryNames
+        pageEntryNamesByItemId[itemId] = Entry(uri, entryNames)
     }
 
     fun invalidate(

@@ -67,6 +67,7 @@ import com.example.unifiedreader.ui.theme.LoopType
 @Composable
 fun DownloadsSheet(
     snapshot: DownloadEntriesSnapshot,
+    queuedFiles: Map<String, Set<String>>,
     itemResolver: (String) -> ReadableItem?,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
@@ -96,7 +97,7 @@ fun DownloadsSheet(
             prominent = true,
             onClose = closeSheet,
         )
-        val rowContext = DownloadRowContext(itemResolver, coverImageUrlProvider, onCoverVisible)
+        val rowContext = DownloadRowContext(itemResolver, coverImageUrlProvider, onCoverVisible, queuedFiles)
         if (snapshot.entries.isEmpty()) {
             val browse = onBrowseLibrary?.let { navigate ->
                 { dismissThen(navigate) }
@@ -121,9 +122,12 @@ private fun TransferQueue(
 ) {
     // The clock for "Today" and the times, read again whenever the entries change.
     val now = remember(snapshot) { System.currentTimeMillis() }
-    val bySection = remember(snapshot) { snapshot.entries.groupBy(DownloadEntry::rowSection) }
+    val bySection = remember(snapshot, rowContext.queuedFiles) {
+        snapshot.entries.groupBy { it.rowSection(rowContext.queuedFiles[it.id]) }
+    }
     val completed = bySection[DownloadsSheetSection.Finished].orEmpty()
-    val finishedDays = remember(snapshot, now) { finishedDownloadsByDay(completed, now) }
+    val hasHistory = remember(snapshot) { snapshot.entries.any { it.sheetSection() == DownloadsSheetSection.Finished } }
+    val finishedDays = remember(completed, now) { finishedDownloadsByDay(completed, now) }
     val commands = DownloadHistoryActions(onRetry, onRemove, onReadEntry, openBookPage, onClearCompleted)
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -160,7 +164,8 @@ private fun TransferQueue(
                 DownloadRow(
                     entry = entry,
                     item = rowContext.displayItem(entry),
-                    line = entry.failureLabel(),
+                    line = entry.attentionLabel(rowContext.queuedFiles[entry.id].orEmpty(), now),
+                    onClick = entry.retainedBookAction(rowContext.queuedFiles[entry.id], openBookPage),
                     lineIsError = true,
                     context = rowContext,
                     modifier = Modifier.downloadRowMotion(this),
@@ -169,7 +174,8 @@ private fun TransferQueue(
                 }
             }
         }
-        if (completed.isNotEmpty()) downloadHistory(finishedDays, now, rowContext, commands)
+        // Removed downloads still belong to Clear history, even when none remain on device.
+        if (hasHistory) downloadHistory(finishedDays, now, rowContext, commands)
     }
 }
 
@@ -201,18 +207,21 @@ private fun LazyListScope.downloadHistory(
         }
     }
     val ready = entries.size - attention.size
-    if (ready > 0) sectionHeading(DownloadsSheetSection.Finished, ready, "On device")
+    val verified = entries.all { it.status != DownloadEntryStatus.Completed || it.id in context.queuedFiles }
+    if (ready > 0) sectionHeading(DownloadsSheetSection.Finished, ready, if (verified) "On device" else "Finished")
     days.forEach { day ->
         val books = day.entries.filter { it.status == DownloadEntryStatus.Completed }
         if (books.isNotEmpty() && days.size > 1) item(key = "day-${day.label}") { AppSheetLabel(text = day.label) }
         items(books, key = DownloadEntry::id) { entry ->
             val item = context.displayItem(entry)
+            val available = entry.availableOffline(context.queuedFiles[entry.id])
+            val detail = entry.finishedLabel(item, now)
             DownloadRow(
-                entry, item, "Available offline · ${entry.finishedLabel(item, now)}", context,
+                entry, item, if (available) "Available offline · $detail" else detail, context,
                 onClick = { actions.open(entry.selectedItemId, entry.sourceType) },
                 modifier = Modifier.downloadRowMotion(this),
             ) {
-                if (entry.opensDirectly) {
+                if (available && entry.opensDirectly) {
                     AppTextButton(onClick = { actions.read(entry.id) }) {
                         Icon(AppIcons.MenuBook, null, Modifier.size(18.dp))
                         Text("Read", Modifier.padding(start = AppLayout.headingGap))
@@ -251,6 +260,7 @@ internal class DownloadRowContext(
     private val itemResolver: (String) -> ReadableItem?,
     val coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     val onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
+    val queuedFiles: Map<String, Set<String>>,
 ) {
     fun displayItem(entry: DownloadEntry): ReadableItem? = entry.displayItemForDownloads(itemResolver)
 }

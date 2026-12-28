@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.downloads
 
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
@@ -30,8 +31,11 @@ internal fun DownloadEntry.sheetSection(): DownloadsSheetSection = when (status)
 }
 
 /** A requested stop still counts as active until the worker finishes, but has no further action. */
-internal fun DownloadEntry.rowSection(): DownloadsSheetSection =
-    if (status == DownloadEntryStatus.Canceling) DownloadsSheetSection.Waiting else sheetSection()
+internal fun DownloadEntry.rowSection(downloadedIds: Set<String>? = null): DownloadsSheetSection = when {
+    status == DownloadEntryStatus.Canceling -> DownloadsSheetSection.Waiting
+    status == DownloadEntryStatus.Completed && downloadedIds != null && !availableOffline(downloadedIds) -> DownloadsSheetSection.Failed
+    else -> sheetSection()
+}
 
 /** The line under the sheet's title: "1 downloading · 2 waiting". Null while there is nothing. */
 internal fun downloadsSheetSummary(snapshot: DownloadEntriesSnapshot): String? {
@@ -157,6 +161,26 @@ internal fun DownloadEntry.finishedLabel(
         else -> fileCountLabel() ?: downloadItemDetail(item)
     }
     return listOfNotNull(what, downloadFinishedTimeLabel(finishedAtEpochMillis, nowEpochMillis, zone)).joinToString(" · ")
+}
+
+/** A selected series can still be on device after the particular issue in this row was removed. */
+internal fun DownloadEntry.availableOffline(downloadedIds: Set<String>?): Boolean =
+    downloadedIds != null && actionItems.isNotEmpty() && actionItems.all { it.id in completedItemIds && it.id in downloadedIds }
+
+internal fun DownloadEntry.attentionLabel(downloadedIds: Set<String>, nowEpochMillis: Long): String {
+    if (status != DownloadEntryStatus.Completed) return failureLabel()
+    val remaining = actionItems.count { it.id in completedItemIds && it.id in downloadedIds }
+    val detail = if (remaining == 0) "Removed from device" else "$remaining of $totalItemCount files"
+    return "$detail · ${downloadFinishedTimeLabel(finishedAtEpochMillis, nowEpochMillis)}"
+}
+
+internal fun DownloadEntry.retainedBookAction(
+    downloadedIds: Set<String>?,
+    open: (String, SourceType) -> Unit,
+): (() -> Unit)? = if (status == DownloadEntryStatus.Completed && !downloadedIds.isNullOrEmpty()) {
+    { open(selectedItemId, sourceType) }
+} else {
+    null
 }
 
 /** A finished download of one book gets a Read button; one of several files opens its page. */

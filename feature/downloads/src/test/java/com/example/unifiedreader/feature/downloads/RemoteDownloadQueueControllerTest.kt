@@ -3,6 +3,8 @@ package com.example.unifiedreader.feature.downloads
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -444,6 +446,57 @@ class RemoteDownloadQueueControllerTest {
 
         assertFalse(removed)
         assertEquals(listOf("entry-1"), store.entries.map(DownloadEntry::id))
+    }
+
+    @Test
+    fun `history checks the queued file without a catalog and rechecks after removal`() = runTest {
+        val entry = threeBookEntry(DownloadEntryStatus.Completed).copy(
+            actionItems = listOf(testQueuedItem("book-1")),
+            completedItemIds = setOf("book-1"),
+        )
+        val snapshot = DownloadEntriesSnapshot(listOf(entry, entry.copy(id = "again")))
+        val stored = mutableSetOf("book-1")
+        val files = TestRemoteItemDownloadDataSource(stored)
+        val caller = Thread.currentThread()
+        var checks = 0
+        val source = object : RemoteItemDownloadDataSource by files {
+            override fun storedDocumentUri(item: ReadableItem): android.net.Uri? {
+                check(Thread.currentThread() !== caller)
+                checks++
+                return files.storedDocumentUri(item)
+            }
+        }
+        val controller = RemoteDownloadQueueController(
+            InMemoryDownloadQueueStore(snapshot.entries), RecordingDownloadWorkScheduler(), listOf(source),
+        )
+
+        val present = controller.queuedFiles(snapshot)
+        assertEquals(1, checks)
+        assertEquals(setOf("book-1"), present["again"])
+        assertTrue(entry.availableOffline(present[entry.id]))
+        assertEquals(DownloadsSheetSection.Finished, entry.rowSection(present[entry.id]))
+        assertEquals("book-1", controller.resolveOpenItem(entry.id)?.id)
+
+        stored.clear()
+        val missing = controller.queuedFiles(snapshot)
+        assertFalse(entry.availableOffline(missing[entry.id]))
+        assertEquals(DownloadsSheetSection.Failed, entry.rowSection(missing[entry.id]))
+        assertNull(controller.resolveOpenItem(entry.id))
+    }
+
+    @Test
+    fun `an unresolved history file is neither removed nor available`() = runTest {
+        val entry = threeBookEntry(DownloadEntryStatus.Completed).copy(
+            actionItems = listOf(testQueuedItem("book-1")),
+            completedItemIds = setOf("book-1"),
+        )
+        val controller = RemoteDownloadQueueController(
+            InMemoryDownloadQueueStore(), RecordingDownloadWorkScheduler(), emptyList(),
+        )
+        val result = controller.queuedFiles(DownloadEntriesSnapshot(listOf(entry)))
+        assertNull(result[entry.id])
+        assertEquals(DownloadsSheetSection.Finished, entry.rowSection(result[entry.id]))
+        assertFalse(entry.availableOffline(result[entry.id]))
     }
 
     @Test
@@ -965,6 +1018,32 @@ class RemoteDownloadWorkerRunnerTest {
         assertEquals(1, removedCount)
         assertEquals(listOf("canceling-entry"), store.entries.map(DownloadEntry::id))
         assertEquals(DownloadEntryStatus.Canceling, store.entries.single().status)
+    }
+
+    @Test
+    fun `clear history skips a canceled row retried after the snapshot`() = runTest {
+        val canceled = threeBookEntry(DownloadEntryStatus.Canceled)
+        val store = InMemoryDownloadQueueStore(listOf(canceled))
+        val scheduler = RecordingDownloadWorkScheduler()
+        val captured = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val racingStore = object : DownloadQueueStore by store {
+            override suspend fun getEntries(): List<DownloadEntry> {
+                val snapshot = store.getEntries()
+                captured.complete(Unit)
+                release.await()
+                return snapshot
+            }
+        }
+        val controller = RemoteDownloadQueueController(racingStore, scheduler, emptyList())
+        val removed = async { controller.clearCompleted() }
+        captured.await()
+        controller.retry(canceled.id)
+        release.complete(Unit)
+
+        assertEquals(0, removed.await())
+        assertEquals(DownloadEntryStatus.Queued, store.entries.single().status)
+        assertEquals(listOf(canceled.id), scheduler.scheduledEntryIds)
     }
 
     @Test

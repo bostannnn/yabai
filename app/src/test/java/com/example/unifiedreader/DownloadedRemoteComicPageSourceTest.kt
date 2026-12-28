@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -163,7 +164,7 @@ class DownloadedRemoteComicPageSourceTest {
             )
         }
         val archiveEntryCache = DownloadedRemoteComicArchiveEntryCache().apply {
-            put(item.id, emptyList())
+            put(item.id, Uri.fromFile(archiveFile).toString(), emptyList())
         }
         val pageSource = DownloadedRemoteComicPageSource(
             context = context,
@@ -178,7 +179,47 @@ class DownloadedRemoteComicPageSourceTest {
         assertEquals(2, emissions.size)
         assertEquals(5, emissions.first().size)
         assertEquals(listOf("001.jpg", "003.jpg"), emissions.last().map { page -> page.id })
-        assertEquals(listOf("001.jpg", "003.jpg"), archiveEntryCache.get(item.id))
+        assertEquals(listOf("001.jpg", "003.jpg"), archiveEntryCache.get(item.id, Uri.fromFile(archiveFile).toString()))
+    }
+
+    @Test
+    fun `replacement during URI resolution reads the new remote file ID and keeps its pages with its URI`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val original = testDownloadedComic("replaced", 1).copy(remoteFileId = "old")
+        val replacement = original.copy(remoteFileId = "new")
+        val old = File(context.cacheDir, "old.cbz").apply { rewriteZip("old.jpg" to byteArrayOf(1)) }
+        val fresh = File(context.cacheDir, "new.cbz").apply { rewriteZip("new.jpg" to byteArrayOf(2)) }
+        val invalidations = DownloadedRemoteComicCacheInvalidationDispatcher()
+        val files = object : RemoteItemDownloadDataSource by TestStoredRemoteItemDownloadDataSource(original.id, old) {
+            var replaced = false
+            override fun storedDocumentUri(item: ReadableItem): Uri {
+                if (!replaced) {
+                    replaced = true
+                    invalidations.invalidate(item.id)
+                }
+                return Uri.fromFile(if (item.remoteFileId == "new") fresh else old)
+            }
+        }
+        val lookup = object : ReadableItemLookup {
+            override suspend fun getItemById(itemId: String) = replacement
+            override suspend fun getItemsByIds(itemIds: List<String>) = error("unexpected batch")
+            override suspend fun getSeriesMemberItems(item: ReadableItem) = error("unexpected series")
+            override suspend fun getMemberItemsForRoots(source: SourceType, rootIds: List<String>) = error("unexpected roots")
+        }
+        val source = DownloadedRemoteComicPageSource(
+            context = context,
+            remoteDownloadDataSources = listOf(files),
+            archiveEntryCache = DownloadedRemoteComicArchiveEntryCache(),
+            cacheInvalidationDispatcher = invalidations,
+            applicationScope = TestScope(),
+            readableItemLookup = lookup,
+        )
+
+        val record = requireNotNull(source.recordFor(original))
+        assertEquals(Uri.fromFile(fresh).toString(), record.uri)
+        assertEquals(listOf("new.jpg"), record.pageEntryNames)
+        assertEquals(listOf("new.jpg"), source.getPages(replacement).map { it.id })
+        assertNull(source.knownRecordFor(original))
     }
 
     @Test

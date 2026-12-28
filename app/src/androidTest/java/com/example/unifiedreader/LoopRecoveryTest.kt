@@ -156,6 +156,7 @@ class LoopRecoveryTest {
                     onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = { events += "cancel $it" },
                     onRemove = { events += "remove $it" }, onRetry = { events += "retry $it" },
                     onClearCompleted = { events += "clear" }, onReadEntry = {}, onOpenBookPage = { _, _ -> },
+                    queuedFiles = mapOf("Acacia" to setOf("Acacia-0")),
                 )
             }
         }
@@ -190,6 +191,7 @@ class LoopRecoveryTest {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 DownloadsSheet(
                     DownloadEntriesSnapshot(entries), itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
+                    queuedFiles = entries.associate { it.id to it.completedItemIds },
                     onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
                     onClearCompleted = {}, onReadEntry = {}, onOpenBookPage = { _, _ -> },
                 )
@@ -212,7 +214,8 @@ class LoopRecoveryTest {
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 DownloadsSheet(
-                    snapshot.value, itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
+                    snapshot.value, queuedFiles = mapOf("Moonrise" to setOf("Moonrise-0")),
+                    itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
                     onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
                     onClearCompleted = { snapshot.value = DownloadEntriesSnapshot(emptyList()) }, onReadEntry = {},
                     onOpenBookPage = { id, _ -> events += id }, downloadedItems = books, onBrowseLibrary = {},
@@ -234,12 +237,22 @@ class LoopRecoveryTest {
     @Test
     fun transferStatesExposeTheRemainingActions() {
         val current = mutableStateOf(DownloadEntryStatus.PausedConnectivity)
+        val removed = mutableStateOf(false)
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 val status = current.value
                 val count = if (status == DownloadEntryStatus.Canceling || status == DownloadEntryStatus.Canceled) 3 else 1
+                val snapshot = androidx.compose.runtime.remember(status) {
+                    DownloadEntriesSnapshot(listOf(entry("Moonrise", status, count)))
+                }
                 DownloadsSheet(
-                    DownloadEntriesSnapshot(listOf(entry("Moonrise", status, count))),
+                    snapshot, queuedFiles = mapOf("Moonrise" to if (removed.value) emptySet() else setOf("Moonrise-0")),
+                    // The catalog misses the stored book, then still lists it after deletion.
+                    downloadedItems = if (removed.value) {
+                        listOf(ReadableItem("Moonrise-0", SourceType.KAVITA, "books", title = "Moonrise", format = FormatType.EPUB))
+                    } else {
+                        emptyList()
+                    },
                     itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
                     onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
                     onClearCompleted = {}, onReadEntry = {}, onOpenBookPage = { _, _ -> },
@@ -257,7 +270,13 @@ class LoopRecoveryTest {
         rule.onNode(isDialog()).captureLoop("canceled")
         rule.runOnIdle { current.value = DownloadEntryStatus.Completed }
         rule.onNodeWithText("Retry").assertDoesNotExist()
+        rule.onNodeWithText("Read").assertIsDisplayed()
         rule.onNode(isDialog()).captureLoop("downloaded")
+        rule.runOnIdle { removed.value = true }
+        rule.onNodeWithText("Removed from device", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Read").assertDoesNotExist()
+        rule.onNodeWithText("Available offline", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Clear history").assertIsDisplayed()
     }
 
     private fun entry(title: String, status: DownloadEntryStatus, count: Int = 1): DownloadEntry {

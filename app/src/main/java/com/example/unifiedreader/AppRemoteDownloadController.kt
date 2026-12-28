@@ -1,5 +1,8 @@
 package com.example.unifiedreader
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
@@ -176,6 +179,11 @@ class AppRemoteDownloadController @Inject constructor(
         }
     }
 
+    var deletionGeneration by mutableLongStateOf(0L)
+        private set
+
+    suspend fun queuedFiles(snapshot: DownloadEntriesSnapshot) = remoteDownloadQueueController.queuedFiles(snapshot)
+
     suspend fun resolveOpenItem(
         entryId: String,
     ): ReadableItem? = remoteDownloadQueueController.resolveOpenItem(entryId)
@@ -226,6 +234,8 @@ class AppRemoteDownloadController @Inject constructor(
     ): Boolean {
         val removed = libraryActionsCoordinator.deleteRemoteLocalFile(item, stateProvider().items)
         catalogStateCoordinator.refreshAfterDeletion(scope, stateProvider, updateState)
+        // The catalog already changed when Undo appeared. Notify the sheet when disk catches up.
+        deletionGeneration++
         return removed
     }
 }

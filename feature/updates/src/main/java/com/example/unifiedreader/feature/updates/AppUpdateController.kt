@@ -345,12 +345,22 @@ class AppUpdateController(
         if (manual) setStatus(AppUpdateStatus.Checking)
         val job = scope.launch {
             val now = clock()
-            val result = try {
-                Result.success(withContext(ioDispatcher) { releaseSource.latestRelease() })
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                Result.failure(error)
+            var failureStatus = previousStatus
+            val result = runSuspendCatching {
+                val release = withContext(ioDispatcher) { releaseSource.latestRelease() }
+                ensureActive()
+                if (release == null) {
+                    // A withdrawn offer must not remain actionable while the write is pending or if it fails.
+                    failureStatus = AppUpdateStatus.Idle
+                    mutableState.update { it.copy(pendingOffer = null, status = AppUpdateStatus.Checking) }
+                }
+                val update: (AppUpdatePreferences) -> AppUpdatePreferences = {
+                    it.copy(lastCheckAtMillis = now, lastFailedCheckAtMillis = null, latestRelease = release)
+                }
+                withContext(ioDispatcher) { preferencesStore.update(update) }
+                ensureActive()
+                preferences = update(preferences)
+                release
             }
             // A transfer can supersede this check even if the request returns a late error.
             ensureActive()
@@ -358,13 +368,6 @@ class AppUpdateController(
                 onSuccess = { release ->
                     val current = AppVersion.parse(installed.versionName)
                     val newer = release?.takeIf { current != null && it.version > current }
-                    persist {
-                        it.copy(
-                            lastCheckAtMillis = now,
-                            lastFailedCheckAtMillis = null,
-                            latestRelease = release ?: it.latestRelease,
-                        )
-                    }
                     mutableState.update { state ->
                         state.copy(
                             lastCheckAtMillis = now,
@@ -381,7 +384,7 @@ class AppUpdateController(
                 },
                 onFailure = {
                     persist { it.copy(lastFailedCheckAtMillis = now) }
-                    if (manual) fail(AppUpdateFailure.CheckFailed, null) else setStatus(previousStatus)
+                    if (manual) fail(AppUpdateFailure.CheckFailed, null) else setStatus(failureStatus)
                 },
             )
         }
