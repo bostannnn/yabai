@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SourceType
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
 class StoredSessionServerAddressPreference @Inject constructor(
     private val preferences: Map<SourceType, @JvmSuppressWildcards RemoteServerAddressPreference>,
@@ -21,6 +22,8 @@ class AppNetworkChangeCoordinator(
         networkConnectivityMonitor: AppNetworkConnectivityMonitor,
         serverAddressPreference: StoredSessionServerAddressPreference,
     ) : this(networkConnectivityMonitor, serverAddressPreference as RemoteServerAddressPreference)
+
+    suspend fun isNetworkAvailable(): Boolean = networkConnectivityMonitor.networkStateFlow.first().isAvailable
 
     /**
      * Runs [onNewConnection] for each new connection, after pointing every source back at its primary

@@ -60,6 +60,7 @@ class RemoteDownloadQueueController(
     suspend fun enqueueReplacement(
         item: ReadableItem,
         canScheduleSource: (SourceType) -> Boolean,
+        afterRemoval: suspend () -> Unit = {},
         removeCopy: suspend () -> Boolean,
     ): DownloadQueueActionResult? {
         if (!replacing.add(item.id)) return null
@@ -68,7 +69,7 @@ class RemoteDownloadQueueController(
                 if (remoteDownloadDataSources.downloadDataSourceFor(item) == null) return@removing null
                 val entry = newDownloadEntry(item.id, item.libraryDisplayLabel(), listOf(item), listOf(item), timeProvider())
                 submissions.forEntry(entry.id) {
-                    store.reserveReplacement(entry, scheduler, canScheduleSource, removeCopy)
+                    store.reserveReplacement(entry, scheduler, canScheduleSource, removeCopy, afterRemoval)
                 }
             }
         } finally {

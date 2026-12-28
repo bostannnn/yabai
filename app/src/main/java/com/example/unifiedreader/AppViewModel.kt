@@ -690,7 +690,7 @@ class AppViewModel @Inject constructor(
             updateState = ::updateUiState,
             scope = viewModelScope,
             item = item,
-            showToast = toasts::show,
+            callbacks = AppRemoteDownloadController.RemovalCallbacks(appNetworkChangeCoordinator::isNetworkAvailable, toasts::show),
         )
     }
 

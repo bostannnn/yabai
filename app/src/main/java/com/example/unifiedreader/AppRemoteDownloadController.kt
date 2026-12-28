@@ -110,11 +110,11 @@ class AppRemoteDownloadController @Inject constructor(
     ): Boolean = runSuspendCatching {
         val entryId = scope.async {
             checkSourceIfUnknown(item.sourceType)
-            remoteDownloadQueueController.enqueueReplacement(item, canScheduleSource) {
-                val removed = libraryActionsCoordinator.deleteRemoteLocalFile(item, stateProvider().items)
+            remoteDownloadQueueController.enqueueReplacement(item, canScheduleSource, afterRemoval = {
                 catalogStateCoordinator.refreshAfterDeletion(scope, stateProvider, updateState)
                 deletionGeneration++
-                removed
+            }) {
+                libraryActionsCoordinator.deleteRemoteLocalFile(item, stateProvider().items)
             }?.also(onResult)?.entryId
         }.await()
         entryId != null && remoteDownloadQueueController.awaitReplacement(entryId, item.id)
@@ -193,12 +193,17 @@ class AppRemoteDownloadController @Inject constructor(
 
     internal val removals get() = remoteDownloadQueueController.removals
 
+    class RemovalCallbacks(
+        val isNetworkAvailable: suspend () -> Boolean,
+        val showToast: (AppToastMessage) -> Unit,
+    )
+
     fun onDeleteRemoteLocalFile(
         stateProvider: () -> AppUiState,
         updateState: AppUiStateUpdater,
         scope: CoroutineScope,
         item: ReadableItem,
-        showToast: (AppToastMessage) -> Unit = {},
+        callbacks: RemovalCallbacks,
     ) {
         val actions = resolveRemoteDownloadActionItems(item, stateProvider().items)
         val removedIds = actions.mapTo(mutableSetOf(), ReadableItem::id) + item.id
@@ -213,24 +218,25 @@ class AppRemoteDownloadController @Inject constructor(
             deletionGeneration++
             catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(scope, stateProvider, updateState, stateProvider().items)
             if (removed.isEmpty()) {
-                showToast(AppToastMessage("Couldn’t remove the download", AppToastIcon.Error))
+                callbacks.showToast(AppToastMessage("Couldn’t remove the download", AppToastIcon.Error))
             } else {
-                showToast(AppToasts.removedDownload(item) {
-                    scope.launch { undoRemoval(removed, showToast) }
+                callbacks.showToast(AppToasts.removedDownload(item) {
+                    scope.launch { undoRemoval(removed, callbacks) }
                 })
             }
         }
     }
 
-    private suspend fun undoRemoval(items: List<ReadableItem>, showToast: (AppToastMessage) -> Unit) {
-        checkSourceIfUnknown(items.first().sourceType)
+    private suspend fun undoRemoval(items: List<ReadableItem>, callbacks: RemovalCallbacks) {
+        val online = callbacks.isNetworkAvailable()
+        if (online) checkSourceIfUnknown(items.first().sourceType)
         val message = remoteDownloadQueueController.restoreRemovedDownloads(
-            items, remoteSourceConnectivityPolicy::canScheduleDownload,
+            items, { online && remoteSourceConnectivityPolicy.canScheduleDownload(it) },
         ) { source ->
             remoteSourceConnectivityPolicy.isUnavailable(source) ||
                 remoteSourceConnectivityStartupCoordinator.retrySource(source) is RemoteSourceConnectivityProbeResult.Offline
         }
-        if (message != null) showToast(AppToastMessage(message, AppToastIcon.Error))
+        if (message != null) callbacks.showToast(AppToastMessage(message, AppToastIcon.Error))
     }
 }
 

@@ -119,6 +119,30 @@ class AppRemoteDownloadControllerRemovalTest {
     }
 
     @Test
+    fun undoRestoresOtherIssuesWhileOneIsAlreadyDownloading() = runTest {
+        val next = book.copy(id = "next", remoteId = "next")
+        stored += listOf(other.id, next.id)
+        val queue = queue(object : RemoteItemDownloadDataSource by files {
+            override suspend fun downloadToLocalStorage(item: ReadableItem): android.net.Uri? {
+                if (item.id == book.id) release.await()
+                return files.downloadToLocalStorage(item)
+            }
+        })
+        val removed = queue.removals.remove(listOf(book, other, next))
+        val active = checkNotNull(queue.enqueue(book, emptyList()).entryId)
+        val undo = async { queue.restoreRemovedDownloads(removed, { true }) { false } }
+        runCurrent()
+
+        assertTrue(undo.isCompleted)
+        assertNull(undo.await())
+        assertEquals(setOf(other.id, next.id), stored)
+        release.complete(Unit)
+        runCurrent()
+        assertEquals(book.id, queue.resolveOpenItem(active)?.id)
+        assertEquals(removed.size, files.downloadToLocalStorageCalls)
+    }
+
+    @Test
     fun undoReportsServerLossDiscoveredByTheWorker() = runTest {
         val missing = FakeRemoteDownloadDataSource(book.sourceType, downloadFailure = java.io.IOException("offline"))
         val message = queue(missing).restoreRemovedDownloads(listOf(book), { true }) { sourceType ->

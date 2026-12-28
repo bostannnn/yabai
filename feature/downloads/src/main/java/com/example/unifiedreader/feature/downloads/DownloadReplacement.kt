@@ -17,6 +17,7 @@ internal suspend fun DownloadQueueStore.reserveReplacement(
     scheduler: DownloadWorkScheduler,
     canSchedule: (SourceType) -> Boolean,
     removeCopy: suspend () -> Boolean,
+    afterRemoval: suspend () -> Unit,
 ): DownloadQueueActionResult? = replacementStarts.forEntry(entry.id) {
     val source = entry.sourceType
     val offline = DownloadQueueActionResult("Can't reach ${source.displayName()}", true, DownloadQueueOutcome.SchedulingFailed)
@@ -29,14 +30,19 @@ internal suspend fun DownloadQueueStore.reserveReplacement(
             !accepted -> DownloadQueueActionResult(SchedulingFailureMessage, true, DownloadQueueOutcome.SchedulingFailed)
             !canSchedule(source) -> offline
             getEntry(entry.id)?.status != DownloadEntryStatus.Queued -> null
-            !removeCopy() -> null
             else -> {
-                ready = true
-                DownloadQueueActionResult(
-                    message = "Downloading ${entry.selectedItemTitle}",
-                    entryId = entry.id,
-                    queuedItemIds = entry.actionItemIds,
-                )
+                // Keep the worker behind the refresh, but never roll back once the old copy is gone.
+                ready = removeCopy()
+                afterRemoval()
+                if (ready) {
+                    DownloadQueueActionResult(
+                        message = "Downloading ${entry.selectedItemTitle}",
+                        entryId = entry.id,
+                        queuedItemIds = entry.actionItemIds,
+                    )
+                } else {
+                    null
+                }
             }
         }
     } finally {

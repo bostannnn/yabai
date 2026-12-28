@@ -48,7 +48,7 @@ class DownloadRemovals internal constructor(private val sources: List<RemoteItem
     }
 }
 
-/** A server last seen online can go away before the worker starts. Follow only the Undo entry. */
+/** A server last seen online can go away before the worker starts. Follow only entries created by Undo. */
 suspend fun RemoteDownloadQueueController.restoreRemovedDownloads(
     items: List<ReadableItem>,
     canSchedule: (SourceType) -> Boolean,
@@ -57,15 +57,23 @@ suspend fun RemoteDownloadQueueController.restoreRemovedDownloads(
     val source = items.first().sourceType
     val offline = "Can't reach ${source.displayName()}"
     if (!canSchedule(source)) return offline
-    val result = enqueueBatch(items, emptyList(), canSchedule)
-    val status = result.entryId?.let { id ->
-        observeEntries().map { snapshot -> snapshot.entries.firstOrNull { it.id == id }?.status }
-            .first { it != DownloadEntryStatus.Queued && it != DownloadEntryStatus.Running }
+    val batch = enqueueBatch(items, emptyList(), canSchedule)
+    val results = if (batch.outcome == DownloadQueueOutcome.AlreadyQueued && items.size > 1) {
+        // A list may have claimed one issue. Submit the rest before waiting for any transfer.
+        items.map { enqueue(it, emptyList(), canSchedule) }
+    } else {
+        listOf(batch)
     }
-    return when {
-        status == DownloadEntryStatus.PausedConnectivity -> offline
-        status == DownloadEntryStatus.Failed && serverUnavailable(source) -> offline
-        result.isError && result.outcome != DownloadQueueOutcome.AlreadyQueued -> result.message
-        else -> null
+    return results.firstNotNullOfOrNull { result ->
+        val status = result.entryId?.let { id ->
+            observeEntries().map { snapshot -> snapshot.entries.firstOrNull { it.id == id }?.status }
+                .first { it != DownloadEntryStatus.Queued && it != DownloadEntryStatus.Running }
+        }
+        when {
+            status == DownloadEntryStatus.PausedConnectivity -> offline
+            status == DownloadEntryStatus.Failed && serverUnavailable(source) -> offline
+            result.isError && result.outcome != DownloadQueueOutcome.AlreadyQueued -> result.message
+            else -> null
+        }
     }
 }

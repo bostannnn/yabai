@@ -241,21 +241,24 @@ class AppCatalogDownloadRaceTest {
 
     @Test
     fun `offline Undo reports the server without a queued job or restored device marks`() = runTest {
-        val catalog = Catalog(this, listOf(book))
-        catalog.stored += book.id
-        catalog.startHeldScan(listOf(book)).complete(Unit)
-        runCurrent()
-        catalog.removeWithUndo(book)
-        runCurrent()
-        catalog.policy.markUnavailable(book.sourceType)
-        requireNotNull(catalog.toasts.single().onAction).invoke()
-        runCurrent()
+        for (deviceOffline in listOf(false, true)) {
+            val catalog = Catalog(this, listOf(book))
+            catalog.policy.markReachable(book.sourceType)
+            catalog.stored += book.id
+            catalog.startHeldScan(listOf(book)).complete(Unit)
+            runCurrent()
+            catalog.removeWithUndo(book)
+            runCurrent()
+            if (deviceOffline) catalog.network.setNetworkAvailable(false) else catalog.policy.markUnavailable(book.sourceType)
+            requireNotNull(catalog.toasts.single().onAction).invoke()
+            runCurrent()
 
-        assertEquals("Can't reach Kavita", catalog.toasts.last().text)
-        assertTrue(catalog.toasts.last().isError)
-        assertTrue(catalog.queue.entries.isEmpty())
-        assertTrue(catalog.stored.isEmpty())
-        catalog.assertDownloaded(emptySet())
+            assertEquals("Can't reach Kavita", catalog.toasts.last().text)
+            assertTrue(catalog.toasts.last().isError)
+            assertTrue(catalog.queue.entries.isEmpty())
+            assertTrue(catalog.stored.isEmpty())
+            catalog.assertDownloaded(emptySet())
+        }
     }
 
     // The reducer already has the new catalog while the screen still shows the previous one.
@@ -294,6 +297,8 @@ class AppCatalogDownloadRaceTest {
         private val documents = FakeLocalDocumentRepository()
         private val reader = FakeReaderSessionStore()
         val policy = RemoteSourceConnectivityPolicy()
+        val network = FakeAppNetworkConnectivityMonitor(initialAvailable = true)
+        private val connections = AppNetworkChangeCoordinator(network, StoredSessionServerAddressPreference(emptyMap()))
         val queue = TestDownloadQueueStore()
         val toasts = mutableListOf<AppToastMessage>()
         private val covers = RemoteCoverController(
@@ -341,9 +346,10 @@ class AppCatalogDownloadRaceTest {
         }
 
         fun removeWithUndo(item: ReadableItem) {
-            controller.onDeleteRemoteLocalFile({ state }, { reducer -> state = reducer(state) }, scope, item) { toast ->
-                toasts += toast
-            }
+            controller.onDeleteRemoteLocalFile(
+                { state }, { reducer -> state = reducer(state) }, scope, item,
+                AppRemoteDownloadController.RemovalCallbacks(connections::isNetworkAvailable) { toast -> toasts += toast },
+            )
         }
 
         fun startHeldScan(items: List<ReadableItem>): CompletableDeferred<Unit> {
