@@ -81,13 +81,7 @@ public final class AppKavitaCoordinator: Sendable {
           activeBaseUrl: input.activeBaseUrl, username: input.username, password: input.password,
           accessToken: saved?.accessToken, refreshToken: saved?.refreshToken, apiKey: saved?.apiKey),
         activeConnection: active,
-        fallbackSession: saved?.copy {
-          $0.displayName = input.displayName
-          $0.baseUrl = input.baseUrl
-          $0.backupBaseUrl = input.backupBaseUrl
-          $0.activeBaseUrl = input.activeBaseUrl
-          $0.username = input.username
-        },
+        fallbackSession: saved,
         successConnectionMessage: connectionSuccessMessage(
           message: "Connected to Kavita. Tap Sync now to get your library.",
           cleartextWarningMessage: input.cleartextWarningMessage),
@@ -170,7 +164,7 @@ public final class AppKavitaCoordinator: Sendable {
       try await store.saveAfterRun(
         preparation: preparation, session: result.session, activeBaseUrl: result.activeBaseUrl)
       policy.markReachable(.KAVITA)
-      if !fast || result.hasCatalogChanges { try await clearCoverState() }
+      try await clearCoverState()
       return result
     }
     switch outcome {

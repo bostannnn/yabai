@@ -8,6 +8,7 @@ public func pullKavitaJournalCache(
   entries: [KavitaChapterCatalogEntry], journalRepository: (any JournalRepository)?
 ) async throws {
   guard let repository = journalRepository else { return }
+  let start = try await repository.getCleanJournalEntriesForSource(sourceType: .KAVITA)
   let items = ModelOrderedMap(
     entries.compactMap { entry in
       entry.item.remoteId.flatMap(kotlinIntOrNull).map { ($0, entry.item) }
@@ -92,17 +93,19 @@ public func pullKavitaJournalCache(
         remoteUpdatedAtEpochMillis: now, syncState: .CLEAN)
     }
   }
-  try await repository.replaceCleanSourceJournalCache(
-    sourceType: .KAVITA, events: events + progressEvents, entries: merged.values,
-    sessions: sessions, preserveReviewFieldsWhenIncomingBlank: preserveReviews,
-    preserveRatingWhenIncomingBlank: preserveReviews || ratingFailed,
-    preserveReadingEventsWhenIncomingIncomplete: !failed.isEmpty,
-    preserveReadingSessionsWhenIncomingIncomplete: !failed.isEmpty,
-    readingEventReplacementItemIds: replacements, readingSessionReplacementItemIds: replacements,
-    journalEntryReplacementItemIds: nil,
-    preserveRatingOnlyEntriesWhenIncomingMissing: true,
-    ratingOnlyPreservationExcludedItemIds: ModelStringSet(ratings.keys.compactMap { items[$0]?.id })
-  )
+  try await JournalPull.$current.withValue(JournalPull(source: .KAVITA, clean: start)) {
+    try await repository.replaceCleanSourceJournalCache(
+      sourceType: .KAVITA, events: events + progressEvents, entries: merged.values,
+      sessions: sessions, preserveReviewFieldsWhenIncomingBlank: preserveReviews,
+      preserveRatingWhenIncomingBlank: preserveReviews || ratingFailed,
+      preserveReadingEventsWhenIncomingIncomplete: !failed.isEmpty,
+      preserveReadingSessionsWhenIncomingIncomplete: !failed.isEmpty,
+      readingEventReplacementItemIds: replacements, readingSessionReplacementItemIds: replacements,
+      journalEntryReplacementItemIds: nil,
+      preserveRatingOnlyEntriesWhenIncomingMissing: true,
+      ratingOnlyPreservationExcludedItemIds: ModelStringSet(ratings.keys.compactMap { items[$0]?.id })
+    )
+  }
 }
 
 // One Kavita server per journal. The catalog and background paths share the repository

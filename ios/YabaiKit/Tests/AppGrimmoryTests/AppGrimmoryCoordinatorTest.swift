@@ -61,6 +61,22 @@ struct AppGrimmoryCoordinatorTest {
     #expect(policy.reachabilityFor(.GRIMMORY) == .Online)
   }
 
+  @Test func reconnectSavesEdits() async throws {
+    let saved = savedGrimmorySession()
+    let store = FakeGrimmoryCredentialStore(saved)
+    let subject = coordinator(.init(), store)
+    var input = connection
+    input.password = ""
+    input.displayName = "Renamed"
+    input.backupBaseUrl = "https://backup.example"
+    let preparation = try ready(subject.prepareConnect(connection: input))
+    guard case .success = try await subject.executeConnect(preparation: preparation)
+    else { Issue.record("Expected success"); return }
+    #expect(store.sessionFlow.value?.displayName == input.displayName)
+    #expect(store.sessionFlow.value?.backupBaseUrl == input.backupBaseUrl)
+    #expect(store.sessionFlow.value?.refreshToken == saved.refreshToken)
+  }
+
   @Test("executeConnect persists session and returns sync guidance message")
   func executeConnectPersistsSessionAndReturnsSyncGuidanceMessage() async throws {
     let store = FakeGrimmoryCredentialStore()

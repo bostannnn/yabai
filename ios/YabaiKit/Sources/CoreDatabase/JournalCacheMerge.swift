@@ -17,6 +17,8 @@ extension JournalDao {
     preserveRatingOnlyEntriesWhenIncomingMissing: Bool = false,
     ratingOnlyPreservationExcludedItemIds: ModelStringSet? = nil
   ) async throws {
+    // Capture before GRDB dispatches the write to its database queue.
+    let pull = JournalPull.current.flatMap { textEquals($0.source.rawValue, sourceType) ? $0 : nil }
     try await database.write { db in
       let protectedEventIds = ModelStringSet(
         try Self.getDirtyReadingEventIdsForSource(db, sourceType: sourceType))
@@ -30,17 +32,28 @@ extension JournalDao {
         try Self.getDirtyReadingSessionIdsForSource(db, sourceType: sourceType)
           .filter { !dirtyToReplace.contains($0) })
       for id in localIds { protectedSessions.insert(id) }
-      let protectedEntries = ModelStringSet(
+      var protectedEntries = ModelStringSet(
         try Self.getDirtyJournalEntryIdsForSource(db, sourceType: sourceType))
-      let clean: ModelStringMap<ItemJournalEntryEntity>
-      if preserveReviewFieldsWhenIncomingBlank || preserveRatingOnlyEntriesWhenIncomingMissing {
-        clean = ModelStringMap(
+      let preserveFields = preserveReviewFieldsWhenIncomingBlank || preserveRatingOnlyEntriesWhenIncomingMissing
+      let current: ModelStringMap<ItemJournalEntryEntity>
+      if pull != nil || preserveFields {
+        current = ModelStringMap(
           try Self.getCleanJournalEntriesForSource(db, sourceType: sourceType).map {
             ($0.itemId, $0)
           })
       } else {
-        clean = [:]
+        current = [:]
       }
+      var replacementIds = journalEntryReplacementItemIds
+      if let pull {
+        for (id, row) in current where pull.clean[id] != row.toDomainOrNull() {
+          protectedEntries.insert(id)
+          if replacementIds == nil { replacementIds = ModelStringSet(current.keys) }
+        }
+        // A local deletion during the pull must not be undone by stale server text.
+        for id in pull.clean.keys where current[id] == nil { protectedEntries.insert(id) }
+      }
+      let clean = preserveFields ? current : [:]
       let merged = entries.filter { !protectedEntries.contains($0.itemId) }.map { entry in
         guard let existing = clean[entry.itemId], trimmed(entry.reviewText).isEmpty,
           existing.hasReviewCache
@@ -92,11 +105,11 @@ extension JournalDao {
       if !dirtyToReplace.isEmpty {
         try Self.deleteReadingSessionsByIds(db, sessionIds: Array(dirtyToReplace))
       }
-      if let ids = journalEntryReplacementItemIds {
-        let nonblankIds = ids.filter { !trimmed($0).isEmpty }
-        if !nonblankIds.isEmpty {
+      if let ids = replacementIds {
+        let nonblankIds = ids.filter { !protectedEntries.contains($0) && !trimmed($0).isEmpty }
+        for offset in stride(from: 0, to: nonblankIds.count, by: 900) {
           try Self.deleteCleanJournalEntriesForSourceItems(
-            db, sourceType: sourceType, itemIds: nonblankIds)
+            db, sourceType: sourceType, itemIds: Array(nonblankIds.dropFirst(offset).prefix(900)))
         }
       } else {
         try Self.deleteCleanJournalEntriesForSource(db, sourceType: sourceType)

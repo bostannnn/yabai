@@ -70,7 +70,28 @@ private struct ReaderPull: SourceProgressSync {
   }
 }
 
+private final class IndexedDownloads: IndexedReaderStorage {
+  let sourceType = SourceType.GRIMMORY
+  let checks = CurrentValueFlow<[Bool]>([])
+  func storedDocumentUri(item: ReadableItem) -> URL? {
+    checks.update { $0.append(Thread.isMainThread) }
+    return URL(fileURLWithPath: "/downloads/book.epub")
+  }
+  func downloadToLocalStorage(item: ReadableItem) async throws -> URL? { nil }
+  func storedDocumentItemIds(items: [ReadableItem]) async throws -> ModelStringSet { [] }
+  func deleteStoredDocument(item: ReadableItem) async throws -> Bool { false }
+}
+
 @MainActor struct AppReaderCoordinatorAddedTest {
+  @Test func firstIndexedOpenChecksStorageOffMain() async throws {
+    let data = IndexedDownloads()
+    let r = ReaderActions(grimmoryBook, connection: .Offline, downloads: [data])
+    defer { r.h.scope.cancel() }
+    try await r.select(grimmoryBook)?.value
+    #expect(data.checks.value == [false])
+    #expect(r.state.selectedItem == grimmoryBook)
+  }
+
   @Test func lateImportDuringRemoteOpenKeepsTappedBook() async throws {
     let started = ReaderTestGate(), resume = ReaderTestGate()
     let pull = ReaderPull(sourceType: .KAVITA) {

@@ -1,7 +1,12 @@
+import AppCore
 import CoreModel
+import DataGrimmory
 import DataRepository
+import FeatureDownloads
 import Foundation
 import Synchronization
+
+extension RemoteDocumentDownloadRepository: IndexedReaderStorage where Session == GrimmoryStoredSession {}
 
 /// Existing downloads can have a cover hash from an address or revision we no longer know.
 /// Keep every old name for cleanup, newest first for offline reads.

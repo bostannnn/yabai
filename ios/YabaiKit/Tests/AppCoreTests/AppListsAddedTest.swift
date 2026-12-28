@@ -6,6 +6,31 @@ import Foundation
 import Testing
 
 @MainActor struct AppListsAddedTest {
+  @Test func failedInsertRetriesOnceThenAcceptsSameInput() async throws {
+    let h = try ListsHarness()
+    defer { h.stop() }
+    let book = listIssue(1)
+    let id = try await h.store.createList(name: "Next", items: [book])
+    try await h.store.setKeepNextDownloaded(listId: id, keep: true)
+    try await h.observe()
+    let effect = AppListDownloads(model: h.model, scope: h.scope, sleep: { _ in })
+    var reports: [KeepDownloadedCallback] = []
+    try await effect.update(h.uiState) { _, report in reports.append(report) }?.value
+    let first = try #require(reports.first)
+    first(.failed(nil))
+    try await drainReaderScope(h.scope)
+    try #require(reports.count == 2)
+    reports.last?(.failed(nil))
+    try await drainReaderScope(h.scope)
+    #expect(reports.count == 2)
+    var accepted: [String] = []
+    try await effect.update(h.uiState) { items, report in
+      accepted = items.map(\.id)
+      report(.accepted(accepted))
+    }?.value
+    #expect(accepted == [book.id])
+  }
+
   @Test func keepDownloadedSplitsServersAndSkipsActiveBooks() async throws {
     let h = try ListsHarness()
     defer { h.stop() }

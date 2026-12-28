@@ -1,7 +1,7 @@
 import CoreCommon
 import CoreModel
 
-private struct RemoteItemLocalStateRefreshAnchor: Hashable, Sendable {
+struct RemoteItemLocalStateRefreshAnchor: Hashable, Sendable {
   let catalog: CatalogListIdentity
   let downloaded: ModelStringSet
   let available: ModelStringSet
@@ -23,8 +23,16 @@ private struct RemoteItemLocalStateRefreshAnchor: Hashable, Sendable {
 }
 
 @MainActor final class AppCatalogAvailabilityRefresh {
-  private var request: UInt64 = 0
+  private(set) var request: UInt64 = 0
   private var job: Task<Void, Error>?
+
+  func acceptRemoval(_ ticket: UInt64) -> Bool {
+    guard ticket == request else { return false }
+    // Supersede other removals even when the optimistic marks already match the result.
+    request &+= 1
+    return true
+  }
+
   func start(
     scope: TaskScope, assembler: AppLibraryStateAssembler, updateState: @escaping AppUiStateUpdater,
     remote: RemoteItemScopeIds? = nil
@@ -61,7 +69,6 @@ private struct RemoteItemLocalStateRefreshAnchor: Hashable, Sendable {
         var retry = false
         updateState { state in
           guard RemoteItemLocalStateRefreshAnchor(state) == anchor else {
-            // A deletion can clear refreshing with marks from an older catalog.
             // The retry captures a new anchor, so another retry needs another change.
             retry = true
             var next = state

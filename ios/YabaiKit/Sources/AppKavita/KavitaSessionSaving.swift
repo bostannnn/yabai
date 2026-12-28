@@ -1,7 +1,10 @@
 import AppCore
+import CoreModel
 import DataKavita
 import DataRepository
 import Synchronization
+
+extension KavitaStoredSession: MutableActiveAddress {}
 
 typealias KavitaSyncReady = SourceSyncPreparation<KavitaCatalogSyncRequest, KavitaStoredSession>
   .Ready
@@ -24,8 +27,8 @@ extension KavitaCredentialStore {
     return { renewed in
       let previous = expected.withLock { $0 }
       let next = previous.withTokens(renewed)
-      if try await self.commit(next, replacing: previous, rotated: true) != nil {
-        expected.withLock { $0 = next }
+      if let saved = try await self.commit(next, replacing: previous, rotated: true) {
+        expected.withLock { $0 = saved }
       }
     }
   }
@@ -46,7 +49,9 @@ extension KavitaCredentialStore {
         $0.displayName = request.displayName
         $0.baseUrl = request.baseUrl
         $0.backupBaseUrl = request.backupBaseUrl
-        $0.activeBaseUrl = active
+        if expected.activeBaseUrl.map(textKey) == saved.activeBaseUrl.map(textKey) {
+          $0.activeBaseUrl = active
+        }
         $0.username = request.username
       }, replacing: expected)
     }

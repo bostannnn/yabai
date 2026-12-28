@@ -172,6 +172,11 @@ final class FakeKavitaApi: TestKavitaApi, @unchecked Sendable {
   }
 }
 final class RecordingJournalRepository: JournalRepository, @unchecked Sendable {
+  var readClean: @Sendable () -> [ItemJournalEntry] = { [] }
+  var pullAtReplacement: JournalPull?
+  func getCleanJournalEntriesForSource(sourceType: SourceType) async throws -> [ItemJournalEntry] {
+    readClean().filter { $0.sourceType == sourceType }
+  }
   let dirtyEntries: [ItemJournalEntry]
   init(dirtyEntries: [ItemJournalEntry] = []) { self.dirtyEntries = dirtyEntries }
   var replacedSourceType: SourceType?, replacedEvents: [JournalReadingEvent] = [],
@@ -219,6 +224,7 @@ final class RecordingJournalRepository: JournalRepository, @unchecked Sendable {
     preserveRatingOnlyEntriesWhenIncomingMissing: Bool,
     ratingOnlyPreservationExcludedItemIds: ModelStringSet?
   ) async throws {
+    pullAtReplacement = JournalPull.current
     replacedSourceType = sourceType
     replacedEvents = events
     replacedEntries = entries

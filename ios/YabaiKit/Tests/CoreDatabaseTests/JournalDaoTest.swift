@@ -6,6 +6,60 @@ import Testing
 @testable import CoreDatabase
 
 struct JournalDaoTest {
+  @Test(arguments: [SourceType.KAVITA, .GRIMMORY])
+  func stalePullKeepsUploadedReview(source: SourceType) async throws {
+    let dao = JournalDao(database: try UnifiedReaderDatabaseFactory.inMemory())
+    let old = journalEntry(itemId: "book", reviewText: "old", syncState: "CLEAN").copy {
+      $0.sourceType = source.rawValue
+      if source == .GRIMMORY { $0.remoteReviewNoteId = "9" }
+    }
+    let pending = old.copy { $0.itemId = "pending"; $0.syncState = "DIRTY"; $0.reviewText = "waiting" }
+    let removed = old.copy { $0.itemId = "removed"; $0.rating = nil }
+    let deletedLocally = old.copy { $0.itemId = "local deletion" }
+    try await dao.insertJournalEntries(entries: [old, pending, removed, deletedLocally])
+    let start = try await dao.getCleanJournalEntriesForSource(sourceType: source.rawValue)
+    let pull = JournalPull(source: source, clean: start.compactMap { $0.toDomainOrNull() })
+
+    // History is still loading. The edit can share the previous timestamp, and
+    // an upload already pending when the pull started can settle without an edit.
+    let edit = old.copy { $0.reviewText = "new"; $0.syncState = "DIRTY" }
+    try await dao.insertJournalEntry(entry: edit)
+    for entry in [edit, pending] {
+      try await dao.settleJournalEntry(uploaded: entry, syncState: "CLEAN", note: .unchanged)
+    }
+    try await dao.deleteItemJournal(itemId: deletedLocally.itemId)
+    try await JournalPull.$current.withValue(pull) {
+      try await dao.replaceCleanSourceJournalCache(
+        sourceType: source.rawValue, events: [], entries: [old, deletedLocally],
+        preserveRatingOnlyEntriesWhenIncomingMissing: source == .KAVITA)
+    }
+    #expect(try await dao.getJournalEntry(itemId: "book") == edit.copy { $0.syncState = "CLEAN" })
+    #expect(try await dao.getJournalEntry(itemId: "pending") == pending.copy { $0.syncState = "CLEAN" })
+    #expect(try await dao.getJournalEntry(itemId: removed.itemId) == nil)
+    #expect(try await dao.getJournalEntry(itemId: deletedLocally.itemId) == nil)
+  }
+
+  @Test(arguments: [SourceType.KAVITA, .GRIMMORY])
+  func unchangedCleanReviewsFollowServerEditsAndDeletions(source: SourceType) async throws {
+    let dao = JournalDao(database: try UnifiedReaderDatabaseFactory.inMemory())
+    let old = journalEntry(itemId: "book", reviewText: "old", syncState: "CLEAN").copy {
+      $0.sourceType = source.rawValue
+    }
+    let removed = old.copy { $0.itemId = "removed"; $0.rating = nil }
+    try await dao.insertJournalEntries(entries: [old, removed])
+    let start = try await dao.getCleanJournalEntriesForSource(sourceType: source.rawValue)
+    try #require(start.count == 2)
+    let remote = old.copy { $0.reviewText = "server edit" }
+    let pull = JournalPull(source: source, clean: start.compactMap { $0.toDomainOrNull() })
+    try await JournalPull.$current.withValue(pull) {
+      try await dao.replaceCleanSourceJournalCache(
+        sourceType: source.rawValue, events: [], entries: [remote],
+        preserveRatingOnlyEntriesWhenIncomingMissing: source == .KAVITA)
+    }
+    #expect(try await dao.getJournalEntry(itemId: "book") == remote)
+    #expect(try await dao.getJournalEntry(itemId: "removed") == nil)
+  }
+
   @Test(arguments: [false, true])
   func editDuringNoteCreationOrDeletion(deleting: Bool) async throws {
     let dao = JournalDao(database: try UnifiedReaderDatabaseFactory.inMemory())

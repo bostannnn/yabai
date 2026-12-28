@@ -5,7 +5,7 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 
 ## Where this stands
 
-**29 December 2026: two rounds of fixes are on local `main`, not on the phone.** Round 1 (28 December): the four groups
+**28 December 2026: two rounds of fixes and the fix round of the whole-range review are on local `main` and, as build 35, on the phone.** Round 1 (28 December): the four groups
 the owner chose. Round 2 (the night after): the high and medium bugs of sections 2 and 3, and four performance rows. What
 is fixed, what was taken out again and what is left is in "Phase 2 log" at the end. The tables below are the list as it
 was written on 27 December.
@@ -324,5 +324,40 @@ cover decoding and the covers' file checks (`isNonemptyRegularFile`). The trace 
 on the Mac (gone after a restart); read it with `/tmp/kavita/rev/prof5.py`. The next build is recorded the same way
 (`/tmp/kavita/rev/fresh.sh 25s <out>`) and compared with these numbers.
 
-**Before the next version on the phone:** then the Codex review of everything since the last version, the app tests
-of the changed screens and the server walks, as `CLAUDE.md` says.
+**28 December 2026, before the version: the whole-range review and its fix round.** One fresh Codex session read
+everything since build 34 (`4cdc7b68`) and found ten things, three of them serious; two of those came from round 2's own
+sign-in fix and were missed by the reviews of single pieces. All ten were real and are fixed, each with a test that failed
+before (three Codex writers, one after another):
+
+| Finding | Fix | Kotlin |
+|---|---|---|
+| Kavita's Reconnect showed success and dropped an edited backup address or name | the saved session is the one compared against (`AppKavitaCoordinator.swift:84`) | Android keeps the edits |
+| A network change during a token renewal dropped the new tokens (Kavita and Grimmory) | the renewal is written keeping the address that is current; other differences are still refused (`KeychainSourceSessionStore.swift`) | needs the same compare and merge |
+| A journal pull that began before an edit put the old text back over the uploaded note (both servers) | decided at the commit: entries changed, uploaded or deleted since the pull began are kept (`CoreModel/JournalPull.swift`, `JournalCacheMerge.swift`); the upload lock is not held across the pull | both `JournalSyncSupport.kt` and `JournalDao.kt:161` |
+| Downloads hid Read for a book that left the server's catalog | Read stays for a book outside the catalog | Android checks the files |
+| Removing one book could mark another as not downloaded | removal goes through the same refresh generation as the other checks | fixed there |
+| A database watch that broke while the grid stood still went unnoticed | Retry is offered, the place is kept | iPhone only |
+| Missing covers were not tried again after an unchanged sync | the cheap re-arm runs after every successful sync | selective retry |
+| "Keep the next N downloaded" stalled after a failed queue insert | one retry, and the failed input is not remembered as done | bounded retry |
+| The first Grimmory open could list old-name files on the main actor | the look-up runs off the main actor | none |
+| A large "Mark unread" could erase a page read meanwhile | a book whose progress changed after the request is skipped | Android applies at once |
+
+**Checked on the final code (`d96f2c70`):** 4,605 unit tests in 28 targets, none failed. Every walk with the pretend server,
+23 of 23 in 27 minutes. App tests on one simulator: `testLibraryViewsAndFinished`, `testALetterLandsBelowTheHeading`,
+`testTheListComesUpAndTheFrontBookStaysInTheBar`, `testCatalogAlphabet`, `testSearchFromLists`, `testJournalOverview`,
+`testListActions`, `testSmartListDraft`, `test1FirstLaunchAndLocalLibrary`, `testEPUBTurnsAndReopen` and
+`testContinuousScrollAndCustomSizeSurviveReopen` pass. What did not count:
+- `testContinuousScrollAndCustomSizeSurviveReopen` failed twice on the new code and passed on build 34's: right after the
+  start XCTest asked whether the pile can be tapped while it was still arriving. `foldLibraryList` in `WalkSupport.swift`
+  now waits a second first; with that it passes. Both builds show the same Library for that seed.
+- `test9SelectedBooks` fails on build 34's code too; `test9SearchLocalBooks` needs "Field Notes.pdf" put into the app by
+  hand (known). `testJournalPile` and `testImportingAFile` skip themselves on a simulator without reading history and
+  without `Long.cbz`. So bulk selection, the Journal's pile and the import sheet were not walked.
+- A simulator that ran the walks keeps the pretend server's sign-in in its keychain over an uninstall: reset it
+  (`xcrun simctl keychain <id> reset`) before a first-launch test.
+
+**Build 35 is on the owner's iPhone** since 28 December 2026, over build 34 with its data, from `d96f2c70`, on the
+owner's word in chat. The signing still ends on 2 January 2027, 22:47. Not pushed. **Open:** the owner's look at it; one
+recording of build 35's fresh start (`/tmp/kavita/rev/fresh.sh 25s <out>`) to set against build 34's numbers above; R5 and
+R13 (the owner's decisions), R6 and E1 (need the device or the server); the visual fixes that need taps were never seen
+on a simulator.

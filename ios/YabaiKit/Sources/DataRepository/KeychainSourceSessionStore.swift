@@ -89,6 +89,16 @@ private func writes<S>(for flow: CurrentValueFlow<S?>) -> SessionWrites<S> {
 }
 private let mayCommitSession = TaskLocal<(@Sendable () -> Bool)?>(wrappedValue: nil)
 
+package protocol MutableActiveAddress: StoredSourceSession {
+  var activeBaseUrl: String? { get set }
+}
+
+private func keepingAddress<S: StoredSourceSession>(_ session: S, of current: S) -> S? {
+  guard var copy = session as? any MutableActiveAddress else { return nil }
+  copy.activeBaseUrl = current.activeBaseUrl
+  return copy as? S
+}
+
 extension SourceSessionStore {
   package func afterRenewal(_ session: Session) -> Session {
     guard let rotation = writes(for: sessionFlow).rotation.withLock({ $0 }),
@@ -109,7 +119,10 @@ extension SourceSessionStore {
     for session: Session, rotating: Bool = true, _ change: @Sendable (Session) async throws -> Session?
   ) async throws -> Session? {
     try await writes(for: sessionFlow).renewal.withLock {
-      let expected = afterRenewal(storedSnapshot(for: session))
+      let original = storedSnapshot(for: session)
+      let expected = afterRenewal(original)
+      // A late failover must not undo the network change kept by a renewal.
+      if !rotating, expected.activeBaseUrl.map(textKey) != original.activeBaseUrl.map(textKey) { return nil }
       guard sessionFlow.value == expected else { return nil }
       guard let next = try await change(expected) else { return expected }
       return try await commit(next, replacing: expected, rotated: rotating)
@@ -123,16 +136,26 @@ extension SourceSessionStore {
     let state = writes(for: sessionFlow)
     @Sendable func write() async throws -> Session? {
       try await state.commit.withLock {
-        guard sessionFlow.value == expected else { return nil }
-        try await mayCommitSession.withValue({ sessionFlow.value == expected }) { try await save(session: next) }
-        guard sessionFlow.value == next else { return nil }
+        guard let current = sessionFlow.value else { return nil }
+        let value: Session
+        if current == expected {
+          value = next
+        } else {
+          // A network change can clear the preferred address while the server rotates
+          // the pair. Every other field, including the old credentials, must still match.
+          guard rotated, keepingAddress(expected, of: current) == current,
+                let merged = keepingAddress(next, of: current) else { return nil }
+          value = merged
+        }
+        try await mayCommitSession.withValue({ sessionFlow.value == current }) { try await save(session: value) }
+        guard sessionFlow.value == value else { return nil }
         if rotated {
           state.rotation.withLock {
             let initial = $0?.latest == expected ? $0?.initial ?? expected : expected
-            $0 = (initial, expected, next)
+            $0 = (initial, expected, value)
           }
         }
-        return next
+        return value
       }
     }
     guard rotated else { return try await write() }

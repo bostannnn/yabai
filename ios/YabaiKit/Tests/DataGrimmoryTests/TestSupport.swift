@@ -45,6 +45,9 @@ extension GrimmoryJSON {
 }
 
 actor RecordingJournalRepository: JournalRepository {
+  var pullAtReplacement: JournalPull?
+  private var readClean: (@Sendable () async -> [ItemJournalEntry])?
+  func onCleanRead(_ read: @escaping @Sendable () async -> [ItemJournalEntry]) { readClean = read }
   let dirtyEntries: [ItemJournalEntry]
   let dirtySessions: [JournalReadingSession]
   let cleanEntries: [ItemJournalEntry]
@@ -58,7 +61,8 @@ actor RecordingJournalRepository: JournalRepository {
   }
   var markedSessionSyncStates: [String: SyncState] = [:]
   func getCleanJournalEntriesForSource(sourceType: SourceType) async throws -> [ItemJournalEntry] {
-    cleanEntries.filter { $0.sourceType == sourceType }
+    let entries = await readClean?() ?? cleanEntries
+    return entries.filter { $0.sourceType == sourceType }
   }
   func getDirtyReadingSessionsForSource(sourceType: SourceType) async throws
     -> [JournalReadingSession]
@@ -114,6 +118,7 @@ actor RecordingJournalRepository: JournalRepository {
     preserveRatingOnlyEntriesWhenIncomingMissing: Bool,
     ratingOnlyPreservationExcludedItemIds: ModelStringSet?
   ) async throws {
+    pullAtReplacement = JournalPull.current
     replacedSourceType = sourceType
     replacedEvents = events
     replacedEntries = entries

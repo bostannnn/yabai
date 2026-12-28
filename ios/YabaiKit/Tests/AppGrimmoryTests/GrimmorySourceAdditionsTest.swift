@@ -88,9 +88,11 @@ struct GrimmorySourceAdditionsTest {
       Issue.record("Expected a saved sign-in")
       return
     }
+    let refreshes = Mutex(0)
     let result = try await source.executeSync(
       preparation: prepared, action: .sync,
-      clearCoverState: { Issue.record("Unexpected cover reset") }, onProgress: { _ in })
+      clearCoverState: { refreshes.withLock { $0 += 1 } }, onProgress: { _ in })
+    #expect(refreshes.withLock { $0 } == 1)
     guard case .success(_, _, _, _, let changed, _) = result else {
       Issue.record("Expected success")
       return
@@ -151,6 +153,14 @@ struct GrimmorySourceAdditionsTest {
       _ = try await subject.getCoverUri(item: item.copy { $0.remoteId = nil }, variant: .Grid)
       Issue.record("Expected missing book id")
     } catch { #expect(error.localizedDescription == "Unable to resolve Grimmory book id.") }
+  }
+
+  @Test func documentRepositoryOptsIntoBackgroundLookup() {
+    let content: any RemoteItemDownloadDataSource = GrimmoryContentRepository(
+      filesDirectory: FileManager.default.temporaryDirectory,
+      grimmoryApiFactory: ClosureGrimmoryApiFactory { _ in AdapterApi() },
+      grimmoryCredentialStore: store, cacheInvalidationDispatcher: { _ in })
+    #expect(content is any IndexedReaderStorage)
   }
 
   @Test(arguments: [false, true])

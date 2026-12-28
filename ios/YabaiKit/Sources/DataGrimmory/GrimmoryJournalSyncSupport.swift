@@ -18,12 +18,11 @@ public func pullGrimmoryJournalCache(
   onBookHistoryLoaded: @Sendable (Int, Int) -> Void = { _, _ in }
 ) async throws {
   guard let repository = journalRepository else { return }
+  let start = try await repository.getCleanJournalEntriesForSource(sourceType: .GRIMMORY)
   let changed: ModelStringSet?
   if changedBooksOnly {
     guard
-      let scope = try await grimmoryJournalPullScope(
-        entries: entries,
-        storedEntries: repository.getCleanJournalEntriesForSource(sourceType: .GRIMMORY))
+      let scope = grimmoryJournalPullScope(entries: entries, storedEntries: start)
     else { return }
     changed = scope
   } else {
@@ -68,15 +67,17 @@ public func pullGrimmoryJournalCache(
   let progressEvents = entries.filter { replacements?.contains($0.item.id) ?? true }.compactMap {
     $0.toFinishedProgressJournalEvent()
   }.filter { !finished.contains($0.itemId) }
-  try await repository.replaceCleanSourceJournalCache(
-    sourceType: .GRIMMORY, events: events + progressEvents, entries: journalEntries,
-    sessions: sessions,
-    preserveReviewFieldsWhenIncomingBlank: preserveReviews, preserveRatingWhenIncomingBlank: false,
-    preserveReadingEventsWhenIncomingIncomplete: !failed.isEmpty,
-    preserveReadingSessionsWhenIncomingIncomplete: !failed.isEmpty,
-    readingEventReplacementItemIds: replacements, readingSessionReplacementItemIds: replacements,
-    journalEntryReplacementItemIds: nil, preserveRatingOnlyEntriesWhenIncomingMissing: false,
-    ratingOnlyPreservationExcludedItemIds: nil)
+  try await JournalPull.$current.withValue(JournalPull(source: .GRIMMORY, clean: start)) {
+    try await repository.replaceCleanSourceJournalCache(
+      sourceType: .GRIMMORY, events: events + progressEvents, entries: journalEntries,
+      sessions: sessions,
+      preserveReviewFieldsWhenIncomingBlank: preserveReviews, preserveRatingWhenIncomingBlank: false,
+      preserveReadingEventsWhenIncomingIncomplete: !failed.isEmpty,
+      preserveReadingSessionsWhenIncomingIncomplete: !failed.isEmpty,
+      readingEventReplacementItemIds: replacements, readingSessionReplacementItemIds: replacements,
+      journalEntryReplacementItemIds: nil, preserveRatingOnlyEntriesWhenIncomingMissing: false,
+      ratingOnlyPreservationExcludedItemIds: nil)
+  }
 }
 private struct GrimmoryReadingSessionPullEntry: Sendable {
   var events: [JournalReadingEvent] = []

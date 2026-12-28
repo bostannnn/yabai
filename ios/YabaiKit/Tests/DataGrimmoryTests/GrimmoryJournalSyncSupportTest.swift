@@ -7,6 +7,20 @@ import Testing
 @testable import DataGrimmory
 
 struct GrimmoryJournalSyncSupportTest {
+  @Test func replacementUsesSnapshotFromBeforeNotebookRequest() async throws {
+    let item = readableItem(remoteId: "88")
+    let old = journalEntry(item: item, rating: 7, reviewText: "old").copy { $0.syncState = .CLEAN }
+    let repository = RecordingJournalRepository()
+    let api = FakeGrimmoryApi()
+    await repository.onCleanRead { await api.requestedNotebookTypes.isEmpty ? [old] : [] }
+    try await pullGrimmoryJournalCache(
+      api: api, accessToken: "test", entries: [], journalRepository: repository)
+    #expect(await api.requestedNotebookTypes == ["NOTE"])
+    let pull = await repository.pullAtReplacement
+    #expect(pull?.source == .GRIMMORY)
+    #expect(pull?.clean[item.id] == old)
+  }
+
   @Test(arguments: [false, true])
   func cancellationAfterAcceptanceDoesNotResendUpload(review: Bool) async throws {
     let item = readableItem(remoteId: "88", format: .EPUB)

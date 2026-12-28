@@ -94,6 +94,7 @@ import Foundation
     guard !scope.isCancelled, !Task.isCancelled else { return }
     // Keep the first local write synchronous and wait for each journal turn before starting the next.
     let supported = items.drop(while: { !$0.supportsManualReadStatusAction() })
+    let atRequest = services.sessions.progressByItemIdFlow.value
     guard let first = supported.first,
       let finishFirst = services.readStatus.beginReadStatus(items: [first], markAsRead: read)
     else { return }
@@ -102,6 +103,8 @@ import Foundation
       var failed = 0
       for (index, item) in supported.enumerated() {
         try Task.checkCancellation()
+        // A later book may have been read while another book's journal write was pending.
+        if index != 0, services.sessions.getProgress(item: item) != atRequest[item.id] { continue }
         guard let finish = index == 0 ? finishFirst :
           services.readStatus.beginReadStatus(items: [item], markAsRead: read) else { continue }
         changed += 1
@@ -169,7 +172,8 @@ import Foundation
     do {
       return try await services.downloads.replaceReaderCopy(
         stateProvider: state.provider, updateState: state.update, scope: scope,
-        item: item, canScheduleSource: canSchedule, onRemovalFailure: removalFailed, onResult: showDownloadResult)
+        item: item, canScheduleSource: canSchedule, catalog: services.catalog,
+        onRemovalFailure: removalFailed, onResult: showDownloadResult)
     } catch {
       if !isCancellation(error) && !Task.isCancelled {
         services.toasts.show(.init(text: "Couldn’t download the book", icon: .error))
@@ -181,13 +185,14 @@ import Foundation
   func downloadAgain(_ item: ReadableItem) {
     services.downloads.onDownloadAgain(
       stateProvider: state.provider, updateState: state.update, scope: scope,
-      item: item, canScheduleSource: canSchedule, onRemovalFailure: removalFailed, onResult: showDownloadResult)
+      item: item, canScheduleSource: canSchedule, catalog: services.catalog,
+      onRemovalFailure: removalFailed, onResult: showDownloadResult)
   }
 
   func deleteLocalFile(_ item: ReadableItem) {
     services.downloads.onDeleteRemoteLocalFile(
       stateProvider: state.provider, updateState: state.update, scope: scope,
-      item: item, onRemovalFailure: removalFailed, showToast: services.toasts.show)
+      item: item, catalog: services.catalog, onRemovalFailure: removalFailed, showToast: services.toasts.show)
   }
 
   func openDownloadedEntry(_ id: String) {

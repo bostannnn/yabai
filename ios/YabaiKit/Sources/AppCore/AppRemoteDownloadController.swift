@@ -72,6 +72,7 @@ import YabaiUI
   @discardableResult public func onDownloadAgain(
     stateProvider: @escaping AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
     scope: TaskScope, item: ReadableItem, canScheduleSource: @escaping @Sendable (SourceType) -> Bool,
+    catalog: AppCatalogStateCoordinator? = nil,
     onRemovalFailure: @escaping @MainActor @Sendable () -> Void = {},
     onResult: @escaping @MainActor @Sendable (DownloadQueueActionResult) -> Void
   ) -> Task<Void, Error> {
@@ -84,7 +85,7 @@ import YabaiUI
       let remove: @MainActor @Sendable () async throws -> Void = { [self] in
         attemptedRemoval = true
         // The queue verifies the actual file after this refresh.
-        try await deleteRemoteLocalFile(stateProvider, updateState, scope, item, onFailure: {}).value
+        try await deleteRemoteLocalFile(stateProvider, updateState, scope, item, catalog, onFailure: {}).value
       }
       let online = canScheduleSource(item.sourceType)
       let result = try await queue.enqueue(
@@ -106,6 +107,7 @@ import YabaiUI
   package func replaceReaderCopy(
     stateProvider: @escaping AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
     scope: TaskScope, item: ReadableItem, canScheduleSource: @escaping @Sendable (SourceType) -> Bool,
+    catalog: AppCatalogStateCoordinator? = nil,
     onRemovalFailure: @escaping @MainActor @Sendable () -> Void,
     onResult: @escaping @MainActor @Sendable (DownloadQueueActionResult) -> Void
   ) async throws -> Bool {
@@ -113,7 +115,7 @@ import YabaiUI
     var submitted = false
     try await onDownloadAgain(
       stateProvider: stateProvider, updateState: updateState, scope: scope, item: item,
-      canScheduleSource: canScheduleSource, onRemovalFailure: onRemovalFailure
+      canScheduleSource: canScheduleSource, catalog: catalog, onRemovalFailure: onRemovalFailure
     ) { result in
       submitted = result.outcome == .Queued
       onResult(result)
@@ -188,7 +190,8 @@ import YabaiUI
 
   public func onDeleteRemoteLocalFile(
     stateProvider: @escaping AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
-    scope: TaskScope, item: ReadableItem, onRemovalFailure: @escaping @MainActor @Sendable () -> Void = {},
+    scope: TaskScope, item: ReadableItem, catalog: AppCatalogStateCoordinator? = nil,
+    onRemovalFailure: @escaping @MainActor @Sendable () -> Void = {},
     showToast: (AppToastMessage) -> Void = { _ in }
   ) {
     let before = stateProvider()
@@ -218,17 +221,19 @@ import YabaiUI
           }
         },
         onGone: { [self] in
-          deleteRemoteLocalFile(stateProvider, updateState, scope, item, onFailure: onRemovalFailure)
+          deleteRemoteLocalFile(stateProvider, updateState, scope, item, catalog, onFailure: onRemovalFailure)
         }))
   }
 
   @discardableResult private func deleteRemoteLocalFile(
-    _ stateProvider: AppUiStateProvider, _ updateState: @escaping AppUiStateUpdater,
-    _ scope: TaskScope, _ item: ReadableItem,
+    _ stateProvider: @escaping AppUiStateProvider, _ updateState: @escaping AppUiStateUpdater,
+    _ scope: TaskScope, _ item: ReadableItem, _ catalog: AppCatalogStateCoordinator?,
     onFailure: @escaping @MainActor @Sendable () -> Void
   ) -> Task<Void, Error> {
-    // Deletion replaces both complete availability sets. Snapshot the full library before suspension.
-    let items = stateProvider().items
+    let before = stateProvider()
+    let items = before.items
+    let anchor = RemoteItemLocalStateRefreshAnchor(before)
+    let ticket = catalog?.refresh.request
     return scope.launch { @MainActor [library] in
       try Task.checkCancellation()
       let result: DeleteRemoteLocalFileResult
@@ -241,10 +246,22 @@ import YabaiUI
         return
       }
       try Task.checkCancellation()
-      updateState {
-        $0.withRemoteItemLocalState(
+      var rescan = false
+      updateState { state in
+        // A newer check may already have finished, or may have read the file before unlink.
+        guard RemoteItemLocalStateRefreshAnchor(state) == anchor, !state.isRemoteItemLocalStateRefreshing,
+          ticket.map({ catalog?.refresh.acceptRemoval($0) == true }) ?? true
+        else {
+          rescan = true
+          return state
+        }
+        return state.withRemoteItemLocalState(
           downloadedRemoteItemIds: result.downloadedRemoteItemIds,
           locallyAvailableRemoteItemIds: result.locallyAvailableRemoteItemIds, isKnown: true)
+      }
+      if rescan {
+        catalog?.refreshDownloadedRemoteItemIdsAsync(
+          scope: scope, stateProvider: stateProvider, updateState: updateState, items: items)
       }
       // A refused unlink can return false without throwing. Never report that
       // existing file as a successful fresh download.

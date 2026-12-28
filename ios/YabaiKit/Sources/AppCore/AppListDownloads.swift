@@ -17,6 +17,7 @@ public typealias KeepDownloadedCallback = @MainActor @Sendable (KeepDownloadedRe
   private let scope: TaskScope
   private let sleep: @Sendable (Int64) async throws -> Void
   private var job: Task<Void, Error>?
+  private var generation: UInt64 = 0
   private var last: Inputs?
   private var downloading: ModelStringSet = []
 
@@ -37,6 +38,7 @@ public typealias KeepDownloadedCallback = @MainActor @Sendable (KeepDownloadedRe
   }
 
   public func stop() {
+    generation &+= 1
     job?.cancel()
     job = nil
     last = nil
@@ -53,6 +55,8 @@ public typealias KeepDownloadedCallback = @MainActor @Sendable (KeepDownloadedRe
                      onDevice: ui.locallyAvailableRemoteItemIds)
     if key == last { return job }
     job?.cancel()
+    generation &+= 1
+    let ticket = generation
     last = key
     job = scope.launch { @MainActor [self] in
       try await sleep(1_000)
@@ -65,13 +69,36 @@ public typealias KeepDownloadedCallback = @MainActor @Sendable (KeepDownloadedRe
       let batches = Dictionary(grouping: fresh, by: \.sourceType)
       for source in ModelOrderedSet(fresh.map(\.sourceType)) {
         guard let batch = batches[source] else { continue }
-        onQueue(batch) { [model] result in
-          guard case .accepted(let ids) = result else { return }
-          for id in ids { model.keepDownloadedAsked.insert(id) }
-        }
+        submit(batch, ticket: ticket, retry: true, onQueue: onQueue)
       }
     }
     return job
+  }
+
+  private func submit(
+    _ batch: [ReadableItem], ticket: UInt64, retry: Bool,
+    onQueue: @escaping @MainActor @Sendable ([ReadableItem], @escaping KeepDownloadedCallback) -> Void
+  ) {
+    // A batch split by a concurrent manual download can report several failures.
+    var handledFailure = false
+    onQueue(batch) { [weak self, model] result in
+      if case .accepted(let ids) = result {
+        for id in ids { model.keepDownloadedAsked.insert(id) }
+        return
+      }
+      guard let self, generation == ticket, !handledFailure else { return }
+      handledFailure = true
+      guard retry else { last = nil; return }
+      scope.launch { @MainActor [self] in
+        try await sleep(1_000)
+        try Task.checkCancellation()
+        guard generation == ticket else { return }
+        let remaining = batch.filter {
+          !downloading.contains($0.id) && !model.keepDownloadedAsked.contains($0.id)
+        }
+        if !remaining.isEmpty { submit(remaining, ticket: ticket, retry: false, onQueue: onQueue) }
+      }
+    }
   }
 
   @concurrent private static func queue(
