@@ -17,6 +17,12 @@ extension LoopAcceptanceTests {
     app.launch()
     wait(for: [ready], timeout: 90)
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 20))
+    // The tool finds the buttons seconds before the simulator draws them. An empty page makes a tiny picture.
+    let limit = Date().addingTimeInterval(30)
+    while XCUIScreen.main.screenshot().pngRepresentation.count < 400_000, Date() < limit {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+    }
+    XCTAssertGreaterThan(XCUIScreen.main.screenshot().pngRepresentation.count, 400_000, "The page is still empty")
   }
 
   @MainActor private func tabletScreen(_ name: String) {
