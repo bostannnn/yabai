@@ -38,7 +38,12 @@ internal fun RecentSearchCovers(
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpen: (ReadableItem) -> Unit,
 ) {
-    val columns = if (currentAppWindowWidth() == AppWindowWidth.Compact) PhoneColumns else TabletRecentLimit
+    // One row on a tablet: six upright, seven on its side, so the line under a cover ends above the keyboard.
+    val columns = when (currentAppWindowWidth()) {
+        AppWindowWidth.Compact -> PhoneColumns
+        AppWindowWidth.Expanded -> TabletRecentLimit
+        else -> PhoneRecentLimit
+    }
     Column(
         Modifier.padding(horizontal = appGutter()).padding(bottom = AppLayout.gridGap),
         verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),

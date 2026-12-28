@@ -105,7 +105,8 @@ fun AppSearchField(
         singleLine = true,
         textStyle = style.copy(color = colors.onBackground),
         cursorBrush = SolidColor(accent),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        // Autocorrection changes names while they are typed.
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
         // Results show as the query is typed; the keyboard's search key only gets it out of the way.
         keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() ?: keyboard?.hide() }),
         decorationBox = { innerTextField ->

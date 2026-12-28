@@ -115,7 +115,7 @@ private fun searchBooksOrRecents(
     progress: Map<String, ItemProgressSummary>,
 ): List<ReadableItem> {
     if (query.isNotBlank() || inSeries) return results
-    val limit = if (isLibraryCompactWindow()) PhoneRecentLimit else TabletRecentLimit
+    val limit = if (currentAppWindowWidth() == AppWindowWidth.Expanded) TabletRecentLimit else PhoneRecentLimit
     return remember(LibrarySearchCatalog(results), source, progress, limit) {
         recentLibraryTitles(results, source, progress, limit)
     }
