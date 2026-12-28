@@ -477,7 +477,14 @@ nothing. Traces: `/tmp/yabai-ios-review/b34`, `b35`, `b36` on the Mac (gone afte
   server's books in the owner's own lists, to unsent reviews, and what to do when the old install has no stored identity
   (ask "is this the same server and account?").
 
-**Open:** R5 (scoped above; waits for the owner's answers); a next build with R13 and the sync fix needs the owner's word, the walks, the app
+**R5 is postponed (the owner, 28 December 2026).** With one server and one account per source it cannot happen: it needs a
+sign-in to another server, another user, or a server installed anew. A changed address, a renewed token and Reconnect are
+already safe. It is the largest item left (seven pieces through sign-in, the database, files and all background work).
+**Do it before BookOrbit, and before anyone else uses the app or a second account is likely.** Until then: when a source
+is moved to another server or account, reinstall the app's data for it first. Start from the scope above and its five
+questions for the owner; the reader's full report was only in `/tmp` and is gone after a restart of the Mac.
+
+**Open:** R5 (postponed, see above); a next build with R13 and the sync fix needs the owner's word, the walks, the app
 tests of the changed screens (Downloads, the Library's Remove download) and a recording of a sync; sync options 2 to 4;
 R6 needs a try on the phone and E1 needs to know whether the owner's Kavita caps or pages the series answer; the visual
 fixes that need taps were never seen on a simulator.

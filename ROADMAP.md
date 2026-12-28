@@ -29,8 +29,9 @@ The plan's own status section is the detail and wins over this file. When a plan
   speed, races, errors, visual differences and refactor candidates. Two rounds of fixes, the fix round of the review before the version and two fixes
   for the start are on local `main` and, as build 36, on the owner's iPhone since 28 December (not pushed). Its fresh
   start does about half the work of build 34's. After it, on local `main` only: Remove download deletes at once (R13) and the
-  Library no longer rebuilds at every step of a sync. Next: R5 (another server or account: send once, then drop) is being
-  scoped; then a build 37 on the owner's word.
+  Library no longer rebuilds at every step of a sync. Next: build 37 with both, prepared by the iPhone's
+  orchestrating session. R5 (signing a source in to another server or account carries the old one's data over) is scoped and
+  postponed: do it before BookOrbit or a second account.
 - **Journal's four panels and the per-book Reading log**: planned with Shelf (`docs/archive/SHELF_REDESIGN_PLAN.md`), not
   drawn in Loop yet. They need a Loop mock before they are built.
 - **Polish pass** ([`UI_POLISH_PLAN.md`](docs/plans/UI_POLISH_PLAN.md)): steps 1-4 built. Left: 5 (the
