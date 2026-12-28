@@ -16,7 +16,7 @@ import Testing
         #expect(!tap.finish(on: .library))
         tap.began(on: .library)
         #expect(!tap.finish(on: .journal))
-        tap.began(on: .search)
+        tap.began(on: .settings)
         #expect(!tap.finish(on: .library))
     }
 }

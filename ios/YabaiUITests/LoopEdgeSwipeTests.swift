@@ -19,6 +19,9 @@ final class LoopEdgeSwipeTests: XCTestCase {
                            "-YabaiSeedSyntheticLibrary", "48", "-YabaiLoopViews", "-YabaiSeedStartOnKavita"]
     app.launch()
     wait(for: [ready], timeout: 120)
+    // The books come a moment after the seed. Before that the test tool can call a button on the page untouchable for good.
+    let pile = app.descendants(matching: .any).matching(identifier: "library-pile").firstMatch
+    wait(for: [XCTNSPredicateExpectation(predicate: .init(format: "value CONTAINS '1 of '"), object: pile)], timeout: 15)
   }
 
   private func tap(_ item: XCUIElement) {
@@ -38,14 +41,15 @@ final class LoopEdgeSwipeTests: XCTestCase {
 
   func testLeavesTheResultsOfASearch() {
     launch()
-    tap(tab("Search"))
+    tap(button("library-search"))
     let field = app.textFields["library-search-field"].firstMatch
     tap(field)
     field.typeText("Lighthouse")
     tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show all '")).firstMatch)
-    XCTAssertTrue(button("Clear search").waitForExistence(timeout: 10))
+    let applied = button("library-applied-search")
+    XCTAssertTrue(applied.waitForExistence(timeout: 10))
     swipeBack()
-    XCTAssertTrue(button("Clear search").waitForNonExistence(timeout: 5))
+    XCTAssertTrue(applied.waitForNonExistence(timeout: 5))
   }
 
   func testReturnsFromARelatedBook() {

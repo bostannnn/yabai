@@ -166,6 +166,12 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
   download, the server's answers, the state behind a page (2026-12-27). SwiftUI allows the plain ones only a few values a frame. What
   comes after that is dropped for good, and the page stays as it was: "Getting your library" stood there for good after a fast sync. The
   component rule test refuses `.task(id:)`. Plain `onChange` is for what a finger, the keyboard or the window's size changes.
+- **First the value, then the notice, for state that changes in the same turn as something animated** (2026-12-28). When a change without
+  an animation follows one inside `withAnimation`, SwiftUI draws the page at once, from inside the second change's `willSet`, and may not
+  come back: a page that found the old value there keeps it for good. Which page it hits differs from start to start. "Show all" in the
+  search closed the search and left the grid as it was in 1 to 4 starts of 14. A plain `@Observable` property stores its value after the
+  notice; `AppStatePublication` and `PhoneFrame.search` store it first and then call `withMutation(keyPath:) {}`. Do the same where a page
+  sometimes stays as it was.
 - **A view that leaves may leave late.** When SwiftUI builds a view anew (another branch of an `if`, a modifier that comes or goes), the
   new one's `onAppear` can run before the old one's `onDisappear`, seconds before if something moves. What both share, a tracker or a
   state object, may then only be released by the one that holds it now (`LibraryListMount`).

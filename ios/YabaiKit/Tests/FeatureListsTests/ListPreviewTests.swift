@@ -140,13 +140,16 @@ extension ListPreviewTests {
     #expect(result.books.map(\.entry.itemId) == ["dup"] + ties.prefix(59).map(\.itemId))
   }
 
-  @Test func searchMatchesExistingLiteralCaseWindows() {
-    let texts = ["Straße", "İstanbul", "СЕРИЯ Ёж", "Σς", "Café", "Cafe\u{301}", "📚 Book", "Book 10"]
-    for query in ["STRASSE", "straße", "istan", "ёж", "еж", "σσ", "é", "e\u{301}", "📚", "book 1"] {
-      let needle = ListsSearchNeedle(query)
-      for text in texts {
-        #expect(needle.matches(text) == containsIgnoringCase(text, query))
-      }
+  /// The rule of the Library's own search: any case, ё as е, the words in any order, all in one name.
+  @Test func searchFindsWordsInAnyOrder() {
+    let names = ["Moon over Salt Harbour", "Серия Ёж", "Café", "Salt", "Night"]
+    let f = ListsBrowseTest()
+    let catalog = f.catalog(own: names.map { testList($0, name: $0, entries: []) }, servers: [])
+    for (query, found) in [
+      ("harbour moon", ["Moon over Salt Harbour"]), ("SALT", ["Moon over Salt Harbour", "Salt"]),
+      ("еж", ["Серия Ёж"]), ("ёж сер", ["Серия Ёж"]), ("cafe\u{301}", ["Café"]), ("salt night", []), (" ", []),
+    ] {
+      #expect(catalog.search(query, .All).lists.map(\.name) == found, "\(query)")
     }
   }
 }

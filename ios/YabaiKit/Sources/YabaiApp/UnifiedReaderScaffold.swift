@@ -19,13 +19,12 @@ extension TopLevelDestination {
     }
   }
 
-  init?(tab: AppTab) {
+  init(tab: AppTab) {
     switch tab {
     case .library: self = .Library
     case .lists: self = .Lists
     case .journal: self = .Journal
     case .settings: self = .Settings
-    case .search: return nil
     }
   }
 }
@@ -43,8 +42,18 @@ extension TopLevelDestination {
   var generation: Int64
   var snackbar: AppSnackbarMessage?
   @ObservationIgnored var sourceSearch: SourceSearch?
-  @ObservationIgnored var searchOrigin: TopLevelDestination?
-  var search: LibrarySearchPanelState?
+  /// Lies over the Library, or over the open series. First the value, then the notice, as in `AppStatePublication`.
+  var search: LibrarySearchPanelState? {
+    get {
+      access(keyPath: \.search)
+      return shownSearch
+    }
+    set {
+      shownSearch = newValue
+      withMutation(keyPath: \.search) {}
+    }
+  }
+  @ObservationIgnored private var shownSearch: LibrarySearchPanelState?
   private var closingReader: Task<Void, any Error>?
   /// The page that slid off under a finger, until the app has closed it as well.
   private var slidOff: PhonePage?
@@ -58,11 +67,13 @@ extension TopLevelDestination {
     syncTimes = graph.stores.preferences.syncTimes.syncTimes.value
     generation = graph.owner.coverResetGeneration.value
     library = LibraryRoute(graph: graph, files: files, start: start)
+    library.openSearch = { [weak self] in self?.openSearch(from: $0) }
+    library.lists.searchLibrary = { [weak self] in self?.searchLibrary($0) }
     start.resolve(ui)
   }
 
   var tab: AppTab {
-    search != nil ? .search : graph.owner.routeState.topLevel.tab
+    graph.owner.routeState.topLevel.tab
   }
 
   var showAddSource: Bool {
@@ -77,7 +88,7 @@ extension TopLevelDestination {
   }
 
   var libraryMarqueesEnabled: Bool {
-    tab == .library && libraryPage?.deleteImportedItem == nil && libraryContentVisible
+    tab == .library && search == nil && libraryPage?.deleteImportedItem == nil && libraryContentVisible
   }
 
   private var libraryContentVisible: Bool {
@@ -89,21 +100,16 @@ extension TopLevelDestination {
 
   func reselectLibrary() {
     guard tab == .library else { return }
+    if search != nil { return cancelSearch() }
     Logger(subsystem: "com.example.unifiedreader", category: "library").debug("Library reselect detected")
     libraryPage?.requestScrollToTop()
   }
 
   func select(_ tab: AppTab) {
-    if tab == .search {
-      guard self.tab != .search else { return }
-      guard self.tab != .lists || !library.lists.state.isEditing else { return }
-      openSearch()
-      return
-    }
-    guard let destination = TopLevelDestination(tab: tab) else { return }
-    cancelSearch()
+    // The Library pressed again ends its search first (`reselectLibrary`), and stays where it was.
+    if tab != .library || self.tab != .library { cancelSearch() }
     if tab == .settings { page = nil }
-    graph.owner.onTopLevelSelected(destination)
+    graph.owner.onTopLevelSelected(.init(tab: tab))
   }
 
   func closeReader() { leaveReader() }
@@ -134,7 +140,7 @@ extension TopLevelDestination {
     case .library: if ui.isSeriesBrowseActive && library.ui.isSeriesBrowseActive { pages = [.series] }
     case .lists: if library.lists.editing { pages = [.listEditor] }
     case .settings: pages = SettingsStep.open(for: page).map(PhonePage.settings)
-    case .journal, .search: break
+    case .journal: break
     }
     if ui.isReading && ui.topLevel.tab == tab { pages.append(.reader) }
     if let slidOff, pages.last == slidOff { pages.removeLast() }
@@ -245,13 +251,12 @@ struct UnifiedReaderScaffold: View {
     let shelfItems = library.ui.libraryShelvesState.allItems()
     AppTabBar(
       selection: Binding(get: { frame.tab }, set: frame.select),
-      query: .constant(""),
-      usesNativeSearchField: false,
-      dockVisible: !library.ui.isReading && frame.search == nil && !(frame.tab == .library && frame.libraryPage?.hideTabBar == true)
+      dockVisible: !library.ui.isReading && !(frame.tab == .library && frame.libraryPage?.hideTabBar == true)
         && !(frame.tab == .lists && (lists.editing || lists.state.selection != nil || lists.state.bookSelection != nil)),
+      searching: frame.search != nil || (frame.tab == .lists && lists.state.searching && !lists.pagePushed),
       // Choosing books of a list happens in the row over them, so the covers keep their places beside the rail.
       railStays: frame.tab == .lists && lists.state.bookSelection != nil && !lists.editing
-        && !library.ui.isReading && frame.search == nil,
+        && !library.ui.isReading,
       railSources: railSources, onLibraryReselected: frame.reselectLibrary, libraryBackground: libraryBackground,
       path: frame.path
     ) {
@@ -268,13 +273,6 @@ struct UnifiedReaderScaffold: View {
       JournalHost(frame: frame).modifier(PhonePages(frame: frame))
     } settings: {
       SettingsHost(frame: frame).modifier(PhonePages(frame: frame))
-    } search: { _ in
-      if let panel = frame.search {
-        LibrarySearchPanel(state: panel)
-          #if os(iOS)
-            .toolbar(.hidden, for: .tabBar)
-          #endif
-      }
     }
     .onLatest(of: library.shelves.hidden, initial: true) { _, value in
       if !restoredShelves {

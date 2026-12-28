@@ -18,17 +18,20 @@ public struct ListsScreen: View {
   @Environment(\.loopColors) private var colors
   @Environment(\.listFlight) private var flight
   private let searchQuery: Binding<String>?
+  private let library: ListsLibrarySearch?
+  @State private var typing = false
   private let onScrolledChanged: (Bool) -> Void
   @State private var position = ScrollPosition(edge: .top)
   @State private var scroll = ListsScroll()
   public init(
     state: ListsScreenState, contentTopInset: CGFloat,
     cover: @escaping ListCover = libraryListCover, art: ListFolderArt? = nil,
-    searchQuery: Binding<String>? = nil,
+    searchQuery: Binding<String>? = nil, library: ListsLibrarySearch? = nil,
     onScrolledChanged: @escaping (Bool) -> Void = { _ in }
   ) {
     self.art = art ?? ListFolderArt(cover: cover)
     self.searchQuery = searchQuery
+    self.library = library
     self.state = state
     self.contentTopInset = contentTopInset
     self.cover = cover
@@ -58,20 +61,38 @@ public struct ListsScreen: View {
 
   /// Search, the places, and a place's kinds and Sort.
   private var tools: some View {
-    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+    let searching = searchQuery != nil && state.route.searching
+    let page = state.page
+    return VStack(alignment: .leading, spacing: AppLayout.headingGap) {
       if let searchQuery {
-        AppSearchField(
-          query: searchQuery, placeholder: "Search lists and books", height: AppLayout.iconTouchSize
-        )
-        .disabled(flight?.shown != nil || state.route.openListId != nil)
+        AppSearchBar(query: searchQuery, placeholder: "Search lists and books", compactPlaceholder: "Search",
+                     searching: searching, focus: focus, onSearch: { typing = false }, onCancel: endSearch)
+          .disabled(flight?.shown != nil || state.route.openListId != nil)
       }
-      let page = filtering ? nil : state.page
-      HStack(spacing: AppLayout.headingGap) {
-        ScrollView(.horizontal) { ListsPlacesRow(state: state, places: state.catalog.places) }.scrollIndicators(.hidden)
-        if let page { ListsSortButton(page: page, named: state.columns > 1) { try? state.setChoice($0) } }
+      if !searching {
+        HStack(spacing: AppLayout.headingGap) {
+          ScrollView(.horizontal) { ListsPlacesRow(state: state, places: state.catalog.places) }.scrollIndicators(.hidden)
+          if let page { ListsSortButton(page: page, named: state.columns > 1) { try? state.setChoice($0) } }
+        }.transition(.opacity)
+        if let page, !page.kinds.isEmpty {
+          ListsKindsRow(page: page) { try? state.setChoice($0) }.transition(.opacity)
+        }
       }
-      if let page, !page.kinds.isEmpty { ListsKindsRow(page: page) { try? state.setChoice($0) } }
-    }.padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop)
+    }.padding(.horizontal, appGutter())
+      .padding(.top, searching ? contentTopInset : contentTopInset + AppLayout.contentTop)
+  }
+
+  private var focus: Binding<Bool> {
+    Binding { typing } set: { value in
+      typing = value
+      guard value, !state.route.searchOpen else { return }
+      withAnimation(motion) { state.route.searchOpen = true }
+    }
+  }
+  private var motion: Animation? { reduceMotion ? nil : AppMotion.listFold }
+  private func endSearch() {
+    typing = false
+    withAnimation(motion) { try? state.endSearch() }
   }
 
   private func drawer(columns: Int, size: AppListFolderSize, pane: CGSize) -> some View {
@@ -90,9 +111,8 @@ public struct ListsScreen: View {
             }
             .onDisappear { scroll.forget(row) }
         }
-        if !trimmed(state.route.searchQuery).isEmpty {
-          let count = state.catalog.listsOf(.All).filter { state.catalog.preference($0).hidden }.count
-          AppSettingsRow("What Lists shows", supporting: "\(count) hidden", onClick: state.actions.onShowWhatListsShows)
+        if filtering, !(state.searchResult.lists.isEmpty && state.searchResult.books.isEmpty) {
+          elsewhere.padding(.horizontal, appGutter()).padding(.top, AppLayout.headingGap)
         }
       }.animation(reduceMotion || filtering ? nil : AppMotion.spatial, value: state.revision).scrollTargetLayout()
         .padding(.bottom, bottomSpace(size: size, viewport: pane.height))
@@ -101,7 +121,7 @@ public struct ListsScreen: View {
       .scrollClipDisabled(toolsStay)
       .frame(width: pane.width, height: pane.height)
       .coordinateSpace(name: scroll.viewport)
-      .scrollDismissesKeyboard(.interactively).scrollPosition($position)
+      .scrollDismissesKeyboard(.immediately).scrollPosition($position)
       .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
         scroll.scroll(y, state: state, size: size)
       }
@@ -118,7 +138,10 @@ public struct ListsScreen: View {
         guard columns == state.columns, size.overlaps == state.overlaps else { return }
         scroll.restore(state, size: size, position: $position)
       }
-      .onLatest(of: state.scrollReset) { _, _ in scroll.reset($position) }
+      .onLatest(of: state.scrollReset) { _, _ in
+        scroll.reset($position)
+        scroll.restore(state, size: size, position: $position)
+      }
       .onLatest(of: state.route.scrolled) { _, value in onScrolledChanged(value) }
       .onLatest(of: state.route.filter) { _, _ in try? state.synchronize() }
       .onLatest(of: state.route.searchQuery) { _, _ in try? state.synchronize() }
@@ -171,7 +194,9 @@ public struct ListsScreen: View {
           HStack(alignment: .top, spacing: AppListFolderDefaults.gap) {
             ForEach(row.cells.indices, id: \.self) { i in
               let placed = row.cells[i]
-              if case .Heading(_, let title, let count, let span, _) = placed.cell {
+              if filtering, case .Heading(_, let title, let count, _, _) = placed.cell {
+                AppSearchLabel(title, count: count.map(String.init), horizontalInset: .zero)
+              } else if case .Heading(_, let title, let count, let span, _) = placed.cell {
                 let n = CGFloat(span ?? row.columns)
                 AppSectionHeading(title, count: count.map(String.init), countBelow: typeSize.isAccessibilitySize)
                   .frame(width: width * n + AppListFolderDefaults.gap * (n - 1), alignment: .leading)
@@ -197,7 +222,15 @@ public struct ListsScreen: View {
     case .Card(let underWay):
       ListUnderWayRow(underWay: underWay, cover: cover) { state.actions.onContinue(underWay) }
     case .Places, .Tools, .Heading, .Folder, .Blank: EmptyView()
-    case .Rows(_, let lists, let top, let bottom, _, _, _, let highlight):
+    case .Rows(_, let lists, let top, _, _, _, _, let query?):
+      ListsFoundLine(values: lists, columns: state.columns, divided: !top) { list in
+        if let presentation = state.presentations[list.id] {
+          ListsFoundList(presentation: presentation, line: placed.listLines[list.id] ?? "", query: query, cover: cover) {
+            state.tap(list)
+          }.appContextMenu(state.menu(list))
+        }
+      }
+    case .Rows(_, let lists, let top, let bottom, _, _, _, nil):
       VStack(spacing: .zero) {
         if !top { AppListRowDivider() }
         ForEach(lists, id: \.self) { list in
@@ -205,7 +238,7 @@ public struct ListsScreen: View {
             ListRow(
               presentation: presentation, line: placed.listLines[list.id] ?? "",
               pinned: state.catalog.preference(list).isPinned,
-              selected: state.route.selection.map { $0.contains(list.id) }, highlight: highlight,
+              selected: state.route.selection.map { $0.contains(list.id) },
               cover: cover,
               onClick: { state.tap(list) }, menu: state.menu(list))
           }
@@ -214,24 +247,11 @@ public struct ListsScreen: View {
         .padding(.bottom, bottom ? AppListRowDefaults.panelPadding : .zero)
         .modifier(ListsPanelSegment(top: top, bottom: bottom))
     case .Books(let books, let top, _, _):
-      VStack(spacing: .zero) {
-        if !top { AppListRowDivider() }
-        ForEach(books, id: \.self) { book in
-          let current = state.itemsById[book.entry.itemId]
-          let title = current?.libraryBookTitle() ?? book.entry.title
-          AppBookRow(
-            title,
-            onClick: { state.actions.onOpenBook(current ?? book.entry.asReadableItem()) },
-            cover: { cover(current ?? book.entry.asReadableItem()) },
-            supporting: {
-              if let primary = book.entry.primaryText, primary.caseInsensitiveCompare(title) != .orderedSame {
-                AppBookRowLine(primary)
-              }
-              AppBookRowLine(placed.bookLines[book.entry.itemId] ?? "", maxLines: 2)
-            }, trailing: { AppIcon(.NavigateNext) })
-            .foregroundStyle(colors.onBackground)
-        }
-      }
+      ListsFoundLine(values: books, columns: min(state.columns, 2), divided: !top) { book in
+        ListsFoundBookRow(book: book, item: state.itemsById[book.entry.itemId],
+                          line: placed.bookLines[book.entry.itemId] ?? "", query: trimmed(state.route.searchQuery),
+                          cover: cover, onClick: state.actions.onOpenBook)
+      }.foregroundStyle(colors.onBackground)
     case .Folds(let finished, let hidden):
       ListsFolds(finished: finished, hidden: hidden, openFold: state.openFold) {
         try? state.toggleFold($0)
@@ -243,9 +263,26 @@ public struct ListsScreen: View {
         AppTextButton("What Lists shows", action: state.actions.onShowWhatListsShows)
       }
     case .NoMatch(let query):
-      Text("No list or book in a list matches “\(query)”.")
-        .loopText(DesignTokens.Typography.bodyMedium).foregroundStyle(colors.muted)
+      LoopEmptyMessage("No matches", body: "No list, and no book in a list, matches “\(query)”.") { elsewhere }
+        .frame(maxWidth: .infinity).padding(.vertical, AppLayout.sectionGap)
     }
+  }
+
+  @ViewBuilder private var elsewhere: some View {
+    if let library {
+      let words = trimmed(state.route.searchQuery)
+      AppSearchEndRow("Search \(library.name) for “\(words)”") { library.search(words) }
+        .accessibilityIdentifier("lists-search-library")
+    }
+  }
+}
+/// The same words in the open library.
+public struct ListsLibrarySearch {
+  let name: String
+  let search: (String) -> Void
+  public init(_ name: String, search: @escaping (String) -> Void) {
+    self.name = name
+    self.search = search
   }
 }
 struct ListsPanelSegment: ViewModifier {

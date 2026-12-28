@@ -44,4 +44,25 @@ import Testing
     publication.publish(ui)
     #expect(closed.withLock { $0 })
   }
+
+  /// SwiftUI can draw from inside the notice. What it finds there must be the new value: it doesn't always come back.
+  @Test func theNoticeComesAfterTheValue() throws {
+    let harness = try AppOwnerHarness()
+    defer { harness.stop() }
+    let publication = try AppStatePublication(factory: harness.initial, scope: harness.scope)
+    let found = Mutex<SourceType?>(nil)
+    withObservationTracking {
+      _ = publication.routeState
+    } onChange: {
+      MainActor.assumeIsolated {
+        let source = publication.routeState.selectedSource
+        found.withLock { $0 = source }
+      }
+    }
+    var ui = publication.uiState
+    ui.selectedSource = ui.selectedSource == .KAVITA ? .GRIMMORY : .KAVITA
+    publication.publish(ui)
+    #expect(found.withLock { $0 } == ui.selectedSource)
+    #expect(publication.states.value == ui)
+  }
 }

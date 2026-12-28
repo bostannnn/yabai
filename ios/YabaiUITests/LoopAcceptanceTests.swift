@@ -332,7 +332,9 @@ final class LoopAcceptanceTests: XCTestCase {
   @MainActor func test9SearchLocalBooks() {
     launch()
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 20))
-    showTab("Search")
+    let search = button("library-search")
+    XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    search.tap()
     let field = app.textFields["library-search-field"].firstMatch
     XCTAssertTrue(field.waitForExistence(timeout: 10))
     XCTAssertTrue(element("Recently read").waitForExistence(timeout: 10))
@@ -362,12 +364,20 @@ final class LoopAcceptanceTests: XCTestCase {
     attachScreen("hits")
     showAll.tap()
     XCTAssertTrue(field.waitForNonExistence(timeout: 10))
-    XCTAssertTrue(button("Clear search").waitForExistence(timeout: 10))
+    // The words stay above the books they found. Pressed, they are searched again.
+    let applied = button("library-applied-search")
+    XCTAssertTrue(applied.waitForExistence(timeout: 10))
     XCTAssertTrue(element("Field Notes").waitForExistence(timeout: 10))
     attachScreen("results")
+    applied.tap()
+    XCTAssertTrue(field.waitForExistence(timeout: 10))
+    XCTAssertEqual(field.value as? String, "Field")
+    open("Cancel")
+    XCTAssertTrue(applied.wait(for: \.isHittable, toEqual: true, timeout: 10))
     open("Clear search")
-    XCTAssertTrue(button("Clear search").waitForNonExistence(timeout: 10))
-    showTab("Search")
+    XCTAssertTrue(applied.waitForNonExistence(timeout: 10))
+    XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    search.tap()
     let reopened = app.textFields["library-search-field"].firstMatch
     guard reopened.waitForExistence(timeout: 10) else {
       attachScreen("search-reopen-failure")
@@ -375,7 +385,7 @@ final class LoopAcceptanceTests: XCTestCase {
     }
     XCTAssertTrue(element("Recently read").waitForExistence(timeout: 10))
     attachScreen("search-reopened")
-    open("Close search")
+    open("Cancel")
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 10))
   }
 

@@ -194,12 +194,12 @@ extension LoopAcceptanceTests {
     button("loop-dock-library").tap()
     let field = app.textFields["library-search-field"].firstMatch
     for visit in 1...2 {
-      let search = button("loop-dock-search")
+      let search = button("library-search")
       XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 10))
       search.tap()
       XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 10))
       attachScreen("glass-search-\(visit)")
-      open("Close search")
+      open("Cancel")
       XCTAssertTrue(field.waitForNonExistence(timeout: 10))
       XCTAssertTrue(button("loop-dock-library").wait(for: \.isSelected, toEqual: true, timeout: 10))
     }
@@ -507,7 +507,7 @@ extension LoopAcceptanceTests {
     XCTAssertEqual(original.midY, source.frame.midY, accuracy: 1)
     XCTAssertTrue(resume.isHittable)
     XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
-    XCTAssertFalse(button("loop-dock-search").exists)
+    XCTAssertFalse(button("loop-dock-lists").exists)
     attachScreen("banner-partial")
     try assertLibraryUnderDock(originalBar)
     foldLibraryList()
@@ -523,7 +523,7 @@ extension LoopAcceptanceTests {
     let journal = button("loop-dock-journal")
     XCTAssertTrue(journal.wait(for: \.isHittable, toEqual: true, timeout: 10))
     XCTAssertTrue(button("loop-dock-library").isSelected)
-    XCTAssertTrue(button("loop-dock-search").isHittable)
+    XCTAssertTrue(button("loop-dock-lists").isHittable)
     attachScreen("banner-returned")
     journal.tap()
     XCTAssertTrue(button("loop-dock-journal").wait(for: \.isSelected, toEqual: true, timeout: 10))

@@ -98,10 +98,9 @@ struct LibraryTopBar: ViewModifier {
 
   func tools(pane: Bool) -> AnyView {
     if let series = route.series, series.screen === screen {
-      let clear = route.clearSearch
-      let back = AppIconButton(clear == nil ? .ArrowBack : .Close,
-        label: clear == nil ? "Back to source library" : "Clear search") {
-          if let clear { clear() } else { route.leaveSeries() }
+      // Like the swipe: first out of the results, then off the page.
+      let back = AppIconButton(.ArrowBack, label: "Back to source library") {
+          if let clear = route.clearSearch { clear() } else { route.leaveSeries() }
         }
       let details = series.series.map { item in
         LibraryMenuAction("Series details", icon: "pageY") { screen.effectiveContext.onOpenItemPage(item) }
@@ -133,9 +132,6 @@ struct LibraryTopBar: ViewModifier {
     let owner = route.graph.owner
     let ui = route.ui
     let servers = ui.navigationConnectedServers
-    if let clear = route.clearSearch {
-      AppIconButton(.Close, label: "Clear search", action: clear)
-    }
     LibrarySourceHeading(
       badge: route.connectionBadge,
       menu: SourceNavigationMenu(
@@ -156,6 +152,7 @@ struct LibraryTopBar: ViewModifier {
 struct SelectionBar: ViewModifier {
   let route: LibraryRoute
   let screen: LibraryScreenState
+  var searching = false
   var clearSearch: (() -> Void)?
   var back: (() -> Void)?
   func body(content: Content) -> some View {
@@ -167,7 +164,7 @@ struct SelectionBar: ViewModifier {
     }
     #if os(iOS)
       .navigationBarBackButtonHidden(screen.selectionMode || clearSearch != nil || back != nil)
-      .appInternalBackAction(enabled: screen.selectionMode || clearSearch != nil || back != nil) {
+      .appInternalBackAction(enabled: !searching && (screen.selectionMode || clearSearch != nil || back != nil)) {
         if screen.selectionMode { route.cancelAdding(screen) }
         else if let clearSearch { clearSearch() }
         else { back?() }

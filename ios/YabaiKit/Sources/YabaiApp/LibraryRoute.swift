@@ -36,6 +36,7 @@ extension AppUiState {
 @MainActor @Observable final class LibraryRoute {
   let graph: YabaiAppGraph
   @ObservationIgnored lazy var lists = ListHosts(library: self)
+  @ObservationIgnored var openSearch: ((CGRect) -> Void)?
   let files: FilesImportState
   let start: SourceStartRoute
   let tip = LibrarySelectionTip()
@@ -206,11 +207,12 @@ struct LibraryHost: View {
           LibraryTopBar(route: route, screen: screen, showAddSource: frame.showAddSource,
                         onSourceOrder: frame.openSourceOrder).homeBar(pane: pane)
         }
-        .modifier(SelectionBar(route: route, screen: home, clearSearch: route.clearSearch))
+        .modifier(SelectionBar(route: route, screen: home, searching: frame.search != nil, clearSearch: route.clearSearch))
       } else {
         Rectangle().opacity(.zero)
       }
     }
+    .modifier(LibrarySearchLayer(frame: frame, series: false))
     .onChange(of: frame.tab) { _, tab in if tab != .library { route.stage.finish() } }
     .onChange(of: route.book.isPresented) { _, open in if open { route.stage.finish() } }
     .task(latest: route.ui.selectedSource) {
@@ -229,8 +231,9 @@ struct LibrarySeriesHost: View {
       LibraryScreen(state: series.screen, slots: frame.librarySlots)
         .modifier(LibraryTopBar(route: route, screen: series.screen, showAddSource: frame.showAddSource,
                                 onSourceOrder: frame.openSourceOrder))
-        .modifier(SelectionBar(route: route, screen: series.screen, clearSearch: route.clearSearch,
-                               back: { route.leaveSeries() }))
+        .modifier(SelectionBar(route: route, screen: series.screen, searching: frame.search != nil,
+                               clearSearch: route.clearSearch, back: { route.leaveSeries() }))
+        .modifier(LibrarySearchLayer(frame: frame, series: true))
         .id(ObjectIdentifier(series))
     }
   }

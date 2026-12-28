@@ -144,6 +144,7 @@ struct FeatureListsAddedTests {
     #expect(state.back() && state.smartDraft == nil && state.editDraft != nil)
     #expect(state.back() && state.editDraft == nil && state.openListId != nil)
     #expect(state.back() && state.openListId == nil && !state.scrolled)
+    #expect(state.back() && !state.searching && state.filter != .All)
     #expect(state.back() && state.filter == .All)
     #expect(!state.canGoBack && !state.back())
     #expect(

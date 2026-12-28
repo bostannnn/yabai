@@ -34,22 +34,19 @@ import YabaiUI
     }
   }
 
-  @Test(arguments: [AppTab.journal, .settings])
-  func sourceSearchAndCancel(origin: AppTab) async throws {
+  @Test func sourceSearchAndCancel() async throws {
     try await withFrame { frame, _ in
       let owner = frame.graph.owner
       let books = ["Remote Book", "Некрополи Петербурга"].map { book($0, source: .GRIMMORY) }
       try await install(books, in: frame, source: .GRIMMORY)
       try await eventually { owner.uiState.visibleItems.count == 2 }
-      frame.select(origin)
-      try await eventually { frame.tab == origin }
-      frame.select(.search)
+      frame.openSearch()
       let panel = try #require(frame.search)
       try await eventually {
         frame.updateSearch(owner.uiState)
         return panel.revision > 0 && !panel.sections.contains(.showAll)
       }
-      #expect(panel.query.isEmpty && frame.tab == .search)
+      #expect(panel.query.isEmpty && frame.tab == .library)
       panel.setQuery("петербурга")
       try await eventually {
         frame.updateSearch(owner.uiState)
@@ -63,7 +60,7 @@ import YabaiUI
         return panel.shown.isEmpty && panel.model.tagPool.count == 2
       }
       frame.cancelSearch()
-      #expect(frame.tab == origin)
+      #expect(frame.tab == .library && frame.search == nil)
       #expect(owner.uiState.selectedLibrarySearchQuery.isEmpty)
     }
   }
@@ -76,7 +73,7 @@ import YabaiUI
       let filters = LibraryFilterState(formats: [.PDF])
       owner.onLibraryFiltersChanged(filters)
       owner.onLibrarySearchQueryChanged("previous")
-      frame.select(.search)
+      frame.openSearch()
       let panel = try #require(frame.search)
       panel.setQuery("")
       var ui = owner.uiState
@@ -99,7 +96,7 @@ import YabaiUI
       owner.onLibraryFiltersChanged(filters)
       owner.onLibrarySearchQueryChanged("previous")
       for cancel in [true, false] {
-        frame.select(.search)
+        frame.openSearch()
         let panel = try #require(frame.search)
         panel.setQuery("mount")
         try await eventually { panel.shown.map(\.id) == [hidden.id] }
@@ -136,12 +133,12 @@ import YabaiUI
       owner.onItemSelected(try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
       try await eventually { owner.uiState.isSeriesBrowseActive }
       owner.onLibraryFiltersChanged(.init(formats: [.EPUB]))
-      frame.select(.search)
+      frame.openSearch()
       let panel = try #require(frame.search)
       panel.setQuery("salt")
       try await eventually { panel.shown.map(\.id) == [issue.id] }
       #expect(panel.model.tagPool.isEmpty)
-      #expect(panel.model.placeholder == "Title or number" && panel.showAllLabel == "Show all 1")
+      #expect(panel.model.placeholder == "Search Salt" && panel.showAllLabel == "Show all 1")
       panel.leave(.ShowAll)
       panel.finishClosing()
       try await eventually { owner.uiState.visibleItems.map(\.id) == [issue.id] }
@@ -149,7 +146,7 @@ import YabaiUI
     }
   }
 
-  @Test func settingsSearchIgnoresHiddenSeriesAndTracksCatalogChanges() async throws {
+  @Test func openSearchTracksCatalogChanges() async throws {
     try await withFrame { frame, _ in
       let issue = book("Salt", format: .CBZ)
       let other = book("Mountain")
@@ -157,27 +154,9 @@ import YabaiUI
       let owner = frame.graph.owner
       try await install([issue, other], in: frame, source: .KAVITA)
       owner.onLibraryFiltersChanged(root)
-      owner.onLibrarySearchQueryChanged("previous")
-      owner.onItemSelected(
-        try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
-      try await eventually { owner.uiState.isSeriesBrowseActive }
-      owner.onLibrarySearchQueryChanged("salt")
-      frame.select(.settings)
-      try await eventually { frame.tab == .settings }
-      frame.select(.search)
-      let panel = try #require(frame.search)
-      #expect(panel.model.placeholder == "Search Kavita")
-      #expect(panel.query == "previous" && panel.filters == root)
-      panel.setQuery("mountain")
-      try await eventually {
-        frame.updateSearch(owner.uiState)
-        return panel.shown.map(\.id) == [other.id]
-      }
-      frame.cancelSearch()
-      #expect(
-        owner.uiState.isSeriesBrowseActive && owner.uiState.selectedLibrarySearchQuery == "salt")
-      frame.select(.search)
+      frame.openSearch()
       let live = try #require(frame.search)
+      #expect(live.model.placeholder == "Search Kavita" && live.filters == root)
       live.setQuery("mountain")
       let added = book("Mountain 2")
       try await frame.graph.stores.remoteCatalog.replaceSourceCatalog(
@@ -192,47 +171,56 @@ import YabaiUI
       }
       live.leave(.ShowAll)
       live.finishClosing()
-      try await eventually {
-        frame.tab == .library && !owner.uiState.isSeriesBrowseActive
-          && owner.uiState.visibleItems.count == 2
-      }
+      try await eventually { owner.uiState.visibleItems.count == 2 }
       #expect(owner.uiState.selectedLibrarySearchQuery == "mountain")
       owner.onLibrarySearchQueryChanged("")
       try await eventually { owner.uiState.selectedLibraryFilters == root }
     }
   }
 
-  @Test func journalSearchAppliesTagsToTheRootAndOpensBooksOutsideTheSeries() async throws {
+  @Test func aTagEndsTheSearchAndJoinsTheFilters() async throws {
     try await withFrame { frame, _ in
       let owner = frame.graph.owner
-      let issue = book("Salt", format: .CBZ)
-      let other = book("Mountain")
-      try await install([issue, other], in: frame, source: .KAVITA)
-      let series = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue])
+      try await install([book("Salt", format: .CBZ), book("Mountain")], in: frame, source: .KAVITA)
       let root = LibraryFilterState(formats: [.EPUB])
       owner.onLibraryFiltersChanged(root)
       owner.onLibrarySearchQueryChanged("previous")
-      for tag in [true, false] {
-        owner.onItemSelected(series)
-        try await eventually { owner.uiState.isSeriesBrowseActive }
-        owner.onLibraryFiltersChanged(.init(formats: [.CBZ]))
-        frame.select(.journal)
-        try await eventually { frame.tab == .journal }
-        frame.select(.search)
-        let panel = try #require(frame.search)
-        let chip = LibraryBrowseChip(row: .GENRE, value: "Adventure")
-        if tag {
-          #expect(panel.filters == root && panel.query == "previous")
-          panel.leave(.FilterByTag(chip))
-        } else {
-          panel.setQuery("mountain")
-          try await eventually { panel.shown.contains(other) }
-          panel.leave(.Open(other))
-        }
-        panel.finishClosing()
-        try await eventually { owner.uiState.topLevel == .Library && !owner.uiState.isSeriesBrowseActive }
-        #expect(owner.uiState.selectedLibrarySearchQuery.isEmpty)
-        #expect(owner.uiState.selectedLibraryFilters == root.filteringBy(chip))
+      frame.openSearch()
+      let panel = try #require(frame.search)
+      #expect(panel.filters == root && panel.query == "previous")
+      let chip = LibraryBrowseChip(row: .GENRE, value: "Adventure")
+      panel.leave(.FilterByTag(chip))
+      panel.finishClosing()
+      #expect(owner.uiState.selectedLibrarySearchQuery.isEmpty && frame.search == nil)
+      #expect(owner.uiState.selectedLibraryFilters == root.filteringBy(chip))
+    }
+  }
+
+  @Test func leavingTheSeriesEndsItsSearch() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let issue = book("Salt", format: .CBZ)
+      try await install([issue, book("Mountain")], in: frame, source: .KAVITA)
+      owner.onItemSelected(try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
+      try await eventually { owner.uiState.isSeriesBrowseActive }
+      frame.openSearch()
+      let panel = try #require(frame.search)
+      // Every issue is there before a word is typed.
+      try await eventually { panel.isSeries && panel.shown.map(\.id) == [issue.id] }
+      frame.update(owner.uiState)
+      frame.library.leaveSeries()
+      try await eventually { !owner.uiState.isSeriesBrowseActive }
+      frame.updateSearch(owner.uiState)
+      #expect(frame.search == nil)
+    }
+  }
+
+  @Test func onlyTheLibraryHasThisSearch() async throws {
+    try await withFrame { frame, _ in
+      for tab in [AppTab.lists, .journal, .settings] {
+        frame.select(tab)
+        frame.openSearch()
+        #expect(frame.search == nil && frame.tab == tab)
       }
     }
   }

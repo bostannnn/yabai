@@ -265,19 +265,60 @@ final class LoopLibraryPileTests: XCTestCase {
     tap(button("Cancel selection"))
     visible(number)
     XCTAssertEqual(heading.frame.minY, rest, accuracy: 1)
-    tap(tab("Search"))
+    tap(button("library-search"))
     let field = app.textFields["library-search-field"].firstMatch
     tap(field)
     field.typeText("Lighthouse")
     // Return opens the first book found.
     tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show all '")).firstMatch)
-    visible(button("Clear search"))
+    visible(button("library-applied-search"))
     XCTAssertEqual(heading.frame.minY, up, accuracy: 1)
     XCTAssertFalse(small.exists)
     attachScreen("pile-search")
     tap(button("Clear search"))
     visible(number)
     XCTAssertEqual(heading.frame.minY, rest, accuracy: 1)
+  }
+
+  /// Search lies over the page. Cancel finds the page as it was, also with the keyboard still up.
+  @MainActor func testCancelKeepsThePlace() {
+    launch()
+    app.swipeUp()
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
+    let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
+    let card = cards.allElementsBoundByIndex.first { $0.frame.minY > heading.frame.maxY && $0.isHittable }!
+    let id = card.identifier, top = card.frame.minY
+    let field = app.textFields["library-search-field"].firstMatch
+    for typed in [false, true] {
+      tap(button("library-search"))
+      visible(field)
+      if typed { field.typeText("s") }
+      attachScreen(typed ? "place-results" : "place-recent")
+      tap(button("search-cancel"))
+      XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+      RunLoop.current.run(until: Date().addingTimeInterval(1))
+      attachScreen(typed ? "place-after-results" : "place-after")
+      XCTAssertEqual(element(id).frame.minY, top, accuracy: 2)
+    }
+  }
+
+  /// A series' page has the same buttons, and only its issues are searched.
+  @MainActor func testSearchInASeries() {
+    launch()
+    pickView("library-view-library-kavita:library:night")
+    tap(element("library-grid-card-kavita:series:kavita:library:night::6"))
+    visible(button("Back to source library"))
+    tap(button("library-search"))
+    let field = app.textFields["library-search-field"].firstMatch
+    visible(field)
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
+    attachScreen("series-issues")
+    field.typeText("2")
+    XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS '2'")).firstMatch.waitForExistence(timeout: 10))
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
+    attachScreen("series-found")
+    tap(button("search-cancel"))
+    visible(button("Back to source library"))
   }
 
   @MainActor func testTheNumberShowsTheBooksInProgress() {

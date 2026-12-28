@@ -82,7 +82,7 @@ extension AppListsHostsTests {
       ui.visibleItems = ui.items
       route.update(ui)
       let screen = try #require(route.home)
-      frame.select(.search)
+      frame.openSearch()
       let panel = try #require(frame.search)
       panel.setQuery("Salt")
       frame.updateSearch(ui)
@@ -117,7 +117,7 @@ extension AppListsHostsTests {
       initial.items = [local]
       initial.visibleItems = [local]
       route.update(initial)
-      frame.select(.search)
+      frame.openSearch()
       let panel = try #require(frame.search)
       panel.setQuery("Home")
       frame.updateSearch(initial)

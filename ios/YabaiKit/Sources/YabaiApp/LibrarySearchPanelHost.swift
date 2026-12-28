@@ -2,70 +2,78 @@ import AppCore
 import CoreModel
 import FeatureLibrary
 import SwiftUI
+import YabaiUI
 
 extension PhoneFrame {
-  func openSearch() {
+  /// `button` is the pressed button on the screen: the field grows out of it.
+  /// `words`: Lists hands its own over, and their results come before the keyboard.
+  func openSearch(from button: CGRect? = nil, words: String? = nil) {
     let owner = graph.owner
     let ui = owner.uiState
+    guard ui.topLevel == .Library, !ui.isReading, search == nil else { return }
     let source = ui.selectedSource
-    let crossTab = ui.topLevel != .Library
-    let page = crossTab ? ui.withFiltersBack() : ui
     if sourceSearch?.source != source { sourceSearch = SourceSearch(source: source) }
-    let origin = ui.topLevel
-    searchOrigin = origin
     let controller = LibrarySearchPanelController()
     let current = { [weak self] in
-      self?.search?.controller === controller && owner.routeState.topLevel == origin
+      self?.search?.controller === controller && owner.routeState.topLevel == .Library
         && owner.routeState.selectedSource == source && !owner.routeState.isReading
     }
     let adding = library.lists.adding
-    let picks: LibrarySearchPanelState.Picks? = ui.topLevel == .Library && adding.isAdding
+    let picks: LibrarySearchPanelState.Picks? = adding.isAdding
       ? .init(contains: adding.contains) { [weak self] item in
         guard current(), let self, adding.toggleSearchResult(item) else { return }
         if let screen = libraryPage { adding.seed(screen, tip: library.tip) }
       } : nil
-    search = LibrarySearchPanelState(
+    let panel = LibrarySearchPanelState(
       controller: controller,
-      query: page.selectedLibrarySearchQuery, source: ui.selectedSource,
+      query: ui.selectedLibrarySearchQuery, source: ui.selectedSource,
       sourceItems: [], results: [],
-      contextTitle: crossTab ? nil : ui.selectedLibraryContextTitle,
-      isSeriesBrowseActive: !crossTab && ui.isSeriesBrowseActive,
-      filters: page.selectedLibraryFilters,
+      contextTitle: ui.selectedLibraryContextTitle,
+      isSeriesBrowseActive: ui.isSeriesBrowseActive,
+      filters: ui.selectedLibraryFilters,
       panels: ui.selectedLibraryFilterPanels,
       sorting: graph.tags.sortings?[ui.selectedSource] ?? .init(),
       progress: ui.displayProgressByItemId, localIDs: ui.locallyAvailableRemoteItemIds,
-      resultsReady: false, picks: picks, lists: origin == .Lists ? library.lists.search(while: current) : nil,
+      resultsReady: false, picks: picks, origin: button,
       coverURL: owner.coverImageUrlFor, onCoverVisible: owner.ensureCoverCached, library: library.home,
       onQueryChanged: { [weak self] _ in
         if current() { self?.updateSearch(owner.uiState) }
       },
       onOpenItem: { item in
-        guard current() else { return }
-        if crossTab { owner.openLibrarySource(source) }
-        owner.onItemSelected(item)
+        if current() { owner.onItemSelected(item) }
       },
       onClosed: { [weak self] outcome in
         guard let self, let panel = self.search, panel.controller === controller else { return }
         let canNavigate = current()
-        self.clearSearchPanel()
+        // Cancel has already gone back into its button. Any other way out leaves the new page behind the sheet.
+        withAnimation(AppMotion.effects) { self.clearSearchPanel() }
         guard canNavigate else { return }
         switch outcome {
-        case .ShowAll:
-          if crossTab { owner.openLibrarySource(source) }
-          owner.showAllSearchResults(panel.query)
+        case .ShowAll: owner.showAllSearchResults(panel.query)
         case .FilterByTag(let chip):
-          if crossTab { owner.openLibrarySource(source) }
-          if chip.filterPanel != nil { library.applyFilters(panel.filters, ofLibrary: crossTab ? source : nil) }
+          if chip.filterPanel != nil { library.applyFilters(panel.filters, ofLibrary: nil) }
           owner.onLibrarySearchQueryChanged("")
         case .Open, .Cancel: break
         }
       })
+    search = panel
+    if let words { panel.setQuery(words) } else { panel.requestFocus() }
     updateSearch(ui)
+  }
+
+  /// The last row in Lists: the same words in the whole library.
+  func searchLibrary(_ words: String) {
+    let owner = graph.owner
+    guard owner.uiState.topLevel == .Lists, nonblank(words) != nil else { return }
+    cancelSearch()
+    owner.openLibrarySource(owner.uiState.selectedSource)
+    // An older search on the grid gives way, and its filters come back.
+    if nonblank(owner.uiState.selectedLibrarySearchQuery) != nil { owner.onLibrarySearchQueryChanged("") }
+    openSearch(words: words)
   }
 
   private func clearSearchPanel() {
     sourceSearch?.cancel()
-    searchOrigin = nil
     search = nil
     if sourceSearch?.releaseOnClose == true { releaseIdleSearch() }
   }
@@ -89,7 +97,8 @@ extension PhoneFrame {
       if sourceSearch?.releaseOnClose == true { releaseIdleSearch() }
       return
     }
-    guard search.source == ui.selectedSource, searchOrigin == ui.topLevel, !ui.isReading else {
+    guard search.source == ui.selectedSource, ui.topLevel == .Library, !ui.isReading,
+      search.isSeries == ui.isSeriesBrowseActive else {
       cancelSearch()
       return
     }
@@ -126,7 +135,6 @@ extension PhoneFrame {
 
   func update(_ ui: AppUiState, frame: PhoneFrame, panel: LibrarySearchPanelState) {
     var input = ui.toLibraryDerivedStateInput()
-    if ui.topLevel != .Library { input.selectedSeriesKeys = [:] }
     input.selectedLibraryFilters = .init()
     input.orderedItemScope = nil
     input.selectedLibrarySearchQuery = panel.query
@@ -138,7 +146,7 @@ extension PhoneFrame {
     lastInput = input
     lastSorting = sorting
     lastPanels = ui.selectedLibraryFilterPanels
-    let series = ui.topLevel == .Library && ui.isSeriesBrowseActive
+    let series = ui.isSeriesBrowseActive
     let title = series ? ui.selectedLibraryContextTitle : nil
     let request = input
     job = frame.graph.ownerScope.launch { [weak self, weak frame, weak panel, computer] in
@@ -146,8 +154,9 @@ extension PhoneFrame {
       let result = try await computer.compute(request)
       try Task.checkCancellation()
       let recent = nonblank(request.selectedLibrarySearchQuery) == nil
-        ? LibrarySearchPanelState.recentBooks(result.sourceItems, source: request.selectedSource,
-                                              progress: result.displayProgressByItemId) : []
+        ? series ? result.sourceItems.sortedInCanonicalSeriesIssueOrder()
+          : LibrarySearchPanelState.recentBooks(result.sourceItems, source: request.selectedSource,
+                                                progress: result.displayProgressByItemId) : []
       try await MainActor.run {
         try Task.checkCancellation()
         guard let self, let panel, let frame, frame.search === panel, !panel.isClosing else {
@@ -164,5 +173,27 @@ extension PhoneFrame {
           recentBooks: recent)
       }
     }
+  }
+}
+
+/// Search lies over the page it was opened on. That page keeps its place and its size, also
+/// while the keyboard is still leaving after Cancel: nothing on it is typed into.
+struct LibrarySearchLayer: ViewModifier {
+  let frame: PhoneFrame
+  let series: Bool
+
+  func body(content: Content) -> some View {
+    let panel = frame.search.flatMap { $0.isSeries == series ? $0 : nil }
+    content
+      .accessibilityHidden(panel != nil)
+      .ignoresSafeArea(.keyboard, edges: .bottom)
+      .overlay {
+        if let panel {
+          LibrarySearchPanel(state: panel, booksHidden: frame.library.shelves.hidden)
+            .id(ObjectIdentifier(panel))
+            .transition(.asymmetric(insertion: .identity, removal: .opacity))
+            .appInternalBackAction(enabled: true) { panel.leave(.Cancel) }
+        }
+      }
   }
 }

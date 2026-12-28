@@ -9,6 +9,7 @@ public struct AppSearchField<Trailing: View>: View {
     @Binding var query: String
     let compactPlaceholder: String?
     let placeholder: String; let label: String; let height: CGFloat; let containerColor: AppColorToken
+    let focus: Binding<Bool>?
     let autoFocus: Bool; let showActiveEdge: Bool; let showClear: Bool
     let onClick: (() -> Void)?; let onSearch: (() -> Void)?; let trailing: Trailing
     @Environment(\.loopColors) private var loop
@@ -17,11 +18,12 @@ public struct AppSearchField<Trailing: View>: View {
     @FocusState private var focused: Bool
     public init(query: Binding<String>, placeholder: String, compactPlaceholder: String? = nil, height: CGFloat = AppSearchFieldDefaults.height,
                 containerColor: AppColorToken = AppSearchFieldDefaults.containerColor, autoFocus: Bool = false,
-                contentDescription: String? = nil, onClick: (() -> Void)? = nil, onSearch: (() -> Void)? = nil,
+                contentDescription: String? = nil, focus: Binding<Bool>? = nil, onClick: (() -> Void)? = nil, onSearch: (() -> Void)? = nil,
                 showActiveEdge: Bool = true, showClear: Bool = true,
                 @ViewBuilder trailingContent: () -> Trailing = { EmptyView() }) {
         self.compactPlaceholder = compactPlaceholder
         _query = query; self.placeholder = placeholder; self.height = height; self.containerColor = containerColor
+        self.focus = focus
         self.autoFocus = autoFocus; label = contentDescription ?? placeholder; self.onClick = onClick; self.onSearch = onSearch
         self.showActiveEdge = showActiveEdge; self.showClear = showClear; trailing = trailingContent()
     }
@@ -33,7 +35,7 @@ public struct AppSearchField<Trailing: View>: View {
                     Button(action: onClick) { Text(query.isEmpty ? placeholder : query).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
                         .buttonStyle(.plain).accessibilityLabel(label).accessibilityValue(query)
                 } else {
-                    TextField("", text: $query).textFieldStyle(.plain).focused($focused).submitLabel(.search)
+                    TextField("", text: $query).textFieldStyle(.plain).focused($focused).submitLabel(.search).autocorrectionDisabled()
                         .overlay(alignment: .leading) {
                             if query.isEmpty {
                                 ViewThatFits(in: .horizontal) {
@@ -63,7 +65,12 @@ public struct AppSearchField<Trailing: View>: View {
                         .allowsHitTesting(false)
                 }
             }
-            .onAppear { focused = enabled && autoFocus && onClick == nil }
+            // The text line is much smaller than the field: the icon and the edges take the keyboard up too.
+            .contentShape(Capsule())
+            .onTapGesture { if let onClick { onClick() } else if enabled { focused = true } }
+            .onAppear { focused = enabled && (focus?.wrappedValue ?? autoFocus) && onClick == nil }
+            .onChange(of: focus?.wrappedValue) { _, value in if let value, value != focused { focused = enabled && value } }
+            .onChange(of: focused) { _, value in if focus?.wrappedValue != value { focus?.wrappedValue = value } }
             .onChange(of: autoFocus) { _, value in focused = enabled && value && onClick == nil }
             .onChange(of: enabled) { _, value in if !value { focused = false } }
     }

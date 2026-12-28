@@ -16,6 +16,16 @@ import YabaiUI
     return Binding(get: { self.position }, set: { _ in })
   }
 
+  @ObservationIgnored var y: CGFloat = 0
+  /// SwiftUI goes back to the last command when the page's edges change, as under a keyboard. Without this that is the
+  /// place the app chose last, mostly the top, and not where a finger left the list.
+  func keepPlace() {
+    guard position.y != y else { return }
+    var place = ScrollPosition(idType: LibraryRowID.self)
+    place.scrollTo(y: y)
+    scroll = place
+  }
+
   @ObservationIgnored var started = false
   @ObservationIgnored var cameUp = false
   @ObservationIgnored var phase = ScrollPhase.idle

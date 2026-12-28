@@ -33,9 +33,9 @@ private final class PendingBookPull: URLProtocol, @unchecked Sendable {
   private func binding(_ frame: PhoneFrame, onSelect: @escaping () -> Void = {}) -> Binding<AppTab> {
     AppTabBar(
       selection: Binding(get: { frame.tab }, set: { onSelect(); frame.select($0) }),
-      query: .constant(""), onLibraryReselected: frame.reselectLibrary,
+      onLibraryReselected: frame.reselectLibrary,
       library: { EmptyView() }, lists: { EmptyView() }, journal: { EmptyView() },
-      settings: { EmptyView() }, search: { _ in EmptyView() }).tabSelection
+      settings: { EmptyView() }).tabSelection
   }
 
   @Test func reselectInvalidatesPendingRemoteOpenBeforeSendingScroll() async throws {
@@ -101,7 +101,7 @@ private final class PendingBookPull: URLProtocol, @unchecked Sendable {
       let previous = home.scrollCommand
       home.reportViewport(position: .init(index: 20, offset: 1200), visible: [20, 21], scrolling: false)
       let tabs = binding(frame)
-      tabs.wrappedValue = .search
+      frame.openSearch(from: .init(x: 20, y: 300, width: 48, height: 48))
       #expect(!frame.libraryMarqueesEnabled && frame.search != nil)
       tabs.wrappedValue = .library
       #expect(frame.libraryMarqueesEnabled && frame.search == nil)

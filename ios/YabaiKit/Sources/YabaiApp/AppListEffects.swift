@@ -100,7 +100,6 @@ struct AppListEffects: ViewModifier {
       }
       .onLatest(of: changes, initial: true) {
         lists.update()
-        frame.search?.refreshLists()
         lists.updateAdd()
         lists.updateFinished(ui)
         lists.downloads.update(ui, onQueue: graph.owner.onKeepDownloaded)

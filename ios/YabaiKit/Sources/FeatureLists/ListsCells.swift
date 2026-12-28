@@ -97,19 +97,19 @@ func buildListsCells(
       }
     }
   }
-  func chunks<T>(_ values: [T]) throws -> [[T]] {
-    guard rowColumns > 0 else {
+  func chunks<T>(_ values: [T], _ size: Int) throws -> [[T]] {
+    guard size > 0 else {
       throw ListsError.illegalArgument("size must be greater than zero.")
     }
-    return stride(from: 0, to: values.count, by: rowColumns).map {
-      Array(values[$0..<min($0 + rowColumns, values.count)])
+    return stride(from: 0, to: values.count, by: size).map {
+      Array(values[$0..<min($0 + size, values.count)])
     }
   }
   func rows(
     _ section: String, _ lists: [UserList], _ withKind: Bool = true, _ withPlace: Bool = false,
-    _ highlight: String? = nil
+    _ highlight: String? = nil, across: Int? = nil
   ) throws {
-    let lines = try chunks(lists)
+    let lines = try chunks(lists, across ?? rowColumns)
     for (i, line) in lines.enumerated() {
       cells.append(
         .Rows(
@@ -122,12 +122,12 @@ func buildListsCells(
     if found.lists.isEmpty && found.books.isEmpty { cells.append(.NoMatch(query)) }
     if !found.lists.isEmpty {
       cells.append(.Heading(id: "found-lists", title: "Lists", count: found.lists.count))
-      try rows("found", found.lists, true, filter == .All, query)
+      try rows("found", found.lists, true, true, query, across: columns)
     }
     if !found.books.isEmpty {
       cells.append(
         .Heading(id: "found-books", title: "Books in your lists", count: found.books.count))
-      let lines = try chunks(found.books)
+      let lines = try chunks(found.books, min(columns, 2))
       for (i, line) in lines.enumerated() {
         cells.append(
           .Books(
@@ -167,6 +167,8 @@ func buildListsCells(
     let hiddenCount = catalog.listsOf(.All).count(where: catalog.isLeftOut)
     if hiddenCount > 0 { cells.append(.Hidden(hiddenCount)) }
   }
+  // The labels and rows of a search carry their own room, as in the Library.
+  if !query.isEmpty { return cells.map { PlacedListsCell(cell: $0, top: 0, bottom: 0) } }
   var previous: ListsCell?
   var above: CGFloat = 0
   return cells.map { cell in

@@ -32,12 +32,11 @@ public struct SourceNavigationTabState: Equatable, Sendable {
     case .lists: return .lists
     case .journal: return .journal
     case .settings: return .settings
-    case .search: return nil
     }
   }
 }
 public struct SourceNavigationFrame<
-  Library: View, Lists: View, Journal: View, Settings: View, Search: View
+  Library: View, Lists: View, Journal: View, Settings: View
 >: View {
   let selectedDestination: SourceNavigationDestination
   let onDestinationSelected: (SourceNavigationDestination) -> Void
@@ -45,30 +44,22 @@ public struct SourceNavigationFrame<
   let lists: Lists
   let journal: Journal
   let settings: Settings
-  let search: (AppTab, SourceType) -> Search
-  let searchPrompt: String
-  @Binding var query: String
   @State private var tabs: SourceNavigationTabState
   public init(
     selectedDestination: SourceNavigationDestination, initialSource: SourceType = .LOCAL,
     onDestinationSelected: @escaping (SourceNavigationDestination) -> Void,
-    query: Binding<String>, searchPrompt: String = "Search library",
     @ViewBuilder library: @escaping (SourceType) -> Library,
     @ViewBuilder lists: () -> Lists, @ViewBuilder journal: () -> Journal,
-    @ViewBuilder settings: () -> Settings,
-    @ViewBuilder search: @escaping (AppTab, SourceType) -> Search
+    @ViewBuilder settings: () -> Settings
   ) {
     self.selectedDestination = selectedDestination
     self.onDestinationSelected = onDestinationSelected
     _tabs = State(
       initialValue: .init(destination: selectedDestination, initialSource: initialSource))
-    _query = query
-    self.searchPrompt = searchPrompt
     self.library = library
     self.lists = lists()
     self.journal = journal()
     self.settings = settings()
-    self.search = search
   }
   public var body: some View {
     AppTabBar(
@@ -76,7 +67,7 @@ public struct SourceNavigationFrame<
         get: { tabs.selection },
         set: { tab in
           if let destination = tabs.select(tab) { onDestinationSelected(destination) }
-        }), query: $query, searchPrompt: searchPrompt
+        })
     ) {
       library(tabs.librarySource)
     } lists: {
@@ -85,8 +76,6 @@ public struct SourceNavigationFrame<
       journal
     } settings: {
       settings
-    } search: { from in
-      search(from, tabs.librarySource)
     }
     .onLatest(of: selectedDestination) { _, destination in tabs.receive(destination) }
   }

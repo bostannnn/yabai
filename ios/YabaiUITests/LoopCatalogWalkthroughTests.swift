@@ -186,7 +186,7 @@ extension LoopAcceptanceTests {
     closeSheet()
     XCTAssertTrue(button("Filters").wait(for: \.isHittable, toEqual: true, timeout: 10))
 
-    let search = catalogTab("Search")
+    let search = button("library-search")
     XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 10))
     search.tap()
     let field = app.textFields["library-search-field"].firstMatch
@@ -195,7 +195,7 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(recent.waitForExistence(timeout: 10))
     field.tap()
     field.typeText("Adventure")
-    let genre = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Adventure, Genre · '")).firstMatch
+    let genre = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Adventure, Genre, '")).firstMatch
     XCTAssertTrue(genre.wait(for: \.isHittable, toEqual: true, timeout: 10))
     XCTAssertTrue(element("Filter by").exists)
     XCTAssertTrue(element("Books").waitForExistence(timeout: 10))
@@ -204,7 +204,7 @@ extension LoopAcceptanceTests {
       genre.swipeUp()
       XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
     }
-    open("Close search")
+    open("Cancel")
     XCTAssertTrue(field.waitForNonExistence(timeout: 10))
   }
 

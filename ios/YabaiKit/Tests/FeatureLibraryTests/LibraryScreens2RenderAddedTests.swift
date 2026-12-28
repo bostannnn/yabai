@@ -68,8 +68,8 @@ import YabaiUI
     let state = LibrarySearchPanelState(query: "Book", source: .GRIMMORY, sourceItems: [book], results: [book])
     try await state.resolveSuggestions()
     try render55(VStack(spacing: 0) {
-      AppSearchPanelFieldRow(query: .constant(state.query), placeholder: state.model.placeholder, autoFocus: false, onClose: {})
-      LibrarySearchPanelResults(state: state)
+      AppSearchBar(query: .constant(state.query), placeholder: state.model.placeholder, focus: .constant(false), onCancel: {})
+      LibrarySearchPanelResults(state: state, still: true)
     }, "search-results", minHeight: 200)
     let books = ["Low Tide", "Night Crossing", "Juniper", "A Summer Atlas", "Ochre", "The Salt Orchard"].map {
       ReadableItem(id: $0, sourceType: .GRIMMORY, libraryId: "library", title: $0, format: .EPUB,
@@ -85,8 +85,8 @@ import YabaiUI
         progress: progress)
       try await panel.resolveSuggestions()
       try render55(VStack(spacing: 0) {
-        AppSearchPanelFieldRow(query: .constant(panel.query), placeholder: panel.model.placeholder, autoFocus: false, onClose: {})
-        LibrarySearchPanelResults(state: panel)
+        AppSearchBar(query: .constant(panel.query), placeholder: panel.model.placeholder, focus: .constant(false), onCancel: {})
+        LibrarySearchPanelResults(state: panel, still: true)
       }, query.isEmpty ? "search" : "miss", minHeight: 120)
     }
   }

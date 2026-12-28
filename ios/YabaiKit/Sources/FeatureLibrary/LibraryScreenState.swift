@@ -90,6 +90,8 @@ public struct LibraryScreenCallbacks {
   public var onDeleteImported: ((ReadableItem) -> Void)?
   public var onClearFilters: () -> Void = {}
   public var onClearSearch: (() -> Void)?
+  /// Opens the search. The rect is the pressed button's, on the screen.
+  public var onSearch: ((CGRect) -> Void)?
   public var onFilterStateChanged: (LibraryFilterState) -> Void = { _ in }
   public var onSaveFiltersAsList: ((LibraryFilterState) -> Void)?
   public var onSortModeChanged: (LibrarySortMode) -> Void = { _ in }
@@ -320,6 +322,8 @@ public struct LibraryScrollCommand: Equatable {
       || (input.refreshAction?.refreshing == true && showsEmptyCatalog)
   }
   public var leadingCount: Int { input.foldPage == nil ? 1 : 2 }
+  /// Show all left the words on the grid.
+  var searchApplied: Bool { !trimmed(input.searchQuery).isEmpty }
   var pickingBooks: Bool { selectionMode && input.addingToList == nil }
   public var hideTabBar: Bool { pickingBooks }
   public var effectiveContext: LibraryItemActionContext {

@@ -2,35 +2,39 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
-/// The Compact phone keeps the last partial row aligned with the first.
+/// The books you read last, or the issues of the open series until something is typed. The last line keeps the
+/// columns of the first.
 struct RecentSearchCovers: View {
     @Environment(\.loopColors) private var colors
     let state: LibrarySearchPanelState
     let displayed: String
-    private let columns = 3
+    let width: CGFloat
+
+    /// On a tablet on its side the line under a cover still has to end above the keyboard.
+    static func columns(_ width: CGFloat) -> Int { width >= 1000 ? 8 : width >= wideWindow ? 6 : 3 }
 
     var body: some View {
-        let books = state.shown
-        VStack(spacing: AppLayout.gridGap) {
-            ForEach(Array(stride(from: 0, to: books.count, by: columns)), id: \.self) { start in
-                HStack(alignment: .top, spacing: AppLayout.controlInset) {
-                    ForEach(0..<columns, id: \.self) { column in
-                        if books.indices.contains(start + column) {
-                            card(books[start + column]).frame(minWidth: .zero, maxWidth: .infinity)
-                        } else {
-                            Spacer(minLength: .zero).frame(minWidth: .zero, maxWidth: .infinity)
-                        }
+        let columns = Self.columns(width)
+        // Two lines on a phone, one on a tablet. A series shows all its issues.
+        let books = state.preferIssueLabels ? state.shown : Array(state.shown.prefix(max(6, columns)))
+        ForEach(Array(stride(from: 0, to: books.count, by: columns)), id: \.self) { start in
+            HStack(alignment: .top, spacing: AppLayout.controlInset) {
+                ForEach(0..<columns, id: \.self) { column in
+                    if books.indices.contains(start + column) {
+                        card(books[start + column]).frame(minWidth: .zero, maxWidth: .infinity)
+                    } else {
+                        Spacer(minLength: .zero).frame(minWidth: .zero, maxWidth: .infinity)
                     }
                 }
-            }
-        }.padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.gridGap)
+            }.padding(.horizontal, appGutter()).padding(.top, AppLayout.headingGap).padding(.bottom, AppLayout.headingGap)
+        }
     }
 
     private func card(_ book: ReadableItem) -> some View {
         let progress = state.progress[book.id]
-        let title = itemPrimaryText(item: book)
-        let author = itemSecondaryText(item: book)
-        let read = try? librarySearchReadState(progress: progress)
+        let title = state.preferIssueLabels ? itemSeriesBrowsePrimaryText(item: book) : itemPrimaryText(item: book)
+        let fact = (try? librarySearchReadState(progress: progress))
+            ?? (state.preferIssueLabels ? nil : itemSecondaryText(item: book))
         let downloaded = state.localIDs.contains(book.id)
         return AppCoverButton(title, feedback: .jacket, action: { state.choose(.Open(book), forQuery: displayed) }) {
             VStack(alignment: .leading, spacing: .zero) {
@@ -39,13 +43,10 @@ struct RecentSearchCovers: View {
                     .aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
                 Text(title).loopText(AppSearchPanelDefaults.recentTitle).lineLimit(2)
                     .foregroundStyle(colors.onBackground).padding(.top, AppLayout.headingGap)
-                if let author { line(author) }
-                if let read { line(read) }
+                if let fact {
+                    Text(fact).loopText(AppSearchPanelDefaults.recentLine).foregroundStyle(colors.muted).lineLimit(1)
+                }
             }.multilineTextAlignment(.leading)
-        }.accessibilityValue([author, read, downloaded ? "Downloaded" : nil].compactMap { $0 }.joined(separator: ", "))
-    }
-
-    private func line(_ value: String) -> some View {
-        Text(value).loopText(AppSearchPanelDefaults.recentLine).foregroundStyle(colors.muted).lineLimit(1)
+        }.accessibilityValue([fact, downloaded ? "Downloaded" : nil].compactMap { $0 }.joined(separator: ", "))
     }
 }

@@ -272,32 +272,55 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     open("Back to all lists")
   }
 
+  /// The field stays at the top. The results take the folders' place, start under it and end above the keyboard.
   @MainActor func testListSearch() {
     start("lists")
-    let field = app.textFields["Search lists and books"].firstMatch
+    let field = app.textFields["search-field"].firstMatch
     XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 12))
+    // From anywhere in the folders.
+    app.swipeUp()
+    let places = named("Your lists")
+    XCTAssertTrue(places.isHittable)
     field.tap()
-    field.typeText("Want\n")
-    capture("listsearch", showing: "Want to read")
-    open("Clear search")
+    let cancel = button("search-cancel")
+    XCTAssertTrue(cancel.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertTrue(places.waitForNonExistence(timeout: 5), "The places step aside")
+    capture("lists-search-open", showing: "Cancel")
+    field.typeText("wan")
+    let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Want to read, '")).firstMatch
+    XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    capture("lists-search-found", showing: "Lists")
+    XCTAssertLessThan(row.frame.minY - field.frame.maxY, 80, "The results start at the top")
+    app.swipeUp()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "A drag on the results puts the keyboard away")
+    row.tap()
+    XCTAssertTrue(button("Back").waitForExistence(timeout: 12), "A found list opens on its own page")
+    attachScreen("lists-search-opened")
+    open("Back")
+    XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertEqual(field.value as? String, "wan", "Back returns to the results")
+    cancel.tap()
+    XCTAssertTrue(places.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    capture("lists-search-cancelled", showing: "Your lists")
   }
 
-  /// The round button beside the tabs is the same search everywhere. From Lists it finds the lists first.
-  @MainActor func testSearchFromLists() {
+  /// What no list holds may still be in the library: the same words go on there.
+  @MainActor func testSearchGoesOnInTheLibrary() {
     start("lists")
-    XCTAssertTrue(app.textFields["Search lists and books"].firstMatch.waitForExistence(timeout: 12))
-    tab("Search").tap()
-    let field = app.descendants(matching: .any)["library-search-field"].firstMatch
-    let typed = field.exists ? field : app.textFields.firstMatch
-    XCTAssertTrue(typed.wait(for: \.isHittable, toEqual: true, timeout: 12))
-    XCTAssertFalse(app.textFields["Search lists and books"].firstMatch.isHittable, "The drawer must not come back as its own search")
-    attachScreen("search-from-lists")
-    typed.tap()
-    typed.typeText("Want")
-    capture("search-from-lists-found", showing: "Want to read")
-    open("Want to read")
-    XCTAssertTrue(button("Back").waitForExistence(timeout: 12), "A found list opens on its own page")
-    attachScreen("search-from-lists-opened")
+    let field = app.textFields["search-field"].firstMatch
+    XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 12))
+    field.tap()
+    field.typeText("light")
+    capture("lists-search-elsewhere", showing: "Cancel")
+    button("lists-search-library").tap()
+    let library = app.textFields["library-search-field"].firstMatch
+    XCTAssertTrue(library.waitForExistence(timeout: 12))
+    XCTAssertEqual(library.value as? String, "light")
+    capture("library-search-from-lists", showing: "Books")
+    button("search-cancel").tap()
+    XCTAssertTrue(button("library-search").wait(for: \.isHittable, toEqual: true, timeout: 10))
+    openTabAfterLaunch("Lists")
+    XCTAssertTrue(named("Your lists").wait(for: \.isHittable, toEqual: true, timeout: 10), "Another tab ends the search")
   }
 
   /// The cards lie on each other at the top, like the folders on Lists.

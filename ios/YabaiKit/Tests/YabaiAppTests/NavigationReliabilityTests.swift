@@ -44,7 +44,7 @@ import YabaiUI
     try await withFrame { frame, _ in
       try await install([book("Salt"), book("Mountain")], in: frame)
       let owner = frame.graph.owner
-      frame.select(.search)
+      frame.openSearch()
       let panel = try #require(frame.search)
       panel.setQuery("salt")
       try await eventually {
@@ -65,17 +65,17 @@ import YabaiUI
   @Test func displacedSearchCannotReplayShowAllOrHideTheNewPanel() async throws {
     try await withFrame { frame, _ in
       let owner = frame.graph.owner
-      frame.select(.journal)
-      frame.select(.search)
+      frame.openSearch()
       let old = try #require(frame.search)
       old.setQuery("mountain")
       old.leave(.ShowAll)
       frame.select(.settings)
       #expect(frame.tab == .settings && owner.uiState.selectedLibrarySearchQuery.isEmpty)
-      frame.select(.search)
+      frame.select(.library)
+      frame.openSearch()
       let replacement = try #require(frame.search)
       old.finishClosing()
-      #expect(frame.search === replacement && owner.uiState.topLevel == .Settings)
+      #expect(frame.search === replacement && owner.uiState.topLevel == .Library)
       owner.onTopLevelSelected(.Journal)
       frame.update(owner.uiState)
       #expect(frame.tab == .journal && !replacement.controller.isOpen)
@@ -85,8 +85,7 @@ import YabaiUI
   @Test func delayedDismissalDoesNotJumpBackFromAnotherTab() async throws {
     try await withFrame { frame, _ in
       let owner = frame.graph.owner
-      frame.select(.journal)
-      frame.select(.search)
+      frame.openSearch()
       let panel = try #require(frame.search)
       panel.setQuery("uncommitted")
       panel.leave(.ShowAll)
@@ -101,38 +100,24 @@ import YabaiUI
     try await withFrame { frame, _ in
       try await install([book("Salt"), book("Mountain")], in: frame)
       let home = try #require(frame.library.home)
-      frame.select(.search)
+      frame.openSearch()
       let old = try #require(frame.search)
       old.setQuery("mountain")
       #expect(old.query == "mountain")
-      frame.select(.library)
+      frame.reselectLibrary()
       #expect(frame.library.home === home && old.query.isEmpty && !old.controller.isOpen)
       old.setQuery("stale")
       #expect(old.query.isEmpty)
-      frame.select(.search)
+      frame.openSearch()
       let current = try #require(frame.search)
       old.setQuery("stale")
       #expect(current !== old && current.query.isEmpty)
-      frame.select(.library)
-      frame.select(.search)
+      frame.reselectLibrary()
+      frame.openSearch()
       current.setQuery("stale")
       #expect(frame.search?.query == "")
-      frame.select(.library)
+      frame.reselectLibrary()
       #expect(home.input.foldPage != nil)
-    }
-  }
-
-  @Test func searchFromListsLeavesTheDrawerAlone() async throws {
-    try await withFrame { frame, _ in
-      frame.select(.lists)
-      frame.select(.search)
-      let panel = try #require(frame.search)
-      panel.setQuery("mountain")
-      #expect(frame.library.lists.state.searchQuery.isEmpty)
-      frame.select(.lists)
-      #expect(frame.tab == .lists && frame.search == nil)
-      panel.setQuery("late")
-      #expect(panel.query.isEmpty)
     }
   }
 

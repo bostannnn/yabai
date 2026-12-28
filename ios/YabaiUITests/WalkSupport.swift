@@ -242,7 +242,7 @@ extension XCTestCase {
     if app.tabBars.firstMatch.waitForExistence(timeout: 20) { return }
     // A reader or a sheet is over the tabs: show the reader's bars and tap its Back arrow, or close a sheet.
     mark("ready: no tab bar, trying to leave")
-    for label in ["Close search", "Close", "Done"] where button(label).exists { button(label).tap() }
+    for label in ["search-cancel", "Close", "Done"] where button(label).exists { button(label).tap() }
     if app.tabBars.firstMatch.waitForExistence(timeout: 3) { return }
     setReaderBars(visible: true)
     tapReaderControl("reader-back")

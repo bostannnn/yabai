@@ -52,7 +52,7 @@ final class W1LibraryTests: XCTestCase {
 
   @MainActor func test5Search() {
     ready()
-    tapIf(tab("Search"), "Search tab")
+    tapIf(button("library-search"), "Search")
     sleep(2)
     look("w1-search-open")
     let field = app.textFields["library-search-field"].firstMatch
@@ -66,7 +66,7 @@ final class W1LibraryTests: XCTestCase {
     } else {
       mark("MISSING search field")
     }
-    tapIf(button("Close search"), "Close search")
+    tapIf(button("search-cancel"), "Cancel search")
     sleep(1)
     attachScreen("w1-after-search")
   }

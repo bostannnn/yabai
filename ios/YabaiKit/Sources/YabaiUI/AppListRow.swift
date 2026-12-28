@@ -21,6 +21,14 @@ public enum AppListRowDefaults {
 /// UTF-16 windows and the shared Kotlin case mapping keep highlight offsets identical to indexOf.
 func appListHighlightRanges(_ text: String, query: String?) -> [NSRange] {
     let needle = trimmed(query ?? "")
+    let whole = appLiteralRanges(text, needle)
+    guard whole.isEmpty else { return whole }
+    // Words are found in any order, so each is marked where it stands.
+    let words = needle.split(whereSeparator: \.isWhitespace).map(String.init)
+    guard words.count > 1 else { return [] }
+    return words.flatMap { appLiteralRanges(text, $0) }
+}
+private func appLiteralRanges(_ text: String, _ needle: String) -> [NSRange] {
     let length = needle.utf16.count, ns = text as NSString
     guard length > 0, length <= ns.length else { return [] }
     var result: [NSRange] = [], offset = 0
@@ -30,6 +38,25 @@ func appListHighlightRanges(_ text: String, query: String?) -> [NSRange] {
         else { offset += 1 }
     }
     return result
+}
+/// A name with the letters a search was after in the action colour.
+public struct AppFoundText: View {
+    @Environment(\.loopColors) private var loop
+    let name: String
+    let query: String?
+    public init(_ name: String, query: String?) { self.name = name; self.query = query }
+    public var body: some View { query == nil ? Text(name) : marked }
+    private var marked: Text {
+        var attributed = AttributedString(name)
+        for range in appListHighlightRanges(name, query: query) {
+            if let stringRange = Range(range, in: name),
+               let start = AttributedString.Index(stringRange.lowerBound, within: attributed),
+               let end = AttributedString.Index(stringRange.upperBound, within: attributed) {
+                attributed[start..<end].foregroundColor = loop.action
+            }
+        }
+        return Text(attributed)
+    }
 }
 public struct AppListRow<Cover: View, Menu: View>: View {
     @Environment(\.loopColors) private var loop
@@ -44,17 +71,7 @@ public struct AppListRow<Cover: View, Menu: View>: View {
         self.progress = progress; self.pinned = pinned; self.updatesItself = updatesItself; self.selected = selected; self.pressed = pressed
         self.highlight = highlight; self.cover = cover(); menu = contextMenu()
     }
-    private var title: Text {
-        var attributed = AttributedString(name)
-        for range in appListHighlightRanges(name, query: highlight) {
-            if let stringRange = Range(range, in: name),
-               let start = AttributedString.Index(stringRange.lowerBound, within: attributed),
-               let end = AttributedString.Index(stringRange.upperBound, within: attributed) {
-                attributed[start..<end].foregroundColor = loop.action
-            }
-        }
-        return Text(attributed)
-    }
+    private var title: some View { AppFoundText(name, query: highlight) }
     private var row: some View {
         let secondary = selected == true ? loop.mutedOnWash : loop.muted
         return Button(action: onClick) {

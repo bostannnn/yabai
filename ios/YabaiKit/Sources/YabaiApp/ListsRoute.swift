@@ -23,6 +23,7 @@ import YabaiUI
   var filters: LibraryFilterSheetState?
   var finished: ListFinishedOverFinished?
   var reader = AppReaderListContextSaver()
+  @ObservationIgnored var searchLibrary: ((String) -> Void)?
   private(set) var screen: ListsScreenState?
   private(set) var page: UserListPageState?
   private(set) var manual: UserListEditorState?
@@ -90,7 +91,10 @@ import YabaiUI
   func update() {
     let ui = graph.owner.uiState
     guard ui.topLevel == .Lists, !ui.isReading else {
-      if ui.topLevel != .Lists && !ui.isReading { visit = ListsVisit() }
+      if ui.topLevel != .Lists && !ui.isReading {
+        visit = ListsVisit()
+        state.endSearch()
+      }
       route.disappear()
       return
     }
@@ -230,19 +234,6 @@ import YabaiUI
       panels: page.filterPanels, filters: page.narrowing, facets: facets,
       libraryTitlesById: presentation.libraryTitlesById, shownCount: page.shown.count,
       totalCount: page.books.count)
-  }
-
-  /// What the shared search finds here by name. A list opens on its own page.
-  func search(while current: @escaping () -> Bool) -> LibrarySearchPanelState.Lists {
-    .init(find: { [weak self] query in
-      guard let self, let screen else { return [] }
-      return screen.catalog.named(query).map { list in
-        let presentation = screen.presentations[list.id]
-        return .init(id: list.id, name: list.name, line: presentation?.folderPlaceLine ?? "") {
-          AnyView(ListJackets(items: presentation?.coverItems ?? [], cover: self.cover))
-        }
-      }
-    }, open: { [weak self] in if current() { self?.open($0) } })
   }
 
   func importOrder(_ url: URL) async throws {

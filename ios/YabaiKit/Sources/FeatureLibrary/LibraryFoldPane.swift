@@ -135,6 +135,7 @@ struct LibraryFoldPane: View {
       .modifier(LibraryPushedList(push: screen.slots.push, fold: page.fold,
                                  otherFolds: screen.slots.otherFolds, beside: beside))
     }
+    .environment(\.loopCommandsNamed, width >= wideWindow)
     .onChange(of: columns, initial: true) { state.setGridColumns(columns) }
   }
 }

@@ -75,63 +75,26 @@ import Testing
     }
   }
 
-  @Test func searchFromListsFindsListsFirstAndOpensTheMatch() async throws {
+  @Test func listsSearchGoesOnInTheLibraryWithTheSameWords() async throws {
     try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      owner.onLibrarySearchQueryChanged("older")
       let match = try await own(frame, name: "Лунная ночь")
-      _ = try await own(frame, name: "Daylight")
-      _ = try await showLists(frame)
+      let screen = try await showLists(frame)
       let host = frame.library.lists
-      frame.select(.search)
+      host.query("ночь лунная")
+      #expect(screen.searchResult.lists.map(\.id) == [match.id] && host.state.searching)
+      let search = try #require(host.searchLibrary)
+      search("ночь лунная")
       let panel = try #require(frame.search)
-      #expect(frame.tab == .search && panel.placeholder.hasPrefix("Search lists and "))
-      // Before a word is typed the panel isn't the drawer once more.
-      #expect(!panel.sections.contains(.lists))
-      panel.setQuery("ЛУННАЯ")
-      try await eventually { panel.foundLists.map(\.id) == [match.id] }
-      #expect(panel.sections.first == .lists && !panel.sections.contains(.noMatches))
-      // A list that arrives while its name is on the screen is found as well.
-      let later = try await own(frame, name: "Лунная пыль")
-      try await frame.graph.lists.refreshCatalog(frame.graph.lists.catalogInputs(frame.graph.owner.uiState))
+      #expect(frame.tab == .library && panel.query == "ночь лунная")
+      // The results come first here, not the keyboard. And the older search is over.
+      #expect(!panel.focusRequested)
+      try await eventually { owner.uiState.selectedLibrarySearchQuery.isEmpty }
       host.update()
-      panel.refreshLists()
-      #expect(panel.foundLists.map(\.id) == [match.id, later.id])
-      // The row of an earlier word no longer answers.
-      panel.openList(match.id, forQuery: "ЛУНА")
-      #expect(!panel.isClosing)
-      panel.submit()
-      panel.finishClosing()
-      host.update()
-      #expect(frame.tab == .lists && frame.search == nil && host.page?.list.id == match.id)
-      #expect(host.state.searchQuery.isEmpty)
-    }
-  }
-
-  @Test func aSearchPutAsideOpensNoList() async throws {
-    try await withFrame { frame, _ in
-      let match = try await own(frame, name: "Voyages")
-      _ = try await showLists(frame)
-      let host = frame.library.lists
-      frame.select(.search)
-      let panel = try #require(frame.search)
-      panel.setQuery("voy")
-      try await eventually { panel.foundLists.map(\.id) == [match.id] }
-      panel.submit()
-      #expect(panel.isClosing)
-      // Another place was chosen before the panel was gone.
+      #expect(!host.state.searching && host.state.searchQuery.isEmpty)
       frame.cancelSearch()
-      panel.finishClosing()
-      host.update()
-      #expect(host.state.openListId == nil && frame.search == nil)
-    }
-  }
-
-  @Test func searchFromTheLibraryHasNoLists() async throws {
-    try await withFrame { frame, _ in
-      _ = try await own(frame, name: "Daylight")
-      frame.select(.search)
-      let panel = try #require(frame.search)
-      panel.setQuery("day")
-      #expect(panel.foundLists.isEmpty && !panel.placeholder.contains("lists"))
+      #expect(frame.tab == .library && owner.uiState.selectedLibrarySearchQuery.isEmpty)
     }
   }
 
@@ -181,9 +144,7 @@ import Testing
       host.update()
       let editor = try #require(host.manual)
       editor.rename("Draft")
-      frame.select(.search)
-      #expect(frame.tab == .lists)
-      // A late tap from Search must also leave the draft alone.
+      // A late tap on a result must leave the draft alone.
       screen.tap(match)
       host.update()
       #expect(host.manual === editor && host.state.editDraft?.name == "Draft")
@@ -302,7 +263,7 @@ import Testing
         let result = try await coverFrame { cover in
           ListsScreen(state: screen, contentTopInset: .zero, cover: cover)
         }
-        #expect(abs(result.minX - appGutter() - AppListRowDefaults.contentPadding.leading) < 1)
+        #expect(abs(result.minX - appGutter()) < 1)
       }
     }
 

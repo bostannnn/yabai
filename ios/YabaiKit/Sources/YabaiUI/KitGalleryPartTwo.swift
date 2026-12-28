@@ -19,6 +19,7 @@ public struct KitGalleryPartTwo: View {
     @State private var showAnchor = false
     @State private var showPanel = false
     @State private var showSearch = false
+    @State private var search = AppSearchPanelState()
     let snapshot: Bool
     public init(snapshot: Bool = false) { self.snapshot = snapshot }
     public var body: some View {
@@ -83,7 +84,8 @@ public struct KitGalleryPartTwo: View {
             AppEmptyState("No books yet", body: "Add a book to get started.") { AppEmptyStateBooks() } actions: { AppButton("Add a book") {} }
             AppToast(message: AppToastMessage(text: "Added to your list", icon: .added, supportingText: "Night reading", actionLabel: "Undo"))
             AppSnackbar(message: AppSnackbarMessage(text: "Library updated", actionLabel: "Open"), actionContentColor: theme.colors[.inverseOnSurface].color)
-            AppSearchPanelFieldRow(query: $query, placeholder: "Search library", onClose: { query = "" })
+            AppSearchBar(query: $query, placeholder: "Search library", focus: .constant(false), onCancel: { query = "" })
+            AppSearchEndRow("Show all 12 in All books") {}
             HStack {
                 AppTextButton("At word") { showAnchor.toggle() }
                 AppTextButton("Reader panel") { showPanel.toggle() }
@@ -103,7 +105,7 @@ public struct KitGalleryPartTwo: View {
             }
             if !snapshot {
                 AppTextButton("Full-screen search") { showSearch.toggle() }
-                if showSearch { AppSearchPanel(query: $query, placeholder: "Search library", onDismissRequest: { showSearch = false }) { AppBookRow("The Lantern Keepers", cover: { art(0) }) } footer: { AppTextButton("Show all results") { showSearch = false } }.frame(height: 400) }
+                if showSearch { AppSearchPanel(query: $query, placeholder: "Search library", state: search, onCancel: { search.dismiss() }, onClosed: { showSearch = false; search = .init() }) { AppBookRow("The Lantern Keepers", cover: { art(0) }) }.frame(height: 400) }
             }
         }
     }

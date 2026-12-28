@@ -95,8 +95,8 @@ public typealias LibraryStatePublisher = @MainActor @Sendable (AppUiState) -> Vo
 
     if base.opensLibraryViewFrom(previous), let saved = commit.retained.presentationFor(base) {
       let opened = commit.present(commit.merge(base.withLibraryPresentation(saved)))
-      commit.publish(opened, retain: false, to: publishState)
       schedule(shelves)
+      commit.publish(opened, retain: false, to: publishState)
       return
     }
     let offMain = base.selectedSource.profile.libraryRecomputeOffMain
@@ -119,7 +119,8 @@ public typealias LibraryStatePublisher = @MainActor @Sendable (AppUiState) -> Vo
       projected = base.withQuickLibraryDerivedState(quick, previousState: previous)
     }
     let next = commit.present(commit.merge(projected), withFallback: true)
-    commit.publish(next, to: publishState)
+    // Publishing comes last: the page may draw at once and ask for the next change from there.
     if derived == nil { pending.cancel() } else { schedule(nil) }
+    commit.publish(next, to: publishState)
   }
 }

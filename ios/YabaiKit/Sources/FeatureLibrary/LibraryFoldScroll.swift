@@ -61,15 +61,16 @@ package struct LibraryFoldScroll: ViewModifier {
       .scrollPosition(fold.scrollBinding)
       // The layout is part of the value: back in one column the list reports its place even if it didn't move.
       .onScrollGeometryChange(for: Place.self) { [beside] in Place(y: $0.contentOffset.y, beside: beside) } action: { _, place in
+        if !mount.replaced { fold.y = place.y }
         guard !place.beside, !fold.apart, !mount.replaced else { return }
         fold.move(to: place.y)
-        if fold.phase == .idle { rest() }
+        if fold.phase == .idle { _ = rest() }
       }
       .onScrollPhaseChange { old, phase in
         guard !mount.replaced else { return }
         if phase == .tracking || (phase == .interacting && old != .tracking) { fold.stop() }
         fold.phase = phase
-        if phase == .idle { rest() }
+        if phase == .idle && !rest() && old != .animating { fold.keepPlace() }
       }
       .onChange(of: held, initial: true) { hold() }
       .onAppear {
@@ -100,10 +101,11 @@ package struct LibraryFoldScroll: ViewModifier {
     }
   }
 
-  private func rest() {
-    guard !beside, fold.held == held, fold.offset >= 0 else { return }
+  /// Whether the list still has to move to a stop.
+  private func rest() -> Bool {
+    guard !beside, fold.held == held, fold.offset >= 0 else { return false }
     let target = fold.goal(velocity: 0)
-    guard abs(fold.scrolled - target) > 0.5 / max(1, scale) else { return }
+    guard abs(fold.scrolled - target) > 0.5 / max(1, scale) else { return false }
     // A native animation can publish geometry just before its phase.
     let ticket = fold.trip
     let offset = fold.offset
@@ -112,5 +114,6 @@ package struct LibraryFoldScroll: ViewModifier {
             fold.held == held, fold.goal(velocity: 0) == target, fold.range == range else { return }
       fold.travel(to: target)
     }
+    return true
   }
 }

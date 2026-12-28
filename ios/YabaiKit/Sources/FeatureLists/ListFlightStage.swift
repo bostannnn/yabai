@@ -40,6 +40,9 @@ package struct ListFlightStage<Drawer: View, Page: View>: View {
         }
         .ignoresSafeArea(.container)
     }
+    // Only the search field takes the keyboard, and a drag on the results puts it away. A page that made room for it
+    // would lay its folders out again, and a page opened while the keyboard leaves would keep that room.
+    .ignoresSafeArea(.keyboard, edges: .bottom)
     .environment(\.listFlight, flight)
     .appInteractiveBack(enabled: backEnabled, onChange: { share, _ in
       if !selecting { flight.swipe(share, reduced: reduced) }

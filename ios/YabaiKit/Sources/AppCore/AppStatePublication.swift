@@ -59,20 +59,17 @@ import YabaiUI
   var publish: LibraryStatePublisher {
     { [weak self] next in
       guard let self, !scope.isCancelled, !Task.isCancelled else { return }
-      let changedItems = uiState.itemsIdentity !== next.itemsIdentity
-      if current == next {
-        current = next
-      } else {
+      let previous = current
+      // First the value, then the notice. After an animated change in the same turn SwiftUI draws at once, from inside
+      // the notice, and does not come back: a page that found the old value there kept it for good.
+      current = next
+      states.set(next)
+      if previous.itemsIdentity !== next.itemsIdentity { items.set(next.items) }
+      if previous != next {
         withMutation(keyPath: \.uiState) {
-          if next.isReaderProgressUpdate(from: current) {
-            current = next
-          } else {
-            withMutation(keyPath: \.routeState) { current = next }
-          }
+          if !next.isReaderProgressUpdate(from: previous) { withMutation(keyPath: \.routeState) {} }
         }
       }
-      states.set(next)
-      if changedItems { items.set(next.items) }
       saveRoute()
     }
   }
