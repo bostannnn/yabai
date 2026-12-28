@@ -50,7 +50,7 @@ struct KavitaSourceAdditionsTest {
       #expect(
         state.message
           == (action == .fastSync ? "Kavita fast sync complete." : "Kavita library synced."))
-      #expect(clears.withLock { $0 } == (action == .fastSync ? 0 : 1))
+      #expect(clears.withLock { $0 } == (action == .fastSync ? 1 : 2))
     }
     #expect(
       reports.withLock { $0 }

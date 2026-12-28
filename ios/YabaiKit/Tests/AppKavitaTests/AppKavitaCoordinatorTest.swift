@@ -60,7 +60,60 @@ struct AppKavitaCoordinatorTest {
     #expect(policy.reachabilityFor(.KAVITA) == .Online)
   }
 
-  @Test("execute fast sync skips cover reset when catalog is unchanged")
+  @Test(arguments: [false, true])
+  func reconnectSavesEdits(renew: Bool) async throws {
+    let saved = savedKavitaSession()
+    let store = FakeStore(saved)
+    let pair = KavitaSession(accessToken: "new", refreshToken: "rotated", apiKey: nil)
+    let subject = coordinator(.init(renewedSession: renew ? pair : nil), store)
+    var input = connection
+    input.password = ""
+    input.displayName = "Renamed"
+    input.backupBaseUrl = "https://backup.example"
+    let preparation = try ready(subject.prepareConnect(connection: input))
+    guard case .success = try await subject.executeConnect(preparation: preparation)
+    else { Issue.record("Expected success"); return }
+    #expect(store.sessionFlow.value?.displayName == input.displayName)
+    #expect(store.sessionFlow.value?.backupBaseUrl == input.backupBaseUrl)
+    #expect(store.sessionFlow.value?.refreshToken == (renew ? pair.refreshToken : saved.refreshToken))
+  }
+
+  @Test(arguments: [false, true])
+  func renewalKeepsNetworkChange(catalog: Bool) async throws {
+    let saved = savedKavitaSession().copy {
+      $0.backupBaseUrl = "https://backup.example"
+      $0.activeBaseUrl = $0.backupBaseUrl
+    }
+    let store = FakeStore(saved)
+    let subject = coordinator(.init(), store)
+    let run = try ready(subject.prepareRefresh(connection: connection))
+    let save = store.renewedTokensSaver(preparation: run)
+    let pair = KavitaSession(accessToken: "new", refreshToken: "rotated", apiKey: nil)
+    try await SourceSessionServerAddressPreference(store: store) { current in
+      current.copy { $0.activeBaseUrl = nil }
+    }.preferPrimaryAddresses()
+    if catalog {
+      try await save(pair)
+      try await store.saveAfterRun(preparation: run, session: pair, activeBaseUrl: saved.activeBaseUrl)
+    } else {
+      try await store.saveRenewedTokens(renewed: pair, runSession: saved)
+    }
+    #expect(store.sessionFlow.value == saved.withTokens(pair).copy { $0.activeBaseUrl = nil })
+  }
+
+  @Test func renewalRejectsChangedCredentials() async throws {
+    let saved = savedKavitaSession().withActiveBaseUrl("https://kavita.example")
+    let replacement = saved.copy {
+      $0.activeBaseUrl = nil
+      $0.refreshToken = "another-sign-in"
+    }
+    let store = FakeStore(replacement)
+    try await store.saveRenewedTokens(
+      renewed: .init(accessToken: "late", refreshToken: "rotated", apiKey: nil), runSession: saved)
+    #expect(store.sessionFlow.value == replacement)
+  }
+
+  @Test("execute fast sync rearms missing covers when catalog is unchanged")
   func executeFastSyncSkipsCoverResetWhenCatalogIsUnchanged() async throws {
     try await checkCoverReset(changed: false)
   }
@@ -84,7 +137,7 @@ struct AppKavitaCoordinatorTest {
       Issue.record("Expected success")
       return
     }
-    #expect(resets.withLock { $0 } == (changed ? 1 : 0))
+    #expect(resets.withLock { $0 } == 1)
     #expect(hasChanges == changed)
   }
 

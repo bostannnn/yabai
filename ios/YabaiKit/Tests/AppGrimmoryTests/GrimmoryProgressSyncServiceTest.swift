@@ -263,6 +263,25 @@ extension GrimmoryProgressSyncServiceTest {
     #expect(store.sessionFlow.value?.refreshToken == "rotated")
   }
 
+  @Test func renewalKeepsNetworkChange() async throws {
+    let saved = savedGrimmorySession().copy {
+      $0.backupBaseUrl = "https://backup.example"
+      $0.activeBaseUrl = $0.backupBaseUrl
+    }
+    let store = FakeGrimmoryCredentialStore(saved)
+    let api = RenewingApi {
+      try await SourceSessionServerAddressPreference(store: store) { current in
+        current.copy { $0.activeBaseUrl = nil }
+      }.preferPrimaryAddresses()
+    }
+    _ = try await GrimmoryRemoteSourceHealthCheck(
+      grimmoryApiFactory: ClosureGrimmoryApiFactory { _ in api }, grimmoryCredentialStore: store
+    ).check()
+    #expect(store.sessionFlow.value?.accessToken == "fresh")
+    #expect(store.sessionFlow.value?.refreshToken == "rotated")
+    #expect(store.sessionFlow.value?.activeBaseUrl == nil)
+  }
+
   @Test(arguments: [true, false])
   func lateRenewalCannotRestorePreviousSignIn(health: Bool) async throws {
     let old = savedGrimmorySession()

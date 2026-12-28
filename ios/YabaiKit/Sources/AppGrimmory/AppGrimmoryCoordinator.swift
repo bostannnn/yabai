@@ -5,6 +5,8 @@ import DataRepository
 import FeatureSettings
 import Foundation
 
+extension GrimmoryStoredSession: MutableActiveAddress {}
+
 typealias GrimmorySyncPreparation = SourceSyncPreparation<
   GrimmoryCatalogSyncRequest, GrimmoryStoredSession
 >
@@ -154,7 +156,9 @@ public final class AppGrimmoryCoordinator: Sendable {
           $0.displayName = request.displayName
           $0.baseUrl = request.baseUrl
           $0.backupBaseUrl = request.backupBaseUrl
-          $0.activeBaseUrl = result.activeBaseUrl ?? request.activeBaseUrl
+          if expected.activeBaseUrl.map(textKey) == stored.initial.activeBaseUrl.map(textKey) {
+            $0.activeBaseUrl = result.activeBaseUrl ?? request.activeBaseUrl
+          }
           $0.username = request.username
         }, replacing: expected)
       } else {
@@ -162,7 +166,7 @@ public final class AppGrimmoryCoordinator: Sendable {
           preparation: preparation, session: result.session, activeBaseUrl: result.activeBaseUrl)
       }
       policy.markReachable(.GRIMMORY)
-      if result.hasCatalogChanges { try await clearCoverState() }
+      try await clearCoverState()
       return result
     }
     switch outcome {
