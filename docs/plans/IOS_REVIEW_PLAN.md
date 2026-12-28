@@ -372,6 +372,17 @@ is not known whether the app had been opened since). **It is not faster than bui
 - The trace is `/tmp/yabai-ios-review/b35/fresh1.trace`. A second recording of build 35, with the app opened before and no
   sync due, is needed before any of this is taken as the build's real start.
 
+**Build 35's second fresh start, 13:32 the same day** (opened before, no sync in it; this is the run to compare).
+- All threads, per half second: 1,136, 1,278, 730, 148 ms, then quiet: about 1.8 s of work against build 34's 2 s, and
+  3.3 s of processor time against 5.1 s. The background part of the start became about a third cheaper.
+- Main thread: 877 ms against 659. The difference is the quick compute again: 188 ms in `computeQuick` from
+  `observeCatalog`, 118 of it `LibrarySourceIndex.build`. Seen in both runs of build 35 and in none of build 34:
+  **a regression of round 1 on the main thread at the start, to fix.**
+- `PersistentRemoteCoverStore.indexFiles` again spends 690 ms in file checks (build 34: 127), so the first run's number
+  was not a cold cache. **Second candidate regression,** off the main thread; cards wait for this index before they stop
+  asking for their own file. Cause not read yet.
+- `decodesCompletely` cost 59 ms in this start.
+
 **Build 35 is on the owner's iPhone** since 28 December 2026, over build 34 with its data, from `d96f2c70`, on the
 owner's word in chat. The signing still ends on 2 January 2027, 22:47. Not pushed. **Open:** the owner's look at it; one
 recording of build 35's fresh start (`/tmp/kavita/rev/fresh.sh 25s <out>`) to set against build 34's numbers above; R5 and
