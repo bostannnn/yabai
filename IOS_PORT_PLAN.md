@@ -20,12 +20,20 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-28: round 1 of the review's fixes is in `main` (`31e8693e`); build 35 is not made yet**
+**2026-12-29: both rounds of the review's fixes are in `main` (`57571b92`); build 35 is not made yet**
 
 Another session ran it: the owner chose, Codex wrote, three Opus reviews with one fix round each. The full table, with the proof for each, is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md), "Phase 2 log".
 
-**Round 2 runs since the night of 28 December** (as that session reports, on the owner's word: high and medium bugs only). **It holds all of `ios/` until it reports back; nobody else writes there.** Its rows, in order: R4 with R15 (sessions and tokens), R8, R18, R21; R9, R16, E4;
-E2, E3, E6, E7; R10, R12; R17, E11; R11, E5, E9; E8, E10; if there is time P18, P7, P8, P12, P13. Left out: R5 and R13 (the owner decides), R6, E1 and the design rows. Steps 2 and 3 below wait for its end, or they would check code that still changes.
+**Round 2** (the night of 28 December, high and medium bugs only; five Opus reviews, each found real faults in a first version, one fix round each). All of `ios/` is free again. In short:
+
+- **Accounts and uploads:** a request of the old account can't write over a new sign-in, renewed tokens are kept; reading sessions and first reviews are sent once; Kavita's failed upload at the end no longer restarts the whole sync.
+- **Progress:** a comic keeps its own direction and mode at a start; a chapter that Kavita moved to another group keeps its progress; Mark unread isn't undone by an older sync; dragging an EPUB page's corner saves nothing until the turn is done.
+- **Opening books:** Back during "Read next" and a late import no longer open a reader over what you opened meanwhile; opening a book doesn't wait for the download queue.
+- **Downloads and covers:** "Download again" keeps the copy until a new one really comes; a damaged cover is fetched again; "Keep the next ones downloaded" works with mixed servers and says when it fails; Downloads shows "Not on this device" with Download.
+  **A Grimmory download has a new file name,** without the cover's revision and the address. Files under the old names are still found, and go when the book is downloaded again or removed.
+- **After a failure:** a failed start can be tried again; a list that fails to save keeps its editor; the grid loads again after a failed watch.
+- **Speed:** a sync that changed nothing looks up no cover; search keeps its index between openings; the letter rail reads the list once.
+- Left for the owner's decision: R5 (unsent progress after a change of server or account) and R13 (how "Remove download" behaves). R6 and E1 need the device or the server.
 
 Round 1 in short:
 
@@ -36,8 +44,9 @@ Round 1 in short:
 - **Visual:** V1 (two covers per row on a small iPhone; Huge stays at one), V2, V3, V4, V11, V17, V21, part of V10. **Only V1 was seen** on a simulator; the others need taps.
 - **Taken out again:** the early opening of an EPUB (`bc0c5867`, reverted in `40ae744a`). It could lose a page turned while the book was preparing.
 
-**Checked on the merged code (`31e8693e`):** 4,498 unit tests in 28 bundles, none failed, run twice (by that session and once more for this entry).
-**Not done:** no app test, no walk with the pretend server, nothing measured, nothing on the phone.
+**Checked on the merged code of both rounds (`f52c4b7a`):** 4,589 unit tests in 28 bundles, none failed. `ListFlightRenderTests.graphiteStageFromDrawerToGrid` had failed in three whole runs, each time over the same rest of 0.0005 of the way (under half a point), which
+the app counts as landed; the test now allows it. No fault in the app.
+**Not done, for both rounds:** no app test, no walk with the pretend server, nothing measured, nothing on the phone.
 
 **Before build 35 goes on the phone, in this order:**
 
@@ -46,7 +55,7 @@ Round 1 in short:
 3. One Codex review of everything since build 34, one round of fixes, the app tests of the changed screens, every walk with `--release`.
 4. Install on the owner's word, record the same start again and compare.
 
-**Open:** a review cleared on Kavita before its first pull can come back; the pile's covers shrink to letters on a small iPhone with large text; `ListFlightRenderTests.graphiteStageFromDrawerToGrid` failed once in a whole run in that session and has passed in every run since.
+**Open:** a review cleared on Kavita before its first pull can come back; the pile's covers shrink to letters on a small iPhone with large text.
 
 **What Android fixed that the iPhone should follow.** Android's fixes are in 0.58.0 ([ANDROID_REVIEW_PLAN.md](docs/plans/ANDROID_REVIEW_PLAN.md), "Phase 2 log"; the ids here are that list's), released on 28 December on the owner's word:
 
@@ -55,8 +64,8 @@ Round 1 in short:
 | R1 `53571303` | A book that returns to the catalog loses its "gone" mark (`ProgressSyncStore.restoreItem`) | Fixed |
 | R3 `53571303`, `a8ea7a54` | `settleJournalEntryIfCurrent` replaces `markJournalEntrySyncState` + `updateJournalEntryRemoteReviewNoteId`. If the entry changed during the upload, it stays unsent **but keeps the server's new note id**; the first version lost that id | Fixed |
 | P1 `10efc842` | One lock per cover file; the folder lock only for index, repair and reset | Fixed |
-| R16 `9f1af160` | Back during "Read next" opens nothing | Same fault (R18 there), open |
-| E4 `148ae3f3` | "Keep the next 3 downloaded" works when a list mixes servers | Same fault (E9 there), open |
+| R16 `9f1af160` | Back during "Read next" opens nothing | Fixed |
+| E4 `148ae3f3` | "Keep the next 3 downloaded" works when a list mixes servers | Fixed |
 | V12 `729cf67e` | The Downloads ring counts the whole batch | Same fault (V23 there), open |
 | P2 `b8fd9261` | Filters are counted in one pass (`ContextualFacetTally`), results unchanged | Not compared yet; fixtures should not move |
 | R8, E2, S7, S9, V5, V13 | A cancelled cover preload ends; a failed cache write is caught; loading rows keep their height; no chevron on rows that act at once; two smaller visual ones | Likely, by Android's writers; not checked in the Swift |
@@ -5397,3 +5406,8 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - A part that was written and tested was taken out again after a review by another reader: the EPUB that opened early could lose a page. Its own tests had been green. Android had the same with the Library's recompute.
 - Both apps have the same faults in lost data, so the second fix read the first one's commits: Android's first version of the review fix lost the server's note id, and the iPhone's has a test for that case.
 - The start has three fixes and no measurement. Build 34 has to be recorded before build 35 replaces it.
+
+**2026-12-29: round 2 of the review's fixes, and a test that failed now and then**
+
+- Every one of the five reviews of round 2 found a real fault in a fix whose own tests were green. A fix of a race needs a second reader.
+- "Known, fails under load, passes alone" had been written down twice for one test. Its own message held the answer: the same number each time. Reading it took minutes; the reruns had cost more.
