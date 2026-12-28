@@ -169,7 +169,9 @@ extension TopLevelDestination {
   func update(_ ui: AppUiState, savedReview: Binding<Data?> = .constant(nil)) {
     start.resolve(ui)
     updateFinished(ui, saved: savedReview)
-    if !ui.isReaderProgressUpdate(from: library.ui) { library.update(ui) }
+    if !ui.isReaderProgressUpdate(from: library.ui) && !ui.hasSameLibraryPresentation(as: library.ui) {
+      library.update(ui)
+    }
     library.lists.update()
     updateSearch(ui)
     if let notice = ui.progressSyncNotice, shownNotice != notice.id {

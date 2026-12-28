@@ -98,6 +98,8 @@ final class LibraryTestDownloads: RemoteItemDownloadDataSource {
   let calls = Mutex(0)
   let deleted = Mutex<[String]>([])
   let refuseRemoval = Mutex(false)
+  let throwOnRemoval = Mutex(false)
+  let holdDeletionUntilLookup = Mutex<ReaderTestGate?>(nil)
   let fail = Mutex(false)
   let gate = ReaderTestGate()
   let started = ReaderTestGate()
@@ -107,9 +109,16 @@ final class LibraryTestDownloads: RemoteItemDownloadDataSource {
     if !paused { gate.open() }
   }
   func storedDocumentUri(item: ReadableItem) -> URL? {
-    stored.withLock { $0.contains(item.id) } ? URL(fileURLWithPath: "/downloads/" + item.id) : nil
+    defer { holdDeletionUntilLookup.withLock { $0 }?.open() }
+    return stored.withLock { $0.contains(item.id) } ? URL(fileURLWithPath: "/downloads/" + item.id) : nil
   }
-  func downloadToLocalStorage(item: ReadableItem) async throws -> URL? { nil }
+  let downloads = CurrentValueFlow<[String]?>(nil)
+  func downloadToLocalStorage(item: ReadableItem) async throws -> URL? {
+    guard downloads.value != nil else { return nil }
+    downloads.update { $0?.append(item.id) }
+    _ = stored.withLock { $0.insert(item.id) }
+    return storedDocumentUri(item: item)
+  }
   func storedDocumentItemIds(items: [ReadableItem]) async throws -> ModelStringSet {
     calls.withLock { $0 += 1 }
     if fail.withLock({ $0 }) { throw PersistenceTestError.expected }
@@ -120,6 +129,8 @@ final class LibraryTestDownloads: RemoteItemDownloadDataSource {
   }
   func deleteStoredDocument(item: ReadableItem) async throws -> Bool {
     deleted.withLock { $0.append(item.id) }
+    if let gate = holdDeletionUntilLookup.withLock({ $0 }) { try await libraryWait { gate.opened.value } }
+    if throwOnRemoval.withLock({ $0 }) { throw PersistenceTestError.expected }
     guard !refuseRemoval.withLock({ $0 }) else { return false }
     stored.withLock { $0.remove(item.id) }
     return true

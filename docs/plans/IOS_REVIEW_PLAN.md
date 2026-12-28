@@ -418,6 +418,91 @@ burst near 4 s; in it `indexFiles` took 191 ms (build 35: 690), the index was bu
 split is not known. The main thread is still about 70 ms above build 34's; one run each, so that difference proves
 nothing. Traces: `/tmp/yabai-ios-review/b34`, `b35`, `b36` on the Mac (gone after a restart).
 
-**Open:** the owner's look at build 36; R5 and R13 (the owner's decisions), R6 and E1 (need the device or the server); the
-visual fixes that need taps were never seen on a simulator; what a sync costs on the main thread (35 to 60 % busy in build
-35's first recording) has no "before" and was not looked at.
+**After build 36, 28 December 2026 (on local `main`, not on the phone, not pushed).** The owner looked at build 36:
+"pretty much okay". Then:
+
+- **R13, the owner's decision: delete at once.** Remove download deletes the file immediately; nothing waits for the
+  toast any more. Download, Download again, batches, opening a finished queue entry and opening the book from the Library
+  wait for a running removal of the same book before they look at storage (`waitForRemovals` in
+  `AppRemoteDownloadController`, used by `AppReaderOpening`). Undo queues an ordinary download; offline it says "Can't
+  reach" and the server's name. Tests that failed before: the removal with a download on its heels, and
+  `openFromLibraryDuringRemoval` (online no replacement came, offline the reader opened the file being deleted). Kotlin
+  still defers the deletion until the toast leaves (`AppRemoteDownloadController.kt:228`); the Android orchestrator knows.
+- **R5, the owner's decision: try to send, then drop.** Before a source is signed in to another server or account, try
+  once to send the unsent progress and ratings to the old server; what cannot be sent is dropped and never reaches the
+  new one. The same server at a new address keeps everything. Not built: a read-only Codex reader is scoping it
+  (`/tmp/yabai-ios-review/r5/reader.report.md`).
+- **What a sync costs, traced.** In build 35's first recording the main thread was busy 5.2 s of the 14 s a Kavita sync
+  took: about 2 s of SwiftUI graph updates, 0.95 s of layer redisplay (0.56 s of it gradients drawn in software), 0.94 s
+  of display-link animation. The cause in code: each progress report of a sync (about 100 and then 24 for Kavita, no
+  throttle) changes the connection's fraction and label, the whole state is published again, and `LibraryRoute.update`
+  replaced the Library's input and raised its revision every time. Covers are not checked again by a sync. Options, in
+  order of gain: 1 skip hand-offs in which only the sync's progress changed; 2 the refresh ring's `TimelineView`
+  (`AppProgress.swift:56-98`) redraws at the display's rate while a sync runs; 3 the pile's gradient canvas
+  (`LoopCoverField.swift`) is drawn in software; 4 the cover prefetch restarts on keys that are wider than needed.
+- **Option 1 is built (the owner chose it alone).** `AppUiState.hasSameLibraryPresentation(as:)`
+  (`AppCore/AppLibraryRouteProjection.swift`) and one line in `UnifiedReaderScaffold.update`. A count
+  (`LibraryObservationTests`): for 100 progress reports the Library's revisions, input replacements and pile assignments
+  went from 100 each to 0; sync boundaries, errors, catalogs, shelves, filters, sorting, cover resets, download marks
+  and source changes still get through. Settings and the first-sync screen read the owner's state directly, so their
+  progress line still moves. Proof on the phone is owed: a recording of an ordinary sync on a build that has it.
+- Checked on `bb58f6dc`: 4,624 unit tests in 28 targets, none failed. No app tests, no walks, no install.
+
+**R5 scoped, 28 December 2026 (a read-only Codex reader, nothing built).** It is larger than the list said.
+- **Nothing stored tells one server or account from another.** The keychain holds the name, the addresses, the entered
+  user name and the tokens; no table but `remote_library_cache_entries` carries more than the source type. Today's
+  `matchesServerIdentity` (`SourceSessionContracts.swift:28-37`) is "same user name and any shared address": a new
+  server at the old address passes, a moved server with no shared address fails. Kavita's login gives a numeric user id
+  and `/api/Account`; Grimmory has `/api/v1/users/me`. Neither client reads a server installation id; whether the
+  owner's server versions give one is not checked.
+- **The decision belongs after the candidate signed in and before its session is published.** Today `executeConnect`
+  returns with the credentials already saved, so sign-in and commit must be split first
+  (`RemoteSourceConnectionController.finishConnect`, about line 106; Kavita saves through `KavitaSessionSaving`, not the
+  shared helper). There is no sign-out or "forget server" in the app, and no source-wide reset.
+- **What would carry over** (all keyed by source type and remote id only): progress and reader state, read marks, journal
+  events, sessions and entries with their unsent edits, server lists, the source's entries in the owner's own lists and
+  in Finished, the download queue and the downloaded files (an existing file wins before the session is asked), covers on
+  disk and in memory, comic page previews, descriptions, the catalog and its index, saved routes and drafts. Work in
+  flight (uploads, list writes, downloads, cover preloads, a sync) has no generation to check a late result against.
+- **The ordinary flush cannot be the "send once".** It skips journal uploads after a failed progress push
+  (`RemoteArtifactSync.swift:58-81`) and sends ratings together with reviews, deletions and Grimmory's reading sessions.
+- **Order proposed:** sign the candidate in, identify, confirm with the owner, freeze and drain the source's work, one
+  send to the old server, retire the old data, publish the new session, full sync. Seven pieces for two writers: identity
+  (first, alone), the connection split, the database reset, files and saved UI, the barrier for work in flight, the final
+  send, recovery after an interruption.
+- **Kotlin has the same fault** (`SourceSessionContracts.kt:32-48`, both progress and journal sync services select by
+  source type). Not yet told to the Android orchestrator as work, only as a note.
+- **The owner must decide before a writer starts:** what happens to downloads (the reader suggests showing count and size
+  and asking), to the journal and Finished history of the old server (keep as read-only history or drop), to the old
+  server's books in the owner's own lists, to unsent reviews, and what to do when the old install has no stored identity
+  (ask "is this the same server and account?").
+
+**R5 is postponed (the owner, 28 December 2026).** With one server and one account per source it cannot happen: it needs a
+sign-in to another server, another user, or a server installed anew. A changed address, a renewed token and Reconnect are
+already safe. It is the largest item left (seven pieces through sign-in, the database, files and all background work).
+**Do it before BookOrbit, and before anyone else uses the app or a second account is likely.** Until then: when a source
+is moved to another server or account, reinstall the app's data for it first. Start from the scope above and its five
+questions for the owner; the reader's full report was only in `/tmp` and is gone after a restart of the Mac.
+
+**E1 has a fix to port (the Android orchestrator, 28 December 2026).** The Kotlin now reads every page Kavita's
+`Pagination` header announces for series, recently updated and reading history; a short answer, a failed later page or
+a full page without the header fails the sync and nothing is marked removed (`data/kavita` `KavitaPagination.kt`,
+`78856423` on `claude/magical-bose-f39566`, not in `main` yet). The Swift still asks for page zero only
+(`DataKavita/KavitaApi.swift:371`, `380`, `470`; `KavitaListsApi.swift:413`). So E1 no longer waits for a look at the
+owner's server: port the Kotlin once it is in `main`, with fixtures from it. Not started: the iPhone's orchestrating
+session asked for no writer in `ios/` until build 37 is installed.
+
+**From the Android orchestrator, 28 December 2026, evening (nothing built on the iPhone; each needs the owner's ask).**
+- **The pile only on the Library's front page, on both platforms** (the owner: "Let's go with A"). The iPhone still shows
+  the series' own pile of 12; under the rule it goes (Android: a Read pill over the dock on the phone). On the iPad: no
+  pile beside a filter, a search or In progress, and none on a list's page. A design change: the system and
+  `LOOP_NATIVE_PLAN.md` first, by the iPhone's orchestrating session.
+- **The Journal's moving light** costs about 20 ms a frame on the owner's Android tablet for as long as the Journal is
+  open. It uses the iPhone's values, so the iPhone may pay the same: one look in Instruments with the Journal open and
+  standing still. This is the same kind of cost as sync options 2 and 3 above.
+- Journal on a wide tablet is two piles on Android (the iPad shows rows); Remove download deletes at once on Android too.
+
+**Open:** R5 (postponed, see above); a next build with R13 and the sync fix needs the owner's word, the walks, the app
+tests of the changed screens (Downloads, the Library's Remove download) and a recording of a sync; sync options 2 to 4;
+R6 needs a try on the phone and E1 needs to know whether the owner's Kavita caps or pages the series answer; the visual
+fixes that need taps were never seen on a simulator.

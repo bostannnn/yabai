@@ -10,6 +10,8 @@ import YabaiUI
   private let lookup: any ReadableItemLookup
   private let connectivity: RemoteSourceConnectivityPolicy
   private let startup: RemoteSourceConnectivityStartupCoordinator
+  // The queue checks the stored URI before it ever takes the per-file lock.
+  private(set) var removals: [Task<Void, Error>: ModelStringSet] = [:]
   private var checkedForWaitingDownloads = ModelOrderedSet<SourceType>()
 
   public init(
@@ -28,6 +30,13 @@ import YabaiUI
 
   public func observeEntries() -> ModelFlow<DownloadEntriesSnapshot> { queue.observeEntries() }
 
+  func waitForRemovals(_ items: [ReadableItem]) async throws {
+    for (job, ids) in removals where items.contains(where: { ids.contains($0.id) }) {
+      try await job.value
+    }
+    try Task.checkCancellation()
+  }
+
   @discardableResult public func onDownloadRemoteItem(
     stateProvider _: AppUiStateProvider, updateState _: AppUiStateUpdater, scope: TaskScope,
     item: ReadableItem, canScheduleSource: @escaping @Sendable (SourceType) -> Bool,
@@ -36,7 +45,7 @@ import YabaiUI
     scope.launch { @MainActor [self] in
       try Task.checkCancellation()
       let members = item.isSeriesContainer() ? try await lookup.getSeriesMemberItems(item: item) : []
-      try Task.checkCancellation()
+      try await waitForRemovals([item] + members)
       let result = try await queue.enqueue(item: item, items: members, canScheduleSource: canScheduleSource)
       try Task.checkCancellation()
       onResult(result)
@@ -57,7 +66,7 @@ import YabaiUI
     }
     return scope.launch { @MainActor [self] in
       let pool = try await downloadSeriesMembers(items) { try await self.lookup.getSeriesMemberItems(item: $0) }
-      try Task.checkCancellation()
+      try await waitForRemovals(items + pool)
       let result = try await queue.enqueueBatch(
         selectedItems: items, allItems: pool,
         canScheduleSource: canScheduleSource)
@@ -80,7 +89,7 @@ import YabaiUI
       try Task.checkCancellation()
       let members = item.isSeriesContainer() ? try await lookup.getSeriesMemberItems(item: item) : []
       if !canScheduleSource(item.sourceType) { try await checkSourceIfUnknown(item.sourceType) }
-      try Task.checkCancellation()
+      try await waitForRemovals([item] + members)
       var attemptedRemoval = false
       let remove: @MainActor @Sendable () async throws -> Void = { [self] in
         attemptedRemoval = true
@@ -185,44 +194,56 @@ import YabaiUI
   }
 
   public func resolveOpenItem(entryId: String) async throws -> ReadableItem? {
-    try await queue.resolveOpenItem(entryId: entryId)
+    // A completed batch can still point at the old copy while unlink is in flight.
+    let pending = removals
+    guard let item = try await queue.resolveOpenItem(entryId: entryId) else { return nil }
+    let matching = pending.filter { $0.value.contains(item.id) }
+    guard !matching.isEmpty else { return item }
+    for job in matching.keys { try await job.value }
+    try Task.checkCancellation()
+    return try await queue.resolveOpenItem(entryId: entryId)
   }
 
   public func onDeleteRemoteLocalFile(
     stateProvider: @escaping AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
     scope: TaskScope, item: ReadableItem, catalog: AppCatalogStateCoordinator? = nil,
     onRemovalFailure: @escaping @MainActor @Sendable () -> Void = {},
-    showToast: (AppToastMessage) -> Void = { _ in }
+    onDownloadResult: @escaping @MainActor @Sendable (DownloadQueueActionResult) -> Void = { _ in },
+    showToast: @escaping @MainActor @Sendable (AppToastMessage) -> Void = { _ in }
   ) {
     let before = stateProvider()
     let actions = resolveRemoteDownloadActionItems(selectedItem: item, items: before.items)
     let removed = ModelStringSet(actions.map(\.id) + [item.id])
-    updateState {
-      var state = $0
-      state.downloadedRemoteItemIds = ModelStringSet(
-        $0.downloadedRemoteItemIds.filter { !removed.contains($0) })
-      state.locallyAvailableRemoteItemIds = ModelStringSet(
-        $0.locallyAvailableRemoteItemIds.filter { !removed.contains($0) })
-      return state
+    // Publish the disk result below. A throwing delete must not clear either mark.
+    var failed = false
+    let deletion = deleteRemoteLocalFile(stateProvider, updateState, scope, item, catalog) {
+      failed = true
+      onRemovalFailure()
     }
-    showToast(
-      AppToasts.removedDownload(
-        item,
-        onUndo: {
-          updateState {
-            var state = $0
-            for id in removed {
-              if before.downloadedRemoteItemIds.contains(id) { state.downloadedRemoteItemIds.insert(id) }
-              if before.locallyAvailableRemoteItemIds.contains(id) {
-                state.locallyAvailableRemoteItemIds.insert(id)
-              }
-            }
-            return state
-          }
-        },
-        onGone: { [self] in
-          deleteRemoteLocalFile(stateProvider, updateState, scope, item, catalog, onFailure: onRemovalFailure)
-        }))
+    removals[deletion] = removed
+    scope.launch { @MainActor [weak self] in
+      defer { self?.removals[deletion] = nil }
+      try await deletion.value
+    }
+
+    // Undo only the copies that belonged to this removal, even for a partly downloaded series.
+    let copies = item.isSeriesContainer() ? actions.filter { before.downloadedRemoteItemIds.contains($0.id) } : actions
+    showToast(AppToasts.removedDownload(item) { [self] in
+      scope.launch { @MainActor [self] in
+        try await deletion.value
+        guard !failed else { return }
+        try await checkSourceIfUnknown(item.sourceType)
+        try Task.checkCancellation()
+        guard connectivity.canScheduleDownload(item.sourceType) else {
+          showToast(.init(text: "Can't reach \(item.sourceType.displayName())", icon: .error))
+          return
+        }
+        try await onDownloadRemoteItems(
+          stateProvider: stateProvider, updateState: updateState, scope: scope,
+          items: copies, canScheduleSource: connectivity.canScheduleDownload, onResult: onDownloadResult
+        ).value
+      }
+    })
   }
 
   @discardableResult private func deleteRemoteLocalFile(

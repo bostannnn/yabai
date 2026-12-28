@@ -1,5 +1,6 @@
-import AppCore
+@testable import AppCore
 import CoreModel
+import FeatureSettings
 import Observation
 import Synchronization
 import Testing
@@ -12,6 +13,85 @@ import Testing
     let flag = Mutex(false)
     withObservationTracking(read) { flag.withLock { $0 = true } }
     return { flag.withLock { $0 } }
+  }
+
+  @Test func syncProgressLeavesLibraryInputsAndPileAlone() async throws {
+    try await withFrame { frame, _ in
+      let publication = try AppStatePublication(factory: frame.graph.services.initial, scope: frame.graph.ownerScope)
+      let book = ReadableItem(id: "one", sourceType: .KAVITA, libraryId: "l", title: "One", format: .CBZ)
+      var ui = AppUiState(selectedSource: .KAVITA, items: [book], hydratedSources: [.KAVITA],
+                          sourceItems: [book], visibleItems: [book])
+      ui.connections[.KAVITA]?.hasStoredSession = true
+      ui.coldStartOrderedItemIdsBySource[.KAVITA] = [book.id]
+      ui.selectedLibraryFilterFacets.authors = ["Ada"]
+      ui.libraryShelvesState.pile = [.init(item: book, progress: nil, lastReadAtEpochMillis: 1)]
+      frame.update(ui)
+      let home = try #require(frame.library.home)
+      let page = try #require(home.input.foldPage)
+      @MainActor func deliver(_ change: (inout AppUiState) -> Void, at location: SourceLocation = #_sourceLocation) {
+        let revision = home.revision
+        change(&ui)
+        frame.update(ui)
+        #expect(home.revision == revision + 1, sourceLocation: location)
+      }
+      deliver {
+        $0.connections[.KAVITA]?.isConnecting = true
+        $0.connections[.KAVITA]?.activeAction = .fastSync
+      }
+      #expect(home.input.refreshAction?.refreshing == true)
+      publication.publish(ui)
+      let revision = home.revision
+      var reports = 0, inputs = 0, piles = 0
+      for step in 1...100 {
+        let report = observe { _ = publication.routeState }
+        let input = observe { _ = home.input }
+        let pile = observe { _ = page.books }
+        var connection = ui.connection(.KAVITA)
+        connection.syncProgressFraction = Float(step) / 100
+        connection.syncProgressLabel = "Loaded \(step)"
+        ui = ui.withConnection(.KAVITA, connection)
+        publication.publish(ui)
+        if report() { reports += 1 }
+        frame.update(publication.routeState)
+        if input() { inputs += 1 }
+        if pile() { piles += 1 }
+      }
+      #expect(reports == 100)
+      #expect(home.revision - revision == 0, "Revisions: \(home.revision - revision)")
+      #expect(inputs == 0, "Input replacements: \(inputs)")
+      #expect(piles == 0, "Pile assignments: \(piles)")
+
+      let covers = observe { _ = frame.generation }
+      frame.graph.owner.clearCachedCovers(.KAVITA)
+      frame.generation = frame.graph.owner.coverResetGeneration.value
+      #expect(covers())
+      #expect(home.revision == revision)
+      deliver {
+        $0.connections[.KAVITA]?.isError = true
+        $0.connections[.KAVITA]?.catalogRefreshFailed = true
+      }
+      #expect(home.input.catalogRefreshFailed)
+      deliver { $0.items[0].title = "Renamed" }
+      deliver { $0.visibleItems = [] }
+      #expect(home.input.items.isEmpty)
+      deliver { $0.selectedLibraryFilterFacets.authors = ["Mira"] }
+      #expect(home.input.filterFacets.authors == ["Mira"])
+      deliver { $0.libraryShelvesState.pile = [] }
+      #expect(page.books.isEmpty)
+      deliver { $0.libraryFiltersBySource[.KAVITA] = .init(formats: [.CBZ]) }
+      #expect(home.input.filters.formats.contains(.CBZ))
+      deliver { $0.librarySortsBySource[.KAVITA] = .AUTHOR }
+      #expect(home.input.sortMode == .AUTHOR)
+      deliver { $0.locallyAvailableRemoteItemIds = [book.id] }
+      #expect(home.input.actionContext.locallyAvailableItemIds.contains(book.id))
+      deliver { $0.downloadingRemoteItemIds = [book.id] }
+      deliver { $0.downloadedRemoteItemIds = [book.id] }
+      deliver { $0.connections[.KAVITA]?.isConnecting = false }
+      #expect(home.input.refreshAction?.refreshing == false)
+      ui.selectedSource = .LOCAL
+      frame.update(ui)
+      #expect(frame.library.home?.input.source == .LOCAL)
+    }
   }
 
   @Test func checkingHoldsOnlyTheCurrentSourcesLastAnswer() async throws {

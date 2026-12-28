@@ -46,12 +46,11 @@ public enum AppToasts {
   }
 
   public static func removedDownload(
-    _ item: ReadableItem, onUndo: @escaping @MainActor @Sendable () -> Void,
-    onGone: @escaping @MainActor @Sendable () -> Void
+    _ item: ReadableItem, onUndo: @escaping @MainActor @Sendable () -> Void
   ) -> AppToastMessage {
     AppToastMessage(
       text: "Removed the download of \(item.libraryDisplayLabel())", icon: .removed,
-      actionLabel: "Undo", onAction: onUndo, onDismissed: onGone)
+      actionLabel: "Undo", onAction: onUndo)
   }
 
   public static func download(

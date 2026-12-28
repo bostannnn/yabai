@@ -192,7 +192,8 @@ import Foundation
   func deleteLocalFile(_ item: ReadableItem) {
     services.downloads.onDeleteRemoteLocalFile(
       stateProvider: state.provider, updateState: state.update, scope: scope,
-      item: item, catalog: services.catalog, onRemovalFailure: removalFailed, showToast: services.toasts.show)
+      item: item, catalog: services.catalog, onRemovalFailure: removalFailed,
+      onDownloadResult: showDownloadResult, showToast: services.toasts.show)
   }
 
   func openDownloadedEntry(_ id: String) {
