@@ -20,7 +20,22 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-28, afternoon: the chapter is back in the EPUB reader's progress (for the next build)**
+**2026-12-28, 14:50: build 36 is on the owner's iPhone (code of `99becbfa`): the chapter marks and the two start fixes**
+
+Installed over build 35 with its data, on the owner's word in the review session's chat. The signing still ends on 2 January 2027, 22:47 MSK; `ios/scripts/install.sh --renew` works from 31 December, 22:47.
+
+- **Checked on that code:** 4,616 unit tests in 28 bundles, all 23 walks with the pretend server, four app tests (among them `testEPUBTurnsAndReopen`), none failed.
+- **The start on the phone,** one comparable run each, builds 34 / 35 / 36: quiet after 2.0 / 1.8 / 1.6 s; processor time in the first five seconds 5.1 / 3.3 / 2.7 s; the main thread 659 / 877 / 729 ms. The cover folders take 191 ms instead of 690. Table and caveats in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md).
+
+**The orchestrating session of the iPhone (`local_98e2f20b`) is closed** since 28 December, on the owner's word. Nothing runs and nothing is unsaved; all of its work is in local `main`. Whoever the owner gives iPhone work next takes `ios/` and this file, and looks first whether another session is writing there.
+
+**Next, in this order:**
+
+1. The owner's look at build 36. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
+2. **A Kavita sync** kept the main thread 35 to 60 % busy for about 13 seconds in one recording of build 35. The cause is not looked into, and there is no recording of it from before.
+3. The owner's decisions R5 and R13. After that the open iPhone and iPad work: two title lines under a cover, Android's decisions of 0.56.0 and 0.57.0 for the iPad, the Downloads ring (V12 below).
+
+**2026-12-28, afternoon: the chapter is back in the EPUB reader's progress (in build 36)**
 
 The owner missed two things that went in 0.52.0 without a decision, on both apps: the chapter marks on the slider and the pages left in the chapter. They want them on the iPhone too. The look is written down in [LOOP_NATIVE_PLAN.md](docs/plans/LOOP_NATIVE_PLAN.md) under 3.2 and drawn in the mockup; Android builds the same.
 
@@ -28,8 +43,8 @@ The owner missed two things that went in 0.52.0 without a decision, on both apps
 - **"4 / 10 · 5 left in chapter"** under a page, "End of chapter" on the last one, the book's rest while the chapter isn't measured. Nothing in Scroll.
 - **A tap-turn takes page, chapter and count from the page on its way in** (`EpubReaderScreenState.frameLocation`). Before, the number was already the new page's and the chapter still the old one's; the first page of a chapter would have flashed a wrong count.
 - Checked: 4,612 unit tests in 28 bundles, none failed; seen in the app on an iPhone simulator: the count goes 5, 4, 3, 2, 1, "End of chapter" through two whole chapters and starts again at 5, Scroll shows no line. Not seen: an iPad, right to left in the app, the owner's own books.
-- App tests to run before the next version: `W12ReaderFixesTests/testEPUBTurnsAndReopen` and one in Spread on an iPad.
-- Open: on a two-page spread the chapter is counted in spreads (Android decides with the owner's tablet). Also lost in 0.52.0 and not decided: reading progress and checks in Contents, the chapter's name above the page.
+- Not run: an app test in Spread on an iPad.
+- Open: on a two-page spread the chapter is counted in spreads (Android keeps it that way too). Also lost in 0.52.0 and not decided: reading progress and checks in Contents, the chapter's name above the page.
 
 **2026-12-28: build 35 is on the owner's iPhone (from `d96f2c70`), with both rounds of the review's fixes and the fixes of the review before the version**
 
@@ -39,13 +54,6 @@ Installed over build 34 with its data, on the owner's word in the review session
 - **Checked on the final code:** 4,605 unit tests in 28 bundles, none failed; all 23 walks with the pretend server; eleven app tests on one simulator.
 - **Not checked by an app test:** bulk selection, the Journal's pile and the import sheet (their tests need a prepared simulator, or failed on build 34's code too). V2, V3, V4, V11, V17 and V21 were never seen on a simulator: they need taps, so the owner's look is the first one.
 - **The start:** build 34's fresh start is recorded: the app is busy for about 2 seconds (about 5 seconds of processor time over all threads, 0.6 on the main thread), then quiet. Most of it is reading the catalog, decoding covers and asking the disk about cover files.
-
-**Next, in this order:**
-
-1. The owner's look at build 35.
-2. Build 35's start **is recorded, twice** (numbers in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md)): less work in all than build 34, but two things got slower, the library's index on the main thread and the covers' file checks. Both are fixed in `main` (`b18f43df`) and not on the phone: the index is built off the main thread before the catalog is shown, and the cover folders are read in one pass. Only a recording of the next build can show whether that is enough; why the file checks took five times longer is not explained.
-   **Owed before the next build:** `W12ReaderFixesTests/testEPUBTurnsAndReopen`, every walk with `--release`, that recording. Then a Kavita sync, which kept the main thread 35 to 60 % busy for 13 seconds in one recording; not looked into yet.
-3. The owner's decisions R5 and R13. After that the open iPhone and iPad work: two title lines under a cover, Android's decisions of 0.56.0 and 0.57.0 for the iPad, the Downloads ring (V12 below).
 
 **The two rounds of fixes.** Another session ran it: the owner chose, Codex wrote, three Opus reviews with one fix round each. The full table, with the proof for each, is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md), "Phase 2 log".
 

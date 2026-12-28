@@ -26,9 +26,9 @@ The plan's own status section is the detail and wins over this file. When a plan
   in the coloured card, portrait on a tablet, keep or drop for the three movements on trial, six loading faults shared with
   the iPhone.
 - **iPhone review after build 34** ([`IOS_REVIEW_PLAN.md`](docs/plans/IOS_REVIEW_PLAN.md)): the review of 27 December 2026 for
-  speed, races, errors, visual differences and refactor candidates. Two rounds of fixes and the fix round of the review before the version are on local
-  `main` and, as build 35, on the owner's iPhone since 28 December (not pushed). Next: the owner's look at build 35 and a
-  recording of its fresh start; then the open decisions R5 and R13.
+  speed, races, errors, visual differences and refactor candidates. Two rounds of fixes, the fix round of the review before the version and two fixes
+  for the start are on local `main` and, as build 36, on the owner's iPhone since 28 December (not pushed). Its fresh
+  start does about half the work of build 34's. Next: the owner's look at build 36; then the open decisions R5 and R13.
 - **Journal's four panels and the per-book Reading log**: planned with Shelf (`docs/archive/SHELF_REDESIGN_PLAN.md`), not
   drawn in Loop yet. They need a Loop mock before they are built.
 - **Polish pass** ([`UI_POLISH_PLAN.md`](docs/plans/UI_POLISH_PLAN.md)): steps 1-4 built. Left: 5 (the
