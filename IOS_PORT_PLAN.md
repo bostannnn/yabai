@@ -33,7 +33,9 @@ The owner opened the orchestrating session (`local_98e2f20b`) again and asked it
 - **New walk:** `testRemoveDownloadAndUndo` (24 walks now). Remove download had no app test before.
 - **Seen in it, confirms V19:** the message with Undo lies over the upper half of the tab bar.
 - **Checked:** 4,627 unit tests in 28 bundles, none failed; all 24 walks with the pretend server in 30 minutes, without a stall.
-- **Owed:** a recording of a start and of a sync on the phone. Until then the quieter sync is proven by the count only.
+- **The start on the phone** (one run, 16:50, opened before, no sync in it): the main thread 641 ms in the first five seconds (builds 34 / 35 / 36: 659 / 877 / 729), quiet after about 2 s. All threads 3.0 s of processor time (build 36: 2.7), of which
+  about 0.4 s went into fetching Grimmory's lists off the main thread, which build 36's run did not do.
+- **Owed:** a recording of a Kavita sync. The app syncs by itself when it comes to the front and the last sync is 15 minutes old (`AppLibraryAutoRefreshCoordinator`), so it needs no tap.
 
 **Next, in this order:**
 
@@ -41,6 +43,9 @@ The owner opened the orchestrating session (`local_98e2f20b`) again and asked it
 2. **Kavita's paging (E1):** the iPhone asks for the first page only and takes it for the whole catalog. The Kotlin has the fix (`78856423`); port it with fixtures once it is in `main`.
 3. **One look for the screens** (V6 to V9, V12 to V14, V19): page headings, Back, empty screens, the message over the tab bar. Mockups for the owner first.
 4. Small faults: the Downloads ring (V23), two title lines under every cover size, V5 and V22 (the theme), sync options 2 to 4.
+   Two more from Android's review (28 December), both read in the Swift, neither reproduced; each gets a test that fails first:
+   - **A book's journal removed while a sync is running can come back in part.** `JournalCacheMerge.swift` keeps the removed entry away, but the server's events and sessions for that book are only held back when their ids are marked dirty or local.
+   - **A slow server check can say Offline after a sync has just reached the server.** `RemoteSourceConnectivityStartupCoordinator.complete` lets the newest check publish without asking whether something else marked the source online meanwhile. Offline also holds back the sync that runs by itself.
 5. **The pile only on the Library's front page** ("Let's go with A", the owner in the Android session on 28 December, for both platforms; passed on by the review session, not said here). On the iPhone the series' own pile
    goes; on the iPad there is none beside a filter, a search or In progress, and none on a list's page. The design system first, and only when the owner asks for it here.
 6. The Journal's moving light: about 20 ms a frame on the owner's Android tablet for as long as the Journal is open (measured by the Android session). The iPhone draws the same light and took a fifth of one core in the recordings of 27 December.
