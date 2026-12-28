@@ -126,6 +126,65 @@ struct RemoteSourceConnectivityStartupCoordinatorTest {
     #expect(policy.reachabilityFor(.KAVITA) == .Online)
   }
 
+  /// A sync or an opened book can settle the source while a check is still waiting for its answer.
+  private func checkSettledMeanwhile(
+    by settle: () -> Void, answer: Result<RemoteSourceHealthCheckResult, any Error>
+  ) async throws -> RemoteSourceConnectivityStartupCoordinator {
+    let started = ReaderTestGate()
+    let release = ReaderTestGate()
+    let c = coordinator(FakeRemoteSourceHealthCheck {
+      started.open()
+      try await release.wait()
+      return try answer.get()
+    })
+    async let check: Void = c.checkForScreen(.KAVITA)
+    try await started.wait()
+    #expect(policy.reachabilityFor(.KAVITA) == .Checking)
+    settle()
+    release.open()
+    try await check
+    return c
+  }
+
+  @Test func aLateFailureCannotTakeASyncedServerOffline() async throws {
+    let c = try await checkSettledMeanwhile(by: { policy.markReachable(.KAVITA) }, answer: .failure(timeout))
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+    #expect(c.sourceErrorsFlow.value.isEmpty)
+  }
+
+  @Test func aLateRefusalCannotUnsettleASyncedServer() async throws {
+    let refused = NSError(domain: "test", code: 1)
+    let c = try await checkSettledMeanwhile(by: { policy.markReachable(.KAVITA) }, answer: .failure(refused))
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+    #expect(c.sourceErrorsFlow.value.isEmpty)
+  }
+
+  @Test func anAnswerFromTheServerEndsOfflineButNotADisconnect() async throws {
+    _ = try await checkSettledMeanwhile(by: { policy.markUnavailable(.KAVITA) }, answer: .success(.online))
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+    policy.clear(.KAVITA)
+    _ = try await checkSettledMeanwhile(by: { policy.clear(.KAVITA) }, answer: .success(.online))
+    #expect(policy.reachabilityFor(.KAVITA) == .Unknown)
+  }
+
+  @Test func aCheckStartedAfterASyncGoesBackToOnlineWhenCancelled() async throws {
+    policy.markUnavailable(.KAVITA)
+    let release = ReaderTestGate()
+    let c = coordinator(FakeRemoteSourceHealthCheck {
+      try await release.wait()
+      return .online
+    })
+    let older = c.beginRetry(.KAVITA)
+    policy.markReachable(.KAVITA)
+    let newer = Task { try await c.retrySource(sourceType: .KAVITA) }
+    while policy.reachabilityFor(.KAVITA) != .Checking { await Task.yield() }
+    newer.cancel()
+    await #expect(throws: CancellationError.self) { try await newer.value }
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+    release.open()
+    _ = try await older.result()
+  }
+
   @Test("startup probe skips configured source without startup budget")
   func startupProbeSkipsConfiguredSourceWithoutStartupBudget() async throws {
     let check = FakeRemoteSourceHealthCheck()

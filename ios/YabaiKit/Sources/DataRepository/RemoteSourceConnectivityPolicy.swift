@@ -24,6 +24,17 @@ public final class RemoteSourceConnectivityPolicy: Sendable {
   public func markReachable(_ sourceType: SourceType) { reachabilityFlow.update { $0[sourceType] = .Online } }
   public func markUnavailable(_ sourceType: SourceType) { reachabilityFlow.update { $0[sourceType] = .Offline } }
   public func markChecking(_ sourceType: SourceType) { reachabilityFlow.update { $0[sourceType] = .Checking } }
+  /// Ends a check with its answer, unless a sync or an opened book settled the source while the check was waiting.
+  /// An answer from the server still ends Offline: the server has just been reached.
+  @discardableResult public func finishChecking(_ sourceType: SourceType, _ state: SourceConnectivityState?) -> Bool {
+    var finished = false
+    reachabilityFlow.update {
+      guard $0[sourceType] == .Checking || ($0[sourceType] == .Offline && state == .Online) else { return }
+      $0[sourceType] = state
+      finished = true
+    }
+    return finished
+  }
   public func clear(_ sourceType: SourceType) { reachabilityFlow.update { $0[sourceType] = nil } }
   public func markFromFailure(_ sourceType: SourceType, throwable: any Error) {
     if isRemoteServerAddressRetryableFailure(throwable) { markUnavailable(sourceType) }
