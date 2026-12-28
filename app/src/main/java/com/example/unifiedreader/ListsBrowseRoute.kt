@@ -102,7 +102,6 @@ internal fun ListsDestination.Browse(
             ListPageRoute(
                 list = list, state = state, uiState = uiState, catalogData = catalogData,
                 cover = cover, art = art, tagKindOf = tagKindOf,
-                library = rememberListPageLibrary(uiState, viewModel, onOpenBookPage),
                 row = ListPageRow(
                     menu = { ListPageMoreButton(list.id, state, catalog.preference(list), rowActions(), LoopIconStyle.Raised) },
                     selection = { ListBooksSelection(state, rowActions().onChangeBooks) },

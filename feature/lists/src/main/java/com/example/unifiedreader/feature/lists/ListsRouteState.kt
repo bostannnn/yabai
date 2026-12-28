@@ -84,7 +84,7 @@ class ListsRouteState(
     val flight = ListFlight()
 
     val pageHasRow: Boolean
-        get() = flight.shown != null && flight.page.pane != null && !isEditing && !saving &&
+        get() = flight.shown != null && flight.page.hasRow && !isEditing && !saving &&
             (openListId != null || flight.isUnderBar)
 
     val isBarRaised: Boolean

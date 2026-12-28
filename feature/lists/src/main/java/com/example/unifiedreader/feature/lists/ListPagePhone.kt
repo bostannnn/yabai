@@ -92,7 +92,8 @@ private fun ReportsScroll(sheet: ListPageSheet, onScrolledChanged: (Boolean) -> 
     LaunchedEffect(scrolled, onScrolledChanged) { onScrolledChanged(scrolled) }
     val flight = LocalListFlight.current ?: return
     SideEffect {
-        flight.page.pane = null
+        flight.page.hasRow = false
+        flight.page.isOverClock = false
         flight.page.hasScrolled = { sheet.scrolled }
     }
 }

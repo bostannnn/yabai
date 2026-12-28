@@ -2,8 +2,11 @@ package com.example.unifiedreader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasText
@@ -13,11 +16,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ListRule
 import com.example.unifiedreader.core.model.ListRuleField
@@ -39,14 +44,19 @@ import com.example.unifiedreader.feature.lists.UserListDraft
 import com.example.unifiedreader.feature.lists.UserListEditor
 import com.example.unifiedreader.feature.lists.UserListOrder
 import com.example.unifiedreader.feature.settings.ThemeMode
+import com.example.unifiedreader.ui.components.AppBackLayer
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
+import com.example.unifiedreader.ui.components.LocalAppRailRoom
+import com.example.unifiedreader.ui.components.appNavigationRailRoom
+import com.example.unifiedreader.ui.components.loopCoverTones
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 
 class LoopListEditorTest {
-    // Its clock brings work back to the main thread, as the app does; the pile beside a list is put together off it.
     @get:Rule val rule = createComposeRule()
 
     private fun books() = listOf("Ochre", "Night Crossing", "Juniper").associateWith { title ->
@@ -99,12 +109,55 @@ class LoopListEditorTest {
         pages.forEach { (name, list) ->
             rule.runOnIdle { current.value = list }
             rule.onNodeWithText(list.name).assertIsDisplayed()
+            rule.onNodeWithTag("library-pane").assertDoesNotExist()
+            rule.onNodeWithTag("library-pile").assertDoesNotExist()
+            rule.onNodeWithContentDescription("Hide reading pane").assertDoesNotExist()
+            rule.onNodeWithContentDescription("Show reading pane").assertDoesNotExist()
             // A list still to be filled offers one thing on its page: Add books. Edit is in its menu.
             if (list.takesBooksByHand && list.entries.isEmpty()) rule.onNodeWithText("Add books").assertIsDisplayed()
             else if (list.takesBooksByHand) rule.onNodeWithText("Edit").assertIsDisplayed()
             else rule.onNodeWithText("Edit").assertDoesNotExist()
             rule.onRoot().captureLoop("list-$name")
         }
+    }
+
+    @Test
+    fun wideListKeepsTheFirstColourAndBackRestoresTheRailBeforeLeaving() {
+        val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+        assumeTrue(config.screenWidthDp >= 1200 && config.screenWidthDp > config.screenHeightDp && config.fontScale == 1f)
+        val titles = books()
+        val list = listOfBooks(titles).copy(hideFinished = true)
+        val progress = mapOf("Ochre" to ItemProgressSummary("Finished", 1f, isFinished = true))
+        val first = loopCoverTones(null).copy(deep = Color.Red)
+        val layer = AppBackLayer()
+        var exits = 0
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Paper) {
+                val rail = appNavigationRailRoom()
+                CompositionLocalProvider(LocalAppBackLayer provides layer, LocalAppRailRoom provides rail) {
+                    UserListPage(
+                        list, list.books(titles, progress), cover = { item, modifier -> LibraryCover(item, modifier = modifier) },
+                        onOpenBook = {}, onSetOrder = {}, onSetHideFinished = {}, onEdit = {},
+                        contentTopInset = 0.dp, onScrolledChanged = {}, onBack = { exits++ },
+                        tones = { if (it.id == "Ochre") first else loopCoverTones(null) },
+                        modifier = Modifier.fillMaxSize().padding(start = rail),
+                    )
+                }
+            }
+        }
+        val back = rule.onNodeWithContentDescription("Back to lists")
+        val handle = rule.onNodeWithContentDescription("Width of the list")
+        back.assertIsDisplayed()
+        rule.runOnIdle { assertEquals(first, layer.page?.invoke()) }
+        handle.performClick()
+        rule.onNodeWithContentDescription("Show the navigation").performClick()
+        back.assertIsDisplayed()
+        rule.runOnIdle { assertEquals(0, exits) }
+        handle.performClick()
+        rule.onNodeWithContentDescription("Show the navigation").assertIsDisplayed()
+        handle.performClick()
+        back.performClick()
+        rule.runOnIdle { assertEquals(1, exits) }
     }
 
     @Test
@@ -131,12 +184,11 @@ class LoopListEditorTest {
             }
         }
         rule.onRoot().captureLoop("list-partial")
-        val pane = rule.onAllNodesWithContentDescription("Hide reading pane").fetchSemanticsNodes().isNotEmpty()
-        if (pane) {
+        val wide = rule.onAllNodesWithContentDescription("Back to lists").fetchSemanticsNodes().isNotEmpty()
+        if (wide) {
             rule.onNodeWithText(list.name).assertIsDisplayed()
             rule.onNode(hasText("3") and hasAnySibling(hasText(list.name))).assertDoesNotExist()
-            rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription(list.name).fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithContentDescription(list.name).performClick()
+            rule.onNodeWithText("Next ·", substring = true).assertIsDisplayed().performClick()
         } else {
             rule.onNodeWithText("Continue · Page 10 of 40").performClick()
         }
@@ -144,8 +196,8 @@ class LoopListEditorTest {
         rule.onNodeWithText("Edit").performClick()
         rule.runOnIdle { assertEquals(listOf("Juniper", "add", "edit"), actions) }
         val finished = rule.onNodeWithText("Finished").performScrollTo()
-        if (pane) {
-            // Beside the pile Select is in the menu; a long press starts it, too.
+        if (wide) {
+            // On the wide sheet a long press starts selection.
             finished.performTouchInput { longClick() }
         } else {
             rule.onNodeWithContentDescription("Select books").performScrollTo().performClick()

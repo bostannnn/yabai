@@ -121,13 +121,13 @@ private fun StripBook(
     val says = reading.words[index]
     val front = index == reading.pile.settled
     val jacket = rememberBookJacket(book.item.id, "strip")
-    val details = rememberBookDetails(jacket) { reading.showDetails(book) }.takeIf { content.hasDetails(book.item) }
+    val details = rememberBookDetails(jacket) { reading.showDetails(book) }
     val touches = remember { MutableInteractionSource() }
     Column(
         Modifier.fillMaxWidth()
             .combinedClickable(
                 interactionSource = touches, indication = null, enabled = enabled, role = Role.Button,
-                onLongClickLabel = details?.let { "Details" }, onLongClick = details,
+                onLongClickLabel = "Details", onLongClick = details,
             ) { reading.read(book) }
             .semantics(mergeDescendants = true) { contentDescription = "${says.action}: ${says.spoken}" }
             .appPressScale(touches),

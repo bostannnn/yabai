@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -46,7 +45,6 @@ import com.example.unifiedreader.ui.components.AppCoverFlight
 import com.example.unifiedreader.ui.components.AppCoverPace
 import com.example.unifiedreader.ui.components.AppListFolderDefaults
 import com.example.unifiedreader.ui.components.FlyingCover
-import com.example.unifiedreader.ui.components.flightPileShade
 import com.example.unifiedreader.ui.components.flightRamp
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.components.LocalAppSheetPlace
@@ -91,7 +89,7 @@ fun ListFlightStage(
             // The flight outlives the screen, its page doesn't.
             DisposableEffect(flight) { onDispose(flight.page::clear) }
             Box(Modifier.fillMaxSize().flyingPage(flight)) {
-                // While the drawer is still visible it needs its paper, even if the page already has a pane.
+                // While the drawer is still visible it needs its paper, until the page fills the window.
                 val sheet = if (flight.isFlying) null else LocalAppSheetPlace.current
                 CompositionLocalProvider(LocalListFlight provides flight, LocalAppSheetPlace provides sheet) { page(shown) }
             }
@@ -171,8 +169,7 @@ private fun FlyingParts(
     list: UserList,
     art: ListFolderArt,
 ) {
-    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
-    // Covers may rise over the folder's upper edge, but never hang out below it, nor lie on the list's own books.
+    // Covers may rise over the folder's upper edge, but never hang out below it.
     Box(
         Modifier.fillMaxSize().clearAndSetSemantics {}.graphicsLayer {
             val progress = flight.progress
@@ -180,14 +177,13 @@ private fun FlyingParts(
             val corner = flightCorner(progress).toPx()
             clip = true
             alpha = flightRamp(progress, 0f, FolderHandsOver)
-            val seen = besideSheet(window, plan.sheet, size.width, progress, ltr)
-            shape = FlightWindow(seen.copy(top = seen.top - AboveFolder.toPx()), corner)
+            shape = FlightWindow(window.copy(top = window.top - AboveFolder.toPx()), corner)
         },
         contentAlignment = FlightOrigin,
     ) {
         plan.covers.asReversed().forEach { cover ->
             val path = AppCoverFlight(
-                cover.index, cover.from, cover.to, AppListFolderDefaults.shade(cover.index), flightPileShade(cover.rank),
+                cover.index, cover.from, cover.to, AppListFolderDefaults.shade(cover.index),
             )
             FlyingCover(path, AppCoverPace.Folder, { flight.progress }) { art.cover(cover.item, it) }
         }

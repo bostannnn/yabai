@@ -64,6 +64,11 @@ class ListNarrowingTest {
     fun `a list's sheet over the whole window puts paper behind the clock until the page leaves`() {
         val state = ListsRouteState(openListId = list.id)
         state.flight.settle(list)
+        assertFalse(state.pageHasRow)
+        state.flight.page.hasRow = true
+        assertTrue(state.pageHasRow)
+        assertTrue(state.flight.page.isReady)
+        assertTrue(state.isClockOnColour)
         assertFalse(state.isClockOnPaper)
 
         state.flight.page.isOverClock = true
@@ -71,6 +76,8 @@ class ListNarrowingTest {
         assertFalse(state.isClockOnColour)
 
         state.flight.page.clear()
+        assertFalse(state.pageHasRow)
+        assertFalse(state.flight.page.isReady)
         assertFalse(state.isClockOnPaper)
     }
 

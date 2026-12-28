@@ -258,7 +258,7 @@ class LoopListsReviewTest {
         }
 
         val order = rule.onNodeWithContentDescription("List order: ", substring = true)
-        if (rule.onAllNodesWithContentDescription("Hide reading pane").fetchSemanticsNodes().isEmpty()) order.performScrollTo()
+        if (rule.onAllNodesWithContentDescription("Back to lists").fetchSemanticsNodes().isEmpty()) order.performScrollTo()
         order.performClick()
         val done = rule.onAllNodesWithText("Done")
         // A phone has a sheet; a tablet has a menu at the button, which closes with the pick.

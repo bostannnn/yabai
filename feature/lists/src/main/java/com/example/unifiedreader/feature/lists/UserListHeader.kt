@@ -99,7 +99,7 @@ internal fun UserListHeader(
     }
 }
 
-/** On the wide sheet the pile already offers the next book, and the row above has the name and the number of books. */
+/** On the wide sheet the row above has the name and the grid marks the next book. */
 @Composable
 internal fun ListIntroduction(list: UserList, books: List<UserListBook>, onEdit: () -> Unit, onAddBooks: (() -> Unit)?) {
     val ink = listPageInk(empty = true)

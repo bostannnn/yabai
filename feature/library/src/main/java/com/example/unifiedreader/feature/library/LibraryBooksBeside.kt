@@ -1,13 +1,13 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
@@ -17,43 +17,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.ui.components.appOverhang
 import com.example.unifiedreader.ui.components.appGutter
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.abs
 
-/** A pile beside a grid, in a window with [paneWidth] from [readingPaneWidth]. */
+/** The sheet of a list opened from Lists. It uses the same two widths as a series. */
 @Composable
-fun BoxWithConstraintsScope.LibraryBooksBeside(
-    pile: LibraryPile,
+fun LazyGridState.LibraryBooksBeside(
     paneWidth: Dp,
-    hidden: Boolean,
-    onHiddenChange: (Boolean) -> Unit,
     picking: Boolean,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
-    onRead: (ReadableItem) -> Unit,
-    onDetails: ((ReadableItem) -> Unit)?,
-    grid: LazyGridState,
     cellSizeDp: Int,
     contextKey: String,
     modifier: Modifier = Modifier,
-    presence: () -> Float = { 1f },
-    coversWindow: () -> Boolean = { true },
-    landing: (@Composable (item: ReadableItem, rank: Int, turned: Boolean) -> Modifier)? = null,
     content: @Composable (LibraryBesideFrame) -> Unit,
 ) {
-    val reading = rememberLibraryPiledBooks(pile, onRead) { onDetails?.invoke(it) }
-    val host = LibraryPaneHost(hidden, onHiddenChange, modifier, { onDetails != null && !it.isSeriesContainer() }, presence, coversWindow)
-    val pane = LibraryPaneContent(
-        reading, null, picking, coverImageUrlProvider, onCoverVisible, host,
-    )
-    CompositionLocalProvider(LocalPileLanding provides landing) {
+    val position = rememberOwnPosition(contextKey)
+    val cover = remember { LibrarySheetCover(covers = true) }
+    BoxWithConstraints(modifier.fillMaxSize()) {
         val places = librarySlidePlaces(maxWidth, paneWidth)
-        LibraryListBesidePane(places, maxHeight, pane, cover = null, picking, joinTools = false) { frame ->
-            val rows = rememberLibraryRows(frame, maxWidth, false, cellSizeDp, grid, leading = 1, contextKey)
-            content(LibraryBesideFrame(frame, rows, host.paneAction(checkNotNull(frame.slide).position)))
+        val slide = rememberLibrarySlide(places, position, cover)
+        LibraryListBesidePane(places, maxHeight, pane = null, slide, picking, joinTools = false) { frame ->
+            val rows = rememberLibraryRows(frame, maxWidth, false, cellSizeDp, this@LibraryBooksBeside, leading = 1, contextKey)
+            content(LibraryBesideFrame(frame, rows))
         }
     }
 }
@@ -62,7 +47,6 @@ fun BoxWithConstraintsScope.LibraryBooksBeside(
 class LibraryBesideFrame internal constructor(
     private val frame: LibraryListFrame,
     private val rows: LibraryRows,
-    private val toggle: ReadingPaneAction,
 ) {
     val start: Dp get() = rows.start
     val end: Dp get() = rows.end
@@ -84,7 +68,6 @@ class LibraryBesideFrame internal constructor(
         val filters = remember { movableContentOf { current() } }
         LibraryCommandRows(modifier.commandRow()) {
             LibraryCommandLine(frame, start = title, fill = true) {
-                ReadingPaneButton(toggle, LocalLoopColors.current.onBackground)
                 if (!frame.stacked) filters()
                 menu()
             }
