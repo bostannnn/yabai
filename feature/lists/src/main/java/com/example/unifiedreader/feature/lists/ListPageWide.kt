@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -29,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.feature.library.LibraryBesideFrame
 import com.example.unifiedreader.feature.library.LibraryBooksBeside
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
@@ -86,7 +84,7 @@ internal fun ListPageWide(
         ) { frame ->
             Column(Modifier.fillMaxSize()) {
                 if (picking) frame.Selection(row.selection)
-                else frame.Commands(title = { WideName(list.name, narrowing, onBack) }, commands, row.menu)
+                else frame.Commands(title = { WideName(list.name, onBack) }, commands, row.menu)
                 WideGrid(frame, grid, introduction, tiles)
             }
         }
@@ -121,7 +119,7 @@ private fun Modifier.belowTheRow(): Modifier = layout { measurable, constraints 
 }
 
 @Composable
-private fun WideName(name: String, narrowing: ListNarrowing, onBack: () -> Unit) {
+private fun WideName(name: String, onBack: () -> Unit) {
     val colors = LocalLoopColors.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         LoopIconButton(LoopIcons.Left, "Back to lists", onBack)
@@ -129,10 +127,6 @@ private fun WideName(name: String, narrowing: ListNarrowing, onBack: () -> Unit)
             name, Modifier.weight(1f, fill = false).semantics { heading() },
             color = colors.onBackground, style = AppListFolderDefaults.nameStyle(WideNameSize),
             maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            narrowing.count(), color = colors.muted, maxLines = 1,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp, fontFeatureSettings = "tnum"),
         )
     }
 }

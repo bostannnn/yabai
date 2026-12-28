@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -33,27 +32,22 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 /**
  * The row over the covers of a wide tablet: what the list shows at its start, and at its end the app's own tools with
  * Filter and Sort. A search under way takes the heading's place, which then names the results in a row of its own; so
- * does the list that books are picked for. Covers with less room than [TabletCommandWidth] give Filter and Sort a row,
- * and what the page of a series offers before them ([lead]).
+ * does the list that books are picked for. Covers with less room than [TabletCommandWidth] give Filter and Sort their own row.
  */
 @Composable
 internal fun LibraryListCommands(
     frame: LibraryListFrame,
     tools: TabletLibraryTools,
     showConnectionStatus: Boolean,
-    inSeries: Boolean,
     heading: @Composable () -> Unit,
-    lead: @Composable () -> Unit = {},
+    actions: @Composable () -> Unit,
     commands: @Composable () -> Unit,
 ) {
     val searching = tools.isSearching
-    val offers = !searching && !tools.isPicking
     val shownHeading by rememberUpdatedState(heading)
-    val shownLead by rememberUpdatedState(lead)
     val shownCommands by rememberUpdatedState(commands)
     // They keep what they hold, an open menu too, when a search or a narrow list gives them the other row.
     val title = remember { movableContentOf { shownHeading() } }
-    val offered = remember { movableContentOf { shownLead() } }
     val filterAndSort = remember { movableContentOf { shownCommands() } }
     LibraryCommandRows {
         LibraryCommandLine(
@@ -63,28 +57,14 @@ internal fun LibraryListCommands(
                 if (searching) tools.field() else if (adding != null) TabletSelection(adding) else title()
             },
         ) {
-            if (offers && !frame.stacked) offered()
             tools.search(showConnectionStatus, frame.slide != null)
             if (!searching && !frame.stacked) filterAndSort()
-            tools.actions(inSeries)
+            actions()
         }
         if (searching) {
             LibraryCommandLine(frame, start = title) { filterAndSort() }
         } else if (frame.stacked) {
-            LibraryCommandLine(
-                frame,
-                start = {
-                    // Large text gives them a third row before it cuts one of them off.
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (offers) offered()
-                        filterAndSort()
-                    }
-                },
-            ) {}
+            LibraryCommandLine(frame, start = filterAndSort) {}
         }
     }
 }

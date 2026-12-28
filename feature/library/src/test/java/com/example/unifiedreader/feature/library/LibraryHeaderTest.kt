@@ -28,12 +28,26 @@ class LibraryHeaderTest {
     }
 
     @Test
+    fun `the wide title speaks only known counts and names the kind of item`() {
+        val issue = item("1", FormatType.CBZ)
+        val page = LibrarySeriesPage("Hack/Slash", LibrarySeriesKind.Issues, List(12) { issue })
+        val volume = LibrarySeriesPage("Manga", LibrarySeriesKind.Volumes, listOf(issue))
+        val loading = LibrarySeriesPage("Stories", LibrarySeriesKind.Books, emptyList(), loading = true)
+
+        assertEquals("Hack/Slash, 12 issues", page.titleDescription(page.heading(counted = true)))
+        assertEquals("Hack/Slash", page.titleDescription(page.heading(counted = false)))
+        assertEquals("Manga, 1 volume", volume.titleDescription(volume.heading(counted = true)))
+        assertEquals("Stories", loading.titleDescription(loading.heading(counted = true)))
+    }
+
+    @Test
     fun `series and progress counts use the same local thousands separator`() {
         val format = NumberFormat.getIntegerInstance()
         val issue = item("1", FormatType.CBZ)
         val page = LibrarySeriesPage("Series", LibrarySeriesKind.Issues, List(1474) { issue })
         val button = libraryInProgress(SourceType.KAVITA, LibraryFilterState(), mapOf(LibraryView.InProgress to 1001), 12) {}
         assertEquals(format.format(1474), page.heading(counted = true).count)
+        assertEquals("Series, ${format.format(1474)} issues", page.titleDescription(page.heading(counted = true)))
         assertEquals(format.format(1001), button?.compact)
         assertEquals("${format.format(1001)} in progress", button?.label)
     }

@@ -129,19 +129,23 @@ private fun LibraryHeadingCommands(
     val title = @Composable {
         if (heading != null) {
             val gap = Modifier.padding(end = AppLayout.headingGap)
-            if (series != null) SeriesTitle(heading, series.read, gap) else LibraryViewHeading(heading, onFilterStateChanged, gap)
+            if (series != null) SeriesTitle(heading, series, gap) else LibraryViewHeading(heading, onFilterStateChanged, gap)
         }
     }
     if (tools != null) {
         LibraryListCommands(
-            frame, tools, showConnectionStatus, inSeries = series != null, commands = commands,
+            frame, tools, showConnectionStatus, commands = commands,
             heading = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (series != null) tools.back()
                     title()
                 }
             },
-            lead = { if (series != null) SeriesCommands(series, download) },
+            actions = {
+                CompositionLocalProvider(LocalSeriesDownload provides download.takeIf { series != null }) {
+                    tools.actions(series != null)
+                }
+            },
         )
     } else if (series != null && heading != null && onSheet != null) {
         PhoneSeriesHeading(series, heading, onSheet, download, commands)

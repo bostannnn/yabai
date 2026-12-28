@@ -2,14 +2,12 @@ package com.example.unifiedreader.feature.library
 
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -27,22 +26,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppButtonDefaults
-import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LoopCatalogCommand
 import com.example.unifiedreader.ui.components.LoopCatalogCommands
-import com.example.unifiedreader.ui.components.LoopIconButtonSize
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** The name of the series with its count, and under it which issue is next and how many wait. */
+/** Beside the rail only TalkBack needs the count. Keep the phone's words while its tools attach. */
 @Composable
-internal fun SeriesTitle(heading: LibraryGridHeading, read: LibrarySeriesRead?, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        SeriesHeading(heading)
-        if (read != null) SeriesLine(read)
+internal fun SeriesTitle(heading: LibraryGridHeading, page: LibrarySeriesPage, modifier: Modifier = Modifier) {
+    if (LocalAppBackLayer.current != null) {
+        SeriesHeading(heading.copy(count = null), modifier.semantics {
+            contentDescription = page.titleDescription(heading)
+        })
+    } else {
+        Column(modifier) {
+            SeriesHeading(heading)
+            page.read?.let { SeriesLine(it) }
+        }
     }
+}
+
+internal fun LibrarySeriesPage.titleDescription(heading: LibraryGridHeading): String {
+    val count = heading.count ?: return heading.title
+    val noun = if (grid.size == 1) kind.singular else kind.plural.lowercase()
+    return "${heading.title}, $count $noun"
 }
 
 @Composable
@@ -56,24 +64,8 @@ private fun SeriesLine(read: LibrarySeriesRead, modifier: Modifier = Modifier) {
     )
 }
 
-/** What a series offers in the heading of a wide window: reading its next issue, and downloading what is left. */
-@Composable
-internal fun SeriesCommands(page: LibrarySeriesPage, download: LibraryPileCommand?) {
-    page.read?.let { read ->
-        val colors = LocalLoopColors.current
-        AppButton(
-            onClick = { page.onRead(read.item) },
-            modifier = Modifier.widthIn(max = ReadWidth),
-            colors = AppButtonDefaults.filledColors(containerColor = colors.onBackground, contentColor = colors.background),
-            contentPadding = AppButtonDefaults.commandPadding,
-            minHeight = LoopIconButtonSize.Command.surface,
-        ) {
-            Icon(AppIcons.MenuBook, null, Modifier.padding(end = AppLayout.headingGap).size(CommandIcon))
-            Text(read.action, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-    if (download != null) SeriesDownload(download, download.label)
-}
+/** Only the wide series row lends its command to the app's More menu. */
+internal val LocalSeriesDownload = compositionLocalOf<LibraryPileCommand?> { null }
 
 /** The download as it stands on paper; without anything to press it only says how it is. */
 @Composable
@@ -159,8 +151,6 @@ internal fun LibrarySheetRow(
     }
 }
 
-// A book without a number is read by its title, which may be long: Back and the other commands keep their room.
-private val ReadWidth = 280.dp
 private val CommandIcon = 18.dp
 
 /** What lies under the bar for picked books takes no touch and is not read out while that bar is there. */

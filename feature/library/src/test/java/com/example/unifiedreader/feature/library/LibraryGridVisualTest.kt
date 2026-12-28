@@ -21,6 +21,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.FormatType
@@ -28,6 +29,8 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButton
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
+import com.example.unifiedreader.ui.components.rememberAppBackLayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -119,6 +122,35 @@ class LibraryGridVisualTest {
         empty.assertDoesNotExist()
         rule.runOnIdle { loading = false }
         empty.assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h600dp-land")
+    fun `a series below the old 960 breakpoint keeps the title and tools on one line`() {
+        val page = LibrarySeriesPage(
+            "Stories", LibrarySeriesKind.Books, listOf(book),
+            offers = LibrarySeriesOffers(read = librarySeriesRead(listOf(book), emptyMap())),
+        )
+        rule.setContent {
+            CompositionLocalProvider(LocalAppBackLayer provides rememberAppBackLayer()) {
+                ReadingHeaderHost {
+                    LibraryScreen(
+                        selectedSource = SourceType.KAVITA, browseContextKey = "series",
+                        items = page.grid, viewMode = LibraryViewMode.Grid, series = page, onItemSelected = {},
+                    )
+                    bindTabletLibraryTools(SourceType.KAVITA, {}, {}, {}, searchLabel = "Search Stories") {
+                        LibraryTopBarMoreMenu(onImportFile = {})
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Stories").assertExists()
+        rule.onNodeWithText("1").assertDoesNotExist()
+        val search = rule.onNodeWithContentDescription("Search Stories").fetchSemanticsNode().boundsInRoot
+        for (label in listOf("Stories, 1 book", "Filters", "Unread first", "More options")) {
+            val bounds = rule.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot
+            assertEquals(label, search.center.y, bounds.center.y, 1f)
+        }
     }
 
     @Test

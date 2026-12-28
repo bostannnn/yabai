@@ -52,7 +52,7 @@ fun BoxWithConstraintsScope.LibraryBooksBeside(
     CompositionLocalProvider(LocalPileLanding provides landing) {
         // AppSheetHost clips Lists at the navigation rail. Only the Library draws its own sheet across it.
         val places = LibrarySlidePlaces(maxWidth, paneWidth)
-        LibraryListBesidePane(places, maxHeight, pane, cover = null, picking, ofSeries = false, joinTools = false) { frame ->
+        LibraryListBesidePane(places, maxHeight, pane, cover = null, picking, joinTools = false) { frame ->
             val rows = rememberLibraryRows(frame, maxWidth, false, cellSizeDp, grid, leading = 1, contextKey)
             content(LibraryBesideFrame(frame, rows, host.paneAction(checkNotNull(frame.slide).position)))
         }

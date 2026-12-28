@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -131,6 +133,8 @@ class LoopListEditorTest {
         rule.onRoot().captureLoop("list-partial")
         val pane = rule.onAllNodesWithContentDescription("Hide reading pane").fetchSemanticsNodes().isNotEmpty()
         if (pane) {
+            rule.onNodeWithText(list.name).assertIsDisplayed()
+            rule.onNode(hasText("3") and hasAnySibling(hasText(list.name))).assertDoesNotExist()
             rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription(list.name).fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithContentDescription(list.name).performClick()
         } else {

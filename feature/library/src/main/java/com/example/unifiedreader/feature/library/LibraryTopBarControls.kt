@@ -125,6 +125,11 @@ private fun LibraryOptionRows(
     choose: (() -> Unit) -> Unit,
 ) {
     val header = LocalHeader.current
+    LocalSeriesDownload.current?.let { command ->
+        val press = command.press
+        LoopOptionRow(command.label, command.icon, { if (press != null) choose(press) }, enabled = press != null, showChevron = false)
+        AppDivider()
+    }
     header?.paneToggle?.let { pane ->
         LoopOptionRow(pane.label, pane.icon, { choose(pane.toggle) }, showChevron = false)
         AppDivider()

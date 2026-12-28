@@ -44,7 +44,7 @@ fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
 /**
  * The library's list and what stands beside it: the books you are reading ([pane]) or nothing. On a wide tablet it is a
  * sheet that goes between its widths; its [cover] takes it over the books. The page [ofSeries] always has the whole row
- * for itself, and more to hold. Whether there is a side for the books at all, [beside], is decided once for the whole
+ * for itself. Whether there is a side for the books at all, [beside], is decided once for the whole
  * page ([libraryListSlidesUp]). While books are [picking] the list keeps its width.
  */
 @Composable
@@ -67,7 +67,7 @@ internal fun ParallelLibraryBody(
             val inset = bars.coerceAtMost(before)
             LibraryListBesidePane(
                 LibrarySlidePlaces(maxWidth, room, rail = before - inset, inset = inset), height,
-                pane, cover, picking, ofSeries, joinTools, content,
+                pane, cover, picking, joinTools, content,
             )
         } else {
             LibraryListAlone(maxWidth, joinTools && (room != null || ofSeries), ofSeries, content)
@@ -91,7 +91,7 @@ private fun LibraryListAlone(
 ) {
     val room = window - appGutter() * 2
     val tools = joinedTabletTools(joinTools, room, always = ofSeries)
-    val stacked = ofSeries && room < SeriesCommandWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val stacked = ofSeries && room < TabletCommandWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         content(LibraryListFrame(slide = null, tools, window, stacked, commandRoom = room))
     }
@@ -105,7 +105,6 @@ internal fun LibraryListBesidePane(
     pane: LibraryPaneContent?,
     cover: LibrarySheetCover?,
     picking: Boolean,
-    ofSeries: Boolean,
     joinTools: Boolean,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
@@ -140,10 +139,9 @@ internal fun LibraryListBesidePane(
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // Decided beside the open pane and kept in the other places, so the covers don't change height on the way.
                 val narrowest = places.shown(if (pane == null) LibraryWidth.Rail else LibraryWidth.Pane) - margins
-                val need = if (ofSeries) SeriesCommandWidth else TabletCommandWidth
                 content(
                     LibraryListFrame(
-                        slide, tools, places.window, stacked = narrowest < need * fontScale.coerceAtLeast(1f),
+                        slide, tools, places.window, stacked = narrowest < TabletCommandWidth * fontScale.coerceAtLeast(1f),
                         commandRoom = places.shown(slide.laid) - margins,
                     ),
                 )

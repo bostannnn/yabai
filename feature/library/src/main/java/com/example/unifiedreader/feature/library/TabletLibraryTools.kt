@@ -145,9 +145,6 @@ internal val TabletCommandFoot = 3.dp
 internal val TabletCommandHeight = 48.dp
 internal val TabletCommandWidth = 720.dp
 
-/** Beside its name a series has Read and Download in the row, too. */
-internal val SeriesCommandWidth = 960.dp
-
 /** The app's tools for a list that has the window for itself, with [space] for a row of its own. */
 @Composable
 internal fun joinedTabletTools(eligible: Boolean, space: Dp, always: Boolean = false): TabletLibraryTools? {
