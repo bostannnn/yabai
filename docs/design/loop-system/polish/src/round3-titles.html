@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Yabai polish · round 3 · room for the title</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:Manrope;src:url(/*FONT manrope.ttf*/);font-weight:200 900}
+@font-face{font-family:Crimson;src:url(/*FONT CrimsonPro-Variable.ttf*/);font-weight:200 900}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Manrope,system-ui,sans-serif}
+button{color:inherit;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:9;background:var(--bg);padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;border-bottom:1px solid var(--hair)}
+h1{font-size:15px;margin:0 auto 0 0;font-weight:700}
+.seg{display:inline-flex;background:var(--chip);border-radius:99px;padding:3px}
+.seg button{font:600 13px Manrope,sans-serif;border-radius:99px;padding:6px 13px;white-space:nowrap}
+.seg button.on{background:var(--ink);color:var(--bg)}
+#stage{display:grid;gap:26px 22px;padding:22px 20px 60px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:2622px;margin:auto}
+#stage.one{grid-template-columns:1fr;max-width:1320px}
+figure{margin:0;min-width:0}
+figcaption button{display:flex;width:100%;gap:10px;align-items:baseline;text-align:left;margin-bottom:8px;font:700 15px Manrope}
+figcaption small{margin-left:auto;font:600 12px Manrope;color:var(--accent);white-space:nowrap}
+.fit{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px var(--hair);aspect-ratio:1280/800}
+.why{margin:9px 2px 0;color:var(--muted);font-size:13px;max-width:78ch}
+@media(max-width:850px){#stage{grid-template-columns:1fr}header{gap:8px;padding:10px}h1{width:100%}.seg button{padding:5px 9px}}
+
+/* The device stays in dp. Only the frame scales. */
+.dev{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;overflow:hidden;background:var(--neutral);color:var(--light);user-select:none}
+.dev.list{background:var(--lists)}
+.status{position:absolute;inset:0 0 auto;height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:600 13px Manrope}
+.status svg{height:13px;margin-left:5px;fill:currentColor}
+.rail{position:absolute;left:0;top:24px;bottom:0;width:88px;display:flex;flex-direction:column;align-items:center;padding:12px 0}
+.rail .gap{flex:1}
+.it{width:72px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 12px Manrope;border-radius:22px;opacity:.72}
+.it.on{opacity:1;font-weight:800;background:var(--glass);box-shadow:inset 0 0 0 1px var(--glass)}
+.it svg,.sheet svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sheet{position:absolute;inset:24px 0 0 88px;padding:0 24px;overflow:hidden;background:var(--bg);color:var(--ink);border-radius:28px 0 0 0}
+.head{padding:9px 0 16px;position:relative;white-space:nowrap}
+.row,.title,.tools,.btn,.joined{display:flex;align-items:center;gap:8px}
+.name{min-width:0;flex:1}
+.title{align-items:baseline}
+h2,.line,.card b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+h2{font:800 26px/32px Manrope;letter-spacing:-.02em}
+.library h2{letter-spacing:-1px}
+.title small,.second{font:600 15px/20px Manrope;color:var(--muted)}
+.title small{flex:none;font-variant-numeric:tabular-nums}
+.title .chev{align-self:center;width:16px;height:16px;color:var(--muted)}
+.line{font:600 13px/17px Manrope;letter-spacing:-.2px;color:var(--muted)}
+.second{margin:8px 0 0 54px;gap:14px}
+.second .btn:last-child{margin-left:auto}
+.now .second{margin:10px 0 0}
+.tools,.btn,.joined{flex:none}
+.btn{height:46px;min-width:46px;border-radius:23px;background:var(--chip);justify-content:center;padding:0 13px;font:680 14px Manrope;letter-spacing:-.25px;position:relative}
+.sheet svg:not(.chev){width:20px;height:20px;stroke-width:1.7}
+.btn.read{padding:0 19px;background:var(--ink);color:var(--bg);font-weight:700}
+.btn.edit{height:44px;font:700 15px Manrope;padding:0 16px}
+.joined{gap:0;background:var(--chip);border-radius:23px}
+.joined:before{content:"";height:16px;width:1px;background:var(--hair);order:1}
+.joined .btn:last-child{order:2}
+.joined svg,.now .sort svg,.next,.hero em{color:var(--accent)}
+.btn:hover,.btn[aria-expanded=true],.pop button:hover{background:var(--accentSoft);color:var(--ink)}
+.dot:after{content:"";position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.pop{position:absolute;right:0;top:calc(100% - 8px);z-index:2;padding:6px;min-width:210px;border-radius:18px;background:var(--bg);border:1px solid var(--hair);box-shadow:0 6px 24px var(--hair),0 2px 6px var(--hair)}
+.pop button{display:flex;align-items:center;gap:12px;padding:0 14px;width:100%;height:46px;border-radius:12px;font:650 14px Manrope}
+.pop .chosen{color:var(--accent)}
+.pop hr{margin:4px 8px;border:0;border-top:1px solid var(--hair)}
+.notice{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:24px;background:var(--ink);color:var(--bg);font-weight:600}
+
+/* A regular issue takes one track. The next one in C owns four cells. */
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:22px 16px}
+.series .grid{grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:198px}
+.card img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:2px;box-shadow:0 3px 9px var(--hair)}
+.card b{display:block;font:600 17px/20px Crimson,serif;margin:9px 0 3px}
+.card .meta{display:flex;align-items:center;justify-content:space-between;font:650 12px/16px Manrope;color:var(--muted)}
+.card .meta svg{height:16px}
+.next{font-weight:800}
+.hero{grid-area:1/1/span 2/span 2;display:flex;flex-direction:column;gap:16px}
+.hero b{font-size:23px;line-height:26px;margin:0 0 4px}
+.hero em{font:750 15px Manrope}
+.actions{grid-area:2/3;display:grid;align-content:start;gap:8px}
+.actions .btn{width:100%;padding:0 6px;font-size:13px}
+.actions [data-action=down] svg{display:none}
+.hero .line{font-size:14px}
+</style>
+<header>
+  <h1>Round 3 · Room for the title</h1>
+  <span class="seg" id="mode" aria-label="Theme"><button data-v="paper">Paper</button><button data-v="graphite">Graphite</button></span>
+  <span class="seg" id="scene" aria-label="Scene"><button data-v="series">A series</button><button data-v="list">A list</button><button data-v="library">Library</button></span>
+  <span class="seg" id="length" aria-label="Title length"><button data-v="short">Short</button><button data-v="long">Long</button></span>
+  <span class="seg" id="view" aria-label="View"><button data-v="all">Side by side</button><button data-v="now">Now</button><button data-v="A">A</button><button data-v="B">B</button><button data-v="C">C</button></span>
+</header>
+<main id="stage"></main>
+<script>
+const COVERS=/*COVERS*/{}
+const cover=n=>COVERS[n]
+const P={
+  back:'<path d="M15 5l-7 7 7 7"/>',edit:'<path d="M4 16L16 4l4 4L8 20H4zM13 7l4 4"/>',
+  select:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12l3 3 7-7"/>',check:'<path d="M5 12l5 5L19 7"/>',
+  lib:'<path d="M5 4v16M9.5 4v16M14 5.2l4.2 14.6"/>',folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',lists:'<path d="M7 4h11v13H7zM4.5 7v13h11M10 8.5h5M10 12h5"/>',
+  journal:'<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5v13M7 14v-3M9.3 14V9M15 14v-2M17.3 14v-4"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3.5l2 2.2 2.9-.4.9 2.8 2.6 1.4-1.2 2.5 1.2 2.5-2.6 1.4-.9 2.8-2.9-.4-2 2.2-2-2.2-2.9.4-.9-2.8-2.6-1.4L5 12 3.8 9.5l2.6-1.4.9-2.8 2.9.4z"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',panel:'<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/>',
+  filter:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',sort:'<path d="M4 7h10M4 12h7M4 17h4M17 6v12M14 15l3 3 3-3"/>',
+  down:'<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/>',more:'<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+  chev:'<path d="M4 6l4 4 4-4"/>',book:'<path d="M12 7C10 5.6 7.5 5.3 4.5 5.6v12c3-.3 5.500 0 7.500 1.400 2-1.400 4.500-1.700 7.500-1.400v-12C16.500 5.300 14 5.600 12 7zM12 7v12"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>'}
+const ico=(n,c='')=>'<svg class="'+c+'" viewBox="0 0 '+(n==='chev'?'16 16':'24 24')+'">'+P[n]+'</svg>'
+const T={
+  paper:{bg:'#FFF8F0',ink:'#1B1C1F',muted:'#5f5c59',chip:'#F4E8DB',hair:'#1b1c1f1f',accent:'#B4531F',accentSoft:'#D3E7EF',neutral:'#2c424b',journal:'#33276b',lists:'#5a3a2c'},
+  graphite:{bg:'#101214',ink:'#E7EAEE',muted:'#b2b1bd',chip:'#23232a',hair:'#ffffff1f',accent:'#F0A070',accentSoft:'#33475E',neutral:'#1e262e',journal:'#241c4d',lists:'#3a281f'}}
+const statusBar='<div class="status"><span>10:38</span><span><svg viewBox="0 0 16 13"><path d="M8 12.500L.500 3.500a11 11 0 0 1 15 0z"/></svg><svg viewBox="0 0 13 13"><path d="M12.500.500v12h-12z"/></svg><svg viewBox="0 0 8 13"><path d="M2.500 0h3v1.500h1.500a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-9.500a1 1 0 0 1 1-1h1.500z"/></svg></span></div>'
+const TITLES=['Batwoman Annual (2014)','Be Not Afraid (2025)','Beastars','Beasts of Burden: Animal Rites','Beasts of Burden: Neighborhood Watch','Beasts of Burden: Occupied Territory','Beasts of Burden: Wise Dogs','Before the Incal (2015)','Before Watchmen Comedian','Before Watchmen Minutemen','Before Watchmen Nite Owl','Before Watchmen Ozymandias','Below Ambition (2023)','Beneath the Trees Where Nobody Sees','Berserk','Best of Archie Americana','Beta Ray Bill (2021)','Betty & Veronica (2016)','Betty & Veronica (2018)','Betty & Veronica: Vixens','Billy Bat','Biomega','Bitch Planet (2014)','Bite Club (2004)','Bite Club Vampire Crime Unit','Black Gakkou ni Tsutometeshimatta Sensei','Black Hammer Library Edition','Black Hole','Black Science','Blacksad','Blame!','Blankets','Blue Giant','Bone','Building Stories','Chainsaw Man']
+const COUNTS=[2,6,16,1,1,1,1,6,1,1,1,1,1,6,42,3,5,3,3,8,20,6,10,6,5,3,4,12,43,7,10,1,10,55,1,18]
+const stage=document.getElementById('stage')
+const S={mode:'paper',scene:'series',length:'short',view:'all',filtered:false,order:0}
+const titles={
+  series:['Hack/Slash: Resurrection (2017)','Giant-Size X-Men: Tribute to Wein & Cockrum (2025)'],
+  list:['Vampires & Dracula','Vampires & Dracula · A Century of Gothic Horror in Comics and Graphic Novels'],
+  library:['All comics','American comics, graphic novels and collected editions from the archive']}
+const orders={series:['Unread first','Issue order'],list:['Title','Last read'],library:['Last read','Title']}
+const facts='Kavita collection · on the server · 337 issues'
+const names={now:'Now',A:'A · Name above, actions below',B:'B · One row, less in it',C:'C · The next issue is the action'}
+const listA='“50 series” is easier to distinguish from the issue count. Edit stays visible, but the sort label disappears.'
+const libraryA='Filter and sort each get a circle. A dot marks an active filter, but you have to open the controls to see the settings.'
+const notes={
+  series:{
+    now:'Read, Download and the sort order share the row with the name. The subtitle repeats the issue number on the Read button.',
+    A:'The name gets a row of its own with the count and tools. Keeping both actions visible moves the covers down.',
+    B:'Read stays beside the name. Open More for downloads and issue order, both an extra tap away.',
+    C:'Read and Download sit beside the next issue. The larger cover and buttons leave less room for other issues.'},
+  list:{
+    now:'The sort label and Edit are both visible. The collection details start under Back and take a second row.',
+    A:listA,B:'The collection details sit under the name, so the covers start higher. Open More to find Edit.',C:listA},
+  library:{
+    now:'You can see the order without opening a menu. The joined pill takes space from long library names.',
+    A:libraryA,B:'Only the pane, search, filter and More stay in the row. Downloads and sort order take an extra tap.',C:libraryA}}
+function paint(el,t){for(const [key,value] of Object.entries(t))el.style.setProperty('--'+key,value)}
+paint(document.body,{...T.graphite,light:T.paper.bg,glass:T.graphite.hair})
+function rail(){
+  const item=(i,label,on=false)=>`<div class="it${on?' on':''}">${ico(i)}${label}</div>`
+  return '<div class="rail">'+item('lib','Kavita',S.scene!=='list')+item('lib','Grimmory')+item('folder','Local')+
+    '<div class="gap"></div>'+item('lists','Lists',S.scene==='list')+item('journal','Journal')+item('settings','Settings')+'</div>'
+}
+function btn(icon,label,text='',cls=''){
+  return `<button class="btn ${cls}" data-action="${icon}" title="${label}" aria-label="${label}">${ico(icon)}${text}</button>`
+}
+const read=btn('book','Read issue 1','Read issue 1','read'),download=btn('down','Download 12 issues','Download 12')
+function heading(v){
+  const series=S.scene==='series',list=S.scene==='list',lib=S.scene==='library',now=v==='now',compact=v==='B'
+  const title=titles[S.scene][Number(S.length==='long')],order=orders[S.scene][S.order]
+  const count=lib?'1,477':compact?'':series?(now?'12':'12 issues'):(now?'50':'50 series')
+  const line=series?(now?'Issue 1 is next · 11 more after it':compact?'12 issues · issue 1 is next':''):list&&compact?'50 series · '+facts:''
+  const filter=btn('filter',S.filtered?'Filter · Unread':'Filter',now?(S.filtered?'Unread':'Filter'):'',S.filtered&&!now?'dot':'')
+  const sort=btn('sort','Sort · '+order,now?order:'','sort')
+  const joined=`<div class="joined">${filter}${sort}</div>`
+  let tools=series?(now?read+download:compact?read:''):btn('panel','Reading pane')
+  if(!list)tools+=btn('search','Search')
+  tools+=list?sort:now?joined:filter+(v==='A'||(lib&&v==='C')?sort:'')
+  if(lib&&!compact)tools+=btn('down','Downloads')
+  let second=''
+  if(series&&v==='A')second=read+'<span>11 more after it</span>'+download
+  if(list&&!compact)second=`<span>${facts}</span>`+btn('edit','Edit','Edit','edit')
+  return `<div class="head"><div class="row">${lib?'':btn('back','Back')}
+    <div class="name"><div class="title"><h2 title="${title}">${title}</h2>${count?'<small>'+count+'</small>':''}${lib?ico('chev','chev'):''}</div>
+    ${line?'<div class="line">'+line+'</div>':''}</div>
+    <div class="tools">${tools}${btn('more','More')}</div></div>
+    ${second?'<div class="row second">'+second+'</div>':''}</div>`
+}
+const issueCover=i=>[25,6,26][i%3]
+const vampires=['30 Days of Night','American Vampire','Batman & Dracula','Bite Club','Blade','Blood Brothers','Buffy the Vampire Slayer','Carmilla','Crimson','Dark Shadows','Day Men','Dracula','Dracula Lives!','Dracula vs. King Arthur','Hellsing','I, Vampire','Interview with the Vampire','Killadelphia','Let Me In','Morbius','Nosferatu','Redneck','The Tomb of Dracula','Vampirella']
+function grid(v){
+  const series=S.scene==='series',list=S.scene==='list'
+  const books=series?Array.from({length:12},(_,i)=>'Issue '+(i+1)):list?vampires:TITLES.slice(0,24)
+  return books.map((title,i)=>{
+    const n=series?issueCover(i):(i*5)%26+1,img=`<img data-cover="${n}" alt="">`
+    if(series&&v==='C'&&!i)return `<div class="card hero">${img}
+      <div><b>Issue 1 <em>· Up next</em></b><div class="line">11 more after it</div></div></div>
+      <div class="actions" role="group" aria-label="Issue 1 actions">${btn('book','Read issue 1','Read','read')}${download}</div>`
+    const meta=series?(i?'22 pages':'<span class="next">Up next</span>'):COUNTS[i]+(COUNTS[i]===1?' issue':' issues')
+    return `<div class="card">${img}<b>${title}</b><div class="meta">${meta}${ico('more')}</div></div>`
+  }).join('')
+}
+function size(){
+  for(const d of stage.querySelectorAll('.dev'))d.style.transform='scale('+d.parentElement.getBoundingClientRect().width/1280+')'
+}
+function render(){
+  document.querySelectorAll('.seg button').forEach(b=>{
+    const on=b.dataset.v===S[b.parentElement.id]
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)
+  })
+  const all=S.view==='all'
+  stage.classList.toggle('one',!all)
+  stage.innerHTML=(all?Object.keys(names):[S.view]).map(v=>`
+    <figure data-v="${v}"><figcaption><button>${names[v]}<small>${all?'open alone':'side by side'}</small></button></figcaption>
+      <div class="fit"><div class="dev ${v} ${S.scene}">${statusBar}${rail()}
+        <div class="sheet">${heading(v)}<div class="grid">${grid(v)}</div></div>
+      </div></div><p class="why">${notes[S.scene][v]}</p>
+    </figure>`).join('')
+  stage.querySelectorAll('.dev').forEach(d=>paint(d,T[S.mode]))
+  stage.querySelectorAll('img').forEach(img=>img.src=cover(img.dataset.cover))
+  size()
+}
+function pick(key,value){
+  if(key==='scene'&&S.scene!==value){S.filtered=false;S.order=0}
+  S[key]=value;render()
+  if(key==='view')scrollTo(0,0)
+}
+function closePop(){
+  document.querySelector('.pop')?.remove()
+  document.querySelector('[aria-expanded=true]')?.removeAttribute('aria-expanded')
+}
+function pop(b,v,action){
+  const compact=v==='B',list=S.scene==='list',series=S.scene==='series'
+  const option=(id,icon,label,on=false)=>`<button data-action="${id}" class="${on?'chosen':''}">${ico(on?'check':icon)}${label}</button>`
+  const sort=orders[S.scene].map((label,i)=>option('order'+i,'sort',label,i===S.order)).join('')
+  let content=sort
+  if(action==='filter')content=option('unread','filter','Unread',S.filtered)+((compact||v==='C'&&series)?'<hr>'+sort:'')
+  if(action==='more'){
+    content=compact?(list?option('edit','edit','Edit'):option('down','down',series?'Download 12 issues':'Downloads')+'<hr>'+sort+'<hr>'):''
+    content+=option('select','select','Select')
+  }
+  b.setAttribute('aria-expanded',true)
+  b.closest('.head').insertAdjacentHTML('beforeend',`<div class="pop">${content}</div>`)
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'),opened=b?.hasAttribute('aria-expanded')
+  const figure=b?.closest('figure')
+  closePop()
+  if(!b||opened)return
+  if(b.closest('.seg'))return pick(b.parentElement.id,b.dataset.v)
+  const v=figure.dataset.v
+  if(b.closest('figcaption'))return pick('view',S.view==='all'?v:'all')
+  const action=b.dataset.action
+  if(['more','filter','sort'].includes(action))return pop(b,v,action)
+  if(action==='unread')return pick('filtered',!S.filtered)
+  if(action.startsWith('order'))return pick('order',Number(action.slice(-1)))
+  if(action==='back')return pick('scene','library')
+  const sheet=figure.querySelector('.sheet')
+  sheet.querySelector('.notice')?.remove()
+  const msg=document.createElement('div')
+  msg.className='notice';msg.textContent=b.title||b.textContent;sheet.append(msg)
+  setTimeout(()=>msg.remove(),1300)
+})
+addEventListener('keydown',e=>{if(e.key==='Escape')closePop()})
+addEventListener('resize',size)
+render()
+</script>
+</html>
