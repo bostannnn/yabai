@@ -251,6 +251,32 @@ final class RemoteCoverConcurrencyTest: Sendable {
 }
 
 struct RemoteCoverCacheResolverAddedTest {
+  @Test func missingJPEGEndMarkerIsRefetchedOnceAndShownAcrossVariants() async throws {
+    let files = CoverTestFiles()
+    let resolver = RemoteCoverCacheResolver(coverStore: files.store, thumbnailGenerator: .init())
+    let original = files.files.appendingPathComponent(STORAGE.storageDirectoryName + "/short.cover")
+    try files.image(original, width: 800, height: 1200, jpeg: true)
+    let complete = try Data(contentsOf: original)
+    try #require(complete.suffix(2) == Data([0xff, 0xd9]))
+    let short = complete.dropLast(2)
+    try short.write(to: original)
+    #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "short.cover", variant: .Grid) == nil)
+    let downloads = Mutex(0)
+    for variant in [LibraryCoverVariant.Grid, .Grid, .Shelf] {
+      let result = try await resolver.resolveCoverFile(
+        storage: STORAGE, baseFileName: "short.cover", variant: variant
+      ) { destination in
+        downloads.withLock { $0 += 1 }
+        try short.write(to: destination)
+      }
+      try expectBluePixel(coverImage(result))
+      #expect(downloads.withLock { $0 } == 1)
+      #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "short.cover", variant: variant)?.file == result)
+    }
+    let nextRun = RemoteCoverCacheResolver(coverStore: files.store, thumbnailGenerator: .init())
+    #expect(nextRun.cachedCover(storage: STORAGE, baseFileName: "short.cover", variant: .Detail) == nil)
+  }
+
   @Test func truncatedJPEGIsReplacedFromDiskAndRejectedFromServer() async throws {
     let files = CoverTestFiles()
     let resolver = RemoteCoverCacheResolver(coverStore: files.store, thumbnailGenerator: .init())
@@ -268,10 +294,12 @@ struct RemoteCoverCacheResolverAddedTest {
       try complete.write(to: destination)
     }
     #expect(downloads.withLock { $0 } == 1)
+    #expect(try Data(contentsOf: original) == complete)
     try expectBluePixel(coverImage(repaired))
     await #expect(throws: LibraryCoverThumbnailError.self) {
       try await resolver.resolveCoverFile(storage: STORAGE, baseFileName: "fresh.cover", variant: .Grid) {
-        try cut.write(to: $0)
+        // ImageIO still produces a thumbnail at 60%. A header alone cannot decode.
+        try cut.prefix(8).write(to: $0)
       }
     }
     #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "fresh.cover", variant: .Grid) == nil)

@@ -10,7 +10,7 @@ extension PhoneFrame {
     let source = ui.selectedSource
     let crossTab = ui.topLevel != .Library
     let page = crossTab ? ui.withFiltersBack() : ui
-    if sourceSearch == nil { sourceSearch = SourceSearch() }
+    if sourceSearch?.source != source { sourceSearch = SourceSearch(source: source) }
     let origin = ui.topLevel
     searchOrigin = origin
     let controller = LibrarySearchPanelController()
@@ -67,6 +67,11 @@ extension PhoneFrame {
     sourceSearch?.cancel()
     searchOrigin = nil
     search = nil
+    if sourceSearch?.releaseOnClose == true { releaseIdleSearch() }
+  }
+
+  func releaseIdleSearch() {
+    if search == nil { sourceSearch = nil }
   }
 
   func cancelSearch() {
@@ -79,7 +84,11 @@ extension PhoneFrame {
   }
 
   func updateSearch(_ ui: AppUiState) {
-    guard let search else { return }
+    sourceSearch?.observeContext(ui)
+    guard let search else {
+      if sourceSearch?.releaseOnClose == true { releaseIdleSearch() }
+      return
+    }
     guard search.source == ui.selectedSource, searchOrigin == ui.topLevel, !ui.isReading else {
       cancelSearch()
       return
@@ -91,11 +100,23 @@ extension PhoneFrame {
 
 // Each panel projects its own query over the catalog, independently of the grid.
 @MainActor final class SourceSearch {
+  let source: SourceType
+  private var signedIn: Set<SourceType> = []
+  private(set) var releaseOnClose = false
   let computer = LibraryPanelSearch()
   private var lastInput: LibraryDerivedStateInput?
   private var job: Task<Void, Error>?
   private var lastSorting: LibraryTagSorting?
   private var lastPanels: [LibraryFilterPanel]?
+
+  init(source: SourceType) { self.source = source }
+
+  func observeContext(_ ui: AppUiState) {
+    // The derived state also retains catalog rows outside the selected source.
+    let current = Set(ui.connections.compactMap { $0.value.hasStoredSession ? $0.key : nil })
+    if source != ui.selectedSource || !signedIn.isSubset(of: current) { releaseOnClose = true }
+    signedIn = current
+  }
 
   func cancel() {
     job?.cancel()

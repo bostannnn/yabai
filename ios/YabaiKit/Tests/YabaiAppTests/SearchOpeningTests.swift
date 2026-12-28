@@ -1,10 +1,68 @@
 import CoreModel
 import CoreDatabase
+import FeatureLibrary
 import Testing
 @testable import AppCore
 @testable import YabaiApp
 
 @MainActor struct SearchOpeningTests {
+  @Test func memoryWarningReleasesOnlyAnIdleIndex() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      owner.openLibrarySource(.GRIMMORY)
+      let book = ReadableItem(id: "1", sourceType: .GRIMMORY, libraryId: "lib", title: "Apple", format: .PDF)
+      try await frame.graph.stores.remoteCatalog.replaceSourceCatalog(
+        sourceType: .GRIMMORY,
+        libraries: [.init(id: "lib", sourceType: "GRIMMORY", title: "Test", remoteId: "1", contentType: "BOOKS")],
+        items: [book.toEntity(updatedAtEpochMillis: 1)], syncGroups: [])
+      try await eventually { owner.uiState.selectedSource == .GRIMMORY && owner.uiState.items.count == 1 }
+      weak var worker: LibraryPanelSearch?
+      for _ in 0..<2 {
+        frame.select(.search)
+        let panel = try #require(frame.search)
+        worker = frame.sourceSearch?.computer
+        frame.releaseIdleSearch()
+        panel.setQuery("apple")
+        try await eventually { panel.shown.map(\.id) == [book.id] }
+        #expect(await worker?.indexBuilds == 1)
+        frame.cancelSearch()
+        #expect(worker != nil)
+        frame.releaseIdleSearch()
+        try await eventually { worker == nil }
+      }
+    }
+  }
+
+  @Test func idleIndexIsReleasedOnSignOutAndSourceChange() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      owner.openLibrarySource(.GRIMMORY)
+      try await eventually { owner.uiState.selectedSource == .GRIMMORY }
+      let connected = owner.uiState.withConnection(
+        .GRIMMORY, .init(source: .GRIMMORY, hasStoredSession: true, isSessionKnown: true))
+      frame.select(.search)
+      frame.updateSearch(connected)
+      frame.cancelSearch()
+      frame.updateSearch(connected)
+      #expect(frame.sourceSearch != nil)
+      frame.updateSearch(connected.withConnection(.GRIMMORY, .init(source: .GRIMMORY, isSessionKnown: true)))
+      #expect(frame.sourceSearch == nil)
+
+      frame.select(.search)
+      frame.cancelSearch()
+      #expect(frame.sourceSearch != nil)
+      frame.updateSearch(AppUiState(selectedSource: .LOCAL))
+      #expect(frame.sourceSearch == nil)
+
+      frame.select(.search)
+      frame.updateSearch(connected)
+      frame.updateSearch(connected.withConnection(.GRIMMORY, .init(source: .GRIMMORY, isSessionKnown: true)))
+      #expect(frame.search != nil && frame.sourceSearch != nil)
+      frame.cancelSearch()
+      #expect(frame.sourceSearch == nil)
+    }
+  }
+
   @Test func threeOpeningsBuildOneIndex() async throws {
     try await withFrame { frame, _ in
       let owner = frame.graph.owner

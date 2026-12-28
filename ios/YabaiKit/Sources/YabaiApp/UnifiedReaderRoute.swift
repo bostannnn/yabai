@@ -148,6 +148,7 @@ struct UnifiedReaderRoute: View {
         NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
       ) { _ in
         graph.stores.coverResolver.decoded.trim(toFraction: 0.2)
+        frame.releaseIdleSearch()
         graph.applicationScope.launch { try await owner.onTrimMemory(.memoryWarning) }
       }
       .onLatest(of: ui.isReading, initial: true) { _, reading in

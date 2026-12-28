@@ -23,6 +23,9 @@ public final class RemoteCoverCacheResolver: Sendable {
     init(_ revision: CoverFileRevision) { self.revision = revision }
   }
   private let validated = Mutex([URL: Validation]())
+  // A server can consistently omit the JPEG end marker. Keep these exceptions
+  // across probe cache evictions, but only for the revision we actually decoded.
+  private let partialDownloads = Mutex([URL: CoverFileRevision]())
   private let damagedDownloads = Mutex([[UInt16]: Set<[UInt16]>]())
 
   // Only the off-main lookup probes images. The display hint stays memory-only.
@@ -36,12 +39,13 @@ public final class RemoteCoverCacheResolver: Sendable {
       return entry
     }
     // Concurrent variant lookups share one probe without blocking other covers.
-    return validation.result.withLock { result in
+    let complete = validation.result.withLock { result in
       if let result { return result }
       let complete = decodesCompletely(file)
       result = complete
       return complete
     }
+    return complete || partialDownloads.withLock { $0[file] == revision }
   }
   private func decodesCompletely(_ file: URL) -> Bool {
     guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return false }
@@ -144,11 +148,13 @@ public final class RemoteCoverCacheResolver: Sendable {
       try checkCurrent()
       if damagedDownloads.withLock({ $0[textKey(folder)]?.contains(key) == true }) { throw damaged }
       let original: URL
+      let downloadedRevision: CoverFileRevision?
       do {
         // Stage outside both indexed folders, on the same volume as the final rename.
         let staging = coverStore.stagingDirectory.appendingPathComponent(UUID().uuidString + ".cover")
         defer { try? FileManager.default.removeItem(at: staging) }
         try await downloadOriginal(staging)
+        downloadedRevision = CoverFileRevision(staging)
         original = try await coverStore.withStorageLock(storageDirectoryName: folder) { [self] in
           try checkCurrent()
           let cachedFile = coverStore.persistentCoverFile(
@@ -165,7 +171,8 @@ public final class RemoteCoverCacheResolver: Sendable {
       let revision = CoverFileRevision(original)
       if let thumbnail = try await ensureThumbnailOrOriginal(
         sourceFile: original, thumbnailDirectory: directory, thumbnailName: name,
-        variant: variant, checkCurrent: checkCurrent) { return thumbnail }
+        variant: variant, checkCurrent: checkCurrent,
+        freshDownload: revision == downloadedRevision ? revision : nil) { return thumbnail }
       try damagedDownloads.withLock { marks in
         try checkCurrent()
         marks[textKey(folder), default: []].insert(key)
@@ -217,12 +224,20 @@ public final class RemoteCoverCacheResolver: Sendable {
           thumbnailDirectoryName(storageDirectoryName: storage.storageDirectoryName, variant: $0)
         }))
     damagedDownloads.withLock { $0[textKey(storage.storageDirectoryName)] = nil }
+    partialDownloads.withLock { entries in
+      entries = entries.filter {
+        !textEquals($0.key.deletingLastPathComponent().lastPathComponent, storage.storageDirectoryName)
+      }
+    }
   }
   private func ensureThumbnailOrOriginal(
     sourceFile: URL, thumbnailDirectory: String, thumbnailName: String,
-    variant: LibraryCoverVariant, checkCurrent: @Sendable () throws -> Void
+    variant: LibraryCoverVariant, checkCurrent: @Sendable () throws -> Void,
+    freshDownload: CoverFileRevision? = nil
   ) async throws -> URL? {
-    guard canDecode(sourceFile) else { return nil }
+    let accepted = canDecode(sourceFile)
+    // For a fresh download, making the requested thumbnail is the final decode test.
+    guard accepted || freshDownload != nil else { return nil }
     let staging = coverStore.stagingDirectory.appendingPathComponent(UUID().uuidString + ".jpg")
     defer { try? FileManager.default.removeItem(at: staging) }
     guard try await thumbnailGenerator.ensureThumbnail(
@@ -242,6 +257,9 @@ public final class RemoteCoverCacheResolver: Sendable {
       coverStore.recordThumbnailFile(
         thumbnailDirectoryName: thumbnailDirectory, fileName: thumbnailName,
         file: destinationThumbnailFile)
+      if !accepted, let freshDownload {
+        partialDownloads.withLock { $0[sourceFile] = freshDownload }
+      }
       return destinationThumbnailFile
     }
   }
