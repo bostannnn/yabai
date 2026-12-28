@@ -147,7 +147,10 @@ private data class LibrarySearchMatch(
     val originalIndex: Int,
 )
 
+/** Case and accents don't count: "cafe" finds "Café", "pokemon" finds "Pokémon", "елка" finds "Ёлка". */
 internal fun String.normalizedSearchText(): String =
-    Normalizer.normalize(trim(), Normalizer.Form.NFKC)
+    Normalizer.normalize(trim(), Normalizer.Form.NFKD)
         .lowercase(Locale.ROOT)
-        .replace('ё', 'е')
+        .replace(SearchAccents, "")
+
+private val SearchAccents = Regex("""\p{M}+""")

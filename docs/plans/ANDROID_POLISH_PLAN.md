@@ -611,8 +611,10 @@ series' page, one for Lists.
   at the top and end above the keyboard; Cancel puts the scroll position back. `ListsSearch.kt`, `ListsSearchPane.kt`,
   `ListsSearchResults.kt`; the kit's `AppSearchWords` matches without case and accents, words in any order.
 - **Beyond the brief, by the Lists writer:** All can be sorted too (inside each place, pins first) and opens as Recently opened.
-- **Known differences:** the Library's index still tells `cafe` from `Café` (its own tests pin that), so "One matching" holds
-  for Lists only; Lists shows up to 60 books, the Library 50.
+- **Accents (the owner, 29 December: "make both forgiving"), in 0.64.1:** the Library's search ignores accents as Lists' does:
+  `normalizedSearchText` drops them ("cafe" finds "Café", й is read as и), and the reasons and the pills fold letter by letter so
+  the marks keep their place (`LibrarySearchMatches`). The iPhone is told; until it follows, the two apps differ here.
+  Lists shows up to 60 books, the Library 50.
 - **Checks:** all unit tests, the JVM modules, detekt, lint. On the PC tablet emulator, as a tablet and with a phone's size:
   `LibraryTopBarSearchTest`, `LoopCatalogTest`, `LoopIssuesTest`, `LoopLibraryPileTest`, `LoopNavigationTest`,
   `LoopListsOverviewTest`, `LoopListsReviewTest`, `LoopListsDrawerTest`, `LoopLibraryMotionTest`; as a tablet also
@@ -624,7 +626,7 @@ series' page, one for Lists.
 - **Before 0.64.0:** the 15 server walks and `LoopInstalledCatalogWalkthrough` (17) pass on the PC tablet emulator (after a clean
   install: over an older build the app skips its first-launch question and every walk stops at sign-in). From the iPhone's
   findings: no autocorrection in the field, six recent covers on an upright tablet and seven on its side.
-- **Found on the way, older than Search (0.63.0 and 0.64.0 have it), fixed on 29 December, not released:** after a cold start
+- **Found on the way, older than Search (0.63.0 and 0.64.0 have it), fixed on 29 December, in 0.64.1:** after a cold start
   the Library showed its books but search found nothing. Seen with the server out of reach; the cause does not need that: the
   saved order of the grid holds series ids that no book answers to, so `sourceItems` came out empty, and the recompute's
   signature leaves out hydration, so it could stay so. Search now reads the whole catalogue the device has
