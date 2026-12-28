@@ -46,7 +46,7 @@ import Testing
         let state = LibrarySearchPanelState(query: "", source: .GRIMMORY, sourceItems: books,
                                             results: Array(books.prefix(9)), progress: progress)
         #expect(state.sections == [.books])
-        #expect(state.shown.map { $0.id } == ["8", "7", "6", "5", "4", "3"])
+        #expect(state.shown.map { $0.id } == ["8", "7", "6", "5", "4", "3", "2", "1"])
         state.submit()
         #expect(!state.isClosing)
         state.setQuery("new")

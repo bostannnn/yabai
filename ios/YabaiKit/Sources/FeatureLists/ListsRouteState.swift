@@ -4,6 +4,9 @@ import Observation
 @MainActor @Observable public final class ListsRouteState {
   public var openListId: String?
   public var searchQuery: String
+  /// The field is in use. The folders stay until something is typed.
+  public var searchOpen = false
+  public var searching: Bool { searchOpen || !trimmed(searchQuery).isEmpty }
   public var filter: ListsFilter
   public var editDraft: UserListDraft? {
     didSet { if oldValue != editDraft { pendingSave = nil } }
@@ -90,7 +93,7 @@ import Observation
   }
 
   public var canGoBack: Bool {
-    selection != nil || bookSelection != nil || isEditing || openListId != nil || filter != .All
+    selection != nil || bookSelection != nil || isEditing || openListId != nil || searching || filter != .All
   }
   @discardableResult public func back() -> Bool {
     if selection != nil {
@@ -104,12 +107,18 @@ import Observation
     } else if openListId != nil {
       openListId = nil
       scrolled = false
+    } else if searching {
+      endSearch()
     } else if filter != .All {
       filter = .All
     } else {
       return false
     }
     return true
+  }
+  public func endSearch() {
+    if searchOpen { searchOpen = false }
+    if !searchQuery.isEmpty { searchQuery = "" }
   }
   public struct Snapshot: Codable, Hashable, Sendable {
     public var openListId: String?

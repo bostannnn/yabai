@@ -18,7 +18,7 @@ extension EnvironmentValues {
 }
 
 public enum AppTab: String, CaseIterable, Sendable {
-    case library, lists, journal, settings, search
+    case library, lists, journal, settings
     public static let initial = AppTab.library
 
     var dockIcon: AppIcons {
@@ -27,16 +27,15 @@ public enum AppTab: String, CaseIterable, Sendable {
         case .lists: .ViewList
         case .journal: .History
         case .settings: .Settings
-        case .search: .Search
         }
     }
 }
-/// Four independent navigation stacks and a scoped Search destination. The caller supplies the
-/// source/series-specific search scope; `searchFrom` preserves the tab that invoked search.
-public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: View, Search: View>: View {
+/// Four independent navigation stacks. Search has no tab: it lies on the Library's and the Lists' own pages.
+public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: View>: View {
     @Binding var selection: AppTab
-    @Binding var query: String
     private var dockVisible: Bool
+    /// The tablet's dock would ride up on the keyboard. The rail stays.
+    private var searching: Bool
     /// The rail may outlive the bar: it takes no room from what replaces the bar at the bottom.
     private var railStays: Bool
     private var railSources: [AppRailSource]
@@ -55,7 +54,6 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     private var phone: Bool { false }
     #endif
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var searchFrom = AppTab.library
     @Environment(\.appTheme) private var theme
     let onLibraryReselected: (() -> Void)?
     private let libraryBackground: AnyView?
@@ -64,21 +62,19 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.loopColors) private var colors
     let library: Library; let lists: Lists; let journal: Journal; let settings: Settings
-    let search: (AppTab) -> Search; let searchPrompt: String; let usesNativeSearchField: Bool
-    public init(selection: Binding<AppTab>, query: Binding<String>, searchPrompt: String = "Search library", usesNativeSearchField: Bool = true,
-                dockVisible: Bool = true, railStays: Bool = false, railSources: [AppRailSource] = [], onLibraryReselected: (() -> Void)? = nil,
+    public init(selection: Binding<AppTab>, dockVisible: Bool = true, searching: Bool = false, railStays: Bool = false, railSources: [AppRailSource] = [], onLibraryReselected: (() -> Void)? = nil,
                 libraryBackground: AnyView? = nil, path: ((AppTab) -> Binding<NavigationPath>)? = nil,
                 @ViewBuilder library: () -> Library, @ViewBuilder lists: () -> Lists,
-                @ViewBuilder journal: () -> Journal, @ViewBuilder settings: () -> Settings,
-                @ViewBuilder search: @escaping (AppTab) -> Search) {
+                @ViewBuilder journal: () -> Journal, @ViewBuilder settings: () -> Settings) {
         self.dockVisible = dockVisible
+        self.searching = searching
         self.railStays = railStays
         self.railSources = railSources
         self.onLibraryReselected = onLibraryReselected
         self.libraryBackground = libraryBackground
         self.path = path
-        _selection = selection; _query = query; self.searchPrompt = searchPrompt; self.usesNativeSearchField = usesNativeSearchField
-        self.library = library(); self.lists = lists(); self.journal = journal(); self.settings = settings(); self.search = search
+        _selection = selection
+        self.library = library(); self.lists = lists(); self.journal = journal(); self.settings = settings()
     }
     var tabSelection: Binding<AppTab> {
         Binding(get: { selection }, set: { next in
@@ -86,7 +82,6 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
             libraryTap.selected()
             #endif
             let previous = selection
-            if next == .search && previous != .search { searchFrom = previous }
             selection = next
             if next == .library && previous == .library { onLibraryReselected?() }
         })
@@ -127,15 +122,6 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
                 .accessibilityIdentifier("loop-dock-journal")
             Tab(value: AppTab.settings) { destination(.settings) { settings } } label: { Label { Text("Settings") } icon: { AppTab.settings.dockIcon.templateImage() } }
                 .accessibilityIdentifier("loop-dock-settings")
-            // On iPhone the search role puts the round button beside the glass bar.
-            // The tablet rail still owns selection and uses a regular destination.
-            Tab(value: AppTab.search, role: phone ? .search : nil) {
-                destination(.search) {
-                    if usesNativeSearchField { search(searchFrom).searchable(text: $query, prompt: searchPrompt) }
-                    else { search(searchFrom) }
-                }
-            } label: { Label { Text("Search") } icon: { AppTab.search.dockIcon.templateImage() } }
-            .accessibilityIdentifier("loop-dock-search")
         }.tint(theme.loopTabTint)
     }
     public var body: some View {
@@ -148,11 +134,13 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
                 let wide = proxy.size.width >= 840 && typeSize < .xxxLarge
                 let railed = wide && (dockVisible || railStays)
                 HStack(spacing: .zero) {
-                    if railed { LoopRail(selection: tabSelection, sources: railSources) }
+                    if railed {
+                        LoopRail(selection: tabSelection, sources: railSources).ignoresSafeArea(.keyboard, edges: .bottom)
+                    }
                     tabs.toolbar(.hidden, for: .tabBar)
                         .environment(\.loopRailVisible, railed)
                         .safeAreaInset(edge: .bottom, spacing: .zero) {
-                            if dockVisible && !wide { LoopDock(selection: tabSelection) }
+                            if dockVisible && !wide && !searching { LoopDock(selection: tabSelection) }
                         }
                 }
             }
@@ -165,13 +153,11 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
 #Preview { KitPreview { TabBarPreview() } }
 struct TabBarPreview: View {
     @State private var selection = AppTab.initial
-    @State private var query = ""
     var body: some View {
-        AppTabBar(selection: $selection, query: $query) {
+        AppTabBar(selection: $selection) {
             AppScreenHost { AppSectionHeading("All books", count: "1,474") }
         } lists: { AppScreenHost { AppSectionHeading("Your lists") } }
         journal: { AppScreenHost { Text("October 2026").appTextStyle(AppTypography.periodTitle) } }
         settings: { AppScreenHost { AppSheetLabel("Appearance") } }
-        search: { _ in AppScreenHost { AppSectionHeading("Results") } }
     }
 }

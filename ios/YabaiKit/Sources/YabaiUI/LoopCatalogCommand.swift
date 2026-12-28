@@ -51,11 +51,14 @@ public struct LoopCatalogCommand: View {
     let icon: AppIcons
     let active: Bool
     let divided: Bool
+    let glyph: String?
     let action: () -> Void
+    @Environment(\.loopCommandsNamed) private var named
 
-    public init(_ label: String, icon: AppIcons, count: Int? = nil, prefix: String? = nil,
+    public init(_ label: String, icon: AppIcons, count: Int? = nil, prefix: String? = nil, glyph: String? = nil,
                 active: Bool = false, divided: Bool = true, action: @escaping () -> Void) {
         self.divided = divided
+        self.glyph = glyph
         self.label = label
         self.count = count
         self.icon = icon
@@ -66,24 +69,48 @@ public struct LoopCatalogCommand: View {
 
     public var body: some View {
         let filter = count != nil
+        let words = named || type.isAccessibilitySize
         let accent = active || (count ?? 0) > 0
         Button(action: action) {
             HStack(spacing: 7) {
-                LoopGlyph(filter ? "refineY" : "sequenceY", size: 18, stroke: 1.9)
+                LoopGlyph(glyph ?? (filter ? "refineY" : "sequenceY"), size: words ? 18 : 20, stroke: 1.9)
                     .foregroundStyle(colors.spot)
-                Text(filter ? "Filter" : prefix ?? label)
+                if words { Text(filter ? "Filter" : prefix ?? label) }
                 if let count, count > 0 { Text(String(count)).monospacedDigit() }
             }
             .loopText(LoopControlType.command)
             .foregroundStyle(accent ? colors.spot : colors.onBackground)
-            .padding(.horizontal, 12).frame(minHeight: 44).contentShape(Rectangle())
+            .padding(.horizontal, AppLayout.controlInset).frame(minWidth: AppLayout.menuItemHeight, minHeight: 44).contentShape(Rectangle())
             .overlay(alignment: .leading) {
                 // Large text puts the commands below each other.
-                if !filter && divided && !type.isAccessibilitySize {
+                if divided && !type.isAccessibilitySize {
                     Rectangle().fill(colors.onBackground.opacity(0.14)).frame(width: 1, height: 16)
                 }
             }
         }.buttonStyle(AppPress())
+    }
+}
+
+extension EnvironmentValues {
+    /// A phone shows the joined commands as icons, a tablet with their words.
+    @Entry public var loopCommandsNamed = true
+}
+
+/// Remembers where a control stands on the screen. Scrolling moves it, and nobody redraws for that.
+@MainActor public final class LoopPlace {
+    public var frame = CGRect.zero
+    public init() {}
+}
+
+/// Search among the joined commands. It says where it stands, because the field grows out of it.
+public struct LoopSearchCommand: View {
+    let action: (CGRect) -> Void
+    @State private var place = LoopPlace()
+    public init(action: @escaping (CGRect) -> Void) { self.action = action }
+    public var body: some View {
+        LoopCatalogCommand("Search", icon: .Search, glyph: "search", divided: false) { action(place.frame) }
+            .accessibilityLabel("Search")
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { [place] in place.frame = $0 }
     }
 }
 

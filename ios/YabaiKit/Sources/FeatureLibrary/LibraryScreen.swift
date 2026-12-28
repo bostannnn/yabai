@@ -124,7 +124,8 @@ public struct LibraryScreen: View {
             .padding(.bottom, dockHeight)
         }
       if docked { slots.dockedPanel?(state).frame(width: reservedWidth) }
-    }.overlay { if !docked && state.saved.isFilterSheetOpen { slots.filterSheet?(state) } }
+    }.environment(\.loopCommandsNamed, proxy.size.width - reservedWidth >= wideWindow)
+    .overlay { if !docked && state.saved.isFilterSheetOpen { slots.filterSheet?(state) } }
   }
 
   @ViewBuilder private func scrollContent(columns: Int) -> some View {
@@ -154,6 +155,7 @@ public struct LibraryScreen: View {
   }
   var catalogHeading: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      if state.searchApplied, state.callbacks.onSearch != nil { LibraryAppliedSearch(state: state) }
       HStack {
         libraryHeadingContent(state.gridHeading(), actions: slots.headingActions?(state)) {
           state.callbacks.onFilterStateChanged($0)
@@ -174,6 +176,21 @@ public struct LibraryScreen: View {
   }
 
   private func measure(_ index: Int) -> LibraryMeasure { .init(index: index, viewport: viewport) }
+}
+
+/// The words whose results fill the grid. A press goes on searching with them.
+private struct LibraryAppliedSearch: View {
+  let state: LibraryScreenState
+  @State private var place = LoopPlace()
+  var body: some View {
+    AppSearchField(
+      query: Binding(get: { state.input.searchQuery }, set: { if $0.isEmpty { state.callbacks.onClearSearch?() } }),
+      placeholder: "Search", onClick: { state.callbacks.onSearch?(place.frame) }
+    )
+    .disabled(state.pickingBooks)
+    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { [place] in place.frame = $0 }
+    .accessibilityIdentifier("library-applied-search")
+  }
 }
 
 struct LibraryRail: View {

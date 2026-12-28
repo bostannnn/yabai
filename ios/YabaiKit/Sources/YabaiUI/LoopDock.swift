@@ -31,7 +31,6 @@ struct LoopDock: View {
             item(.lists, "Lists")
             item(.journal, "Journal")
             item(.settings, "Settings")
-            item(.search, "Search")
         }
         .padding(.horizontal, AppLayout.headingGap)
         .padding(.vertical, AppLayout.tinyGap)
@@ -100,7 +99,6 @@ struct LoopRail: View {
                         item(source.name, source.icon, selection == .library && source.selected, source.action)
                     }
                     Spacer(minLength: AppLayout.sectionGap)
-                    tab(.search, .Search, "Search")
                     tab(.lists, .Checklist, "Lists")
                     tab(.journal, .Journal, "Journal")
                     tab(.settings, .Settings, "Settings")

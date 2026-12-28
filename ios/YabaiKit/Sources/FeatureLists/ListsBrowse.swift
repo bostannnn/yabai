@@ -223,11 +223,6 @@ public final class ListsCatalog: Sendable {
   public func visibleOf(_ filter: ListsFilter) -> [UserList] {
     listsOf(filter).filter { !isLeftOut($0) }
   }
-  /// The lists the drawer shows whose name holds the words, by name.
-  package func named(_ query: String) -> [UserList] {
-    let needle = ListsSearchNeedle(query)
-    return visibleOf(.All).filter { needle.matches($0.name) }.sorted(by: byName)
-  }
   public var places: [ListsPair<ListsFilter, Int?>] {
     [ListsPair(.All, nil), ListsPair(.Yours, visibleOf(.Yours).count)]
       + servers.map { ListsPair(.Server($0), visibleOf(.Server($0)).count) }
@@ -328,30 +323,12 @@ public final class ListsCatalog: Sendable {
       }
     }
   }
+  /// Hidden lists are left out, as in the drawer.
   public func search(_ query: String, _ filter: ListsFilter) -> ListsSearchResult {
-    let value = trimmed(query)
-    if value.isEmpty { return ListsSearchResult(lists: [], books: []) }
-    let needle = ListsSearchNeedle(value)
-    let scope = visibleOf(filter)
-    var found = ModelStringMap<ListsFoundBook>()
-    var membership = ModelStringMap<ModelStringSet>()
-    for list in scope {
-      for entry in list.entries
-      where needle.matches(entry.title) || entry.primaryText.map(needle.matches) == true
-      {
-        if membership[entry.itemId, default: []].insert(list.id) {
-          found[entry.itemId, default: ListsFoundBook(entry: entry, lists: [])].lists.append(list)
-        }
-      }
-    }
-    return ListsSearchResult(
-      lists: scope.filter { needle.matches($0.name) }.sorted(by: byName),
-      books: Array(
-        found.values.sorted { caseInsensitiveCompare($0.entry.title, $1.entry.title) < 0 }.prefix(
-          FoundBookLimit)))
+    ListsSearchIndex(visibleOf(filter)).find(query)
   }
 }
-private func byName(_ a: UserList, _ b: UserList) -> Bool {
+func byName(_ a: UserList, _ b: UserList) -> Bool {
   caseInsensitiveCompare(a.name, b.name) < 0
 }
 extension UserList {

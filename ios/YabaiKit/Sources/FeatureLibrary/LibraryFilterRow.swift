@@ -27,12 +27,13 @@ import YabaiUI
     }
 }
 public struct LibraryFiltersChip: View {
-    let appliedCount: Int; let enabled: Bool; let selected: Bool; let onClick: () -> Void
-    public init(appliedCount: Int, enabled: Bool, selected: Bool = false, onClick: @escaping () -> Void) {
+    let appliedCount: Int; let enabled: Bool; let selected: Bool; let divided: Bool; let onClick: () -> Void
+    public init(appliedCount: Int, enabled: Bool, selected: Bool = false, divided: Bool = false, onClick: @escaping () -> Void) {
+        self.divided = divided
         self.appliedCount = appliedCount; self.enabled = enabled; self.selected = selected; self.onClick = onClick
     }
     public var body: some View {
-        LoopCatalogCommand("Filters", icon: .FilterList, count: appliedCount, active: selected, action: onClick)
+        LoopCatalogCommand("Filters", icon: .FilterList, count: appliedCount, active: selected, divided: divided, action: onClick)
             .disabled(!enabled)
             .accessibilityLabel(appliedCount > 0 ? "Filters, \(appliedCount) applied" : "Filters")
     }
@@ -116,12 +117,18 @@ struct LibraryFilterChips: View {
 
     var body: some View {
         let filters = !state.input.preferIssueLabels || state.filtersEnabled || state.appliedFilterCount > 0
+        let searches = state.callbacks.onSearch != nil && !state.searchApplied
         LoopCatalogGroup {
+            if searches {
+                LoopSearchCommand { state.callbacks.onSearch?($0) }
+                    .accessibilityIdentifier("library-search")
+                    .disabled(state.pickingBooks).opacity(state.pickingBooks ? AppLayout.disabledAlpha : 1)
+            }
             if filters {
                 LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled || state.saved.isFilterSheetOpen,
-                                   selected: state.saved.isFilterSheetOpen) { state.toggleFilters() }
+                                   selected: state.saved.isFilterSheetOpen, divided: searches) { state.toggleFilters() }
             }
-            LibraryBrowseOptionsSelector(state: browse, catalogCommand: true, divided: filters)
+            LibraryBrowseOptionsSelector(state: browse, catalogCommand: true, divided: filters || searches)
                 .environment(\.loopScaleJacket, state.renderedItems.first.map { item in
                     AnyView(ResolvedLibraryCover(item: item, coverImageUrlProvider: state.coverURL,
                                                  imageVariant: .ShelfRow, showReadBadge: false))

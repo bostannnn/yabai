@@ -242,7 +242,7 @@ final class W11PhoneWalk2Tests: XCTestCase {
 
   @MainActor func test04Pdf() {
     ready()
-    tapIf(tab("Search"), "Search tab")
+    tapIf(button("library-search"), "Search")
     let field = app.textFields["library-search-field"].firstMatch
     guard field.waitForExistence(timeout: 8) else { mark("MISSING search field"); return }
     field.tap()
@@ -251,7 +251,7 @@ final class W11PhoneWalk2Tests: XCTestCase {
     look("w11-pdf-search")
     let result = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Subway Art'")).firstMatch
     let start = Date()
-    guard tapIf(result, "Subway Art result") else { tapIf(button("Close search"), "Close search"); return }
+    guard tapIf(result, "Subway Art result") else { tapIf(button("search-cancel"), "Cancel search"); return }
     let opened = readerElement("reader-opening").waitForExistence(timeout: 10) || readerElement("reader-back").exists
     mark("pdf reader appeared: \(opened)")
     _ = readerElement("reader-opening").waitForNonExistence(timeout: 90)
@@ -284,10 +284,10 @@ final class W11PhoneWalk2Tests: XCTestCase {
     setReaderBars(visible: true)
     let leave = Date()
     tapReaderControl("reader-back")
-    let back = app.tabBars.firstMatch.waitForExistence(timeout: 30) || button("Close search").waitForExistence(timeout: 5)
+    let back = app.tabBars.firstMatch.waitForExistence(timeout: 30) || button("search-cancel").waitForExistence(timeout: 5)
     mark(String(format: "TIME pdf leave %.0f ms (%@)", Date().timeIntervalSince(leave) * 1000, back ? "ok" : "stuck"))
     attachScreen("w11-pdf-left")
-    for label in ["Close search", "Cancel"] where button(label).exists { button(label).tap() }
+    for label in ["search-cancel", "Cancel"] where button(label).exists { button(label).tap() }
     sleep(1)
   }
 

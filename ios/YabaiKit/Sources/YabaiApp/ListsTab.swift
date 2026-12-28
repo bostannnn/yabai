@@ -12,6 +12,7 @@ struct ListsTab: View {
   let library: LibraryRoute
   let isFront: Bool
   @Environment(\.loopRailVisible) private var railed
+  @Environment(\.accessibilityReduceMotion) private var reduced
   private var host: ListHosts { library.lists }
 
   var body: some View {
@@ -88,6 +89,7 @@ struct ListsTab: View {
         ListsScreen(
           state: screen, contentTopInset: AppLayout.gridGap, cover: host.cover, art: host.folderArt,
           searchQuery: Binding(get: { state.searchQuery }, set: host.query),
+          library: .init(library.ui.selectedSource.displayName()) { host.searchLibrary?($0) },
           onScrolledChanged: { state.scrolled = $0 }
         )
         .modifier(
@@ -106,7 +108,7 @@ struct ListsTab: View {
           AppTextButton("Select all", action: screen.selectAll)
         }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
           .background(colors.background.ignoresSafeArea(edges: .top))
-      } else if !selecting {
+      } else if !state.searching {
         HStack(spacing: AppLayout.headingGap) {
           if state.filter != .All {
             AppIconButton(.ArrowBack, label: "Back to all lists") { state.back() }
@@ -119,10 +121,12 @@ struct ListsTab: View {
         }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
           .background(colors.background.ignoresSafeArea(edges: .top))
           .modifier(HiddenUnderPage())
+          .transition(.opacity)
       }
     }
-    .appInteractiveBack(enabled: !selecting && state.filter != .All && !host.pagePushed, onChange: { _, _ in }) { commit, _ in
-      if commit { state.back() }
+    .appInteractiveBack(enabled: !selecting && (state.searching || state.filter != .All) && !host.pagePushed,
+                        onChange: { _, _ in }) { commit, _ in
+      if commit { withAnimation(reduced ? nil : AppMotion.listFold) { _ = state.back() } }
     }
   }
 }

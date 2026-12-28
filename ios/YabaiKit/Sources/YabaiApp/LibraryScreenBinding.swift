@@ -163,6 +163,7 @@ extension LibraryRoute {
       owner.clearLibraryFilters()
     }
     callbacks.onClearSearch = { owner.onLibrarySearchQueryChanged("") }
+    callbacks.onSearch = { [weak self] in self?.openSearch?($0) }
     callbacks.onSortModeChanged = owner.onLibrarySortModeChanged
     callbacks.onViewModeChanged = { [weak self] in self?.viewMode = $0 }
     callbacks.onGridCellSizeDpChanged = owner.onLibraryGridCellSizeChanged

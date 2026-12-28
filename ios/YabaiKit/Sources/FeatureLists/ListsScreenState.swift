@@ -38,6 +38,10 @@ import YabaiUI
   @ObservationIgnored private var pageKey: PageKey?
   @ObservationIgnored private var presentationKey: PresentationKey?
   @ObservationIgnored private var previews = ListPreviews()
+  @ObservationIgnored private var searchIndex: (catalog: ObjectIdentifier, index: ListsSearchIndex)?
+  /// Where the folders stood when the results took their place.
+  @ObservationIgnored private var foldersPlace: ListsGridState?
+  @ObservationIgnored private var queryShown = ""
   public struct Snapshot: Codable, Sendable {
     public var route: ListsRouteState.Snapshot
     public var shownBefore: String
@@ -168,6 +172,7 @@ import YabaiUI
       scrollReset += 1
     }
     shownBefore = shown.key
+    keepPlace(query)
     if pk != pageKey {
       page =
         shown == .All
@@ -181,7 +186,7 @@ import YabaiUI
         caption: tileCaption)
       presentationKey = presentation
     }
-    let found = catalog.search(query, shown)
+    let found = find(query)
     var built = try buildListsCells(
       catalog: catalog, filter: shown, page: page, underWay: underWay,
       query: query, openFold: openFold, columns: columns, rowColumns: 1,
@@ -218,6 +223,31 @@ import YabaiUI
     revision += 1
   }
 
+  /// Results start at the top. The folders come back where they were.
+  private func keepPlace(_ query: String) {
+    guard !textEquals(query, queryShown) else { return }
+    if query.isEmpty {
+      route.gridState = foldersPlace ?? ListsGridState()
+      foldersPlace = nil
+    } else {
+      if queryShown.isEmpty { foldersPlace = route.gridState }
+      route.gridState = ListsGridState()
+    }
+    queryShown = query
+    scrollReset += 1
+  }
+
+  /// Every list, whichever place was open.
+  private func find(_ query: String) -> ListsSearchResult {
+    guard !query.isEmpty else {
+      searchIndex = nil
+      return ListsSearchResult(lists: [], books: [])
+    }
+    let id = ObjectIdentifier(catalog)
+    if searchIndex?.catalog != id { searchIndex = (id, ListsSearchIndex(catalog.visibleOf(.All))) }
+    return searchIndex?.index.find(query) ?? ListsSearchResult(lists: [], books: [])
+  }
+
   private func tileCaption(_ list: UserList, _ read: Int) -> String {
     computeCaption(.tile) { list.tileCaption(read: read) }
   }
@@ -240,6 +270,10 @@ import YabaiUI
   }
   public func setQuery(_ query: String) throws {
     route.searchQuery = query
+    try synchronize()
+  }
+  public func endSearch() throws {
+    route.endSearch()
     try synchronize()
   }
   public func toggleFold(_ fold: ListsFold) throws {

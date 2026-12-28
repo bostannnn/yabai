@@ -360,14 +360,12 @@ struct PartTwoRenderTest {
     }
     @Test func tabPillSearchAndNoticeGeometry() throws {
         #expect(try render(AppTabPill("Finished", selected: true, count: 1474) {}).height == 36)
-        let field = AppSearchPanel(query: .constant("lantern"), placeholder: "Search", onDismissRequest: {}) { EmptyView() }.fieldRow
-        // The Loop search panel stacks the closeable header above a full field.
-        let header = AppPanelHeader("Search", onClose: {}, closeContentDescription: "Close search")
-        let headerHeight = try render(header, width: 393).height
+        // A search has one row for a header: the field, then Cancel.
+        let field = AppSearchPanel(query: .constant("lantern"), placeholder: "Search", state: .init(), onCancel: {}, onClosed: {}) {
+            EmptyView()
+        }.fieldRow
         let row = try render(field, width: 393)
-        let ground = try render(DesignTokens.paper.colors.background.color.frame(width: 1, height: 1))
-        #expect(row.pixel(0, row.height - 1) == ground.pixel(0, 0))
-        #expect(row.height == headerHeight + Int(AppSearchFieldDefaults.height + AppLayout.headingGap))
+        #expect(row.height == Int(AppLayout.gridGap + AppLayout.iconTouchSize + AppLayout.headingGap))
         // The Loop notice wraps its text and uses 16 points above and below a 22-point line.
         let notice = try render(AppToast(message: AppToastMessage(text: "Added", actionLabel: "Undo")), width: 360)
         #expect(notice.height == 54)

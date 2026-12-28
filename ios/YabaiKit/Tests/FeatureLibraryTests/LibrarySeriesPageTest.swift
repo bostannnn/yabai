@@ -140,7 +140,7 @@ import YabaiUI
     let issues = stackIssues(12).map { item in item.copy { $0.title = "Story" } }
     let panel = LibrarySearchPanelState(query: "12", source: .KAVITA, sourceItems: issues,
                                         results: issues, contextTitle: "Story", isSeriesBrowseActive: true)
-    #expect(panel.model.placeholder == "Title or number" && panel.model.tagPool.isEmpty)
+    #expect(panel.model.placeholder == "Search Story" && panel.model.tagPool.isEmpty)
     #expect(panel.resultsHeading == "Issues" && panel.showAllLabel == "Show all 12")
     let last = try #require(issues.last)
     let row = LibrarySearchResultRow(item: last, query: "12", preferIssueLabels: panel.preferIssueLabels) {}

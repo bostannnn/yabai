@@ -24,11 +24,11 @@ import YabaiUI
         }
     }
 
-    @Test func threeSuggestionsKeepExactMatchFirstAndReplaceAnOldPool() async throws {
+    @Test func suggestionsKeepExactMatchFirstAndReplaceAnOldPool() async throws {
         let book = slice55Book(tags: ["Japan today", "Japan nights", "Japan coast", "Japan"])
         let state = LibrarySearchPanelState(query: "Japan", source: .GRIMMORY, sourceItems: [book], results: [])
         try await state.resolveSuggestions()
-        #expect(state.suggestions.count == 3)
+        #expect(state.suggestions.count == 4)
         #expect(state.suggestions.first?.chip.value == "Japan")
         #expect(state.sections == [.tags])
         await state.prepareCovers()
@@ -161,7 +161,7 @@ import YabaiUI
                     mount.window.setContentSize(.init(width: CGFloat(width), height: 812))
                     switch scene {
                     case .recent:
-                        #expect(panel.shown.map(\.id) == ["0", "1", "2", "3", "4", "5"])
+                        #expect(panel.shown.map(\.id) == ["0", "1", "2", "3", "4", "5", "6", "7"])
                         try await mount.settle { visible.contains("0") && (size.isAccessibilitySize || visible.count == 6) }
                     case .results:
                         try await mount.settle {
@@ -170,7 +170,7 @@ import YabaiUI
                         }
                         #expect(panel.showAllLabel == "Show all 8 in All books")
                     case .noMatches:
-                        try await mount.settle { panel.focusRequested && panel.sections == [.noMatches] }
+                        try await mount.settle { panel.sections == [.noMatches] }
                         #expect(visible.isEmpty)
                     case .noBooks:
                         await Task.yield()

@@ -13,7 +13,7 @@ public enum LoopJacketDefaults {
     static let choiceHeight: CGFloat = 50
     static let rowHeight: CGFloat = 62
     static let check: CGFloat = 17
-    static let name = LoopControlType.style(16, AppWeight.strong, -0.3).adjusted(lineHeight: 21)
+    public static let name = LoopControlType.style(16, AppWeight.strong, -0.3).adjusted(lineHeight: 21)
     static let choice = LoopControlType.style(14, AppWeight.strong, -0.3).adjusted(lineHeight: 18)
 
     public static func columns(_ size: DynamicTypeSize) -> Int { size > .large ? 1 : 2 }

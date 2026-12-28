@@ -90,6 +90,22 @@ import YabaiUI
     #expect(visit.fold.scroll.viewID(type: LibraryRowID.self) == nil, "The row SwiftUI reports became a command")
   }
 
+  /// SwiftUI repeats the last command when the page's edges change, so where a finger leaves the list becomes the command.
+  @Test func theListRestsAtItsOwnPlace() async throws {
+    let visit = FoldVisit()
+    defer { visit.close() }
+    try await visit.at(.init())
+    let place = visit.fold.range + 300
+    try visit.move(place)
+    try await visit.settle { visit.state.scrollPosition.index > 1 && visit.fold.y == place }
+    let seen = visit.state.scrollPosition
+    #expect(visit.fold.scroll.y != place)
+    visit.fold.keepPlace()
+    #expect(visit.fold.scroll.y == place)
+    for _ in 0..<10 { try await Task.sleep(for: .milliseconds(20)) }
+    #expect(visit.state.scrollPosition == seen)
+  }
+
   /// The list is built anew when it can be pulled to refresh, and the old one may leave seconds after the new one came.
   @Test func aListThatLeavesLateTakesNothingFromTheOneThatReplacedIt() async throws {
     let visit = FoldVisit()

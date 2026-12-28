@@ -14,7 +14,6 @@ struct SourceNavigationScreensTest {
     #expect(state.select(.library) == .source(sourceType: .GRIMMORY))
     state.receive(.source(sourceType: .KAVITA))
     state.receive(.journal)
-    #expect(state.select(.search) == nil)
     #expect(state.select(.library) == .source(sourceType: .KAVITA))
     state.receive(.addSource)
     #expect(state.selection == .library)

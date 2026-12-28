@@ -33,10 +33,10 @@ final class W6MeasureTests: XCTestCase {
     mark("M sort end"); sleep(1)
 
     mark("M search start")
-    tapIf(tab("Search"), "Search tab")
+    tapIf(button("library-search"), "Search")
     let field = app.textFields["library-search-field"].firstMatch
     if field.waitForExistence(timeout: 5) { field.typeText("house"); sleep(3); attachScreen("m-search-results") }
-    tapIf(button("Close search"), "Close search")
+    tapIf(button("search-cancel"), "Cancel search")
     mark("M search end"); sleep(1)
 
     for name in ["Lists", "Journal", "Settings", "Library"] {

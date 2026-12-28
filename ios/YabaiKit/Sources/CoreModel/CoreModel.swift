@@ -52,13 +52,13 @@ func regexGroups(_ regex: NSRegularExpression?, _ text: String) -> [String]? {
     match.range(at: $0).location == NSNotFound ? "" : ns.substring(with: match.range(at: $0))
   }
 }
-func words(_ text: String) -> [String] {
+package func words(_ text: String) -> [String] {
   // Java Regex \\s is ASCII unless UNICODE_CHARACTER_CLASS is explicitly requested.
   text.components(separatedBy: CharacterSet(charactersIn: " \t\n\u{000B}\u{000C}\r")).filter {
     !trimmed($0).isEmpty
   }
 }
-func normalizedSearchText(_ text: String) -> String {
+package func normalizedSearchText(_ text: String) -> String {
   let value = trimmed(text)
   // ASCII is already NFKC, and its lowercase mapping has no contextual forms.
   if value.utf8.allSatisfy({ $0 < 128 }) { return value.lowercased() }
@@ -67,7 +67,7 @@ func normalizedSearchText(_ text: String) -> String {
   ).replacingOccurrences(
     of: "ё", with: "е", options: .literal)
 }
-func literalContains(_ text: String, _ part: String) -> Bool {
+package func literalContains(_ text: String, _ part: String) -> Bool {
   (text as NSString).range(of: part, options: .literal).location != NSNotFound
 }
 public func literalPrefix(_ text: String, _ prefix: String) -> Bool {

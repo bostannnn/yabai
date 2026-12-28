@@ -144,6 +144,45 @@ func listsScreenActions() -> ListsScreenActions {
     #expect(
       state.cells.contains { if case .NoMatch("no such title") = $0.cell { true } else { false } })
   }
+  @Test func resultsStartAtTheTopFromEveryListAndTheFoldersComeBackWhereTheyWere() throws {
+    let state = try ListsScreenState(catalog: fixture.catalog(), actions: listsScreenActions())
+    try state.setFilter(.Yours)
+    let place = ListsGridState(firstVisibleItemIndex: 2, firstVisibleItemScrollOffset: 40)
+    state.reportScroll(index: 2, offset: 40)
+    state.route.searchOpen = true
+    try state.synchronize()
+    // The folders stay until the first letter.
+    #expect(state.route.gridState == place && state.cells.contains { $0.cell.inDrawer })
+    var resets = state.scrollReset
+    for query in ["e", "eclipse"] {
+      try state.setQuery(query)
+      #expect(state.route.gridState == .init() && state.scrollReset == resets + 1)
+      resets += 1
+      state.reportScroll(index: 1, offset: 10)
+    }
+    // Your lists were open, and the match is on the server.
+    #expect(state.searchResult.lists.map(\.name) == [fixture.readingList.name])
+    #expect(state.cells.allSatisfy { $0.top == 0 && $0.bottom == 0 })
+    #expect(state.route.canGoBack && state.route.back())
+    try state.synchronize()
+    #expect(!state.route.searching && state.shown == .Yours)
+    #expect(state.route.gridState == place && state.scrollReset == resets + 1)
+  }
+  @Test func aWideTabletShowsThreeListsAndTwoBooksInALine() throws {
+    let books = (1...5).map { entry("night \($0)", $0) }
+    let lists = (1...4).map { testList("n\($0)", name: "Night \($0)", entries: books) }
+    let state = try ListsScreenState(catalog: fixture.catalog(own: lists, servers: []), actions: listsScreenActions())
+    try state.resizeGrid(columns: 3)
+    try state.setQuery("night")
+    let lines = state.cells.compactMap { cell -> Int? in
+      switch cell.cell {
+      case .Rows(_, let lists, _, _, _, _, _, _): lists.count
+      case .Books(let books, _, _, _): books.count
+      default: nil
+      }
+    }
+    #expect(lines == [3, 1, 2, 2, 1])
+  }
   @Test func thePlacesAndToolsStayAboveTheRows() throws {
     let list = testList(entries: [entry("a", 0)])
     let next = UserListBook(entry: entry("a", 0), item: listBook("a"), progress: started(2))

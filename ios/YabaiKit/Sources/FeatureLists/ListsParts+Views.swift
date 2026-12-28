@@ -59,7 +59,6 @@ struct ListRow: View {
   let line: String
   let pinned: Bool
   let selected: Bool?
-  let highlight: String?
   let cover: ListCover
   let onClick: () -> Void
   let menu: [AppContextAction]
@@ -68,7 +67,7 @@ struct ListRow: View {
       presentation.list.name, line: line, onClick: onClick,
       progress: presentation.fraction.map(Double.init), pinned: pinned,
       updatesItself: presentation.list.isBuiltFromRules,
-      selected: selected, highlight: highlight,
+      selected: selected,
       cover: { ListJackets(items: presentation.coverItems, cover: cover) }
     )
     .appContextMenu(selected == nil ? menu : [])

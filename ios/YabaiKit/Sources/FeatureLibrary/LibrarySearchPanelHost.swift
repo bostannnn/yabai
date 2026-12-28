@@ -11,7 +11,7 @@ public func librarySearchPanelHostModel(
 ) -> LibrarySearchPanelHostModel {
   LibrarySearchPanelHostModel(
     tagPool: isSeriesBrowseActive ? [] : sourceItems,
-    placeholder: isSeriesBrowseActive ? "Title or number" : "Search \(contextTitle ?? source.displayName())",
+    placeholder: "Search \(contextTitle ?? source.displayName())",
     results: nonblank(query) == nil ? [] : visibleItems)
 }
 public struct LibrarySearchPanelHostResult: Hashable, Sendable {

@@ -92,10 +92,10 @@ import Testing
   @Test func libraryReselectIssuesInstantScrollOnlyForAnAlreadySelectedLibrary() async throws {
     try await withFrame { frame, _ in
       let tabs = AppTabBar(
-        selection: Binding(get: { frame.tab }, set: frame.select), query: .constant(""),
+        selection: Binding(get: { frame.tab }, set: frame.select),
         onLibraryReselected: frame.reselectLibrary,
         library: { EmptyView() }, lists: { EmptyView() }, journal: { EmptyView() },
-        settings: { EmptyView() }, search: { _ in EmptyView() })
+        settings: { EmptyView() })
       let screen = try #require(frame.library.home)
       screen.reportViewport(position: .init(index: 105, offset: 70), visible: [105], scrolling: false)
       let previous = screen.scrollCommand
@@ -127,19 +127,6 @@ import Testing
         owner.onTopLevelSelected(destination)
         try await eventually { frame.tab == tab }
       }
-      frame.select(.settings)
-      try await eventually { frame.tab == .settings }
-      frame.select(.search)
-      #expect(frame.tab == .search && owner.uiState.topLevel == .Settings)
-      frame.cancelSearch()
-      #expect(frame.tab == .settings)
-      frame.select(.journal)
-      try await eventually { frame.tab == .journal }
-      frame.select(.search)
-      frame.search?.setQuery("book")
-      frame.search?.leave(.ShowAll)
-      frame.search?.finishClosing()
-      try await eventually { frame.tab == .library }
     }
   }
 
@@ -419,7 +406,7 @@ import Testing
   @Test func searchModeSupportsOpenClearAndClose() async throws {
     try await withFrame { frame, _ in
       #expect(frame.search == nil)
-      frame.select(.search)
+      frame.openSearch()
       let panel = try #require(frame.search)
       panel.setQuery("akira")
       #expect(panel.query == "akira")
@@ -437,7 +424,7 @@ import Testing
       query: query, source: .LOCAL, sourceItems: [], results: [],
       contextTitle: title, isSeriesBrowseActive: true, onQueryChanged: { query = $0 })
     #expect(panel.searching && panel.controller.isOpen)
-    #expect(panel.model.placeholder == "Title or number")
+    #expect(panel.model.placeholder == "Search \(title)")
     panel.setQuery("")
     #expect(query.isEmpty)
     panel.leave(.Cancel)
@@ -452,7 +439,7 @@ import Testing
       let items = ["Некрополи Петербурга", "Remote Book"].map {
         ReadableItem(id: $0, sourceType: .KAVITA, libraryId: "k-comics", title: $0, format: .EPUB)
       }
-      frame.select(.search)
+      frame.openSearch()
       let panel = try #require(frame.search)
       panel.setQuery("петербурга")
       var ui = frame.graph.owner.uiState
