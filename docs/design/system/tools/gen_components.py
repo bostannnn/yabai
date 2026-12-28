@@ -245,24 +245,19 @@ def phone_bottom(caption, inner):
 comp("AppTabBar", "Navigation", 760, """
 # AppTabBar · phone navigation
 
-Use a floating glass capsule with labelled Library, Lists, Journal and Settings tabs. Place a separate circular Search button beside it, with a spoken label. Show the selected tab with a tinted inset and stronger type. Preserve the active destination when resuming the app.
+Use a floating glass capsule with labelled Library, Lists, Journal and Settings tabs. Search has no tab and no button here (the owner, 28 December 2026): it stands on the Library's and the Lists' own pages, see [AppSearchPanel](../AppSearchPanel/README.md). Show the selected tab with a tinted inset and stronger type. Preserve the active destination when resuming the app.
 
-- **Library scroll.** Hide both surfaces completely when scrolling down through the catalogue. Reveal both on upward scroll and at the top. Ignore small changes of direction. Loop uses 24 px down and 8 px up as review thresholds. Avoid a sudden jump when the dock returns.
+- **Library scroll.** Hide the dock completely when scrolling down through the catalogue. Reveal it on upward scroll and at the top. Ignore small changes of direction. Loop uses 24 px down and 8 px up as review thresholds. Avoid a sudden jump when the dock returns.
 - **Interaction.** Keep the dock visible for High Contrast, reduced motion and keyboard navigation. Restore it when focus returns, when switching tabs and when returning to the top. Hide it in the reader and during first launch. Selection actions replace the dock.
 - **Glass.** Use native glass where supported, with a legible opaque surface for high contrast and reduced transparency. Content scrolls under the glass. Leave at least 24 units above the expanded dock at the end of the list and keep the last title clear of Back to top.
-- **Search.** Preserve each platform’s existing search scope and return path. On iPhone the search-role tab opens the field above the keyboard. On Android Search opens the Library search panel.
 - **Where on Android.** Every window under 840 wide and tall enough for it, a tablet held upright included. There is no ☰ beside it.
 - **Sources.** Keep source switching in the Library toolbar on both platforms, at the start of the bar. On expanded tablets keep the fixed navigation rail and its original source order. The phone scroll behaviour applies only to the dock.
 - **Examples.** See the [interactive Library](../../../../loop-system/screens/Yabai.html?view=library&mode=graphite&os=iOS&size=0) and [Small iPhone grid](../../../../loop-system/screens/Yabai.html?view=small&mode=graphite&os=iOS&size=0).
 """, f"""
 <div style="display:flex;flex-wrap:wrap;gap:24px">
-{phone_bottom("At rest: four tabs and the search button", f"""
-      <div style="{PHONE_GLASS};left:16px;right:88px;padding:0 4px">{phone_tab("collections_bookmark", "Library", True)}{phone_tab("view_list", "Lists")}{phone_tab("history", "Journal")}{phone_tab("settings", "Settings")}</div>
-      <div style="{PHONE_GLASS};right:16px;width:56px;justify-content:center">{ic("search")}</div>""")}
-{phone_bottom("Scrolling down in Library hides the dock and Search", "")}
-{phone_bottom("Search tapped: the field at the bottom (the keyboard lifts it)", f"""
-      <div style="{PHONE_GLASS};left:16px;width:56px;justify-content:center">{ic("collections_bookmark")}</div>
-      <div style="{PHONE_GLASS};left:88px;right:16px;padding:0 16px;gap:12px;color:var(--on-surface-variant)">{ic("search")}<span style="flex:1;font-size:16px">Search Kavita</span>{ic("close")}</div>""")}
+{phone_bottom("At rest: four tabs", f"""
+      <div style="{PHONE_GLASS};left:16px;right:16px;padding:0 4px">{phone_tab("collections_bookmark", "Library", True)}{phone_tab("view_list", "Lists")}{phone_tab("history", "Journal")}{phone_tab("settings", "Settings")}</div>""")}
+{phone_bottom("Scrolling down in Library hides the dock", "")}
 </div>""")
 
 
@@ -748,7 +743,7 @@ comp("AppSearchField", "Actions", 200, """
 
 Follow [List details](../../../../loop-system/screens/Yabai.html?view=inputsKit&mode=graphite). At standard type size a search field has a 46-unit minimum height, a capsule background and a 15-unit label. Inset the glyph by 16 and start the text at 46. Use an inset accent edge on focus.
 
-- Name the search scope. Keep Clear available while the query contains text and preserve keyboard submission. A toolbar launcher opens the search panel. Preserve connection state and retry access where present.
+- Name the search scope. Keep Clear available while the query contains text and preserve keyboard submission. The Library's Search button grows into the field ([AppSearchPanel](../AppSearchPanel/README.md)). Preserve connection state and retry access where present.
 - The list name is a separate 18-unit input with a thin baseline. The description uses a multiline field with a radius of 18 and 15-unit insets.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:12px;width:480px">
@@ -757,35 +752,33 @@ Follow [List details](../../../../loop-system/screens/Yabai.html?view=inputsKit&
 </div>""", width=528)
 
 comp("AppSearchPanel", "Surfaces", 640, """
-# AppSearchPanel
+# AppSearchPanel · search
 
-Search in the middle of the screen, like Spotlight: the library bar's field grows into a panel over the dimmed library, and you type there.
+Search is a page of the Library and of Lists, not a tab and not a floating panel (the owner, 28 December 2026, for Android and iPhone, phone and tablet). The [working mockups](../../../../loop-system/search/src/search.html) decide how it looks and moves: run `python3 build.py` in `docs/design/loop-system/search/`, then open `search.html`.
 
-- Kit: `AppSearchPanel(query, onQueryChange, placeholder, onDismissRequest, anchor, onSearch, content, footer)`. It is its own window, like a sheet.
-- **Where**: its top and its centre are the bar field's (`anchor`), so it opens out of the field; 680 wide at most, `gutter` from the window's sides. It ends `gutter` above the keyboard or the navigation bar; with the keyboard up it holds what fits and scrolls the rest. Its field stays where it opened while the results change under it.
-- **Shape**: `surface-container`, `radius-sheet` 28, the sheet shadow. The field row is 64 (the field without its own box or Clear; Close sits at its end), then an `AppSheetDivider`, the results, and an optional footer under another divider. While the keyboard is up the footer steps aside so the results get the room.
-- **Leaving**: a tap outside, Back, or Close in the field row puts the search back as it was when the panel opened. Opening a result or Show all closes it.
-- **The library's results** (`LibrarySearchPanel`):
-  - **Nothing typed: the books you read last**, as covers under "Recently read", as in Loop's [Search](../../../../loop-system/screens/Yabai.html?view=search&mode=graphite): three to a row on a phone, six in one row from 600, each with its title and how far you are ("71% read"). Above the keyboard they stay in sight.
-  - **The tags a search names** first: "Filter by", then a `LoopJacketRow` for each of the three best tags, genres or moods: three of its covers, the name, "Genre · 38 books" and a diagonal arrow. Whole names first. Picking one applies it to All books as a filter and closes the panel.
-  - **Books** (`AppSheetLabel` with the count), then up to 50 `AppBookRow`s with a 50 cover, the title in 22 and the author and how far you are on one line ("Oona Fitch · 71% read"), with an arrow at the end and a hairline between rows. A row says why it matched when it isn't the title or a name: the sentence of the description that holds the words, marked with `primary-container`, two lines at most, with "In the description"; or, for a tag or genre, one line named as Filters names it ("Set in **Japan**").
-  - **It searches the whole source** (or the series on screen), whatever the library's filters hide: a book you own is always found.
-  - **No row is highlighted.** The keyboard's search key opens the first one, once the results belong to the words typed.
-  - **Footer**, only while something is typed: "Show all 446 in All books" with an arrow, in `primary`: closes the panel and leaves the search on All books, as covers, with the filters set aside until the search is cleared, so the page shows the number the button promised. The bar's field then shows the words; tapping it opens the panel again.
-  - No match: `LoopEmptyMessage` "No matches" with Clear search. Nothing opened yet: one quiet line saying what search looks in.
-- **On the iPhone** (decided 2026-12-07) there is no floating panel: the tab bar's round button (`AppTabBar`) opens search as a page of its own, the field at its top and Close beside the title. The content is the same and in the same order: Recently read, or Filter by and Books, with "Show all 446 in All books" above the keyboard. A drag on the results puts the keyboard away. Close, or the tab's icon, puts the search back as it was. It searches the current source on Library, the series on a series page, the lists on Lists, and the current source's library on Journal and Settings.
+- **Where it starts.** In the Library and on a series' page Search is the first button of one joined group, before Filter and Sort. The group is in the row that stays while the list scrolls. Icons on a phone, words where there is room. In Lists the field itself stands at the top and stays there. Journal and Settings have no search.
+- **Opening.** The button grows into the field from where it stands, and the list's sheet comes up under it: over the header on a phone, over the books beside the list on a wide tablet, as for a filter ([The sheet alone](../LibraryHome/README.md)). The keyboard comes at once.
+- **The field's row** is the whole header: the field, then Cancel in the action colour. No title, no Close. The field names what it looks through: "Search Kavita", "Search Star Courier", "Search lists and books". Clear stands in it while it holds words.
+- **Leaving.** Cancel and Back put the page back as it was: the same place in the list, the same filters and view. A drag on the results puts the keyboard away. Another tab ends the search.
+- **The results start at the top**, whatever the page was scrolled to, and end above the keyboard. Nothing is pinned over the keyboard.
+- **The Library's results**, in this order:
+  - **Nothing typed: the books you read last**, as covers under "Recently read", each with its title and how far you are ("71% read"): three to a row on a phone, one row of up to seven on a tablet. Nothing opened yet: one quiet line saying what search looks in.
+  - **Filter by**: the tags, genres and moods the words name, whole names first, as one line of pills that scrolls sideways. A pill holds a small fan of three covers, the name and how many books. It applies that value to All books and ends the search. They were three rows, which left room for one book above the keyboard.
+  - **Books**, with the count: up to 50 rows, two columns on a wide tablet. The cover, the title in the book face with the letters you typed marked, then the author and how far you are on one line ("Oona Fitch · 71% read"), and a chevron. A row says why it matched when it isn't the title or a name: the sentence of the description that holds the words, two lines at most, with "In the description"; or, for a tag or genre, one line named as Filters names it ("Set in **Japan**").
+  - **Show all 446 in All books**, a quiet row with an arrow after the last book. It leaves the search on All books, as covers, with the filters set aside until the search is cleared, so the page shows the number the row promised. The field with the words then lies at the top of the sheet; pressing it opens the search again.
+  - No match: `LoopEmptyMessage` "No matches" with Clear search.
+- **What it looks through.** The whole source, whatever the Library's filters hide: a book you own is always found. On a series' page its issues, by title or number; the grid stays until something is typed.
+- **Lists' results.** While you search, the title and the row of places and Sort step aside. The folders stay until the first letter. Then "Lists" with the names that match, three columns on a wide tablet, and "Books in your lists", two columns: the book, its author or series, and the lists that hold it. It looks through every list whichever place was open; hidden lists are left out. A last row, "Search Kavita for “moon”", opens the Library's search with the same words, also under "No matches".
+- **One matching, one row.** Both searches ignore case and accents and find words in any order. A book looks the same in both.
+- **No row is highlighted.** The keyboard's search key opens the first one, once the results belong to the words typed.
 """, f"""
-<div class="yb yb-ground" style="padding:24px;width:560px;background:color-mix(in srgb, var(--background) 60%, black)">
-  <div class="yb-search-panel">
-    <div class="yb-search-panel-field">{ic("search")}<span style="flex:1;color:var(--on-surface)">war</span><button class="yb-icon-btn">{ic("close")}</button></div>
-    <div class="yb-divider" style="margin:0 20px"></div>
-    <div style="padding:14px 20px 0"><h3 class="yb-sheet-label">Filter by</h3>{jacket_row("War", "About · 183 books", [4, 1, 6])}<div class="yb-divider" style="margin:0"></div>{jacket_row("World War II", "When · 65 books", [3, 2, 0])}</div>
-    <div style="padding:14px 20px 4px"><span class="yb-sheet-label">Books</span> <span class="yb-supporting">446</span></div>
-    <div style="padding:0 20px">{search_hit(0, "A Drink Before the War", "Dennis Lehane · 71% read")}<div class="yb-divider" style="margin:0"></div>{search_hit(3, "A Rumor of War", "Philip Caputo · Finished")}<div class="yb-divider" style="margin:0"></div>{search_hit(4, "Civil War", "Peter Ackroyd")}</div>
-    <div class="yb-divider" style="margin:8px 20px 0"></div>
-    <div style="display:flex;align-items:center;height:52px;padding:0 20px;font:700 15px/20px var(--font-sans);color:var(--primary)"><span style="flex:1">Show all 446 in All books</span>{ic("arrow_forward", 20)}</div>
-  </div>
-</div>""", width=608)
+<div class="yb yb-ground" style="padding:24px;width:460px">
+  <div style="display:flex;align-items:center;gap:14px"><div class="yb-search" style="flex:1;color:var(--on-surface);box-shadow:inset 0 0 0 2px var(--primary)">{ic("search")}<span style="flex:1">war</span>{ic("close", 20)}</div><b style="color:var(--primary)">Cancel</b></div>
+  <div style="padding:18px 0 0"><h3 class="yb-sheet-label">Filter by</h3><div style="display:flex;gap:8px;margin-top:10px;overflow:hidden"><span class="yb-facet">{jackets([4, 1, 6], 18, 3)}War<small>183</small></span><span class="yb-facet">{jackets([3, 2, 0], 18, 3)}World War II<small>65</small></span></div></div>
+  <div style="padding:18px 0 4px"><span class="yb-sheet-label">Books</span> <span class="yb-supporting">446</span></div>
+  <div>{search_hit(0, "A Drink Before the War", "Dennis Lehane · 71% read")}<div class="yb-divider" style="margin:0"></div>{search_hit(3, "A Rumor of War", "Philip Caputo · Finished")}<div class="yb-divider" style="margin:0"></div>{search_hit(4, "Civil War", "Peter Ackroyd")}</div>
+  <div style="display:flex;align-items:center;height:52px;font:700 15px/20px var(--font-sans);color:var(--primary)"><span style="flex:1">Show all 446 in All books</span>{ic("arrow_forward", 20)}</div>
+</div>""", width=508)
 
 # ---------------------------------------------------------------- Feedback
 comp("AppEmptyState", "Feedback", 360, """

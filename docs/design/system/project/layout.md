@@ -18,10 +18,10 @@ The dock or the rail is always there, so a page has no ☰. The drawer is only f
 
 On iPhone, follow the Compact frame with 16-point gutters and bottom sheets. The sizes in this guide are points on iPhone and dp on Android.
 
-- **Navigation is the tab bar, not the drawer** (`AppTabBar`): Library, Lists, Journal, Settings in the system's floating bar, with search as the round button beside it. The sources are a menu on the Library tab's top bar. No screen shows a menu button.
-- **Search opens from the bottom.** The top of a top-level screen holds no search field and no single glass bar: its controls are the system's separate glass buttons, the source button at the start on Library and the screen's actions grouped at the end. Content top stays `content-top` 8 below them.
+- **Navigation is the tab bar, not the drawer** (`AppTabBar`): Library, Lists, Journal, Settings in the system's floating bar. Search is not in it. The sources are a menu on the Library tab's top bar. No screen shows a menu button.
+- **Search opens on its own page's list** ([AppSearchPanel](components/AppSearchPanel/README.md)): from the button before Filter and Sort in the Library, from the field in Lists. The top of the Library holds no search field and no single glass bar: its controls are the system's separate glass buttons, the source button at the start on Library and the screen's actions grouped at the end. Content top stays `content-top` 8 below them.
 - **Covers.** All books starts at Small (three columns); the shelf strip is always Small. See Library home.
-- **Bottom.** Content scrolls under the tab bar, and the last content ends `content-bottom` 24 above it. On the Library grid the entire dock, including Search, hides on downward scroll and returns on upward scroll or at the top. Keep it visible for High Contrast, reduced motion and keyboard focus.
+- **Bottom.** Content scrolls under the tab bar, and the last content ends `content-bottom` 24 above it. On the Library grid the dock hides on downward scroll and returns on upward scroll or at the top. Keep it visible for High Contrast, reduced motion and keyboard focus.
 - **Sheets** are the system's bottom sheets with the kit's `AppPanelHeader` under the handle. The book page and Filters open at full height only. Downloads and a journal day open at half height and drag to full. Sort and view is half height. Add to list and a tag's sheet are as tall as their content. Downloads opens from the Library tab's Downloads button, with its sections and row buttons as written, and a row opens the book page over it. A sheet with a primary action pins it to the sheet's bottom edge.
 - **Back** is the system's swipe from the left edge on every page you opened, beside the bar's Back button, and in the readers too. On Android, Back from Lists, Journal or Settings with nothing open on them goes to the Library, on a phone and on a tablet; only from the Library does it leave the app.
 - **The readers** keep the Compact reader frame as written (the app's own glass bars 8 from the window, the dock, a quarter of the width at each side to turn the page, the middle for the bars, panels as bottom sheets up to 70% of the height), with these additions:
@@ -86,7 +86,7 @@ Decided 2026-12-27 for Android's tablet; windows with the dock or the drawer kee
 | Panel | `AppPanel`, Loop's soft fill, only for content that needs a box | the column | a heading inside or above it, flush | 20 |
 | Side sheet (book page, filters, downloads, journal day) | `AppSideSheet` | `sheet-width` 400, the book page and Filters 540; `sheet-margin` 12 from the window | `AppPanelHeader` (`panel-title`, optional subtitle, Back and Close in the same places on every sheet) | 20 |
 | Bottom sheet (any sheet under 600) | `AppSideSheet` opens as one on Compact; `AppSheetLayout` for a sheet that is only ever a bottom sheet | full | the same `AppPanelHeader` under the handle | 20 |
-| Search panel | `AppSearchPanel` | up to 680, centred on the bar's field, `gutter` from the window | its field row (64) and a divider | 20 |
+| Search | `AppSearchPanel` | the page it was opened on | the field and Cancel, nothing else | `gutter` |
 | Dialog | `AppDialogCard`, `AppListDialog` | up to `dialog-width` 380 | the card's title | 24 |
 | Menu | `AppMenu` | content, up to 300 | `AppMenuHeading` per group | 16 |
 | Reader panel | `AppFloatingPanel` + `AppPanelHeader` | 360 to 400, between the reader's bars | `AppPanelHeader`; no subtitle that repeats the book title the bar already shows | 20 |
@@ -116,8 +116,7 @@ at the end of the grid so restoring the dock never moves the books.
 On Android in wide landscape the books you are reading lie beside the list, which slides over them. The list's heading and
 all the tools share one row over the covers: the pane's button before Search (`HidePane` for Hide reading pane, `ShowPane`
 for Show reading pane), Search, Filter and Sort, Downloads, More. With less than 720 dp for that row, times the text size, Filter and Sort have
-a row of their own. At larger font sizes and narrower widths, use the separate toolbar with a centered Search field up to
-640 dp wide, and the phone's page. The pane's button is also in
+a row of their own with Search. At larger font sizes and narrower widths, use the phone's page. The pane's button is also in
 the anchored More menu. Keep the queue and Sort and display in their own panels.
 
 Filters has an outline and an applied-value count. Sort has a raised surface, key and fixed direction.
