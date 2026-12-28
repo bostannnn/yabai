@@ -452,7 +452,7 @@ title bar's mockup, then the Journal; a design step waits for their choice. "If 
 | 5 | A list's page can't hide its strip or go full screen | Only Strip and Pane were allowed there | Built: Pane, Strip and Rail. Full needs `AppSheetHost` to let a list's sheet over the rail: not done |
 | 6 | EPUB: no chapter marks, no pages left in the chapter | Lost in 0.52.0 (`3948d1e8`, `4672a0fa`) without a decision; Loop's prototype has neither | Built: ticks on the slider, "225 / 684 · 6 left in chapter". The iPhone builds the same, with the same values |
 
-- **Commits** (in the branch, not in `main`): `5bd27301` the line, `966f76e8` the handle and the list's widths, `00865ccb` and `347764b0`
+- **Commits** (in `main`, released as 0.60.0): `5bd27301` the line, `966f76e8` the handle and the list's widths, `00865ccb` and `347764b0`
   the reader. All unit tests, detekt, lint and the debug app pass on the PC. The `reader` and `progress` walks pass.
 - **Tick values, shared with the iPhone:** 1.5 by 10, round, across the 4-high track, under the knob; the fill's colour when read, ink at
   0.4 ahead (0.8 in high contrast); none closer than 5 to the one before or to an end; chosen in reading order, then mirrored.
@@ -462,3 +462,18 @@ title bar's mockup, then the Journal; a design step waits for their choice. "If 
 - **The title bar, in the owner's words:** "everything in one row, do not add another row, it is already too much"; "why should I see how
   many issues in the title? keep only title"; "G, but without read issue 1 button. Maybe hide download all behind ... menu?" Reading
   starts from the cover marked "Up next". Not decided: a list's facts line and Edit, the Library's "All comics 1,477".
+
+### Before 0.60.0 (28 December 2026)
+
+The owner: "push and release new version so i can test on tablet". The check ran once, on the final code, on the PC's tablet emulator.
+
+- **Review:** a fresh Codex session over the seven commits since 0.59.0: no blocker, five findings, all fixed in `700f6630`: the chapter's
+  count on a spread of two short files; ticks for nested contents where the count sees one chapter; Download offered in the menu while
+  searching inside a series; the hourly clock running when the only bar never shimmers; the pane button's label at a list's Rail.
+- **App tests:** `LoopIssuesTest`, `LoopListEditorTest`, `LoopJournalTest`, `LoopLibraryPileTest`, `LoopCatalogTest`: 41 of 41. After the
+  fixes `LoopIssuesTest` again: 3 of 3.
+- **Walks:** all 16 pass; `reader` again after the fixes.
+- **Left as it is:** when the only filled hour is deselected, its shimmer stays off; charts with several hours keep 24 frames a second
+  between shimmers.
+- **For the tablet to judge:** the line at the top of the pane, a list at Rail, the By hour bars with real history, the count under an
+  EPUB page, how the moving light feels and what it costs in battery.

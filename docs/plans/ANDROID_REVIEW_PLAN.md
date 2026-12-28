@@ -475,3 +475,12 @@ section of 28 December before the version.
 
 Still the owner's to decide: the rest of P2, G-B, R5b, R7 and the design items of "What I suggest", point 3. Not checked in
 the Kotlin: the five candidates of the iPhone review above.
+
+### Two decisions reported by the iPhone's review session (28 December 2026)
+
+Said by the owner in that session's chat, passed on by it; nothing is built on Android, and the owner has not repeated them here.
+
+- **R7, Remove download:** the file is deleted at once. Undo downloads the book again through the ordinary queue; when the server cannot
+  be reached, Undo says so. No deferred deletion.
+- **R5b, change of server or account:** try once to send unsent progress and ratings to the old server, then drop what could not be
+  sent; it never goes to the new server.
