@@ -513,6 +513,33 @@ Codex session in its own checkout, then tested together on the PC. On `claude/ma
   three seconds, twice for the same 56 series. It runs off the UI thread, so it delays the stacked covers, not the scroll.
 - The iPhone found that every progress report of a sync rebuilt its Library (about 100 per Kavita sync). Not checked on Android.
 
+**R7, confirmed by the owner for Android (28 December 2026, evening: "the same, yes") and built** (`47c32642`): Remove download
+deletes at once; the toast's Undo queues an ordinary download again and says so when the server can't be reached; Download,
+Download again, batches, a finished queue entry and opening from the Library wait for a running removal of the same book
+(`DownloadRemovals.kt`, per book); Download again reserves the new download before it deletes the old copy. Unit tests pass
+(`AppRemoteDownloadControllerRemovalTest`, `ReplacementDownloadTest` and three changed classes). Not seen running; the `transfer`
+and `archive` walks belong to the check before the next version. **R5b is postponed with the iPhone's R5,** until BookOrbit or a
+second account.
+
+**Speed, measured per screen on the owner's tablet (0.60.0, 28 December, the orchestrator drove it; counters reset before each):**
+
+| Screen | Frames | Late | Usual frame | Worst 1% |
+|---|---|---|---|---|
+| Library, scrolling | 910 | 3.4% | 13 ms | 34 ms |
+| Library, fast flings | 813 | 10.3% | 13 ms | 42 ms |
+| Opening a series | 103 | 5.8% | 9 ms | 125 ms (one frame) |
+| Opening a comic | 181 | 2.8% | 9 ms | 34 ms |
+| Comic, eight page turns | 633 | 3.6% | 7 ms | 30 ms |
+| Journal, scrolling | 994 | 5.2% | 10 ms | 18 ms |
+| **Journal, standing still** | 150 in 6 s | **96.7%** | **20 ms** | 23 ms |
+| Opening Lists | 58 | 22.4% | 19 ms | 85 ms |
+| Lists, scrolling | 953 | 0.8% | 13 ms | 17 ms |
+| Library, standing still (after it settled) | 0 | | | |
+
+So scrolling and reading are sound, and the morning's "52.6% late" was mostly the Journal standing open: its moving light draws
+25 frames a second and each takes about 20 ms, all counted as slow drawing. That is the one proven cost: half a core and the GPU
+for as long as the Journal is on screen. Two smaller ones: the first frame of Lists (85 ms) and of a series (125 ms). Not fixed yet.
+
 ### Two decisions reported by the iPhone's review session (28 December 2026)
 
 The iPhone session passed on the owner's words from its chat. Neither change is built on Android. The owner has not repeated them here.

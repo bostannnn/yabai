@@ -504,4 +504,19 @@ On `claude/magical-bose-f39566`; not in `main`, not released.
   everywhere") and the iPhone was to follow but has not. A list's page on a tablet still has a pile of its own books on both.
   Beside a filter or a search the iPad keeps the Library's pile, Android covers it. Three rules were put to the owner: A the pile
   only on the Library's front page, on both; B a pile wherever there is a reading order (a series, a list), none beside a
-  filter or a search; C the same pile of what you are reading everywhere. Recommended: A. **Not decided; nothing built.**
+  filter or a search; C the same pile of what you are reading everywhere. Recommended: A. 
+
+**The owner's choices (28 December 2026, evening):** "Let's go with A"; the Journal: "probably K"; merge "after the choices".
+
+- **A, the pile only on the Library's front page, on both platforms.** Android: a list's page on a wide tablet is the sheet alone,
+  like a series (`5ab97313` and its build fix): no pane, no strip, no pile, no pane button; it stands at the rail and the handle or
+  a drag gives it the whole window; the ground keeps the first book's colour; the next book keeps its "Next ·" caption; the folder's
+  covers fly to the grid. `ListPagePile.kt` and `ListPanePlaces.kt` are gone. Seen on the emulator at the rail and at full window.
+  **For the iPhone to follow** (its session is told): no pile in a series (the Read pill over the dock on the phone, "Up next" on
+  the iPad), none beside a filter, a search or In progress on the iPad, none on a list's page on the iPad.
+- **K, two piles in the Journal** (`901b48db`): new kit piece `AppCardPile` (`core:ui-components`, with its guideline); on a wide
+  tablet each column piles at its own pace under one scroll position, cards keep their own heights; a phone, a narrow window and
+  large text get one pile, as on the iPhone; with animations off the page scrolls plainly; a covered card stops its light and its
+  bars and takes no focus. Seen piling on the emulator, with the pretend month's few panels only. The recommendation was M.
+- **Checks:** all unit tests, the four JVM modules, detekt and lint pass on the PC. App tests changed to compile, not run:
+  `LoopListEditorTest` (a new tablet test for the list's colour, handle and Back), `LoopListsReviewTest`.

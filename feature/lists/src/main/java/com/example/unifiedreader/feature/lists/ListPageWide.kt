@@ -33,13 +33,6 @@ import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** The app's tools above the books. The same selection lives in the phone's bar and the wide page's row. */
-data class ListPageRow(
-    val menu: @Composable () -> Unit = {},
-    val selection: @Composable () -> Unit = {},
-    val onSelectableBooks: (Set<String>) -> Unit = {},
-)
-
 internal fun listPaneWidth(width: Dp, height: Dp, scale: Float, empty: Boolean): Dp? =
     if (empty) null else readingPaneWidth(width, height, scale)
 

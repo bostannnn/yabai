@@ -18,7 +18,7 @@ Left are the Settings tag count (P19), the Journal deck (V2) and replaced Kavita
 
 **Decisions from the iPhone review.** On changing accounts or servers, try once to send progress and ratings
 to the old server, then drop what failed (Android R5b). Remove download deletes at once and Undo downloads
-again (R7). Reported by the iPhone's session; the owner has not yet repeated them for Android, so nothing is built there.
+again (R7). The owner confirmed R7 for Android on 28 December and it is built on the review's branch; R5b is postponed with the iPhone's R5.
 
 ## BookOrbit
 

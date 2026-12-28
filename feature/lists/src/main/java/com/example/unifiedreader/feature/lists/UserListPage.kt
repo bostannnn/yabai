@@ -110,8 +110,7 @@ fun UserListPage(
         if (pane == null) {
             ListPagePhone(
                 grid, list, books.isEmpty(), hasPlaces = books.isEmpty() && onAddBooks != null, narrowing.shown.size,
-                first,
-                contentTopInset, contentBottomInset, cellSizeDp, onScrolledChanged,
+                first, contentTopInset, contentBottomInset, cellSizeDp, onScrolledChanged,
                 header = { UserListHeader(list, books, next, cover, onOpenBook, onEdit, onAddBooks, it) },
                 heading = { ListBooksHeading(list, narrowing, picking, onEdit, onSetOrder, onSetHideFinished, it) },
                 keep = keep, tiles = { tiles(it, null) },

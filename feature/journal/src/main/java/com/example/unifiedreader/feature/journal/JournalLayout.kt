@@ -4,18 +4,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppWindowHeight
 
-internal enum class JournalSlot {
-    WhenYouRead,
-    ReadingDays,
-    Ratings,
-    Pages,
-    TimeByMonth,
-    WhatYouRead,
-    Finished,
-    MostRead,
-    Lists,
-}
-
 private val JournalTwoColumnMinWidth = 880.dp
 
 internal fun journalWide(width: Dp, height: AppWindowHeight, fontScale: Float): Boolean =
