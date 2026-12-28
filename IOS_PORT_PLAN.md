@@ -20,6 +20,21 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-28, late evening: the owner approved the search design. The iPhone's part is being built, Android's is with its session**
+
+The owner after build 39: "All looks good. Except search. Search in lists looks broken", and "I don't need a separate tab". On the mockups: "Yes, built it. In the list" (28 December), so on a tablet search lies in the list too, not in a panel over it.
+
+- **The design:** the mockups in `docs/design/loop-system/search/` (`python3 build.py`, then open `search.html`; fourteen working devices in Paper and Graphite), and the rules in `AppSearchPanel`, `AppTabBar`, `LibraryHome` and `ListsScreen` in `docs/design/system/`.
+- **What changes, in both apps:**
+  - No Search tab and no Search button in the dock: Library, Lists, Journal, Settings.
+  - Library: Search stands first in one group with Filter and Sort, in the row that stays. Icons on a phone, words on a wide tablet. It grows into the field, and the list's sheet comes up under it. A series' page has the same three buttons and searches its issues.
+  - Lists: only the field at the top. While searching, the title and the places step aside; every list is searched, whichever place is open. An end row takes the same words to the Library.
+  - One screen for both: the same field with Cancel, the same matching, the same rows. Tags that match are one line of pills, no longer three rows, so more books fit above the keyboard.
+- **Faults fixed with it:**
+  - With the keyboard up, Lists is white below its tools. Build 38 has it too. Probable cause, not verified: `ListFlightStage` counts the keyboard's height twice.
+  - A search started further down the page leaves its results above the visible part. This came with build 39's tools that stay. Android's code has no jump to the top either; it was read, not run.
+- The checks for the version wait until search is settled.
+
 **2026-12-28, 20:02: build 39 is on the owner's iPhone (code of `a8a5ed43`): build 38 and the Lists tools that stay. Its checks are still to run**
 
 Build 38 went on at 19:27 (code of `f2e6b669`), build 39 over it on the owner's word ("Install it").
