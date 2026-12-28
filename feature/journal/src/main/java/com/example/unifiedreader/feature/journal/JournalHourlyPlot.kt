@@ -14,7 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -81,10 +81,14 @@ internal fun JournalHourlyPlot(buckets: List<JournalTimeBucket>, peak: Long, sel
                 modifier = Modifier
                     .pointerInput(Unit) { detectTapGestures { pick(it.x, size.width) } }
                     .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> pick(change.position.x, size.width) } }
-                    .drawBehind {
+                    .drawWithCache {
                         val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx()))
-                        for (y in listOf(0f, size.height / 2, size.height)) {
-                            drawLine(colors.hair, Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), pathEffect = dash)
+                        val levels = floatArrayOf(0f, size.height / 2, size.height)
+                        val stroke = 1.dp.toPx()
+                        onDrawBehind {
+                            for (y in levels) {
+                                drawLine(colors.hair, Offset(0f, y), Offset(size.width, y), stroke, pathEffect = dash)
+                            }
                         }
                     },
             )
