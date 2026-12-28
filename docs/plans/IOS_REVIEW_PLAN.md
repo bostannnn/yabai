@@ -5,9 +5,10 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 
 ## Where this stands
 
-**28 December 2026: the owner chose four groups; they are fixed and on local `main`, not on the phone.** What is fixed,
-what was taken out again and what is left is in "Phase 2 log" at the end. The tables below are the list as it was
-written on 27 December.
+**29 December 2026: two rounds of fixes are on local `main`, not on the phone.** Round 1 (28 December): the four groups
+the owner chose. Round 2 (the night after): the high and medium bugs of sections 2 and 3, and four performance rows. What
+is fixed, what was taken out again and what is left is in "Phase 2 log" at the end. The tables below are the list as it
+was written on 27 December.
 
 - Read from local `main` at `4903bc01`.
 - Seven Codex readers (gpt-6.3-astra, read only), one per area: the Library screens; covers and the app's derived state; sync,
@@ -264,6 +265,55 @@ was run (they run once before the next version).
   alone and in a second whole run. Cause under load not found.
 - Files that earlier builds left in the root of Application Support from unfinished cover downloads are not removed.
 - Not chosen and untouched: the other half of P1 (queue order) and of P4, R6, and everything else in the tables.
+
+**28 to 29 December 2026, round 2.** The owner: go on overnight, high and medium bugs only, skip low; the device check
+comes after. Same way of working: Codex wrote in two lanes, five Opus reviews (one per pair of pieces), each review's
+findings went back in one fix round; every review found real faults in the first version. Joined on
+`claude/ios-review2-all`, merged with `main`. The whole package: 4,589 tests in 28 targets; one failed in the whole run
+(`ListFlightRenderTests.graphiteStageFromDrawerToGrid`, the known one under load) and its target passed alone, 230 of 230.
+The app builds for the simulator. Nothing was measured, nothing is on the phone, no app test or server walk was run.
+
+| Row | State | Proof | Kotlin |
+|---|---|---|---|
+| R4, R15 | Fixed: a request of the old account cannot write its session over a new sign-in (the whole session is compared, also for the same account signed in again); renewed tokens are saved at once and survive a cancel and an address change; no lock is held across the network | tests per path, each failed before | the same compare-before-save; Android holds its sign-in piece back |
+| R8 | Fixed: a comic's own direction and mode are cleaned up only after the saved ones were really read | failed before | a successful-read gate |
+| R9 | Fixed: Kavita's quick sync does not delete the progress of a chapter it has just fetched under another group | failed before | exclude fetched ids |
+| R10 | Fixed: "On this device" is checked against the catalog it was asked for; a check that arrives late is run again, and "refreshing" ends | failed before | `AppCatalogStateCoordinator.kt:242,279` |
+| R11 | Fixed: "Download again" deletes the copy only when a new download really runs; offline it says the server is out of reach and keeps the copy | failed before | reserve before deleting |
+| R12 | Fixed: a pull that began before "Mark unread" cannot bring "read" back | failed before | the same |
+| R16 | Fixed: one lock per server for sessions and first reviews; what was sent is marked sent even if the task is cancelled after the server answered | failed before | lock, and a settlement that cannot be cancelled |
+| R17 | Fixed: dragging a corner saves nothing until the turn is done; a turn that was committed is saved on leaving, backgrounding and closing; the book is not finished while a curl is open | failed before; reviewed twice | `EpubPageCurlLayer.kt`, `ReadiumEpubNavigatorHost.kt` |
+| R18, R21 | Fixed: leaving stops a "Read next" or a late import from opening a reader over what you opened meanwhile; a file that cannot be read no longer closes the reader you are in | failed before | an opening counter |
+| E2 | Fixed: a start that failed is tried again when you come back to the app or tap Try again | failed before | iPhone only |
+| E3 | Fixed: a smart list that fails to save keeps its editor usable and its draft; the server copy follows the local save | failed before | callbacks carry the failure |
+| E4 | Fixed: Kavita's failed upload at the end no longer restarts the sync on the backup address or reports the saved catalog as failed | failed before | separate the two, as Grimmory |
+| E5 | Fixed: a Grimmory download's file name no longer depends on the cover or the address; files under the old names are found, and removed with the book | failed before; two old files and a restart | stable names and the same clean-up |
+| E6 | Fixed: the four writes and watches that stopped for the whole run after one failure are tried again | failed before | b, c, d have twins |
+| E7 | Fixed: a failed watch of the database shows in the grid and loads again around where you are | failed before | iPhone only |
+| E8 | Fixed: "Removed from your journal" follows the removal (one transaction); "mark read" for many books goes on after a failure and says how many failed | failed before | the same |
+| E9 | Fixed: "Keep the next N downloaded" asks each server for its own books, reports a failure and tries again; Downloads shows "Not on this device" (or "1 of 10 not on this device") with Download | failed before | failure report; `DownloadsSheet.kt:211` |
+| E10 | Fixed: a damaged or cut-off cover is fetched again once per run; one the server always sends cut off is still shown; clearing the cover cache forgets bad downloads; an offline preload keeps and counts only missing covers; a failed clear is reported | failed before; a JPEG cut at 60 % | completeness check before the thumbnail |
+| E11 | Fixed: trying a failed EPUB again keeps the newer place; in Scroll a damaged chapter off screen no longer replaces the readable one | failed before | |
+| P18, first part | Fixed: opening a book does not wait for a queued download of the same server. Queued downloads still run one at a time (the review: without that, eight at once ran into Kavita's 120 s limit per file) | a count: a reader's open ends while two queued transfers are held | Android 5618df47; check that its queue is still limited |
+| P13 | Fixed: a sync that changed nothing looks up no cover again; only covers still missing are tried | counts: 0 look-ups after an unchanged sync, 1 for a revised Grimmory cover, 1 for a new book | replace the reset of the whole source |
+| P12 | Fixed: the letter rail reads the list once per list and sort | a count: 6 books read 6 times over four redraws and jumps | Android has it |
+| P8 | Fixed: the search index is kept between openings (released on sign-out, source change and low memory); a search you typed past stops; no sort for the empty field | counts: three openings, one build; cancellation after the second book | Android b600c066 |
+
+**Left open by round 2**
+- R5 and R13 wait for the owner's decision; R6 and E1 need the device or the server. Not started.
+- R17: a tap turn undone by a touch the system cancels within 380 ms, as in build 34; a crash during the animation loses
+  that one turn.
+- E11: in Scroll, blank space where a failed chapter is off screen. The other two parts of E11 (one name for all chapters
+  of a file, the waiting time) are not done.
+- E2: the old start is cancelled but not awaited (needs `CoreCommon/TaskScope.swift`). Low.
+- Grimmory's health check answers "online" when the account changed during it. Low.
+- P13: a cover replaced on Kavita keeps its address, so the old picture stays until the cover cache is cleared. As before
+  this work, and as on Android.
+- P8: suggestions still start over when only the cover size or fading changes. P18: the rest of the row (N² ids, decoding
+  on the main actor, Select all) is untouched.
+- E9: the accepted ids are read from the committed queue entry; if the history is cleared before that read, those books
+  are asked again.
+- Not seen on a simulator or the phone: everything in this round. Each needs a server, a failure or a drag.
 
 **Before the next version on the phone:** a recording of build 34's fresh start first (`/tmp/kavita/rev/fresh.sh`, with
 the owner and the phone), so there is a before; then the Codex review of everything since the last version, the app tests
