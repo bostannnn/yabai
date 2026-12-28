@@ -44,7 +44,7 @@ The owner opened the orchestrating session (`local_98e2f20b`) again and asked it
 **Next, in this order:**
 
 1. The owner's look at build 37. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
-2. **The next build carries three fixes** (on local `main` since 28 December, evening; the owner's word was "Start the fixes"). Each has a test that failed on the old code first. 4,638 unit tests in 28 bundles, none failed. Not on the phone yet; before that: one Codex review, the walks with `--release`, a look at a Kavita sync.
+2. **The next build carries three fixes, four small ones and the piles' new end** (on local `main` since 28 December, evening; the owner's word was "Start the fixes"). Each has a test that failed on the old code first. 4,644 unit tests in 28 bundles, none failed. Not on the phone yet; before that: one Codex review, the walks with `--release`, a look at a Kavita sync.
    - **Kavita's paging (E1),** port of `78856423` and the repeated-page check of `c51d8dc2`: series, recent updates and reading history read every page the `Pagination` header announces (`DataKavita/KavitaPagination.swift`). A short, repeated or failed page, or 10,000 rows without the header,
      fails the sync with "Kavita returned an incomplete list. Try syncing again.", and nothing is removed. **Here and not on Android:** the list of reading lists goes the same way (`KavitaListsApi.kt:75` still asks for page 0 only).
      Not known: whether the owner's server announces a total that matches its rows for reading history. If it doesn't, the Journal stops updating from Kavita: look at that after the install.
@@ -57,6 +57,13 @@ The owner opened the orchestrating session (`local_98e2f20b`) again and asked it
      - **"Follow device" over an open PDF (V5):** the reader's bars change with the phone. Cause: `preferredColorScheme(.dark)`, there for the white clock, overrides the traits of the whole scene, and the scene then never says that the phone switched. With "Follow device" the
        window is darkened instead (`ScreenAppearance`). The phone's setting is also read again whenever Yabai comes to the front. A comic's bars stay dark in every theme, by design. App test: `testLoopReaderFollowsTheDevice`.
      - **The first moment (V22)** has the theme of the last run instead of the phone's (`AppBootstrap.savedTheme`). The system's own launch picture still follows the phone; an app can't change that.
+   - **The piles end with their last card on top, and the Journal's Month / Year row stays** (the owner on 28 December, for Android and iOS: "I should be able to scroll until the very last card is on top of the first one", "so i can [scroll a] card and still see month/year toggler").
+     Written in the Android session, whose note reached an archived one; the design rules came to `main` with Android's 0.62.0.
+     - Journal: `AppCardPile` keeps the room under its last card (`AppCardPileMetrics.room(below:)`), so the page ends at that card's own stop, in Month and in Year. Lists does the same under a sliding drawer (`ListsDrawingRow.roomBelow`), except during a search.
+     - The period, its arrows and Month / Year stand above the scrolling panels (`JournalPeriodRow`), on one line from 600 points on. At the accessibility text sizes the row scrolls with the page: it would take half the screen, and no cards pile up there.
+     - A short card at the end lies over longer ones; their shadow showed as two faint lines below it and is now covered.
+     - Seen on the simulators: Year and Month to the end, Lists with two folders to the end, the iPad upright and sideways (`testJournalPile`, `testListsEnd`, `testTabletListsAndJournal`). Not seen: a library with many lists, the dark themes.
+     - **Different from Android:** a change between Month and Year keeps the scroll distance, not the card in front. On the wide iPad grid the panels still scroll plainly, as the design says for iPhone and iPad.
 3. **One look for the screens** (V6 to V9, V12 to V14, V19): page headings, Back, empty screens, the message over the tab bar. Mockups for the owner first.
 4. Small faults still open: sync options 2 to 4.
 5. **The pile only on the Library's front page** ("Let's go with A", the owner in the Android session on 28 December, for both platforms; passed on by the review session, not said here). On the iPhone the series' own pile
