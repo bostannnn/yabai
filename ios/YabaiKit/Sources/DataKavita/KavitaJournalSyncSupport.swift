@@ -8,6 +8,8 @@ public func pullKavitaJournalCache(
   entries: [KavitaChapterCatalogEntry], journalRepository: (any JournalRepository)?
 ) async throws {
   guard let repository = journalRepository else { return }
+  // The ids first: a book removed between the two reads then counts as removed.
+  let known = try await repository.getJournalItemIdsForSource(sourceType: .KAVITA)
   let start = try await repository.getCleanJournalEntriesForSource(sourceType: .KAVITA)
   let items = ModelOrderedMap(
     entries.compactMap { entry in
@@ -93,7 +95,7 @@ public func pullKavitaJournalCache(
         remoteUpdatedAtEpochMillis: now, syncState: .CLEAN)
     }
   }
-  try await JournalPull.$current.withValue(JournalPull(source: .KAVITA, clean: start)) {
+  try await JournalPull.$current.withValue(JournalPull(source: .KAVITA, clean: start, items: known)) {
     try await repository.replaceCleanSourceJournalCache(
       sourceType: .KAVITA, events: events + progressEvents, entries: merged.values,
       sessions: sessions, preserveReviewFieldsWhenIncomingBlank: preserveReviews,
