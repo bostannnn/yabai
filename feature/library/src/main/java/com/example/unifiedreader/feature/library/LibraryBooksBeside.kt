@@ -36,6 +36,7 @@ fun LazyGridState.LibraryBooksBeside(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val places = librarySlidePlaces(maxWidth, paneWidth)
         val slide = rememberLibrarySlide(places, position, cover)
+        LendListSlide(slide)
         LibraryListBesidePane(places, maxHeight, pane = null, slide, picking, joinTools = false) { frame ->
             val rows = rememberLibraryRows(frame, maxWidth, false, cellSizeDp, this@LibraryBooksBeside, leading = 1, contextKey)
             content(LibraryBesideFrame(frame, rows))

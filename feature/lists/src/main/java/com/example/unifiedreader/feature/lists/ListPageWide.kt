@@ -24,6 +24,7 @@ import com.example.unifiedreader.feature.library.LibraryBesideFrame
 import com.example.unifiedreader.feature.library.LibraryBooksBeside
 import com.example.unifiedreader.feature.library.LendLibraryGround
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
+import com.example.unifiedreader.feature.library.libraryClockIsWhite
 import com.example.unifiedreader.feature.library.readingPaneWidth
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppListFolderDefaults
@@ -58,11 +59,8 @@ internal fun ListPageWide(
     LendLibraryGround({ tones }) { flight?.isFlying != true || flight.isUnderClock }
     grid.LibraryBooksBeside(width, picking, cellSizeDp, list.id, Modifier.padding(LocalLibraryEdges.current)) { frame ->
         val showRail = frame.showRail
-        SideEffect {
-            flight?.page?.hasRow = true
-            flight?.page?.hasScrolled = { grid.firstVisibleItemIndex > 0 }
-            flight?.page?.isOverClock = showRail != null
-        }
+        val whiteClock = libraryClockIsWhite(onColour = true)
+        SideEffect { flight?.page?.reportWidePage(whiteClock) { grid.firstVisibleItemIndex > 0 } }
         val canGoBack = !picking && !narrowing.isOpen && flight?.isFlying != true && !LocalAppScreenLeaving.current
         BackHandler(enabled = showRail != null && canGoBack) { showRail?.invoke() }
         Column(Modifier.fillMaxSize()) {
@@ -71,6 +69,13 @@ internal fun ListPageWide(
             WideGrid(frame, grid, introduction, tiles)
         }
     }
+}
+
+/** The clock follows the live mix of paper and cover colour, even before Back can restore the rail. */
+internal fun ListPagePlaces.reportWidePage(whiteClock: Boolean, scrolled: () -> Boolean) {
+    hasRow = true
+    hasScrolled = scrolled
+    isOverClock = !whiteClock
 }
 
 @Composable

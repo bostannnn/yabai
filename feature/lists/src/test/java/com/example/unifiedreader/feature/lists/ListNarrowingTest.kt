@@ -82,6 +82,23 @@ class ListNarrowingTest {
     }
 
     @Test
+    fun `dragging a wide list onto paper and back changes the clock while the same page stays open`() {
+        val state = ListsRouteState(openListId = list.id)
+        state.flight.settle(list)
+        val page = state.flight.page
+        page.reportWidePage(whiteClock = true) { false }
+        assertTrue(state.isClockOnColour)
+
+        page.reportWidePage(whiteClock = false) { false }
+        assertTrue(state.isClockOnPaper)
+        assertFalse(state.isClockOnColour)
+
+        page.reportWidePage(whiteClock = true) { false }
+        assertFalse(state.isClockOnPaper)
+        assertTrue(state.isClockOnColour)
+    }
+
+    @Test
     fun `picking books keeps the list's colour behind the clock and an empty list has none`() {
         val state = ListsRouteState(openListId = list.id)
         state.flight.settle(list)

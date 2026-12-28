@@ -119,7 +119,8 @@ private fun JournalPageColumn(
     BoxWithConstraints(modifier) {
         val sidePadding = appGutter()
         val width = (maxWidth - sidePadding * 2).coerceAtMost(JournalMaxWidth)
-        val viewport = maxHeight
+        val dockInset = LocalAppDockInset.current
+        val viewport = journalPileViewport(maxHeight, dockInset)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -130,7 +131,7 @@ private fun JournalPageColumn(
                 // Half of it beside the menu button puts the two on one line.
                 top = topInset + if (besideMenuButton) AppLayout.contentTop / 2 else AppLayout.contentTop,
                 end = sidePadding,
-                bottom = AppLayout.contentBottom + LocalAppDockInset.current,
+                bottom = AppLayout.contentBottom + dockInset,
             ),
         ) {
             val firstAt = page.snapshot.firstJournalAtEpochMillis()

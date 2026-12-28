@@ -6,6 +6,9 @@ import com.example.unifiedreader.ui.components.AppWindowHeight
 
 private val JournalTwoColumnMinWidth = 880.dp
 
+/** A tall panel must clear the floating dock before the next panel can cover it. */
+internal fun journalPileViewport(height: Dp, dockInset: Dp): Dp = (height - dockInset).coerceAtLeast(0.dp)
+
 internal fun journalWide(width: Dp, height: AppWindowHeight, fontScale: Float): Boolean =
     width >= JournalTwoColumnMinWidth && height != AppWindowHeight.Compact && fontScale <= LargeFontScale
 

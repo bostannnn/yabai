@@ -11,6 +11,13 @@ class JournalLayoutTest {
     private val everything = JournalSlot.entries.toSet()
 
     @Test
+    fun `the pile pins above the floating dock and uses the whole height beside a rail`() {
+        assertEquals(420.dp, journalPileViewport(500.dp, 80.dp))
+        assertEquals(500.dp, journalPileViewport(500.dp, 0.dp))
+        assertEquals(0.dp, journalPileViewport(60.dp, 80.dp))
+    }
+
+    @Test
     fun `two piles require 880 usable dp and ordinary text`() {
         assertFalse(journalWide(879.dp, AppWindowHeight.Medium, 1f))
         assertTrue(journalWide(880.dp, AppWindowHeight.Medium, 1.25f))
