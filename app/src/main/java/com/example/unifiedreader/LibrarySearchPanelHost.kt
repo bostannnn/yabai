@@ -28,7 +28,7 @@ import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 /** Search the whole open source (or series), whatever the library's filters hide. */
 internal fun AppUiState.searchWholeSource(query: String, sorting: LibraryTagSorting) = LibrarySearchRequest(
     query = query,
-    catalog = LibrarySearchCatalog(sourceItems),
+    catalog = orderedGridSearchCatalog ?: LibrarySearchCatalog(sourceItems),
     inSeries = isSeriesBrowseActive,
     sorting = sorting,
     panels = selectedLibraryFilterPanels,
@@ -71,15 +71,16 @@ internal fun LibrarySearchPanelHost(
     val source = uiState.selectedSource
     val screen = libraryScreenKey(uiState)
     if (!controller.isOpen) return
+    val searchItems = uiState.orderedGridSearchCatalog?.items ?: uiState.sourceItems
     // In a series the tags don't apply (its filters keep their own facets).
-    val tagPool = if (uiState.isSeriesBrowseActive) emptyList() else uiState.sourceItems
+    val tagPool = if (uiState.isSeriesBrowseActive) emptyList() else searchItems
     val query = controller.query
     val found = rememberSearchFindings(uiState, query, source)
     LibrarySearchPanel(
         query = query,
         onQueryChange = { controller.query = it },
         placeholder = "Search ${uiState.selectedLibraryContextTitle ?: source.displayName()}",
-        results = if (query.isBlank()) uiState.sourceItems else found.items,
+        results = if (query.isBlank()) searchItems else found.items,
         resultsAreCurrent = query.isBlank() || found.query == query,
         selectedSource = source,
         inSeries = uiState.isSeriesBrowseActive,

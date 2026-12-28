@@ -23,7 +23,10 @@ internal fun AppUiState.toLibraryDerivedStateInput(): LibraryDerivedStateInput =
     // as the filtered in-memory set (computed async) so its consumers stay correct.
     pagedGridActive = LibraryPagingFeature.isPageable(this) && selectedLibraryFilters.isEmpty,
     orderedItemScope = coldStartOrderedItemIdsBySource[selectedSource]
-        ?.takeIf { orderedItemIds -> !isSelectedSourceHydrated && orderedItemIds.isNotEmpty() }
+        // Show all applies the panel's query to the whole source, even during cold start.
+        ?.takeIf { orderedItemIds ->
+            !isSelectedSourceHydrated && orderedItemIds.isNotEmpty() && selectedLibrarySearchQuery.isBlank()
+        }
         ?.let { orderedItemIds ->
             LibraryOrderedItemScope(
                 key = "coldstart:${selectedSource.name}",
@@ -43,6 +46,7 @@ internal fun AppUiState.withLibraryDerivedState(
     derivedState: LibraryDerivedState,
 ): AppUiState = copy(
     sourceItems = derivedState.sourceItems,
+    orderedGridSearchCatalog = derivedState.orderedGridSearchCatalog,
     selectedLibraryFilterFacets = derivedState.selectedLibraryFilterFacets,
     selectedSourceLibraryTitlesById = derivedState.selectedSourceLibraryTitlesById,
     displayProgressByItemId = derivedState.displayProgressByItemId,
