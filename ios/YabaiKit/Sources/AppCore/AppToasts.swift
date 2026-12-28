@@ -53,6 +53,10 @@ public enum AppToasts {
       actionLabel: "Undo", onAction: onUndo)
   }
 
+  static func undoDownloadFailed(_ item: ReadableItem) -> AppToastMessage {
+    AppToastMessage(text: "Couldn’t download \(item.libraryDisplayLabel()) again", icon: .error)
+  }
+
   public static func download(
     _ result: DownloadQueueActionResult, onView: @escaping @MainActor @Sendable () -> Void
   ) -> AppToastMessage {

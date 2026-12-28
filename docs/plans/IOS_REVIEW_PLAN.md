@@ -502,6 +502,22 @@ session asked for no writer in `ios/` until build 37 is installed.
   standing still. This is the same kind of cost as sync options 2 and 3 above.
 - Journal on a wide tablet is two piles on Android (the iPad shows rows); Remove download deletes at once on Android too.
 
+**Candidates from Android's review before its next version (28 December 2026, late; read by its Codex, not run).**
+Details: `ANDROID_REVIEW_PLAN.md`, "Before the version after 0.60.0". My look at the Swift on `main`:
+- **The Journal's light:** Android made it cheap with the look unchanged (`22baac7a`): glows 8 redraws a second, the time
+  panel's beam 16, bars 25 only while they move, one shared clock, no frames between the chart's shimmers. The Swift's
+  `AppJournalLight.swift` and `AppJournalBarChart.swift` run a 24-a-second `TimelineView` each; not measured on the phone.
+- **Kavita's catalogue:** E1 above; Android also fails the sync when a page repeats ids.
+- **Undo after Remove download and the connection:** the Swift asks the source's reachability before it queues
+  (`AppRemoteDownloadController.swift:238`) and says "Can't reach"; whether that also covers the device being offline
+  with the server last seen online is not checked.
+- **Undo for a series with one issue already queued:** the Swift filters with `notYetDownloading(copies)` before one
+  batch; probably covered, no test names this case.
+- **A removed journal entry's events and sessions can come back during a pull:** likely real.
+  `JournalCacheMerge.swift:55` protects the entry removed during the pull, but events and sessions are protected only
+  when dirty or local.
+- **A finished server check can publish Offline after a sync marked the source Online:** not looked at.
+
 **Open:** R5 (postponed, see above); a next build with R13 and the sync fix needs the owner's word, the walks, the app
 tests of the changed screens (Downloads, the Library's Remove download) and a recording of a sync; sync options 2 to 4;
 R6 needs a try on the phone and E1 needs to know whether the owner's Kavita caps or pages the series answer; the visual

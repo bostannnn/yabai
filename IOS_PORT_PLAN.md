@@ -20,20 +20,45 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-28, 16:42: build 37 is on the owner's iPhone (code of `e5aa09f3`): Remove download, the quieter sync, Undo**
+
+Installed over build 36 with its data, on the owner's word ("Check and install"). The signing still ends on 2 January 2027, 22:47 MSK.
+
+The owner opened the orchestrating session (`local_98e2f20b`) again and asked it to check the build and install it. It writes in `ios/` and keeps this file; the review session (`local_e0af618d`) knows.
+
+- **New since build 36:** Remove download deletes the file at once and Undo downloads it again (R13); opening the book right after it waits for the removal; the Library no longer rebuilds at every step of a sync (100 progress
+  reports: 100 rebuilds before, 0 now).
+- **The review before the version:** one fresh Codex session, seven findings, nothing that blocks. Four are fixed: Undo asks only for issues that aren't on their way yet, waits for a server that is just being checked, says when the download can't be queued,
+  and a long reading order is no longer compared book by book. Three rare ones are left on purpose. [Report and answers](ios/reviews/iphone-build-37-review.md).
+- **New walk:** `testRemoveDownloadAndUndo` (24 walks now). Remove download had no app test before.
+- **Seen in it, confirms V19:** the message with Undo lies over the upper half of the tab bar.
+- **Checked:** 4,627 unit tests in 28 bundles, none failed; all 24 walks with the pretend server in 30 minutes, without a stall.
+- **The start on the phone** (one run, 16:50, opened before, no sync in it): the main thread 641 ms in the first five seconds (builds 34 / 35 / 36: 659 / 877 / 729), quiet after about 2 s. All threads 3.0 s of processor time (build 36: 2.7), of which
+  about 0.4 s went into fetching Grimmory's lists off the main thread, which build 36's run did not do.
+- **Owed:** a recording of a Kavita sync. The app syncs by itself when it comes to the front and the last sync is 15 minutes old (`AppLibraryAutoRefreshCoordinator`), so it needs no tap.
+
+**Next, in this order:**
+
+1. The owner's look at build 37. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
+2. **Kavita's paging (E1):** the iPhone asks for the first page only and takes it for the whole catalog. The Kotlin has the fix (`78856423`); port it with fixtures once it is in `main`.
+3. **One look for the screens** (V6 to V9, V12 to V14, V19): page headings, Back, empty screens, the message over the tab bar. Mockups for the owner first.
+4. Small faults: the Downloads ring (V23), two title lines under every cover size, V5 and V22 (the theme), sync options 2 to 4.
+   Two more from Android's review (28 December), both read in the Swift, neither reproduced; each gets a test that fails first:
+   - **A book's journal removed while a sync is running can come back in part.** `JournalCacheMerge.swift` keeps the removed entry away, but the server's events and sessions for that book are only held back when their ids are marked dirty or local.
+   - **A slow server check can say Offline after a sync has just reached the server.** `RemoteSourceConnectivityStartupCoordinator.complete` lets the newest check publish without asking whether something else marked the source online meanwhile. Offline also holds back the sync that runs by itself.
+5. **The pile only on the Library's front page** ("Let's go with A", the owner in the Android session on 28 December, for both platforms; passed on by the review session, not said here). On the iPhone the series' own pile
+   goes; on the iPad there is none beside a filter, a search or In progress, and none on a list's page. The design system first, and only when the owner asks for it here.
+6. The Journal's moving light: about 20 ms a frame on the owner's Android tablet for as long as the Journal is open (measured by the Android session). The iPhone draws the same light and took a fifth of one core in the recordings of 27 December.
+7. For the owner to decide: reading progress and checks in Contents, the chapter's name above the page; whether the iPad gets Android's other decisions of 0.56.0 to 0.60.0.
+
+**Postponed by the owner:** R5, another server or account (before BookOrbit or a second account). **Never checked on a device:** queue lines 78 to 81 (a second device, interrupted downloads, very large comics, VoiceOver).
+
 **2026-12-28, 14:50: build 36 is on the owner's iPhone (code of `99becbfa`): the chapter marks and the two start fixes**
 
 Installed over build 35 with its data, on the owner's word in the review session's chat. The signing still ends on 2 January 2027, 22:47 MSK; `ios/scripts/install.sh --renew` works from 31 December, 22:47.
 
 - **Checked on that code:** 4,616 unit tests in 28 bundles, all 23 walks with the pretend server, four app tests (among them `testEPUBTurnsAndReopen`), none failed.
 - **The start on the phone,** one comparable run each, builds 34 / 35 / 36: quiet after 2.0 / 1.8 / 1.6 s; processor time in the first five seconds 5.1 / 3.3 / 2.7 s; the main thread 659 / 877 / 729 ms. The cover folders take 191 ms instead of 690. Table and caveats in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md).
-
-**The orchestrating session of the iPhone (`local_98e2f20b`) is closed** since 28 December, on the owner's word. Nothing runs and nothing is unsaved; all of its work is in local `main`. Whoever the owner gives iPhone work next takes `ios/` and this file, and looks first whether another session is writing there.
-
-**Next, in this order:**
-
-1. The owner's look at build 36. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
-2. **A Kavita sync** kept the main thread 35 to 60 % busy for about 13 seconds in one recording of build 35. The cause is not looked into, and there is no recording of it from before.
-3. The owner's decisions R5 and R13. After that the open iPhone and iPad work: two title lines under a cover, Android's decisions of 0.56.0 and 0.57.0 for the iPad, the Downloads ring (V12 below).
 
 **2026-12-28, afternoon: the chapter is back in the EPUB reader's progress (in build 36)**
 

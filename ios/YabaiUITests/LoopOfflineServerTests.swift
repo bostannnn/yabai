@@ -337,6 +337,47 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(named(heading).waitForNonExistence(timeout: 20))
   }
 
+  /// Remove download deletes the file at once. Undo asks the server for it again.
+  func testRemoveDownloadAndUndo() async throws {
+    signIn()
+    XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
+    openLibrary()
+    wait("Downloads")
+    let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'")).firstMatch
+    XCTAssertTrue(card.waitForExistence(timeout: 20))
+    openGridBookActions(card)
+    wait("Download")
+    button("Download").tap()
+    XCTAssertTrue(button("Download").waitForNonExistence(timeout: 10))
+
+    try await removeDownload(card)
+    screen("removed")
+    let undo = button("Undo")
+    XCTAssertTrue(undo.waitForExistence(timeout: 5))
+    undo.tap()
+    screen("undone")
+    try await removeDownload(card)
+
+    openGridBookActions(card)
+    wait("Download")
+    XCTAssertFalse(button("Remove download").exists)
+    screen("offers-download")
+  }
+
+  /// Waits until the cover says the book is on the device; the menu of a held cover doesn't change while it is open.
+  private func removeDownload(_ card: XCUIElement) async throws {
+    let downloaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS 'Downloaded'"), object: card)
+    XCTAssertEqual(XCTWaiter.wait(for: [downloaded], timeout: 45), .completed)
+    screen("on-device")
+    declineSavingPassword()
+    card.press(forDuration: 0.8)
+    let remove = button("Remove download")
+    XCTAssertTrue(remove.waitForExistence(timeout: 10))
+    remove.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
+    let message = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Removed the download of Island Notes'")).firstMatch
+    XCTAssertTrue(message.waitForExistence(timeout: 10))
+  }
+
   func testInterruptedTransfer() async throws {
     signIn()
     XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
