@@ -527,5 +527,27 @@ On `claude/magical-bose-f39566`; not in `main`, not released.
 - **Before the version (28 December, night):** a fresh review, one fix round (a blocker in Kavita paging and seven smaller
   faults, and after it the Journal's place on rotation), all unit tests, detekt, lint, 58 app tests and the 16 walks pass. In the
   round: on a phone the dock no longer covers the bottom of a piled Journal card; the clock's colour follows a drag to Full.
-  Merged into local `main`. **Not pushed, not released.** For the owner to try on the tablet after the next version: the list
+  **Released as 0.61.0** (28 December 2026). For the owner to try on the tablet after the next version: the list
   alone, the Journal's two piles, Remove download with Undo, and the Journal's battery use.
+
+## Round 5 (28 December 2026, night, after 0.61.0 on the tablet)
+
+The owner, with 0.61.0: "scroll of the card works on the month, but not on the year"; "maybe free row with year/month? so I can
+[scroll a] card and still see month/year toggler"; "by design, I should be able to scroll until the very last card is on top of
+the first one, both on android and ios (in journal and list), but now it doesn't work like this".
+
+- **One cause for the first and the third:** the page ended with its content, so the last cards could never reach the top; a
+  Year with a tall first panel hardly piled at all. Now `AppCardPile` keeps room under its last card: the page ends when the
+  last card of every column lies on top of its pile; the shorter column holds its last card until the longer is done; a lone
+  card on the short side waits at the top. Lists on a phone: the sliding pile that ends the page keeps room under its last
+  folder (`listsPileRoom`). Tablets' Lists do not slide, nothing changed there.
+- **The period row stays** (period, arrows, Month / Year) and the panels pile up under it, on phones and tablets.
+- Design system first: `AppCardPile`, `AppListFolder`, `JournalScreen` guidelines and their generators.
+- Seen on the PC emulator: tablet Journal, Month, both piles to the end with the row in place; phone Lists with seven lists to
+  the end. Not seen: a phone's Journal with data, the Year with real data. A covered taller card's shadow shows as a very faint
+  line beside the pile at the end (two steps of 255): left.
+- Checks: all unit tests, the JVM modules, detekt, lint. No app tests (they compile).
+- **For the iPhone** (not passed on: its review session was archived when the note was sent; the owner asked for both platforms): the same end in its Journal pile and its Lists
+  drawer, and the period row in place.
+- On local `main`. **Not pushed, not released.**
+

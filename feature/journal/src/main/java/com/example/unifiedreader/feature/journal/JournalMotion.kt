@@ -27,8 +27,8 @@ private const val VisibleFraction = 0.05f
 internal const val JournalLightTickMillis = 120L
 // The beam's thin lines travel up to 110 px/s and need roughly 16 fps.
 internal const val JournalBeamTickMillis = 60L
-// Keep the short bar rise and moving shimmer near 24 fps on the same grid.
-internal const val JournalBarTickMillis = 40L
+// The bars share the beam's ticks. 40 ms did not nest in 60: together they drew up to 33 frames a second.
+internal const val JournalBarTickMillis = 60L
 internal const val JournalStill = -1L
 
 /** Only draw and layer callbacks read [millis]. The chart counts from entry, the lights share wall time. */

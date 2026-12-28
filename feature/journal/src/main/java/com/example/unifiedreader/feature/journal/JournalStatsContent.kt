@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -116,7 +120,49 @@ private fun JournalPageColumn(
     val latestOnScrolledChanged by rememberUpdatedState(onScrolledChanged)
     LaunchedEffect(scrolled) { latestOnScrolledChanged(scrolled) }
     val overview = page.overview
-    BoxWithConstraints(modifier) {
+    val firstAt = page.snapshot.firstJournalAtEpochMillis()
+    val firstVisit = overview.isEmpty && firstAt == null && !page.loading
+    val sidePadding = appGutter()
+    // Half of it beside the menu button puts the two on one line.
+    val top = topInset + if (besideMenuButton) AppLayout.contentTop / 2 else AppLayout.contentTop
+    Column(modifier) {
+        // The period and Month / Year stay; the panels pile up under them.
+        if (!firstVisit) {
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(start = sidePadding, top = top, end = sidePadding, bottom = AppLayout.gridGap),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                JournalHeader(
+                    title = if (page.month) overview.monthLabel() else overview.yearLabel(),
+                    scope = selection.scope,
+                    onScopeSelected = { scope -> selection.scope = scope },
+                    canNavigatePrevious = selection.start > periodBounds(selection.period, firstAt ?: now).first,
+                    canNavigateNext = selection.start < periodBounds(selection.period, now).first,
+                    onPrevious = { selection.shift(-1) },
+                    onNext = { selection.shift(1) },
+                    compact = currentAppWindowWidth() == AppWindowWidth.Compact,
+                    modifier = Modifier.widthIn(max = JournalMaxWidth).fillMaxWidth()
+                        .then(if (besideMenuButton) Modifier.padding(start = MenuButtonRoom) else Modifier),
+                )
+            }
+        }
+        JournalPanelsList(page, selection, now, listState, if (firstVisit) top else 0.dp, firstVisit, onOpenLibrary)
+    }
+}
+
+@Composable
+private fun ColumnScope.JournalPanelsList(
+    page: JournalPage,
+    selection: JournalSelection,
+    now: Long,
+    listState: LazyListState,
+    top: Dp,
+    firstVisit: Boolean,
+    onOpenLibrary: (() -> Unit)?,
+) {
+    val overview = page.overview
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
         val sidePadding = appGutter()
         val width = (maxWidth - sidePadding * 2).coerceAtMost(JournalMaxWidth)
         val dockInset = LocalAppDockInset.current
@@ -127,30 +173,12 @@ private fun JournalPageColumn(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
             contentPadding = PaddingValues(
-                start = sidePadding,
-                // Half of it beside the menu button puts the two on one line.
-                top = topInset + if (besideMenuButton) AppLayout.contentTop / 2 else AppLayout.contentTop,
-                end = sidePadding,
-                bottom = AppLayout.contentBottom + dockInset,
+                start = sidePadding, top = top, end = sidePadding, bottom = AppLayout.contentBottom + dockInset,
             ),
         ) {
-            val firstAt = page.snapshot.firstJournalAtEpochMillis()
-            if (overview.isEmpty && firstAt == null && !page.loading) {
+            if (firstVisit) {
                 section("firstVisit") { JournalFirstVisit(onOpenLibrary) }
                 return@LazyColumn
-            }
-            section("header") {
-                JournalHeader(
-                    title = if (page.month) overview.monthLabel() else overview.yearLabel(),
-                    scope = selection.scope,
-                    onScopeSelected = { scope -> selection.scope = scope },
-                    canNavigatePrevious = selection.start > periodBounds(selection.period, firstAt ?: now).first,
-                    canNavigateNext = selection.start < periodBounds(selection.period, now).first,
-                    onPrevious = { selection.shift(-1) },
-                    onNext = { selection.shift(1) },
-                    compact = currentAppWindowWidth() == AppWindowWidth.Compact,
-                    modifier = if (besideMenuButton) Modifier.padding(start = MenuButtonRoom) else Modifier,
-                )
             }
             if (overview.isEmpty) {
                 section("empty") {

@@ -1,11 +1,11 @@
 # Roadmap
 
-28 December 2026. Android **0.60.0** (versionCode 67) is out. The pre-version check passed. The owner's iPhone has **build 36**.
+28 December 2026. Android **0.61.0** (versionCode 68) is out. The pre-version check passed. The owner's iPhone has **build 36**.
 
 ## Live plans
 
-- [Android polish](docs/plans/ANDROID_POLISH_PLAN.md) — The frame and Library shipped in 0.56.0 and 0.57.0. Round 3 (six things from the tablet) is in 0.60.0. Round 4 (a list's page as the sheet alone, two piles in the Journal, Remove download with Undo, three data fixes, the cheaper Journal light) is on local `main` after its check before the version, not pushed or released. Next the owner tries it and judges the three movements, the gap and portrait layout. Full width for Lists and a mockup of the Journal deck are still open.
-- [Android review](docs/plans/ANDROID_REVIEW_PLAN.md) — Rounds 1–2 shipped in 0.58.0 and round 3 with the queue limit in 0.59.0. Round 4 and the fix round of its review are on local `main`, not released. Next: after the next version, measure the Journal's light on the tablet (it was 61% of a core). Then redo sign-in (R5a, R15). The rest of P2 and the design choices wait for the owner.
+- [Android polish](docs/plans/ANDROID_POLISH_PLAN.md) — The frame and Library shipped in 0.56.0 and 0.57.0. Round 3 (six things from the tablet) is in 0.60.0. Round 4 (a list's page as the sheet alone, two piles in the Journal, Remove download with Undo, three data fixes, the cheaper Journal light) shipped in 0.61.0. Next the owner tries it and judges the three movements, the gap and portrait layout. Full width for Lists and a mockup of the Journal deck are still open.
+- [Android review](docs/plans/ANDROID_REVIEW_PLAN.md) — Rounds 1–2 shipped in 0.58.0 and round 3 with the queue limit in 0.59.0. Round 4 and the fix round of its review shipped in 0.61.0. With 0.61.0 the Journal's light costs 40 to 46% of a core (it was 61%); a second round and the pile's end (round 5 of the polish plan) are on local `main`, not released. Next: release, then measure again. Then redo sign-in (R5a, R15). The rest of P2 and the design choices wait for the owner.
 - [Loop](docs/plans/LOOP_NATIVE_PLAN.md) — All six Library slices were out on Android by 0.55.0. Next the owner judges the screens and motion on both devices. Check scrolling, TalkBack and VoiceOver.
 - [iPhone port](IOS_PORT_PLAN.md) — Integrated. The iPad still needs the tablet changes. Renew signing between 31 December and 2 January.
 - [iPhone review](docs/plans/IOS_REVIEW_PLAN.md) — After build 36, immediate download removal (R13) and the Library sync fix are on local `main` only. Next is build 37 with both, prepared by the iPhone's orchestrating session. R5 is scoped and postponed: do it before BookOrbit or a second account.

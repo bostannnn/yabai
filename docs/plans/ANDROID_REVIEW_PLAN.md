@@ -553,6 +553,17 @@ shimmers (88 frames in 8 s where there were 200) and stops for good with one hou
 (`top -p <pid>` and `dumpsys gfxinfo` with the Journal standing still; before: 61%, 150 frames in 6 s). The iPhone draws the
 same light at 24 a second and its chart has no gaps either (its session is told).
 
+**The light measured on the tablet with 0.61.0 (28 December, night): 40 to 46% of one core with the Journal standing still**
+(it was 61 to 62%), and still about 22 frames a second, each slow in drawing. Better, not cheap. A drawing trace (`atrace gfx
+view`, 4 s, 87 frames) says why: (1) the bars ticked every 40 ms and the beam every 60, which share no grid, so together they
+asked for up to 33 frames a second; (2) every beam tick rasterised the beam's 24 stroked curves in software ("Threaded SW Mask
+Render", 67 times, about 6 ms each on a worker thread); (3) each frame redraws the whole window (about 11 ms on RenderThread
+and 10 ms of GPU). **Second round, built, not measured:** the bars tick with the beam (60 ms; at most 16.7 frames a second
+with the time panel in view, 8.3 otherwise) and the beam is drawn as hairlines, one device pixel each, as many as a dp is
+wide, which stay on the GPU. Whether the hairlines look the same and what the Journal costs now needs the next signed build:
+measure as before (`top -p <pid>`, `dumpsys gfxinfo`, `atrace -t 4 gfx view`). If it is still dear, what is left is the
+whole-window redraw: fewer ticks, or a light that settles after a while (a design choice for the owner).
+
 ### Before the version after 0.60.0 (28 December 2026, night)
 
 One review by a fresh Codex session of `0.60.0..HEAD` (`reports/preversion4`, read, not run): one blocker and eight smaller
@@ -579,7 +590,7 @@ and lint pass on the PC. App tests on the PC's tablet emulator, each class named
 a book's score beside it. All 16 walks with the pretend server pass. (A first run of the walks failed at the first-launch
 question: it shows only on an app that was never updated, and the build had been installed twice on that emulator. Install
 clean before the walks.) The Journal's light was seen on the emulator: inside the panel's shape, behind its content.
-**Not released, not on the tablet.** Open from this round: the light's cost on the tablet. After the rotation fix: all unit tests, detekt and lint again, `LoopJournalTest` and `LoopJournalReviewTest` pass; the walks were not repeated (only the Journal's pile changed).
+**Released as 0.61.0 on 28 December 2026** (versionCode 68, `yabai-0.61.0.apk` on GitHub; the first release build failed because the runner could not fetch Robolectric's Android image from Maven, the rerun passed). Not yet on the tablet. Open from this round: the light's cost on the tablet. After the rotation fix: all unit tests, detekt and lint again, `LoopJournalTest` and `LoopJournalReviewTest` pass; the walks were not repeated (only the Journal's pile changed).
 
 ### Two decisions reported by the iPhone's review session (28 December 2026)
 

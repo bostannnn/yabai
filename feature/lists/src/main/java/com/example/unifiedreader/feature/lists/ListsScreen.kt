@@ -166,12 +166,19 @@ private fun BoxWithConstraintsScope.ListsDrawer(
     // Folders under the ones in front have to stay laid out, however far their own places have gone.
     val above = if (slides) size.pitch * (AppFolderDrawerMetrics.Edges + 1) + size.height else size.overhang
     val top = contentTopInset + AppLayout.contentTop
+    val under = AppLayout.contentBottom + contentBottomInset
+    // Room under the last folder of a pile, so the page can scroll until it lies in front.
+    val room = if (slides && shown.query.isEmpty() && openFold == null) {
+        listsPileRoom(maxHeight - top, size.height, AppListFolderDefaults.edge, cells.lastFolderIndex())
+    } else {
+        0.dp
+    }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = gridState,
         modifier = Modifier.reachingAbove(above),
         contentPadding = PaddingValues(
-            start = gutter, end = gutter, top = above + top, bottom = AppLayout.contentBottom + contentBottomInset,
+            start = gutter, end = gutter, top = above + top, bottom = maxOf(under, room),
         ),
         horizontalArrangement = Arrangement.spacedBy(gap),
     ) {

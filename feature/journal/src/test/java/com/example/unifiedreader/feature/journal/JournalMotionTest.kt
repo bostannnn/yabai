@@ -76,7 +76,7 @@ class JournalMotionTest {
     fun `soft lights beam and active bars use nested periods`() {
         assertEquals(120L, JournalLightTickMillis)
         assertEquals(60L, JournalBeamTickMillis)
-        assertEquals(40L, JournalBarTickMillis)
+        assertEquals(60L, JournalBarTickMillis)
         for (tick in 120L..1_200L step 120L) {
             assertEquals(1L, journalFrameDelay(tick - 1, JournalBeamTickMillis))
             assertEquals(1L, journalFrameDelay(tick - 1, JournalBarTickMillis))

@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppFolderDrawerMetrics
 import com.example.unifiedreader.ui.components.AppListFolderSize
 
@@ -118,3 +119,13 @@ internal fun Modifier.reachingAbove(above: Dp): Modifier = layout { measurable, 
     val list = measurable.measure(constraints.copy(minHeight = constraints.minHeight + extra, maxHeight = constraints.maxHeight + extra))
     layout(list.width, list.height - extra) { list.place(0, -extra) }
 }
+
+/** The index in its pile of the folder that ends the page, or null when something else follows the piles. */
+internal fun List<PlacedListsCell>.lastFolderIndex(): Int? = (lastOrNull()?.cell as? ListsCell.Folder)?.index
+
+/**
+ * The space to keep under the last folder so it can come to the front: the [viewport] under the top inset, less
+ * the folder and the edges of the ones it covers. Nothing for a pile of one.
+ */
+internal fun listsPileRoom(viewport: Dp, folder: Dp, edge: Dp, last: Int?): Dp =
+    if (last == null || last == 0) 0.dp else viewport - folder - edge * minOf(last, AppFolderDrawerMetrics.Edges)
