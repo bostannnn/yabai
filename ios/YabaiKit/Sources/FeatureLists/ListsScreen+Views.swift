@@ -43,79 +43,99 @@ public struct ListsScreen: View {
   }
   // Rows that change with every letter don't glide: each spring would start over before the last one ends.
   private var filtering: Bool { !trimmed(state.route.searchQuery).isEmpty }
+  // At the accessibility sizes the tools would take most of the screen, and no folders pile up under them.
+  private var toolsStay: Bool { !typeSize.isAccessibilitySize }
   private var catalogue: some View {
     GeometryReader { geometry in
       let columns = drawerColumns(width: geometry.size.width)
       let size = folderSize(columns: columns, height: geometry.size.height)
-      let width = max(0, geometry.size.width - 2 * appGutter() - AppListFolderDefaults.gap * CGFloat(columns - 1)) / CGFloat(columns)
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: .zero) {
-          // Part of the content: the scroll view comes to rest on its first item, past any padding around the stack.
-          Spacer(minLength: .zero).frame(height: contentTopInset + AppLayout.contentTop)
-          if let searchQuery, state.route.selection == nil {
-            AppSearchField(
-              query: searchQuery, placeholder: "Search lists and books", height: AppLayout.iconTouchSize
-            )
-            .disabled(flight?.shown != nil || state.route.openListId != nil)
-            .padding(.horizontal, appGutter()).padding(.bottom, AppLayout.gridGap)
-          }
-          ForEach(state.rows) { row in
-            drawingRow(row, width: width, size: size, viewport: geometry.size.height)
-              .padding(.horizontal, appGutter())
-              .id(row.firstCellIndex)
-              .onGeometryChange(for: CGRect.self) { [space = scroll.content] proxy in
-                proxy.frame(in: .named(space))
-              } action: { frame in
-                scroll.measure(frame, row: row, position: $position)
-              }
-              .onDisappear { scroll.forget(row) }
-          }
-          if !trimmed(state.route.searchQuery).isEmpty {
-            let count = state.catalog.listsOf(.All).filter { state.catalog.preference($0).hidden }.count
-            AppSettingsRow("What Lists shows", supporting: "\(count) hidden", onClick: state.actions.onShowWhatListsShows)
-          }
-        }.animation(reduceMotion || filtering ? nil : AppMotion.spatial, value: state.revision).scrollTargetLayout()
-          .padding(.bottom, bottomSpace(size: size, viewport: geometry.size.height))
-          .coordinateSpace(name: scroll.content)
+      VStack(spacing: .zero) {
+        if toolsStay { tools.appStaysAboveScroll() }
+        GeometryReader { pane in drawer(columns: columns, size: size, pane: pane.size) }
       }
-        .frame(width: geometry.size.width, height: geometry.size.height)
-        .coordinateSpace(name: scroll.viewport)
-        .scrollDismissesKeyboard(.interactively).scrollPosition($position)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
-          scroll.scroll(y, state: state, size: size)
-        }
-        .onScrollPhaseChange { _, phase in scroll.phase(phase, state: state, size: size) }
-        .onDisappear { scroll.save(state, size: size) }
-        .onChange(of: DrawerLayout(columns: columns, size: size), initial: true) { _, layout in
-          var transaction = Transaction()
-          transaction.disablesAnimations = true
-          withTransaction(transaction) {
-            try? state.resizeGrid(columns: layout.columns, overlaps: layout.size.overlaps)
-          }
-        }
-        .task(latest: DrawerLayout(columns: state.columns, size: size, packed: state.overlaps)) {
-          guard columns == state.columns, size.overlaps == state.overlaps else { return }
-          scroll.restore(state, size: size, position: $position)
-        }
-        .onLatest(of: state.scrollReset) { _, _ in scroll.reset($position) }
-        .onLatest(of: state.route.scrolled) { _, value in onScrolledChanged(value) }
-        .onLatest(of: state.route.filter) { _, _ in try? state.synchronize() }
-        .onLatest(of: state.route.searchQuery) { _, _ in try? state.synchronize() }
-        .overlay(alignment: .topTrailing) {
-          if trimmed(state.route.searchQuery).isEmpty, let letters = state.page?.letters {
-            let top = contentTopInset + AppLayout.contentTop
-            let stripEnd = max(.zero, (appGutter() - AppLetterStripDefaults.width) / 2)
-            let fitted = max(.zero, (geometry.size.height - top - AppLayout.contentBottom) / CGFloat(max(1, state.letterStrip.count)))
-            AppLetterStrip(letters: state.letterStrip, present: letters, current: state.currentLetter,
-              letterHeight: min(AppLetterStripDefaults.letterHeightCompact, fitted)) { letter in
-              if let index = state.letterTargets[letter],
-                 let row = state.rows.last(where: { $0.firstCellIndex <= index }) {
-                scroll.seek(row, distance: row.jump(index: index, size: size), position: $position)
-              }
-            }.padding(.top, top).padding(.trailing, stripEnd)
-          }
-        }
     }
+  }
+
+  /// Search, the places, and a place's kinds and Sort.
+  private var tools: some View {
+    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      if let searchQuery {
+        AppSearchField(
+          query: searchQuery, placeholder: "Search lists and books", height: AppLayout.iconTouchSize
+        )
+        .disabled(flight?.shown != nil || state.route.openListId != nil)
+      }
+      let page = filtering ? nil : state.page
+      HStack(spacing: AppLayout.headingGap) {
+        ScrollView(.horizontal) { ListsPlacesRow(state: state, places: state.catalog.places) }.scrollIndicators(.hidden)
+        if let page { ListsSortButton(page: page, named: state.columns > 1) { try? state.setChoice($0) } }
+      }
+      if let page, !page.kinds.isEmpty { ListsKindsRow(page: page) { try? state.setChoice($0) } }
+    }.padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop)
+  }
+
+  private func drawer(columns: Int, size: AppListFolderSize, pane: CGSize) -> some View {
+    let width = max(0, pane.width - 2 * appGutter() - AppListFolderDefaults.gap * CGFloat(columns - 1)) / CGFloat(columns)
+    return ScrollView {
+      LazyVStack(alignment: .leading, spacing: .zero) {
+        if !toolsStay { tools.padding(.bottom, AppLayout.gridGap) }
+        ForEach(state.rows) { row in
+          drawingRow(row, width: width, size: size, viewport: pane.height)
+            .padding(.horizontal, appGutter())
+            .id(row.firstCellIndex)
+            .onGeometryChange(for: CGRect.self) { [space = scroll.content] proxy in
+              proxy.frame(in: .named(space))
+            } action: { frame in
+              scroll.measure(frame, row: row, position: $position)
+            }
+            .onDisappear { scroll.forget(row) }
+        }
+        if !trimmed(state.route.searchQuery).isEmpty {
+          let count = state.catalog.listsOf(.All).filter { state.catalog.preference($0).hidden }.count
+          AppSettingsRow("What Lists shows", supporting: "\(count) hidden", onClick: state.actions.onShowWhatListsShows)
+        }
+      }.animation(reduceMotion || filtering ? nil : AppMotion.spatial, value: state.revision).scrollTargetLayout()
+        .padding(.bottom, bottomSpace(size: size, viewport: pane.height))
+        .coordinateSpace(name: scroll.content)
+    }
+      .scrollClipDisabled(toolsStay)
+      .frame(width: pane.width, height: pane.height)
+      .coordinateSpace(name: scroll.viewport)
+      .scrollDismissesKeyboard(.interactively).scrollPosition($position)
+      .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
+        scroll.scroll(y, state: state, size: size)
+      }
+      .onScrollPhaseChange { _, phase in scroll.phase(phase, state: state, size: size) }
+      .onDisappear { scroll.save(state, size: size) }
+      .onChange(of: DrawerLayout(columns: columns, size: size), initial: true) { _, layout in
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+          try? state.resizeGrid(columns: layout.columns, overlaps: layout.size.overlaps)
+        }
+      }
+      .task(latest: DrawerLayout(columns: state.columns, size: size, packed: state.overlaps)) {
+        guard columns == state.columns, size.overlaps == state.overlaps else { return }
+        scroll.restore(state, size: size, position: $position)
+      }
+      .onLatest(of: state.scrollReset) { _, _ in scroll.reset($position) }
+      .onLatest(of: state.route.scrolled) { _, value in onScrolledChanged(value) }
+      .onLatest(of: state.route.filter) { _, _ in try? state.synchronize() }
+      .onLatest(of: state.route.searchQuery) { _, _ in try? state.synchronize() }
+      .overlay(alignment: .topTrailing) {
+        if trimmed(state.route.searchQuery).isEmpty, let letters = state.page?.letters {
+          let top = toolsStay ? .zero : contentTopInset + AppLayout.contentTop
+          let stripEnd = max(.zero, (appGutter() - AppLetterStripDefaults.width) / 2)
+          let fitted = max(.zero, (pane.height - top - AppLayout.contentBottom) / CGFloat(max(1, state.letterStrip.count)))
+          AppLetterStrip(letters: state.letterStrip, present: letters, current: state.currentLetter,
+            letterHeight: min(AppLetterStripDefaults.letterHeightCompact, fitted)) { letter in
+            if let index = state.letterTargets[letter],
+               let row = state.rows.last(where: { $0.firstCellIndex <= index }) {
+              scroll.seek(row, distance: row.jump(index: index, size: size), position: $position)
+            }
+          }.padding(.top, top).padding(.trailing, stripEnd)
+        }
+      }
   }
   private struct DrawerLayout: Equatable {
     let columns: Int
@@ -174,13 +194,9 @@ public struct ListsScreen: View {
 
   @ViewBuilder private func cell(_ placed: ListsCellPresentation) -> some View {
     switch placed.cell {
-    case .Places(let places):
-      ScrollView(.horizontal) { ListsPlacesRow(state: state, places: places) }.scrollIndicators(
-        .hidden)
-    case .Tools(let page): ListsToolRow(page: page) { try? state.setChoice($0) }
     case .Card(let underWay):
       ListUnderWayRow(underWay: underWay, cover: cover) { state.actions.onContinue(underWay) }
-    case .Heading, .Folder, .Blank: EmptyView()
+    case .Places, .Tools, .Heading, .Folder, .Blank: EmptyView()
     case .Rows(_, let lists, let top, let bottom, _, _, _, let highlight):
       VStack(spacing: .zero) {
         if !top { AppListRowDivider() }
@@ -240,33 +256,45 @@ struct ListsPanelSegment: ViewModifier {
       AppListRowDefaults.segmentShape(top: top, bottom: bottom))
   }
 }
-private struct ListsToolRow: View {
+private struct ListsKindsRow: View {
   let page: ListsPlacePage
+  let onChoiceChange: (ListsPlaceChoice) -> Void
+  var body: some View {
+    ScrollView(.horizontal) {
+      HStack(spacing: AppLayout.smallGap) {
+        ForEach(page.kinds, id: \.first) { kind in
+          AppTabPill(
+            kind.first.label, selected: kind.first == page.choice.kind,
+            count: kind.first == .All ? nil : Int32(clamping: kind.second)
+          ) {
+            onChoiceChange(page.choice.copy { $0.kind = kind.first })
+          }
+        }
+      }
+    }.scrollIndicators(.hidden)
+  }
+}
+/// Stands at the end of the places, so it is always in the same spot. On a phone the heading over the folders names the order.
+private struct ListsSortButton: View {
+  let page: ListsPlacePage
+  let named: Bool
   let onChoiceChange: (ListsPlaceChoice) -> Void
   @State private var sortOpen = false
   var body: some View {
-    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      ScrollView(.horizontal) {
-        HStack(spacing: AppLayout.smallGap) {
-          ForEach(page.kinds, id: \.first) { kind in
-            AppTabPill(
-              kind.first.label, selected: kind.first == page.choice.kind,
-              count: kind.first == .All ? nil : Int32(clamping: kind.second)
-            ) {
-              onChoiceChange(page.choice.copy { $0.kind = kind.first })
-            }
-          }
-        }
-      }.scrollIndicators(.hidden)
-      AppChip(page.choice.sort.label, selected: false, leadingIcon: .SwapVert) {
-        sortOpen = true
-      }.modifier(AppSideSheet(isPresented: $sortOpen, title: "Sort lists", height: .content, loop: true) {
-        ListsPlaceSortOptions(page: page) { choice in
-          sortOpen = false
-          onChoiceChange(choice)
-        }
-      })
-    }
+    let label = "Sort by " + page.choice.sort.label
+    Group {
+      if named {
+        AppChip(page.choice.sort.label, selected: false, leadingIcon: .SwapVert) { sortOpen = true }
+          .fixedSize().accessibilityLabel(label)
+      } else {
+        AppIconButton(.SwapVert, label: label) { sortOpen = true }
+      }
+    }.modifier(AppSideSheet(isPresented: $sortOpen, title: "Sort lists", height: .content, loop: true) {
+      ListsPlaceSortOptions(page: page) { choice in
+        sortOpen = false
+        onChoiceChange(choice)
+      }
+    })
   }
 }
 private func listOrderIcon(_ sort: ListsSort) -> AppIcons {
