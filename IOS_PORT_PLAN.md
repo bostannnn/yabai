@@ -43,7 +43,8 @@ Installed over build 34 with its data, on the owner's word in the review session
 **Next, in this order:**
 
 1. The owner's look at build 35.
-2. Build 35's start **is recorded, twice** (numbers in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md)): less work in all than build 34, but two things got slower, the library's index on the main thread and the covers' file checks. The review session is fixing both on the owner's word. After that: a Kavita sync keeps the main thread 35 to 60 % busy for 13 seconds; not looked into yet.
+2. Build 35's start **is recorded, twice** (numbers in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md)): less work in all than build 34, but two things got slower, the library's index on the main thread and the covers' file checks. Both are fixed in `main` (`b18f43df`) and not on the phone: the index is built off the main thread before the catalog is shown, and the cover folders are read in one pass. Only a recording of the next build can show whether that is enough; why the file checks took five times longer is not explained.
+   **Owed before the next build:** `W12ReaderFixesTests/testEPUBTurnsAndReopen`, every walk with `--release`, that recording. Then a Kavita sync, which kept the main thread 35 to 60 % busy for 13 seconds in one recording; not looked into yet.
 3. The owner's decisions R5 and R13. After that the open iPhone and iPad work: two title lines under a cover, Android's decisions of 0.56.0 and 0.57.0 for the iPad, the Downloads ring (V12 below).
 
 **The two rounds of fixes.** Another session ran it: the owner chose, Codex wrote, three Opus reviews with one fix round each. The full table, with the proof for each, is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md), "Phase 2 log".
