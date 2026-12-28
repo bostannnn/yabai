@@ -437,3 +437,25 @@ The owner says keep or drop for each, after trying them on the tablet.
 ## Decisions
 
 None yet.
+
+## Round 3: six things from the owner's tablet (28 December 2026)
+
+Run by the Android review's orchestrator (`claude/magical-bose-f39566`), after 0.59.0. The owner's order: the small fixes, then the
+title bar's mockup, then the Journal; a design step waits for their choice. "If something is missing from Loop, we add it for iOS too."
+
+| # | What the owner saw | Cause | Where it stands |
+|---|---|---|---|
+| 1 | The Journal lacks the iPhone's animations | No card pile, no moving light, By hour bars neither grow nor shimmer | Bars and light: being written. The pile needs a mockup for two columns |
+| 2 | The handle on a series does nothing | It only went left, from a strip 20 wide; a series has no pane | Built: a tap or a drag covers the rail and brings it back. Seen on the emulator |
+| 3 | Busy titles (a series, a list) | Eight things in one row | Mockup `polish/src/round3-titles.html`: Now, A, B, C. **The owner chooses** |
+| 4 | A line across the top of the pane | The back layer was drawn in two clips that met 28 below the sheet's top | Built: one draw (`AppBackLayer.kt`, `LibraryGround.kt`). Not seen running |
+| 5 | A list's page can't hide its strip or go full screen | Only Strip and Pane were allowed there | Built: Pane, Strip and Rail. Full needs `AppSheetHost` to let a list's sheet over the rail: not done |
+| 6 | EPUB: no chapter marks, no pages left in the chapter | Lost in 0.52.0 (`3948d1e8`, `4672a0fa`) without a decision; Loop's prototype has neither | Built: ticks on the slider, "225 / 684 · 6 left in chapter". The iPhone builds the same, with the same values |
+
+- **Commits** (in the branch, not in `main`): `5bd27301` the line, `966f76e8` the handle and the list's widths, `00865ccb` and `347764b0`
+  the reader. All unit tests, detekt, lint and the debug app pass on the PC. The `reader` and `progress` walks pass.
+- **Tick values, shared with the iPhone:** 1.5 by 10, round, across the 4-high track, under the knob; the fill's colour when read, ink at
+  0.4 ahead (0.8 in high contrast); none closer than 5 to the one before or to an end; chosen in reading order, then mirrored.
+- **Seen on the emulator:** the handle (tap and drag, both ways), a chapter tick on the EPUB slider. **Not seen:** the line (the pretend
+  server has no book in progress), the page line with the chapter's count (the bars were up), a list's page at Rail, anything on the tablet.
+- **Not decided:** chapter progress and read marks in Contents, the running chapter heading over a page: both went in the same commits.
