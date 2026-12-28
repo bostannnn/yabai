@@ -5,6 +5,19 @@ import Testing
 @testable import DataKavita
 
 struct KavitaJournalSyncSupportTest {
+  @Test func replacementUsesSnapshotFromBeforeReviewRequest() async throws {
+    let item = readableItem(sourceType: .KAVITA, remoteId: "42")
+    let old = journalEntry(item: item, rating: 7, reviewText: "old").copy { $0.syncState = .CLEAN }
+    let repository = RecordingJournalRepository()
+    let api = FakeKavitaApi(currentUserId: 1)
+    repository.readClean = { api.requestedReviewUserId == nil ? [old] : [] }
+    try await pullKavitaJournalCache(
+      api: api, accessToken: "test", libraries: [], entries: [], journalRepository: repository)
+    #expect(api.requestedReviewUserId == 1)
+    #expect(repository.pullAtReplacement?.source == .KAVITA)
+    #expect(repository.pullAtReplacement?.clean[item.id] == old)
+  }
+
   @Test func cancellationAfterAcceptanceDoesNotResendReview() async throws {
     let item = readableItem(sourceType: .KAVITA, remoteId: "42")
     let repository = PendingReview(journalEntry(item: item, rating: 7, reviewText: "Review"))
