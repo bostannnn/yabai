@@ -369,11 +369,38 @@ public struct LibraryScrollCommand: Equatable {
     selectionCache?.all = all
     return all
   }
+  private struct Rail {
+    let items: [ReadableItem]
+    let mode: LibrarySortMode
+    let starts: ModelStringMap<Int>
+    let letters, reversed: [String]
+  }
+  @ObservationIgnored private var cachedRail: Rail?
+  @ObservationIgnored private(set) var railBookReads = 0
+  private var rail: Rail {
+    let items = input.items
+    let mode = input.sortMode
+    // Keep both arrays alive during the identity check. An edit copies the shared buffer.
+    if let cachedRail, cachedRail.mode == mode, cachedRail.items.count == items.count,
+      items.withUnsafeBufferPointer({ current in
+        cachedRail.items.withUnsafeBufferPointer { $0.baseAddress == current.baseAddress }
+      })
+    { return cachedRail }
+    var starts = ModelStringMap<Int>()
+    for (offset, item) in items.enumerated() {
+      railBookReads += 1
+      if let letter = item.sortFilterLetter(sortMode: mode), starts[letter] == nil {
+        starts[letter] = offset
+      }
+    }
+    let letters = alphabetNavigationSections(sectionKeys: starts.keys)
+    let rail = Rail(items: items, mode: mode, starts: starts, letters: letters, reversed: letters.reversed())
+    cachedRail = rail
+    return rail
+  }
   public var letters: [String] {
     if paging != nil { return alphabetSections.map(\.letter) }
-    let sections = alphabetNavigationSections(
-      sectionKeys: input.items.compactMap { $0.sortFilterLetter(sortMode: input.sortMode) })
-    return input.sortReversed ? sections.reversed() : sections
+    return input.sortReversed ? rail.reversed : rail.letters
   }
   public var railVisible: Bool {
     input.showSortControl && input.sortMode.usesAlphabetRail && trimmed(input.searchQuery).isEmpty
@@ -694,9 +721,7 @@ public struct LibraryScrollCommand: Equatable {
     if paging != nil {
       offset = alphabetSections.first { textEquals($0.letter, letter) }?.itemOffset
     } else {
-      offset = input.items.firstIndex {
-        $0.sortFilterLetter(sortMode: input.sortMode).map { textEquals($0, letter) } == true
-      }
+      offset = rail.starts[letter]
     }
     if let offset { requestScroll(.init(index: leadingCount + offset)) }
   }
@@ -738,5 +763,34 @@ public struct LibraryScrollCommand: Equatable {
   }
   public func dispose() {
     if !isLeaving { callbacks.onCoverViewportScrollingChanged(false) }
+  }
+}
+
+// Serialize access to the panel's partial index across queries and openings of the same catalog.
+package actor LibraryPanelSearch {
+  private let computer = LibraryDerivedStateComputer()
+  private var index = LibrarySearchIndex.Incremental([])
+  package private(set) var indexBuilds = 0
+  package init() {}
+
+  package func compute(_ input: LibraryDerivedStateInput) throws -> LibraryDerivedState {
+    try Task.checkCancellation()
+    var request = input
+    // Ask only for source rows and progress. The panel never displays the grid's sorted list.
+    request.pagedGridActive = true
+    var result = try computer.computeQuick(request)
+    try Task.checkCancellation()
+    if index.items != result.sourceItems {
+      index = .init(result.sourceItems)
+      indexBuilds += 1
+    }
+    if nonblank(input.selectedLibrarySearchQuery) != nil {
+      let order: LibraryItemComparator? =
+        input.isSeriesBrowseActive ? { canonicalSeriesIssueComparator($0, $1) } : nil
+      result.visibleItems = try index.matches(query: input.selectedLibrarySearchQuery, tieBreaker: order)
+    } else {
+      result.visibleItems = []
+    }
+    return result
   }
 }

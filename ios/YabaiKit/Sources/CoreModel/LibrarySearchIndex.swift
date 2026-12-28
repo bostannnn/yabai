@@ -21,24 +21,55 @@ package struct LibrarySearchIndex: Sendable {
   func matches(
     tokens: [String], tieBreaker: LibraryItemComparator?, preserveInputOrder: Bool
   ) -> [ReadableItem] {
+    Self.matches(items, tokens, tieBreaker, preserveInputOrder, checkActive: {}) { offset, _ in
+      entries.indices.contains(offset) ? entries[offset] : nil
+    }
+  }
+
+  // The panel has one serial reader. Keep the normalized prefix even if typing interrupts a cold scan.
+  package struct Incremental: Sendable {
+    package let items: [ReadableItem]
+    private var entries: [Entry] = []
+    package init(_ items: [ReadableItem]) { self.items = items }
+
+    package mutating func matches(
+      query: String, tieBreaker: LibraryItemComparator?, visit: () -> Void = {}
+    ) throws -> [ReadableItem] {
+      try LibrarySearchIndex.matches(
+        items, words(normalizedSearchText(query)), tieBreaker, false, checkActive: Task.checkCancellation
+      ) { offset, item in
+        visit()
+        if entries.indices.contains(offset) { return entries[offset] }
+        let entry = Entry(item)
+        entries.append(entry)
+        return entry
+      }
+    }
+  }
+
+  private static func matches(
+    _ items: [ReadableItem], _ tokens: [String], _ tieBreaker: LibraryItemComparator?,
+    _ preserveInputOrder: Bool, checkActive: () throws -> Void, entryAt: (Int, ReadableItem) -> Entry?
+  ) rethrows -> [ReadableItem] {
     guard !tokens.isEmpty else { return items }
     let phrase = tokens.joined(separator: " ")
     var matches: [(offset: Int, rank: Int, item: ReadableItem, label: String)] = []
-    for (offset, entry) in entries.enumerated() {
-      if let rank = entry.rank(tokens, phrase), items.indices.contains(offset) {
-        matches.append((offset, rank, items[offset], entry.label))
+    for (offset, item) in items.enumerated() {
+      try checkActive()
+      if let entry = entryAt(offset, item), let rank = entry.rank(tokens, phrase) {
+        matches.append((offset, rank, item, entry.label))
       }
     }
-    // Entries and items are immutable, with one entry per item in the same order.
     if !preserveInputOrder {
-      matches.sort { a, b in
+      try matches.sort { a, b in
+        try checkActive()
         if a.rank != b.rank { return a.rank < b.rank }
         let order = tieBreaker.map { $0(a.item, b.item) }
           ?? caseInsensitiveCompare(a.label, b.label)
         return order == 0 ? a.offset < b.offset : order < 0
       }
     }
-    return matches.map(\.item)
+    return try matches.map { try checkActive(); return $0.item }
   }
 
   private struct Entry: Sendable {

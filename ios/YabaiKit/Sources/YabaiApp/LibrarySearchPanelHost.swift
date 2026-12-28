@@ -10,7 +10,7 @@ extension PhoneFrame {
     let source = ui.selectedSource
     let crossTab = ui.topLevel != .Library
     let page = crossTab ? ui.withFiltersBack() : ui
-    sourceSearch = SourceSearch()
+    if sourceSearch == nil { sourceSearch = SourceSearch() }
     let origin = ui.topLevel
     searchOrigin = origin
     let controller = LibrarySearchPanelController()
@@ -65,7 +65,6 @@ extension PhoneFrame {
 
   private func clearSearchPanel() {
     sourceSearch?.cancel()
-    sourceSearch = nil
     searchOrigin = nil
     search = nil
   }
@@ -92,13 +91,17 @@ extension PhoneFrame {
 
 // Each panel projects its own query over the catalog, independently of the grid.
 @MainActor final class SourceSearch {
-  private let computer = LibraryDerivedStateComputer()
+  let computer = LibraryPanelSearch()
   private var lastInput: LibraryDerivedStateInput?
   private var job: Task<Void, Error>?
   private var lastSorting: LibraryTagSorting?
   private var lastPanels: [LibraryFilterPanel]?
 
-  func cancel() { job?.cancel() }
+  func cancel() {
+    job?.cancel()
+    job = nil
+    lastInput = nil
+  }
 
   func update(_ ui: AppUiState, frame: PhoneFrame, panel: LibrarySearchPanelState) {
     var input = ui.toLibraryDerivedStateInput()
@@ -119,7 +122,7 @@ extension PhoneFrame {
     let request = input
     job = frame.graph.ownerScope.launch { [weak self, weak frame, weak panel, computer] in
       try Task.checkCancellation()
-      let result = try computer.computeQuick(request)
+      let result = try await computer.compute(request)
       try Task.checkCancellation()
       let recent = nonblank(request.selectedLibrarySearchQuery) == nil
         ? LibrarySearchPanelState.recentBooks(result.sourceItems, source: request.selectedSource,
