@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.journal.JournalEventRecorder
 import com.example.unifiedreader.journal.JournalProgressInput
+import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.feature.reader.comics.ComicReaderProgressStore
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
@@ -12,7 +13,6 @@ import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 
 /**
  * Records the reader's progress in the journal. [visitStartedAt] says when the reader's visit to a
@@ -23,8 +23,10 @@ class JournalRecordingReaderSessionStore(
     private val delegate: ReaderSessionStore,
     private val journalEventRecorder: JournalEventRecorder,
     private val visitStartedAt: (itemId: String) -> Long? = { null },
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
 ) : ReaderSessionStore by delegate {
+    private val writes = journalEventRecorder.journalWrites ?: JournalWriteQueue(scope)
+
     override fun saveProgress(
         item: ReadableItem,
         locator: ReaderLocator,
@@ -44,7 +46,7 @@ class JournalRecordingReaderSessionStore(
             updatedAtEpochMillis = updatedAtEpochMillis,
         )
         val visitStartedAt = visitStartedAt(item.id)
-        scope.launch {
+        writes.submitVisit(item.id, "record reading progress", locator.journalVisit) {
             journalEventRecorder.recordReaderProgress(
                 JournalProgressInput(
                     item = item,
@@ -73,13 +75,23 @@ class JournalRecordingComicReaderProgressStore(
     private val delegate: ComicReaderProgressStore,
     private val journalEventRecorder: JournalEventRecorder,
     private val visitStartedAt: (itemId: String) -> Long? = { null },
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
 ) : ComicReaderProgressStore by delegate {
+    private val writes = journalEventRecorder.journalWrites ?: JournalWriteQueue(scope)
+
     override fun savePage(
         item: ReadableItem,
         pageIndex: Int,
         pageCount: Int,
         isFinished: Boolean,
+    ) = savePage(item, pageIndex, pageCount, isFinished, journalVisit = null)
+
+    override fun savePage(
+        item: ReadableItem,
+        pageIndex: Int,
+        pageCount: Int,
+        isFinished: Boolean,
+        journalVisit: Long?,
     ) {
         val safePageCount = pageCount.coerceAtLeast(0)
         val safePageIndex = if (safePageCount > 0) {
@@ -100,8 +112,9 @@ class JournalRecordingComicReaderProgressStore(
         val moved = previousPageIndex != null && previousPageIndex != safePageIndex
         if (safePageIndex == null || !(moved || finishedNow)) return
         val displayPage = safePageIndex + 1
+        val occurredAt = System.currentTimeMillis()
         val visitStartedAt = visitStartedAt(item.id)
-        scope.launch {
+        writes.submitVisit(item.id, "record reading progress", journalVisit) {
             journalEventRecorder.recordReaderProgress(
                 JournalProgressInput(
                     item = item,
@@ -109,7 +122,7 @@ class JournalRecordingComicReaderProgressStore(
                     percent = displayPage.toDouble() / safePageCount,
                     pageCount = safePageCount,
                     isFinished = isFinished,
-                    occurredAtEpochMillis = System.currentTimeMillis(),
+                    occurredAtEpochMillis = occurredAt,
                     visitStartedAtEpochMillis = visitStartedAt,
                 ),
             )

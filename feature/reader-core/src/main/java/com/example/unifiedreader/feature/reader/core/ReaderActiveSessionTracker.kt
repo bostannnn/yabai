@@ -3,15 +3,19 @@ package com.example.unifiedreader.feature.reader.core
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.journal.JournalReadingSessionInput
 import com.example.unifiedreader.journal.JournalReadingSessionRecorder
+import com.example.unifiedreader.journal.JournalWriteQueue
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 class ReaderActiveSessionTracker(
     private val item: ReadableItem,
     private val recorder: JournalReadingSessionRecorder,
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
 ) {
+    private val writes = recorder.journalWrites ?: JournalWriteQueue(scope)
+    // The final page may be saved after flushAndReset. Keep its generation until the next start.
+    var journalVisit: Long? = null
+        private set
     private var startedAtEpochMillis: Long? = null
     private var fromPage: Int? = null
     private var fromPercent: Double? = null
@@ -21,6 +25,7 @@ class ReaderActiveSessionTracker(
         percent: Double?,
     ) {
         if (startedAtEpochMillis != null) return
+        journalVisit = recorder.journalWrites?.startVisit(item.id)
         startedAtEpochMillis = nowEpochMillis()
         fromPage = page
         fromPercent = percent
@@ -46,7 +51,7 @@ class ReaderActiveSessionTracker(
             fromPercent = fromPercent,
             toPercent = percent,
         )
-        scope.launch { recorder.recordReadingSession(input) }
+        writes.submitVisit(item.id, "record reading session", journalVisit) { recorder.recordReadingSession(input) }
     }
 }
 

@@ -52,6 +52,7 @@ import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.LoopType
 import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppSideSheetScope
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppTextButton
@@ -61,7 +62,12 @@ import com.example.unifiedreader.ui.components.AppTonalButton
 internal sealed interface JournalSheetPage {
     data class Day(val day: JournalActivityDay) : JournalSheetPage
 
-    data class Item(val itemId: String) : JournalSheetPage
+    data class Item(val itemId: String) : JournalSheetPage {
+        fun requestRemoval(dismissThen: (() -> Unit) -> Unit, onRemoveItem: (String) -> Unit) {
+            // Let disposal submit the draft before the user can confirm deletion.
+            dismissThen { onRemoveItem(itemId) }
+        }
+    }
 
     /** The finished books carrying one name under Most read. */
     data class Name(val group: JournalMostReadGroup, val row: JournalFacetRow) : JournalSheetPage
@@ -98,7 +104,7 @@ internal fun JournalSheet(
 ) {
     val closeMissing = if (pages.size > 1) onBack else onDismiss
     val openItem = { id: String -> onOpenPage(JournalSheetPage.Item(id)) }
-    JournalSheetFrame(pages, overview, onBack, onDismiss) { page, dismiss ->
+    JournalSheetFrame(pages, overview, onBack, onDismiss) { page, sheet ->
         val browser = remember(overview, page) { overview.titleBrowser(page) }
         // Each page starts at its top.
         val listState = remember(page) { LazyListState() }
@@ -140,12 +146,9 @@ internal fun JournalSheet(
                             onCoverVisible = onCoverVisible,
                             onSaveJournalEntry = onSaveJournalEntry,
                             onOpenInLibrary = onOpenInLibrary?.let { open ->
-                                summary.catalogItem?.let { catalogItem -> { open(catalogItem); dismiss() } }
+                                summary.catalogItem?.let { catalogItem -> { open(catalogItem); sheet.dismiss() } }
                             },
-                            onRemove = {
-                                dismiss()
-                                onRemoveItem(summary.item.itemId)
-                            },
+                            onRemove = { page.requestRemoval(sheet::dismissThen, onRemoveItem) },
                         )
                     }
                 }
@@ -160,7 +163,7 @@ private fun JournalSheetFrame(
     overview: JournalPeriodOverview,
     onBack: () -> Unit,
     onDismiss: () -> Unit,
-    content: @Composable (JournalSheetPage, () -> Unit) -> Unit,
+    content: @Composable (JournalSheetPage, AppSideSheetScope) -> Unit,
 ) {
     if (pages.isEmpty()) return
     LoopDetailSheet(onDismissRequest = onDismiss) {
@@ -189,7 +192,7 @@ private fun JournalSheetFrame(
             back = if (pages.size > 1) AppScreenBack(target = pages.dropLast(1), onBack = onBack) else null,
             transitionFor = { from, to -> if (to.size > from.size) AppScreenTransition.Forward else AppScreenTransition.Backward },
         ) { shown ->
-            content(shown.last(), dismiss)
+            content(shown.last(), this@LoopDetailSheet)
         }
         if (pages.last() is JournalSheetPage.Item) {
             LoopPrimaryAction("Done", AppIcons.Check, dismiss, Modifier.padding(AppLayout.inset))

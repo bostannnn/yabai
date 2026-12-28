@@ -293,11 +293,11 @@ data class JournalReadingSessionInput(
     val syncState: SyncState? = null,
 )
 
-interface JournalEventRecorder {
+interface JournalEventRecorder : JournalWriteOwner {
     suspend fun recordReaderProgress(input: JournalProgressInput)
 }
 
-interface JournalReadingSessionRecorder {
+interface JournalReadingSessionRecorder : JournalWriteOwner {
     suspend fun recordReadingSession(input: JournalReadingSessionInput)
 }
 

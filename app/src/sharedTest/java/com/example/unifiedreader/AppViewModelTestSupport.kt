@@ -316,6 +316,7 @@ internal fun createViewModel(
         libraryReadStatusController = AppLibraryReadStatusController(
             applyReadStatusChangeUseCase = ApplyReadStatusChangeUseCase(
                 progressSyncStore = ReaderSessionProgressStoreAdapter(readerSessionStore),
+                journalRepository = journalRepository,
             ),
         ),
         comicReadingDirectionController = AppComicReadingDirectionController(

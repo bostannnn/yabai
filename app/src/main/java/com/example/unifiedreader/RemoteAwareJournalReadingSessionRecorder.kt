@@ -13,6 +13,8 @@ class RemoteAwareJournalReadingSessionRecorder @Inject constructor(
     @Suppress("UNUSED_PARAMETER")
     remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
 ) : JournalReadingSessionRecorder {
+    override val journalWrites get() = delegate.journalWrites
+
     override suspend fun recordReadingSession(
         input: JournalReadingSessionInput,
     ) {

@@ -13,17 +13,18 @@ internal data class PdfReaderPosition(
     val pageIndex: Int = 0,
     val userNavigated: Boolean = false,
     val isFinished: Boolean = false,
+    val journalVisit: Long? = null,
 ) {
-    fun moveTo(target: Int, pageCount: Int): PdfReaderPosition {
+    fun moveTo(target: Int, pageCount: Int, visit: Long? = null): PdfReaderPosition {
         if (pageCount <= 0) return this
         val page = target.coerceIn(0, pageCount - 1)
-        return if (page == pageIndex) this else PdfReaderPosition(page, userNavigated = true)
+        return if (page == pageIndex) this else PdfReaderPosition(page, userNavigated = true, journalVisit = visit)
     }
 
-    fun next(pageCount: Int): PdfReaderPosition = if (pageCount > 0 && pageIndex == pageCount - 1) {
-        copy(userNavigated = true, isFinished = true)
+    fun next(pageCount: Int, visit: Long? = null): PdfReaderPosition = if (pageCount > 0 && pageIndex == pageCount - 1) {
+        copy(userNavigated = true, isFinished = true, journalVisit = visit)
     } else {
-        moveTo(pageIndex + 1, pageCount)
+        moveTo(pageIndex + 1, pageCount, visit)
     }
 
     fun forSave(pageCount: Int, initialRestoreCompleted: Boolean): PdfReaderPosition? =
@@ -58,6 +59,7 @@ internal fun ReaderSessionStore.savePdfProgress(
         locator = ReaderLocator(
             locatorType = LocatorType.PAGE,
             page = safePageIndex,
+            journalVisit = position.journalVisit,
             percent = if (safePageCount > 0) {
                 (safePageIndex + 1).toDouble() / safePageCount.toDouble()
             } else {

@@ -111,6 +111,30 @@ abstract class JournalDao {
     @Query("DELETE FROM item_journal_entries WHERE itemId = :itemId")
     abstract fun deleteJournalEntry(itemId: String): Int
 
+    @Transaction
+    open fun updateReadingEvents(
+        itemId: String,
+        // The override Room generates declares the plain function type.
+        change: @JvmSuppressWildcards (List<JournalReadingEventEntity>) -> JournalReadingEventEntity?,
+    ) {
+        change(getReadingEventsForItem(itemId))?.let { insertReadingEvent(it) }
+    }
+
+    @Transaction
+    open fun updateJournalEntry(
+        itemId: String,
+        change: @JvmSuppressWildcards (ItemJournalEntryEntity?) -> ItemJournalEntryEntity,
+    ) {
+        insertJournalEntry(change(getJournalEntry(itemId)))
+    }
+
+    @Transaction
+    open fun deleteItemJournal(itemId: String) {
+        deleteReadingEventsForItem(itemId)
+        deleteReadingSessionsForItem(itemId)
+        deleteJournalEntry(itemId)
+    }
+
     @Query("UPDATE item_journal_entries SET syncState = :syncState WHERE itemId = :itemId")
     abstract fun updateJournalEntrySyncState(itemId: String, syncState: String): Int
 

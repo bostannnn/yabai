@@ -6,6 +6,12 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.data.repository.JournalEntrySaveUseCase
+import com.example.unifiedreader.feature.reader.core.ReaderActiveSessionTracker
+import com.example.unifiedreader.journal.JournalReadingSessionInput
+import com.example.unifiedreader.journal.JournalReadingSessionRecorder
+import com.example.unifiedreader.journal.JournalRepository
+import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.journal.JournalEventRecorder
 import com.example.unifiedreader.journal.JournalProgressInput
 import com.example.unifiedreader.feature.reader.comics.ComicReaderProgressStore
@@ -13,10 +19,16 @@ import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,6 +36,129 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class JournalRecordingAdaptersTest {
+    @Test
+    fun `a pending delete drops the old flush and pages but keeps a newer visit`() = runTest {
+        checkVisitAfterDelete(pending = true)
+    }
+
+    @Test
+    fun `a completed delete drops the old flush and pages but keeps a newer visit`() = runTest {
+        checkVisitAfterDelete(pending = false)
+    }
+
+    private fun TestScope.checkVisitAfterDelete(pending: Boolean) {
+        val release = CompletableDeferred<Unit>()
+        val commits = mutableListOf<String>()
+        val writes = JournalWriteQueue(this)
+        var failDelete = false
+        val repository = object : JournalRepository by FakeJournalRepository(), JournalReadingSessionRecorder {
+            override val journalWrites = writes
+
+            override suspend fun recordReaderProgress(input: JournalProgressInput) {
+                commits += "page ${input.page}"
+            }
+
+            override suspend fun recordReadingSession(input: JournalReadingSessionInput) {
+                commits += "session ${input.startedAtEpochMillis}"
+            }
+
+            override suspend fun deleteItemJournal(itemId: String) {
+                release.await()
+                if (failDelete) error("delete failed")
+                commits += "delete"
+            }
+        }
+        val comics = JournalRecordingComicReaderProgressStore(
+            RecordingAdaptersFakeComicReaderProgressStore(initialPage = 1), repository, scope = this,
+        )
+        val pages = JournalRecordingReaderSessionStore(RecordingAdaptersFakeReaderSessionStore(), repository, scope = this)
+        var now = 100L
+        val tracker = ReaderActiveSessionTracker(testComic, repository, this) { now }
+        val actions = AppJournalActions(repository, JournalEntrySaveUseCase(repository), this) {}
+
+        tracker.start(2, 0.2)
+        val firstVisit = checkNotNull(tracker.journalVisit)
+        actions.delete(testComic.id)
+        if (!pending) release.complete(Unit)
+        runCurrent()
+        assertEquals(!pending, commits.isNotEmpty())
+
+        now = 200L
+        tracker.flushAndReset(3, 0.3, 10)
+        comics.savePage(testComic, 2, 10, isFinished = false, journalVisit = firstVisit)
+        pages.saveProgress(testComic, ReaderLocator(LocatorType.PAGE, page = 3, journalVisit = firstVisit))
+        tracker.start(4, 0.4)
+        val secondVisit = checkNotNull(tracker.journalVisit)
+        // Both readers can deliver an old page after the same book has already reopened.
+        comics.savePage(testComic, 3, 10, isFinished = false, journalVisit = firstVisit)
+        pages.saveProgress(testComic, ReaderLocator(LocatorType.PAGE, page = 2, journalVisit = firstVisit))
+        pages.saveProgress(testComic, ReaderLocator(LocatorType.PAGE, page = 4, journalVisit = secondVisit))
+        comics.savePage(testComic, 5, 10, isFinished = false, journalVisit = secondVisit)
+        now = 300L
+        tracker.flushAndReset(5, 0.5, 10)
+        release.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("delete", "page 5", "page 6", "session 200"), commits)
+
+        failDelete = true
+        tracker.start(5, 0.5)
+        actions.delete(testComic.id)
+        now = 400L
+        tracker.flushAndReset(6, 0.6, 10)
+        runCurrent()
+        assertEquals("session 300", commits.last())
+    }
+
+    @Test
+    fun `reverse dispatch preserves page finish session and delete order`() = runTest {
+        val pending = ArrayDeque<Runnable>()
+        val reverse = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                pending.addLast(block)
+            }
+        }
+        val scope = this + reverse
+        val commits = mutableListOf<String>()
+        val repository = object : JournalRepository by FakeJournalRepository(), JournalReadingSessionRecorder {
+            override val journalWrites = JournalWriteQueue(scope)
+
+            override suspend fun recordReaderProgress(input: JournalProgressInput) {
+                commits += if (input.isFinished) "finish" else "page"
+            }
+
+            override suspend fun recordReadingSession(input: JournalReadingSessionInput) {
+                commits += "session"
+            }
+
+            override suspend fun deleteItemJournal(itemId: String) {
+                commits += "delete"
+            }
+        }
+        val comics = JournalRecordingComicReaderProgressStore(
+            RecordingAdaptersFakeComicReaderProgressStore(initialPage = 1), repository, scope = scope,
+        )
+        val pages = JournalRecordingReaderSessionStore(RecordingAdaptersFakeReaderSessionStore(), repository, scope = scope)
+        val recorder = RemoteAwareJournalReadingSessionRecorder(
+            repository, RemoteItemLocalAvailability(emptyList()), RemoteSourceConnectivityPolicy(),
+        )
+        var now = 100L
+        val tracker = ReaderActiveSessionTracker(testComic, recorder, scope) { now }
+        val actions = AppJournalActions(repository, JournalEntrySaveUseCase(repository), this) {}
+
+        tracker.start(2, 0.2)
+        comics.savePage(testComic, 3, 10, isFinished = false)
+        pages.saveProgress(testComic, ReaderLocator(LocatorType.PAGE, page = 9), isFinished = true)
+        now = 200L
+        tracker.flushAndReset(10, 1.0, 10)
+        actions.delete(testComic.id)
+        testScheduler.runCurrent()
+        while (pending.isNotEmpty()) pending.removeLast().run()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf("page", "finish", "session", "delete"), commits)
+    }
+
     @Test
     fun `comic save at restored page does not record journal progress`() = runTest {
         val delegate = RecordingAdaptersFakeComicReaderProgressStore(initialPage = 5)

@@ -58,9 +58,9 @@ internal fun rememberPdfReaderSession(
         pageIndex = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0)),
         pageCount = pageCount,
         close = close,
-        previous = { reading.position = reading.position.moveTo(reading.position.pageIndex - 1, pageCount) },
-        next = { reading.next(item, store, pageCount, onCompletionRequested) },
-        select = { reading.position = reading.position.moveTo(it, pageCount) },
+        previous = { reading.position = reading.position.moveTo(reading.position.pageIndex - 1, pageCount, tracker?.journalVisit) },
+        next = { reading.next(item, store, pageCount, tracker?.journalVisit, onCompletionRequested) },
+        select = { reading.position = reading.position.moveTo(it, pageCount, tracker?.journalVisit) },
     )
 }
 
@@ -107,8 +107,8 @@ internal class PdfReadingPosition {
     }
 
     // Completion can be dismissed. Only leaving the reader ends the timed session.
-    fun next(item: ReadableItem, store: ReaderSessionStore?, count: Int, onComplete: () -> Unit) {
-        position = position.next(count)
+    fun next(item: ReadableItem, store: ReaderSessionStore?, count: Int, visit: Long? = null, onComplete: () -> Unit) {
+        position = position.next(count, visit)
         if (count > 0 && position.isFinished) {
             store?.savePdfProgress(item, position, count)
             store?.requestFlushPendingWrites()
@@ -122,7 +122,13 @@ internal class PdfReadingPosition {
 
     fun start(tracker: ReaderActiveSessionTracker?, count: Int) {
         val page = position.pageIndex + 1
-        if (count > 0 && restored) tracker?.start(page, page.toDouble() / count)
+        if (count > 0 && restored && tracker != null) {
+            tracker.start(page, page.toDouble() / count)
+            // A turn made before hydration belongs to the first visit that can save it.
+            if (position.userNavigated && position.journalVisit == null) {
+                position = position.copy(journalVisit = tracker.journalVisit)
+            }
+        }
     }
 
     fun flush(tracker: ReaderActiveSessionTracker?, count: Int) {

@@ -109,7 +109,6 @@ fun EpubReaderScreen(
     // Locations reported before the page is touched or navigated are the book opening and settling
     // where it was. Saving them would stamp it as read now, over newer progress from another device.
     var readerTouched by remember(item.id) { mutableStateOf(false) }
-    val readingProgress = remember(item.id) { EpubReaderProgress() }
     var restoreProgressSnapshot by remember(item.id) {
         mutableStateOf(progressSnapshot)
     }
@@ -211,6 +210,7 @@ fun EpubReaderScreen(
         recorder = journalReadingSessionRecorder,
         scope = lifecycleOwner.lifecycleScope,
     )
+    val readingProgress = remember(item.id, readingSessionTracker) { EpubReaderProgress { readingSessionTracker?.journalVisit } }
     // Try again asks for the file again.
     var openAttempt by remember(item.id) { mutableIntStateOf(0) }
     val documentState by rememberReaderDocument(item, documentUri, documentUriProvider, openAttempt)

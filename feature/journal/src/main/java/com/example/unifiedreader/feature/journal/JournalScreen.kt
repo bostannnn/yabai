@@ -18,9 +18,6 @@ import com.example.unifiedreader.ui.components.AppDialogCard
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppDialogConfirmButton
 import com.example.unifiedreader.ui.components.AppDialogDismissButton
-import com.example.unifiedreader.ui.components.AppToastIcon
-import com.example.unifiedreader.ui.components.AppToastMessage
-import com.example.unifiedreader.ui.components.LocalAppToastState
 
 @Composable
 fun JournalScreen(
@@ -59,7 +56,6 @@ fun JournalScreen(
         listCover = listCover,
         onOpenLibrary = onOpenLibrary,
     )
-    val toasts = LocalAppToastState.current
     deleteTarget?.let { target ->
         JournalDeleteConfirmationDialog(
             target = target,
@@ -69,7 +65,6 @@ fun JournalScreen(
                     is JournalDeleteTarget.Item -> onDeleteItemJournal(target.itemId)
                 }
                 deleteTarget = null
-                toasts?.show(AppToastMessage(text = "Removed from your journal", icon = AppToastIcon.Removed))
             },
         )
     }

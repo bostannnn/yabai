@@ -77,6 +77,8 @@ data class ReaderLocator(
     val page: Int? = null,
     val cfi: String? = null,
     val percent: Double? = null,
+    // Only for the journal adapter. This generation is never persisted in a progress snapshot.
+    val journalVisit: Long? = null,
 )
 
 /** A pull may change only positions untouched since the request began. */

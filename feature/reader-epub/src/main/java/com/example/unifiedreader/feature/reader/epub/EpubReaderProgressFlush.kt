@@ -37,7 +37,7 @@ internal data class EpubReadingPosition(
 
 // Keep the locator and its end flag together through Stop, Close and Dispose, including while
 // visiting a note or waiting for the navigator to return from it. A fresh reader has no write.
-internal class EpubReaderProgress {
+internal class EpubReaderProgress(private val journalVisit: () -> Long? = { null }) {
     private var lastPosition: EpubReadingPosition? = null
 
     fun record(
@@ -48,7 +48,8 @@ internal class EpubReaderProgress {
         visitingNote: Boolean,
     ): Boolean {
         if (!readerTouched || visitingNote || locator == null) return false
-        lastPosition = EpubReadingPosition(buildReaderLocator(locator, page.takeIf { it > 0 }), isAtBookEnd)
+        val position = buildReaderLocator(locator, page.takeIf { it > 0 }).copy(journalVisit = journalVisit())
+        lastPosition = EpubReadingPosition(position, isAtBookEnd)
         return true
     }
 
@@ -56,7 +57,7 @@ internal class EpubReaderProgress {
     fun seek(percent: Double) {
         val previous = lastPosition ?: return
         lastPosition = EpubReadingPosition(
-            locator = previous.locator.copy(cfi = null, percent = percent.coerceIn(0.0, 1.0)),
+            locator = previous.locator.copy(cfi = null, percent = percent.coerceIn(0.0, 1.0), journalVisit = journalVisit()),
             isFinished = false,
         )
     }

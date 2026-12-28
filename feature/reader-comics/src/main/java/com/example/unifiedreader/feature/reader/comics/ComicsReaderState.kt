@@ -100,6 +100,14 @@ interface ComicReaderProgressStore {
         isFinished: Boolean = pageCount > 0 && pageIndex >= pageCount - 1,
     )
 
+    fun savePage(
+        item: ReadableItem,
+        pageIndex: Int,
+        pageCount: Int,
+        isFinished: Boolean,
+        journalVisit: Long?,
+    ) = savePage(item, pageIndex, pageCount, isFinished)
+
     suspend fun flushPendingWrites() = Unit
 
     fun requestFlushPendingWrites() = Unit

@@ -27,6 +27,7 @@ import com.example.unifiedreader.feature.downloads.RoomDownloadQueueStore
 import com.example.unifiedreader.journal.JournalEventRecorder
 import com.example.unifiedreader.journal.JournalRepository
 import com.example.unifiedreader.journal.JournalReadingSessionRecorder
+import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.feature.journal.RoomJournalRepository
 import com.example.unifiedreader.feature.library.LibraryBrowseStateCoordinator
 import com.example.unifiedreader.feature.library.LibraryBrowsePreferencesStore
@@ -53,6 +54,7 @@ import java.io.File
 import javax.inject.Singleton
 import kotlin.jvm.JvmSuppressWildcards
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.plus
 
 @Module
@@ -170,7 +172,9 @@ object AppModule {
     fun provideJournalRepository(
         journalDao: JournalDao,
         database: UnifiedReaderDatabase,
+        @ApplicationScope applicationScope: CoroutineScope,
     ): RoomJournalRepository = RoomJournalRepository(
+        journalWrites = JournalWriteQueue(applicationScope + Dispatchers.Main.immediate),
         journalDao = journalDao,
         remoteCatalogDao = database.remoteCatalogDao(),
     )

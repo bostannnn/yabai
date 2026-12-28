@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.profile
+import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.journal.journalMediaType
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -15,8 +16,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class RoomJournalRepository(
@@ -25,9 +24,8 @@ class RoomJournalRepository(
     private val stateComputer: JournalStateComputer = JournalStateComputer(),
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    override val journalWrites: JournalWriteQueue? = null,
 ) : JournalRepository, JournalReadingSessionRecorder {
-    private val recordMutex = Mutex()
-
     override fun observeSnapshot(): Flow<JournalSnapshot> = observeSnapshot(flowOf(emptyList()))
 
     override fun observeSnapshot(extraCatalogItems: Flow<List<ReadableItem>>): Flow<JournalSnapshot> = snapshotFor(
@@ -73,10 +71,16 @@ class RoomJournalRepository(
         input: JournalProgressInput,
     ) {
         withContext(ioDispatcher) {
-            recordMutex.withLock {
-                val existingEvents = journalDao.getReadingEventsForItem(input.item.id)
-                    .mapNotNull { entity -> entity.toDomainOrNull() }
+            journalDao.updateReadingEvents(input.item.id) { rows ->
+                val existingEvents = rows.mapNotNull { entity -> entity.toDomainOrNull() }
                 val latestEvent = existingEvents.maxByOrNull(JournalReadingEvent::occurredAtEpochMillis)
+                // A page must be newer than the finish to undo it or start a reread.
+                if (latestEvent?.eventType == JournalReadingEventType.FINISHED) {
+                    val time = input.occurredAtEpochMillis
+                    if (time < latestEvent.occurredAtEpochMillis ||
+                        (!input.isFinished && time == latestEvent.occurredAtEpochMillis)
+                    ) return@updateReadingEvents null
+                }
                 val next = takeBackVisitFinish(
                     input = input,
                     latestEvent = latestEvent,
@@ -84,8 +88,8 @@ class RoomJournalRepository(
                 ) ?: buildJournalEvent(
                     input = input,
                     latestEvent = latestEvent,
-                ) ?: return@withLock
-                journalDao.insertReadingEvent(next.toEntity())
+                )
+                next?.toEntity()
             }
         }
     }
@@ -107,8 +111,8 @@ class RoomJournalRepository(
         withContext(ioDispatcher) {
             val now = nowEpochMillis()
             val trimmedReview = reviewText.trim()
-            val existingEntry = journalDao.getJournalEntry(item.id)?.toDomainOrNull()
-            journalDao.insertJournalEntry(
+            journalDao.updateJournalEntry(item.id) { row ->
+                val existingEntry = row?.toDomainOrNull()
                 item.toJournalEntry(
                     rating = rating,
                     reviewText = trimmedReview,
@@ -119,8 +123,8 @@ class RoomJournalRepository(
                     remoteReviewNoteId = existingEntry?.remoteReviewNoteId,
                     remoteUpdatedAtEpochMillis = existingEntry?.remoteUpdatedAtEpochMillis,
                     syncState = item.sourceType.localJournalWriteSyncState(),
-                ).toEntity(),
-            )
+                ).toEntity()
+            }
         }
     }
 
@@ -132,8 +136,8 @@ class RoomJournalRepository(
         withContext(ioDispatcher) {
             val now = nowEpochMillis()
             val trimmedReview = reviewText.trim()
-            val existingEntry = journalDao.getJournalEntry(item.itemId)?.toDomainOrNull()
-            journalDao.insertJournalEntry(
+            journalDao.updateJournalEntry(item.itemId) { row ->
+                val existingEntry = row?.toDomainOrNull()
                 item.toJournalEntry(
                     rating = rating,
                     reviewText = trimmedReview,
@@ -144,8 +148,8 @@ class RoomJournalRepository(
                     remoteReviewNoteId = existingEntry?.remoteReviewNoteId,
                     remoteUpdatedAtEpochMillis = existingEntry?.remoteUpdatedAtEpochMillis,
                     syncState = item.sourceType.localJournalWriteSyncState(),
-                ).toEntity(),
-            )
+                ).toEntity()
+            }
         }
     }
 
@@ -153,9 +157,7 @@ class RoomJournalRepository(
         itemId: String,
     ) {
         withContext(ioDispatcher) {
-            journalDao.deleteReadingEventsForItem(itemId)
-            journalDao.deleteReadingSessionsForItem(itemId)
-            journalDao.deleteJournalEntry(itemId)
+            journalDao.deleteItemJournal(itemId)
         }
     }
 

@@ -160,12 +160,13 @@ fun ComicsReaderScreen(
     val latestProgressRestoreCompleted by rememberUpdatedState(progressRestoreCompleted)
     val latestPreferencesRestoreCompleted by rememberUpdatedState(preferencesRestoreCompleted)
     val persistProgress by rememberUpdatedState(
-        newValue = {
+        newValue = { journalVisit: Long? ->
             progressStore.savePage(
                 item = item,
                 pageIndex = readerState.currentPage,
                 pageCount = pages.size,
                 isFinished = readerState.isFinished(pages.size),
+                journalVisit = journalVisit,
             )
         },
     )
@@ -291,8 +292,9 @@ fun ComicsReaderScreen(
         ) {
             return@LaunchedEffect
         }
+        val visit = readingSessionTracker?.journalVisit
         delay(250)
-        persistProgress()
+        persistProgress(visit)
         persistResumePosition()
     }
 
@@ -303,7 +305,7 @@ fun ComicsReaderScreen(
         progressRestoreCompleted,
     ) {
         if (!progressRestoreCompleted || !preferencesHydrated || !preferencesRestoreCompleted) return@LaunchedEffect
-        persistProgress()
+        persistProgress(readingSessionTracker?.journalVisit)
         persistResumePosition()
     }
 
@@ -337,7 +339,7 @@ fun ComicsReaderScreen(
                     latestPreferencesHydrated &&
                     latestPreferencesRestoreCompleted
                 ) {
-                    persistProgress()
+                    persistProgress(readingSessionTracker?.journalVisit)
                     persistResumePosition()
                 }
                 if (latestPreferencesHydrated && latestPreferencesRestoreCompleted) {
@@ -351,7 +353,7 @@ fun ComicsReaderScreen(
 
     val finishBook = {
         readerState.finishBook()
-        persistProgress()
+        persistProgress(readingSessionTracker?.journalVisit)
         persistResumePosition()
         onNextItemRequested()
     }

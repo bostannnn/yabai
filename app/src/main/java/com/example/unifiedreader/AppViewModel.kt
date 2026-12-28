@@ -66,7 +66,7 @@ class AppViewModel @Inject constructor(
     private val remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
     private val appNetworkChangeCoordinator: AppNetworkChangeCoordinator,
     private val progressSyncNoticeController: AppProgressSyncNoticeController,
-    private val journalEntrySaveUseCase: JournalEntrySaveUseCase,
+    journalEntrySaveUseCase: JournalEntrySaveUseCase,
     private val keepUploadsOnDeviceUseCase: KeepUploadsOnDeviceUseCase,
     private val journalRepository: JournalRepository,
     private val progressSyncStartupRetryCoordinator: AppProgressSyncStartupRetryCoordinator,
@@ -99,6 +99,7 @@ class AppViewModel @Inject constructor(
         private set
     /** The app's toasts; every screen and sheet shows them through `LocalAppToastState`. */
     val toasts = AppToastState()
+    private val journalActions = AppJournalActions(journalRepository, journalEntrySaveUseCase, viewModelScope, toasts::show)
     private var downloadNotice: DownloadNotice? = null
     private var lastDownloadedAvailabilitySignature: Set<String>? = null
 
@@ -685,11 +686,9 @@ class AppViewModel @Inject constructor(
     fun onSetReadStatus(item: ReadableItem, markAsRead: Boolean) = onSetReadStatus(listOf(item), markAsRead)
 
     fun onSetReadStatus(items: List<ReadableItem>, markAsRead: Boolean) {
-        viewModelScope.launch {
-            libraryReadStatusController.setReadStatus(items, markAsRead) { changed ->
-                refreshProgress()
-                toasts.show(AppToasts.readStatus(markedAsRead = markAsRead, count = changed))
-            }
+        libraryReadStatusController.setReadStatus(items, markAsRead, journalActions.writes, viewModelScope) { message ->
+            refreshProgress()
+            toasts.show(message)
         }
     }
 
@@ -761,21 +760,9 @@ class AppViewModel @Inject constructor(
         item: JournalItemRef,
         rating: Int?,
         reviewText: String,
-    ) {
-        viewModelScope.launch {
-            journalEntrySaveUseCase(
-                item = item,
-                rating = rating,
-                reviewText = reviewText,
-            )
-        }
-    }
+    ) = journalActions.save(item, rating, reviewText)
 
-    fun deleteItemJournal(itemId: String) {
-        viewModelScope.launch {
-            journalRepository.deleteItemJournal(itemId)
-        }
-    }
+    fun deleteItemJournal(itemId: String) = journalActions.delete(itemId)
 
     fun onServerDisplayNameChanged(source: SourceType, displayName: String) {
         remoteSourcesCoordinator.onServerDisplayNameChanged(

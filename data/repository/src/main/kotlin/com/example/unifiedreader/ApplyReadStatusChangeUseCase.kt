@@ -22,21 +22,17 @@ class ApplyReadStatusChangeUseCase @Inject constructor(
         item: ReadableItem,
         markAsRead: Boolean,
     ): ReadStatusChangeResult {
-        if (!item.supportsManualReadStatusAction()) {
-            return ReadStatusChangeResult(applied = false)
-        }
-        val updatedAtEpochMillis = System.currentTimeMillis()
-        applyLocalReadStatus(
-            item = item,
-            markAsRead = markAsRead,
-            updatedAtEpochMillis = updatedAtEpochMillis,
-        )
-        updateLocalJournalReadStatus(
-            item = item,
-            markAsRead = markAsRead,
-            updatedAtEpochMillis = updatedAtEpochMillis,
-        )
+        val updateJournal = begin(item, markAsRead) ?: return ReadStatusChangeResult(applied = false)
+        updateJournal()
         return ReadStatusChangeResult(applied = true)
+    }
+
+    /** Apply progress at the tap and return only the journal work, with that same timestamp. */
+    fun begin(item: ReadableItem, markAsRead: Boolean): (suspend () -> Unit)? {
+        if (!item.supportsManualReadStatusAction()) return null
+        val updatedAtEpochMillis = System.currentTimeMillis()
+        applyLocalReadStatus(item, markAsRead, updatedAtEpochMillis)
+        return { updateLocalJournalReadStatus(item, markAsRead, updatedAtEpochMillis) }
     }
 
     private fun applyLocalReadStatus(
