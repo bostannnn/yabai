@@ -9,6 +9,8 @@ import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadResult
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
@@ -20,6 +22,10 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
     private val missingSessionMessage: String,
 ) : RemoteItemDownloadDataSource {
     private val downloadLocks = FileDownloadLocks()
+
+    // The queue's files go one at a time per server: each queue entry is its own worker, and transfers that
+    // share the link run into the server's time limit per file. Opening a book does not wait here.
+    private val queueLock = Mutex()
     internal open val documentFiles = RemoteDocumentFiles()
     internal val downloadDirectory: File get() = File(context.applicationContext.filesDir, storageDirectoryName)
 
@@ -41,7 +47,7 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
 
     final override suspend fun downloadToLocalStorage(
         item: ReadableItem,
-    ): Uri? = prepareDocumentForReading(item)?.uri
+    ): Uri? = storedDocumentUri(item) ?: queueLock.withLock { prepareDocumentForReading(item)?.uri }
 
     final override suspend fun prepareDocumentForReading(
         item: ReadableItem,
