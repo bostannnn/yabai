@@ -220,6 +220,10 @@ class AppRemoteDownloadController @Inject constructor(
                                 (removedIds intersect before.locallyAvailableRemoteItemIds),
                         )
                     }
+                    // A scan under way was read without these marks and is dropped when it ends: read again.
+                    catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(
+                        scope, stateProvider, updateState, stateProvider().items,
+                    )
                 },
                 onGone = { scope.launch { deleteRemoteLocalFile(stateProvider, updateState, scope, item) } },
             ),

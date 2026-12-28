@@ -204,6 +204,27 @@ class AppCatalogDownloadRaceTest {
         catalog.assertDownloaded(emptySet())
     }
 
+    @Test
+    fun `Undo during a scan reads the disk again so the scan is not left unpublished`() = runTest {
+        val books = listOf(book, added)
+        val catalog = Catalog(this, books)
+        catalog.stored += listOf(book.id, added.id)
+        catalog.startHeldScan(books).complete(Unit)
+        runCurrent()
+        catalog.assertDownloaded(setOf(book.id, added.id))
+
+        val scan = catalog.startHeldScan(books)
+        runCurrent()
+        val undo = catalog.removeWithUndo(added)
+        // The scan ends while the download is off the screen: its result no longer fits and is dropped.
+        scan.complete(Unit)
+        runCurrent()
+        undo()
+        runCurrent()
+
+        catalog.assertDownloaded(setOf(book.id, added.id))
+    }
+
     // The reducer already has the new catalog while the screen still shows the previous one.
     private class Catalog(
         private val scope: TestScope,
@@ -250,8 +271,8 @@ class AppCatalogDownloadRaceTest {
         )
         private val coordinator = createCoordinator()
 
-        fun delete(item: ReadableItem): CompletableDeferred<Unit> {
-            val controller = AppRemoteDownloadController(
+        private val controller by lazy {
+            AppRemoteDownloadController(
                 libraryActionsCoordinator = AppLibraryActionsCoordinator(
                     ImportDocumentUseCase(documents),
                     DeleteImportedItemUseCase(DefaultImportedItemDeletionService(documents, reader)),
@@ -271,11 +292,23 @@ class AppCatalogDownloadRaceTest {
                 remoteSourceConnectivityPolicy = policy,
                 remoteSourceConnectivityStartupCoordinator = RemoteSourceConnectivityStartupCoordinator(emptyList(), policy),
             )
+        }
+
+        fun delete(item: ReadableItem): CompletableDeferred<Unit> {
             state = state.withRemoteItemLocalState(setOf(item.id), setOf(item.id))
             controller.onDeleteRemoteLocalFile({ state }, { reducer -> state = reducer(state) }, scope, item) { toast ->
                 requireNotNull(toast.onDismissed).invoke()
             }
             return gate
+        }
+
+        /** Removes the download on screen only and returns the toast's Undo. */
+        fun removeWithUndo(item: ReadableItem): () -> Unit {
+            var undo: (() -> Unit)? = null
+            controller.onDeleteRemoteLocalFile({ state }, { reducer -> state = reducer(state) }, scope, item) { toast ->
+                undo = toast.onAction
+            }
+            return requireNotNull(undo)
         }
 
         fun startHeldScan(items: List<ReadableItem>): CompletableDeferred<Unit> {

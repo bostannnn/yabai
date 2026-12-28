@@ -82,13 +82,18 @@ private fun RestorePdfPosition(
 }
 
 // Save a turn synchronously, even if progress has not hydrated yet. Hydration itself must run again.
+// A turn that is already stored comes back as the page to show, not as a new turn: saved again it would get
+// a new time and could go over a later position from another device.
 internal val PdfPositionSaver = Saver<PdfReadingPosition, List<Any>>(
     save = { reading ->
-        reading.position.takeIf { it.userNavigated }?.let { arrayListOf<Any>(it.pageIndex, it.isFinished) }
+        reading.position.takeIf { it.userNavigated || reading.keepsPage }
+            ?.let { arrayListOf<Any>(it.pageIndex, it.isFinished, reading.isStored) }
     },
     restore = { saved ->
+        val stored = saved[2] as Boolean
         PdfReadingPosition().apply {
-            position = PdfReaderPosition(saved[0] as Int, userNavigated = true, isFinished = saved[1] as Boolean)
+            position = PdfReaderPosition(saved[0] as Int, userNavigated = !stored, isFinished = saved[1] as Boolean)
+            keepsPage = stored
         }
     },
 )
@@ -97,8 +102,15 @@ internal class PdfReadingPosition {
     var position by mutableStateOf(PdfReaderPosition())
     var restored by mutableStateOf(false)
 
+    /** The page came back from saved state and is already in the store. */
+    var keepsPage = false
+    private var storedPosition: PdfReaderPosition? = null
+
+    val isStored: Boolean
+        get() = if (position.userNavigated) storedPosition == position else keepsPage
+
     fun restore(pageCount: Int, initialPage: () -> Int) {
-        position = if (position.userNavigated) {
+        position = if (position.userNavigated || keepsPage) {
             position.copy(pageIndex = position.pageIndex.coerceIn(0, pageCount - 1))
         } else {
             PdfReaderPosition(initialPage())
@@ -111,13 +123,17 @@ internal class PdfReadingPosition {
         position = position.next(count, visit)
         if (count > 0 && position.isFinished) {
             store?.savePdfProgress(item, position, count)
+            if (store != null) storedPosition = position
             store?.requestFlushPendingWrites()
             onComplete()
         }
     }
 
     fun persist(item: ReadableItem, store: ReaderSessionStore?, count: Int) {
-        position.forSave(count, restored)?.let { store?.savePdfProgress(item, it, count) }
+        val turn = position.forSave(count, restored) ?: return
+        if (store == null) return
+        store.savePdfProgress(item, turn, count)
+        storedPosition = turn
     }
 
     fun start(tracker: ReaderActiveSessionTracker?, count: Int) {

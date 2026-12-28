@@ -6,7 +6,7 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 ## Where this stands
 
 **28 December 2026: rounds 1 and 2 are released as 0.58.0. Round 3 (the bugs that lose data or leave wrong state) is
-tested and on local `main`, not released: six of its seven pieces and the download queue's limit. The sign-in piece
+released as 0.59.0: six of its seven pieces and the download queue's limit. The sign-in piece
 (R5a, R14, R15) is held back and must be redone.** Next: the pre-version check (owed since 0.58.0), then a version; the
 sign-in piece; the owner's open decisions. The end of the Phase 2 log has the details.
 
@@ -418,6 +418,32 @@ review of the last writer rounds beyond these tests. In the first full run an ol
 idle processor (`SourceNavigationPreferencesStoreTest`, "data store persists source order for startup cache reads", in
 `feature:navigation`, which no piece touches); it passed in the next run. It is the hang `CLAUDE.md` describes and
 is worth a fix of its own. `15-sessions` stays on its branch, unmerged.
+
+**The pre-version check, begun 28 December 2026 (the owner's word: review, one fix round, app tests and walks, no
+release yet).** A fresh Codex session read everything since 0.58.0 (read only; its report is
+`/tmp/yabai-android-review/reports/preversion2.md` on the Mac). Six findings, each checked in the code:
+
+| Finding | Verdict | Done |
+|---|---|---|
+| PDF: after Android closes the app in the background, the page kept in saved state came back as a new turn and was saved with a new time, over a later position from another device (new in piece 19's `PdfPositionSaver`) | true, the review's one blocker | `419e069c`: a turn already stored comes back as the page to show, not as a turn; test in `PdfReaderProgressTest` |
+| Device marks: a scan whose marks change underneath is dropped and nothing reads again; since piece 17 a deletion goes through that scan, so Undo of another removal could leave a series marked and the state "refreshing" | true, narrow | `2b956693`: Undo starts a scan; the test fails without it. Reading again after every dropped scan was tried and is wrong: while the Undo message is up the file is still on disk and the mark would come back |
+| Updater: a withdrawal answered with the release before it, and the write fails: the withdrawn offer returns | true, rare | `26ea8ed5`, with a test |
+| Bulk "mark read" now updates every selected book's progress in one go on the main thread (piece 13 reserves the journal order at the tap) | true; cost not measured, each update copies the progress map | **left**: a performance change needs its proof and a batch write in the store |
+| A smart list's preview: "Show all" in search closes the panel and does nothing (piece 18 stops it writing the query) | true, minor | **left**: what it should do there is a design decision |
+| Two queued books both say "Downloading" while the second waits for the queue's lock (piece 20) | true, minor; it was so before 0.57 too | **left** |
+
+After the three fixes: all unit tests, the four JVM modules, detekt, lint, the debug app and its test package: BUILD
+SUCCESSFUL.
+
+**App tests and walks, 28 December 2026, on the final code (`26ea8ed5`), the PC's tablet emulator, a fresh install:**
+`LoopJournalTest` (3), `LoopListsOverviewTest` (2), `LoopListEditorTest` (4), `LoopCatalogTest` (8),
+`LoopReaderCompletionTest` (5), `LoopIssuesTest` (2): 24 run, 24 passed. All 16 walks pass (`compact`, `grid`,
+`recovery`, `progress`, `pending`, `write`, `defaults`, `seriesEnd`, `archive`, `reader`, `stopping`, `disconnected`,
+`transfer`, `resume`, `outage`, `catalog`), `pm clear` between them; their pictures are in
+`output/captures/android-review-round3/run2/` (local) and were not compared one by one. **The pre-version check is
+complete. Released as 0.59.0 (versionCode 66) on the owner's word, 28 December 2026.** The emulator had not started at first: the PC's display socket was named
+`/tmp/.X11-unix/X0_` (since 27 December, 21:55, cause unknown); renamed back to `X0` on the owner's word. For the next
+one who runs the walks: `run_server_walk.py` makes its own output folder and fails if it exists.
 
 **A fault of round 1, found by the iPhone review and confirmed in the Kotlin (29 December): it is in 0.57 and 0.58.0.**
 `148ae3f3` replaced the one download lock per server by one per file, so that opening a book no longer waits behind the
