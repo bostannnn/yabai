@@ -114,7 +114,7 @@ internal fun rememberLibraryFoldSheet(
         val view = (height - LibraryFoldBar).roundToPx()
         rememberLibraryFoldRoom(grid, contextKey, last, view, AppLayout.gridGap.roundToPx())
     }
-    val stays = sticky && !page.metrics.startsUp && density.fontScale < LargeFoldText
+    val stays = sticky && !page.metrics.startsUp && density.fontScale <= LargeFoldText
     return remember(stays, room, density) { LibraryFoldSheet(stays, room, touch, density) }
 }
 
@@ -164,7 +164,7 @@ internal fun LazyGridScope.libraryHeadingItem(
     val heading: @Composable () -> Unit = {
         Column { if (grabber) LibraryFoldHeading(start, end, onHeight = { sheet?.heading = it }, content = content) else content() }
     }
-    if (sheet?.sticky == true) {
+    if (sheet?.sticky == true || sheet == null && grabber) {
         stickyHeader(key = HeadingKey, contentType = LibraryScreenContentTypes.FilterSummary) { heading() }
     } else {
         item(key = HeadingKey, contentType = LibraryScreenContentTypes.FilterSummary, span = { GridItemSpan(maxLineSpan) }) { heading() }

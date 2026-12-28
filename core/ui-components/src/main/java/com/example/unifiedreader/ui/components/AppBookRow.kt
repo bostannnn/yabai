@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +46,8 @@ fun AppBookRow(
     titleMaxLines: Int = 1,
     supporting: @Composable ColumnScope.() -> Unit = {},
     leading: (@Composable RowScope.() -> Unit)? = null,
+    markedTitle: AnnotatedString? = null,
+    highlight: String? = null,
     // Keep trailing last so a call-site lambda follows the title and cover.
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -61,7 +64,7 @@ fun AppBookRow(
         cover()
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = title,
+                text = markedTitle ?: searchText(title, highlight),
                 style = AppBookType.title(title, titleStyle),
                 maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
@@ -96,9 +99,10 @@ fun AppBookRowLine(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     maxLines: Int = 1,
+    highlight: String? = null,
 ) {
     Text(
-        text = text,
+        text = searchText(text, highlight),
         style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
         color = color,
         maxLines = maxLines,

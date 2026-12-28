@@ -175,13 +175,14 @@ class ListsBrowseTest {
     @Test
     fun `search finds lists by name and the books in them, saying where each book is`() {
         val night = mine.copy(entries = mine.entries.map { it.copy(title = "Moonfall #${it.position + 1}") })
-        val found = catalog(own = listOf(wantToRead, night)).search("moon", ListsFilter.All)
+        val found = catalog(own = listOf(wantToRead, night)).search("moon")
 
         assertTrue(found.lists.isEmpty())
         assertEquals(listOf("Moonfall #1", "Moonfall #2"), found.books.map { it.entry.title })
         assertEquals("In Night Run, 2 of 2", found.books[1].whereLine())
-        assertEquals(listOf("Eclipse War"), catalog().search("eclipse", ListsFilter.Server(SourceType.KAVITA)).lists.map(UserList::name))
-        assertTrue(catalog().search("eclipse", ListsFilter.Yours).lists.isEmpty())
+        assertEquals(listOf(readingList), catalog().search("eclipse").lists)
+        assertEquals(listOf(smart, magic), catalog().search("short").lists)
+        assertEquals(11, catalog().search("book").books.size)
     }
 
     @Test

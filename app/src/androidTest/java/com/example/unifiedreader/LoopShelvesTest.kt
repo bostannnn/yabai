@@ -340,7 +340,7 @@ class LoopShelvesTest {
                         ReadingHeaderHost(Modifier.weight(1f)) {
                             LibraryViewport(
                                 floating = sourceNavigationUsesDock(),
-                                bottomBar = { LibraryDock(TopLevelDestination.Library, {}, {}, true, null) },
+                                bottomBar = { LibraryDock(TopLevelDestination.Library, {}, true, null) },
                             ) { viewport, _ ->
                                 Box(Modifier.fillMaxSize().padding(viewport).appGlassSource()) {
                                     LibraryScreen(
@@ -481,13 +481,14 @@ class LoopShelvesTest {
         val position = hide.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         if (InstrumentationRegistry.getArguments().getString("wide") == "true") {
             val search = rule.onNodeWithTag("library-search-field").fetchSemanticsNode().boundsInRoot
-            assertTrue(position.right < search.left)
-            assertEquals(position.center.y, search.center.y, 1f)
+            val filters = rule.onNodeWithContentDescription("Filters").fetchSemanticsNode().boundsInRoot
+            assertTrue(search.right <= filters.left)
+            assertEquals(filters.center.y, search.center.y, 1f)
             rule.onNodeWithTag("library-search-field").performClick()
             rule.runOnIdle { assertTrue(searchOpened) }
             if (joinedTablet()) {
-                val filters = rule.onNodeWithContentDescription("Filters").fetchSemanticsNode().boundsInRoot
-                assertEquals(filters.center.y, search.center.y, 1f)
+                assertTrue(position.right < search.left)
+                assertEquals(position.center.y, search.center.y, 1f)
                 val pane = rule.onNodeWithTag("library-pane").fetchSemanticsNode().boundsInRoot
                 val first = rule.onNodeWithTag("library-grid-card-book-0").fetchSemanticsNode().boundsInRoot
                 assertTrue(pane.right <= first.left)

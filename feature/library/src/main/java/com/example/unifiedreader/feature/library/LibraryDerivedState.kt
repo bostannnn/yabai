@@ -31,8 +31,14 @@ data class LibraryDerivedStateInput(
     val pagedGridActive: Boolean = false,
 )
 
+// A saved grid order can be partial and contain synthetic series ids. The index already
+// holds the full roots (or the open series' issues), even before hydration finishes.
+internal fun LibraryDerivedStateInput.searchCatalogForOrderedGrid(index: LibrarySourceIndex): LibrarySearchCatalog? =
+    if (orderedItemScope == null) null else LibrarySearchCatalog(index.sourceItems(selectedSource, selectedSeriesKeys))
+
 data class LibraryDerivedState(
     val sourceItems: List<ReadableItem> = emptyList(),
+    val orderedGridSearchCatalog: LibrarySearchCatalog? = null,
     val selectedLibraryFilterFacets: LibraryFilterFacets = LibraryFilterFacets(),
     val selectedSourceLibraryTitlesById: Map<String, String> = emptyMap(),
     val displayProgressByItemId: Map<String, ItemProgressSummary> = emptyMap(),

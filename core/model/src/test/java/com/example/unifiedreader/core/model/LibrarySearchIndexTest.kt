@@ -38,7 +38,8 @@ class LibrarySearchIndexTest {
             "  " to items,
             "cafe\u0301" to ranked,
             "CaFÉ" to ranked,
-            "cafe" to emptyList(),
+            "cafe" to ranked,
+            "decafe" to listOf(substring),
             "ca   no" to listOf(prefix),
             "JAPAN" to listOf(tag),
         )

@@ -1,5 +1,6 @@
 package com.example.unifiedreader.core.model
 
+import java.text.Normalizer
 import java.util.Locale
 
 /** Where a search found a book when it wasn't by its title or a name on it. */
@@ -147,8 +148,20 @@ private const val SnippetMaxLength = 220
 private const val SnippetLeadIn = 70
 private val SentenceAbbreviations = setOf("mr", "mrs", "ms", "dr", "st", "jr", "sr", "vs", "no", "vol")
 
-/** Lowercase with ё read as е, the way search reads; every character keeps its place. */
-private fun String.searchKey(): String = lowercase(Locale.ROOT).replace('ё', 'е')
+/** Lowercase without accents, the way search reads; every character keeps its place. */
+private fun String.searchKey(): String = buildString(length) {
+    for (char in this@searchKey) append(char.searchKeyChar())
+}
+
+private fun Char.searchKeyChar(): Char {
+    val lower = lowercaseChar()
+    if (lower.code < FirstAccentedCode) return lower
+    val plain = Normalizer.normalize(lower.toString(), Normalizer.Form.NFKD).replace(SearchKeyAccents, "")
+    return plain.singleOrNull() ?: lower
+}
+
+private const val FirstAccentedCode = 0x80
+private val SearchKeyAccents = Regex("""\p{M}+""")
 
 private fun searchMatchTokens(query: String): List<String> =
     query.searchKey().split(Regex("""\s+""")).map(String::trim).filter(String::isNotEmpty)

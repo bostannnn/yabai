@@ -273,7 +273,7 @@ class LoopCatalogTest {
 
     private var outcome: LibrarySearchPanelOutcome? = null
 
-    /** The panel looks for the words off the main thread. Beside an open keyboard Show all lies at the end of its list. */
+    /** The page finds the words off the main thread. Show all scrolls with the last result. */
     private fun reachShowAll() {
         rule.waitUntil(5_000) { rule.onAllNodesWithText(books.first { "or" in it.title }.title).fetchSemanticsNodes().isNotEmpty() }
         val action = hasText("Show all 2 in All books")
@@ -322,7 +322,7 @@ class LoopCatalogTest {
     fun showAllFromRecentUsesFullCountAndCloses() {
         val query = mutableStateOf("")
         search(query)
-        // The books read last need no way to all of them: that is the page behind the panel.
+        // Show all applies only to typed words.
         waitForRecentTitles()
         rule.onAllNodesWithText("Show all", substring = true).assertCountEquals(0)
         rule.runOnIdle { query.value = "or" }
@@ -333,27 +333,18 @@ class LoopCatalogTest {
 
     @Test
     fun showAllKeepsTheQueryOnTheResultsGrid() {
-        val query = mutableStateOf("or")
-        val controller = LibrarySearchPanelController().apply { open(query.value) }
+        val query = mutableStateOf("")
+        val controller = LibrarySearchPanelController().apply { open("or") }
         val source = SourceType.GRIMMORY
-        val shown = books.filter { it.title.contains(query.value, ignoreCase = true) }
+        val shown = books.filter { it.title.contains("or", ignoreCase = true) }
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 Box(Modifier.fillMaxSize().background(LocalLoopColors.current.background)) {
-                    LibraryScreen(
-                        selectedSource = source, browseContextKey = "sample", items = shown,
-                        viewMode = LibraryViewMode.Grid, catalogKind = LibraryCatalogKind.Books,
-                        searchQuery = query.value, totalItemCount = books.size, onItemSelected = {},
-                        gridCellSizeDp = 140,
+                    val state = AppUiState(
+                        selectedSource = source, sourceItems = books, visibleItems = shown,
+                        librarySearchQueriesBySource = mapOf(source to query.value),
                     )
-                    LibrarySearchPanelHost(
-                        controller, AppUiState(
-                            selectedSource = source, sourceItems = books, visibleItems = shown,
-                            librarySearchQueriesBySource = mapOf(source to query.value),
-                        ),
-                        coverImageUrlProvider = { _, _ -> null }, onSearchQueryChanged = { query.value = it },
-                        onFiltersChanged = {}, onOpenItem = {},
-                    )
+                    TestSearchLibrary(controller, state, query.value) { query.value = it }
                 }
             }
         }
@@ -365,6 +356,9 @@ class LoopCatalogTest {
         rule.onNodeWithText("Results").assertIsDisplayed()
         shown.forEach { rule.onNodeWithText(it.title).assertIsDisplayed() }
         rule.onRoot().captureLoop("results")
+        rule.onNodeWithTag("library-search-field").performTouchInput { click() }
+        rule.onNodeWithText("Cancel").assertIsDisplayed()
+        rule.runOnIdle { assertEquals("or", controller.query) }
     }
 
     @Test
@@ -372,16 +366,15 @@ class LoopCatalogTest {
         val query = mutableStateOf("absent")
         search(query)
         rule.onNodeWithText("No matches").assertIsDisplayed()
-        rule.onNode(isDialog()).captureLoop("miss")
+        rule.onRoot().captureLoop("miss")
         rule.onNodeWithText("Clear search").performClick()
         waitForRecentTitles()
-        rule.onNode(isDialog()).captureLoop("search")
+        rule.onRoot().captureLoop("search")
         rule.runOnIdle { query.value = "a" }
-        rule.onNode(isDialog()).captureLoop("hits")
+        rule.onRoot().captureLoop("hits")
         rule.runOnIdle { query.value = "" }
         waitForRecentTitles()
         rule.onNodeWithText(books[2].title).performClick()
-        // The panel publishes its outcome after AnimatedVisibility completes its exit.
         rule.runOnIdle { assertEquals(LibrarySearchPanelOutcome.Open(books[2]), outcome) }
     }
 }

@@ -41,7 +41,26 @@ class LibrarySearchPanelControllerTest {
     }
 
     @Test
-    fun `the panel stays where it opened`() {
+    fun `cancel discards prefilled edits without consuming filters or reusing the draft`() {
+        val controller = LibrarySearchPanelController()
+        controller.setAside(library, fantasy)
+        controller.open("moon")
+        assertEquals(true, controller.isOpen)
+        assertEquals("moon", controller.query)
+        controller.query = "draft"
+        controller.close()
+        assertEquals(false, controller.isOpen)
+        assertEquals("", controller.query)
+        assertNull(controller.openedFrom)
+        assertNull(controller.filtersToRestore(library, "moon", none))
+        controller.open("moon")
+        assertEquals("moon", controller.query)
+        controller.close()
+        assertEquals(fantasy, controller.filtersToRestore(library, "", none))
+    }
+
+    @Test
+    fun `the page keeps its opening button bounds`() {
         val controller = LibrarySearchPanelController()
         val field = Rect(10f, 0f, 20f, 10f)
         controller.anchor = field

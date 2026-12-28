@@ -121,8 +121,11 @@ class LoopJournalListsWalkthrough {
         find(hasText("Want to read")).performSemanticsAction(SemanticsActions.OnLongClick)
         capture("manage", "List actions")
         open("Close")
-        find(hasSetTextAction()).performTextReplacement("Glass")
-        capture("listsearch", "What Lists shows")
+        find(hasContentDescription("Search lists and books")).performClick().performTextReplacement("Glass")
+        capture("listsearch", "Cancel")
+        open("Clear search")
+        open("Cancel")
+        find(hasContentDescription("New"))
     }
 
     private fun createLocalList() {
@@ -167,7 +170,7 @@ class LoopJournalListsWalkthrough {
         capture("listpick", "2 selected")
         open("Stop selecting")
         open("Back to lists")
-        find(hasSetTextAction()).performTextReplacement("Glass")
+        find(hasContentDescription("Search lists and books")).performClick().performTextReplacement("Glass")
         capture("listsearch", "Books in your lists")
     }
 

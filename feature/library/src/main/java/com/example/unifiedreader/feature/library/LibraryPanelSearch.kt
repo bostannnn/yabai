@@ -53,8 +53,11 @@ class LibraryPanelSearch(private val dispatcher: CoroutineDispatcher) {
             }
             if (request.query.isNotBlank()) {
                 val found = withContext(dispatcher) {
-                    val order = if (request.inSeries) canonicalSeriesIssueComparator() else null
-                    val items = books.search(request.query, order) { ensureActive() }
+                    val items = if (request.inSeries) {
+                        request.catalog.items.searchSeriesIssues(request.query) { ensureActive() }
+                    } else {
+                        books.search(request.query) { ensureActive() }
+                    }
                     val suggestions = if (request.inSeries) {
                         emptyList()
                     } else {

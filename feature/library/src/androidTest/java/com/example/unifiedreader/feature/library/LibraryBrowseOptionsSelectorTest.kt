@@ -43,7 +43,7 @@ class LibraryBrowseOptionsSelectorTest {
             }
         }
 
-        composeRule.onNodeWithText("Last read")
+        composeRule.onNodeWithContentDescription("Sort by Last read")
             .assertExists()
             .performClick()
         openLook()
@@ -79,7 +79,7 @@ class LibraryBrowseOptionsSelectorTest {
             }
         }
 
-        composeRule.onNodeWithText("Last read")
+        composeRule.onNodeWithContentDescription("Sort by Last read")
             .assertExists()
             .performClick()
         composeRule.onNodeWithText("Number of issues")
@@ -108,7 +108,7 @@ class LibraryBrowseOptionsSelectorTest {
             }
         }
 
-        composeRule.onNodeWithText("Order")
+        composeRule.onNodeWithContentDescription("Order")
             .assertExists()
             .performClick()
 
@@ -134,7 +134,7 @@ class LibraryBrowseOptionsSelectorTest {
             }
         }
 
-        composeRule.onNodeWithText("Last read")
+        composeRule.onNodeWithContentDescription("Sort by Last read")
             .assertExists()
             .performClick()
         openLook()

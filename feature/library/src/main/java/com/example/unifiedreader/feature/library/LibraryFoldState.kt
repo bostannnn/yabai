@@ -148,6 +148,8 @@ internal fun rememberLibraryFold(grid: LazyGridState, range: Dp, busy: Boolean, 
         fold.held = held
         fold.presence = presence
     }
+    // Search moves the paper without scrolling the parked grid, even when the header was open.
+    if (LocalLibrarySearchPage.current != null) return fold
     // The wheel, a keyboard, a jump: whatever moved the grid, it doesn't stay half way.
     LaunchedEffect(fold, pixels, held) {
         val effect: CoroutineScope = this

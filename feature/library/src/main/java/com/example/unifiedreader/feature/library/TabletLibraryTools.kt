@@ -9,38 +9,51 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.components.LoopCatalogCommand
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
-import com.example.unifiedreader.ui.components.LocalLoopIconButtonSize
-import com.example.unifiedreader.ui.components.LoopIconButton
-import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** The app owns the source, Search and download actions, and lends them to the list of a wide tablet. */
+/** Search starts at the button, or at the field after Show all. */
+internal data class LibrarySearchControls(
+    val button: @Composable () -> Unit = {},
+    val field: (@Composable () -> Unit)? = null,
+)
+
+/** The app lends its actions to the heading on the list's sheet. */
 internal class TabletLibraryTools(
     /** A page that comes or goes shows the pane's button only when it has a pane itself. */
     val search: @Composable (showStatus: Boolean, showPane: Boolean) -> Unit,
     /** The heading of a series ([inSeries]) has a download of its own. */
     val actions: @Composable (inSeries: Boolean) -> Unit,
     /** The search under way; beside the books you are reading it stands in the list's row, too. */
-    private val searchField: () -> (@Composable () -> Unit)? = { null },
+    private val controls: () -> LibrarySearchControls = { LibrarySearchControls() },
     val back: @Composable () -> Unit = {},
     private val selection: () -> LibrarySelectionTools? = { null },
     /** The library's name and its connection, for a list that covers the bar they stand in. */
     val name: @Composable () -> Unit = {},
 ) {
-    val isSearching: Boolean get() = searchField() != null
+    val isSearching: Boolean get() = controls().field != null
     val isPicking: Boolean get() = selection() != null
 
     /** Books are picked for a list: its name and their number stand where the heading was. */
     val adding: LibrarySelectionTools? get() = selection()?.takeIf { it.addingTo != null }
 
-    val field: @Composable () -> Unit = { searchField()?.invoke() }
+    val field: @Composable () -> Unit = { controls().field?.invoke() }
+    val searchButton: @Composable () -> Unit = { controls().button() }
 }
 
 /**
@@ -81,7 +94,10 @@ fun bindTabletLibraryTools(
 ): Boolean {
     return registerTabletTools(
         back = back,
-        field = field.takeIf { selection == null },
+        controls = LibrarySearchControls(
+            button = { LibrarySearchButton(searchLabel, onSearch, onBounds) },
+            field = field.takeIf { selection == null },
+        ),
         selection = selection,
         search = { showStatus, showPane ->
             if (selection != null) {
@@ -89,17 +105,6 @@ fun bindTabletLibraryTools(
             } else {
                 if (showStatus) status()
                 if (showPane) ReadingPaneButton(LocalLoopColors.current.onBackground)
-            }
-            if (if (selection == null) field == null else selection.addingTo != null) {
-                LoopIconButton(
-                    icon = LoopIcons.ToolbarSearch,
-                    label = searchLabel,
-                    iconSize = minOf(21.dp, LocalLoopIconButtonSize.current.icon),
-                    style = LoopIconStyle.Raised,
-                    onClick = onSearch,
-                    modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag)
-                        .onGloballyPositioned { onBounds(it.boundsInWindow()) },
-                )
             }
         },
         actions = { inSeries -> if (selection != null) TabletDoneAdding(selection) else actions(inSeries) },
@@ -110,7 +115,7 @@ fun bindTabletLibraryTools(
 @Composable
 private fun registerTabletTools(
     back: @Composable () -> Unit,
-    field: (@Composable () -> Unit)?,
+    controls: LibrarySearchControls,
     selection: LibrarySelectionTools?,
     search: @Composable (Boolean, Boolean) -> Unit,
     actions: @Composable (Boolean) -> Unit,
@@ -119,13 +124,13 @@ private fun registerTabletTools(
     val header = LocalHeader.current ?: return false
     val currentBack = rememberUpdatedState(back)
     val currentSearch = rememberUpdatedState(search)
-    val currentField = rememberUpdatedState(field)
+    val currentControls = rememberUpdatedState(controls)
     val currentActions = rememberUpdatedState(actions)
     val currentSelection = rememberUpdatedState(selection)
     val currentName = rememberUpdatedState(name)
     val tools = remember {
         TabletLibraryTools(
-            { status, pane -> currentSearch.value(status, pane) }, { currentActions.value(it) }, { currentField.value },
+            { status, pane -> currentSearch.value(status, pane) }, { currentActions.value(it) }, { currentControls.value },
             { currentBack.value() }, { currentSelection.value }, { currentName.value() },
         )
     }
@@ -151,6 +156,26 @@ internal fun joinedTabletTools(eligible: Boolean, space: Dp, always: Boolean = f
     val fits = space >= TabletCommandWidth && LocalDensity.current.fontScale <= 1.1f
     val tools = LocalHeader.current?.tools
     return joinTools(tools?.takeIf { eligible && (always || fits && !it.isSearching) })
+}
+
+@Composable
+private fun LibrarySearchButton(label: String, onClick: () -> Unit, onBounds: (Rect) -> Unit) {
+    val colors = LocalLoopColors.current
+    LoopCatalogCommand(
+        onClick = onClick,
+        expandedMinWidth = TabletCommandHeight,
+        modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag)
+            .semantics { contentDescription = label }
+            .onGloballyPositioned { onBounds(it.boundsInWindow()) },
+    ) {
+        Icon(LoopIcons.ToolbarSearch, null, Modifier.size(18.dp), tint = colors.spot)
+        if (!isLibraryCompactWindow()) {
+            Text(
+                "Search", Modifier.clearAndSetSemantics {}, color = colors.onBackground, maxLines = 1,
+                fontSize = 14.sp, letterSpacing = (-0.25).sp, fontWeight = FontWeight(680),
+            )
+        }
+    }
 }
 
 /** The same beside the books you are reading, where the row always holds them. */

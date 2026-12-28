@@ -50,35 +50,20 @@ internal fun ListsCellContent(
 ) {
     val actions = content.actions
     when (cell) {
-        is ListsCell.Places -> PlaceTabs(cell.places, content.shown.place, actions.onFilterChange, modifier)
-        is ListsCell.Tools -> ListsToolRow(cell.page, { choice -> actions.onPlaceChoiceChange(content.shown.place, choice) }, modifier)
         is ListsCell.Card -> ListUnderWayRow(cell.underWay, content.look.cover, { actions.onContinue(cell.underWay) }, modifier)
         is ListsCell.Heading -> AppSectionHeading(cell.title, modifier, count = cell.count?.let(::appCount))
         is ListsCell.Rows -> ListRows(cell, content, rowColumns, menuFor, modifier)
-        is ListsCell.Books -> PanelSegment(cell.top, cell.nextCount, rowColumns, cell.books.size, modifier, flat = true) { index ->
-            val book = cell.books[index]
-            FoundBookRow(
-                book = book, itemsById = content.itemsById, cover = content.look.cover,
-                onClick = { actions.onOpenBook(content.itemsById[book.entry.itemId] ?: book.entry.asReadableItem()) },
-            )
-        }
         is ListsCell.Folds -> ListsFolds(
             finished = cell.finished, hidden = cell.hidden, openFold = openFold,
             onToggle = { fold -> onFold(if (openFold == fold) null else fold) }, modifier = modifier,
         )
         is ListsCell.Hidden -> HiddenLine(cell.count, actions.onShowWhatListsShows, modifier)
-        is ListsCell.NoMatch -> Text(
-            text = "No list or book in a list matches “${cell.query}”.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier,
-        )
         is ListsCell.Folder, is ListsCell.Blank -> Spacer(modifier)
     }
 }
 
 @Composable
-private fun PlaceTabs(
+internal fun PlaceTabs(
     places: List<Pair<ListsFilter, Int?>>,
     shown: ListsFilter,
     onPlace: (ListsFilter) -> Unit,
@@ -114,7 +99,7 @@ private fun ListRows(
         val list = cell.lists[index]
         ListRow(
             list = list,
-            line = cell.lineOf(list, progress),
+            line = list.rowLine(progress, cell.withKind),
             itemsById = content.itemsById,
             cover = content.look.cover,
             onClick = { content.actions.onOpenList(list) },
@@ -122,7 +107,6 @@ private fun ListRows(
             progress = list.readFraction(progress),
             pinned = content.catalog.preference(list).isPinned,
             pressed = menuFor == list.id,
-            highlight = cell.highlight,
         )
     }
 }
@@ -153,7 +137,6 @@ private fun PanelSegment(
     count: Int,
     modifier: Modifier = Modifier,
     gap: Dp = AppLayout.gridGap,
-    flat: Boolean = false,
     row: @Composable (index: Int) -> Unit,
 ) {
     // Both columns as tall as the line: one may end its panel (padding below) while the other runs on.
@@ -173,11 +156,8 @@ private fun PanelSegment(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .then(
-                        if (flat) Modifier else Modifier
-                            .clip(AppListRowDefaults.segmentShape(top, bottom))
-                            .background(AppPanelDefaults.containerColor),
-                    )
+                    .clip(AppListRowDefaults.segmentShape(top, bottom))
+                    .background(AppPanelDefaults.containerColor)
                     .padding(
                         top = if (top) AppListRowDefaults.panelPadding else Dp.Hairline,
                         bottom = if (bottom) AppListRowDefaults.panelPadding else Dp.Hairline,

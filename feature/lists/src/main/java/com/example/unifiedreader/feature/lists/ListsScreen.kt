@@ -4,7 +4,6 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +13,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -28,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -66,49 +63,48 @@ class ListsScreenActions(
  * Every list in one place, as folders in a drawer. The place row at the top; on All, the reading order under way and
  * every list; under a place, its tool row and its lists (Recent first), then the ones read through and Hidden, folded.
  * Folders slide over each other in each column. On All a tablet gives each place its own columns.
- * [searchQuery] turns it into the search: lists by name, then the books in your lists. [selection] is non-null while
- * several lists are being picked.
+ * Search gets its own viewport. Even the folders behind an empty field can move without moving the saved drawer.
  */
 @Composable
 fun ListsScreen(
     catalog: ListsCatalog,
     underWay: UserListUnderWay?,
     itemsById: Map<String, ReadableItem>,
-    searchQuery: String,
-    filter: ListsFilter,
+    state: ListsRouteState,
     choices: ListsChoices,
-    selection: Set<String>?,
     cover: ListCover,
     actions: ListsScreenActions,
+    libraryName: String,
+    onSearchLibrary: (String) -> Unit,
     contentTopInset: Dp,
-    onScrolledChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    gridState: LazyGridState = rememberLazyGridState(),
     art: ListFolderArt = ListFolderArt(cover),
-    flight: ListFlight? = null,
     contentBottomInset: Dp = Dp.Hairline,
 ) {
     val places = catalog.places
-    // A server's chip goes when its lists do (disconnected); the row falls back to All.
-    val shown = filter.takeIf { chosen -> places.any { it.first == chosen } } ?: ListsFilter.All
+    // A disconnected server leaves the drawer on All.
+    val shown = state.filter.takeIf { chosen -> places.any { it.first == chosen } } ?: ListsFilter.All
+    val selection = state.selection
     if (selection != null) {
         ListsPicker(catalog, shown, selection, actions.onSelectionChange, modifier.padding(top = contentTopInset))
         return
     }
     var menuFor by remember { mutableStateOf<UserList?>(null) }
-    val scrolled by remember { derivedStateOf { gridState.canScrollBackward } }
-    val latestScrolledChanged by rememberUpdatedState(onScrolledChanged)
-    LaunchedEffect(scrolled) { latestScrolledChanged(scrolled) }
-    BackToTopOnNewPlace(shown, gridState)
-    val page = remember(catalog, shown, choices) {
-        if (shown == ListsFilter.All) null else catalog.placePage(shown, choices.placeChoice(shown))
+    val scrolled by remember(state) { derivedStateOf { state.gridState.canScrollBackward } }
+    LaunchedEffect(scrolled, state) { state.scrolled = scrolled }
+    BackToTopOnNewPlace(shown, state.gridState)
+    val drawer = remember(catalog, shown, choices, underWay) {
+        val choice = choices.placeChoice(shown)
+        val page = if (shown == ListsFilter.All) null else catalog.placePage(shown, choice)
+        ListsShown(shown, page, underWay, page?.choice ?: choice)
     }
-    val content = ListsContent(
-        catalog, itemsById, ListsShown(shown, page, searchQuery.trim(), underWay), ListsLook(cover, art, flight), actions,
-    ) { menuFor = it }
+    val look = ListsLook(cover, art, state.flight, contentBottomInset)
+    val content = ListsContent(catalog, itemsById, drawer, look, actions) { menuFor = it }
     val openMenu = menuFor
-    BoxWithConstraints(modifier.clipToBounds()) {
-        ListsDrawer(content, gridState, openMenu?.id, contentTopInset, contentBottomInset)
+    var openFold by remember(shown) { mutableStateOf<ListsFold?>(null) }
+    val top = AppLayout.contentTop + if (state.isSearching) Dp.Hairline else contentTopInset
+    ListsSearchPane(state, content, libraryName, onSearchLibrary, modifier.padding(top = top)) { grid ->
+        ListsDrawer(content, grid, openMenu?.id, openFold) { openFold = it }
     }
     if (openMenu != null) {
         ListMenu(
@@ -128,10 +124,14 @@ internal class ListsContent(
     val onMenu: (UserList) -> Unit,
 )
 
-/** Which lists: a [place]'s ([page] is null on All), or the ones a [query] finds. */
-internal class ListsShown(val place: ListsFilter, val page: ListsPlacePage?, val query: String, val underWay: UserListUnderWay?)
+internal class ListsShown(
+    val place: ListsFilter,
+    val page: ListsPlacePage? = null,
+    val underWay: UserListUnderWay? = null,
+    val choice: ListsPlaceChoice = page?.choice ?: ListsChoices().placeChoice(place),
+)
 
-internal class ListsLook(val cover: ListCover, val art: ListFolderArt, val flight: ListFlight?)
+internal class ListsLook(val cover: ListCover, val art: ListFolderArt, val flight: ListFlight?, val bottomInset: Dp)
 
 /** Back at the top when the place changes here; coming back from a list's page keeps the place. */
 @Composable
@@ -149,25 +149,24 @@ private fun BoxWithConstraintsScope.ListsDrawer(
     content: ListsContent,
     gridState: LazyGridState,
     menuFor: String?,
-    contentTopInset: Dp,
-    contentBottomInset: Dp,
+    openFold: ListsFold?,
+    onFold: (ListsFold?) -> Unit,
 ) {
     val gutter = appGutter()
     val gap = AppLayout.inset
     val columns = ((maxWidth - gutter * 2 + gap) / (NarrowestFolder + gap)).toInt().coerceIn(1, MostColumns)
     val size = if (columns == 1) AppListFolderDefaults.phone() else AppListFolderDefaults.tablet()
     val shown = content.shown
-    var openFold by remember(shown.place) { mutableStateOf<ListsFold?>(null) }
     val rowColumns = if (currentAppWindowWidth() == AppWindowWidth.Expanded) 2 else 1
-    val cells = remember(content.catalog, shown.underWay, shown.place, shown.page, shown.query, openFold, columns, rowColumns) {
-        with(content.shown) { buildListsCells(content.catalog, place, page, underWay, query, openFold, columns, rowColumns) }
+    val cells = remember(content.catalog, shown, openFold, columns, rowColumns) {
+        buildListsCells(content.catalog, shown, openFold, columns, rowColumns)
     }
     val pile = rememberPile(gridState, size)
     // Keep the covered edges in the grid, including a column one row short on a place's page.
     val above = size.pitch * (AppFolderDrawerMetrics.Edges + 1) + size.height
-    val top = contentTopInset + AppLayout.contentTop
-    val under = AppLayout.contentBottom + contentBottomInset
-    val end = if (shown.query.isEmpty() && openFold == null) {
+    val top = AppLayout.contentTop
+    val under = AppLayout.contentBottom + content.look.bottomInset
+    val end = if (openFold == null) {
         cells.pileEnd(maxHeight - top, size.height, under, columns)
     } else {
         ListsPileEnd(under)
@@ -195,17 +194,12 @@ private fun BoxWithConstraintsScope.ListsDrawer(
             ).footerSpace(placed.cell, end.footerRoom).padding(top = placed.top, bottom = placed.bottom)
             when (val cell = placed.cell) {
                 is ListsCell.Folder -> if (cell.slot.retained) Spacer(place) else DrawerFolder(cell, content, size, pile, place)
-                else -> ListsCellContent(cell, content, rowColumns, menuFor, openFold, { openFold = it }, place)
-            }
-        }
-        if (shown.query.isNotEmpty()) {
-            item(key = "search-visibility", span = { GridItemSpan(maxLineSpan) }) {
-                ListsVisibilityLink(content.catalog, content.actions.onShowWhatListsShows)
+                else -> ListsCellContent(cell, content, rowColumns, menuFor, openFold, onFold, place)
             }
         }
     }
     if (shown.page == null && columns > 1) ListsRetainedFolders(cells, content, size, pile, top)
-    if (shown.query.isEmpty()) DrawerLetters(shown.page, cells, pile, top, contentBottomInset)
+    DrawerLetters(shown.page, cells, pile, top, content.look.bottomInset)
 }
 
 private fun ListsCell.columns(): Int? = when (this) {
@@ -279,7 +273,7 @@ private fun BoxWithConstraintsScope.DrawerLetters(
         }
     }
     val strip = remember(letters) { AppLetterStripDefaults.lettersFor(letters) }
-    val fitted = (maxHeight - top - AppLayout.contentBottom - bottomInset) / strip.size
+    val fitted = ((maxHeight - top - AppLayout.contentBottom - bottomInset) / strip.size).coerceAtLeast(Dp.Hairline)
     val wanted = if (currentAppWindowWidth() == AppWindowWidth.Compact) AppLetterStripDefaults.letterHeightCompact else AppLetterStripDefaults.letterHeight
     // The strip sits in the end gutter, centred in it where it fits.
     val stripEnd = ((appGutter() - AppLetterStripDefaults.width) / 2).coerceAtLeast(Dp.Hairline)

@@ -28,7 +28,8 @@ internal fun LibraryViewport(
     bottomBar: @Composable () -> Unit,
     content: @Composable (viewport: PaddingValues, toastInset: Dp) -> Unit,
 ) {
-    val scroll = if (floating) rememberLibraryDockScroll() else null
+    // A search hides the dock temporarily. Keep its scroll position until the grid returns.
+    val scroll = rememberLibraryDockScroll().takeIf { floating }
     // The scaffold is as wide as the window, or it would keep the library's sheet from going over the rail.
     val rail = LocalAppRailRoom.current
     CompositionLocalProvider(LocalLibraryDockScroll provides scroll) {

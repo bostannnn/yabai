@@ -48,7 +48,7 @@ class ListsDrawerTest {
 
     @Test
     fun `cells fill every line, with blanks beside a shorter pile and one key each`() {
-        val cells = buildListsCells(catalog(), ListsFilter.All, null, null, "", null, columns = 3, rowColumns = 2).map { it.cell }
+        val cells = buildListsCells(catalog(), ListsShown(ListsFilter.All), null, columns = 3, rowColumns = 2).map { it.cell }
         val drawer = cells.filter { it is ListsCell.Folder || it is ListsCell.Blank }
 
         assertEquals(0, drawer.size % 3)
@@ -60,10 +60,10 @@ class ListsDrawerTest {
     @Test
     fun `a short place stays beside a spanning place and the final blank still leaves room`() {
         val catalog = ListsCatalog(yours.take(1), servers.take(5), emptyMap(), ListsShowing(), emptyMap())
-        val cells = buildListsCells(catalog, ListsFilter.All, null, null, "", null, columns = 3, rowColumns = 2)
+        val cells = buildListsCells(catalog, ListsShown(ListsFilter.All), null, columns = 3, rowColumns = 2)
         val headings = cells.map { it.cell }.filterIsInstance<ListsCell.Heading>()
         val folders = cells.map { it.cell }.filterIsInstance<ListsCell.Folder>()
-        val band = ListsBand(first = 3, columns = 3, rows = 3)
+        val band = ListsBand(first = 2, columns = 3, rows = 3)
 
         assertEquals(listOf(1, 2), headings.map { it.columns })
         assertEquals(ListsPileSlot(band, 0, 0, 1), folders.first().slot)
@@ -78,12 +78,12 @@ class ListsDrawerTest {
 
     @Test
     fun `the next band starts its rows over after the headings`() {
-        val cells = buildListsCells(catalog(), ListsFilter.All, null, null, "", null, columns = 2, rowColumns = 2)
+        val cells = buildListsCells(catalog(), ListsShown(ListsFilter.All), null, columns = 2, rowColumns = 2)
         val folders = cells.map { it.cell }.filterIsInstance<ListsCell.Folder>()
         val first = folders.first().slot.band
         val second = folders.last().slot.band
 
-        assertEquals(ListsBand(3, 2, 5), first)
+        assertEquals(ListsBand(2, 2, 5), first)
         assertEquals(first.items.last + 2, second.first)
         assertEquals(0, cells.lastFolderIndex())
     }
@@ -93,7 +93,7 @@ class ListsDrawerTest {
         val catalog = catalog()
         val filter = ListsFilter.Server(SourceType.KAVITA)
         val page = catalog.placePage(filter, ListsChoices().placeChoice(filter))
-        val cells = buildListsCells(catalog, filter, page, null, "", null, columns = 3, rowColumns = 2)
+        val cells = buildListsCells(catalog, ListsShown(filter, page), null, columns = 3, rowColumns = 2)
         val folders = cells.map { it.cell }.filterIsInstance<ListsCell.Folder>()
         val recent = folders.filter { it.section == "recent" }
         val main = folders.filter { it.section == "main" }
@@ -118,7 +118,7 @@ class ListsDrawerTest {
         }
         val showing = ListsShowing(finished = ListsFinished.WithTheRest)
         val catalog = ListsCatalog(listOf(list("a", books = 2), list("b")), emptyList(), emptyMap(), showing, progress)
-        val cells = buildListsCells(catalog, ListsFilter.All, null, null, "", null, columns = 1, rowColumns = 1)
+        val cells = buildListsCells(catalog, ListsShown(ListsFilter.All), null, columns = 1, rowColumns = 1)
         val folders = cells.map { it.cell }.filterIsInstance<ListsCell.Folder>()
 
         assertEquals(2, folders.size)

@@ -65,4 +65,16 @@ class LibrarySearchMatchesTest {
             librarySearchTagSuggestions(items, "japan", sorting, panels = listOf(LibraryFilterPanel.Tag)).map { it.chip.row },
         )
     }
+
+    @Test
+    fun `accents don't count in a reason or a suggestion, and the marks keep their place`() {
+        val cafe = lustCaution.copy(id = "4", title = "Notes", bookMetadata = BookMetadata(tags = listOf("Café life")))
+
+        assertEquals(LibrarySearchSnippet("Café life", listOf(0..3), LibrarySearchMatchSource.TAG), librarySearchSnippet(cafe, "cafe"))
+        assertEquals(
+            listOf("Café life"),
+            librarySearchTagSuggestions(listOf(cafe), "cafe", LibraryTagSorting()).map { it.chip.value },
+        )
+        assertEquals(listOf(cafe), LibrarySearchIndex(listOf(cafe)).search("CAFE life") {})
+    }
 }

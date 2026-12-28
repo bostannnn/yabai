@@ -19,12 +19,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppBookType
+import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
- * At most six books: two rows of three on a phone, one row where there is room, so the keyboard covers none of them.
+ * Two rows of three on a phone, one row of up to seven on a tablet.
  * Partial rows stay aligned, and each jacket and its caption are one action.
  */
 @Composable
@@ -36,13 +38,19 @@ internal fun RecentSearchCovers(
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpen: (ReadableItem) -> Unit,
 ) {
-    val columns = if (currentAppWindowWidth() == AppWindowWidth.Compact) PhoneColumns else WideColumns
+    // One row on a tablet: six upright, seven on its side, so the line under a cover ends above the keyboard.
+    val columns = when (currentAppWindowWidth()) {
+        AppWindowWidth.Compact -> PhoneColumns
+        AppWindowWidth.Expanded -> TabletRecentLimit
+        else -> PhoneRecentLimit
+    }
     Column(
-        Modifier.padding(horizontal = AppLayout.inset).padding(bottom = AppLayout.gridGap),
+        Modifier.padding(horizontal = appGutter()).padding(bottom = AppLayout.gridGap),
         verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
     ) {
         books.chunked(columns).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CoverGap)) {
+            val gap = if (columns == PhoneColumns) CoverGap else AppLayout.gridGap
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEach { book ->
                     RecentSearchCover(
                         book, progress[book.id], book.id in localIds, coverUrl, onCoverVisible,
@@ -73,11 +81,10 @@ private fun RecentSearchCover(
         )
         Text(
             itemPrimaryText(book), Modifier.padding(top = AppLayout.headingGap), color = colors.onBackground,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 17.sp, letterSpacing = (-0.3).sp),
-            fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = AppBookType.title(itemPrimaryText(book)).copy(fontSize = 17.sp, lineHeight = 20.sp),
+            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        itemSecondaryText(book)?.let { RecentLine(it) }
-        librarySearchReadState(progress)?.let { RecentLine(it) }
+        progress?.let { RecentLine("${it.percentLabel} read") }
     }
 }
 
@@ -90,5 +97,4 @@ private fun RecentLine(text: String) {
 }
 
 private const val PhoneColumns = 3
-private const val WideColumns = 6
 private val CoverGap = 12.dp

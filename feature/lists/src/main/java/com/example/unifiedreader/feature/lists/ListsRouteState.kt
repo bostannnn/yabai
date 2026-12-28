@@ -27,6 +27,17 @@ class ListsRouteState(
     var openListId: String? by mutableStateOf(openListId)
     var searchQuery: String by mutableStateOf(searchQuery)
     var filter: ListsFilter by mutableStateOf(filter)
+    var isSearching by mutableStateOf(searchQuery.isNotEmpty())
+        internal set
+    val isSearchHeader: Boolean
+        get() = isSearching && openListId == null && selection == null && !isEditing && !saving
+
+    fun endSearch() {
+        searchQuery = ""
+        isSearching = false
+        isSearchRequested = false
+    }
+
     var isSearchRequested by mutableStateOf(false)
     val shouldFocusSearch: Boolean get() = isSearchRequested && openListId == null && flight.shown == null
 
@@ -182,7 +193,7 @@ class ListsRouteState(
 
     /** Whether Back has somewhere to go inside Lists. */
     val canGoBack: Boolean
-        get() = selection != null || bookSelection != null || isEditing || openListId != null || filter != ListsFilter.All
+        get() = selection != null || bookSelection != null || isEditing || openListId != null || isSearching || filter != ListsFilter.All
 
     /**
      * Back: out of selecting, out of the editor, out of the list, then from a place to All.
@@ -208,6 +219,10 @@ class ListsRouteState(
         openListId != null -> {
             openListId = null
             isPageScrolled = false
+            true
+        }
+        isSearching -> {
+            endSearch()
             true
         }
         filter != ListsFilter.All -> {

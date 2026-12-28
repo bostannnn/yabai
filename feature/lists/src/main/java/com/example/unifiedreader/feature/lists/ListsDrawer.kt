@@ -24,16 +24,18 @@ internal data class ListsDrawerSection(val id: String, val title: String, val li
  * All, as a drawer. In one column every place lies in one pile, as the line on each folder says where it lives.
  * With more columns each place has its own.
  */
-internal fun ListsCatalog.drawer(columns: Int): List<ListsDrawerSection> {
+internal fun ListsCatalog.drawer(columns: Int, sort: ListsSort = ListsSort.Recent): List<ListsDrawerSection> {
     val overview = overview()
+    // Recent is the original drawer order. Other orders keep pins and place boundaries intact.
+    fun ordered(lists: List<UserList>) = if (sort == ListsSort.Recent) lists else sortLists(lists, sort, ListsFilter.All)
     if (columns == 1) {
-        val all = overview.pinned + overview.yours + overview.servers.flatMap(ListsServerRow::lists)
+        val all = overview.pinned + ordered(overview.yours) + overview.servers.flatMap { ordered(it.lists) }
         return listOf(ListsDrawerSection("all", ListsFilter.All.label(), all)).filter { it.lists.isNotEmpty() }
     }
-    val yours = overview.pinned.filter { it.server == null } + overview.yours
+    val yours = overview.pinned.filter { it.server == null } + ordered(overview.yours)
     val servers = overview.servers.map { row ->
         val pinned = overview.pinned.filter { it.server?.sourceType == row.filter.sourceType }
-        ListsDrawerSection(row.filter.key, row.filter.label(), pinned + row.lists)
+        ListsDrawerSection(row.filter.key, row.filter.label(), pinned + ordered(row.lists))
     }
     return (listOf(ListsDrawerSection(ListsFilter.Yours.key, ListsFilter.Yours.label(), yours)) + servers).filter { it.lists.isNotEmpty() }
 }

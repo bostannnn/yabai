@@ -135,6 +135,7 @@ class LibraryDerivedStateComputer @Inject constructor() {
         }
         return LibraryDerivedState(
             sourceItems = sourceItems,
+            orderedGridSearchCatalog = input.searchCatalogForOrderedGrid(sourceIndex),
             selectedLibraryFilterFacets = selectedLibraryFilterFacets,
             selectedSourceLibraryTitlesById = sourceIndex.selectedSourceLibraryTitlesById(input.selectedSource),
             displayProgressByItemId = displayProgressByItemId,
@@ -171,6 +172,7 @@ class LibraryDerivedStateComputer @Inject constructor() {
         val pageCountByItemId = buildPageCountByItemId(input, sourceIndex, sourceItems, displayProgressByItemId)
         return LibraryDerivedState(
             sourceItems = sourceItems,
+            orderedGridSearchCatalog = input.searchCatalogForOrderedGrid(sourceIndex),
             selectedLibraryFilterFacets = cachedFilterFacets(
                 input = input,
                 sourceItems = sourceItems,

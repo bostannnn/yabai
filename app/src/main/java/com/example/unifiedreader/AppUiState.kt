@@ -18,6 +18,7 @@ import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryRatingBadgeState
+import com.example.unifiedreader.feature.library.LibrarySearchCatalog
 import com.example.unifiedreader.feature.library.RemoteDownloadActionAvailability
 import com.example.unifiedreader.feature.library.defaultLibraryGridCellSizeDp
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
@@ -107,6 +108,7 @@ data class AppUiState(
         .filter { it != SourceType.LOCAL }.associateWith { RemoteSourceConnectionUiState(it) },
     val selectedSeriesKeys: Map<SourceType, String> = emptyMap(),
     val sourceItems: List<ReadableItem> = emptyList(),
+    val orderedGridSearchCatalog: LibrarySearchCatalog? = null,
     val selectedLibraryFilterFacets: LibraryFilterFacets = LibraryFilterFacets(),
     val selectedSourceLibraryTitlesById: Map<String, String> = emptyMap(),
     val displayProgressByItemId: Map<String, ItemProgressSummary> = emptyMap(),

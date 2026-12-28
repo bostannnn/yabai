@@ -181,8 +181,8 @@ private fun CatalogOrder(label: String, sortOrder: String?, locked: LibraryBrows
         },
     ) {
         Icon(LoopIcons.CatalogSort, null, Modifier.size(18.dp), tint = colors.spot)
-        Text(
-            if (compact && locked == null) "Sort" else label,
+        if (!compact) Text(
+            label, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = colors.onBackground,
             modifier = Modifier.weight(1f, fill = false),
             fontSize = 14.sp, fontWeight = FontWeight(680), letterSpacing = (-0.25).sp,

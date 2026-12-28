@@ -2,6 +2,7 @@ package com.example.unifiedreader.ui.components
 
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.compositeOver
@@ -67,18 +68,11 @@ class AppAdaptiveSheetTest {
     }
 
     @Test
-    fun `search cancellation discards its pending selection and accepts the next close`() {
-        val calls = mutableListOf<String>()
-        val state = AppSearchPanelState()
-        state.dismiss { calls += "stale" }
-        state.cancel()
-        assertFalse(state.closing)
-        state.dismiss()
-        state.finish { calls += "close" }
-        assertFalse(state.closing)
-        state.dismiss { calls += "selected" }
-        state.finish { calls += "close" }
-        assertEquals(listOf("close", "selected"), calls)
+    fun `search spreads from its button to both edges of the field row`() {
+        val button = Rect(120f, 60f, 168f, 108f)
+        assertEquals(Rect(120f, 0f, 168f, 48f), searchRevealBounds(button, 320f, 48f, 0f))
+        assertEquals(Rect(60f, 0f, 244f, 48f), searchRevealBounds(button, 320f, 48f, 0.5f))
+        assertEquals(Rect(0f, 0f, 320f, 48f), searchRevealBounds(button, 320f, 48f, 1f))
     }
 
     @Test
