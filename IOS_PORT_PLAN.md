@@ -24,6 +24,12 @@ change, and the reviewer applies it.
 
 Installed over build 37 with its data. The owner's word: "install latest build on device first, i'll check it myself and after that you can run needed checks". It holds everything under "Build 38 carries" below. The app starts and keeps running on the phone; nothing else was looked at there.
 
+- **After build 38, on local `main`, for the next one:** on Lists, Search, the places, Sort and the kinds stay above the folders (the owner while looking at build 38: "in lists lets pin upper menu the same way month/year is pinned in journal").
+  - `ListsScreen.tools` stands above the scroll view; the cells no longer hold the places and the kinds (`ListsScreenState.synchronize`). At the accessibility text sizes the tools scroll with the page, as in the Journal.
+  - Sort moved to the end of the places, an icon on a phone and a chip with its name from two columns on, and the kinds have a line only where there are any. So "Your lists" without smart lists starts at the same height as "All".
+  - The reading order under way comes after the places now, as on Android. Before, the iPhone had it above them (decided 7 December); above tools that stay it would have cost a row of folders.
+  - The gap under a row that stays fades out (`appStaysAboveScroll`), in the Journal too: the top card's shadow ended there in a straight edge.
+  - Tests: `thePlacesAndToolsStayAboveTheRows`, `testListsEnd`, `testPlace`, `testListSearch`, `testSearchFromLists`, `testTabletListsAndJournal`. Android has not been told.
 - **Still to run, after the owner's look:** one Codex review of everything since `e5aa09f3`, one round of fixes, the app tests of the changed screens (Downloads, Library, Journal, Lists), all walks with `--release`.
 - **To look at on the phone:** whether Kavita's reading history still reaches the Journal after a sync (see the first item there). The signing still ends on 2 January 2027, 22:47 MSK.
 
