@@ -492,6 +492,16 @@ a full page without the header fails the sync and nothing is marked removed (`da
 owner's server: port the Kotlin once it is in `main`, with fixtures from it. Not started: the iPhone's orchestrating
 session asked for no writer in `ios/` until build 37 is installed.
 
+**From the Android orchestrator, 28 December 2026, evening (nothing built on the iPhone; each needs the owner's ask).**
+- **The pile only on the Library's front page, on both platforms** (the owner: "Let's go with A"). The iPhone still shows
+  the series' own pile of 12; under the rule it goes (Android: a Read pill over the dock on the phone). On the iPad: no
+  pile beside a filter, a search or In progress, and none on a list's page. A design change: the system and
+  `LOOP_NATIVE_PLAN.md` first, by the iPhone's orchestrating session.
+- **The Journal's moving light** costs about 20 ms a frame on the owner's Android tablet for as long as the Journal is
+  open. It uses the iPhone's values, so the iPhone may pay the same: one look in Instruments with the Journal open and
+  standing still. This is the same kind of cost as sync options 2 and 3 above.
+- Journal on a wide tablet is two piles on Android (the iPad shows rows); Remove download deletes at once on Android too.
+
 **Open:** R5 (postponed, see above); a next build with R13 and the sync fix needs the owner's word, the walks, the app
 tests of the changed screens (Downloads, the Library's Remove download) and a recording of a sync; sync options 2 to 4;
 R6 needs a try on the phone and E1 needs to know whether the owner's Kavita caps or pages the series answer; the visual
