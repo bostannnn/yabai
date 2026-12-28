@@ -175,6 +175,10 @@ internal class LibraryListPosition(width: LibraryWidth, beside: LibraryWidth, pr
 /** The rail comes back. A page without books beside its list leaves the other widths as they were. */
 internal fun LibraryListPosition.showRail() = choose(beside)
 
+/** On a hosted page Back first restores the last width with navigation, then returns to Lists. */
+internal val LibraryListPosition.backFromFull: (() -> Unit)?
+    get() = if (width == LibraryWidth.Full) this::showRail else null
+
 /** What the position knows of the page on screen. */
 internal class LibraryListPlace(val places: LibrarySlidePlaces, val isBare: Boolean, val reach: List<LibraryWidth>)
 

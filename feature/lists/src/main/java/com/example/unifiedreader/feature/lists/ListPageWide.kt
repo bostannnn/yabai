@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.lists
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import com.example.unifiedreader.feature.library.LibraryBooksBeside
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppListFolderDefaults
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -70,21 +72,26 @@ internal fun ListPageWide(
     val edges = LocalLibraryEdges.current
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     BoxWithConstraints(Modifier.fillMaxSize().padding(edges)) {
+        // The folder travels across the page, even though the sheet also spans the rail.
+        val pageWidth = constraints.maxWidth
         LibraryBooksBeside(
             pile, width, strip, { hidden.value = it }, picking, library.coverUrl, library.onVisible,
             onRead = { item -> books.firstOrNull { it.item?.id == item.id }?.let(onOpenBook) },
             onDetails = library.onDetails, grid = grid, cellSizeDp = cellSizeDp, contextKey = list.id,
             modifier = Modifier.onPlaced { places.sheet = it }.graphicsLayer {
                 val slide = if (flight?.plan != null) sheetBelow(flight.progress) else 0f
-                translationX = direction * slide * size.width
+                translationX = direction * slide * pageWidth
             },
             coversWindow = { flight?.isFlying != true || flight.isUnderClock },
             presence = { if (flight?.plan != null) 1f - sheetBelow(flight.progress) else 1f },
             landing = { item, rank, turned -> places.cover(item, rank, turned, flight) },
         ) { frame ->
+            val showRail = frame.showRail
+            val canGoBack = !picking && !narrowing.isOpen && flight?.isFlying != true && !LocalAppScreenLeaving.current
+            BackHandler(enabled = showRail != null && canGoBack) { showRail?.invoke() }
             Column(Modifier.fillMaxSize()) {
                 if (picking) frame.Selection(row.selection)
-                else frame.Commands(title = { WideName(list.name, onBack) }, commands, row.menu)
+                else frame.Commands(title = { WideName(list.name, onBack, showRail) }, commands, row.menu)
                 WideGrid(frame, grid, introduction, tiles)
             }
         }
@@ -119,10 +126,10 @@ private fun Modifier.belowTheRow(): Modifier = layout { measurable, constraints 
 }
 
 @Composable
-private fun WideName(name: String, onBack: () -> Unit) {
+private fun WideName(name: String, onBack: () -> Unit, showRail: (() -> Unit)?) {
     val colors = LocalLoopColors.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        LoopIconButton(LoopIcons.Left, "Back to lists", onBack)
+        LoopIconButton(LoopIcons.Left, if (showRail == null) "Back to lists" else "Show the navigation", showRail ?: onBack)
         Text(
             name, Modifier.weight(1f, fill = false).semantics { heading() },
             color = colors.onBackground, style = AppListFolderDefaults.nameStyle(WideNameSize),

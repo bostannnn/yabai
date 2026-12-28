@@ -61,18 +61,22 @@ internal fun ParallelLibraryBody(
         // The bar for picked books takes room from the list; the books beside it stay where they are.
         val height = maxHeight + libraryPickingBar()
         val room = if (beside) readingPaneWidth(maxWidth, height, LocalDensity.current.fontScale) else null
-        val before = if (LocalAppBackLayer.current != null) LocalAppRailRoom.current else 0.dp
-        if (room != null && (pane != null || before > 0.dp)) {
-            val bars = WindowInsets.appSystemBars.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
-            val inset = bars.coerceAtMost(before)
-            LibraryListBesidePane(
-                LibrarySlidePlaces(maxWidth, room, rail = before - inset, inset = inset), height,
-                pane, cover, picking, joinTools, content,
-            )
+        val places = room?.let { librarySlidePlaces(maxWidth, it) }
+        if (places != null && (pane != null || places.rail > 0.dp)) {
+            LibraryListBesidePane(places, height, pane, cover, picking, joinTools, content)
         } else {
             LibraryListAlone(maxWidth, joinTools && (room != null || ofSeries), ofSeries, content)
         }
     }
+}
+
+/** The Library and a list opened from Lists can cover the rail, but only their paper goes under a cutout. */
+@Composable
+internal fun librarySlidePlaces(window: Dp, pane: Dp): LibrarySlidePlaces {
+    val before = if (LocalAppBackLayer.current != null) LocalAppRailRoom.current else 0.dp
+    val bars = WindowInsets.appSystemBars.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+    val inset = bars.coerceAtMost(before)
+    return LibrarySlidePlaces(window, pane, rail = before - inset, inset = inset)
 }
 
 /** What the bar for picked books takes of the library's height, besides the system's own bar. */

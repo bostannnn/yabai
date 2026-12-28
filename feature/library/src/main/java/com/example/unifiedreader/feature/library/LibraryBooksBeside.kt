@@ -50,8 +50,7 @@ fun BoxWithConstraintsScope.LibraryBooksBeside(
         reading, null, picking, coverImageUrlProvider, onCoverVisible, host,
     )
     CompositionLocalProvider(LocalPileLanding provides landing) {
-        // AppSheetHost clips Lists at the navigation rail. Only the Library draws its own sheet across it.
-        val places = LibrarySlidePlaces(maxWidth, paneWidth)
+        val places = librarySlidePlaces(maxWidth, paneWidth)
         LibraryListBesidePane(places, maxHeight, pane, cover = null, picking, joinTools = false) { frame ->
             val rows = rememberLibraryRows(frame, maxWidth, false, cellSizeDp, grid, leading = 1, contextKey)
             content(LibraryBesideFrame(frame, rows, host.paneAction(checkNotNull(frame.slide).position)))
@@ -69,6 +68,7 @@ class LibraryBesideFrame internal constructor(
     val end: Dp get() = rows.end
     val columns: GridCells get() = GridCells.Fixed(rows.presentation.selectedGridSize.columnCount)
     val moving: Boolean get() = frame.slide?.moves == true
+    val showRail: (() -> Unit)? get() = frame.slide?.position?.backFromFull
 
     @Composable
     fun card(index: Int): Modifier = Modifier.librarySlideCard(frame.slide, index)

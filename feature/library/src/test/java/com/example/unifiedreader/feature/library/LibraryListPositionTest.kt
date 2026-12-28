@@ -82,6 +82,47 @@ class LibraryListPositionTest {
     }
 
     @Test
+    fun `a hosted list slides past the rail and its handle brings the rail back`() = runTest {
+        val frames = Frames()
+        withContext(frames) {
+            val host = LibraryPaneHost(hidden = true, onHiddenChange = { error("Lost the strip") })
+            val position = LibraryListPosition(LibraryWidth.Rail, LibraryWidth.Rail, this)
+            position.page = LibraryListPlace(places, false, places.reach(bare = false))
+            val slide = LibrarySlide(places, position, LibrarySheetCover(covers = false))
+            assertNull(slide.handleTap())
+            position.grab()
+            position.drag((-20).dp)
+            position.letGo(-900f).chosenOn(position, host, bare = false)
+            position.go(position.width)
+            assertTrue(frames.now > 0)
+            assertEquals(LibraryWidth.Full, slide.laid)
+            assertEquals((-88).dp, slide.edge)
+            assertEquals(1f, slide.clockBand, 0f)
+            checkNotNull(slide.handleTap()).chosenOn(position, host, bare = false)
+            position.go(position.width)
+            assertEquals(LibraryWidth.Rail, slide.laid)
+            assertEquals(0f, slide.clockBand, 0f)
+            host.paneAction(position).toggle()
+            assertEquals(LibraryWidth.Strip, position.width)
+        }
+    }
+
+    @Test
+    fun `only Full takes Back before the hosted page closes`() {
+        for (width in listOf(LibraryWidth.Pane, LibraryWidth.Strip, LibraryWidth.Rail)) {
+            val host = LibraryPaneHost(width == LibraryWidth.Strip, { error("Changed the pane preference") })
+            val position = position(width)
+            assertNull(position.backFromFull)
+            host.choose(position, LibraryWidth.Full)
+            host.sync(position)
+            checkNotNull(position.backFromFull).invoke()
+            host.sync(position)
+            assertEquals(width, position.width)
+            assertNull(position.backFromFull)
+        }
+    }
+
+    @Test
     fun `a wider list keeps its pane preference and the button restores it`() {
         for (hidden in listOf(false, true)) {
             val saved = if (hidden) LibraryWidth.Strip else LibraryWidth.Pane
