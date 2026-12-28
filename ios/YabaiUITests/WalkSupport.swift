@@ -261,6 +261,9 @@ extension XCTestCase {
   @MainActor func foldLibraryList() {
     let heading = readerElement("library-list-top")
     XCTAssertTrue(heading.waitForExistence(timeout: 20))
+    // Right after a start the pile is still arriving, and XCTest fails outright when it asks an element in flight
+    // whether it can be tapped. Let it land first, as the accessibility audit does.
+    RunLoop.current.run(until: Date().addingTimeInterval(1.0))
     let pile = libraryPileElement
     guard pile.exists, pile.isHittable, pile.frame.maxY <= heading.frame.minY + 1 else { return }
     let y = heading.frame.minY
