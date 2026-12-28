@@ -17,24 +17,48 @@ public final class RemoteCoverCacheResolver: Sendable {
   package let decoded = DecodedCoverCache()
   let coverStore: PersistentRemoteCoverStore
   let thumbnailGenerator: LibraryCoverThumbnailGenerator
-  private let validated = Mutex([URL: CoverFileRevision]())
-  private let damagedDownloads = Mutex(Set<URL>())
+  private final class Validation: Sendable {
+    let revision: CoverFileRevision
+    let result = Mutex<Bool?>(nil)
+    init(_ revision: CoverFileRevision) { self.revision = revision }
+  }
+  private let validated = Mutex([URL: Validation]())
+  private let damagedDownloads = Mutex([[UInt16]: Set<[UInt16]>]())
 
   // Only the off-main lookup probes images. The display hint stays memory-only.
-  private func canDecode(_ file: URL) -> Bool {
+  func canDecode(_ file: URL) -> Bool {
     guard let revision = CoverFileRevision(file) else { return false }
-    if validated.withLock({ $0[file] == revision }) { return true }
-    guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+    let validation = validated.withLock { entries in
+      if let entry = entries[file], entry.revision == revision { return entry }
+      if entries.count >= 4096 { entries.removeAll(keepingCapacity: true) }
+      let entry = Validation(revision)
+      entries[file] = entry
+      return entry
+    }
+    // Concurrent variant lookups share one probe without blocking other covers.
+    return validation.result.withLock { result in
+      if let result { return result }
+      let complete = decodesCompletely(file)
+      result = complete
+      return complete
+    }
+  }
+  private func decodesCompletely(_ file: URL) -> Bool {
+    guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return false }
+    // ImageIO can report a partial JPEG as complete. Allow trailing data, but
+    // an end marker in an embedded preview before the main scan doesn't count.
+    if data.starts(with: [0xff, 0xd8]), data.suffix(2) != Data([0xff, 0xd9]) {
+      guard let scan = data.range(of: Data([0xff, 0xda]), options: .backwards),
+        data.range(of: Data([0xff, 0xd9]), in: scan.upperBound..<data.endIndex) != nil
+      else { return false }
+    }
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
       CGImageSourceCreateThumbnailAtIndex(source, 0, [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
         kCGImageSourceThumbnailMaxPixelSize: 16,
         kCGImageSourceShouldCacheImmediately: true,
       ] as CFDictionary) != nil, CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete
     else { return false }
-    validated.withLock {
-      if $0.count >= 4096 { $0.removeAll(keepingCapacity: true) }
-      $0[file] = revision
-    }
     return true
   }
   public init(
@@ -115,10 +139,10 @@ public final class RemoteCoverCacheResolver: Sendable {
           variant: variant, checkCurrent: checkCurrent) { return thumbnail }
         try await discard(source, revision, folder, checkCurrent)
       }
-      let key = coverStore.filesDirectory.appendingPathComponent(folder).appendingPathComponent(baseFileName)
+      let key = textKey(baseFileName)
       let damaged = LibraryCoverThumbnailError(message: "Unable to decode cover.")
       try checkCurrent()
-      if damagedDownloads.withLock({ $0.contains(key) }) { throw damaged }
+      if damagedDownloads.withLock({ $0[textKey(folder)]?.contains(key) == true }) { throw damaged }
       let original: URL
       do {
         // Stage outside both indexed folders, on the same volume as the final rename.
@@ -142,8 +166,10 @@ public final class RemoteCoverCacheResolver: Sendable {
       if let thumbnail = try await ensureThumbnailOrOriginal(
         sourceFile: original, thumbnailDirectory: directory, thumbnailName: name,
         variant: variant, checkCurrent: checkCurrent) { return thumbnail }
-      try checkCurrent()
-      _ = damagedDownloads.withLock { $0.insert(key) }
+      try damagedDownloads.withLock { marks in
+        try checkCurrent()
+        marks[textKey(folder), default: []].insert(key)
+      }
       if let revision { try await discard(original, revision, folder, checkCurrent) }
       throw damaged
     }
@@ -190,11 +216,13 @@ public final class RemoteCoverCacheResolver: Sendable {
         variants.map {
           thumbnailDirectoryName(storageDirectoryName: storage.storageDirectoryName, variant: $0)
         }))
+    damagedDownloads.withLock { $0[textKey(storage.storageDirectoryName)] = nil }
   }
   private func ensureThumbnailOrOriginal(
     sourceFile: URL, thumbnailDirectory: String, thumbnailName: String,
     variant: LibraryCoverVariant, checkCurrent: @Sendable () throws -> Void
   ) async throws -> URL? {
+    guard canDecode(sourceFile) else { return nil }
     let staging = coverStore.stagingDirectory.appendingPathComponent(UUID().uuidString + ".jpg")
     defer { try? FileManager.default.removeItem(at: staging) }
     guard try await thumbnailGenerator.ensureThumbnail(

@@ -99,6 +99,7 @@ public final class RemoteCoverPreloader: Sendable {
 
   enum Preparation: Sendable {
     case finished(RemoteCoverPreloadProgress, RemoteCoverPreloadResult)
+    case cacheOnly(any RemoteCoverDataSource, [RemoteCoverPreloadTarget], RemoteCoverPreloadProgress)
     case ready(any RemoteCoverDataSource, [RemoteCoverPreloadTarget], RemoteCoverPreloadProgress)
   }
 
@@ -134,11 +135,12 @@ public final class RemoteCoverPreloader: Sendable {
   func prepare(sourceType: SourceType, targets: [RemoteCoverPreloadTarget]) -> Preparation {
     let initial = RemoteCoverPreloadProgress(
       processedCount: 0, totalCount: targets.count, currentTitle: nil, failedCount: 0)
-    guard let source = coverDataSources[sourceType], !targets.isEmpty, policy.canFetchCover(sourceType) else {
+    guard let source = coverDataSources[sourceType], !targets.isEmpty else {
       let failures = targets.map { $0.failure("Cover source unavailable.") }
       return .finished(initial, RemoteCoverPreloadResult(
         totalCount: targets.count, succeededCount: 0, failures: failures))
     }
+    guard policy.canFetchCover(sourceType) else { return .cacheOnly(source, targets, initial) }
     return .ready(source, targets, initial)
   }
 
@@ -158,6 +160,18 @@ public final class RemoteCoverPreloader: Sendable {
       await onProgress(initial)
       try Task.checkCancellation()
       return result
+    case let .cacheOnly(source, targets, initial):
+      await onProgress(initial)
+      var failures: [RemoteCoverPreloadFailure] = []
+      for target in targets {
+        try Task.checkCancellation()
+        if let cached = await source.validatedCover(item: target.item, variant: target.variant),
+          cached.isPersistent && cached.matchesRequestedVariant { continue }
+        failures.append(target.failure("Cover source unavailable."))
+      }
+      try Task.checkCancellation()
+      return RemoteCoverPreloadResult(
+        totalCount: targets.count, succeededCount: targets.count - failures.count, failures: failures)
     case let .ready(source, targets, initial):
       return try await fetch(source, targets, initial, onProgress)
     }

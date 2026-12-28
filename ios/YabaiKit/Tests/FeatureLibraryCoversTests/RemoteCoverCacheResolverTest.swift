@@ -251,6 +251,72 @@ final class RemoteCoverConcurrencyTest: Sendable {
 }
 
 struct RemoteCoverCacheResolverAddedTest {
+  @Test func truncatedJPEGIsReplacedFromDiskAndRejectedFromServer() async throws {
+    let files = CoverTestFiles()
+    let resolver = RemoteCoverCacheResolver(coverStore: files.store, thumbnailGenerator: .init())
+    let original = files.files.appendingPathComponent(STORAGE.storageDirectoryName + "/cut.cover")
+    try files.image(original, width: 800, height: 1200, jpeg: true)
+    let complete = try Data(contentsOf: original)
+    let cut = complete.prefix(complete.count * 3 / 5)
+    try cut.write(to: original)
+    #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "cut.cover", variant: .Grid) == nil)
+    let downloads = Mutex(0)
+    let repaired = try await resolver.resolveCoverFile(
+      storage: STORAGE, baseFileName: "cut.cover", variant: .Grid
+    ) { destination in
+      downloads.withLock { $0 += 1 }
+      try complete.write(to: destination)
+    }
+    #expect(downloads.withLock { $0 } == 1)
+    try expectBluePixel(coverImage(repaired))
+    await #expect(throws: LibraryCoverThumbnailError.self) {
+      try await resolver.resolveCoverFile(storage: STORAGE, baseFileName: "fresh.cover", variant: .Grid) {
+        try cut.write(to: $0)
+      }
+    }
+    #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "fresh.cover", variant: .Grid) == nil)
+  }
+
+  @Test func thumbnailRepairRejectsTruncatedReplacementOfValidatedOriginal() async throws {
+    let files = CoverTestFiles()
+    let resolver = RemoteCoverCacheResolver(coverStore: files.store, thumbnailGenerator: .init())
+    let storage = RemoteCoverStorageDirectory(storageDirectoryName: "test-covers")
+    let original = files.files.appendingPathComponent("test-covers/book.cover")
+    let thumbnail = files.files.appendingPathComponent("test-covers-thumbs-grid-v3/book-grid-v3.jpg")
+    try files.image(original, width: 800, height: 1200, jpeg: true)
+    let complete = try Data(contentsOf: original)
+    try (complete + Data([0, 0])).write(to: original)
+    #expect(resolver.cachedCover(storage: storage, baseFileName: "book.cover", variant: .Grid)?.file == original)
+    try complete.prefix(complete.count * 3 / 5).write(to: original, options: .atomic)
+    try files.write(thumbnail)
+    let failed = try #require(CoverFileRevision(thumbnail))
+    #expect(try await resolver.repairThumbnail(thumbnail, failed: failed) == false)
+    #expect(CoverFileRevision(thumbnail) == failed)
+  }
+
+  @Test func clearForgetsDamagedDownloadsOnlyInClearedFolder() async throws {
+    let files = CoverTestFiles()
+    let resolver = RemoteCoverCacheResolver(coverStore: files.store, thumbnailGenerator: .init())
+    let other = RemoteCoverStorageDirectory(storageDirectoryName: "other")
+    for folder in [STORAGE, other] {
+      await #expect(throws: LibraryCoverThumbnailError.self) {
+        try await resolver.resolveCoverFile(storage: folder, baseFileName: "bad.cover", variant: .Grid) {
+          try files.write($0)
+        }
+      }
+    }
+    try await resolver.clearCachedCovers(storage: STORAGE)
+    await #expect(throws: LibraryCoverThumbnailError.self) {
+      try await resolver.resolveCoverFile(storage: other, baseFileName: "bad.cover", variant: .Grid) {
+        _ in Issue.record("The other folder should still suppress retries")
+      }
+    }
+    let repaired = try await resolver.resolveCoverFile(
+      storage: STORAGE, baseFileName: "bad.cover", variant: .Grid
+    ) { try files.image($0, jpeg: true) }
+    try expectBluePixel(coverImage(repaired))
+  }
+
   @Test("Added: download records original and thumbnail, clear removes both and legacy")
   func downloadAndClear() async throws {
     let files = CoverTestFiles()
