@@ -92,6 +92,38 @@ struct RemoteDocumentDownloadRepositoryTest {
     #expect(originalURI == reused?.uri)
     #expect(fixture.records.downloads.withLock { $0 } == 2)
   }
+  @Test func queueTransfersRunOneAtATimeWhileReaderOpensAnotherBook() async throws {
+    let started = CurrentValueFlow(false), opened = CurrentValueFlow(false)
+    let gate = TestGate()
+    let fixture = try RepositoryFixture(beforeWrite: {
+      if !started.value {
+        started.set(true)
+        try await gate.wait()
+      }
+    })
+    defer { fixture.remove() }
+    let first = fixture.item("first"), second = fixture.item("second"), book = fixture.item("reader")
+    async let held = fixture.repository.downloadToLocalStorage(item: first)
+    defer { gate.open() }
+    try await waitUntil { started.value }
+    let queued = Task.immediate { try await fixture.repository.downloadToLocalStorage(item: second) }
+    defer { queued.cancel() }
+    async let reader = {
+      let result = try await fixture.repository.prepareDocumentForReading(item: book)
+      opened.set(true)
+      return result
+    }()
+    try await waitUntil { opened.value }
+    let result = try await reader
+    #expect(result?.downloadedFromNetwork == true)
+    #expect(fixture.records.downloads.withLock { $0 } == 2)
+    gate.open()
+    let firstURI = try await held
+    #expect(firstURI != nil)
+    #expect(try await queued.value != nil)
+    #expect(fixture.records.downloads.withLock { $0 } == 3)
+    #expect(fixture.records.invalidated.withLock { $0 } == [book.id, first.id, second.id])
+  }
   @Test func added_unsupportedItemHasNoFileOrDownload() async throws {
     let fixture = try RepositoryFixture()
     defer { fixture.remove() }

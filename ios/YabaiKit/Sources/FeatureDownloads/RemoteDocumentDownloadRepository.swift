@@ -12,6 +12,7 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
   private let supportedFormats: Set<FormatType>
   private let sessionStore: any SourceSessionStore<Session>
   private let missingSessionMessage: String
+  private let queueMutex = AsyncMutex()
   private let download: @Sendable (Session, ReadableItem, String, URL) async throws -> Void
   private let onStoredDocumentChanged: @Sendable (ReadableItem) -> Void
   private let cacheFileName: @Sendable (ReadableItem, String) -> (stable: String, legacy: [String])
@@ -57,7 +58,10 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
     return localFileFor(item: item).stored
   }
   public func downloadToLocalStorage(item: ReadableItem) async throws -> URL? {
-    try await prepareDocumentForReading(item: item)?.uri
+    // Queue workers wait here before taking a file lock. Readers take only the file lock.
+    try await queueMutex.withLock { [self] in
+      try await prepareDocumentForReading(item: item)?.uri
+    }
   }
   public func prepareDocumentForReading(item: ReadableItem) async throws
     -> RemoteItemDownloadResult?

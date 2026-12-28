@@ -19,8 +19,8 @@ import Testing
   var now = ContinuousClock.now
 
   init(_ source: TestCoverSource) {
-    policy.markReachable(.KAVITA)
-    controller = RemoteCoverController(coverDataSources: [.KAVITA: source], coverAccess: [:],
+    policy.markReachable(source.sourceType)
+    controller = RemoteCoverController(coverDataSources: [source.sourceType: source], coverAccess: [:],
       remoteSourceConnectivityPolicy: policy, visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry(),
       applicationScope: scope)
     controller.retryPolicy.now = { [weak self] in self?.now ?? .now }
@@ -47,14 +47,14 @@ import Testing
 @MainActor struct VisibleCoverRetryTests {
   @Test func catalogSyncLooksUpOnlyNewAndRevisedVisibleCovers() async throws {
     let lookups = Mutex<[String]>([])
-    let grid = CoverGrid(TestCoverSource(lookup: { item, _ in
+    let grid = CoverGrid(TestCoverSource(source: .GRIMMORY, lookup: { item, _ in
       lookups.withLock { $0.append(item.id) }
       return .init(uri: coverFile, isPersistent: true)
     }))
     defer { grid.scope.cancel() }
     let fixture = RemoteSourceTestFixture()
     let connection = RemoteSourceConnectionController(
-      remoteSource: fixture.kavita, remoteCoverController: grid.controller,
+      remoteSource: fixture.grimmory, remoteCoverController: grid.controller,
       sourceSyncTimes: .init(suiteName: nil),
       libraryLists: .init(libraryCacheStore: fixture.libraries, pageCacheController: fixture.pages))
     func show(_ books: [ReadableItem], afterSync: Bool = true) async throws -> [String] {
@@ -75,14 +75,19 @@ import Testing
       try await drainCoverTasks(grid.scope)
       return lookups.withLock { ids in defer { ids = [] }; return ids.sorted() }
     }
-    let a = coverItem("a", chapterURL + "1"), b = coverItem("b", chapterURL + "2")
-    let revised = b.copy { $0.coverUrl = chapterURL + "2&revision=2" }
-    #expect(try await show([a, b], afterSync: false) == ["a", "b"])
+    func book(_ id: String, coverUpdatedOn: Int64 = 1_767_225_600_000) -> ReadableItem {
+      coverItem(SourceType.GRIMMORY.remoteItemId(id),
+        "https://grimmory.example/api/v1/media/book/\(id)/cover?v=\(coverUpdatedOn)", source: .GRIMMORY)
+    }
+    let a = book("1"), b = book("2")
+    let revised = book("2", coverUpdatedOn: 1_767_312_000_000)
+    let c = book("3")
+    #expect(try await show([a, b], afterSync: false) == [a.id, b.id])
     #expect(try await show([a, b]) == [])
     #expect(grid.controller.coverResetGeneration.value == 0)
-    #expect(try await show([a.copy { $0.title = "Renamed" }, revised]) == ["b"])
-    #expect(try await show([revised, coverItem("c")]) == ["c"])
-    #expect(fixture.kavita.requests(.sync).count == 3)
+    #expect(try await show([a.copy { $0.title = "Renamed" }, revised]) == [b.id])
+    #expect(try await show([revised, c]) == [c.id])
+    #expect(fixture.grimmory.requests(.sync).count == 3)
   }
 
   @Test func catalogSyncRearmsAMissingCoverOnceWhenServerReturns() async throws {
