@@ -419,6 +419,26 @@ idle processor (`SourceNavigationPreferencesStoreTest`, "data store persists sou
 `feature:navigation`, which no piece touches); it passed in the next run. It is the hang `CLAUDE.md` describes and
 is worth a fix of its own. `15-sessions` stays on its branch, unmerged.
 
+**The pre-version check, begun 28 December 2026 (the owner's word: review, one fix round, app tests and walks, no
+release yet).** A fresh Codex session read everything since 0.58.0 (read only; its report is
+`/tmp/yabai-android-review/reports/preversion2.md` on the Mac). Six findings, each checked in the code:
+
+| Finding | Verdict | Done |
+|---|---|---|
+| PDF: after Android closes the app in the background, the page kept in saved state came back as a new turn and was saved with a new time, over a later position from another device (new in piece 19's `PdfPositionSaver`) | true, the review's one blocker | `419e069c`: a turn already stored comes back as the page to show, not as a turn; test in `PdfReaderProgressTest` |
+| Device marks: a scan whose marks change underneath is dropped and nothing reads again; since piece 17 a deletion goes through that scan, so Undo of another removal could leave a series marked and the state "refreshing" | true, narrow | `2b956693`: Undo starts a scan; the test fails without it. Reading again after every dropped scan was tried and is wrong: while the Undo message is up the file is still on disk and the mark would come back |
+| Updater: a withdrawal answered with the release before it, and the write fails: the withdrawn offer returns | true, rare | `26ea8ed5`, with a test |
+| Bulk "mark read" now updates every selected book's progress in one go on the main thread (piece 13 reserves the journal order at the tap) | true; cost not measured, each update copies the progress map | **left**: a performance change needs its proof and a batch write in the store |
+| A smart list's preview: "Show all" in search closes the panel and does nothing (piece 18 stops it writing the query) | true, minor | **left**: what it should do there is a design decision |
+| Two queued books both say "Downloading" while the second waits for the queue's lock (piece 20) | true, minor; it was so before 0.57 too | **left** |
+
+After the three fixes: all unit tests, the four JVM modules, detekt, lint, the debug app and its test package: BUILD
+SUCCESSFUL. **Still owed: the app tests of the changed screens and the 16 walks.** The PC's emulator did not start: it
+draws through the display `:0`, and on the PC the socket is named `/tmp/.X11-unix/X0_` (renamed 27 December, 21:55), so
+the display cannot be opened. Left untouched, asked the owner. Planned classes: `LoopJournalTest`,
+`LoopListsOverviewTest`, `LoopListEditorTest`, `LoopCatalogTest`, `LoopReaderCompletionTest`, `LoopIssuesTest`; then the
+walks on the tablet emulator, on a fresh install, `pm clear` between them.
+
 **A fault of round 1, found by the iPhone review and confirmed in the Kotlin (29 December): it is in 0.57 and 0.58.0.**
 `148ae3f3` replaced the one download lock per server by one per file, so that opening a book no longer waits behind the
 queue. That lock was also the only limit on the queue: each queue entry is its own WorkManager job
