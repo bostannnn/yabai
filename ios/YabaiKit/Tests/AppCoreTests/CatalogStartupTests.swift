@@ -44,6 +44,52 @@ private struct CatalogReadProbe: RemoteItemLocalStateCache {
 }
 
 @MainActor struct CatalogStartupTests {
+  @Test func savedCatalogBuildsIndexOffMainBeforeFirstQuickState() async throws {
+    let items = [grimmoryBook, akiraIssue(1), akiraIssue(2)]
+    let h = try LibraryCatalogHarness(
+      items, libraries: [booksLibrary, comicsLibrary], paused: true, source: .GRIMMORY)
+    let driver = try LibraryStateDriver(.init(selectedSource: .GRIMMORY))
+    defer { h.scope.cancel(); driver.scope.cancel(); h.downloads.gate.open() }
+    let computer = driver.coordinator.computer
+    let before = computer.sourceIndexBuilds
+    let mainBefore = computer.mainThreadIndexBuilds
+    let snapshot = try h.snapshots.initialSnapshot()
+    let reference = try LibraryStateDriver(driver.state)
+    defer { reference.scope.cancel() }
+    reference.update(AppCatalogSnapshotMerge(snapshot).apply)
+
+    h.coordinator.observeCatalog(
+      scope: h.scope, stateProvider: { driver.state }, recompute: driver.coordinator, updateState: driver.update)
+    try await libraryWait { !driver.published.isEmpty }
+    #expect(driver.published.first == reference.published.first)
+    #expect(driver.published.first?.sourceItems == [grimmoryBook])
+    try await driver.drain()
+    #expect(driver.state.libraryHasAllBadges)
+    #expect(computer.sourceIndexBuilds - before == 1)
+    let mainBuilds = computer.mainThreadIndexBuilds - mainBefore
+    #expect(mainBuilds == 0)
+  }
+
+  @Test func libraryTitlesArrivingAfterSavedBooksDoNotReindexOnMain() async throws {
+    let items = [akiraIssue(1), akiraIssue(2)]
+    let h = try LibraryCatalogHarness(items, paused: true)
+    let driver = try LibraryStateDriver(.init(selectedSource: .KAVITA))
+    defer { h.scope.cancel(); driver.scope.cancel(); h.downloads.gate.open() }
+    let computer = driver.coordinator.computer
+    let mainBefore = computer.mainThreadIndexBuilds
+    h.coordinator.observeCatalog(
+      scope: h.scope, stateProvider: { driver.state }, recompute: driver.coordinator, updateState: driver.update)
+    try await libraryWait { driver.state.libraryHasAllBadges }
+    let identity = driver.state.itemsIdentity
+    let roots = driver.state.sourceItems
+    h.catalog.libraries.set([comicsLibrary])
+    try await libraryWait { driver.state.selectedSourceLibraryTitlesById[comicsID] == comicsLibrary.title }
+    #expect(driver.state.itemsIdentity === identity)
+    #expect(driver.state.sourceItems == roots)
+    let mainBuilds = computer.mainThreadIndexBuilds - mainBefore
+    #expect(mainBuilds == 0)
+  }
+
   @Test func burstComputesOnlyNewestWaitingSnapshot() async throws {
     let probe = CatalogReadProbe()
     let h = try LibraryCatalogHarness([], libraries: [booksLibrary], cache: probe)

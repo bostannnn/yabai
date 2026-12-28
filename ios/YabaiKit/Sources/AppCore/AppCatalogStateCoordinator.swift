@@ -110,17 +110,23 @@ import FeatureReaderCore
 
   @discardableResult public func observeCatalog(
     scope: TaskScope, stateProvider: @escaping AppUiStateProvider,
+    recompute: AppLibraryStateRecomputeCoordinator? = nil,
     updateState: @escaping AppUiStateUpdater
   ) -> Task<Void, Error> {
     let flow = snapshots.observe(scope: scope)
+    let computer = recompute?.computer
     let updateAvailability = updateAvailability(updateState)
     return scope.launch { [self] in
       for try await snapshot in flow {
         try Task.checkCancellation()
         let merge = AppCatalogSnapshotMerge(snapshot)
+        // A libraries-only change keeps the shelves signature but invalidates the
+        // source index. Prepare it here even when no shelves worker will run.
+        let install = computer?.prepareSourceIndex(
+          libraries: merge.snapshot.libraries, items: merge.snapshot.items)
         try await MainActor.run {
           try Task.checkCancellation()
-          try self.applyCatalog(merge, updateState: updateState)
+          try self.applyCatalog(merge, install: install, updateState: updateState)
           self.refresh.start(
             scope: scope, assembler: self.assembler, updateState: updateAvailability, remote: merge.remote)
         }
@@ -129,8 +135,12 @@ import FeatureReaderCore
     }
   }
 
-  func applyCatalog(_ read: AppCatalogSnapshotMerge, updateState: AppUiStateUpdater) throws {
+  func applyCatalog(
+    _ read: AppCatalogSnapshotMerge, install: (@MainActor @Sendable () -> Void)? = nil,
+    updateState: AppUiStateUpdater
+  ) throws {
     let merge = try withCurrentImports(read)
+    if sharesCatalogStorage(merge.snapshot.items, read.snapshot.items) { install?() }
     libraries = merge.snapshot.libraries
     catalog = merge.snapshot.catalogItems
     covers.removeMissingItems(activeItemIds: merge.activeItemIds)

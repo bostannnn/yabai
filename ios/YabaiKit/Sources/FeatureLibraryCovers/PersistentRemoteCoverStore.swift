@@ -13,7 +13,7 @@ public struct CachedRemoteCoverFile: Hashable, Sendable {
   }
 }
 
-/// The one predicate used for originals, thumbnails, migration and indexing.
+/// Single-file checks use the same criteria as the bulk directory listing.
 internal func isNonemptyCoverFile(_ file: URL) -> Bool { isNonemptyRegularFile(file) }
 
 public final class PersistentRemoteCoverStore: Sendable {
@@ -36,7 +36,12 @@ public final class PersistentRemoteCoverStore: Sendable {
   let stagingDirectory: URL
   let filesDirectory: URL
   private let cacheDirectory: URL
-  public init(filesDirectory: URL, cacheDirectory: URL) {
+  private let onIndex: (@Sendable (URL) -> Void)?
+  public convenience init(filesDirectory: URL, cacheDirectory: URL) {
+    self.init(filesDirectory: filesDirectory, cacheDirectory: cacheDirectory, onIndex: nil)
+  }
+  init(filesDirectory: URL, cacheDirectory: URL, onIndex: (@Sendable (URL) -> Void)?) {
+    self.onIndex = onIndex
     self.filesDirectory = filesDirectory
     self.cacheDirectory = cacheDirectory
     stagingDirectory = cacheDirectory.appendingPathComponent("remote-cover-staging", isDirectory: true)
@@ -298,10 +303,10 @@ public final class PersistentRemoteCoverStore: Sendable {
     return children.map { directory.appendingPathComponent($0.lastPathComponent) }
   }
   private func indexFiles(_ directory: URL) -> [[UInt16]: URL] {
+    onIndex?(directory)
     var files: [[UInt16]: URL] = [:]
-    for name in storedFileNames(directory) {
-      let file = directory.appendingPathComponent(name, isDirectory: false)
-      if isNonemptyCoverFile(file) { files[textKey(name)] = file }
+    for name in nonemptyRegularFileNames(directory) {
+      files[textKey(name)] = directory.appendingPathComponent(name, isDirectory: false)
     }
     return files
   }

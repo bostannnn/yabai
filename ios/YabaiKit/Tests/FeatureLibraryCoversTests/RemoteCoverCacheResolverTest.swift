@@ -10,6 +10,46 @@ private let STORAGE = RemoteCoverStorageDirectory(
   storageDirectoryName: "resolver-cover-store-test",
   legacyDirectoryName: "resolver-cover-store-test-legacy")
 struct RemoteCoverCacheResolverTest {
+  @Test func startupIndexesEachCoverFolderOnce() async throws {
+    let files = CoverTestFiles()
+    let visits = Mutex<[String]>([])
+    let store = PersistentRemoteCoverStore(filesDirectory: files.files, cacheDirectory: files.cache) { url in
+      visits.withLock { $0.append(url.path) }
+    }
+    let resolver = RemoteCoverCacheResolver(
+      coverStore: store, thumbnailGenerator: LibraryCoverThumbnailGenerator())
+    let name = STORAGE.storageDirectoryName
+    let legacy = try #require(STORAGE.legacyDirectoryName)
+    let thumbnails = LibraryCoverVariant.allCases.map {
+      thumbnailDirectoryName(storageDirectoryName: name, variant: $0)
+    }
+    let expected = (thumbnails + [name]).map { files.files.appendingPathComponent($0).path }
+      + [files.cache.appendingPathComponent(legacy).path]
+    try await resolver.warmCacheIndexes(storage: STORAGE)
+    #expect(visits.withLock { $0.sorted() } == expected.sorted())
+  }
+
+  @Test func mixedCoverFolderIndexesOnlyNonemptyRegularFiles() async throws {
+    let files = CoverTestFiles()
+    let store = files.store
+    let folder = files.files.appendingPathComponent("mixed")
+    let regular = folder.appendingPathComponent("regular")
+    try files.write(regular)
+    try files.write(folder.appendingPathComponent("empty"), Data())
+    try files.write(folder.appendingPathComponent("folder/nested"))
+    try FileManager.default.createSymbolicLink(
+      at: folder.appendingPathComponent("link"), withDestinationURL: regular)
+    try await store.warmStorageDirectoryIndex(storageDirectoryName: "mixed")
+    // Read the in-memory hints directly. A validating lookup could hide a bad index.
+    #expect(store.indexedThumbnailFile(thumbnailDirectoryName: "mixed", fileName: "regular") == regular)
+    for name in ["empty", "folder", "nested", "link"] {
+      #expect(store.indexedThumbnailFile(thumbnailDirectoryName: "mixed", fileName: name) == nil)
+    }
+    try await store.warmStorageDirectoryIndex(storageDirectoryName: "absent")
+    try files.write(files.files.appendingPathComponent("absent/later"))
+    #expect(store.indexedThumbnailFile(thumbnailDirectoryName: "absent", fileName: "later") == nil)
+  }
+
   @Test func firstStoreSweepsStagingAndAnotherStorePreservesLiveDownload() async throws {
     let files = CoverTestFiles()
     let staging = files.cache.appendingPathComponent("remote-cover-staging")
