@@ -586,3 +586,5 @@ Month on the tablet emulator and the Lists on a phone.
 - **The iPhone has round 5** (its session's note, 28 December, late): the note did reach it; the Journal and Lists end with the
   last card on top and the period row stays, on local `main` (99c64c2b), not on the phone. One difference: Month ↔ Year keeps
   the scroll distance there, not the card in front. Notes for the iPhone go to its orchestrator, the review session is archived.
+- **Released as 0.63.0** (28 December 2026, versionCode 70) on the owner's word, without walks. To try on the tablet: the Year
+  after Month and back, Lists on All and on a long place, a tap on a folder at the top of a short column.
