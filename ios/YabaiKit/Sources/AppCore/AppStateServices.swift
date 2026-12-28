@@ -88,6 +88,7 @@ import YabaiUI
     self.direction = direction
     self.mode = mode
     self.reader = reader
+    reader.opening.downloads = downloads
     self.sources = sources
     self.checks = checks
     self.policy = policy

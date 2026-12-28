@@ -7,6 +7,60 @@ import Testing
 @testable import YabaiUI
 
 @MainActor struct AppOwnerRecoveryAddedTest {
+  @Test(arguments: [true, false])
+  func openFromLibraryDuringRemoval(online: Bool) async throws {
+    let book = libraryBook()
+    let h = try AppOwnerHarness(sampleItems: [book])
+    defer { h.stop() }
+    let files = h.kavitaDownloads
+    files.stored.withLock { $0 = [book.id] }
+    files.downloads.set([])
+    if online { h.policy.markReachable(.KAVITA) } else { h.policy.markUnavailable(.KAVITA) }
+
+    // Both taps happen before the deletion task can run on the main actor.
+    h.owner.onDeleteRemoteLocalFile(book)
+    h.owner.onItemSelected(book)
+    #expect(h.owner.uiState.activeReader == nil)
+    try await drainReaderScope(h.scope)
+    #expect(files.deleted.withLock { $0 } == [book.id])
+    if online {
+      #expect(files.downloads.value == [book.id])
+      #expect(files.storedDocumentUri(item: book) != nil)
+      #expect(h.owner.uiState.selectedItemId == book.id)
+      #expect(h.owner.uiState.activeReader == book.format)
+    } else {
+      #expect(files.downloads.value == [])
+      #expect(h.owner.uiState.activeReader == nil)
+      #expect(h.owner.remoteReaderIssue?.failure == .ServerUnreachable(.KAVITA))
+    }
+  }
+
+  @Test func removingAnotherBookKeepsLibraryOpenSynchronous() throws {
+    let book = libraryBook(), other = libraryBook("book-2")
+    let h = try AppOwnerHarness(sampleItems: [book, other])
+    defer { h.stop() }
+    h.kavitaDownloads.stored.withLock { $0 = [book.id, other.id] }
+    h.owner.onDeleteRemoteLocalFile(other)
+    h.owner.onItemSelected(book)
+    #expect(h.owner.uiState.selectedItemId == book.id)
+    #expect(h.owner.uiState.activeReader == book.format)
+  }
+
+  @Test func refusedRemovalLeavesBookReadableOffline() async throws {
+    let book = libraryBook()
+    let h = try AppOwnerHarness(sampleItems: [book])
+    defer { h.stop() }
+    h.policy.markUnavailable(.KAVITA)
+    h.kavitaDownloads.stored.withLock { $0 = [book.id] }
+    h.kavitaDownloads.refuseRemoval.withLock { $0 = true }
+    h.owner.onDeleteRemoteLocalFile(book)
+    h.owner.onItemSelected(book)
+    try await drainReaderScope(h.scope)
+    #expect(h.owner.uiState.selectedItemId == book.id)
+    #expect(h.owner.uiState.activeReader == book.format)
+    #expect(h.owner.remoteReaderIssue == nil)
+  }
+
   @Test func bulkUnreadPreservesNewPageDuringJournalWrite() async throws {
     let h = try AppOwnerHarness()
     defer { h.journal.releaseSave.open(); h.stop() }

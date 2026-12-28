@@ -11,7 +11,7 @@ import YabaiUI
   private let connectivity: RemoteSourceConnectivityPolicy
   private let startup: RemoteSourceConnectivityStartupCoordinator
   // The queue checks the stored URI before it ever takes the per-file lock.
-  private var removals: [Task<Void, Error>: ModelStringSet] = [:]
+  private(set) var removals: [Task<Void, Error>: ModelStringSet] = [:]
   private var checkedForWaitingDownloads = ModelOrderedSet<SourceType>()
 
   public init(
@@ -30,7 +30,7 @@ import YabaiUI
 
   public func observeEntries() -> ModelFlow<DownloadEntriesSnapshot> { queue.observeEntries() }
 
-  private func waitForRemovals(_ items: [ReadableItem]) async throws {
+  func waitForRemovals(_ items: [ReadableItem]) async throws {
     for (job, ids) in removals where items.contains(where: { ids.contains($0.id) }) {
       try await job.value
     }

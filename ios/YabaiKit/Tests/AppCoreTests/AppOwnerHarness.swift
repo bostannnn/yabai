@@ -24,6 +24,7 @@ import YabaiUI
   let catalog = LibraryTestCatalog([akiraIssue(1), akiraIssue(2), grimmoryBook], [comicsLibrary, booksLibrary])
   let sessions: any ReaderSessionStore
   let documents = OwnerDocuments()
+  let kavitaDownloads = LibraryTestDownloads()
   let policy = RemoteSourceConnectivityPolicy()
   let journal = OwnerJournal()
   let pages = OwnerPages()
@@ -67,7 +68,7 @@ import YabaiUI
     } else {
       repository = catalog
     }
-    let downloads = [LibraryTestDownloads(), LibraryTestDownloads([grimmoryBook.id], source: .GRIMMORY)]
+    let downloads = [kavitaDownloads, LibraryTestDownloads([grimmoryBook.id], source: .GRIMMORY)]
     let assembler = AppLibraryStateAssembler(localDocumentRepository: documents, remoteDownloadDataSources: downloads)
     let snapshots = ObserveAppCatalogSnapshotsUseCase(
       settingsPreferencesStore: theme, libraryRepository: repository, readableItemRepository: repository,

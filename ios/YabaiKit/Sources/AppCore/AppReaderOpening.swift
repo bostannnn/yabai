@@ -23,6 +23,7 @@ package struct RemoteReaderIssue: Identifiable, Sendable {
 
 @MainActor @Observable final class AppReaderOpening {
   var issue: RemoteReaderIssue?
+  @ObservationIgnored weak var downloads: AppRemoteDownloadController?
   private let sync: SyncItemProgressUseCase
   private let access: ReadableAccessResolver
   private let connectivity: RemoteSourceConnectivityPolicy
@@ -74,10 +75,16 @@ package struct RemoteReaderIssue: Identifiable, Sendable {
       refresh()
       return nil
     }
-    if preparer.usesIndexedStorage(item) {
+    let indexed = preparer.usesIndexedStorage(item)
+    // Keep an ordinary non-indexed open synchronous, even when another book is being removed.
+    if indexed || downloads?.removals.values.contains(where: { $0.contains(item.id) }) == true {
       return scope.launch { @MainActor [self] in
         try Task.checkCancellation()
-        let decision = await Self.resolve(access, item)
+        if let downloads, !downloads.removals.isEmpty {
+          try await downloads.waitForRemovals([item])
+          guard selection == request else { return }
+        }
+        let decision = indexed ? await Self.resolve(access, item) : access.resolve(item: item)
         try Task.checkCancellation()
         guard selection == request else { return }
         try await proceed(decision, item, request, updateState, scope, refresh, report, retained, mode, skipSync)?.value
