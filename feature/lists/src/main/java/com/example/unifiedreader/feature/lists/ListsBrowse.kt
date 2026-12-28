@@ -267,26 +267,6 @@ data class ListsSearchResult(
     val books: List<ListsFoundBook>,
 )
 
-/** Searches [filter]'s place (every place on All) for [query], leaving out the lists that don't show. */
-fun ListsCatalog.search(query: String, filter: ListsFilter): ListsSearchResult {
-    val needle = query.trim()
-    if (needle.isEmpty()) return ListsSearchResult(emptyList(), emptyList())
-    val scope = visibleOf(filter)
-    val books = scope
-        .flatMap { list -> list.entries.filter { it.matches(needle) }.map { entry -> entry to list } }
-        .groupBy { (entry, _) -> entry.itemId }
-        .map { (_, found) -> ListsFoundBook(entry = found.first().first, lists = found.map { it.second }.distinctBy(UserList::id)) }
-        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.entry.title })
-        .take(FoundBookLimit)
-    return ListsSearchResult(
-        lists = scope.filter { it.name.contains(needle, ignoreCase = true) }.sortedWith(byName),
-        books = books,
-    )
-}
-
-private fun UserListEntry.matches(query: String): Boolean =
-    title.contains(query, ignoreCase = true) || primaryText?.contains(query, ignoreCase = true) == true
-
 /** Where a found book is: "In Blood Moon Rising, 2 of 18 · Night Run", a reading order saying its place. */
 fun ListsFoundBook.whereLine(): String = "In " + lists.joinToString(" · ") { list ->
     if (list.isReadingOrder) {

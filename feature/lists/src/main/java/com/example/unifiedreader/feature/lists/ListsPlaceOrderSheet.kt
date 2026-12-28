@@ -11,11 +11,16 @@ import com.example.unifiedreader.ui.components.LoopChoice
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 
 @Composable
-internal fun ListsPlaceOrderSheet(page: ListsPlacePage, onChange: (ListsPlaceChoice) -> Unit, onClose: () -> Unit) {
+internal fun ListsPlaceOrderSheet(
+    sorts: List<ListsSort>,
+    choice: ListsPlaceChoice,
+    onChange: (ListsPlaceChoice) -> Unit,
+    onClose: () -> Unit,
+) {
     LoopDetailSheet(onDismissRequest = onClose) {
         AppPanelHeader("Sort lists", onClose = { dismiss() })
         Column(Modifier.padding(horizontal = AppLayout.inset).padding(bottom = AppLayout.contentBottom)) {
-            page.sorts.forEach { sort ->
+            sorts.forEach { sort ->
                 val icon = when (sort) {
                     ListsSort.Name -> AppIcons.FormatSize
                     ListsSort.Recent -> AppIcons.Clock
@@ -23,9 +28,9 @@ internal fun ListsPlaceOrderSheet(page: ListsPlacePage, onChange: (ListsPlaceCho
                     ListsSort.Year -> AppIcons.Date
                 }
                 LoopChoice(
-                    sort.label, icon, sort == page.choice.sort, enabled = true,
+                    sort.label, icon, sort == choice.sort, enabled = true,
                     onClick = {
-                        onChange(page.choice.copy(sort = sort))
+                        onChange(choice.copy(sort = sort))
                         onClose()
                     },
                 )

@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -19,6 +20,7 @@ import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceListKind
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
@@ -49,6 +51,7 @@ internal fun ListsRoute(
     viewModel: AppViewModel,
     listsViewModel: AppListsViewModel,
     contentTopInset: Dp,
+    onSearchLibrary: (String) -> Unit,
     modifier: Modifier = Modifier,
     // A Kavita collection's series opens in its library.
     onOpenSeries: (ReadableItem) -> Unit = {},
@@ -57,6 +60,7 @@ internal fun ListsRoute(
     // Search results and the pile both open details in the book’s library.
     onOpenBookPage: ((ReadableItem) -> Unit)? = null,
 ) {
+    DisposableEffect(state) { onDispose { state.endSearch() } }
     val current = rememberUpdatedState(uiState)
     val route = remember(state, viewModel, listsViewModel) { state.destination(current, viewModel, listsViewModel) }
     val stored by listsViewModel.lists.collectAsStateWithLifecycle()
@@ -87,7 +91,7 @@ internal fun ListsRoute(
         )
         else -> route.Browse(
             openList, catalogData, catalog, choices, stored, cover, tagKindOf, onOpenBookPage, onOpenSeries,
-            backClosesPage, contentTopInset, modifier,
+            backClosesPage, contentTopInset, uiState.selectedSource.displayName(), onSearchLibrary, modifier,
         )
     }
     route.ListDialogs(openList, catalog, connected)

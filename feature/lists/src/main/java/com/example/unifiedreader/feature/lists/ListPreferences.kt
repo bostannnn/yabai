@@ -87,7 +87,7 @@ data class ListsChoices(
      */
     fun placeChoice(filter: ListsFilter): ListsPlaceChoice = (
         places[filter.key] ?: when (filter) {
-            ListsFilter.Yours -> ListsPlaceChoice(ListsKind.All, ListsSort.Recent, ListsView.Covers)
+            ListsFilter.All, ListsFilter.Yours -> ListsPlaceChoice(ListsKind.All, ListsSort.Recent, ListsView.Covers)
             else -> ListsPlaceChoice(ListsKind.All, ListsSort.Name, ListsView.Covers)
         }
     ).copy(view = ListsView.Covers)

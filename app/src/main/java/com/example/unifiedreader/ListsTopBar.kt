@@ -63,7 +63,7 @@ internal fun ListsTopBar(
 ) {
     val onColour = state.isBarOnColour
     StatusIconsOver(colour = !state.isClockOnPaper && (state.isClockOnColour || LocalAppBackLayer.current != null))
-    if (state.pageHasRow) return
+    if (state.pageHasRow || state.isSearchHeader) return
     val preferences by listsViewModel.preferences.collectAsStateWithLifecycle()
     val actions = listsBarActions(listsViewModel)
     val colors = LocalLoopColors.current
