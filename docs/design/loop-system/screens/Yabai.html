@@ -2019,6 +2019,7 @@ body:not(.inJournal) main aside #views{display:flex}
 .flow input[type=range]::-moz-range-thumb{width:15px;height:15px;background:var(--ink);border:3px solid var(--raised);border-radius:50%}
 .flow input[type=range]:active::-webkit-slider-thumb{scale:1.15}
 .flow .dockY input[type=range]{background-size:100% 4px}
+.flow .dockY input[type=range].chaptersY{background:var(--ticks) no-repeat center / calc(100% - 9px) 10px,var(--track) no-repeat center / 100% 4px}
 .flow .dockY input[type=range]::-webkit-slider-thumb{width:9px;height:23px;border-width:2px;border-radius:6px}
 .flow .readerBar{border-radius:26px}
 .flow .readerBar .round[aria-label="Reading settings"]{font:650 22px Crimson,serif;color:var(--ink)}
@@ -4489,14 +4490,24 @@ function readerClick(el,e){
  if(r.scale===1&&!continuous()&&(x<w||x>1-w))turn(x<w?-1:1)
  else{r.bars=!r.bars;paint()}
 }
+// Chapters on the seek track: behind the knob in its ink, ahead of it quieter. The first chapter needs no tick.
+function chapterTicks(at){
+ const last=chapterNames.length-1
+ return 'linear-gradient(var(--dir),'+range(last-1).map(k=>{
+  const place=(k+1)/last*100+'%',tint=k+1<at?'var(--ink)':'color-mix(in srgb,var(--ink) 40%,transparent)'
+  return 'transparent calc('+place+' - .75px),'+tint+' calc('+place+' - .75px) calc('+place+' + .75px),transparent calc('+place+' + .75px)'
+ }).join()+')'
+}
+// The sample has one page per chapter. These counts stand in for its real pages.
+const chapterLeft=[6,11,4,9,0,13,7,2,8,0]
 views.reader=r=>{
  const b=B(r.i),p=RP(),text=isText(),pdf=b.format==='PDF',many=spread()&&r.p<10,rtl=mirror(),scroll=continuous(),tones=text?paperPal[p.paper]:['#0d0e10','#fff']
  const pages=scroll?range(11-r.p).map(k=>r.p+k):many?[r.p,r.p+1]:[r.p]
  const nums=pages.slice(0,many?2:1).join('–')+' / 10',percent=r.p*10
  const header='<div class="readerBar topY">'+icon('left',exitReader,'Leave reader')+'<div class="grow">'+b.title+'<small>'+(text?'Chapter '+r.p+' · '+chapterNames[r.p-1]:b.author)+'</small></div>'+(pdf?icon('prev',r.p>1?()=>turn(-1):null,'Previous')+icon('next',()=>turn(1),'Next'):act(text?'Aa':I('refineY'),()=>push(text?'text':'comicprefs'),'round','Reading settings'))+'</div>'
  const thumb=text?'':'<div class="thumbY" dir="'+(rtl?'rtl':'ltr')+'">'+range(10).map(k=>previewPage(k+1,r)).join('')+'</div>'
- const bottom='<div class="readerBar dockY">'+thumb+tools(icon(text?'list':'grid',()=>push(text?'chapters':'picker'),text?'Contents':'Pages'),'<b>'+percent+'%</b><input aria-label="Seek" dir="'+(rtl?'rtl':'ltr')+'" type="range" min="1" max="10" value="'+r.p+'" '+hook(el=>seek(+el.value),'change')+'><span>'+nums+'</span>',icon('check',finishRead,'Finish book'))+'</div>'
- return '<div class="flow immersive" style="--pageY:'+tones[0]+';--inkY:'+tones[1]+'"><div class="leaf '+(scroll?'continuous ':'')+(many?'spreadY ':'')+(text?'epubY ':'fixedY ')+(r.scale>1?'zoomY':'')+'" '+hook(readerClick)+'>'+ (rtl?pages.reverse():pages).map(n=>'<div class="sheetY" style="'+(!text&&r.scale>1?'min-width:'+r.scale*100+'%;height:'+r.scale*100+'%':'')+'">'+(text?textPage(n,p):fixedPage(n,r.i))+'</div>').join('')+'</div>'+(r.bars?header+bottom:!V.hideNumbers?'<div class="folioY">'+nums+(text&&!scroll?'　 ·　 '+(10-r.p)+' left':'')+'</div>':'')+'</div>'
+ const bottom='<div class="readerBar dockY">'+thumb+tools(icon(text?'list':'grid',()=>push(text?'chapters':'picker'),text?'Contents':'Pages'),'<b>'+percent+'%</b><input aria-label="Seek" dir="'+(rtl?'rtl':'ltr')+'" type="range" min="1" max="10" value="'+r.p+'" '+(text?'class="chaptersY" style="--ticks:'+chapterTicks(r.p)+'" ':'')+hook(el=>seek(+el.value),'change')+'><span>'+nums+'</span>',icon('check',finishRead,'Finish book'))+'</div>'
+ return '<div class="flow immersive" style="--pageY:'+tones[0]+';--inkY:'+tones[1]+'"><div class="leaf '+(scroll?'continuous ':'')+(many?'spreadY ':'')+(text?'epubY ':'fixedY ')+(r.scale>1?'zoomY':'')+'" '+hook(readerClick)+'>'+ (rtl?pages.reverse():pages).map(n=>'<div class="sheetY" style="'+(!text&&r.scale>1?'min-width:'+r.scale*100+'%;height:'+r.scale*100+'%':'')+'">'+(text?textPage(n,p):fixedPage(n,r.i))+'</div>').join('')+'</div>'+(r.bars?header+bottom:!V.hideNumbers?'<div class="folioY">'+nums+(text&&!scroll?'　 ·　 '+(chapterLeft[r.p-1]?chapterLeft[r.p-1]+' left in chapter':'End of chapter'):'')+'</div>':'')+'</div>'
 }
 function mountReader(){
  const el=select('.leaf'),r=R();if(!el)return

@@ -131,15 +131,19 @@ package struct LoopReaderProgress: View {
     @State private var drag: Float?
     /// Half of the knob with its rim: 5 and twice 2.
     static let knobReach: CGFloat = 4.5
+    /// Chapters nearer than this to the one before, or to an end of the track, get no tick: many of them would make a band.
+    static let tickGap: CGFloat = 5
     let value: Float
+    let marks: [Float]
     let reversed: Bool
     let percent, position: String
     let onPreview: (Float?) -> Void
     let onSelected: (Float) -> Void
 
-    package init(value: Float, reversed: Bool, percent: String, position: String,
+    package init(value: Float, marks: [Float] = [], reversed: Bool, percent: String, position: String,
                  onPreview: @escaping (Float?) -> Void, onSelected: @escaping (Float) -> Void) {
         self.value = value
+        self.marks = marks
         self.reversed = reversed
         self.percent = percent
         self.position = position
@@ -154,13 +158,19 @@ package struct LoopReaderProgress: View {
                 let width = proxy.size.width
                 let fraction = CGFloat(min(1, max(0, drag ?? value)))
                 // The whole knob stays on the track, so it keeps its distance from the numbers at both ends.
-                let along = Self.knobReach + max(0, width - 2 * Self.knobReach) * fraction
+                let along = Self.along(fraction, width)
                 let x = reversed ? width - along : along
+                let ticks = Self.ticks(marks, width: width)
                 ZStack(alignment: reversed ? .trailing : .leading) {
                     Capsule().fill(colors.onBackground.opacity(colors.highContrast ? 0.45 : 0.15))
                     Capsule().fill(colors.action).frame(width: along)
                 }
                 .frame(height: 4)
+                .overlay {
+                    LoopChapterTicks(places: ticks.filter { $0 > along }, reversed: reversed)
+                        .fill(colors.onBackground.opacity(colors.highContrast ? 0.8 : 0.4))
+                    LoopChapterTicks(places: ticks.filter { $0 <= along }, reversed: reversed).fill(colors.action)
+                }
                 .frame(maxHeight: .infinity)
                 .overlay(alignment: .leading) {
                     Capsule().fill(colors.action).frame(width: 5, height: 19)
@@ -187,5 +197,37 @@ package struct LoopReaderProgress: View {
     func target(_ x: CGFloat, _ width: CGFloat) -> Float {
         let fraction = min(1, max(0, Float((x - Self.knobReach) / max(1, width - 2 * Self.knobReach))))
         return reversed ? 1 - fraction : fraction
+    }
+
+    static func along(_ fraction: CGFloat, _ width: CGFloat) -> CGFloat {
+        knobReach + max(0, width - 2 * knobReach) * fraction
+    }
+
+    /// Where the chapters start, from the book's beginning. The knob stands on a tick when its chapter begins.
+    static func ticks(_ marks: [Float], width: CGFloat) -> [CGFloat] {
+        var last = along(0, width)
+        return marks.map { along(CGFloat($0), width) }.sorted().filter { place in
+            guard place - last >= tickGap, along(1, width) - place >= tickGap else { return false }
+            last = place
+            return true
+        }
+    }
+}
+
+/// Short lines across the track, a little taller than it is.
+private struct LoopChapterTicks: Shape {
+    static let size = CGSize(width: 1.5, height: 10)
+    let places: [CGFloat]
+    let reversed: Bool
+
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            for place in places {
+                let x = reversed ? rect.maxX - place : rect.minX + place
+                path.addRoundedRect(in: CGRect(x: x - Self.size.width / 2, y: rect.midY - Self.size.height / 2,
+                                               width: Self.size.width, height: Self.size.height),
+                                    cornerSize: CGSize(width: Self.size.width / 2, height: Self.size.width / 2))
+            }
+        }
     }
 }

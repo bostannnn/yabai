@@ -53,7 +53,7 @@ struct EpubReadingSlider: View {
 
     var body: some View {
         let percent = (try? buildEpubPercentLabel(position.progress)) ?? ""
-        ReaderDockSeek(position: Float(position.progress), percent: percent, label: position.counter,
+        ReaderDockSeek(position: Float(position.progress), marks: screen.bookProgress.chapterMarks, percent: percent, label: position.counter,
                        reversed: screen.navigator?.effectiveReadingProgression == .RTL, accessibilityValue: pageValue,
                        onPreview: onPreview, onSeek: { value in
             screen.perform { try await screen.seek(value) }

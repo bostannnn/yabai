@@ -31,6 +31,8 @@ import YabaiUI
     var pageCount = 0
     var currentProgress = 0.0
     var framePage = EpubResourcePage(pageIndex: -1, totalPages: nil)
+    /// The page an automatic turn is bringing in, until the turn settles.
+    private(set) var incoming: EpubNavigatorLocation?
     var secondSpreadPage: Int?
     var initialLocator: EpubLocator?
     var initialRestoreLocked = false
@@ -216,6 +218,7 @@ import YabaiUI
                 let page = currentPage, moved = positionMovedSinceOpen
                 turn.settleLocation = { [weak self, origin = turn.origin] location, committed in
                     guard let self else { return }
+                    incoming = nil
                     currentPage = page
                     positionMovedSinceOpen = moved
                     guard let location else { return }
@@ -228,6 +231,7 @@ import YabaiUI
             // Automatic turns show the incoming folio during the animation. Do
             // not let a leave flush pair that number with the preceding locator.
             if turn.automatic {
+                incoming = event
                 currentPage = event.locator.locations.position ?? model.readingOrderPositionFor(event.locator) ?? event.page.pageIndex + 1
             }
             curl.signalPageChange()
@@ -238,7 +242,7 @@ import YabaiUI
         // A restored viewport can report the same location again once layout settles.
         // Accessibility navigation can reach a different locator without a touch.
         let passiveEndRepeat = !readerTouched && event.isAtBookEnd && currentLocator == locator
-        initialRestoreLocked = true; openingStatus = .Open; currentLocator = locator; framePage = event.page
+        initialRestoreLocked = true; openingStatus = .Open; incoming = nil; currentLocator = locator; framePage = event.page
         pageCount = bookProgress.pageCount > 0 ? bookProgress.pageCount : model.readingOrder.count
         let page = locator.locations.position ?? model.readingOrderPositionFor(locator) ?? event.page.pageIndex + 1
         if page > 0 { currentPage = page }
