@@ -6,7 +6,7 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 ## Where this stands
 
 **28 December 2026: rounds 1 and 2 are released as 0.58.0. Round 3 (the bugs that lose data or leave wrong state) is
-tested and on local `main`, not released: six of its seven pieces and the download queue's limit. The sign-in piece
+released as 0.59.0: six of its seven pieces and the download queue's limit. The sign-in piece
 (R5a, R14, R15) is held back and must be redone.** Next: the pre-version check (owed since 0.58.0), then a version; the
 sign-in piece; the owner's open decisions. The end of the Phase 2 log has the details.
 
@@ -441,7 +441,7 @@ SUCCESSFUL.
 `recovery`, `progress`, `pending`, `write`, `defaults`, `seriesEnd`, `archive`, `reader`, `stopping`, `disconnected`,
 `transfer`, `resume`, `outage`, `catalog`), `pm clear` between them; their pictures are in
 `output/captures/android-review-round3/run2/` (local) and were not compared one by one. **The pre-version check is
-complete; nothing is released.** The emulator had not started at first: the PC's display socket was named
+complete. Released as 0.59.0 (versionCode 66) on the owner's word, 28 December 2026.** The emulator had not started at first: the PC's display socket was named
 `/tmp/.X11-unix/X0_` (since 27 December, 21:55, cause unknown); renamed back to `X0` on the owner's word. For the next
 one who runs the walks: `run_server_walk.py` makes its own output folder and fails if it exists.
 
