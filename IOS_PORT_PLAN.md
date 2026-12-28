@@ -20,9 +20,22 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-29: both rounds of the review's fixes are in `main` (`57571b92`); build 35 is not made yet**
+**2026-12-28: build 35 is on the owner's iPhone (from `d96f2c70`), with both rounds of the review's fixes and the fixes of the review before the version**
 
-Another session ran it: the owner chose, Codex wrote, three Opus reviews with one fix round each. The full table, with the proof for each, is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md), "Phase 2 log".
+Installed over build 34 with its data, on the owner's word in the review session's chat. The signing still ends on 2 January 2027, 22:47 MSK; `ios/scripts/install.sh --renew` works from 31 December, 22:47.
+
+- **The review before the version** (one fresh Codex session over everything since `4cdc7b68`) found ten things, all real, all fixed with a test that failed before. The three that would have held the install: Kavita's Reconnect said it worked and dropped the edited settings; a network change could lose renewed tokens; a sync that began before an edit put the old text back over the review. The table is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md), "Phase 2 log". Four of them may also be in the Kotlin; they wait in `ANDROID_REVIEW_PLAN.md`.
+- **Checked on the final code:** 4,605 unit tests in 28 bundles, none failed; all 23 walks with the pretend server; eleven app tests on one simulator.
+- **Not checked by an app test:** bulk selection, the Journal's pile and the import sheet (their tests need a prepared simulator, or failed on build 34's code too). V2, V3, V4, V11, V17 and V21 were never seen on a simulator: they need taps, so the owner's look is the first one.
+- **The start:** build 34's fresh start is recorded: the app is busy for about 2 seconds (about 5 seconds of processor time over all threads, 0.6 on the main thread), then quiet. Most of it is reading the catalog, decoding covers and asking the disk about cover files.
+
+**Next, in this order:**
+
+1. The owner's look at build 35.
+2. The same recording of build 35 (`/tmp/kavita/rev/fresh.sh 25s <out>`; phone connected, unlocked, Yabai closed by its owner) and a comparison with build 34's numbers. Then decide about the cards' own file checks (P9 below).
+3. The owner's decisions R5 and R13. After that the open iPhone and iPad work: two title lines under a cover, Android's decisions of 0.56.0 and 0.57.0 for the iPad, the Downloads ring (V12 below).
+
+**The two rounds of fixes.** Another session ran it: the owner chose, Codex wrote, three Opus reviews with one fix round each. The full table, with the proof for each, is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md), "Phase 2 log".
 
 **Round 2** (the night of 28 December, high and medium bugs only; five Opus reviews, each found real faults in a first version, one fix round each). All of `ios/` is free again. In short:
 
@@ -46,15 +59,6 @@ Round 1 in short:
 
 **Checked on the merged code of both rounds (`f52c4b7a`):** 4,589 unit tests in 28 bundles, none failed. `ListFlightRenderTests.graphiteStageFromDrawerToGrid` had failed in three whole runs, each time over the same rest of 0.0005 of the way (under half a point), which
 the app counts as landed; the test now allows it. No fault in the app.
-**Not done, for both rounds:** no app test, no walk with the pretend server, nothing measured, nothing on the phone.
-
-**Before build 35 goes on the phone, in this order:**
-
-1. Record a fresh start of **build 34** on the owner's phone (`/tmp/kavita/rev/fresh.sh`, about a minute; phone connected, unlocked, Yabai closed by its owner). Afterwards there is no "before" any more.
-2. Look at V2, V3, V4, V11, V17 and V21 on a simulator.
-3. One Codex review of everything since build 34, one round of fixes, the app tests of the changed screens, every walk with `--release`.
-4. Install on the owner's word, record the same start again and compare.
-
 **Open:** a review cleared on Kavita before its first pull can come back; the pile's covers shrink to letters on a small iPhone with large text.
 
 **What Android fixed that the iPhone should follow.** Android's fixes are in 0.58.0 ([ANDROID_REVIEW_PLAN.md](docs/plans/ANDROID_REVIEW_PLAN.md), "Phase 2 log"; the ids here are that list's), released on 28 December on the owner's word:
@@ -5407,7 +5411,12 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Both apps have the same faults in lost data, so the second fix read the first one's commits: Android's first version of the review fix lost the server's note id, and the iPhone's has a test for that case.
 - The start has three fixes and no measurement. Build 34 has to be recorded before build 35 replaces it.
 
-**2026-12-29: round 2 of the review's fixes, and a test that failed now and then**
+**2026-12-28: round 2 of the review's fixes, and a test that failed now and then**
 
 - Every one of the five reviews of round 2 found a real fault in a fix whose own tests were green. A fix of a race needs a second reader.
 - "Known, fails under load, passes alone" had been written down twice for one test. Its own message held the answer: the same number each time. Reading it took minutes; the reruns had cost more.
+
+**2026-12-28: the review before build 35**
+
+- It read the whole range at once and found two serious faults in round 2's own sign-in fix, which the reviews of single pieces had passed. So the one review before a version stays, also when every piece has had its own.
+- It proposed one lock across the whole Journal sync. That would have made a new review wait for every request of a long sync. Decided instead when the result is saved: what changed since the sync began is kept.
