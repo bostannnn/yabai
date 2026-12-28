@@ -688,3 +688,33 @@ The numbers in parentheses refer to the [October review](../archive/APP_REVIEW.m
 
 Stump and Browse are gone. Startup probes are off by design (`RemoteSourceConnectivityStartupCoordinator`).
 Paging stays in the [paging plan](LIBRARY_DB_PAGING_PLAN.md). Feature ideas are in the [roadmap](../../ROADMAP.md).
+
+## The first tap on a library after a cold start (28 December 2026, late)
+
+The owner: closed app, it starts on Journal, a tap on Kavita or Grimmory "will take a second or so to load".
+
+**Measured on the tablet (0.63.0, atrace with the app's sections):** Grimmory, 2,190 books: the touch-up handler ran 1,050 ms on
+the main thread (running, not waiting; eight garbage collections). Kavita, 1,013 series: the tab opened after `recompute.async
+total` 1,038 ms (derived 926 ms). Launch to the first frame is 0.4 s. Warm, the same computations take 20 to 30 ms. The JIT's
+names in the trace say what ran cold: `seriesGroupKey`, `buildSeriesContainer`, `aggregateFacetMetadata`, `comicVolumeNumber`,
+`deriveSeries…`, `kavitaSeriesCoverUrl`, then `buildContextualLibraryFacets`.
+
+**Cause:** nothing was computed for a library while another tab was on screen, and at the tap Grimmory and Local computed on the
+main thread (`libraryRecomputeOffMain == false`). The app shipped no baseline profile of its own.
+
+**Built (on local `main`, not released, so not measured on the tablet yet):**
+- `AppLibraryPresentationWarmup` (new): after the first draw, every connected, hydrated library the user has not looked at is
+  computed off the main thread, the selected one first, 250 ms apart, with its saved sort and filters, and kept as a prepared
+  presentation checked against both signatures. A reader pauses it; a change of catalog, progress or view drops it.
+- Opening a view never computes the catalog on the main thread: a prepared or retained presentation is shown at once, otherwise
+  the view waits for the background result as Kavita's did. The quick main-thread path stays for updates inside an open view,
+  and only when the computers are free (`AppLibraryPendingRecompute` guards their caches with a mutex).
+- `app/src/main/baseline-prof.txt`: the library's code, the app's state classes, the kit and Kotlin's collections and text, by
+  package. Android applies it while the device idles on the charger; `cmd package compile -m speed-profile -f` applies it at once.
+- Checks: all unit tests (seven new in `AppLibraryPresentationWarmupTest`), the JVM modules, detekt, lint; 15 server walks and
+  `LoopInstalledCatalogWalkthrough` (17) on the PC tablet emulator (`grid` failed once in the row and passed alone).
+- **Open, to see on the tablet:** a tap before the preparation has finished (the first second or two after launch) no longer
+  freezes, but the tab changes only when the computation lands, with nothing to show for the tap meanwhile. If that is felt:
+  switch the tab at once and show the first page or a loading state. The same has always been true for Kavita.
+- For the iPhone: the same structure (`AppLibraryStateRecomputeCoordinator.swift`), no slowness seen by the owner; Swift is
+  compiled ahead. Its session is told what was added.

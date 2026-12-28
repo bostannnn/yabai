@@ -2,7 +2,6 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.LibraryDerivedState
 import com.example.unifiedreader.feature.library.LibraryDerivedStateComputer
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
@@ -32,15 +31,11 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
         computeDerivedState = { state ->
             libraryDerivedStateComputer.compute(state.toLibraryDerivedStateInput())
         },
-        computeShelvesState = { state ->
-            // Prefer the DB-sourced input (Kavita) so shelves don't wait for the full catalog to
-            // hydrate; fall back to the in-memory input for other sources.
-            libraryShelvesStateComputer.compute(
-                shelvesInputResolver.resolve(state) ?: state.toLibraryShelvesInput(),
-            )
-        },
+        computeShelvesState = libraryShelvesStateComputer::compute,
+        shelvesInputResolver = shelvesInputResolver,
     )
     private val retainedPresentations = AppLibraryRetainedPresentations()
+    internal val warmup = AppLibraryPresentationWarmup(pendingRecompute, retainedPresentations) { latestState }
 
     fun initialize(
         baseState: AppUiState,
@@ -83,7 +78,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
         if (!state.shouldReserveLibraryShelvesSlot || state.isSelectedSourceHydrated) return
         scope.launch {
             val input = shelvesInputResolver.resolve(state) ?: return@launch
-            val shelvesState = libraryShelvesStateComputer.compute(input)
+            val shelvesState = pendingRecompute.shelves(input)
             if (!shelvesState.hasContent) return@launch
             val latest = latestState ?: return@launch
             // A pending switch can still carry the previous server's grid until its recompute lands.
@@ -122,10 +117,10 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
         val previousState = latestState ?: currentState
         val nextBaseState = transform(previousState)
         latestState = nextBaseState
-        // Don't recompute the (hidden) library grid/shelves while a reader is open over the library
-        // tab. It stays topLevel == Library, so without this guard every progress/catalog update
-        // during reading re-derives the whole catalog behind the reader. The current presentation is
-        // preserved and a single recompute catches up when the reader closes.
+        // A reader leaves topLevel == Library. Keep both recomputes and warmup idle behind it,
+        // preserve the presentation and catch up once when the reader closes.
+        val opening = nextBaseState.opensLibraryViewFrom(previousState)
+        val opened = if (opening) openingPresentation(nextBaseState) else null
         val isLibraryPresentationActive = nextBaseState.isLibraryPresentationActive
         val derivedSignature = nextBaseState.libraryDerivedStateSignature()
         val shelvesSignature = nextBaseState.libraryShelvesStateSignature()
@@ -142,7 +137,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
             val stablePresentationState = if (isLibraryPresentationActive) {
                 mergeAppliedLibraryState(nextBaseState)
             } else {
-                preserveCurrentLibraryPresentation(nextBaseState, currentState)
+                nextBaseState.withLibraryPresentation(currentState.libraryPresentation())
             }
             val stableState = presentShelvesState(
                 state = stablePresentationState,
@@ -150,68 +145,50 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
             )
             latestState = stableState
             if (isLibraryPresentationActive) retainedPresentations.retain(stableState)
+            warmup.update(stableState)
             publishState(stableState)
             return
         }
-        // Opening a view (another server, back from a series, the reader closed, back from another tab)
-        // shows the view's last finished presentation at once and recomputes it in the background, so
-        // the tap is answered in the same frame instead of after the recompute (Kavita) or behind one
-        // on the main thread (the other servers). Data updates within a view still wait for a coherent
-        // presentation below.
-        if (nextBaseState.opensLibraryViewFrom(previousState)) {
-            retainedPresentations.presentationFor(nextBaseState)?.let { retainedPresentation ->
-                val retainedState = mergeAppliedLibraryState(nextBaseState.withLibraryPresentation(retainedPresentation))
-                val openedState = presentShelvesState(
-                    state = retainedState,
-                    isLoading = retainedState.shouldShowLibraryShelvesLoading,
-                )
-                latestState = openedState
-                publishState(openedState)
-                scheduleLibraryRecompute(
-                    baseState = nextBaseState,
-                    derivedSignature = derivedSignature,
-                    shelvesSignature = shelvesSignature,
-                    shouldComputeDerived = shouldComputeDerived,
-                    shouldComputeShelves = shouldComputeShelves,
-                    scope = scope,
-                    publishState = publishState,
-                )
-                return
+        warmup.pause()
+        val derivedKey = derivedSignature.takeIf { shouldComputeDerived }
+        val shelvesKey = shelvesSignature.takeIf { shouldComputeShelves }
+        // A cold open follows Kavita's coherent wait, including on updates that beat its first commit.
+        val immediate = when {
+            opening -> opened
+            nextBaseState.opensLibraryViewFrom(currentState) -> null
+            else -> pendingRecompute.inView(nextBaseState, previousState, derivedKey, shelvesKey) {
+                quickProjection(nextBaseState, previousState, shouldComputeDerived, shouldComputeShelves, shelvesSignature)
             }
         }
-        // The other servers compute on the main thread below. When the recompute already running covers
-        // these inputs (a view opened above, or the last update's), show this update over the current
-        // presentation instead of computing the same thing again.
-        if (!nextBaseState.selectedSource.profile.libraryRecomputeOffMain &&
-            pendingRecompute.covers(
-                derivedKey = derivedSignature.takeIf { shouldComputeDerived },
-                shelvesKey = shelvesSignature.takeIf { shouldComputeShelves },
-            )
-        ) {
-            val waitingPresentationState = preserveCurrentLibraryPresentation(
-                state = nextBaseState,
-                currentState = previousState,
-            )
-            val waitingState = presentShelvesState(
-                state = waitingPresentationState,
-                isLoading = waitingPresentationState.shouldShowLibraryShelvesLoading,
-            )
-            latestState = waitingState
-            publishState(waitingState)
-            return
+        if (immediate != null) {
+            latestState = immediate
+            publishState(immediate)
         }
-        if (shouldComputeShelves && nextBaseState.selectedSource.profile.libraryRecomputeOffMain) {
-            scheduleLibraryRecompute(
-                baseState = nextBaseState,
-                derivedSignature = derivedSignature,
-                shelvesSignature = shelvesSignature,
-                shouldComputeDerived = shouldComputeDerived,
-                shouldComputeShelves = true,
-                scope = scope,
-                publishState = publishState,
-            )
-            return
-        }
+        val pendingShelves = shelvesKey?.takeUnless { it == appliedShelvesSignature }
+        scheduleLibraryRecompute(nextBaseState, derivedKey, pendingShelves, scope, publishState)
+    }
+
+    private fun openingPresentation(state: AppUiState): AppUiState? {
+        // A hidden startup projection may have exactly the prepared view's signatures. Keep it
+        // only as a seed on a miss, never merge it over a full presentation or skip enrichment.
+        val prepared = retainedPresentations.hasPreparation(state)
+        val matchesGrid = state.libraryDerivedStateSignature() == appliedDerivedSignature
+        val matchesShelves = state.libraryShelvesStateSignature() == appliedShelvesSignature
+        val saved = retainedPresentations.presentationFor(state)
+        val seed = if (saved == null && matchesGrid && matchesShelves) mergeAppliedLibraryState(state) else null
+        if (matchesGrid && (prepared || seed?.libraryHasAllBadges == false)) appliedDerivedSignature = null
+        if (matchesShelves && prepared) appliedShelvesSignature = null
+        val restored = saved?.let { mergeAppliedLibraryState(state.withLibraryPresentation(it)) } ?: seed ?: return null
+        return presentShelvesState(restored, restored.shouldShowLibraryShelvesLoading)
+    }
+
+    private fun quickProjection(
+        nextBaseState: AppUiState,
+        previousState: AppUiState,
+        shouldComputeDerived: Boolean,
+        shouldComputeShelves: Boolean,
+        shelvesSignature: AppLibraryShelvesStateSignature,
+    ): AppUiState {
         if (shouldComputeShelves) {
             appliedShelvesSignature = shelvesSignature
             appliedShelvesState = libraryShelvesStateComputer.compute(nextBaseState.toLibraryShelvesInput())
@@ -231,47 +208,34 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
             isLoading = mergedProjectedState.shouldShowLibraryShelvesLoading,
             retainedShelvesState = retainedShelvesState,
         )
-        latestState = nextState
         retainedPresentations.retain(nextState)
-        publishState(nextState)
-        if (!shouldComputeDerived) {
-            pendingRecompute.cancel()
-            return
-        }
-        scheduleLibraryRecompute(
-            baseState = nextBaseState,
-            derivedSignature = derivedSignature,
-            shelvesSignature = shelvesSignature,
-            shouldComputeDerived = true,
-            shouldComputeShelves = false,
-            scope = scope,
-            publishState = publishState,
-        )
+        return nextState
     }
 
     private fun scheduleLibraryRecompute(
         baseState: AppUiState,
-        derivedSignature: AppLibraryDerivedStateSignature,
-        shelvesSignature: AppLibraryShelvesStateSignature,
-        shouldComputeDerived: Boolean,
-        shouldComputeShelves: Boolean,
+        derivedSignature: AppLibraryDerivedStateSignature?,
+        shelvesSignature: AppLibraryShelvesStateSignature?,
         scope: CoroutineScope,
         publishState: (AppUiState) -> Unit,
     ) {
+        if (derivedSignature == null && shelvesSignature == null) {
+            pendingRecompute.cancel()
+            warmup.update(baseState)
+            return
+        }
         pendingRecompute.schedule(
             baseState = baseState,
             derivedKey = derivedSignature,
             shelvesKey = shelvesSignature,
-            shouldComputeDerived = shouldComputeDerived,
-            shouldComputeShelves = shouldComputeShelves,
             scope = scope,
             onComputed = onComputed@{ computedState ->
                 val latest = latestState ?: return@onComputed
-                if (shouldComputeDerived && latest.libraryDerivedStateSignature() == derivedSignature) {
+                if (derivedSignature != null && latest.libraryDerivedStateSignature() == derivedSignature) {
                     appliedDerivedSignature = derivedSignature
                     appliedDerivedState = computedState.derivedState
                 }
-                if (shouldComputeShelves && latest.libraryShelvesStateSignature() == shelvesSignature) {
+                if (shelvesSignature != null && latest.libraryShelvesStateSignature() == shelvesSignature) {
                     appliedShelvesSignature = shelvesSignature
                     appliedShelvesState = computedState.shelvesState
                 }
@@ -286,6 +250,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
                 )
                 latestState = mergedState
                 retainedPresentations.retain(mergedState)
+                warmup.update(mergedState)
                 publishState(mergedState)
             },
         )
@@ -350,14 +315,9 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
             ?.takeIf(LibraryShelvesState::hasContent)
             ?.asLoading()
     }
-
-    private fun preserveCurrentLibraryPresentation(
-        state: AppUiState,
-        currentState: AppUiState,
-    ): AppUiState = state.withLibraryPresentation(currentState.libraryPresentation())
 }
 
-private data class AppLibraryDerivedStateSignature(
+internal data class AppLibraryDerivedStateSignature(
     val selectedSource: com.example.unifiedreader.core.model.SourceType,
     val libraries: IdentityBox<List<*>>,
     val items: IdentityBox<List<*>>,
@@ -376,13 +336,13 @@ private data class AppLibraryDerivedStateSignature(
     val selectedSeriesKeys: Map<SourceType, String>,
 )
 
-private data class AppLibraryShelvesStateSignature(
+internal data class AppLibraryShelvesStateSignature(
     val selectedSource: com.example.unifiedreader.core.model.SourceType,
     val items: IdentityBox<List<*>>,
     val progressByItemId: Map<*, *>,
 )
 
-private fun AppUiState.libraryDerivedStateSignature(): AppLibraryDerivedStateSignature = AppLibraryDerivedStateSignature(
+internal fun AppUiState.libraryDerivedStateSignature(): AppLibraryDerivedStateSignature = AppLibraryDerivedStateSignature(
     selectedSource = selectedSource,
     libraries = IdentityBox(libraries),
     items = IdentityBox(items),
@@ -398,7 +358,7 @@ private fun AppUiState.libraryDerivedStateSignature(): AppLibraryDerivedStateSig
     selectedSeriesKeys = selectedSeriesKeys,
 )
 
-private fun AppUiState.libraryShelvesStateSignature(): AppLibraryShelvesStateSignature = AppLibraryShelvesStateSignature(
+internal fun AppUiState.libraryShelvesStateSignature(): AppLibraryShelvesStateSignature = AppLibraryShelvesStateSignature(
     selectedSource = selectedSource,
     items = IdentityBox(items),
     progressByItemId = progressByItemId,
@@ -409,7 +369,7 @@ private val AppUiState.shouldShowLibraryShelvesLoading: Boolean
         !isSelectedSourceHydrated &&
         !libraryShelvesState.hasContent
 
-private class IdentityBox<T : Any?>(
+internal class IdentityBox<T : Any?>(
     private val value: T,
 ) {
     override fun equals(

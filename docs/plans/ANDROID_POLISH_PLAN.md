@@ -588,3 +588,18 @@ Month on the tablet emulator and the Lists on a phone.
   the scroll distance there, not the card in front. Notes for the iPhone go to its orchestrator, the review session is archived.
 - **Released as 0.63.0** (28 December 2026, versionCode 70) on the owner's word, without walks. To try on the tablet: the Year
   after Month and back, Lists on All and on a long place, a tap on a folder at the top of a short column.
+
+## Next after the slow first tap (built 28 December, see `ANDROID_REVIEW_PLAN.md`; to measure on the tablet): Search without its own tab (handed over by the iPhone's session, 28 December 2026)
+
+The owner, 28 December: "Start Android's Search after the slow-tap fix". Not started. The owner approved the mockups in the iPhone's session ("In the list" on tablets) and said the iPhone builds it
+first and passes it on; whether and when Android starts is for the owner to say here.
+
+- Mockups: `docs/design/loop-system/search/` (`python3 build.py`, open `search.html`). Rules: `AppSearchPanel`, `AppTabBar`,
+  `LibraryHome`, `ListsScreen`, `layout.md` in `docs/design/system` (on local `main`, 947989ee).
+- Android's part: no Search in the dock; Library gets Search | Filter | Sort as three joined buttons in the row that stays, and
+  Search grows into the field with the list's sheet under it (the floating `LibrarySearchPanel` goes); results are Recently
+  read, one line of "Filter by" pills, Books, and "Show all N" as the last row; a series' page searches its issues; Lists has
+  only its own field, searches every list, and ends with "Search Kavita for …".
+- To ask the owner: should the field, places and Sort stay at the top of Lists on Android too.
+- To check when building (the iPhone had both): a search started further down Lists may leave results above the view
+  (`BackToTopOnNewPlace`); the last results may lie under the keyboard (no `imePadding` in Lists).
