@@ -315,6 +315,14 @@ The app builds for the simulator. Nothing was measured, nothing is on the phone,
   are asked again.
 - Not seen on a simulator or the phone: everything in this round. Each needs a server, a failure or a drag.
 
-**Before the next version on the phone:** a recording of build 34's fresh start first (`/tmp/kavita/rev/fresh.sh`, with
-the owner and the phone), so there is a before; then the Codex review of everything since the last version, the app tests
+**Build 34's fresh start, recorded 28 December 2026** on the owner's iPhone 16 Pro Max (Time Profiler over the whole
+phone, 25 s, the app closed by the owner and opened by the script; one run). Yabai's processor time per half second from
+its first sample: 1,570, 1,499, 1,129, 757 ms on all threads, then under 60: the app is busy for about 2 seconds and quiet
+after. The main thread: 316, 229, 5, 72 ms; 660 ms over the whole recording. Off the main thread the time goes to reading
+the catalog from the database (`DatabaseCursor.forEach`, `decodeMetadataValues`, `distinctBy`, `encodeMetadataValues`),
+cover decoding and the covers' file checks (`isNonemptyRegularFile`). The trace is `/tmp/yabai-ios-review/b34/fresh1.trace`
+on the Mac (gone after a restart); read it with `/tmp/kavita/rev/prof5.py`. The next build is recorded the same way
+(`/tmp/kavita/rev/fresh.sh 25s <out>`) and compared with these numbers.
+
+**Before the next version on the phone:** then the Codex review of everything since the last version, the app tests
 of the changed screens and the server walks, as `CLAUDE.md` says.
