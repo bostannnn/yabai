@@ -83,7 +83,7 @@ class LoopJournalReviewTest {
     fun scoreGroups() {
         journal()
         show(hasContentDescription("stars:", substring = true), "stacks")
-        rule.onNodeWithText("4.5 ★").assertIsDisplayed()
+        rule.onNode(hasText("4.5 ★") and hasAnyAncestor(isDialog())).assertIsDisplayed()
     }
 
     @Test
