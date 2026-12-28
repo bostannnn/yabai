@@ -34,7 +34,10 @@ change, and the reviewer applies it.
   - An iPad picture showed an empty page while the test tool already found the Library's buttons. The app is not stuck: it works at full load until it draws, 8 to 11 seconds and longer on a new simulator, because the test build makes up 96 books, and the page comes without a touch (7 of 7 starts). `testTabletLibrary` had passed over that empty page; the iPad tests now wait until it is drawn and fail if it stays empty.
 - **Walks with the pretend server:** all 24 passed in one run of 29 minutes, on the final code. `testOfflineQueueAndRetry` now ends with a cold start while the server is out of reach: the Library's search finds its book there, so the iPhone doesn't have Android's fault.
 - **Told to Android's review session** (no answer asked for): which of these its code may have too. Nothing of it is ported from there.
-- **Next, on the owner's word:** the accents in both searches here too (Kotlin: `normalizedSearchText` in `LibrarySearchIndex.kt`, `searchKey` in `LibrarySearchMatches.kt`, with their tests), then the build with these fixes on the phone.
+- **Search ignores accents, after the checks** (the owner, 29 December: "Accents, then install"), as in Android's 0.64.1: cafe finds Café, елка finds Ёлка, in the Library, on a series' page and in Lists, in titles, names, tags and descriptions.
+  - `normalizedSearchText` takes letters apart and drops the marks. `searchKey` does it letter by letter, so the marks of a reason keep their place; Latin, Greek and Cyrillic come from a table made once. The coloured letters of a title (`appListHighlightRanges`) match the same way now; before, they missed even ё.
+  - The rules of a smart list keep the old comparison (`ruleKey`), as on Android: a rule for "Cafe" doesn't take in "Café".
+  - All 4,661 unit tests pass (`SearchAccentsTest` has Android's cases). With 20,000 books a letter costs about 5 ms, the first one 50 to 66 ms. Run again on this code: the four app tests that search (two now type words with accents) and the walk `testOfflineQueueAndRetry`. The other app tests and walks ran on the code before it, which differs only in this matching.
 - **Open, for the owner:**
   - Removing a book from the Journal happens on the device only, in both apps: the server isn't told. A later sync brings the book back when the server still has its history. The question under a removal could say so, or the app could remember what was removed.
   - Whether Kavita's reading history still reaches the Journal after a sync, and whether the first tap on the big library hesitates. Both need the owner's phone and data and were not looked at.
@@ -59,7 +62,7 @@ Built as the mockups show it, Library and Lists. Compared with them on an iPhone
 - **Lists pile on a tablet too since Android 0.63.0;** here they pile only in one column. That belongs to the owner's yes or no on Android's tablet decisions for the iPad.
 - **Android's Search is out too** (0.64.0 and 0.64.1, 28 and 29 December). Two differences:
   - Android's writer gave All a Sort of its own (inside each place, pins first, Recently opened at the start). Here All has no Sort: pinned, Your lists, then each server's, recently opened first. The approved design doesn't have it. Its session reports that the owner keeps it there; about the iPhone nothing is decided.
-  - Since 0.64.1 both of Android's searches ignore accents (cafe finds Café, ё reads as е). Its session reports the owner's word for it: "make both forgiving". Here neither search does yet; `AppSearchPanel`'s README still says that they differ.
+  - Since 0.64.1 both of Android's searches ignore accents (cafe finds Café, ё reads as е). Its session reports the owner's word for it: "make both forgiving". Here both do too since 29 December (the entry above).
 - **Checked since, it finds the book:** the Library's search after a cold start with the server out of reach. On Android it found nothing then (fixed in 0.64.1). The cause there (`uiState.sourceItems` stays empty) isn't in the iPhone's search, which works from the loaded catalog.
 - **Next:** the checks for the version are done, see the entry above.
 
