@@ -191,13 +191,9 @@ import YabaiUI
         }
         return withPlace ? value.folderPlaceLine : value.folderLine
       })
-    // The decided iPhone order puts the reading row before the place chips.
-    if let card = built.firstIndex(where: { if case .Card = $0.cell { true } else { false } }) {
-      var first = built.remove(at: card)
-      first.top = .zero
-      if !built.isEmpty { built[0].top = AppLayout.gridGap }
-      built.insert(first, at: 0)
-    }
+    // The places, the kinds and Sort stay above the rows (`ListsScreen.tools`).
+    built.removeAll { switch $0.cell { case .Places, .Tools: true; default: false } }
+    if !built.isEmpty { built[0].top = .zero }
     cells = built
     letterTargets = [:]
     if let page, let first = built.firstIndex(where: {

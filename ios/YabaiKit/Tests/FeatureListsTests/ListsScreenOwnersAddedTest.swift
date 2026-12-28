@@ -144,16 +144,20 @@ func listsScreenActions() -> ListsScreenActions {
     #expect(
       state.cells.contains { if case .NoMatch("no such title") = $0.cell { true } else { false } })
   }
-  @Test func addedUnderWayBeforePlaces() throws {
+  @Test func thePlacesAndToolsStayAboveTheRows() throws {
     let list = testList(entries: [entry("a", 0)])
     let next = UserListBook(entry: entry("a", 0), item: listBook("a"), progress: started(2))
     let state = try ListsScreenState(
       catalog: fixture.catalog(own: [list]),
       underWay: .init(list: list, next: next, position: 1, count: 1, finishedCount: 0),
       actions: listsScreenActions())
+    func scrolls(_ kind: (ListsCell) -> Bool) -> Bool { state.cells.contains { kind($0.cell) } }
+    let isTool: (ListsCell) -> Bool = { switch $0 { case .Places, .Tools: true; default: false } }
     #expect(state.cells.first.map { if case .Card = $0.cell { true } else { false } } == true)
-    #expect(
-      state.cells.dropFirst().first.map { if case .Places = $0.cell { true } else { false } }
-        == true)
+    #expect(state.cells.first?.top == 0 && !scrolls(isTool) && state.page == nil)
+    try state.setFilter(.Yours)
+    #expect(state.cells.first?.top == 0 && !scrolls(isTool) && state.page != nil)
+    try state.setQuery("Night")
+    #expect(state.cells.first?.top == 0 && !scrolls(isTool))
   }
 }

@@ -176,3 +176,25 @@ private struct PiledCard: ViewModifier {
         return (metrics.depth(index: index, scrolled: scrolled), metrics.top(index: index, scrolled: scrolled) - y)
     }
 }
+
+extension View {
+    /// For a row that stays while cards pile up under it. The scroll view below it turns its clip off; this row hides
+    /// what goes up behind it and fades out over the gap under itself, where the shadow of the card at the top lies.
+    public func appStaysAboveScroll(gap: CGFloat = AppLayout.gridGap) -> some View { modifier(StaysAboveScroll(gap: gap)) }
+}
+
+private struct StaysAboveScroll: ViewModifier {
+    @Environment(\.loopColors) private var colors
+    let gap: CGFloat
+    func body(content: Content) -> some View {
+        content.padding(.bottom, gap)
+            .background {
+                VStack(spacing: .zero) {
+                    colors.background
+                    LinearGradient(colors: [colors.background, colors.background.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: gap)
+                }.ignoresSafeArea(edges: [.top, .horizontal]).accessibilityHidden(true)
+            }
+            .zIndex(1)
+    }
+}

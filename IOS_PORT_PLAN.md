@@ -20,10 +20,18 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-28, 19:27: build 38 is on the owner's iPhone (code of `f2e6b669`), before its checks**
+**2026-12-28, 20:02: build 39 is on the owner's iPhone (code of `a8a5ed43`): build 38 and the Lists tools that stay. Its checks are still to run**
 
-Installed over build 37 with its data. The owner's word: "install latest build on device first, i'll check it myself and after that you can run needed checks". It holds everything under "Build 38 carries" below. The app starts and keeps running on the phone; nothing else was looked at there.
+Build 38 went on at 19:27 (code of `f2e6b669`), build 39 over it on the owner's word ("Install it").
 
+Both were installed with the app's data. The owner's word for the order: "install latest build on device first, i'll check it myself and after that you can run needed checks". It holds everything under "Build 38 carries" below. The app starts and keeps running on the phone; nothing else was looked at there.
+
+- **New in build 39:** on Lists, Search, the places, Sort and the kinds stay above the folders (the owner while looking at build 38: "in lists lets pin upper menu the same way month/year is pinned in journal").
+  - `ListsScreen.tools` stands above the scroll view; the cells no longer hold the places and the kinds (`ListsScreenState.synchronize`). At the accessibility text sizes the tools scroll with the page, as in the Journal.
+  - Sort moved to the end of the places, an icon on a phone and a chip with its name from two columns on, and the kinds have a line only where there are any. So "Your lists" without smart lists starts at the same height as "All".
+  - The reading order under way comes after the places now, as on Android. Before, the iPhone had it above them (decided 7 December); above tools that stay it would have cost a row of folders.
+  - The gap under a row that stays fades out (`appStaysAboveScroll`), in the Journal too: the top card's shadow ended there in a straight edge.
+  - Tests: `thePlacesAndToolsStayAboveTheRows`, `testListsEnd`, `testPlace`, `testListSearch`, `testSearchFromLists`, `testTabletListsAndJournal`. Android has not been told.
 - **Still to run, after the owner's look:** one Codex review of everything since `e5aa09f3`, one round of fixes, the app tests of the changed screens (Downloads, Library, Journal, Lists), all walks with `--release`.
 - **To look at on the phone:** whether Kavita's reading history still reaches the Journal after a sync (see the first item there). The signing still ends on 2 January 2027, 22:47 MSK.
 
@@ -50,7 +58,7 @@ The owner opened the orchestrating session (`local_98e2f20b`) again and asked it
 
 **Next, in this order:**
 
-1. The owner's look at build 38, then its checks. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
+1. The owner's look at build 39, then its checks. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
 2. **Build 38 carries three fixes, four small ones and the piles' new end** (on local `main` since 28 December, evening; the owner's word was "Start the fixes"). Each has a test that failed on the old code first. 4,644 unit tests in 28 bundles, none failed. Its review and walks are still to run.
    - **Kavita's paging (E1),** port of `78856423` and the repeated-page check of `c51d8dc2`: series, recent updates and reading history read every page the `Pagination` header announces (`DataKavita/KavitaPagination.swift`). A short, repeated or failed page, or 10,000 rows without the header,
      fails the sync with "Kavita returned an incomplete list. Try syncing again.", and nothing is removed. **Here and not on Android:** the list of reading lists goes the same way (`KavitaListsApi.kt:75` still asks for page 0 only).

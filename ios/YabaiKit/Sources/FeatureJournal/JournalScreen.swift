@@ -14,7 +14,6 @@ public struct JournalScreen: View {
   let onOpenLibrary: (() -> Void)?
   let onScrolledChanged: (Bool) -> Void
   @Environment(\.dynamicTypeSize) private var type
-  @Environment(\.loopColors) private var colors
   @State private var space = UUID()
   @State private var viewport: CGFloat = 0
   // At the accessibility sizes the row would take half the screen, and no cards pile up under it.
@@ -29,10 +28,7 @@ public struct JournalScreen: View {
     VStack(spacing: .zero) {
       // The period and Month / Year stay; the panels pile up under them.
       if periodStays {
-        JournalPeriodRow(state: state, contentTopInset: contentTopInset)
-          // The gap under the row stays clear for the shadow of the panel at the top.
-          .background { colors.background.padding(.bottom, AppLayout.gridGap).ignoresSafeArea(edges: [.top, .horizontal]) }
-          .zIndex(1)
+        JournalPeriodRow(state: state, contentTopInset: contentTopInset).appStaysAboveScroll()
       }
       ScrollView(.vertical, showsIndicators: true) {
         JournalStatsContent(state: state, contentTopInset: contentTopInset, finishedLists: finishedLists, listCover: listCover, onOpenLibrary: onOpenLibrary, pileSpace: space, viewport: viewport, periodStays: periodStays)
@@ -87,7 +83,7 @@ private struct JournalPeriodRow: View {
       .frame(minWidth: 0, maxWidth: JournalStatsContent.widest)
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
       .frame(maxWidth: .infinity)
-      .padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop).padding(.bottom, AppLayout.gridGap)
+      .padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop)
   }
 }
 

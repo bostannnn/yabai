@@ -24,15 +24,11 @@ import YabaiUI
     // The exact production row renderer, mounted outside the native vertical scroll container.
     try render(
       VStack(alignment: .leading, spacing: 0) {
-        ForEach(state.rows.prefix(4)) { row in
-          if let first = row.cells.first, case .Places(let places) = first.cell {
-            ListsPlacesRow(state: state, places: places).fixedSize().frame(
-              width: 393 - appGutter() * 2, alignment: .leading
-            ).clipped()
-              .padding(.top, first.top).padding(.bottom, first.bottom)
-          } else {
-            screen.drawingRow(row, width: 393 - appGutter() * 2, viewport: 730)
-          }
+        ListsPlacesRow(state: state, places: state.catalog.places).fixedSize().frame(
+          width: 393 - appGutter() * 2, alignment: .leading
+        ).clipped().padding(.bottom, AppLayout.gridGap)
+        ForEach(state.rows.prefix(3)) { row in
+          screen.drawingRow(row, width: 393 - appGutter() * 2, viewport: 730)
         }
       }.padding(.horizontal, appGutter()).padding(.top, AppLayout.contentTop), name: "lists-top")
   }

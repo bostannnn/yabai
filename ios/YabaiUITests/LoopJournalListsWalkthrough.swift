@@ -266,11 +266,9 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     XCTAssertTrue(place.waitForExistence(timeout: 12))
     place.tap()
     capture("device", showing: "Back to all lists")
-    if let order = ["Name", "Recently opened", "Most books", "Year"].first(where: { named($0).exists }) {
-      open(order)
-      capture("placeSort", showing: "Sort lists")
-      open("Close")
-    }
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sort by '")).firstMatch.tap()
+    capture("placeSort", showing: "Sort lists")
+    open("Close")
     open("Back to all lists")
   }
 
@@ -347,6 +345,11 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     for _ in 1...4 { app.swipeUp(velocity: .fast) }
     RunLoop.current.run(until: Date().addingTimeInterval(1))
     attachScreen("lists-end")
+    XCTAssertTrue(app.textFields["Search lists and books"].firstMatch.isHittable, "Search stays above the folders")
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your lists,'")).firstMatch.tap()
+    app.swipeUp(velocity: .fast)
+    attachScreen("lists-place")
+    XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sort by '")).firstMatch.isHittable, "Sort stays above the folders")
   }
 
   @MainActor private func pickGenre(_ title: String) {

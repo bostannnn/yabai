@@ -34,7 +34,8 @@ Every list in one place, as folders in a drawer ([AppListFolder](../AppListFolde
   - **•••** holds: Change filters (a smart list), Add books and Select books (a list you pick), Rename, Pin to the top, Hide from Lists, then Delete list in `error`. Rename is an `AppDialogCard` with Name, and Description for a list you pick on this device.
 - **On the iPhone** (decided 2026-12-07):
   - **Top:** New list and ••• as one glass group at the end; search is the tab bar's round button and searches the lists.
-  - **Content:** the reading order under way, the source chips, then the kinds and the Sort chip on one row that scrolls sideways, then the rows.
+  - **The tools stay** (the owner, 28 December 2026: "pin upper menu the same way month/year is pinned in journal", so search and sort are always at hand): Search, then the places with Sort at their end, then the place's kinds if it has any. Sort is an icon button on a phone, where the heading over the folders names the order, and a chip with the order's name from two columns on. The folders pile up under them. At the accessibility text sizes the tools scroll with the page.
+  - **Content:** the reading order under way, then the folders.
   - **A list's page** (rebuilt 2026-12-27) grows out of its folder and has the Library's two layers, as written. Add books is the + beside •••; Edit and Keep the next 3 downloaded are in •••. "Books 48", Select, Filters and the order stay at the top of the sheet; from 1.3 times the text they scroll away with it.
   - **On an iPad on its side** the same sheet-alone rule applies (decided 2026-12-28). The current iPad layout still shows the list's own pile and a pane button.
   - **A long press on a list** opens its menu, as written (Pin or Unpin, Hide or Show again, Select several, Edit); on a book, the book's menu, as in the library. Selecting puts its actions where the tab bar is.

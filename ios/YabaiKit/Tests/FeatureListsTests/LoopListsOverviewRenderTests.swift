@@ -76,6 +76,14 @@ import YabaiUI
                         "middle-\(suffix)", theme: theme)
       #expect(middle.route.gridState.firstVisibleItemIndex == 101)
       #expect(middle.route.gridState.firstVisibleItemScrollOffset == 19)
+      try middle.setFilter(.Yours)
+      try await capture(ListsScreen(state: middle, contentTopInset: .zero, searchQuery: .constant("")),
+                        "place-\(suffix)", theme: theme)
+      let kinds = try ListsScreenState(catalog: f.catalog(own: own), actions: listsScreenActions())
+      try kinds.setFilter(.Server(.KAVITA))
+      let kinded = ListsScreen(state: kinds, contentTopInset: .zero, searchQuery: .constant(""))
+      try await capture(kinded, "kinds-\(suffix)", theme: theme)
+      try await capture(kinded, "kinds-wide-\(suffix)", size: CGSize(width: 1080, height: 730), theme: theme)
     }
   }
 

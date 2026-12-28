@@ -42,7 +42,7 @@ import Testing
       if count == 1 {
         #expect(lists == [f.magic, f.wantToRead, f.mine, f.smart, f.readingList, f.collection, f.shelf])
         #expect(lists.first == f.magic)
-        #expect(state.rows.count == 2)
+        #expect(state.rows.count == 1)
       } else {
         #expect(sections.last?.lists == [f.magic, f.shelf])
         #expect(bands.map { $0.map(\.width) } == (count == 2 ? [[1, 1], [2]] : [[1, 1, 1]]))
@@ -152,7 +152,7 @@ import Testing
   @Test func resizingAllFindsTheSameListAcrossDifferentBands() throws {
     let own = (0..<7).map { f.list("id\($0)", "My list \($0)", .User, 1) }
     let state = try ListsScreenState(catalog: f.catalog(own: own), actions: listsScreenActions())
-    state.reportScroll(index: 6, offset: 23)
+    state.reportScroll(index: 5, offset: 23)
     try state.resizeGrid(columns: 3)
     let grid = state.route.gridState
     let restored = try #require(state.cells.dropFirst(grid.firstVisibleItemIndex).first)
@@ -161,7 +161,7 @@ import Testing
     } else { Issue.record("Lost the first visible folder") }
     #expect(grid.firstVisibleItemScrollOffset == 23)
     try state.resizeGrid(columns: 1)
-    #expect(state.route.gridState.firstVisibleItemIndex == 6)
+    #expect(state.route.gridState.firstVisibleItemIndex == 5)
     #expect(state.route.gridState.firstVisibleItemScrollOffset == 23)
   }
 
