@@ -6,6 +6,7 @@ import DataLocal
 import DataRepository
 import FeatureDownloads
 import FeatureLibraryCovers
+import GRDB
 import Testing
 import YabaiUI
 
@@ -35,6 +36,7 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
   let scheduler = ReaderScheduler()
   let comics = LibraryTestDownloads()
   let books = LibraryTestDownloads([grimmoryBook.id], source: .GRIMMORY)
+  let db: DatabaseQueue
   let store: DatabaseDownloadQueueStore
   let controller: AppRemoteDownloadController
   var state = AppUiState()
@@ -72,7 +74,7 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
       remoteCoverController: .init(
         coverDataSources: [:], coverAccess: [:],
         visibleLibraryCoverRegistry: .init(), applicationScope: scope))
-    let db = try UnifiedReaderDatabaseFactory.inMemory()
+    db = try UnifiedReaderDatabaseFactory.inMemory()
     store = .init(downloadQueueDao: DownloadQueueDao(database: db))
     controller = .init(
       libraryActionsCoordinator: library,
@@ -362,6 +364,64 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
       #expect(d.scheduler.scheduled.value.isEmpty)
       #expect(d.toast?.text == "Can't reach Kavita" && d.toast?.isError == true)
     }
+  }
+
+  @Test func undoBringsBackTheIssuesThatAreNotOnTheirWayYet() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel(); d.toast = nil }
+    d.policy.markReachable(.KAVITA)
+    let roots = try deriveSeriesGrouping(sourceType: .KAVITA, items: d.issues).rootItems
+    let series = try #require(roots.first { $0.isSeriesContainer() })
+    let ids = d.issues.map(\.id)
+    d.comics.stored.withLock { $0 = ModelStringSet(ids) }
+    d.state.downloadedRemoteItemIds = ModelStringSet(ids)
+    let undo = try d.remove(series)
+    try await drainReaderScope(d.scope)
+    // A list that keeps its next book downloaded asks for the first issue before Undo is tapped.
+    try await d.enqueue(d.issues[0]).value
+    undo.onAction?()
+    try await drainReaderScope(d.scope)
+    let entries = try await d.store.getEntries().map(\.actionItemIds)
+    #expect(entries.count == 2 && entries.contains([ids[0]]) && entries.contains([ids[1], ids[2]]))
+  }
+
+  @Test(arguments: [true, false])
+  func undoWaitsForARunningCheckOfTheServer(_ reachable: Bool) async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel(); d.toast = nil }
+    let issue = akiraIssue(1)
+    _ = d.comics.stored.withLock { $0.insert(issue.id) }
+    d.policy.markChecking(.KAVITA)
+    let undo = try d.remove(issue)
+    d.toast = nil
+    undo.onAction?()
+    try await libraryWait { d.comics.storedDocumentUri(item: issue) == nil }
+    for _ in 0..<50 { await Task.yield() }
+    #expect(d.toast == nil)
+    #expect(try await d.store.getEntries().isEmpty)
+    if reachable { d.policy.markReachable(.KAVITA) } else { d.policy.markUnavailable(.KAVITA) }
+    try await drainReaderScope(d.scope)
+    #expect(try await d.store.getEntries().count == (reachable ? 1 : 0))
+    #expect(d.toast?.text == (reachable ? nil : "Can't reach Kavita"))
+  }
+
+  @Test func undoThatCannotBeQueuedSaysSo() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel(); d.toast = nil }
+    d.policy.markReachable(.KAVITA)
+    let issue = akiraIssue(1)
+    _ = d.comics.stored.withLock { $0.insert(issue.id) }
+    let undo = try d.remove(issue)
+    try await d.db.write { db in
+      try db.execute(sql: """
+        CREATE TRIGGER reject_insert BEFORE INSERT ON download_queue_entries
+        BEGIN SELECT RAISE(ABORT, 'insert failed'); END
+        """)
+    }
+    undo.onAction?()
+    try await drainReaderScope(d.scope)
+    #expect(d.toast?.text == "Couldn’t download \(issue.libraryDisplayLabel()) again")
+    #expect(d.toast?.isError == true)
   }
 
   @Test func lateRemovalPreservesCompletedCatalogScan() async throws {

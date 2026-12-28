@@ -28,6 +28,6 @@ public struct AppReaderListContext: Hashable, Sendable {
 
   public static func == (lhs: Self, rhs: Self) -> Bool {
     textEquals(lhs.listId, rhs.listId) && textEquals(lhs.title, rhs.title)
-      && lhs.itemIds.elementsEqual(rhs.itemIds, by: textEquals)
+      && (sharesCatalogStorage(lhs.itemIds, rhs.itemIds) || lhs.itemIds.elementsEqual(rhs.itemIds, by: textEquals))
   }
 }

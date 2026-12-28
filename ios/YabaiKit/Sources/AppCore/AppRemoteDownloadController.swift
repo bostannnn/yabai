@@ -232,18 +232,45 @@ import YabaiUI
       scope.launch { @MainActor [self] in
         try await deletion.value
         guard !failed else { return }
-        try await checkSourceIfUnknown(item.sourceType)
-        try Task.checkCancellation()
-        guard connectivity.canScheduleDownload(item.sourceType) else {
-          showToast(.init(text: "Can't reach \(item.sourceType.displayName())", icon: .error))
-          return
+        var answered = false
+        do {
+          try await checkSourceIfUnknown(item.sourceType)
+          try await waitForRunningCheck(item.sourceType)
+          guard connectivity.canScheduleDownload(item.sourceType) else {
+            showToast(.init(text: "Can't reach \(item.sourceType.displayName())", icon: .error))
+            return
+          }
+          try await onDownloadRemoteItems(
+            stateProvider: stateProvider, updateState: updateState, scope: scope,
+            items: try await notYetDownloading(copies), canScheduleSource: connectivity.canScheduleDownload
+          ) {
+            answered = true
+            onDownloadResult($0)
+          }.value
+        } catch {
+          try Task.checkCancellation()
+          if isCancellation(error) { throw CancellationError() }
+          // The copy is already gone, so an Undo that could not be queued has to say so.
+          if !answered { showToast(AppToasts.undoDownloadFailed(item)) }
         }
-        try await onDownloadRemoteItems(
-          stateProvider: stateProvider, updateState: updateState, scope: scope,
-          items: copies, canScheduleSource: connectivity.canScheduleDownload, onResult: onDownloadResult
-        ).value
       }
     })
+  }
+
+  /// A server that is being checked right now answers in a moment.
+  private func waitForRunningCheck(_ source: SourceType) async throws {
+    guard connectivity.reachabilityFor(source) == .Checking else { return }
+    for try await states in connectivity.reachabilityFlow where states[source] != .Checking { break }
+    try Task.checkCancellation()
+  }
+
+  /// The queue refuses a whole batch when one of its books is already on its way, for instance for a list that keeps its
+  /// next books downloaded. When all of them are, the batch stays as it is and the queue says so.
+  private func notYetDownloading(_ items: [ReadableItem]) async throws -> [ReadableItem] {
+    var entries = queue.observeEntries().makeAsyncIterator()
+    let active = try await entries.next()?.activeEntries ?? []
+    let missing = items.filter { item in !active.contains { $0.trackedItemIds.contains(item.id) } }
+    return missing.isEmpty ? items : missing
   }
 
   @discardableResult private func deleteRemoteLocalFile(
