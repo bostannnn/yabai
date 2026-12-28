@@ -579,7 +579,7 @@ and lint pass on the PC. App tests on the PC's tablet emulator, each class named
 a book's score beside it. All 16 walks with the pretend server pass. (A first run of the walks failed at the first-launch
 question: it shows only on an app that was never updated, and the build had been installed twice on that emulator. Install
 clean before the walks.) The Journal's light was seen on the emulator: inside the panel's shape, behind its content.
-**Not released, not on the tablet.** Open from this round: the light's cost on the tablet. After the rotation fix: all unit tests, detekt and lint again, `LoopJournalTest` and `LoopJournalReviewTest` pass; the walks were not repeated (only the Journal's pile changed).
+**Released as 0.61.0 on 28 December 2026** (versionCode 68, `yabai-0.61.0.apk` on GitHub; the first release build failed because the runner could not fetch Robolectric's Android image from Maven, the rerun passed). Not yet on the tablet. Open from this round: the light's cost on the tablet. After the rotation fix: all unit tests, detekt and lint again, `LoopJournalTest` and `LoopJournalReviewTest` pass; the walks were not repeated (only the Journal's pile changed).
 
 ### Two decisions reported by the iPhone's review session (28 December 2026)
 
