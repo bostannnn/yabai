@@ -464,5 +464,14 @@ corner drag), E5 (Grimmory file names), E6b-d, the bulk "mark read" of E8, E9 (`
 JPEG), P13 (per-cover identity in place of the reset after a sync). None is verified in the Kotlin yet; they are
 candidates for the next choice.
 
+**From the iPhone's review before its version (28 December 2026), candidates only, not verified in the Kotlin; the
+owner paused Android fixes after 0.59.0:** (1) Journal: a pull that began before an edit puts the old text back over a
+note uploaded meanwhile, on both servers (the `JournalSyncSupport.kt` clients, `JournalDao.kt:161`); the iPhone decides at
+the commit and keeps entries changed, uploaded or deleted since the pull began. (2) Tokens: a network change that clears
+the active address during a renewal makes the whole-session comparison refuse the new tokens; for the held-back sign-in
+piece. (3) Missing covers are not tried again after an unchanged sync or Kavita's quick sync. (4) "Keep the next N
+downloaded": after a failed queue insert the same input counts as done. Files: `IOS_REVIEW_PLAN.md`, "Phase 2 log", the
+section of 28 December before the version.
+
 Still the owner's to decide: the rest of P2, G-B, R5b, R7 and the design items of "What I suggest", point 3. Not checked in
 the Kotlin: the five candidates of the iPhone review above.
