@@ -19,7 +19,7 @@ class LibrarySearchRowsTest {
 
     @Test
     fun `one line of filters comes before the first fifty books and the full count comes last`() {
-        val rows = librarySearchRows("moon", books, hasTags = true, inSeries = false, picking = false, current = true)
+        val rows = librarySearchRows("moon", books, SearchPlace(true, false, false), current = true)
         assertEquals(listOf(SearchSection.FilterBy, SearchSection.Books, SearchSection.ShowAll), rows.sections)
         assertEquals(books.take(50), rows.books)
         assertEquals(51, rows.count)
@@ -28,29 +28,30 @@ class LibrarySearchRowsTest {
 
     @Test
     fun `before typing shows recents or a hint and leaves the issue grid alone`() {
-        val recent = librarySearchRows("", books.take(6), false, false, false, true)
+        val recent = librarySearchRows("", books.take(6), SearchPlace(false, false, false), true)
         assertEquals(listOf(SearchSection.RecentlyRead), recent.sections)
         assertNull(recent.firstResult())
-        assertEquals(listOf(SearchSection.Hint), librarySearchRows(" ", emptyList(), false, false, false, true).sections)
-        assertEquals(emptyList<SearchSection>(), librarySearchRows("", books, false, true, false, true).sections)
+        assertEquals(listOf(SearchSection.Hint), librarySearchRows(" ", emptyList(), SearchPlace(false, false, false), true).sections)
+        assertEquals(emptyList<SearchSection>(), librarySearchRows("", books, SearchPlace(false, true, false), true).sections)
     }
 
     @Test
     fun `a pending query cannot open a stale book or promise a stale count`() {
-        val waiting = librarySearchRows("new", books, true, false, false, false)
+        val waiting = librarySearchRows("new", books, SearchPlace(true, false, false), false)
         assertNull(waiting.firstResult())
         assertEquals(emptyList<SearchSection>(), waiting.sections)
-        assertEquals(listOf(SearchSection.NoMatches), librarySearchRows("new", emptyList(), false, false, false, true).sections)
-        assertEquals(listOf(SearchSection.FilterBy), librarySearchRows("new", emptyList(), true, false, false, true).sections)
+        val none = librarySearchRows("new", emptyList(), SearchPlace(false, false, false), true)
+        assertEquals(listOf(SearchSection.NoMatches), none.sections)
+        assertEquals(listOf(SearchSection.FilterBy), librarySearchRows("new", emptyList(), SearchPlace(true, false, false), true).sections)
     }
 
     @Test
     fun `list picks and short series have no show all and series never offer tags`() {
-        assertEquals(listOf(SearchSection.Books), librarySearchRows("moon", books, false, false, true, true).sections)
-        assertEquals(listOf(SearchSection.Books), librarySearchRows("moon", books.take(50), true, true, false, true).sections)
+        assertEquals(listOf(SearchSection.Books), librarySearchRows("moon", books, SearchPlace(false, false, true), true).sections)
+        assertEquals(listOf(SearchSection.Books), librarySearchRows("moon", books.take(50), SearchPlace(true, true, false), true).sections)
         assertEquals(
             listOf(SearchSection.Books, SearchSection.ShowAll),
-            librarySearchRows("moon", books, false, true, false, true).sections,
+            librarySearchRows("moon", books, SearchPlace(false, true, false), true).sections,
         )
     }
 

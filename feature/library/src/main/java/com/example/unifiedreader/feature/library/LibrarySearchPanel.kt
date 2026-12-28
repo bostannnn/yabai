@@ -73,7 +73,7 @@ fun LibrarySearchPanel(
     val covers = rememberLibraryFilterCovers(tagPool, progressByItemId, coverImageUrlProvider, onCoverVisible)
     if (tagSuggestions.isNotEmpty()) PrepareLibraryFilterCovers(covers)
     val matches = searchBooksOrRecents(query, inSeries, results, selectedSource, progressByItemId)
-    val rows = librarySearchRows(query, matches, tagSuggestions.isNotEmpty(), inSeries, picks != null, resultsAreCurrent)
+    val rows = librarySearchRows(query, matches, SearchPlace(tagSuggestions.isNotEmpty(), inSeries, picks != null), resultsAreCurrent)
     val wide = LocalAppBackLayer.current != null || currentAppWindowWidth() == AppWindowWidth.Expanded
     AppSearchPanel(
         query = query, onQueryChange = onQueryChange, placeholder = placeholder,

@@ -36,8 +36,8 @@ internal fun ListsSearchResults(
     found: ListsSearchResult,
     query: String,
     libraryName: String,
-    modifier: Modifier = Modifier,
     onSearchLibrary: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val wide = currentAppWindowWidth() == AppWindowWidth.Expanded
     val gutter = appGutter()

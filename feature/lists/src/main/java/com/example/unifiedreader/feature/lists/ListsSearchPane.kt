@@ -94,7 +94,7 @@ internal fun ListsSearchPane(
                 drawer(this, grid)
             } else if (found != null) {
                 key(query) {
-                    ListsSearchResults(content, found, query, libraryName) { onSearchLibrary(query) }
+                    ListsSearchResults(content, found, query, libraryName, onSearchLibrary = { onSearchLibrary(query) })
                 }
             }
         }

@@ -45,14 +45,14 @@ internal fun librarySearchPage(
     if (uiState.topLevel != TopLevelDestination.Library) return null
     val setAside: (LibraryFilterState) -> Unit = { viewModel.onLibraryFiltersChanged(it, persist = false) }
     RestoreFiltersAfterSearch(controller, uiState, libraryScreenKey(uiState), setAside)
-    if (!controller.isOpen) return null
-    return { issues ->
+    val page: LibrarySearchPage = { issues ->
         LibrarySearchPanelHost(
             controller, uiState, viewModel::coverImageUrlFor, viewModel::onLibrarySearchQueryChanged,
             { viewModel.onLibraryFiltersChanged(it, persist = persistFilters) }, viewModel::onItemSelected,
             setAside, viewModel::ensureCoverCached, issues,
         )
     }
+    return page.takeIf { controller.isOpen }
 }
 
 @Composable

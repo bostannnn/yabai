@@ -14,14 +14,16 @@ internal class LibrarySearchRows(
     fun firstResult(): ReadableItem? = books.firstOrNull().takeIf { SearchSection.Books in sections }
 }
 
+/** What the search is over: whether its words name tags, a series' issues, books being picked for a list. */
+internal data class SearchPlace(val hasTags: Boolean, val inSeries: Boolean, val picking: Boolean)
+
 internal fun librarySearchRows(
     query: String,
     matches: List<ReadableItem>,
-    hasTags: Boolean,
-    inSeries: Boolean,
-    picking: Boolean,
+    place: SearchPlace,
     current: Boolean,
 ): LibrarySearchRows {
+    val (hasTags, inSeries, picking) = place
     val sections = buildList {
         when {
             query.isBlank() && inSeries -> Unit

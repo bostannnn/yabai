@@ -185,35 +185,29 @@ private fun LibraryBrowseBar(
     onLeaveSeries: () -> Unit,
     actions: @Composable (ink: Color?) -> Unit,
 ) {
-    if (searchQuery.isBlank()) {
-        if (contextTitle == null && onSourceClick != null) {
-            SourceControls(selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick, actions, scrolled)
-        } else {
-            AppTopBarCentredRow(
-                modifier = Modifier.fillMaxWidth(),
-                leading = { LibraryLeadingAction(contextTitle, onLeaveSeries, onDrawerClick) },
-                trailing = { actions(null) },
-            ) { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick) }
-        }
+    if (searchQuery.isBlank() && contextTitle == null && onSourceClick != null) {
+        SourceControls(selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick, actions, scrolled)
         return
     }
     // The field is centred on the bar, so it shares one centre with the page under it.
     AppTopBarCentredRow(
         modifier = Modifier.fillMaxWidth(),
-        leading = {
-            LibraryLeadingAction(contextTitle, onLeaveSeries, onDrawerClick)
-        },
+        leading = { LibraryLeadingAction(contextTitle, onLeaveSeries, onDrawerClick) },
         trailing = { actions(null) },
     ) {
-        LibraryBrowseTopBarSearchField(
-            query = searchQuery,
-            onQueryChanged = onSearchQueryChanged,
-            queryContentDescription = "Search ${contextTitle ?: selectedSource.displayName()}",
-            onClick = onSearchFieldClick,
-            modifier = Modifier.onGloballyPositioned { coordinates ->
-                onSearchFieldBounds(coordinates.boundsInWindow())
-            },
-        )
+        if (searchQuery.isBlank()) {
+            SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick)
+        } else {
+            LibraryBrowseTopBarSearchField(
+                query = searchQuery,
+                onQueryChanged = onSearchQueryChanged,
+                queryContentDescription = "Search ${contextTitle ?: selectedSource.displayName()}",
+                onClick = onSearchFieldClick,
+                modifier = Modifier.onGloballyPositioned { coordinates ->
+                    onSearchFieldBounds(coordinates.boundsInWindow())
+                },
+            )
+        }
     }
 }
 
