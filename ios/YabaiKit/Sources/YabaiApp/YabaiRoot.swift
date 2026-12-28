@@ -10,9 +10,15 @@ import YabaiUI
   private(set) var ready = false
   private(set) var failed = false
   @ObservationIgnored private var startup: Task<Void, Never>?
+  /// The theme of the last run, for the moment before the stores are open.
+  private let savedTheme: ThemeMode
+
+  init(savedTheme: ThemeMode = loadStartupSettingsPreferences().themeMode) {
+    self.savedTheme = savedTheme
+  }
 
   var theme: ThemeMode {
-    guard let graph else { return .system }
+    guard let graph else { return savedTheme }
     return ready ? graph.owner.routeState.themeMode : graph.startupTheme
   }
 

@@ -51,6 +51,13 @@ private final class TagAnswers: LibraryTagChoiceStore {
     try await stop(graph)
   }
 
+  @Test func theFirstMomentHasTheThemeOfTheLastRun() async {
+    let bootstrap = AppBootstrap(savedTheme: .sepiaReading)
+    #expect(bootstrap.graph == nil && bootstrap.theme == .sepiaReading)
+    await bootstrap.load(build: { throw CocoaError(.fileReadUnknown) })
+    #expect(bootstrap.failed && bootstrap.theme == .sepiaReading)
+  }
+
   @Test(arguments: [false, true])
   func tagWatchRetriesOnlyOnce(persistent: Bool) async throws {
     let answers = TagAnswers(persistent: persistent)
