@@ -16,6 +16,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -109,10 +112,14 @@ fun AppBackLayerGround(layer: AppBackLayer, modifier: Modifier = Modifier) {
 
 private inline fun DrawScope.aroundSheet(corner: Offset?, draw: DrawScope.() -> Unit) {
     if (corner == null) return draw()
-    val round = AppScreenSheetDefaults.corner.toPx()
+    // Two draws meeting at a fractional pixel leave a line across the rail.
+    val hidden = backLayerCutout(size, corner, AppScreenSheetDefaults.corner.toPx(), layoutDirection)
+    clipRect(hidden.left, hidden.top, hidden.right, hidden.bottom, ClipOp.Difference) { draw() }
+}
+
+internal fun backLayerCutout(size: Size, corner: Offset, round: Float, direction: LayoutDirection): Rect {
     val top = (corner.y + round).coerceIn(0f, size.height)
     val beside = (corner.x + round).coerceIn(0f, size.width)
-    clipRect(bottom = top) { draw() }
-    val start = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - beside
-    if (beside > 0f && top < size.height) clipRect(left = start, top = top, right = start + beside) { draw() }
+    return if (direction == LayoutDirection.Ltr) Rect(beside, top, size.width, size.height)
+    else Rect(0f, top, size.width - beside, size.height)
 }

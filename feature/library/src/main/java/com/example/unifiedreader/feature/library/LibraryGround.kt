@@ -11,9 +11,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -64,15 +66,26 @@ internal fun LibraryGround(
             }
         }.drawBehind {
             val bar = edges.calculateTopPadding().toPx()
-            clipRect(bottom = bar) { ground() }
             val part = shown()
-            val start = beside[0].toFloat()
-            val end = start + edges.calculateLeftPadding(layoutDirection).toPx() + part.width
-            val from = if (layoutDirection == LayoutDirection.Ltr) start else size.width - end
-            val to = if (layoutDirection == LayoutDirection.Ltr) end else size.width - start
-            clipRect(left = from, top = bar, right = to, bottom = bar + part.height) { ground() }
+            val width = edges.calculateLeftPadding(layoutDirection).toPx() + part.width
+            val pane = libraryGroundPane(size, bar, beside[0].toFloat(), Size(width, part.height), layoutDirection)
+            // Keep the bar and pane in one draw even when the inset ends between pixels.
+            withTransform({
+                clipRect(bottom = pane.bottom)
+                if (pane.left > 0f) clipRect(top = pane.top, right = pane.left, clipOp = ClipOp.Difference)
+                if (pane.right < size.width) clipRect(left = pane.right, top = pane.top, clipOp = ClipOp.Difference)
+            }) { ground() }
         },
     )
+}
+
+internal fun libraryGroundPane(size: Size, bar: Float, rail: Float, part: Size, direction: LayoutDirection): Rect {
+    val start = rail.coerceIn(0f, size.width)
+    val end = (rail + part.width).coerceIn(start, size.width)
+    val top = bar.coerceIn(0f, size.height)
+    val bottom = (bar + part.height).coerceIn(top, size.height)
+    return if (direction == LayoutDirection.Ltr) Rect(start, top, end, bottom)
+    else Rect(size.width - end, top, size.width - start, bottom)
 }
 
 /**

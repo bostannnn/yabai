@@ -2,6 +2,10 @@ package com.example.unifiedreader.ui.components
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -14,6 +18,21 @@ class AppBackLayerTest {
     private val red = loopCoverTonesOf(0f)
     private val blue = loopCoverTonesOf(220f)
     private val slate = loopCoverTones(null)
+
+    @Test
+    fun `one cutout leaves the rail and the rounded corner clear on either side`() {
+        val window = Size(1280f, 800f)
+        val corner = Offset(80f, 24.25f)
+        assertEquals(Rect(108f, 52.25f, 1280f, 800f), backLayerCutout(window, corner, 28f, LayoutDirection.Ltr))
+        assertEquals(Rect(0f, 52.25f, 1172f, 800f), backLayerCutout(window, corner, 28f, LayoutDirection.Rtl))
+    }
+
+    @Test
+    fun `a moving sheet cuts out only what is inside the window`() {
+        val window = Size(400f, 800f)
+        assertEquals(Rect(0f, 0f, 400f, 800f), backLayerCutout(window, Offset(-60f, -40f), 28f, LayoutDirection.Ltr))
+        assertEquals(Rect(0f, 800f, 0f, 800f), backLayerCutout(window, Offset(390f, 790f), 28f, LayoutDirection.Rtl))
+    }
 
     @Test
     fun `without a book in progress it is the calm slate`() = assertEquals(slate, AppBackLayer().tones())
