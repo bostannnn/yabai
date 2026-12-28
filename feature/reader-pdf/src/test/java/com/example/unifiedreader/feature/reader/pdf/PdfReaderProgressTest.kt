@@ -41,6 +41,24 @@ class PdfReaderProgressTest {
     }
 
     @Test
+    fun `a stored turn comes back as the page to show and is not saved again`() {
+        val scope = object : SaverScope {
+            override fun canBeSaved(value: Any) = true
+        }
+        val saved = listOf<Any>(2, false, true)
+        val back = requireNotNull(PdfPositionSaver.restore(saved))
+        back.restore(4) { 0 }
+        assertEquals(2, back.position.pageIndex)
+        assertNull(back.position.forSave(4, back.restored))
+        // Another recreation keeps the page, still without a turn to save.
+        assertEquals(saved, with(PdfPositionSaver) { scope.save(back) })
+
+        back.position = back.position.moveTo(3, 4)
+        assertEquals(3, requireNotNull(back.position.forSave(4, back.restored)).pageIndex)
+        assertEquals(listOf<Any>(3, false, false), with(PdfPositionSaver) { scope.save(back) })
+    }
+
+    @Test
     fun `Next on the last page survives immediate close and disposal and reopens at the beginning`() {
         val finished = PdfReaderPosition().moveTo(3, 4).next(4)
         val close = requireNotNull(finished.forSave(4, true))
