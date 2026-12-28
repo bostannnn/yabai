@@ -26,6 +26,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
     private var appliedDerivedState: LibraryDerivedState? = null
     private var appliedShelvesSignature: AppLibraryShelvesStateSignature? = null
     private var appliedShelvesState: LibraryShelvesState? = null
+    private var deferredSeed: LibraryShelvesState? = null
     private val pendingRecompute = AppLibraryPendingRecompute(
         appDispatchers = appDispatchers,
         computeDerivedState = { state ->
@@ -85,11 +86,16 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
             val shelvesState = libraryShelvesStateComputer.compute(input)
             if (!shelvesState.hasContent) return@launch
             val latest = latestState ?: return@launch
-            // Once the catalog hydrates, the signature-driven recompute owns shelves — don't fight it.
+            // A pending switch can still carry the previous server's grid until its recompute lands.
             if (latest.isSelectedSourceHydrated ||
                 !latest.shouldReserveLibraryShelvesSlot ||
                 latest.selectedSource != state.selectedSource
             ) {
+                return@launch
+            }
+            if (latest.libraryDerivedStateSignature() != appliedDerivedSignature) {
+                // A grid-only recompute won't supply shelves. Keep its seed until the grid matches.
+                if (latest.libraryShelvesStateSignature() == appliedShelvesSignature) deferredSeed = shelvesState
                 return@launch
             }
             // Key to the current state's signature so the merge below applies the seeded shelves, and
@@ -123,6 +129,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
         val isLibraryPresentationActive = nextBaseState.isLibraryPresentationActive
         val derivedSignature = nextBaseState.libraryDerivedStateSignature()
         val shelvesSignature = nextBaseState.libraryShelvesStateSignature()
+        if (shelvesSignature != appliedShelvesSignature || nextBaseState.isSelectedSourceHydrated) deferredSeed = null
         val shouldComputeDerived = isLibraryPresentationActive &&
             derivedSignature != appliedDerivedSignature
         val shouldComputeShelves = isLibraryPresentationActive &&
@@ -130,16 +137,19 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
             shelvesSignature != appliedShelvesSignature
         if (!shouldComputeDerived && !shouldComputeShelves) {
             pendingRecompute.cancel()
-            val stablePresentationState = preserveCurrentLibraryPresentation(
-                state = nextBaseState,
-                currentState = currentState,
-            )
+            // Back can beat the pending recompute. The applied signatures match the destination,
+            // but the screen may still show another server or a quick projection of another view.
+            val stablePresentationState = if (isLibraryPresentationActive) {
+                mergeAppliedLibraryState(nextBaseState)
+            } else {
+                preserveCurrentLibraryPresentation(nextBaseState, currentState)
+            }
             val stableState = presentShelvesState(
                 state = stablePresentationState,
                 isLoading = stablePresentationState.shouldShowLibraryShelvesLoading,
             )
             latestState = stableState
-            retainedPresentations.retain(stableState)
+            if (isLibraryPresentationActive) retainedPresentations.retain(stableState)
             publishState(stableState)
             return
         }
@@ -286,6 +296,10 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
     ): AppUiState {
         var mergedState = state
         if (state.libraryDerivedStateSignature() == appliedDerivedSignature) {
+            deferredSeed?.let {
+                appliedShelvesState = it
+                deferredSeed = null
+            }
             appliedDerivedState?.let { derivedState ->
                 mergedState = mergedState.withLibraryDerivedState(derivedState)
             }

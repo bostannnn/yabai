@@ -25,7 +25,7 @@ class AppLibraryActionsCoordinator @Inject constructor(
     suspend fun deleteRemoteLocalFile(
         item: ReadableItem,
         items: List<ReadableItem>,
-    ): DeleteRemoteLocalFileResult = deleteRemoteLocalFileUseCase(item, items)
+    ): Boolean = deleteRemoteLocalFileUseCase(item, items)
 
     fun coverImageUrlFor(
         item: ReadableItem,

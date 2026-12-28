@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 
 class AppRemoteDownloadController @Inject constructor(
     private val libraryActionsCoordinator: AppLibraryActionsCoordinator,
+    private val catalogStateCoordinator: AppCatalogStateCoordinator,
     private val remoteDownloadQueueController: RemoteDownloadQueueController,
     private val readableItemLookup: ReadableItemLookup,
     private val remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
@@ -104,7 +105,7 @@ class AppRemoteDownloadController @Inject constructor(
     ): Boolean = runSuspendCatching {
         val entryId = scope.async {
             remoteDownloadQueueController.enqueueReplacement(item.id) {
-                if (!deleteRemoteLocalFile(stateProvider, updateState, item)) return@enqueueReplacement null
+                if (!deleteRemoteLocalFile(stateProvider, updateState, scope, item)) return@enqueueReplacement null
                 enqueueItem(item, canScheduleSource) { queued ->
                     if (queued.outcome != DownloadQueueOutcome.AlreadyAvailable) onResult(queued)
                 }
@@ -212,7 +213,7 @@ class AppRemoteDownloadController @Inject constructor(
                         )
                     }
                 },
-                onGone = { scope.launch { deleteRemoteLocalFile(stateProvider, updateState, item) } },
+                onGone = { scope.launch { deleteRemoteLocalFile(stateProvider, updateState, scope, item) } },
             ),
         )
     }
@@ -220,19 +221,12 @@ class AppRemoteDownloadController @Inject constructor(
     private suspend fun deleteRemoteLocalFile(
         stateProvider: () -> AppUiState,
         updateState: AppUiStateUpdater,
+        scope: CoroutineScope,
         item: ReadableItem,
     ): Boolean {
-        // Keep the full list: a bounded recompute would drop availability for other items.
-        val result = libraryActionsCoordinator.deleteRemoteLocalFile(item, stateProvider().items)
-        updateState { state ->
-            state.withRemoteItemLocalState(
-                downloadedRemoteItemIds = result.downloadedRemoteItemIds,
-                locallyAvailableRemoteItemIds = result.locallyAvailableRemoteItemIds,
-                isKnown = true,
-            )
-        }
-        // A missing file is already gone. A file still present after deletion is a failure.
-        return item.id !in result.downloadedRemoteItemIds
+        val removed = libraryActionsCoordinator.deleteRemoteLocalFile(item, stateProvider().items)
+        catalogStateCoordinator.refreshAfterDeletion(scope, stateProvider, updateState)
+        return removed
     }
 }
 

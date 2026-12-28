@@ -12,11 +12,13 @@ import com.example.unifiedreader.feature.library.LibraryDerivedStateComputer
 import com.example.unifiedreader.feature.library.LibrarySeriesContinuationResolver
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesStateComputer
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -679,6 +681,78 @@ class AppLibraryStateRecomputeCoordinatorTest {
     }
 
     @Test
+    fun `cold start seed arriving during a grid only filter change lands with the filtered grid`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val coordinator = AppLibraryStateRecomputeCoordinator(
+            libraryDerivedStateComputer = LibraryDerivedStateComputer(),
+            libraryShelvesStateComputer = LibraryShelvesStateComputer(LibrarySeriesContinuationResolver()),
+            shelvesInputResolver = { twoServerLibraryState().toLibraryShelvesInput() },
+            appDispatchers = AppDispatchers(io = dispatcher, default = dispatcher),
+        )
+        val pdf = sampleItem(id = "filtered", format = FormatType.PDF)
+        val initial = coordinator.initialize(
+            sampleLibraryState().copy(items = listOf(kavitaBook, pdf), hydratedSources = emptySet()),
+        )
+        val published = mutableListOf<AppUiState>()
+        // Queue the DB result first, so it arrives after the quick projection but before enrichment.
+        coordinator.seedColdStartShelves(this, published::add)
+        coordinator.updateState(
+            currentState = initial,
+            transform = { state ->
+                state.copy(
+                    libraryFiltersBySource = mapOf(SourceType.KAVITA to LibraryFilterState(formats = setOf(FormatType.PDF))),
+                )
+            },
+            scope = this,
+            publishState = published::add,
+        )
+        assertTrue(published.single().libraryShelvesState.isLoading)
+        advanceUntilIdle()
+
+        assertEquals(2, published.size)
+        val filtered = published.last()
+        assertEquals(listOf(pdf), filtered.visibleItems)
+        assertFalse(filtered.libraryShelvesState.isLoading)
+        assertEquals(kavitaBook.id, filtered.libraryShelvesState.continueReading.single().item.id)
+    }
+
+    @Test
+    fun `cold start shelves wait for the first Kavita grid after leaving Grimmory`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val recompute = CompletableDeferred<Unit>()
+        var firstRead = true
+        val coordinator = AppLibraryStateRecomputeCoordinator(
+            libraryDerivedStateComputer = LibraryDerivedStateComputer(),
+            libraryShelvesStateComputer = LibraryShelvesStateComputer(LibrarySeriesContinuationResolver()),
+            shelvesInputResolver = { state ->
+                if (firstRead) {
+                    firstRead = false
+                    recompute.await()
+                }
+                state.toLibraryShelvesInput()
+            },
+            appDispatchers = AppDispatchers(io = dispatcher, default = dispatcher),
+        )
+        val grimmory = coordinator.initialize(
+            twoServerLibraryState().copy(selectedSource = SourceType.GRIMMORY, hydratedSources = emptySet()),
+        )
+        assertEquals(listOf(grimmoryBook), grimmory.visibleItems)
+        val published = mutableListOf<AppUiState>()
+        coordinator.updateState(grimmory, { it.copy(selectedSource = SourceType.KAVITA) }, this, published::add)
+        runCurrent()
+        coordinator.seedColdStartShelves(this, published::add)
+        runCurrent()
+        assertTrue(published.isEmpty())
+
+        recompute.complete(Unit)
+        advanceUntilIdle()
+        val kavita = published.single()
+        assertEquals(SourceType.KAVITA, kavita.selectedSource)
+        assertEquals(listOf(kavitaBook), kavita.visibleItems)
+        assertEquals(kavitaBook.id, kavita.libraryShelvesState.continueReading.single().item.id)
+    }
+
+    @Test
     fun `switching servers shows each server's last presentation at once`() = runTest {
         val coordinator = createCoordinator(StandardTestDispatcher(testScheduler))
         val initialState = coordinator.initialize(twoServerLibraryState())
@@ -747,6 +821,61 @@ class AppLibraryStateRecomputeCoordinatorTest {
         assertEquals(SourceType.GRIMMORY, backToGrimmoryStates.last().selectedSource)
         assertEquals(listOf(grimmoryBook.id), backToGrimmoryStates.last().visibleItems.map { item -> item.id })
         assertEquals(grimmoryBook.id, backToGrimmoryStates.last().libraryShelvesState.continueReading.single().item.id)
+    }
+
+    @Test
+    fun `returning before the other server recomputes restores the applied grid and shelves`() = runTest {
+        val coordinator = createCoordinator(StandardTestDispatcher(testScheduler))
+        var shown = coordinator.initialize(twoServerLibraryState())
+        fun open(source: SourceType) {
+            coordinator.updateState(
+                currentState = shown,
+                transform = { it.copy(selectedSource = source) },
+                scope = this,
+                publishState = { shown = it },
+            )
+        }
+
+        open(SourceType.GRIMMORY)
+        advanceUntilIdle()
+        val grimmory = shown
+        open(SourceType.KAVITA)
+        assertEquals(listOf(kavitaBook), shown.visibleItems)
+        open(SourceType.GRIMMORY)
+
+        assertEquals(SourceType.GRIMMORY, shown.selectedSource)
+        assertEquals(grimmory.libraryPresentation(), shown.libraryPresentation())
+        advanceUntilIdle()
+        assertEquals(grimmory.libraryPresentation(), shown.libraryPresentation())
+
+        // The immediate return must also leave the retained entry intact for the next visit.
+        open(SourceType.KAVITA)
+        advanceUntilIdle()
+        open(SourceType.GRIMMORY)
+        assertEquals(grimmory.libraryPresentation(), shown.libraryPresentation())
+    }
+
+    @Test
+    fun `clearing search before enrichment restores the same server's root presentation`() = runTest {
+        val coordinator = createCoordinator(StandardTestDispatcher(testScheduler))
+        val root = coordinator.initialize(twoServerLibraryState())
+        var shown = root
+        fun search(query: String) {
+            coordinator.updateState(
+                currentState = shown,
+                transform = { it.copy(librarySearchQueriesBySource = mapOf(SourceType.KAVITA to query)) },
+                scope = this,
+                publishState = { shown = it },
+            )
+        }
+
+        search("no such title")
+        assertTrue(shown.visibleItems.isEmpty())
+        search("")
+
+        assertEquals(root.libraryPresentation(), shown.libraryPresentation())
+        advanceUntilIdle()
+        assertEquals(root.libraryPresentation(), shown.libraryPresentation())
     }
 
     @Test

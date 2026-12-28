@@ -1,12 +1,15 @@
 package com.example.unifiedreader
 
 import android.net.Uri
+import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.resolveRemoteDownloadActionItems
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.downloads.downloadDataSourceFor
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import javax.inject.Inject
 import kotlin.jvm.JvmSuppressWildcards
+import kotlinx.coroutines.withContext
 
 data class ImportDocumentResult(
     val importedItem: ReadableItem?,
@@ -38,19 +41,14 @@ class DeleteImportedItemUseCase @Inject constructor(
     )
 }
 
-data class DeleteRemoteLocalFileResult(
-    val downloadedRemoteItemIds: Set<String>,
-    val locallyAvailableRemoteItemIds: Set<String>,
-)
-
 class DeleteRemoteLocalFileUseCase @Inject constructor(
     private val remoteDownloadDataSources: List<@JvmSuppressWildcards RemoteItemDownloadDataSource>,
-    private val libraryStateAssembler: AppLibraryStateAssembler,
+    private val appDispatchers: AppDispatchers,
 ) {
     suspend operator fun invoke(
         item: ReadableItem,
         items: List<ReadableItem>,
-    ): DeleteRemoteLocalFileResult {
+    ): Boolean {
         val actionItems = resolveRemoteDownloadActionItems(
             selectedItem = item,
             items = items,
@@ -59,10 +57,11 @@ class DeleteRemoteLocalFileUseCase @Inject constructor(
             remoteDownloadDataSources.downloadDataSourceFor(actionItem)
                 ?.deleteStoredDocument(actionItem)
         }
-        val remoteItemLocalState = libraryStateAssembler.loadRemoteItemLocalState(items)
-        return DeleteRemoteLocalFileResult(
-            downloadedRemoteItemIds = remoteItemLocalState.downloadedItemIds,
-            locallyAvailableRemoteItemIds = remoteItemLocalState.locallyAvailableItemIds,
-        )
+        // Download again can proceed if the file was already gone, but not if removal failed.
+        return withContext(appDispatchers.io) {
+            runSuspendCatching {
+                remoteDownloadDataSources.downloadDataSourceFor(item)?.storedDocumentUri(item) == null
+            }.getOrDefault(false)
+        }
     }
 }

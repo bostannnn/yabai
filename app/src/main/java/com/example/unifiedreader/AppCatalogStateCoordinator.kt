@@ -4,15 +4,19 @@ import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.data.repository.LibraryRepository
 import com.example.unifiedreader.data.repository.ReadableItemRepository
+import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@ViewModelScoped
 class AppCatalogStateCoordinator @Inject constructor(
     libraryRepository: LibraryRepository,
     readableItemRepository: ReadableItemRepository,
@@ -28,6 +32,8 @@ class AppCatalogStateCoordinator @Inject constructor(
     private var remoteItemLocalStateRefreshRequestId = 0L
     private var remoteItemLocalStateRefreshJob: Job? = null
     private var pendingCompletions = emptySet<String>()
+    // Keep an uncommitted batch across superseding scans, separate from arrivals during file checks.
+    private var checkingCompletions = emptySet<String>()
 
     fun catalogItems(): List<ReadableItem> = catalogItems
 
@@ -196,6 +202,16 @@ class AppCatalogStateCoordinator @Inject constructor(
         )
     }
 
+    internal suspend fun refreshAfterDeletion(
+        scope: CoroutineScope,
+        stateProvider: AppUiStateProvider,
+        updateState: AppUiStateUpdater,
+    ) {
+        refreshDownloadedRemoteItemIdsAsync(scope, stateProvider, updateState, stateProvider().items)
+        // Keep removal ahead of a replacement transfer, which can itself fail.
+        remoteItemLocalStateRefreshJob?.join()
+    }
+
     fun refreshDownloadedRemoteItemIdsAsync(
         scope: CoroutineScope,
         stateProvider: AppUiStateProvider,
@@ -203,93 +219,77 @@ class AppCatalogStateCoordinator @Inject constructor(
         items: List<ReadableItem>,
         completedItemIds: Set<String> = emptySet(),
     ) {
-        val requestedItemIds = items.remoteItemLocalStateScopeItemIds()
-        val requestedAvailabilityScopeIds = items.remoteItemLocalAvailabilityScopeIds()
-        val requestId = ++remoteItemLocalStateRefreshRequestId
-        // Taken from the state the update produces, not the state on screen: while a library recompute
-        // is pending the two differ, and an anchor from the screen never matched again, so the refresh
-        // was always dropped.
-        var refreshAnchor: RemoteItemLocalStateRefreshAnchor? = null
-        updateState { state ->
-            state.withRemoteItemLocalStateRefreshPending(
-                itemIds = requestedItemIds,
-                availabilityScopeIds = requestedAvailabilityScopeIds,
-            ).also { pendingState -> refreshAnchor = pendingState.remoteItemLocalStateRefreshAnchor() }
+        if (completedItemIds.isNotEmpty()) {
+            pendingCompletions += completedItemIds
+            // A completion joins the current scan. Only another full refresh can supersede it.
+            if (remoteItemLocalStateRefreshJob?.isActive == true) return
         }
-        val anchor = refreshAnchor ?: return
-        val additions = nextCompletions(anchor.isKnown, completedItemIds)
+        val requestId = ++remoteItemLocalStateRefreshRequestId
+        val run = LocalStateRefreshRun(items, updateState)
+        val initialAnchor = run.begin() ?: return
         remoteItemLocalStateRefreshJob?.cancel()
         remoteItemLocalStateRefreshJob = scope.launch {
-            val remoteItemLocalState = try {
-                // Off the main thread: besides the file checks it walks the catalog and writes the cache.
-                if (additions.isEmpty()) {
-                    withContext(appDispatchers.default) { libraryStateAssembler.loadRemoteItemLocalState(items) }
-                } else {
-                    withContext(appDispatchers.io) {
-                        libraryStateAssembler.addCompletedDownloads(items, anchor.downloadedRemoteItemIds, additions)
+            runLocalStateRefresh(requestId, run, initialAnchor, startWithFullScan = completedItemIds.isEmpty())
+        }
+    }
+
+    private suspend fun runLocalStateRefresh(
+        requestId: Long,
+        run: LocalStateRefreshRun,
+        initialAnchor: RemoteItemLocalStateRefreshAnchor,
+        startWithFullScan: Boolean,
+    ) {
+        var anchor: RemoteItemLocalStateRefreshAnchor? = initialAnchor
+        var fullScan = startWithFullScan
+        var retrying = emptySet<String>()
+        while (anchor != null) {
+            val refresh = refreshLocalState(run.items, anchor, fullScan || !anchor.isKnown)
+            val superseded = requestId != remoteItemLocalStateRefreshRequestId
+            val published = !superseded && publishLocalState(anchor, refresh, run.updateState)
+            if (published) {
+                checkingCompletions = refresh.failed
+                refresh.state?.let { accepted ->
+                    runSuspendCatching {
+                        withContext(appDispatchers.io) { libraryStateAssembler.storeLocalState(run.items, accepted) }
                     }
                 }
-            } catch (error: Throwable) {
-                if (error is CancellationException) throw error
-                settleFailedRemoteItemLocalStateRefresh(requestId, anchor, requestedItemIds, requestedAvailabilityScopeIds, updateState)
-                return@launch
             }
-            if (requestId != remoteItemLocalStateRefreshRequestId) return@launch
-            pendingCompletions = emptySet()
-            // The anchor holds the requested scope: a catalog change since then moved it, and the
-            // catalog's own refresh follows.
-            updateState { state ->
-                if (state.remoteItemLocalStateRefreshAnchor() != anchor) {
-                    state
-                } else {
-                    state.withRemoteItemLocalState(
-                        downloadedRemoteItemIds = remoteItemLocalState.downloadedItemIds,
-                        locallyAvailableRemoteItemIds = remoteItemLocalState.locallyAvailableItemIds,
-                        itemIds = requestedItemIds,
-                        availabilityScopeIds = requestedAvailabilityScopeIds,
-                        isKnown = true,
-                        knownSourceLibraryScopeIds = remoteItemLocalState.knownSourceLibraryScopeIds,
-                        isRefreshing = false,
-                    )
-                }
+            // Retry failed files once. New completions can join during a check or cache write.
+            val done = when {
+                superseded -> true
+                published -> pendingCompletions.isEmpty() && retrying.containsAll(refresh.failed)
+                else -> checkingCompletions.isEmpty() && pendingCompletions.isEmpty()
             }
+            if (published) retrying = refresh.failed
+            anchor = if (done) null else run.begin()
+            fullScan = false
         }
     }
 
-    // Carry unfinished additions over a cancellation. A full scan may still be establishing the baseline.
-    private fun nextCompletions(known: Boolean, completed: Set<String>): Set<String> {
-        val fullScanPending = remoteItemLocalStateRefreshJob?.isActive == true && pendingCompletions.isEmpty()
-        pendingCompletions = if (known && !fullScanPending && completed.isNotEmpty()) {
-            pendingCompletions + completed
+    private suspend fun refreshLocalState(
+        items: List<ReadableItem>,
+        anchor: RemoteItemLocalStateRefreshAnchor,
+        fullScan: Boolean,
+    ): LocalStateRefresh {
+        val scanned = if (fullScan) {
+            runSuspendCatching {
+                withContext(appDispatchers.default) { libraryStateAssembler.computeRemoteItemLocalState(items) }
+            }.getOrNull()
         } else {
-            emptySet()
+            null
         }
-        return pendingCompletions
-    }
-
-    private fun settleFailedRemoteItemLocalStateRefresh(
-        requestId: Long,
-        refreshAnchor: RemoteItemLocalStateRefreshAnchor,
-        requestedItemIds: Set<String>,
-        requestedAvailabilityScopeIds: Set<String>,
-        updateState: AppUiStateUpdater,
-    ) {
-        if (requestId != remoteItemLocalStateRefreshRequestId) return
-        updateState { state ->
-            if (state.remoteItemLocalStateRefreshAnchor() != refreshAnchor) {
-                state
-            } else {
-                state.withRemoteItemLocalState(
-                    downloadedRemoteItemIds = state.downloadedRemoteItemIds,
-                    locallyAvailableRemoteItemIds = state.locallyAvailableRemoteItemIds,
-                    itemIds = requestedItemIds,
-                    availabilityScopeIds = requestedAvailabilityScopeIds,
-                    isKnown = state.isRemoteItemLocalStateKnown,
-                    knownSourceLibraryScopeIds = state.remoteItemLocalStateKnownSourceLibraryScopeIds,
-                    isRefreshing = false,
-                )
+        currentCoroutineContext().ensureActive()
+        val additions = checkingCompletions + pendingCompletions
+        checkingCompletions = additions
+        pendingCompletions = emptySet()
+        if (additions.isEmpty() || (fullScan && scanned == null)) return LocalStateRefresh(scanned, additions)
+        val previous = scanned?.downloadedItemIds ?: anchor.downloadedRemoteItemIds
+        return runSuspendCatching {
+            val checked = withContext(appDispatchers.io) {
+                libraryStateAssembler.addCompletedDownloads(items, previous, additions)
             }
-        }
+            LocalStateRefresh(checked.state, checked.failed)
+        }.getOrElse { LocalStateRefresh(scanned, additions) }
     }
 
     private fun buildProgressSummaries(
@@ -300,6 +300,48 @@ class AppCatalogStateCoordinator @Inject constructor(
         sessionByItemId = readerSessionStore.sessionByItemIdFlow.value,
     )
 }
+
+/** The catalog a refresh scans: the screen's own, which can be newer than the one the caller passed. */
+private class LocalStateRefreshRun(var items: List<ReadableItem>, val updateState: AppUiStateUpdater) {
+    fun begin(): RemoteItemLocalStateRefreshAnchor? {
+        var anchor: RemoteItemLocalStateRefreshAnchor? = null
+        updateState { state ->
+            if (items !== state.items) items = state.items
+            val pending = state.withRemoteItemLocalStateRefreshPending()
+            anchor = pending.remoteItemLocalStateRefreshAnchor()
+            pending
+        }
+        return anchor
+    }
+}
+
+private fun publishLocalState(
+    anchor: RemoteItemLocalStateRefreshAnchor,
+    refresh: LocalStateRefresh,
+    updateState: AppUiStateUpdater,
+): Boolean {
+    val result = refresh.state
+    var published = false
+    updateState { state ->
+        published = state.remoteItemLocalStateRefreshAnchor() == anchor
+        if (!published) {
+            state
+        } else {
+            state.withRemoteItemLocalState(
+                downloadedRemoteItemIds = result?.downloadedItemIds ?: anchor.downloadedRemoteItemIds,
+                locallyAvailableRemoteItemIds = result?.locallyAvailableItemIds ?: anchor.locallyAvailableRemoteItemIds,
+                itemIds = anchor.itemIds,
+                availabilityScopeIds = anchor.availabilityScopeIds,
+                isKnown = result != null || anchor.isKnown,
+                knownSourceLibraryScopeIds = result?.knownSourceLibraryScopeIds ?: anchor.knownSourceLibraryScopeIds,
+                isRefreshing = false,
+            )
+        }
+    }
+    return published
+}
+
+private data class LocalStateRefresh(val state: RemoteItemLocalState?, val failed: Set<String>)
 
 private data class RemoteItemLocalStateRefreshAnchor(
     val downloadedRemoteItemIds: Set<String>,

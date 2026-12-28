@@ -190,7 +190,7 @@ internal fun createViewModel(
         ),
         deleteRemoteLocalFileUseCase = DeleteRemoteLocalFileUseCase(
             remoteDownloadDataSources = remoteDownloadDataSources,
-            libraryStateAssembler = libraryStateAssembler,
+            appDispatchers = appDispatchers,
         ),
         remoteCoverController = remoteCoverController,
     )
@@ -304,6 +304,7 @@ internal fun createViewModel(
         libraryBrowseController = libraryBrowseController,
         settingsController = settingsController,
         remoteDownloadController = AppRemoteDownloadController(
+            catalogStateCoordinator = catalogStateCoordinator,
             libraryActionsCoordinator = libraryActionsCoordinator,
             remoteDownloadQueueController = remoteDownloadQueueController,
             readableItemLookup = readableItemLookup,

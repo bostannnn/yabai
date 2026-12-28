@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.downloads.DownloadEntriesSnapshot
@@ -15,6 +16,8 @@ import com.example.unifiedreader.feature.settings.ThemeMode
 import javax.inject.Inject
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class RemoteItemLocalState(
     val downloadedItemIds: Set<String>,
@@ -22,11 +25,15 @@ data class RemoteItemLocalState(
     val knownSourceLibraryScopeIds: Set<String> = emptySet(),
 )
 
+internal data class CheckedDownloads(val state: RemoteItemLocalState, val failed: Set<String>)
+
 class AppLibraryStateAssembler @Inject constructor(
     private val localDocumentRepository: LocalDocumentDataSource,
     private val remoteDownloadDataSources: List<@JvmSuppressWildcards RemoteItemDownloadDataSource>,
     private val remoteItemLocalStateCache: RemoteItemLocalStateCache = EmptyRemoteItemLocalStateCache,
 ) {
+    private val cacheWrites = Mutex()
+
     fun buildProgressSummaries(
         items: List<ReadableItem>,
         progressByItemId: Map<String, ReaderProgressSnapshot>,
@@ -42,10 +49,7 @@ class AppLibraryStateAssembler @Inject constructor(
         items: List<ReadableItem>,
     ): RemoteItemLocalState {
         val state = computeRemoteItemLocalState(items)
-        remoteItemLocalStateCache.store(
-            items = items,
-            state = state,
-        )
+        storeLocalState(items, state)
         return state
     }
 
@@ -54,17 +58,28 @@ class AppLibraryStateAssembler @Inject constructor(
         items: List<ReadableItem>,
         previous: Set<String>,
         completed: Set<String>,
-    ): RemoteItemLocalState {
+    ): CheckedDownloads {
         val downloaded = previous.toMutableSet()
-        downloaded.removeAll(completed)
+        val failed = mutableSetOf<String>()
         for (item in items) {
             if (item.id !in completed) continue
-            if (remoteDownloadDataSources.downloadDataSourceFor(item)?.storedDocumentUri(item) != null) downloaded.add(item.id)
+            // A failed lookup says nothing about this file. Keep its previous mark until a retry.
+            runSuspendCatching {
+                remoteDownloadDataSources.downloadDataSourceFor(item)?.storedDocumentUri(item) != null
+            }.onSuccess { present ->
+                if (present) downloaded.add(item.id) else downloaded.remove(item.id)
+            }.onFailure { failed.add(item.id) }
         }
-        val state = localState(items, downloaded)
-        currentCoroutineContext().ensureActive()
-        remoteItemLocalStateCache.store(items, state)
-        return state
+        return CheckedDownloads(localState(items, downloaded), failed)
+    }
+
+    // A cancelled scan may still finish a blocking listing or cache write. Keep writes in order
+    // without holding the lock during the file checks.
+    internal suspend fun storeLocalState(items: List<ReadableItem>, state: RemoteItemLocalState) {
+        cacheWrites.withLock {
+            currentCoroutineContext().ensureActive()
+            remoteItemLocalStateCache.store(items, state)
+        }
     }
 
     /**
@@ -85,26 +100,25 @@ class AppLibraryStateAssembler @Inject constructor(
         return localState(items, downloadedItemIds)
     }
 
-    private fun localState(items: List<ReadableItem>, downloadedItemIds: Set<String>) = RemoteItemLocalState(
-        downloadedItemIds = downloadedItemIds,
-        locallyAvailableItemIds = downloadedItemIds + downloadedItemIds.downloadedSeriesContainerIds(items),
-        knownSourceLibraryScopeIds = items.remoteItemLocalStateSourceLibraryScopeIds(),
-    )
+    private fun localState(items: List<ReadableItem>, downloadedItemIds: Set<String>): RemoteItemLocalState {
+        val downloadedSeriesContainerIds = buildSet {
+            items.forEach { item ->
+                if (item.id !in downloadedItemIds) return@forEach
+                if (remoteDownloadDataSources.downloadDataSourceFor(item) == null) return@forEach
+                item.seriesGroupKey()?.let { key -> seriesContainerId(item.sourceType, key) }?.let(::add)
+            }
+        }
+        return RemoteItemLocalState(
+            downloadedItemIds = downloadedItemIds,
+            locallyAvailableItemIds = downloadedItemIds + downloadedSeriesContainerIds,
+            knownSourceLibraryScopeIds = items.remoteItemLocalStateSourceLibraryScopeIds(),
+        )
+    }
 
     fun loadCachedRemoteItemLocalState(
         items: List<ReadableItem>,
     ): RemoteItemLocalState? {
         return remoteItemLocalStateCache.load(items)
-    }
-
-    private fun Set<String>.downloadedSeriesContainerIds(
-        items: List<ReadableItem>,
-    ): Set<String> = buildSet {
-        items.forEach { item ->
-            if (item.id !in this@downloadedSeriesContainerIds) return@forEach
-            if (remoteDownloadDataSources.downloadDataSourceFor(item) == null) return@forEach
-            item.seriesGroupKey()?.let { key -> seriesContainerId(item.sourceType, key) }?.let(::add)
-        }
     }
 
     /**
