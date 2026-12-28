@@ -258,6 +258,19 @@ class AppUpdateControllerTest {
     }
 
     @Test
+    fun `a withdrawal answered with the release before it hides the offer when the write fails`() = runTest {
+        preferences.stored = AppUpdatePreferences(latestRelease = release("0.13.0"), lastRunVersion = "0.12.0")
+        releaseSource.release = release("0.12.0")
+        preferences.writeFailure = IOException("Disk full")
+        val controller = controller()
+        controller.onLibraryShown()
+        advanceUntilIdle()
+
+        assertEquals(AppUpdateStatus.Idle, controller.state.value.status)
+        assertNull(controller.state.value.pendingOffer)
+    }
+
+    @Test
     fun `manual check opens the release notes without starting the download`() = runTest {
         releaseSource.release = release("0.13.0")
         val controller = controller()

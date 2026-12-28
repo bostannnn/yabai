@@ -349,8 +349,10 @@ class AppUpdateController(
             val result = runSuspendCatching {
                 val release = withContext(ioDispatcher) { releaseSource.latestRelease() }
                 ensureActive()
-                if (release == null) {
+                val offered = (previousStatus as? AppUpdateStatus.Available)?.release
+                if (release == null || (offered != null && offered != release)) {
                     // A withdrawn offer must not remain actionable while the write is pending or if it fails.
+                    // GitHub answers a withdrawal with nothing or with the release before it.
                     failureStatus = AppUpdateStatus.Idle
                     mutableState.update { it.copy(pendingOffer = null, status = AppUpdateStatus.Checking) }
                 }
