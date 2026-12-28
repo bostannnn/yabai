@@ -72,6 +72,24 @@ struct DownloadsSheetModelTest {
     #expect(one.fileProgressLabel() == nil)
     #expect(one.fileProgressFraction() == nil)
   }
+  @Test("the ring counts the whole batch, with the part of the file on its way")
+  func the_ring_counts_the_whole_batch_with_the_part_of_the_file_on_its_way() {
+    let batch = entry("a", .Running, files: 4, done: 1).copy { $0.currentItemId = $0.actionItems[1].id }
+    let current = batch.actionItems[1].id
+    let half = TransferProgress(item: current, received: 50, total: 100)
+    #expect(batch.fileProgressFraction(sample: half) == 0.375)
+    // Its size is not known, or the sample is of another file: only the finished files count.
+    #expect(batch.fileProgressFraction(sample: .init(item: current, received: 50, total: nil)) == 0.25)
+    #expect(batch.fileProgressFraction(sample: .init(item: "old", received: 50, total: 100)) == 0.25)
+    // The file is saved while its last sample is still there: it counts once.
+    let saved = batch.copy { $0.completedItemIds = ModelStringSet($0.actionItems.prefix(2).map(\.id)) }
+    #expect(saved.fileProgressFraction(sample: .init(item: current, received: 100, total: 100)) == 0.5)
+    #expect(batch.copy { $0.status = .Queued }.fileProgressFraction(sample: half) == 0.25)
+    let one = entry("b", .Running).copy { $0.currentItemId = $0.actionItems[0].id }
+    let file = one.actionItems[0].id
+    #expect(one.fileProgressFraction(sample: .init(item: file, received: 50, total: 100)) == 0.5)
+    #expect(one.fileProgressFraction(sample: .init(item: file, received: 50, total: nil)) == nil)
+  }
   @Test("the running line names the file, or says it is stopping")
   func the_running_line_names_the_file_or_says_it_is_stopping() {
     #expect(

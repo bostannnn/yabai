@@ -109,6 +109,25 @@ import Testing
     }
   }
 
+  @Test func thePageEndsWithTheLastFolderInFront() throws {
+    let size = AppListFolderDefaults.phone()
+    for count in [2, 5, 30] {
+      let lists = (0..<count).map { f.list("id\($0)", "List \($0)", .User) }
+      let state = try ListsScreenState(catalog: f.catalog(own: lists, servers: []), actions: listsScreenActions())
+      let pile = try #require(state.rows.last)
+      let room = try #require(pile.roomBelow(viewport: 730, size: size))
+      let end = pile.top + pile.height(size) + room - 730
+      let last = pile.lines - 1
+      #expect(end == pile.jump(index: pile.firstCellIndex + last, size: size))
+      #expect(pile.front(y: end, size: size) == pile.firstCellIndex + last)
+      #expect(pile.front(y: end - 1, size: size) == pile.firstCellIndex + last - 1)
+      try state.resizeGrid(columns: 2)
+      #expect(state.rows.last?.roomBelow(viewport: 730, size: size) == nil)
+    }
+    let one = try ListsScreenState(catalog: f.catalog(own: [f.list("a", "A", .User)], servers: []), actions: listsScreenActions())
+    #expect(one.rows.last?.roomBelow(viewport: 730, size: size) == nil)
+  }
+
   @Test func resizeKeepsTheFolderAndLetterUsesTheFront() throws {
     let lists = (0..<30).map { f.list("id\($0)", $0 < 16 ? "A \($0)" : "B \($0)", .User) }
     let state = try ListsScreenState(catalog: f.catalog(own: lists, servers: []), actions: listsScreenActions())

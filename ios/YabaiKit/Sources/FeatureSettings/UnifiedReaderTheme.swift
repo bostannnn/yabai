@@ -35,10 +35,11 @@ public extension ThemeMode {
     }
 }
 
+/// Nil for "Follow device", over a comic too: a preference overrides the whole scene, which then can't
+/// tell that the phone has switched. ScreenAppearance darkens the window there instead.
 internal func unifiedReaderPreferredColorScheme(for mode: ThemeMode, comicOpen: Bool = false) -> ColorScheme? {
-    if comicOpen { return .dark }
     guard !mode.followsDevice else { return nil }
-    return mode.resolvedIsDark(systemIsDark: false) ? .dark : .light
+    return comicOpen || mode.resolvedIsDark(systemIsDark: false) ? .dark : .light
 }
 
 extension EnvironmentValues {

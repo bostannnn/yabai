@@ -13,8 +13,12 @@ public struct JournalScreen: View {
   let onOpenInLibrary: ((ReadableItem) -> Void)?
   let onOpenLibrary: (() -> Void)?
   let onScrolledChanged: (Bool) -> Void
+  @Environment(\.dynamicTypeSize) private var type
+  @Environment(\.loopColors) private var colors
   @State private var space = UUID()
   @State private var viewport: CGFloat = 0
+  // At the accessibility sizes the row would take half the screen, and no cards pile up under it.
+  private var periodStays: Bool { !type.isAccessibilitySize && !state.isFirstVisit }
   public init(state: JournalScreenState, contentTopInset: CGFloat = 0, onScrolledChanged: @escaping (Bool) -> Void = { _ in }, finishedLists: [JournalFinishedList] = [], listCover: JournalListCover? = nil, onSaveJournalEntry: @escaping (JournalItemRef, Int?, String) -> Void = { _, _, _ in }, onDeleteItemJournal: @escaping (String) -> Void = { _ in }, onOpenInLibrary: ((ReadableItem) -> Void)? = nil, onOpenLibrary: (() -> Void)? = nil) {
     self.onOpenLibrary = onOpenLibrary
     self.finishedLists = finishedLists; self.listCover = listCover
@@ -22,11 +26,20 @@ public struct JournalScreen: View {
     self.state = state; self.contentTopInset = contentTopInset; self.onScrolledChanged = onScrolledChanged
   }
   public var body: some View {
-    ScrollView(.vertical, showsIndicators: true) {
-      JournalStatsContent(state: state, contentTopInset: contentTopInset, finishedLists: finishedLists, listCover: listCover, onOpenLibrary: onOpenLibrary, pileSpace: space, viewport: viewport)
-    }.coordinateSpace(name: space)
-      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport = $0 }
-      .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 0 } action: { _, value in onScrolledChanged(value) }
+    VStack(spacing: .zero) {
+      // The period and Month / Year stay; the panels pile up under them.
+      if periodStays {
+        JournalPeriodRow(state: state, contentTopInset: contentTopInset)
+          // The gap under the row stays clear for the shadow of the panel at the top.
+          .background { colors.background.padding(.bottom, AppLayout.gridGap).ignoresSafeArea(edges: [.top, .horizontal]) }
+          .zIndex(1)
+      }
+      ScrollView(.vertical, showsIndicators: true) {
+        JournalStatsContent(state: state, contentTopInset: contentTopInset, finishedLists: finishedLists, listCover: listCover, onOpenLibrary: onOpenLibrary, pileSpace: space, viewport: viewport, periodStays: periodStays)
+      }.scrollClipDisabled(periodStays).coordinateSpace(name: space)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport = $0 }
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 0 } action: { _, value in onScrolledChanged(value) }
+    }
       #if os(iOS)
       .appTopBar(surfaceVisible: true)
       #endif
@@ -63,6 +76,25 @@ public struct JournalScreen: View {
   }
 }
 
+/// The period, its arrows and Month / Year above the scrolling panels.
+private struct JournalPeriodRow: View {
+  // From here on the period and Month / Year fit on one line, which leaves more room for the panels.
+  private static let oneLine: CGFloat = 600
+  @State private var width: CGFloat = 0
+  let state: JournalScreenState; let contentTopInset: CGFloat
+  var body: some View {
+    JournalHeader(state: state, wide: width >= Self.oneLine)
+      .frame(minWidth: 0, maxWidth: JournalStatsContent.widest)
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+      .frame(maxWidth: .infinity)
+      .padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop).padding(.bottom, AppLayout.gridGap)
+  }
+}
+
+private extension JournalScreenState {
+  var isFirstVisit: Bool { overview.isEmpty && !snapshot.booksLoading && snapshot.firstJournalAtEpochMillis() == nil }
+}
+
 /// The production content of JournalScreen, also mountable independently for raster inspection.
 public struct JournalStatsContent: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -75,9 +107,10 @@ public struct JournalStatsContent: View {
   let state: JournalScreenState; let contentTopInset: CGFloat
   let finishedLists: [JournalFinishedList]; let listCover: JournalListCover?
   let onOpenLibrary: (() -> Void)?
-  private let pileSpace: UUID?; private let viewport: CGFloat
-  public init(state: JournalScreenState, contentTopInset: CGFloat = 0, finishedLists: [JournalFinishedList] = [], listCover: JournalListCover? = nil, onOpenLibrary: (() -> Void)? = nil, pileSpace: UUID? = nil, viewport: CGFloat = 0) {
-    self.pileSpace = pileSpace; self.viewport = viewport
+  private let pileSpace: UUID?; private let viewport: CGFloat; private let periodStays: Bool
+  fileprivate static let widest: CGFloat = 1140
+  public init(state: JournalScreenState, contentTopInset: CGFloat = 0, finishedLists: [JournalFinishedList] = [], listCover: JournalListCover? = nil, onOpenLibrary: (() -> Void)? = nil, pileSpace: UUID? = nil, viewport: CGFloat = 0, periodStays: Bool = false) {
+    self.pileSpace = pileSpace; self.viewport = viewport; self.periodStays = periodStays
     self.onOpenLibrary = onOpenLibrary
     self.state = state; self.contentTopInset = contentTopInset; self.finishedLists = finishedLists; self.listCover = listCover
   }
@@ -87,10 +120,10 @@ public struct JournalStatsContent: View {
   public var body: some View {
     let rows = state.rows(hasLists: listCover != nil && !periodLists.isEmpty, wide: wide)
     return VStack(alignment: .leading, spacing: AppLayout.gridGap) {
-      if state.overview.isEmpty && !state.snapshot.booksLoading && state.snapshot.firstJournalAtEpochMillis() == nil {
+      if state.isFirstVisit {
         firstVisit
       } else {
-        JournalHeader(state: state, wide: wide)
+        if !periodStays { JournalHeader(state: state, wide: wide) }
         if state.overview.isEmpty {
           if state.snapshot.booksLoading { JournalWhatYouReadPanel(state: state) }
           else { emptyPeriod }
@@ -106,14 +139,15 @@ public struct JournalStatsContent: View {
             }
           }
         } else {
-          AppCardPile(rows.flatMap { $0.flatMap(\.slots) }, space: pileSpace, viewport: viewport) { slot in panel(slot) }
+          AppCardPile(rows.flatMap { $0.flatMap(\.slots) }, space: pileSpace, viewport: viewport,
+                      below: AppLayout.contentBottom) { slot in panel(slot) }
         }
       }
     // Measure the proposed viewport even if the previous landscape row is wider.
     // Otherwise fixed-width chart cells can keep the grid wide after rotation.
-    }.frame(minWidth: 0, maxWidth: 1140)
+    }.frame(minWidth: 0, maxWidth: Self.widest)
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { columnWidth = $0 }
-      .padding(.horizontal, appGutter()).padding(.top, contentTopInset + AppLayout.contentTop).padding(.bottom, AppLayout.contentBottom)
+      .padding(.horizontal, appGutter()).padding(.top, periodStays ? .zero : contentTopInset + AppLayout.contentTop).padding(.bottom, AppLayout.contentBottom)
       .environment(\.loopAmbientActive, ambientActive && !showingBreakdown && state.pages.isEmpty && state.deleteItemId == nil)
       .onPreferenceChange(JournalBreakdownPresented.self) { showingBreakdown = $0 }
       .animation(reduceMotion ? nil : AppMotion.spatial, value: rows)

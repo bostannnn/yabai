@@ -35,9 +35,18 @@ extension DownloadEntry {
     totalItemCount > 1
       ? "\(min(completedItemCount, totalItemCount)) of \(totalItemCount) files" : nil
   }
-  internal func fileProgressFraction() -> Float? {
-    totalItemCount > 1
-      ? Float(min(completedItemCount, totalItemCount)) / Float(totalItemCount) : nil
+  /// The part of the current file that has arrived. A file counts here only until the queue has it as saved.
+  internal func runningFraction(_ sample: TransferProgress?) -> Double? {
+    guard status == .Running, let sample, sample.item == currentItemId, !completedItemIds.contains(sample.item)
+    else { return nil }
+    return sample.fraction
+  }
+  /// The whole batch, each file one part of it. A single file has no fraction until its size is known.
+  internal func fileProgressFraction(sample: TransferProgress? = nil) -> Double? {
+    let partial = runningFraction(sample)
+    guard totalItemCount > 0 else { return nil }
+    if totalItemCount == 1, completedItemCount == 0 { return partial }
+    return min(1, (Double(completedItemCount) + (partial ?? 0)) / Double(totalItemCount))
   }
   internal func activityLabel() -> String {
     if status == .Canceling { return "Stopping after this file" }

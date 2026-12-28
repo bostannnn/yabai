@@ -100,6 +100,13 @@ public struct ListsDrawingRow: Identifiable {
     return firstCellIndex + Int(size.drawer.reached(scrolled: y - top, count: lines))
   }
 
+  /// The room under a sliding pile that ends the page: it stops when the last folder lies in front,
+  /// with the edges of the ones it covers above it. Nil for one folder and for folders that don't slide.
+  func roomBelow(viewport: CGFloat, size: AppListFolderSize) -> CGFloat? {
+    guard columns == 1, isDrawer, size.overlaps, lines > 1 else { return nil }
+    return viewport - (height(size) - size.drawer.scrolledTo(index: lines - 1))
+  }
+
   func jump(index: Int, size: AppListFolderSize) -> CGFloat {
     let line = max(0, index - firstCellIndex) / columns
     return top + (columns == 1 && size.overlaps ? size.drawer.scrolledTo(index: line) : CGFloat(line) * size.pitch)

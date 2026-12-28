@@ -1,4 +1,5 @@
 import CoreModel
+import CoreNetwork
 import Foundation
 import Synchronization
 import Testing
@@ -132,6 +133,33 @@ struct DownloadLogicAddedTest {
     #expect(try await task.value == .Stopped)
     #expect(store.entries.first?.status == .Queued)
     #expect(store.entries.first?.errorMessage == nil)
+  }
+  /// The queue says a moment after the transfer that a file is saved. The rings must not fall back in between.
+  @Test @MainActor func added_theRingsNeverFallBackBetweenTheFilesOfABatch() async throws {
+    let id = "ring-entry"
+    let row = Mutex<[Double]>([])
+    let button = Mutex<[Double]>([])
+    // The store asks for the entry before each write, so this looks while a file is received but not yet saved.
+    let store = InMemoryDownloadQueueStore(initialEntries: [testEntry(id, items: ["a", "b", "c"])]) { _, _, store in
+      guard let entry = store.entries.first, entry.status == .Running else { return }
+      let sample = await LiveTransfers.shared.current[id]
+      let live = await DownloadEntriesSnapshot(entries: [entry]).liveButtonState.progress
+      row.withLock { $0.append(entry.fileProgressFraction(sample: sample) ?? 0) }
+      button.withLock { $0.append(Double(live ?? 0)) }
+    }
+    let source = TestRemoteItemDownloadDataSource { _ in
+      let report = try #require(BodyProgress.report)
+      for received in [40, 100] as [Int64] {
+        await report(received, 100)
+        _ = try await store.getEntry(entryId: id)
+      }
+    }
+    #expect(try await runner(store, source).runEntry(entryId: id) == .Success)
+    for seen in [row.withLock { $0 }, button.withLock { $0 }] {
+      #expect(seen.contains { abs($0 - 0.8) < 0.001 } && seen.last == 1)
+      #expect(seen == seen.sorted(), "\(seen)")
+    }
+    #expect(LiveTransfers.shared.current[id] == nil)
   }
   @Test func added_sheetClampsProgressAndUsesCalendarDaysAcrossDST() throws {
     let entry = testEntry(status: .Failed, items: ["a", "b"], done: ["a", "b", "extra"]).copy {

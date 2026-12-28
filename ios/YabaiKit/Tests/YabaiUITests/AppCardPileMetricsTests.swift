@@ -51,6 +51,23 @@ struct AppCardPileMetricsTests {
     #expect(pile.top(index: 1, scrolled: rest + 100) == pile.top(index: 1, scrolled: rest))
   }
 
+  @Test func thePageEndsWithTheLastCardOnTopOfItsPile() {
+    let year = AppCardPileMetrics(heights: [900, 300, 260], spacing: 14, viewport: 600, edge: 8)
+    for (pile, height) in [(mixed, CGFloat(2000 + 6 * 14)), (year, 1460 + 2 * 14)] {
+      let last = pile.tops.count - 1
+      for below in [CGFloat(0), 24] {
+        let viewport: CGFloat = last == 6 ? 700 : 600
+        let end = height + pile.room(below: below) + below - viewport
+        #expect(end == pile.scrolledTo(index: last))
+        #expect(pile.top(index: last, scrolled: end) == 8 * CGFloat(min(last, 4)))
+        #expect(pile.depth(index: last - 1, scrolled: end) == 1)
+      }
+    }
+    // A last card as high as the screen needs no room, and one card alone never piles.
+    #expect(AppCardPileMetrics(heights: [300, 900], spacing: 14, viewport: 600, edge: 8).room(below: 24) == 0)
+    #expect(AppCardPileMetrics(heights: [300], spacing: 14, viewport: 600, edge: 8).room() == 0)
+  }
+
   @Test func aShorterCardKnowsHowMuchWouldHangOutBelowIt() {
     #expect(mixed.hangs == [0, 0, 260, 40, 180, 120, 220])
   }

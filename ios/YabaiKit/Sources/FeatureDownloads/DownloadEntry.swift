@@ -261,12 +261,7 @@ extension DownloadEntriesSnapshot {
     let total = run.reduce(0) { $0 + $1.totalItemCount }
     let completed = run.reduce(0) { $0 + min($1.completedItemCount, $1.totalItemCount) }
     // Each file contributes one unit. Count bytes only for the current uncommitted file.
-    let partial = active.compactMap { entry -> Double? in
-      guard entry.status == .Running, let sample = samples[entry.id], sample.item == entry.currentItemId,
-        !entry.completedItemIds.contains(sample.item)
-      else { return nil }
-      return sample.fraction
-    }
+    let partial = active.compactMap { $0.runningFraction(samples[$0.id]) }
     let unknown = completed == 0 && partial.isEmpty && active.contains { $0.status == .Running }
     let fraction = total == 0 ? 0 : min(1, (Double(completed) + partial.reduce(0, +)) / Double(total))
     return DownloadsButtonState(

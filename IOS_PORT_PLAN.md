@@ -20,6 +20,13 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-28, 19:27: build 38 is on the owner's iPhone (code of `f2e6b669`), before its checks**
+
+Installed over build 37 with its data. The owner's word: "install latest build on device first, i'll check it myself and after that you can run needed checks". It holds everything under "Build 38 carries" below. The app starts and keeps running on the phone; nothing else was looked at there.
+
+- **Still to run, after the owner's look:** one Codex review of everything since `e5aa09f3`, one round of fixes, the app tests of the changed screens (Downloads, Library, Journal, Lists), all walks with `--release`.
+- **To look at on the phone:** whether Kavita's reading history still reaches the Journal after a sync (see the first item there). The signing still ends on 2 January 2027, 22:47 MSK.
+
 **2026-12-28, 16:42: build 37 is on the owner's iPhone (code of `e5aa09f3`): Remove download, the quieter sync, Undo**
 
 Installed over build 36 with its data, on the owner's word ("Check and install"). The signing still ends on 2 January 2027, 22:47 MSK.
@@ -43,15 +50,29 @@ The owner opened the orchestrating session (`local_98e2f20b`) again and asked it
 
 **Next, in this order:**
 
-1. The owner's look at build 37. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
-2. **The next build carries three fixes** (on local `main` since 28 December, evening; the owner's word was "Start the fixes"). Each has a test that failed on the old code first. 4,638 unit tests in 28 bundles, none failed. Not on the phone yet; before that: one Codex review, the walks with `--release`, a look at a Kavita sync.
+1. The owner's look at build 38, then its checks. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
+2. **Build 38 carries three fixes, four small ones and the piles' new end** (on local `main` since 28 December, evening; the owner's word was "Start the fixes"). Each has a test that failed on the old code first. 4,644 unit tests in 28 bundles, none failed. Its review and walks are still to run.
    - **Kavita's paging (E1),** port of `78856423` and the repeated-page check of `c51d8dc2`: series, recent updates and reading history read every page the `Pagination` header announces (`DataKavita/KavitaPagination.swift`). A short, repeated or failed page, or 10,000 rows without the header,
      fails the sync with "Kavita returned an incomplete list. Try syncing again.", and nothing is removed. **Here and not on Android:** the list of reading lists goes the same way (`KavitaListsApi.kt:75` still asks for page 0 only).
      Not known: whether the owner's server announces a total that matches its rows for reading history. If it doesn't, the Journal stops updating from Kavita: look at that after the install.
    - **A book's journal removed during a sync stays removed.** The pull now remembers every book the journal knew (`JournalPull.items`). A book with nothing left at the end gets neither its review nor its events and sessions back. This also covers a review that was still to be sent, and a book with reading history alone, which Android's fix doesn't.
    - **A slow server check can't say Offline after a sync has reached the server** (`RemoteSourceConnectivityPolicy.finishChecking`). **Here and not on Android:** an answer from the server also ends an Offline that was set while the check was waiting. Left out: Android's part for a changed account during a check, which belongs to R5.
+   - **Four small visible faults** (the owner's word on 28 December: "Yes, fix them first"), each with a test:
+     - **The Downloads ring (V23)** counts the whole batch, each file one part of it with the bytes of the one on its way (`DownloadEntry.fileProgressFraction(sample:)`, as on Android). A file's last sample now stays until the next file reports or the run ends
+       (`LiveTransfers.run`), so neither the ring in the sheet nor the one on the toolbar's button runs back between a file's end and the moment the queue has it as saved.
+     - **Titles** have room for two lines at every cover size with a title, scaled with the text size (`appTextRoom`); not at the accessibility sizes, where a title may take as many lines as it needs. Before, only Large and Huge had it.
+     - **"Follow device" over an open PDF (V5):** the reader's bars change with the phone. Cause: `preferredColorScheme(.dark)`, there for the white clock, overrides the traits of the whole scene, and the scene then never says that the phone switched. With "Follow device" the
+       window is darkened instead (`ScreenAppearance`). The phone's setting is also read again whenever Yabai comes to the front. A comic's bars stay dark in every theme, by design. App test: `testLoopReaderFollowsTheDevice`.
+     - **The first moment (V22)** has the theme of the last run instead of the phone's (`AppBootstrap.savedTheme`). The system's own launch picture still follows the phone; an app can't change that.
+   - **The piles end with their last card on top, and the Journal's Month / Year row stays** (the owner on 28 December, for Android and iOS: "I should be able to scroll until the very last card is on top of the first one", "so i can [scroll a] card and still see month/year toggler").
+     Written in the Android session, whose note reached an archived one; the design rules came to `main` with Android's 0.62.0.
+     - Journal: `AppCardPile` keeps the room under its last card (`AppCardPileMetrics.room(below:)`), so the page ends at that card's own stop, in Month and in Year. Lists does the same under a sliding drawer (`ListsDrawingRow.roomBelow`), except during a search.
+     - The period, its arrows and Month / Year stand above the scrolling panels (`JournalPeriodRow`), on one line from 600 points on. At the accessibility text sizes the row scrolls with the page: it would take half the screen, and no cards pile up there.
+     - A short card at the end lies over longer ones; their shadow showed as two faint lines below it and is now covered.
+     - Seen on the simulators: Year and Month to the end, Lists with two folders to the end, the iPad upright and sideways (`testJournalPile`, `testListsEnd`, `testTabletListsAndJournal`). Not seen: a library with many lists, the dark themes.
+     - **Different from Android:** a change between Month and Year keeps the scroll distance, not the card in front. On the wide iPad grid the panels still scroll plainly, as the design says for iPhone and iPad.
 3. **One look for the screens** (V6 to V9, V12 to V14, V19): page headings, Back, empty screens, the message over the tab bar. Mockups for the owner first.
-4. Small faults: the Downloads ring (V23), two title lines under every cover size, V5 and V22 (the theme), sync options 2 to 4.
+4. Small faults still open: sync options 2 to 4.
 5. **The pile only on the Library's front page** ("Let's go with A", the owner in the Android session on 28 December, for both platforms; passed on by the review session, not said here). On the iPhone the series' own pile
    goes; on the iPad there is none beside a filter, a search or In progress, and none on a list's page. The design system first, and only when the owner asks for it here.
 6. The Journal's moving light: about 20 ms a frame on the owner's Android tablet for as long as the Journal is open (measured by the Android session). The iPhone draws the same light and took a fifth of one core in the recordings of 27 December.

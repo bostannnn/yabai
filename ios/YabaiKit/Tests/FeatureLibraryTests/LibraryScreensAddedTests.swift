@@ -173,6 +173,24 @@ import YabaiUI
     input.pageCounts = [book.id: 212]
     #expect(LibraryGridCoverCard(item: book, state: .init(input: input)).metaLabel == "212 pages")
   }
+  /// A short title and a long one take the same room, so the counts below them stand at one height.
+  @Test(arguments: [LibraryCoverSize.Small, .Medium, .Large, .Huge])
+  func added_titles_have_the_room_of_two_lines_at_every_cover_size(size: LibraryCoverSize) throws {
+    let book = screenItem(title: "Akira", format: .EPUB)
+    func height(_ title: String, scale: CGFloat) throws -> Int {
+      let card = LibraryCoverActionCard(
+        item: book, title: title, coverImageUrlProvider: { _, _ in nil }, trailingText: "212 pages",
+        reserveTrailingLine: true, gridSize: size, onClick: {})
+      let picture = ImageRenderer(content: card.frame(width: CGFloat(size.cellSizeDp))
+        .environment(\.phonePreviewScale, scale))
+      picture.scale = 2
+      return try #require(picture.cgImage).height
+    }
+    let long = "The Lantern Keepers of the Northern Harbour and Other Stories"
+    for scale in [1, 1.3] as [CGFloat] {
+      #expect(try height("Akira", scale: scale) == height(long, scale: scale), "text at \(scale)")
+    }
+  }
   @Test func added_book_comic_pile_empty_state_render_smokes() throws {
     let book = screenItem(title: "The Lantern Keepers", format: .EPUB)
     let comic = screenItem(title: "Akira", issues: 22)
