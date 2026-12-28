@@ -35,7 +35,11 @@ The owner opened the orchestrating session (`local_98e2f20b`) again and asked it
 - **Checked:** 4,627 unit tests in 28 bundles, none failed; all 24 walks with the pretend server in 30 minutes, without a stall.
 - **The start on the phone** (one run, 16:50, opened before, no sync in it): the main thread 641 ms in the first five seconds (builds 34 / 35 / 36: 659 / 877 / 729), quiet after about 2 s. All threads 3.0 s of processor time (build 36: 2.7), of which
   about 0.4 s went into fetching Grimmory's lists off the main thread, which build 36's run did not do.
-- **Owed:** a recording of a Kavita sync. The app syncs by itself when it comes to the front and the last sync is 15 minutes old (`AppLibraryAutoRefreshCoordinator`), so it needs no tap.
+- **The sync on the phone** (one run, 17:39): opened on the Library, the sync began 3 s after the start and was done after 10 s. From second 3 on the main thread worked 0.8 s in all, 54 to 135 ms in most seconds and 303 ms in the last one;
+  the longest pause was 0.24 s, once, when the new catalog reached the screen. Build 35's first run after its install, also with a Kavita sync: 5.6 s of main thread spread over seconds 9 to 22, up to 628 ms in one second, longest pause 0.31 s. One run each, so take the size of
+  the difference, not the exact numbers. Traces: `/tmp/kavita/b37/sync3.trace`, `/tmp/yabai-ios-review/b35/fresh1.trace` (gone after a restart).
+- **How to record a sync without a tap:** the automatic sync only runs with the Library on screen, so start the app with `xcrun devicectl device process launch --terminate-existing --device <id> -- com.example.unifiedreader -top_level Library`.
+  The override lasts for that start only and isn't saved. The `--` matters: without it devicectl reads `-t` as its own option. A sync is due 15 minutes after the last one.
 
 **Next, in this order:**
 
