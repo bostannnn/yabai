@@ -589,17 +589,39 @@ Month on the tablet emulator and the Lists on a phone.
 - **Released as 0.63.0** (28 December 2026, versionCode 70) on the owner's word, without walks. To try on the tablet: the Year
   after Month and back, Lists on All and on a long place, a tap on a folder at the top of a short column.
 
-## Next after the slow first tap (built 28 December, see `ANDROID_REVIEW_PLAN.md`; to measure on the tablet): Search without its own tab (handed over by the iPhone's session, 28 December 2026)
+## Search without its own tab (built 28 December 2026; the owner: "start search first, after that release new version and measure")
 
-The owner, 28 December: "Start Android's Search after the slow-tap fix". Not started. The owner approved the mockups in the iPhone's session ("In the list" on tablets) and said the iPhone builds it
-first and passes it on; whether and when Android starts is for the owner to say here.
+Designed and approved in the iPhone's session ("In the list" on tablets); mockups in `docs/design/loop-system/search/`, rules in
+`AppSearchPanel`, `AppTabBar`, `LibraryHome`, `ListsScreen`, `layout.md`. Two Codex writers built it, one for the Library and a
+series' page, one for Lists.
 
-- Mockups: `docs/design/loop-system/search/` (`python3 build.py`, open `search.html`). Rules: `AppSearchPanel`, `AppTabBar`,
-  `LibraryHome`, `ListsScreen`, `layout.md` in `docs/design/system` (on local `main`, 947989ee).
-- Android's part: no Search in the dock; Library gets Search | Filter | Sort as three joined buttons in the row that stays, and
-  Search grows into the field with the list's sheet under it (the floating `LibrarySearchPanel` goes); results are Recently
-  read, one line of "Filter by" pills, Books, and "Show all N" as the last row; a series' page searches its issues; Lists has
-  only its own field, searches every list, and ends with "Search Kavita for …".
-- To ask the owner: should the field, places and Sort stay at the top of Lists on Android too.
-- To check when building (the iPhone had both): a search started further down Lists may leave results above the view
-  (`BackToTopOnNewPlace`); the last results may lie under the keyboard (no `imePadding` in Lists).
+- **The dock** holds Library, Lists, Journal and Settings; `searchFromDock` is gone.
+- **Library and a series' page:** Search is the first of three joined buttons, Search | Filter | Sort (icons on a phone, words on a
+  wide tablet), and no longer takes the place of the button with the number. Pressed, the field and Cancel are the header and the
+  list's sheet carries the results (the sheet that covers the header for a filter; the floating panel and its scrim are gone):
+  Recently read, one line of "Filter by" pills with a fan of covers, Books (up to 50, two columns on a wide tablet, the typed
+  letters marked), "Show all N in All books" as the last row. Cancel and Back restore the page and its scroll position. A series
+  searches its issues by title or number. `LibrarySearchRows` holds the order of the sections; `LibrarySearchPanelController`
+  opens with words given from outside.
+- **Lists:** its own field only. The field, the places with Sort at their end and the place's kinds stay at the top while the
+  folders scroll (the design text's "The tools stay"; **the owner was asked whether Android wants it and has not answered: it
+  is built, say so if it should go**). On focus the field and Cancel are the header; the folders stay until the first letter;
+  then "Lists" (three columns on a wide tablet) and "Books in your lists" (two), over every place, hidden lists left out; the
+  last row, also under No matches, is "Search Kavita for “…”" and opens the Library's search with the same words. Results start
+  at the top and end above the keyboard; Cancel puts the scroll position back. `ListsSearch.kt`, `ListsSearchPane.kt`,
+  `ListsSearchResults.kt`; the kit's `AppSearchWords` matches without case and accents, words in any order.
+- **Beyond the brief, by the Lists writer:** All can be sorted too (inside each place, pins first) and opens as Recently opened.
+- **Known differences:** the Library's index still tells `cafe` from `Café` (its own tests pin that), so "One matching" holds
+  for Lists only; Lists shows up to 60 books, the Library 50.
+- **Checks:** all unit tests, the JVM modules, detekt, lint. On the PC tablet emulator, as a tablet and with a phone's size:
+  `LibraryTopBarSearchTest`, `LoopCatalogTest`, `LoopIssuesTest`, `LoopLibraryPileTest`, `LoopNavigationTest`,
+  `LoopListsOverviewTest`, `LoopListsReviewTest`, `LoopListsDrawerTest`, `LoopLibraryMotionTest`; as a tablet also
+  `LoopShelvesTest`, `LoopPrimitivesTest`, `LoopLibraryReviewTest`, `LoopJournalReviewTest`. One failure, with a phone's size
+  only: `LoopLibraryPileTest.resultsAndPickingBringTheListUp` (selecting leaves the heading at 218 where the test wants 94.6);
+  it fails the same way on `main` before Search, so it is older or comes from faking a phone on the tablet emulator. Seen in
+  the running app with the walk's catalogue: Library search and its results on both sizes, Lists' search, the row that hands
+  the words to the Library.
+- **Found on the way, older than Search (0.63.0 has it):** after a cold start with the server out of reach the Library shows
+  its books, but search finds nothing: the request's catalogue (`uiState.sourceItems`) stays empty. Not fixed.
+- Not seen: TalkBack, text size 1.3 by eye, the movement of the field on the owner's devices.
+
