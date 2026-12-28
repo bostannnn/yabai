@@ -135,6 +135,7 @@ fun RowScope.ReaderDockSeek(
     pageCount: Int? = null,
     accessibilityPosition: Float = position,
     onAccessibilitySeek: (Float) -> Unit = onSeek,
+    chapterMarks: List<Float> = emptyList(),
 ) {
     val colors = LocalLoopColors.current
     val style = MaterialTheme.typography.labelMedium.copy(
@@ -150,6 +151,7 @@ fun RowScope.ReaderDockSeek(
             position, percentLabel, isRightToLeft, onPreview, onSeek, Modifier.weight(1f), pageCount,
             accessibilityPosition = accessibilityPosition,
             onAccessibilitySeek = onAccessibilitySeek,
+            chapterMarks = chapterMarks,
         )
         Text(positionLabel, color = colors.onBackground, style = style, fontWeight = FontWeight(520), maxLines = 1)
     }

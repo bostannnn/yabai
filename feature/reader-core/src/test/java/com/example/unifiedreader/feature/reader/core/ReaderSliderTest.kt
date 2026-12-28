@@ -5,6 +5,26 @@ import org.junit.Test
 
 class ReaderSliderTest {
     @Test
+    fun chapterTicksMirrorOnlyTheInteriorMarks() {
+        val marks = listOf(0f, 0.125f, 0.25f, 0.25f, 0.75f, 1f)
+        assertEquals(listOf(8f, 16f, 48f), tickPositions(marks))
+        assertEquals(listOf(56f, 48f, 16f), tickPositions(marks, isRightToLeft = true))
+        assertEquals(emptyList<Float>(), tickPositions(emptyList()))
+    }
+
+    @Test
+    fun denseChaptersKeepTheFirstTickAndMeasureFromTheLastVisibleOne() {
+        val marks = (128..1023).map { it / 1024f }
+        val expected = listOf(8f, 14f, 20f, 26f, 32f, 38f, 44f, 50f, 56f, 62f)
+        assertEquals(expected, tickPositions(marks))
+        assertEquals(expected.map { 64f - it }, tickPositions(marks, isRightToLeft = true))
+    }
+
+    private fun tickPositions(marks: List<Float>, isRightToLeft: Boolean = false): List<Float> = buildList {
+        forEachChapterTick(marks, width = 64f, minSpacing = 6f, isRightToLeft = isRightToLeft) { _, x -> add(x) }
+    }
+
+    @Test
     fun pageOneStartsAtZeroButCountsTowardThePercentage() {
         assertEquals(0f, readerPagePosition(0, 4))
         assertEquals(0.25f, readerPagePercent(0, 4))

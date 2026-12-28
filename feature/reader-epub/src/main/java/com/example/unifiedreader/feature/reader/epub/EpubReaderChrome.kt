@@ -67,6 +67,7 @@ internal fun EpubReaderChrome(
             EpubDock(
                 progress = progress,
                 position = buildEpubDockPositionLabel(page, pageCount, secondSpreadPage.takeIf { preview == null && !continuous }),
+                chapterMarks = bookProgress.chapterMarks,
                 isRightToLeft = isRightToLeft,
                 onPreview = { preview = it },
                 onSeek = onProgressSelected,

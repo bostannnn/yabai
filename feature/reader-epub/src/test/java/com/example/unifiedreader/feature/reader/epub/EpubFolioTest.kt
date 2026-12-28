@@ -7,6 +7,20 @@ import org.junit.Test
 
 class EpubFolioTest {
     @Test
+    fun chapterTurnsReplaceOnlyTheRemainingBookCount() {
+        assertEquals("225 / 684\u2003 · \u20036 left in chapter", epubFolioLabel(225, 684, null, chapterPagesLeft = 6))
+        assertEquals("225 / 684\u2003 · \u2003459 left", epubFolioLabel(225, 684, null, chapterPagesLeft = null))
+        assertEquals("225 / 684", buildEpubDockPositionLabel(225, 684))
+        assertNull(epubFolioLabel(0, 684, null, chapterPagesLeft = 6))
+    }
+
+    @Test
+    fun spreadKeepsBothPageNumbersAtTheEndOfAChapter() {
+        assertEquals("3–4 / 11\u2003 · \u20031 left in chapter", epubFolioLabel(3, 11, 4, chapterPagesLeft = 1))
+        assertEquals("5–6 / 11\u2003 · \u2003End of chapter", epubFolioLabel(5, 11, 6, chapterPagesLeft = 0))
+    }
+
+    @Test
     fun spreadCountsWhatIsLeftFromTheRightPage() {
         assertEquals("5–6 / 10", buildEpubDockPositionLabel(5, 10, 6))
         assertEquals("5–6 / 10\u2003 · \u20034 left", epubFolioLabel(5, 10, 6))

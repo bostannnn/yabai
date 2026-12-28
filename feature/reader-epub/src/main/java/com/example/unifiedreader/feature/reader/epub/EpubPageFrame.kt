@@ -140,9 +140,19 @@ internal fun BoxScope.EpubPageFrameLabels(
     // The page-colour strip beside each outer edge of a spread: the labels centre over the pages inside it.
     sideStrip: Dp,
 ) {
+    val isScrolled = layoutMode == EpubReaderLayoutMode.Scroll
+    val chapterPagesLeft = remember(tocEntries, resourcePositions, location, isScrolled) {
+        if (isScrolled) return@remember null
+        epubChapterPagesLeft(
+            resourcePage = location.resourcePage,
+            resource = resourcePositions.epubResourceAt(location.currentPage),
+            currentPosition = location.currentPage,
+            chapterEndPosition = tocEntries.epubChapterEndPosition(location.currentProgress, location.currentHref, location.pageCount),
+        )
+    }
     if (publication.metadata.presentation.layout != EpubLayout.FIXED) {
-        if (layoutMode != EpubReaderLayoutMode.Scroll) {
-            EpubFolio(location, layoutMode, pageColor, stripHeight)
+        if (!isScrolled) {
+            EpubFolio(location, layoutMode, pageColor, stripHeight, chapterPagesLeft)
         }
         return
     }
@@ -159,16 +169,6 @@ internal fun BoxScope.EpubPageFrameLabels(
         sideInset = sideStrip,
     )
     val isRightToLeft = publication.metadata.readingProgression == ReadingProgression.RTL
-    val isScrolled = layoutMode == EpubReaderLayoutMode.Scroll
-    val chapterPagesLeft = remember(tocEntries, resourcePositions, location) {
-        if (isScrolled) return@remember null
-        epubChapterPagesLeft(
-            resourcePage = location.resourcePage,
-            resource = resourcePositions.epubResourceAt(location.currentPage),
-            currentPosition = location.currentPage,
-            chapterEndPosition = tocEntries.epubChapterEndPosition(location.currentProgress, location.currentHref, location.pageCount),
-        )
-    }
     if (chapterPagesLeft != null) {
         EpubChapterPagesLeft(
             pagesLeft = chapterPagesLeft,
@@ -201,11 +201,12 @@ private fun BoxScope.EpubFolio(
     layoutMode: EpubReaderLayoutMode,
     pageColor: ReaderPageColor,
     stripHeight: Dp,
+    chapterPagesLeft: Int?,
 ) {
     val second = location.secondSpreadPage.takeIf {
         layoutMode == EpubReaderLayoutMode.DoublePage && !location.resourcePage.isSecondColumnBlank
     }
-    epubFolioLabel(location.currentPage, location.pageCount, second)?.let { label ->
+    epubFolioLabel(location.currentPage, location.pageCount, second, chapterPagesLeft)?.let { label ->
         Text(
             text = label,
             color = pageColor.colors.text,

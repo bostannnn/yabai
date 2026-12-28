@@ -11,6 +11,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 internal fun EpubDock(
     progress: Double,
     position: String,
+    chapterMarks: List<Float>,
     onPreview: (Float?) -> Unit,
     onSeek: (Float) -> Unit,
     onContents: () -> Unit,
@@ -21,7 +22,10 @@ internal fun EpubDock(
     val colors = LocalLoopColors.current
     ReaderLoopDock {
         ReaderControlIcon(LoopIcons.List, "Table of contents", onContents)
-        ReaderDockSeek(buildEpubPercentLabel(progress), position, progress.toFloat(), isRightToLeft, onPreview, onSeek)
+        ReaderDockSeek(
+            buildEpubPercentLabel(progress), position, progress.toFloat(), isRightToLeft, onPreview, onSeek,
+            chapterMarks = chapterMarks,
+        )
         if (onFinish != null) ReaderControlIcon(LoopIcons.ActionCheck, "Finish book", onFinish, tint = colors.action)
     }
 }

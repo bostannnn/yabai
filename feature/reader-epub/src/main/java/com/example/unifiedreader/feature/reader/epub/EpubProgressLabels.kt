@@ -35,9 +35,11 @@ internal fun buildEpubDockPositionLabel(
 internal fun epubLastVisiblePage(position: Int, pageCount: Int, second: Int?): Int =
     if (second != null && position > 0 && second in position..pageCount) second else position
 
-/** The page line. What is left counts from the last page you can see, so the last spread has 0 left. */
-internal fun epubFolioLabel(position: Int, pageCount: Int, second: Int?): String? {
+/** Keep the book position and fall back to pages after the last visible one until chapter turns are known. */
+internal fun epubFolioLabel(position: Int, pageCount: Int, second: Int?, chapterPagesLeft: Int? = null): String? {
     if (position !in 1..pageCount) return null
     val counter = buildEpubDockPositionLabel(position, pageCount, second)
-    return "$counter\u2003 · \u2003${pageCount - epubLastVisiblePage(position, pageCount, second)} left"
+    val remaining = chapterPagesLeft?.let { epubChapterPagesLeftLabel(it, short = false) }
+        ?: "${pageCount - epubLastVisiblePage(position, pageCount, second)} left"
+    return "$counter\u2003 · \u2003$remaining"
 }
