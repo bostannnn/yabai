@@ -67,7 +67,7 @@ internal data class AppCardPileMetrics(
     fun top(index: Int): Int = tops[index]
 
     /** How much ground to draw below a short card so an older, longer one cannot show through. */
-    fun hang(index: Int): Int = hangs[index]
+    fun hang(index: Int): Int = hangs.getOrElse(index) { 0 }
 
     private fun reached(scrolled: Float): Float {
         var front = 0
@@ -77,12 +77,11 @@ internal data class AppCardPileMetrics(
     }
 
     /** [end] is where the whole pile starts to leave; a shorter column holds its last card in front until then. */
-    fun pose(index: Int, scrolled: Float, end: Float = lastStop): AppCardPose {
-        if (index == stops.lastIndex) {
-            val held = minOf(scrolled, end) - stops.last()
-            return if (held > 0f) AppCardPose(shift = held) else Rest
-        }
-        return covered(index, scrolled, (scrolled - end).coerceAtLeast(0f))
+    fun pose(index: Int, scrolled: Float, end: Float = lastStop): AppCardPose = when {
+        // Asked about a card it has not measured yet (the cards changed, the layout follows): it rests.
+        index > stops.lastIndex -> Rest
+        index == stops.lastIndex -> (minOf(scrolled, end) - stops.last()).let { held -> if (held > 0f) AppCardPose(shift = held) else Rest }
+        else -> covered(index, scrolled, (scrolled - end).coerceAtLeast(0f))
     }
 
     private fun covered(index: Int, scrolled: Float, leaving: Float): AppCardPose {

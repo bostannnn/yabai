@@ -18,6 +18,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
@@ -116,6 +118,21 @@ class LoopJournalReviewTest {
         val finished = hasContentDescription("See all Finished")
         rule.onNode(hasScrollToIndexAction()).performScrollToNode(finished)
         rule.onNode(finished).assertIsDisplayed()
+    }
+
+    /** 0.62.0: after Month the Year's cards scrolled away plainly; only a card that changed its size still piled. */
+    @Test
+    fun yearPilesAfterMonth() {
+        journal()
+        rule.onNodeWithText("Year").performClick()
+        rule.waitForIdle()
+        val first = rule.onNodeWithText("Reading time")
+        val before = first.fetchSemanticsNode().boundsInRoot.top
+        rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(bottom - 40f, bottom - 340f, 400) }
+        rule.waitForIdle()
+        rule.onRoot().captureLoop("year-pile")
+        val after = first.fetchSemanticsNode().boundsInRoot.top
+        assertTrue("The first card left its place: $before, then $after", after >= before - 1f)
     }
 
     @Test

@@ -552,3 +552,39 @@ the first one, both on android and ios (in journal and list), but now it doesn't
 - **Released as 0.62.0** (28 December 2026, versionCode 69) on the owner's word, without app tests or walks.
 - Housekeeping the same night: the 32 writer worktrees of this review were removed and their branches deleted (all in `main`); only `review-fix/15-sessions` (sign-in, held) is kept as a branch. The disk went from 2.6 to 32 GB free.
 
+
+## Round 6 (28 December 2026, late, after 0.62.0 on the tablet)
+
+The owner, with 0.62.0: "For month it works exactly how I expected, but for years it is broken. For lists it doesn't work, but
+should work exactly like for months." The Year and the tablet's Lists had not been looked at before 0.62.0 went out: only the
+Month on the tablet emulator and the Lists on a phone.
+
+- **The Year, found and fixed.** After Month → Year the cards scrolled away plainly; only a card that changed its size (Reading
+  days) still piled. Cause: `AppCardPile` made its measurements, and with them every card's pose state, anew when the cards
+  changed. A card that stayed got a new pose and its layer was set again in the middle of the layout pass that placed the new
+  card (Time by month); after that Compose no longer told that layer when the pose changed. The pose was right (the logs showed
+  it at every scroll step), it was just never drawn. Now the pile keeps one measurement state for its life and every card keeps
+  one pose state for its own; where a card stands (column, row) goes in through a state. `AppCardPileMetrics.pose` and `hang`
+  answer "rests" for a card the column has not measured yet.
+- Tests: `AppCardPileMetricsTest` (the unmeasured card), app test `LoopJournalReviewTest.yearPilesAfterMonth` (Month, then Year,
+  scroll: the first card stays). Seen on the PC tablet emulator: the Year piles in both columns to the end. All unit tests, the
+  JVM modules, detekt, lint; `LoopJournalReviewTest` 10 and `LoopJournalTest` 3 pass.
+- **Lists on a tablet: built.** The folders pile in every column, on All (a place per column) and on a place's page (rows of
+  two or three: each column is a pile, they move together). A short column holds its last folder in front until the longest is
+  done; a place with one list waits at the top. The lazy grid drops a folder whose own place is far above, so the few folders a
+  much shorter column still shows live outside the grid (`ListsRetainedFolders`, five per column at most); long columns stay
+  lazy. Search results and an open fold stay plain. `ListsPileGeometry` holds the maths. Design system: `AppListFolder` and
+  `ListsScreen` guidelines and their generators.
+- Seen on the PC emulator: tablet All (5, 6 and 1 lists) to the end, a place with 300 lists in three columns in the middle,
+  the phone's one pile to the end. `LoopListsDrawerTest` 5, `LoopListsOverviewTest` 2 and `LoopListsReviewTest` 7 pass on both
+  sizes. After the merge with `main`: all unit tests, the JVM modules, detekt, lint.
+- Not seen: the flight of a retained folder to its page and back, a tap on one, smoothness on the owner's tablet.
+- **For the iPhone:** its Lists pile only in one column too (`ListsPile.swift`, `row.columns == 1`); an iPad is not a target.
+- **Rule for the next version:** before it goes out, look at Month and Year after switching both ways, and at Lists on a phone
+  and a tablet, with full data.
+- Not measured yet: the Journal's light on 0.62.0 (the tablet kept dropping off adb).
+- **The iPhone has round 5** (its session's note, 28 December, late): the note did reach it; the Journal and Lists end with the
+  last card on top and the period row stays, on local `main` (99c64c2b), not on the phone. One difference: Month ↔ Year keeps
+  the scroll distance there, not the card in front. Notes for the iPhone go to its orchestrator, the review session is archived.
+- **Released as 0.63.0** (28 December 2026, versionCode 70) on the owner's word, without walks. To try on the tablet: the Year
+  after Month and back, Lists on All and on a long place, a tap on a folder at the top of a short column.
