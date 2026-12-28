@@ -621,6 +621,9 @@ series' page, one for Lists.
   it fails the same way on `main` before Search, so it is older or comes from faking a phone on the tablet emulator. Seen in
   the running app with the walk's catalogue: Library search and its results on both sizes, Lists' search, the row that hands
   the words to the Library.
+- **Before 0.64.0:** the 15 server walks and `LoopInstalledCatalogWalkthrough` (17) pass on the PC tablet emulator (after a clean
+  install: over an older build the app skips its first-launch question and every walk stops at sign-in). From the iPhone's
+  findings: no autocorrection in the field, six recent covers on an upright tablet and seven on its side.
 - **Found on the way, older than Search (0.63.0 has it):** after a cold start with the server out of reach the Library shows
   its books, but search finds nothing: the request's catalogue (`uiState.sourceItems`) stays empty. Not fixed.
 - Not seen: TalkBack, text size 1.3 by eye, the movement of the field on the owner's devices.
