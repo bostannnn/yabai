@@ -49,6 +49,9 @@ class RemoteSourceConnectivityStartupCoordinatorRaceTest {
         val failure = IllegalStateException("Unauthorized")
         first.completeExceptionally(failure)
         coordinator.retrySource(source)
+        // Awaiting a failed Deferred throws a copy with the caller's stack, so compare with what was shown.
+        val shown = coordinator.sourceErrorsFlow.value[source]
+        assertEquals(failure.message, shown?.message)
         val retry = launch { coordinator.retrySource(source) }
         runCurrent()
         assertNull(coordinator.sourceErrorsFlow.value[source])
@@ -57,7 +60,7 @@ class RemoteSourceConnectivityStartupCoordinatorRaceTest {
         retry.join()
 
         assertTrue(retry.isCancelled)
-        assertSame(failure, coordinator.sourceErrorsFlow.value[source])
+        assertSame(shown, coordinator.sourceErrorsFlow.value[source])
         assertEquals(SourceConnectivityState.Unknown, policy.reachabilityFor(source))
     }
 

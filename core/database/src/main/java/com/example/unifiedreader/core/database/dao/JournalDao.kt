@@ -165,7 +165,7 @@ abstract class JournalDao {
         sourceType: String,
         atStart: Map<String, ItemJournalEntryEntity>,
         incoming: List<ItemJournalEntryEntity>,
-        replace: @JvmSuppressWildcards (List<ItemJournalEntryEntity>) -> Unit,
+        replace: JournalEntryReplacement,
     ) {
         // Start protected so a deleted row stays absent. Settlement can change only the sync state.
         val protectedIds = atStart.keys.toMutableSet()
@@ -181,7 +181,7 @@ abstract class JournalDao {
             }
         }
         // The replacement deletes clean rows even when the response omitted them.
-        replace(incoming.filterNot { it.itemId in protectedIds } + keep)
+        replace.replace(incoming.filterNot { it.itemId in protectedIds } + keep)
     }
 
     @Transaction
@@ -347,3 +347,8 @@ private fun JournalReadingSessionEntity.overlaps(
     itemId == other.itemId &&
         startedAtEpochMillis < other.endedAtEpochMillis &&
         endedAtEpochMillis > other.startedAtEpochMillis
+
+/** What a pull writes once its entries are merged; an interface, because Room's processor fails on a function type here. */
+fun interface JournalEntryReplacement {
+    fun replace(entries: List<ItemJournalEntryEntity>)
+}

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -17,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -25,8 +23,6 @@ import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppWindowWidth
-import com.example.unifiedreader.ui.components.LocalAppBackLayer
-import com.example.unifiedreader.ui.components.LocalAppRailRoom
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.appSystemBars
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -68,15 +64,6 @@ internal fun ParallelLibraryBody(
             LibraryListAlone(maxWidth, joinTools && (room != null || ofSeries), ofSeries, content)
         }
     }
-}
-
-/** The Library and a list opened from Lists can cover the rail, but only their paper goes under a cutout. */
-@Composable
-internal fun librarySlidePlaces(window: Dp, pane: Dp): LibrarySlidePlaces {
-    val before = if (LocalAppBackLayer.current != null) LocalAppRailRoom.current else 0.dp
-    val bars = WindowInsets.appSystemBars.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
-    val inset = bars.coerceAtMost(before)
-    return LibrarySlidePlaces(window, pane, rail = before - inset, inset = inset)
 }
 
 /** What the bar for picked books takes of the library's height, besides the system's own bar. */

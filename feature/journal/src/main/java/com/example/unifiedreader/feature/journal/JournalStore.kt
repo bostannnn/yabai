@@ -225,7 +225,7 @@ class RoomJournalRepository(
                 replace(incoming)
             } else {
                 val atStart = pull.entries.associate { it.itemId to it.toEntity() }
-                journalDao.commitJournalPull(sourceType.name, atStart, incoming, ::replace)
+                journalDao.commitJournalPull(sourceType.name, atStart, incoming) { merged -> replace(merged) }
             }
         }
     }
