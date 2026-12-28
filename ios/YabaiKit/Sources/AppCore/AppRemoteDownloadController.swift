@@ -86,13 +86,18 @@ import YabaiUI
         // The queue verifies the actual file after this refresh.
         try await deleteRemoteLocalFile(stateProvider, updateState, scope, item, onFailure: {}).value
       }
+      let online = canScheduleSource(item.sourceType)
       let result = try await queue.enqueue(
         item: item, items: members,
-        removeForReplacement: canScheduleSource(item.sourceType) ? remove : nil,
+        removeForReplacement: online ? remove : nil,
         canScheduleSource: canScheduleSource)
       try Task.checkCancellation()
       if attemptedRemoval && result.outcome == .AlreadyAvailable { onRemovalFailure() }
-      else { onResult(result) }
+      else if result.outcome == .AlreadyAvailable && (!online || !canScheduleSource(item.sourceType)) {
+        onResult(.init(
+          message: "Can't reach \(item.sourceType.displayName()). Kept the copy on this device.",
+          isError: true, outcome: .AlreadyAvailable))
+      } else { onResult(result) }
     }
   }
 

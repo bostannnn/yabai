@@ -122,6 +122,23 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
     #expect(d.results.map(\.outcome) == [.AlreadyQueued])
   }
 
+  @Test func offlineReplacementExplainsWhyTheCopyWasKept() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel() }
+    d.policy.markUnavailable(.KAVITA)
+    let book = akiraIssue(1)
+    _ = d.comics.stored.withLock { $0.insert(book.id) }
+    try await d.controller.onDownloadAgain(
+      stateProvider: d.provider, updateState: d.update, scope: d.scope,
+      item: book, canScheduleSource: d.ready, onResult: d.report).value
+    let result = try #require(d.results.first)
+    let toast = AppToasts.download(result) {}
+    #expect(toast.text == "Can't reach Kavita. Kept the copy on this device.")
+    #expect(toast.icon == .error)
+    #expect(toast.actionLabel == nil)
+    #expect(try await d.store.getEntries().isEmpty)
+  }
+
   @Test func offlineReplacementKeepsTheReadersCopy() async throws {
     let d = try DownloadActions()
     defer { d.scope.cancel() }

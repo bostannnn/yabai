@@ -185,6 +185,55 @@ struct GrimmorySourceAdditionsTest {
     #expect(content.storedDocumentUri(item: original) == nil)
   }
 
+  @Test(arguments: [false, true])
+  func deleteRemovesEveryCopyAcrossRestart(includePlain: Bool) async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let directory = root.appendingPathComponent("grimmory-documents")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    func repository() -> GrimmoryContentRepository {
+      GrimmoryContentRepository(
+        filesDirectory: root, grimmoryApiFactory: ClosureGrimmoryApiFactory { _ in AdapterApi() },
+        grimmoryCredentialStore: store, cacheInvalidationDispatcher: { _ in })
+    }
+    let plain = item.grimmoryCacheFileName(extension: "epub", coverUrl: nil)
+    let first = item.grimmoryCacheFileName(extension: "epub", coverUrl: "https://example.org/a")
+    let second = includePlain ? plain : item.grimmoryCacheFileName(extension: "epub", coverUrl: "https://example.org/b")
+    let older = directory.appendingPathComponent(first)
+    try Data([1]).write(to: older)
+    try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1)], ofItemAtPath: older.path)
+    try Data([2]).write(to: directory.appendingPathComponent(second))
+    let content = repository()
+    #expect(content.storedDocumentUri(item: item)?.lastPathComponent == second)
+    #expect(try await content.deleteStoredDocument(item: item))
+    #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
+    let restarted = repository()
+    #expect(restarted.storedDocumentUri(item: item) == nil)
+    #expect(try await restarted.storedDocumentItemIds(items: [item]).isEmpty)
+    #expect(try await content.downloadToLocalStorage(item: item)?.lastPathComponent == plain)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == [plain])
+  }
+
+  @Test func successfulStoreClearsUnusableLegacyCopy() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let directory = root.appendingPathComponent("grimmory-documents")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let old = item.grimmoryCacheFileName(extension: "epub", coverUrl: "https://example.org/a")
+    let file = directory.appendingPathComponent(old)
+    try Data([1]).write(to: file)
+    let content = GrimmoryContentRepository(
+      filesDirectory: root, grimmoryApiFactory: ClosureGrimmoryApiFactory { _ in AdapterApi() },
+      grimmoryCredentialStore: store, cacheInvalidationDispatcher: { _ in })
+    #expect(content.storedDocumentUri(item: item)?.lastPathComponent == old)
+    try Data().write(to: file)
+    let stored = try #require(try await content.prepareDocumentForReading(item: item))
+    #expect(stored.downloadedFromNetwork)
+    let plain = item.grimmoryCacheFileName(extension: "epub", coverUrl: nil)
+    #expect(stored.uri.lastPathComponent == plain)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == [plain])
+  }
+
   @Test func addedContentDownloadWritesOnceAndInvalidatesComicCache() async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }

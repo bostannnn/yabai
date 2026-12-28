@@ -61,7 +61,7 @@ public enum AppToasts {
     case .Queued, .AlreadyQueued:
       AppToastMessage(text: result.message, icon: .download, actionLabel: "View", onAction: onView)
     case .AlreadyAvailable:
-      AppToastMessage(text: result.message, icon: .done)
+      AppToastMessage(text: result.message, icon: result.isError ? .error : .done)
     case .MixedSources, .NothingSelected:
       AppToastMessage(text: result.message, icon: .error)
     }

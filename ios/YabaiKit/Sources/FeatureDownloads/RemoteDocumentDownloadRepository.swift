@@ -14,8 +14,8 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
   private let missingSessionMessage: String
   private let download: @Sendable (Session, ReadableItem, String, URL) async throws -> Void
   private let onStoredDocumentChanged: @Sendable (ReadableItem) -> Void
-  private let cacheFileName: @Sendable (ReadableItem, String) -> String
-  public init(
+  private let cacheFileName: @Sendable (ReadableItem, String) -> (stable: String, legacy: [String])
+  public convenience init(
     sourceType: SourceType, filesDirectory: URL, storageDirectoryName: String,
     supportedFormats: Set<FormatType>, sessionStore: any SourceSessionStore<Session>,
     missingSessionMessage: String,
@@ -24,6 +24,20 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
     cacheFileName: @escaping @Sendable (ReadableItem, String) -> String = {
       $0.remoteDocumentCacheFileName(extension: $1)
     }
+  ) {
+    self.init(
+      sourceType: sourceType, filesDirectory: filesDirectory, storageDirectoryName: storageDirectoryName,
+      supportedFormats: supportedFormats, sessionStore: sessionStore, missingSessionMessage: missingSessionMessage,
+      download: download, onStoredDocumentChanged: onStoredDocumentChanged,
+      cacheFileName: { (cacheFileName($0, $1), []) })
+  }
+  package init(
+    sourceType: SourceType, filesDirectory: URL, storageDirectoryName: String,
+    supportedFormats: Set<FormatType>, sessionStore: any SourceSessionStore<Session>,
+    missingSessionMessage: String,
+    download: @escaping @Sendable (Session, ReadableItem, String, URL) async throws -> Void,
+    onStoredDocumentChanged: @escaping @Sendable (ReadableItem) -> Void,
+    cacheFileName: @escaping @Sendable (ReadableItem, String) -> (stable: String, legacy: [String])
   ) {
     self.sourceType = sourceType
     self.filesDirectory = filesDirectory
@@ -40,8 +54,7 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
   }
   public func storedDocumentUri(item: ReadableItem) -> URL? {
     guard supports(item: item) else { return nil }
-    let file = localFileFor(item: item)
-    return RemoteDocumentStorage.hasContent(file) ? file : nil
+    return localFileFor(item: item).stored
   }
   public func downloadToLocalStorage(item: ReadableItem) async throws -> URL? {
     try await prepareDocumentForReading(item: item)?.uri
@@ -51,13 +64,15 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
   {
     try Task.checkCancellation()
     guard supports(item: item) else { return nil }
-    let file = localFileFor(item: item)
-    if RemoteDocumentStorage.hasContent(file) {
-      return RemoteItemDownloadResult(uri: file, downloadedFromNetwork: false)
+    let files = localFileFor(item: item)
+    if let stored = files.stored {
+      return RemoteItemDownloadResult(uri: stored, downloadedFromNetwork: false)
     }
+    // Older copies can disappear while a caller waits. Always lock and publish at the stable path.
+    let file = files.stable
     return try await RemoteDocumentStorage.withLock(for: file) { [self] in
-      if RemoteDocumentStorage.hasContent(file) {
-        return RemoteItemDownloadResult(uri: file, downloadedFromNetwork: false)
+      if let stored = files.stored {
+        return RemoteItemDownloadResult(uri: stored, downloadedFromNetwork: false)
       }
       guard let session = sessionStore.activeSessionFor(item: item) else {
         throw DownloadError(missingSessionMessage)
@@ -69,6 +84,7 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
       try await RemoteDocumentStorage.store(file, description: description) { [download] temporary in
         try await download(session, item, remoteId, temporary)
       }
+      for old in files.legacy { unlink(old.path) }
       onStoredDocumentChanged(item)
       return RemoteItemDownloadResult(uri: file, downloadedFromNetwork: true)
     }
@@ -79,25 +95,45 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
     let stored = Set(storedFileNames(directory))
     guard !stored.isEmpty else { return ModelStringSet() }
     return ModelStringSet(items.lazy.filter { [self] item in
-      supports(item: item) && stored.contains(fileName(item: item)) && storedDocumentUri(item: item) != nil
+      guard supports(item: item) else { return false }
+      let names = fileName(item: item)
+      guard stored.contains(names.stable) || names.legacy.contains(where: stored.contains) else { return false }
+      return storedDocumentUri(item: item) != nil
     }.map(\.id))
   }
   public func deleteStoredDocument(item: ReadableItem) async throws -> Bool {
     try Task.checkCancellation()
     guard supports(item: item) else { return false }
-    let file = localFileFor(item: item)
-    return try await RemoteDocumentStorage.withLock(for: file) { [self] in
+    let files = localFileFor(item: item)
+    return try await RemoteDocumentStorage.withLock(for: files.stable) { [self] in
       try Task.checkCancellation()
       // Never recursively delete a directory that happens to occupy the file path.
-      guard unlink(file.path) == 0 else { return false }
-      onStoredDocumentChanged(item)
-      return true
+      var removed = false
+      var failed = false
+      for file in files.legacy + [files.stable] {
+        if unlink(file.path) == 0 { removed = true }
+        else if errno != ENOENT { failed = true }
+      }
+      if removed { onStoredDocumentChanged(item) }
+      return removed && !failed
     }
   }
   private var directory: URL { filesDirectory.appendingPathComponent(storageDirectoryName, isDirectory: true) }
-  private func fileName(item: ReadableItem) -> String { cacheFileName(item, rootLower(item.format.rawValue)) }
-  private func localFileFor(item: ReadableItem) -> URL {
-    directory.appendingPathComponent(fileName(item: item), isDirectory: false)
+  private func fileName(item: ReadableItem) -> (stable: String, legacy: [String]) {
+    cacheFileName(item, rootLower(item.format.rawValue))
+  }
+  private struct DocumentFiles {
+    let stable: URL
+    let legacy: [URL]
+    var stored: URL? {
+      RemoteDocumentStorage.hasContent(stable) ? stable : legacy.first(where: RemoteDocumentStorage.hasContent)
+    }
+  }
+  private func localFileFor(item: ReadableItem) -> DocumentFiles {
+    let names = fileName(item: item)
+    return DocumentFiles(
+      stable: directory.appendingPathComponent(names.stable, isDirectory: false),
+      legacy: names.legacy.map { directory.appendingPathComponent($0, isDirectory: false) })
   }
 }
 extension ReadableItem {

@@ -9,6 +9,22 @@ import YabaiUI
 @testable import FeatureDownloads
 
 @MainActor struct DownloadsSheetAddedTests {
+  @Test func partiallyMissingBatchStillReadsTheFirstAvailableBook() async throws {
+    let ids = (1...10).map { "book-\($0)" }
+    let entry = testEntry(status: .Completed, items: ids, done: ModelStringSet(ids))
+    let present = ModelStringSet(ids.dropFirst())
+    let source = TestRemoteItemDownloadDataSource(storedItemIds: present)
+    let queue = controller(InMemoryDownloadQueueStore(initialEntries: [entry]), source)
+    let row = DownloadRowModel(entry, now: now, downloadedItemIds: present, itemResolver: { testReadableItem($0) })
+    #expect(row.line == "1 of 10 not on this device")
+    #expect(row.missingFile)
+    #expect(row.buttons == [.download([testReadableItem("book-1")]), .read])
+    #expect(try await queue.resolveOpenItem(entryId: entry.id)?.id == "book-2")
+    let gone = DownloadRowModel(entry, now: now, downloadedItemIds: [], itemResolver: { testReadableItem($0) })
+    #expect(gone.line == "Not on this device")
+    #expect(gone.buttons == [.download(ids.map { testReadableItem($0) })])
+  }
+
   @Test func deletedCopyDoesNotOfferRead() async throws {
     let entry = testEntry(status: .Completed, done: ["book-1"])
     let source = TestRemoteItemDownloadDataSource(storedItemIds: ["book-1"])

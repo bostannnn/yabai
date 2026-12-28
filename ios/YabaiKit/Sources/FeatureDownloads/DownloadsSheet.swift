@@ -173,14 +173,19 @@ struct DownloadRowModel {
       buttons = entry.canCancel ? [.cancel] : []
     case .Failed, .Finished:
       if entry.status == .Completed, let downloadedItemIds {
-        let missing = entry.actionItems.compactMap { [item] file -> ReadableItem? in
-          guard !downloadedItemIds.contains(file.id) else { return nil }
+        let absent = entry.actionItems.filter { !downloadedItemIds.contains($0.id) }
+        let missing = absent.compactMap { [item] file -> ReadableItem? in
           if let item, textEquals(item.id, file.id) { return item }
           return itemResolver(file.id) ?? (try? file.toReadableItem())
         }
         if !missing.isEmpty {
-          line = "Not on this device"
-          buttons = [.download(missing)]
+          if absent.count == entry.totalItemCount {
+            line = "Not on this device"
+            buttons = [.download(missing)]
+          } else {
+            line = "\(absent.count) of \(entry.totalItemCount) not on this device"
+            buttons = [.download(missing), .read]
+          }
           return
         }
       }
@@ -354,7 +359,7 @@ private struct DownloadRow: View {
   let open: () -> Void
   @Environment(\.appTheme) private var theme
   @Environment(\.dynamicTypeSize) private var typeSize
-  private var wraps: Bool { typeSize > .large }
+  private var wraps: Bool { typeSize > .large || (model.missingFile && model.buttons.contains(.read)) }
   @Environment(\.loopColors) private var colors
   private static let margin = AppLayout.controlInset
   private static let rowInsets = EdgeInsets(

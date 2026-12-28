@@ -4,42 +4,37 @@ import Foundation
 import Synchronization
 
 /// Existing downloads can have a cover hash from an address or revision we no longer know.
-/// Keep their actual name for both the directory snapshot and the per-file lock.
+/// Keep every old name for cleanup, newest first for offline reads.
 final class GrimmoryDocumentNames: Sendable {
   private let directory: URL
-  private let aliases = Mutex<[String: String]?>(nil)
+  private let aliases = Mutex<[String: [String]]?>(nil)
 
   init(directory: URL) { self.directory = directory }
 
-  func name(_ item: ReadableItem, extension ext: String) -> String {
+  func name(_ item: ReadableItem, extension ext: String) -> (stable: String, legacy: [String]) {
     let stable = item.remoteCacheFileName(extension: ext, coverUrl: nil, fileKey: item.remoteFileId)
     return aliases.withLock { names in
       if names == nil { names = legacyNames() }
-      return names?[stable] ?? stable
+      return (stable, names?[stable] ?? [])
     }
   }
 
-  private func legacyNames() -> [String: String] {
-    let files = Set(storedFileNames(directory))
-    var result: [String: String] = [:]
-    for file in files {
+  private func legacyNames() -> [String: [String]] {
+    var result: [String: [(name: String, date: Date)]] = [:]
+    for file in storedFileNames(directory) {
       guard let marker = file.range(of: "-cover-", options: [.literal, .backwards]),
         let dot = file.lastIndex(of: "."), dot > marker.upperBound
       else { continue }
       let hash = file[marker.upperBound..<dot]
       guard hash.utf8.count == 16, hash.allSatisfy(\.isHexDigit) else { continue }
+      let url = directory.appendingPathComponent(file, isDirectory: false)
+      guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .contentModificationDateKey]),
+        values.isRegularFile == true
+      else { continue }
       let stable = String(file[..<marker.lowerBound]) + file[dot...]
-      guard !files.contains(stable), isNonemptyRegularFile(directory.appendingPathComponent(file)) else { continue }
-      if let previous = result[stable] {
-        let key: Set<URLResourceKey> = [.contentModificationDateKey]
-        func date(_ name: String) -> Date {
-          (try? directory.appendingPathComponent(name).resourceValues(forKeys: key).contentModificationDate) ?? .distantPast
-        }
-        if date(previous) >= date(file) { continue }
-      }
-      result[stable] = file
+      result[stable, default: []].append((file, values.contentModificationDate ?? .distantPast))
     }
-    return result
+    return result.mapValues { $0.sorted { $0.date > $1.date }.map(\.name) }
   }
 }
 
