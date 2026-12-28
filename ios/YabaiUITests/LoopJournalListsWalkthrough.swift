@@ -319,16 +319,34 @@ final class LoopJournalListsWalkthrough: XCTestCase {
       from.press(forDuration: 0.05, thenDragTo: from.withOffset(.init(dx: 0, dy: -210)), withVelocity: .default, thenHoldForDuration: 0.2)
       attachScreen("pile-\(step)")
     }
-    XCTAssertFalse(named("Previous period").isHittable, "The heading leaves before the cards pile up")
+    XCTAssertTrue(named("Previous period").isHittable, "The period stays above the pile")
     let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Details, ' OR label BEGINSWITH 'See all, '"))
       .allElementsBoundByIndex.last(where: \.isHittable)
     more?.tap()
     if more != nil { capture("pile-opened", showing: "Close"); backOrClose() }
+    open("Month")
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
+    attachScreen("pile-month")
+    for _ in 1...4 { app.swipeUp(velocity: .fast) }
+    attachScreen("pile-month-end")
+    open("Year")
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
+    attachScreen("pile-year-again")
     app.swipeDown(velocity: .fast)
     app.swipeDown(velocity: .fast)
     app.swipeDown(velocity: .fast)
     attachScreen("pile-back")
     XCTAssertTrue(named("Previous period").wait(for: \.isHittable, toEqual: true, timeout: 10))
+  }
+
+  /// The page of lists ends with the last folder in front of the others.
+  @MainActor func testListsEnd() {
+    start("lists")
+    XCTAssertTrue(app.textFields["Search lists and books"].firstMatch.waitForExistence(timeout: 12))
+    attachScreen("lists-top")
+    for _ in 1...4 { app.swipeUp(velocity: .fast) }
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
+    attachScreen("lists-end")
   }
 
   @MainActor private func pickGenre(_ title: String) {

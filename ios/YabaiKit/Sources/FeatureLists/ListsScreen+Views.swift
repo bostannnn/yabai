@@ -131,7 +131,10 @@ public struct ListsScreen: View {
   }
 
   private func bottomSpace(size: AppListFolderSize, viewport: CGFloat) -> CGFloat {
-    // Let even the final letter come to the front.
+    if trimmed(state.route.searchQuery).isEmpty, let room = state.rows.last?.roomBelow(viewport: viewport, size: size) {
+      return max(AppLayout.contentBottom, room)
+    }
+    // Let even the final letter come to the top.
     guard !state.letterTargets.isEmpty else { return AppLayout.contentBottom }
     return max(AppLayout.contentBottom, viewport - size.height)
   }

@@ -11,6 +11,7 @@ public nonisolated struct AppCardPileMetrics: Sendable, Equatable {
     private let passes: [CGFloat]
     /// How much an earlier card would hang out below this one.
     public let hangs: [CGFloat]
+    private let height, viewport: CGFloat
 
     public init(heights: [CGFloat], spacing: CGFloat, viewport: CGFloat, edge: CGFloat) {
         self.edge = edge
@@ -26,6 +27,15 @@ public nonisolated struct AppCardPileMetrics: Sendable, Equatable {
         self.tops = tops
         self.passes = passes
         self.hangs = hangs
+        height = max(0, y - spacing)
+        self.viewport = viewport
+    }
+
+    /// The room to keep under the last card, so that the page ends when it lies on top of its pile.
+    /// `below` is what the page still has under the pile.
+    public func room(below: CGFloat = 0) -> CGFloat {
+        guard tops.count > 1 else { return 0 }
+        return max(0, scrolledTo(index: tops.count - 1) + viewport - height - below)
     }
 
     /// The scroll at which a card stops.
@@ -57,7 +67,7 @@ public nonisolated struct AppCardPileMetrics: Sendable, Equatable {
 }
 
 /// Cards of a page that lie on each other when they reach the top, like the folders on Lists. The cards keep their
-/// places in the layout, so the page is as long as before and ends with its last card.
+/// places in the layout. The page ends when the last card lies on top of the pile.
 public struct AppCardPile<ID: Hashable & Sendable, Card: View>: View {
     private typealias Folder = AppListFolderDefaults
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -67,18 +77,20 @@ public struct AppCardPile<ID: Hashable & Sendable, Card: View>: View {
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     @State private var heights: [ID: CGFloat] = [:]
     private let ids: [ID]
-    private let spacing, radius, viewport: CGFloat
+    private let spacing, radius, viewport, below: CGFloat
     private let space: UUID?
     private let card: (ID) -> Card
 
     /// `space` names the coordinate space of the scroll view, `viewport` is its height. Without them the cards scroll.
+    /// `below` is what the page still has under the pile, such as its bottom padding.
     public init(_ ids: [ID], spacing: CGFloat = AppLayout.gridGap, radius: CGFloat = DesignTokens.Radius.radiusContainer,
-                space: UUID?, viewport: CGFloat, @ViewBuilder card: @escaping (ID) -> Card) {
+                space: UUID?, viewport: CGFloat, below: CGFloat = .zero, @ViewBuilder card: @escaping (ID) -> Card) {
         self.ids = ids
         self.spacing = spacing
         self.radius = radius
         self.space = space
         self.viewport = viewport
+        self.below = below
         self.card = card
     }
 
@@ -101,7 +113,7 @@ public struct AppCardPile<ID: Hashable & Sendable, Card: View>: View {
                     .modifier(PiledCard(index: index, metrics: metrics, space: space, radius: radius, sinks: sinks))
                     .zIndex(Double(index))
             }
-        }
+        }.padding(.bottom, metrics?.room(below: below) ?? .zero)
     }
 }
 
@@ -132,8 +144,13 @@ private struct PiledCard: ViewModifier {
                     ZStack {
                         // The page itself, below a card that is shorter than one it lies on. It takes the taps there:
                         // what it hides must not answer.
-                        if metrics.hangs[index] > 0 {
-                            colors.background.padding(.top, radius).padding(.bottom, -metrics.hangs[index])
+                        let hang = metrics.hangs[index]
+                        if hang > 0 {
+                            colors.background.padding(.top, radius).padding(.bottom, -hang)
+                            // Wider below the card, where the longer one's shadow would show on both sides.
+                            Color.clear.overlay(alignment: .bottom) {
+                                colors.background.frame(height: hang).padding(.horizontal, -2 * Folder.castRadius).offset(y: hang)
+                            }
                         }
                         if !colors.highContrast {
                             shape.inset(by: Folder.castInset).fill(colors.raised)
