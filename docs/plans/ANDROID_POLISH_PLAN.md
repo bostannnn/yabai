@@ -447,7 +447,7 @@ title bar's mockup, then the Journal; a design step waits for their choice. "If 
 |---|---|---|---|
 | 1 | The Journal lacks the iPhone's animations | No card pile, no moving light, By hour bars neither grow nor shimmer | Bars and light: built (`bae5ae47`), from the iPhone's values; the light moves on the emulator, the bars were not seen (no reading time in the pretend month). The pile needs a mockup for two columns |
 | 2 | The handle on a series does nothing | It only went left, from a strip 20 wide; a series has no pane | Built: a tap or a drag covers the rail and brings it back. Seen on the emulator |
-| 3 | Busy titles (a series, a list) | Eight things in one row | Round 1 (`round3-titles.html`, A, B, C) had a second row: "everything in one row, it is already too much". Round 2 `round3-titles-one-row.html`: D, E, F. **The owner chooses** |
+| 3 | Busy titles (a series, a list) | Eight things in one row | Three mockup rounds (`round3-titles*.html`). **Decided: G without the Read button, Download in the menu.** Built (`ab9627e5`): a series' heading on a tablet is Back, the name, search, Filter and order, the menu; a list's page loses its count. The Library's heading and the phone are unchanged. Seen on the emulator |
 | 4 | A line across the top of the pane | The back layer was drawn in two clips that met 28 below the sheet's top | Built: one draw (`AppBackLayer.kt`, `LibraryGround.kt`). Not seen running |
 | 5 | A list's page can't hide its strip or go full screen | Only Strip and Pane were allowed there | Built: Pane, Strip and Rail. Full needs `AppSheetHost` to let a list's sheet over the rail: not done |
 | 6 | EPUB: no chapter marks, no pages left in the chapter | Lost in 0.52.0 (`3948d1e8`, `4672a0fa`) without a decision; Loop's prototype has neither | Built: ticks on the slider, "225 / 684 · 6 left in chapter". The iPhone builds the same, with the same values |
@@ -459,3 +459,6 @@ title bar's mockup, then the Journal; a design step waits for their choice. "If 
 - **Seen on the emulator:** the handle (tap and drag, both ways), a chapter tick on the EPUB slider. **Not seen:** the line (the pretend
   server has no book in progress), the page line with the chapter's count (the bars were up), a list's page at Rail, anything on the tablet.
 - **Not decided:** chapter progress and read marks in Contents, the running chapter heading over a page: both went in the same commits.
+- **The title bar, in the owner's words:** "everything in one row, do not add another row, it is already too much"; "why should I see how
+  many issues in the title? keep only title"; "G, but without read issue 1 button. Maybe hide download all behind ... menu?" Reading
+  starts from the cover marked "Up next". Not decided: a list's facts line and Edit, the Library's "All comics 1,477".
