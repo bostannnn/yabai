@@ -123,6 +123,21 @@ internal data class EpubFrameLocation(
     val resourcePage: EpubResourcePage,
 )
 
+internal fun EpubFrameLocation.chapterPagesLeft(
+    resourcePositions: List<EpubResourcePositions>,
+    chapterEndPosition: Int?,
+): Int? {
+    // A paired spread shows two complete one-page files. Keep the first page's chapter boundary.
+    val paired = resourcePage.nextResource?.let(resourcePositions::getOrNull)
+        ?.takeIf { it.count > 0 && it.firstPosition > currentPage && it.firstPosition <= pageCount }
+    return epubChapterPagesLeft(
+        resourcePage = resourcePage,
+        resource = paired ?: resourcePositions.epubResourceAt(currentPage),
+        currentPosition = paired?.firstPosition ?: currentPage,
+        chapterEndPosition = chapterEndPosition,
+    )
+}
+
 /**
  * Reflowable pages use a single centered folio. Fixed layouts retain their running heads
  * and chapter counter. Scroll leaves all the progress information to the controls.
@@ -143,10 +158,8 @@ internal fun BoxScope.EpubPageFrameLabels(
     val isScrolled = layoutMode == EpubReaderLayoutMode.Scroll
     val chapterPagesLeft = remember(tocEntries, resourcePositions, location, isScrolled) {
         if (isScrolled) return@remember null
-        epubChapterPagesLeft(
-            resourcePage = location.resourcePage,
-            resource = resourcePositions.epubResourceAt(location.currentPage),
-            currentPosition = location.currentPage,
+        location.chapterPagesLeft(
+            resourcePositions = resourcePositions,
             chapterEndPosition = tocEntries.epubChapterEndPosition(location.currentProgress, location.currentHref, location.pageCount),
         )
     }

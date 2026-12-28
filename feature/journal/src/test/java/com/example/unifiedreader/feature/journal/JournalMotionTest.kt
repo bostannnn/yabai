@@ -2,6 +2,8 @@ package com.example.unifiedreader.feature.journal
 
 import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class JournalMotionTest {
@@ -70,6 +72,22 @@ class JournalMotionTest {
         assertPoint(0.08660254f, 0.13f, journalBeamShift(1, 4_000L))
         assertPoint(0.10f, -0.12124356f, journalBeamShift(2, 4_000L))
         assertPoint(0f, -0.09f, journalBeamShift(3, 4_000L))
+    }
+
+    @Test
+    fun `one reading hour stops requesting frames after its staggered rise`() {
+        val hours = List(24) { if (it == 23) 1L else 0L }
+        val onlyHour = journalOnlyReadingHour(hours)
+        assertEquals(23, onlyHour)
+        assertTrue(journalNeedsFrame(500L, onlyHour))
+        assertFalse(journalNeedsFrame(914L, onlyHour))
+        assertFalse(journalNeedsFrame(8_000L, onlyHour))
+    }
+
+    @Test
+    fun `other filled hours can shimmer and panel lights keep moving`() {
+        assertTrue(journalNeedsFrame(8_000L, journalOnlyReadingHour(listOf(1L, 0L, 1L))))
+        assertTrue(journalNeedsFrame(8_000L, journalOnlyReadingHour(null)))
     }
 
     @Test

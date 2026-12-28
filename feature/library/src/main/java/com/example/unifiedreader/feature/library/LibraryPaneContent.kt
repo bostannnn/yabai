@@ -52,6 +52,9 @@ internal class LibraryPaneHost(
             LibraryWidth.Strip -> LibraryWidth.Pane
             LibraryWidth.Rail, LibraryWidth.Full -> savedWidth
         }
-        return ReadingPaneAction(hidden = position.width != LibraryWidth.Pane) { choose(position, next) }
+        val paneHidden = position.width != LibraryWidth.Pane
+        return ReadingPaneAction(hidden = paneHidden, showStrip = paneHidden && next == LibraryWidth.Strip) {
+            choose(position, next)
+        }
     }
 }

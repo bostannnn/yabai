@@ -142,7 +142,8 @@ private fun LibraryHeadingCommands(
                 }
             },
             actions = {
-                CompositionLocalProvider(LocalSeriesDownload provides download.takeIf { series != null }) {
+                val command = download.takeIf { showSeriesDownload(series, tools.isSearching) }
+                CompositionLocalProvider(LocalSeriesDownload provides command) {
                     tools.actions(series != null)
                 }
             },
@@ -161,6 +162,9 @@ private fun LibraryHeadingCommands(
         }
     }
 }
+
+internal fun showSeriesDownload(series: LibrarySeriesPage?, isSearching: Boolean): Boolean =
+    series != null && !isSearching
 
 /** Filter command with the number of active values. */
 @Composable

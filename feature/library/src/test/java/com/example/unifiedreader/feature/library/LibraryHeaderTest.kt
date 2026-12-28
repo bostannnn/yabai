@@ -8,10 +8,20 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import java.text.NumberFormat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryHeaderTest {
+    @Test
+    fun `the whole series download is absent from search results`() {
+        val series = LibrarySeriesPage("Series", LibrarySeriesKind.Issues, listOf(item("1", FormatType.CBZ)))
+        assertTrue(showSeriesDownload(series, isSearching = false))
+        assertFalse(showSeriesDownload(series, isSearching = true))
+        assertFalse(showSeriesDownload(null, isSearching = false))
+    }
+
     @Test
     fun `a series is named with its count, and its orders with its kind`() {
         val issue = item("1", FormatType.CBZ)
