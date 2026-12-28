@@ -27,9 +27,11 @@ Installed over build 35 with its data, on the owner's word in the review session
 - **Checked on that code:** 4,616 unit tests in 28 bundles, all 23 walks with the pretend server, four app tests (among them `testEPUBTurnsAndReopen`), none failed.
 - **The start on the phone,** one comparable run each, builds 34 / 35 / 36: quiet after 2.0 / 1.8 / 1.6 s; processor time in the first five seconds 5.1 / 3.3 / 2.7 s; the main thread 659 / 877 / 729 ms. The cover folders take 191 ms instead of 690. Table and caveats in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md).
 
+**The orchestrating session of the iPhone (`local_98e2f20b`) is closed** since 28 December, on the owner's word. Nothing runs and nothing is unsaved; all of its work is in local `main`. Whoever the owner gives iPhone work next takes `ios/` and this file, and looks first whether another session is writing there.
+
 **Next, in this order:**
 
-1. The owner's look at build 36.
+1. The owner's look at build 36. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
 2. **A Kavita sync** kept the main thread 35 to 60 % busy for about 13 seconds in one recording of build 35. The cause is not looked into, and there is no recording of it from before.
 3. The owner's decisions R5 and R13. After that the open iPhone and iPad work: two title lines under a cover, Android's decisions of 0.56.0 and 0.57.0 for the iPad, the Downloads ring (V12 below).
 
