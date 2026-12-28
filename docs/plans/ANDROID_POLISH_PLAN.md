@@ -549,5 +549,6 @@ the first one, both on android and ios (in journal and list), but now it doesn't
 - Checks: all unit tests, the JVM modules, detekt, lint. No app tests (they compile).
 - **For the iPhone** (not passed on: its review session was archived when the note was sent; the owner asked for both platforms): the same end in its Journal pile and its Lists
   drawer, and the period row in place.
-- On local `main`. **Not pushed, not released.**
+- **Released as 0.62.0** (28 December 2026, versionCode 69) on the owner's word, without app tests or walks.
+- Housekeeping the same night: the 32 writer worktrees of this review were removed and their branches deleted (all in `main`); only `review-fix/15-sessions` (sign-in, held) is kept as a branch. The disk went from 2.6 to 32 GB free.
 
