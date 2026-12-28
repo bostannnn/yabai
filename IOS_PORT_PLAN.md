@@ -20,6 +20,13 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-28, 19:27: build 38 is on the owner's iPhone (code of `f2e6b669`), before its checks**
+
+Installed over build 37 with its data. The owner's word: "install latest build on device first, i'll check it myself and after that you can run needed checks". It holds everything under "Build 38 carries" below. The app starts and keeps running on the phone; nothing else was looked at there.
+
+- **Still to run, after the owner's look:** one Codex review of everything since `e5aa09f3`, one round of fixes, the app tests of the changed screens (Downloads, Library, Journal, Lists), all walks with `--release`.
+- **To look at on the phone:** whether Kavita's reading history still reaches the Journal after a sync (see the first item there). The signing still ends on 2 January 2027, 22:47 MSK.
+
 **2026-12-28, 16:42: build 37 is on the owner's iPhone (code of `e5aa09f3`): Remove download, the quieter sync, Undo**
 
 Installed over build 36 with its data, on the owner's word ("Check and install"). The signing still ends on 2 January 2027, 22:47 MSK.
@@ -43,8 +50,8 @@ The owner opened the orchestrating session (`local_98e2f20b`) again and asked it
 
 **Next, in this order:**
 
-1. The owner's look at build 37. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
-2. **The next build carries three fixes, four small ones and the piles' new end** (on local `main` since 28 December, evening; the owner's word was "Start the fixes"). Each has a test that failed on the old code first. 4,644 unit tests in 28 bundles, none failed. Not on the phone yet; before that: one Codex review, the walks with `--release`, a look at a Kavita sync.
+1. The owner's look at build 38, then its checks. The signing has to be renewed between 31 December, 22:47 and 2 January, 22:47.
+2. **Build 38 carries three fixes, four small ones and the piles' new end** (on local `main` since 28 December, evening; the owner's word was "Start the fixes"). Each has a test that failed on the old code first. 4,644 unit tests in 28 bundles, none failed. Its review and walks are still to run.
    - **Kavita's paging (E1),** port of `78856423` and the repeated-page check of `c51d8dc2`: series, recent updates and reading history read every page the `Pagination` header announces (`DataKavita/KavitaPagination.swift`). A short, repeated or failed page, or 10,000 rows without the header,
      fails the sync with "Kavita returned an incomplete list. Try syncing again.", and nothing is removed. **Here and not on Android:** the list of reading lists goes the same way (`KavitaListsApi.kt:75` still asks for page 0 only).
      Not known: whether the owner's server announces a total that matches its rows for reading history. If it doesn't, the Journal stops updating from Kavita: look at that after the install.
