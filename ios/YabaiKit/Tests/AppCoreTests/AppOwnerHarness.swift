@@ -30,6 +30,7 @@ import YabaiUI
   let direction = TestDirectionPreferences()
   let mode = TestModePreferences()
   let scheduler = OwnerScheduler()
+  let queueDao: DownloadQueueDao
   let network = OwnerNetwork()
   let shelves: OwnerShelves
   let lists: ListsHarness
@@ -99,8 +100,8 @@ import YabaiUI
       remoteCoverController: covers)
     let checks = RemoteSourceConnectivityStartupCoordinator(healthChecks: [probe], remoteSourceConnectivityPolicy: policy)
     let lookup = LibraryMemberLookup(members: [akiraIssue(1), akiraIssue(2)])
-    let queue = DatabaseDownloadQueueStore(
-      downloadQueueDao: DownloadQueueDao(database: try UnifiedReaderDatabaseFactory.inMemory()))
+    queueDao = DownloadQueueDao(database: try UnifiedReaderDatabaseFactory.inMemory())
+    let queue = DatabaseDownloadQueueStore(downloadQueueDao: queueDao)
     let controller = AppRemoteDownloadController(
       libraryActionsCoordinator: library, remoteDownloadQueueController: .init(
         store: queue, scheduler: scheduler, remoteDownloadDataSources: downloads),

@@ -147,9 +147,17 @@ import Foundation
       items: items, canScheduleSource: canSchedule, onResult: showDownloadResult)
   }
 
-  var keepDownloaded: @MainActor @Sendable ([ReadableItem]) -> Void {
-    services.downloads.keepDownloadedAction(
-      state: state.provider, update: state.update, scope: scope, canSchedule: canSchedule)
+  func keepDownloaded(_ items: [ReadableItem], onResult: @escaping KeepDownloadedCallback) {
+    let submit = services.downloads.keepDownloadedAction(
+      state: state.provider, update: state.update, scope: scope, canSchedule: canSchedule
+    ) { outcome in
+      if case .failed(let result) = outcome {
+        if let result { showDownloadResult(result) }
+        else { services.toasts.show(.init(text: "Couldn’t download the book", icon: .error)) }
+      }
+      onResult(outcome)
+    }
+    submit(items)
   }
 
   private func removalFailed() {

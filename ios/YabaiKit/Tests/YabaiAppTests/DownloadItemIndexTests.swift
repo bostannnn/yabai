@@ -1,9 +1,20 @@
 import CoreModel
+import Foundation
 import Testing
 
 @testable import YabaiApp
 
 @MainActor struct DownloadItemIndexTests {
+  @Test func historyReceivesFileIdsAndTheDownloadAction() throws {
+    // DownloadsSheet disables its missing-file row unless the host supplies both inputs.
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent()
+    let host = try String(contentsOf: root.appendingPathComponent("Sources/YabaiApp/DownloadsHost.swift"),
+                          encoding: .utf8)
+    #expect(host.contains("downloadedItemIds: route.ui.downloadedRemoteItemIds"))
+    #expect(host.contains("onDownload: owner.onDownloadRemoteItems"))
+  }
+
   @Test func oneCatalogPassPerRevision() {
     let index = DownloadItemIndex()
     var reads = 0

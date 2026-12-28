@@ -18,7 +18,10 @@ import Testing
     try await h.observe()
     let effect = AppListDownloads(model: h.model, scope: h.scope, sleep: { _ in })
     var batches: [[String]] = []
-    try await effect.update(h.uiState) { batches.append($0.map(\.id)) }?.value
+    try await effect.update(h.uiState) { items, report in
+      batches.append(items.map(\.id))
+      report(.accepted(items.map(\.id)))
+    }?.value
     #expect(batches == [[first.id], [other.id]])
   }
 
@@ -107,11 +110,15 @@ import Testing
     let delays = CurrentValueFlow<[Int64]>([])
     let effect = AppListDownloads(model: h.model, scope: h.scope, sleep: { ms in delays.update { $0.append(ms) } })
     h.uiState.locallyAvailableRemoteItemIds = [b.id]
-    try await effect.update(h.uiState) { queued.append($0.map(\.id)) }?.value
+    @MainActor func enqueue(_ items: [ReadableItem], report: @escaping KeepDownloadedCallback) {
+      queued.append(items.map(\.id))
+      report(.accepted(items.map(\.id)))
+    }
+    try await effect.update(h.uiState, onQueue: enqueue)?.value
     h.uiState.locallyAvailableRemoteItemIds = []
-    try await effect.update(h.uiState) { queued.append($0.map(\.id)) }?.value
+    try await effect.update(h.uiState, onQueue: enqueue)?.value
     effect.stop()
-    try await effect.update(h.uiState) { queued.append($0.map(\.id)) }?.value
+    try await effect.update(h.uiState, onQueue: enqueue)?.value
     #expect(delays.value == [1000, 1000, 1000])
     #expect(queued == [[a.id], [b.id]])
   }

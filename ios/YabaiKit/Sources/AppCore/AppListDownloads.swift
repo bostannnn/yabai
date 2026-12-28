@@ -1,7 +1,15 @@
 import CoreCommon
 import CoreModel
+import FeatureDownloads
 import FeatureLibrary
 import FeatureLists
+
+public enum KeepDownloadedResult: Sendable {
+  case accepted([String])
+  case failed(DownloadQueueActionResult?)
+}
+
+public typealias KeepDownloadedCallback = @MainActor @Sendable (KeepDownloadedResult) -> Void
 
 /// One instance per KeepListBooksDownloaded effect. The app-run deduplication set lives longer.
 @MainActor public final class AppListDownloads {
@@ -10,6 +18,7 @@ import FeatureLists
   private let sleep: @Sendable (Int64) async throws -> Void
   private var job: Task<Void, Error>?
   private var last: Inputs?
+  private var downloading: ModelStringSet = []
 
   private struct Inputs: Equatable, Sendable {
     let lists: [UserList]
@@ -34,26 +43,32 @@ import FeatureLists
   }
 
   @discardableResult public func update(
-    _ ui: AppUiState, onQueue: @escaping @MainActor @Sendable ([ReadableItem]) -> Void
+    _ ui: AppUiState,
+    onQueue: @escaping @MainActor @Sendable ([ReadableItem], @escaping KeepDownloadedCallback) -> Void
   ) -> Task<Void, Error>? {
     let lists = model.lists
     guard lists.contains(where: \.keepNextDownloaded) else { stop(); return nil }
+    downloading = ui.downloadingRemoteItemIds
     let key = Inputs(lists: lists, items: ui.items, progress: ui.progressByItemId,
                      onDevice: ui.locallyAvailableRemoteItemIds)
     if key == last { return job }
     job?.cancel()
     last = key
-    job = scope.launch { @MainActor [model, sleep] in
+    job = scope.launch { @MainActor [self] in
       try await sleep(1_000)
       try Task.checkCancellation()
       let candidates = try await Self.queue(lists, ui, asked: model.keepDownloadedAsked)
       try Task.checkCancellation()
       let fresh = candidates.filter {
-        !ui.downloadingRemoteItemIds.contains($0.id) && model.keepDownloadedAsked.insert($0.id)
+        !downloading.contains($0.id) && !model.keepDownloadedAsked.contains($0.id)
       }
       let batches = Dictionary(grouping: fresh, by: \.sourceType)
       for source in ModelOrderedSet(fresh.map(\.sourceType)) {
-        if let batch = batches[source] { onQueue(batch) }
+        guard let batch = batches[source] else { continue }
+        onQueue(batch) { [model] result in
+          guard case .accepted(let ids) = result else { return }
+          for id in ids { model.keepDownloadedAsked.insert(id) }
+        }
       }
     }
     return job
@@ -69,21 +84,50 @@ import FeatureLists
 }
 
 extension AppRemoteDownloadController {
-  /// Line 38 supplies its state closures, lifetime and connectivity policy to this silent enqueue.
+  /// A list stays quiet on success and when a manual download wins the race.
   public func keepDownloadedAction(
     state: @escaping AppUiStateProvider, update: @escaping AppUiStateUpdater, scope: TaskScope,
-    canSchedule: @escaping @Sendable (SourceType) -> Bool
+    canSchedule: @escaping @Sendable (SourceType) -> Bool,
+    onResult: @escaping KeepDownloadedCallback = { _ in }
   ) -> @MainActor @Sendable ([ReadableItem]) -> Void {
-    { [self] items in
-      onDownloadRemoteItems(stateProvider: state, updateState: update, scope: scope,
-                            items: items, canScheduleSource: canSchedule) { [self] result in
-        // A manual download can win after the list took its snapshot.
-        guard result.outcome == .AlreadyQueued, items.count > 1 else { return }
-        for item in items {
-          onDownloadRemoteItem(stateProvider: state, updateState: update, scope: scope,
-                               item: item, canScheduleSource: canSchedule)
+    @MainActor func submit(_ items: [ReadableItem]) {
+      var reported = false
+      let task = self.onDownloadRemoteItems(
+        stateProvider: state, updateState: update, scope: scope,
+        items: items, canScheduleSource: canSchedule
+      ) { [self] result in
+        reported = true
+        if result.outcome == .AlreadyQueued {
+          if items.count > 1 { for item in items { submit([item]) } }
+        } else if result.isError {
+          onResult(.failed(result))
+        } else if result.outcome == .Queued, let id = result.entryId {
+          if items.count == 1, let item = items.first, !item.isSeriesContainer() {
+            onResult(.accepted([item.id]))
+            return
+          }
+          // A batch can omit stored files. Only the newly committed entry identifies its members.
+          scope.launch { @MainActor in
+            var entries = self.observeEntries().makeAsyncIterator()
+            let snapshot = try await entries.next()
+            try Task.checkCancellation()
+            // If history was cleared, leave the books eligible. The submission itself succeeded.
+            if let entry = snapshot?.entries.first(where: { $0.id == id }) {
+              onResult(.accepted(entry.actionItemIds))
+            }
+          }
+        }
+      }
+      scope.launch { @MainActor in
+        do { try await task.value }
+        catch {
+          try Task.checkCancellation()
+          if isCancellation(error) { throw CancellationError() }
+          // A later connectivity probe can fail after the queue has already accepted the batch.
+          if !reported { onResult(.failed(nil)) }
         }
       }
     }
+    return submit
   }
 }

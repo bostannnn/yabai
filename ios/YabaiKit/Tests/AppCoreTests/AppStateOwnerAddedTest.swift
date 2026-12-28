@@ -6,6 +6,7 @@ import FeatureLists
 import FeatureReaderCore
 import FeatureReaderPreferences
 import Foundation
+import GRDB
 import Observation
 import Testing
 @testable import AppCore
@@ -14,6 +15,58 @@ import Testing
 @testable import YabaiUI
 
 @MainActor struct AppStateOwnerAddedTest {
+  @Test func keepDownloadedCountsOnlyAcceptedFilesAfterManualDownload() async throws {
+    let h = try AppOwnerHarness()
+    defer { h.stop() }
+    h.policy.markReachable(.KAVITA)
+    h.policy.markReachable(.GRIMMORY)
+    let active = akiraIssue(1), next = akiraIssue(2)
+    let other = grimmoryBook.copy { $0.id = "grimmory:book:2"; $0.remoteId = "2" }
+    let lists = h.lists
+    lists.uiState.items = [active, next, grimmoryBook, other]
+    for pair in [[active, next], [grimmoryBook, other]] {
+      let id = try await lists.store.createList(name: pair[0].title, items: pair)
+      try await lists.store.setKeepNextDownloaded(listId: id, keep: true)
+    }
+    try await lists.observe()
+    h.owner.onKeepDownloaded([active]) { _ in }
+    try await drainReaderScope(h.scope)
+    let effect = AppListDownloads(model: lists.model, scope: lists.scope, sleep: { _ in })
+    try await effect.update(lists.uiState, onQueue: h.owner.onKeepDownloaded)?.value
+    try await drainReaderScope(h.scope)
+    #expect(lists.model.keepDownloadedAsked == [next.id, other.id])
+    #expect(h.scheduler.scheduled.value.count == 3)
+    #expect(h.owner.toasts.current == nil)
+  }
+
+  @Test func keepDownloadedReportsFailedInsertAndRetriesOnChange() async throws {
+    let h = try AppOwnerHarness()
+    defer { h.stop() }
+    h.policy.markReachable(.KAVITA)
+    let lists = h.lists, book = akiraIssue(1)
+    lists.uiState.items = [book]
+    let id = try await lists.store.createList(name: "Next", items: [book])
+    try await lists.store.setKeepNextDownloaded(listId: id, keep: true)
+    try await lists.observe()
+    try await h.queueDao.database.write { db in
+      try db.execute(sql: """
+        CREATE TRIGGER reject_download BEFORE INSERT ON download_queue_entries
+        BEGIN SELECT RAISE(ABORT, 'queue rejected'); END
+        """)
+    }
+    let effect = AppListDownloads(model: lists.model, scope: lists.scope, sleep: { _ in })
+    try await effect.update(lists.uiState, onQueue: h.owner.onKeepDownloaded)?.value
+    try await drainReaderScope(h.scope)
+    #expect(lists.model.keepDownloadedAsked.isEmpty)
+    #expect(h.owner.toasts.current?.message.text == "Couldn’t download the book")
+    try await h.queueDao.database.write { try $0.execute(sql: "DROP TRIGGER reject_download") }
+    lists.uiState.items.append(akiraIssue(2))
+    try await effect.update(lists.uiState, onQueue: h.owner.onKeepDownloaded)?.value
+    try await drainReaderScope(h.scope)
+    #expect(lists.model.keepDownloadedAsked == [book.id])
+    #expect(h.scheduler.scheduled.value.count == 1)
+  }
+
   @Test func addedStartChecksThenInitializesBothSourcesRestoresAndRebuildsOnce() async throws {
     let ids = [akiraIssue(2).id, akiraIssue(1).id]
     let h = try AppOwnerHarness(hydrated: false, restores: ids)
