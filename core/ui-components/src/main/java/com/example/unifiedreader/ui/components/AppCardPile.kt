@@ -61,7 +61,8 @@ fun <T : Any> AppCardPile(
     card: @Composable (T) -> Unit,
 ) {
     require(columns in 1..2)
-    val measurements = remember(items, columns) { mutableStateOf(emptyList<AppCardPileMetrics>()) }
+    // One state for the life of the pile: a card that stays keeps its pose and its layer when the cards change.
+    val measurements = remember { mutableStateOf(emptyList<AppCardPileMetrics>()) }
     val latestScroll by rememberUpdatedState(scrolled)
     val distance = remember { derivedStateOf { latestScroll() } }
     val measuredWidth = remember { mutableIntStateOf(0) }
@@ -71,21 +72,27 @@ fun <T : Any> AppCardPile(
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
     val moves = scale?.scaleFactor != 0f && !animationsOff()
     val stacks = appCardPileStacks(columns, items.size, moves)
-    val end = remember(measurements) { derivedStateOf { appCardPileEnd(measurements.value) } }
+    val end = remember { derivedStateOf { appCardPileEnd(measurements.value) } }
     Layout(
         modifier = modifier,
         content = {
             items.forEachIndexed { index, item ->
                 key(item) {
-                    val column = index % columns
-                    val row = index / columns
-                    val metrics = remember(measurements, column) { derivedStateOf { measurements.value.getOrNull(column) } }
-                    val pose = remember(metrics, row, stacks, end) {
+                    val slot by rememberUpdatedState(AppCardSlot(index % columns, index / columns, stacks))
+                    val pose = remember {
                         derivedStateOf<AppCardPose?>(structuralEqualityPolicy()) {
-                            if (stacks) metrics.value?.pose(row, distance.value, end.value) else null
+                            // Read all three before the first measurement too: what a pose depends on never changes.
+                            val at = distance.value
+                            val last = end.value
+                            val pile = measurements.value.getOrNull(slot.column)
+                            if (slot.stacks) pile?.pose(slot.row, at, last) else null
                         }
                     }
-                    val effect = if (stacks) Modifier.piledCard(pose) { metrics.value?.hang(row) ?: 0 } else Modifier
+                    val effect = if (stacks) {
+                        Modifier.piledCard(pose) { measurements.value.getOrNull(slot.column)?.hang(slot.row) ?: 0 }
+                    } else {
+                        Modifier
+                    }
                     PileSlot(index, pose, effect) { card(item) }
                 }
             }
@@ -109,6 +116,9 @@ fun <T : Any> AppCardPile(
         }
     }
 }
+
+/** Where a card stands. It changes when cards come and go; the card's states do not. */
+private data class AppCardSlot(val column: Int, val row: Int, val stacks: Boolean)
 
 @Composable
 private fun PileSlot(

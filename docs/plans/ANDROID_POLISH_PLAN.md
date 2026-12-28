@@ -552,3 +552,26 @@ the first one, both on android and ios (in journal and list), but now it doesn't
 - **Released as 0.62.0** (28 December 2026, versionCode 69) on the owner's word, without app tests or walks.
 - Housekeeping the same night: the 32 writer worktrees of this review were removed and their branches deleted (all in `main`); only `review-fix/15-sessions` (sign-in, held) is kept as a branch. The disk went from 2.6 to 32 GB free.
 
+
+## Round 6 (28 December 2026, late, after 0.62.0 on the tablet)
+
+The owner, with 0.62.0: "For month it works exactly how I expected, but for years it is broken. For lists it doesn't work, but
+should work exactly like for months." The Year and the tablet's Lists had not been looked at before 0.62.0 went out: only the
+Month on the tablet emulator and the Lists on a phone.
+
+- **The Year, found and fixed.** After Month → Year the cards scrolled away plainly; only a card that changed its size (Reading
+  days) still piled. Cause: `AppCardPile` made its measurements, and with them every card's pose state, anew when the cards
+  changed. A card that stayed got a new pose and its layer was set again in the middle of the layout pass that placed the new
+  card (Time by month); after that Compose no longer told that layer when the pose changed. The pose was right (the logs showed
+  it at every scroll step), it was just never drawn. Now the pile keeps one measurement state for its life and every card keeps
+  one pose state for its own; where a card stands (column, row) goes in through a state. `AppCardPileMetrics.pose` and `hang`
+  answer "rests" for a card the column has not measured yet.
+- Tests: `AppCardPileMetricsTest` (the unmeasured card), app test `LoopJournalReviewTest.yearPilesAfterMonth` (Month, then Year,
+  scroll: the first card stays). Seen on the PC tablet emulator: the Year piles in both columns to the end. All unit tests, the
+  JVM modules, detekt, lint; `LoopJournalReviewTest` 10 and `LoopJournalTest` 3 pass.
+- **Lists on a tablet: to build.** Today the folders pile only in one column (a phone); on a tablet they lie in columns and
+  scroll away. The owner wants each column to pile like the Journal's Month and the page to end with every column's last folder
+  in front. Open in the build: a short column beside a long one has to keep its last folder laid out in a lazy grid.
+- **Rule for the next version:** before it goes out, look at Month and Year after switching both ways, and at Lists on a phone
+  and a tablet, with full data.
+- Not measured yet: the Journal's light on 0.62.0 (the tablet kept dropping off adb).

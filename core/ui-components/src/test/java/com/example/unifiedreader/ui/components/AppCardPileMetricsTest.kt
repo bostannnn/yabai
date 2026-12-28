@@ -94,6 +94,13 @@ class AppCardPileMetricsTest {
     }
 
     @Test
+    fun `a card the column has not measured yet rests`() {
+        assertEquals(AppCardPose(), pile.pose(3, 400f))
+        assertEquals(0, pile.hang(3))
+        assertEquals(AppCardPose(), AppCardPileMetrics(emptyList(), 16, 500, 8f).pose(0, 400f))
+    }
+
+    @Test
     fun `an empty column and a single card need no stack`() {
         assertEquals(0, AppCardPileMetrics(emptyList(), 16, 500, 8f).height)
         val single = AppCardPileMetrics(listOf(800), 16, 500, 8f)
