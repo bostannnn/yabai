@@ -399,5 +399,24 @@ lint once, and local `main` with `--ff-only`. **Expect merge conflicts:** 14 and
 catalog failover), R13, R9, the moved chapter in the quick sync. Not there: E1, R17 (the Swift journal already orders its
 writes). Its own notes to this session are above and in `15-ios-traps.txt`.
 
+**A fault of round 1, found by the iPhone review and confirmed in the Kotlin (29 December): it is in 0.57 and 0.58.0.**
+`148ae3f3` replaced the one download lock per server by one per file, so that opening a book no longer waits behind the
+queue. That lock was also the only limit on the queue: each queue entry is its own WorkManager job
+(`WorkManagerDownloadScheduler`, a unique work per entry), so now every queued entry transfers at once, and Kavita's
+whole-request limit of 120 s per file (`KavitaApi.downloadChapter`) can fail large files on a slow link. Fix written as
+piece **`20-download-queue`** (`c46bacf2`, 2 files, by the orchestrator, **not compiled**): a lock per server on the
+worker's path only (`downloadToLocalStorage`), `prepareDocumentForReading` stays free, as on the iPhone. Its test "the
+queue transfers one file at a time" must fail on `main`. Test and merge it first: it is the smallest and it repairs a
+released version.
+
+**The iPhone's round 2 (its `57571b92`, `IOS_REVIEW_PLAN.md`, "Phase 2 log", a Kotlin column per row), to hold against
+the round-3 pieces while testing them, its numbers:** probably covered: R8 (piece 16), R16 (16), R10 (17), E4 (14), the
+journal removal of E8 (13); to check: R9 against 14 (the quick sync must not clear ids it has just fetched), R11 against
+19 (reserve the new download before deleting the copy), E3 against 18. Not written on Android: R21/R18 (an opening
+counter for a late import and "Read next"), R12 (a pull begun before "Mark unread"), R17 (page curl: save nothing during a
+corner drag), E5 (Grimmory file names), E6b-d, the bulk "mark read" of E8, E9 (`DownloadsSheet.kt:211`), E10 (a cut-off
+JPEG), P13 (per-cover identity in place of the reset after a sync). None is verified in the Kotlin yet; they are
+candidates for the next choice.
+
 Still the owner's to decide: the rest of P2, G-B, R5b, R7 and the design items of "What I suggest", point 3. Not checked in
 the Kotlin: the five candidates of the iPhone review above.
