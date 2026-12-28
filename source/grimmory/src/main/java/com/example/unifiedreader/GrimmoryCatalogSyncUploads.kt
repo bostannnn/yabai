@@ -1,11 +1,13 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.grimmory.GrimmoryApi
 import com.example.unifiedreader.data.grimmory.GrimmoryBookCatalogEntry
 import com.example.unifiedreader.data.grimmory.GrimmorySession
 import com.example.unifiedreader.data.grimmory.pullGrimmoryJournalCache
 import com.example.unifiedreader.data.grimmory.pushDirtyGrimmoryJournalEntries
+import com.example.unifiedreader.data.repository.JournalUploadLocks
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.journal.JournalRepository
 import kotlin.coroutines.cancellation.CancellationException
@@ -40,6 +42,7 @@ internal class GrimmoryCatalogSyncUploads(
     private val grimmoryApiFactory: GrimmoryApiFactory,
     private val readerSessionStore: ReaderSessionStore?,
     private val journalRepository: JournalRepository?,
+    private val journalUploadLocks: JournalUploadLocks,
 ) {
     suspend fun run(
         request: GrimmoryCatalogSyncRequest,
@@ -72,13 +75,15 @@ internal class GrimmoryCatalogSyncUploads(
                     initialAccessToken = latestTokens.accessToken,
                     initialRefreshToken = latestTokens.refreshToken,
                 ) { accessToken ->
-                    pushDirtyGrimmoryJournalEntries(
-                        api = selectedApi,
-                        accessToken = accessToken,
-                        entries = items,
-                        journalRepository = journalRepository,
-                        itemsAreWholeCatalog = true,
-                    )
+                    journalUploadLocks.withLock(SourceType.GRIMMORY) {
+                        pushDirtyGrimmoryJournalEntries(
+                            api = selectedApi,
+                            accessToken = accessToken,
+                            entries = items,
+                            journalRepository = journalRepository,
+                            itemsAreWholeCatalog = true,
+                        )
+                    }
                 }
                 latestTokens = latestTokens.after(journalPush)
                 progressPush.value + journalPush.value

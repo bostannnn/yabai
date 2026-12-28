@@ -4,22 +4,22 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 interface ComicReadingDirectionPreferencesStore {
+    /** True once preferencesFlow holds a successful DataStore read, even if it was empty. */
     val isHydratedFlow: StateFlow<Boolean>
+
+    /** The reader can restore and save progress with defaults after an I/O failure. */
+    val isReadyForReaderFlow: StateFlow<Boolean> get() = isHydratedFlow
 
     val preferencesFlow: StateFlow<ComicReadingDirectionPreferences>
 
@@ -44,23 +44,28 @@ class DataStoreComicReadingDirectionPreferencesStore(
     private val hydrationState = MutableStateFlow(false)
     override val isHydratedFlow: StateFlow<Boolean> = hydrationState
 
-    override val preferencesFlow: StateFlow<ComicReadingDirectionPreferences> = dataStore.data
-        .retryWhen { error, _ ->
-            if (error is IOException) {
-                emit(emptyPreferences())
-                delay(ioRetryDelayMillis)
-            }
-            error is IOException
+    private val readerReady = MutableStateFlow(false)
+    override val isReadyForReaderFlow: StateFlow<Boolean> = readerReady
+
+    private val preferencesState = MutableStateFlow(ComicReadingDirectionPreferences())
+    override val preferencesFlow: StateFlow<ComicReadingDirectionPreferences> = preferencesState
+
+    init {
+        scope.launch {
+            dataStore.data
+                .retryWhen { error, _ ->
+                    if (error !is IOException) return@retryWhen false
+                    readerReady.value = true
+                    delay(ioRetryDelayMillis)
+                    true
+                }
+                .collect { preferences ->
+                    preferencesState.value = toComicReadingDirectionPreferences(preferences)
+                    hydrationState.value = true
+                    readerReady.value = true
+                }
         }
-        .map(::toComicReadingDirectionPreferences)
-        .onEach {
-            hydrationState.value = true
-        }
-        .stateIn(
-            scope = scope,
-            started = SharingStarted.Eagerly,
-            initialValue = ComicReadingDirectionPreferences(),
-        )
+    }
 
     override suspend fun setLibraryDirection(
         libraryId: String,

@@ -4,10 +4,13 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.repository.FlushPendingRemoteArtifactsUseCase
+import com.example.unifiedreader.data.repository.RemoteArtifactFlushRequest
 import com.example.unifiedreader.data.repository.RemoteJournalPusher
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.data.repository.SourceRemoteJournalPusher
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -15,6 +18,41 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class FlushPendingRemoteArtifactsUseCaseTest {
+    @Test
+    fun `journal flushes wait only for uploads from the same source`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        val started = mutableListOf<SourceType>()
+        val pusher = object : RemoteJournalPusher {
+            override suspend fun pushPendingJournalEntries(
+                sourceType: SourceType,
+                items: List<ReadableItem>,
+                artifacts: Set<RemoteSyncArtifact>,
+            ): List<Throwable> {
+                started += sourceType
+                if (sourceType == SourceType.GRIMMORY) release.await()
+                return emptyList()
+            }
+        }
+        val useCase = flushUseCase(
+            progressSync = ArtifactRecordingSourceProgressSync(SourceType.GRIMMORY),
+            journalPusher = pusher,
+            sourceJournalPushers = listOf(sourceJournalPusher(SourceType.GRIMMORY), sourceJournalPusher(SourceType.KAVITA)),
+        )
+        fun request(source: SourceType) = RemoteArtifactFlushRequest(listOf(remoteItem(source)), setOf(RemoteSyncArtifact.JOURNAL_ENTRY))
+
+        val first = async { useCase(request(SourceType.GRIMMORY)) }
+        val second = async { useCase(request(SourceType.GRIMMORY)) }
+        val other = async { useCase(request(SourceType.KAVITA)) }
+        testScheduler.runCurrent()
+        assertEquals(listOf(SourceType.GRIMMORY, SourceType.KAVITA), started)
+
+        release.complete(Unit)
+        assertTrue(first.await().isEmpty())
+        assertTrue(second.await().isEmpty())
+        assertTrue(other.await().isEmpty())
+        assertEquals(listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.GRIMMORY), started)
+    }
+
     @Test
     fun `pushes journal artifacts after data-specific progress failure`() = runTest {
         val item = remoteItem(SourceType.GRIMMORY)

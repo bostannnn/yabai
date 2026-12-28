@@ -316,7 +316,7 @@ class ComicsReaderSessionAdapterTest {
     }
 }
 
-private class TestReaderSessionStore(
+internal class TestReaderSessionStore(
     isHydrated: Boolean,
     progressByItemId: Map<String, ReaderProgressSnapshot> = emptyMap(),
     sessionByItemId: Map<String, ReaderSessionSnapshot> = emptyMap(),
@@ -416,7 +416,7 @@ private fun pageProgress(
     syncState = SyncState.CLEAN,
 )
 
-private fun comicItem(): ReadableItem = ReadableItem(
+internal fun comicItem(): ReadableItem = ReadableItem(
     id = "kavita:item:comic-1",
     sourceType = SourceType.KAVITA,
     libraryId = "kavita:library:1",

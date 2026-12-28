@@ -13,6 +13,7 @@ import com.example.unifiedreader.journal.JournalReadingEventType
 import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalRepository
 import com.example.unifiedreader.journal.journalMediaType
+import com.example.unifiedreader.journal.settleAcceptedJournalUpload
 import java.time.Instant
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.async
@@ -290,7 +291,9 @@ suspend fun pushDirtyGrimmoryJournalEntries(
                 }
             }
         }.onSuccess {
-            repository.settleJournalEntryIfCurrent(entry, SyncState.CLEAN, syncedRemoteReviewNoteId)
+            settleAcceptedJournalUpload {
+                repository.settleJournalEntryIfCurrent(entry, SyncState.CLEAN, syncedRemoteReviewNoteId)
+            }
         }.onFailure { error ->
             when (error) {
                 is CancellationException,
@@ -312,7 +315,9 @@ suspend fun pushDirtyGrimmoryJournalEntries(
                     session = session.toGrimmoryReadingSessionRequest(item),
                 )
             }.onSuccess {
-                repository.markReadingSessionSyncState(session.id, SyncState.CLEAN)
+                settleAcceptedJournalUpload {
+                    repository.markReadingSessionSyncState(session.id, SyncState.CLEAN)
+                }
             }.onFailure { error ->
                 when (error) {
                     is CancellationException,

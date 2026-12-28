@@ -4,14 +4,22 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,6 +46,37 @@ class ComicReaderModePreferencesStoreTest {
         data.emit(emptyPreferences())
 
         assertTrue(store.isHydratedFlow.first { it })
+    }
+
+    @Test
+    fun `read errors neither hydrate nor replace the last loaded mode`() = runTest {
+        val key = stringPreferencesKey(LIBRARY_MODE_PREFIX + encodeComicPreferenceId("library"))
+        var attempts = 0
+        val data = flow {
+            if (++attempts == 1) throw IOException("First read failed")
+            emit(mutablePreferencesOf(key to ComicReaderMode.VerticalScroll.name))
+            throw IOException("Later read failed")
+        }
+        val store = DataStoreComicReaderModePreferencesStore(
+            context = ApplicationProvider.getApplicationContext(),
+            dataStore = FlowBackedReaderModePreferencesDataStore(data),
+            scope = backgroundScope,
+        )
+
+        runCurrent()
+        assertEquals(1, attempts)
+        assertFalse(store.isHydratedFlow.value)
+
+        // Observe the value immediately when the controller would be allowed to start cleanup.
+        val atHydration = async(UnconfinedTestDispatcher(testScheduler)) {
+            store.isHydratedFlow.first { it }
+            store.preferencesFlow.value
+        }
+        advanceTimeBy(DATASTORE_IO_RETRY_DELAY_MILLIS)
+        runCurrent()
+        assertTrue(store.isHydratedFlow.value)
+        assertEquals(store.preferencesFlow.value, atHydration.await())
+        assertEquals(ComicReaderMode.VerticalScroll, store.preferencesFlow.value.libraryModesById["library"])
     }
 
     @Test

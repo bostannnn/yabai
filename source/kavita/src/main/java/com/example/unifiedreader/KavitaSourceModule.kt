@@ -6,6 +6,7 @@ import com.example.unifiedreader.core.common.ApplicationScope
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.kavita.KtorKavitaApi
+import com.example.unifiedreader.data.repository.CatalogJournal
 import com.example.unifiedreader.data.repository.SourceRemoteJournalPusher
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.covers.RemoteCoverCacheResolver
@@ -15,7 +16,6 @@ import com.example.unifiedreader.feature.lists.ServerWantToRead
 import com.example.unifiedreader.feature.reader.comics.PersistentComicPagePreviewStore
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
-import com.example.unifiedreader.journal.JournalRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -126,12 +126,12 @@ abstract class KavitaSourceModule {
             kavitaApiFactory: KavitaApiFactory,
             remoteCatalogWriter: RemoteCatalogWriter,
             readerSessionStore: ReaderSessionStore,
-            journalRepository: JournalRepository,
+            journal: CatalogJournal,
         ): KavitaCatalogSyncer = KavitaCatalogSyncService(
             kavitaApiFactory = kavitaApiFactory,
             remoteCatalogWriter = remoteCatalogWriter,
             readerSessionStore = readerSessionStore,
-            journalRepository = journalRepository,
+            journal = journal,
         )
 
         @Provides

@@ -4,9 +4,13 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.FlushPendingSourceProgressUseCase
 import com.example.unifiedreader.SourceProgressSyncFailure
+import com.example.unifiedreader.journal.JournalRepository
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.jvm.JvmSuppressWildcards
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 enum class RemoteSyncArtifact {
     PROGRESS,
@@ -33,10 +37,25 @@ interface SourceRemoteArtifactSupport {
     val supportedArtifacts: Set<RemoteSyncArtifact>
 }
 
+/** Catalog sync and background flush must read dirty rows, send and settle them under the same lock. */
+@Singleton
+class JournalUploadLocks @Inject constructor() {
+    private val locks = SourceType.entries.associateWith { Mutex() }
+
+    suspend fun <T> withLock(source: SourceType, upload: suspend () -> T): T =
+        locks.getValue(source).withLock { upload() }
+}
+
+class CatalogJournal @Inject constructor(
+    val repository: JournalRepository?,
+    val locks: JournalUploadLocks = JournalUploadLocks(),
+)
+
 class FlushPendingRemoteArtifactsUseCase @Inject constructor(
     private val flushPendingSourceProgressUseCase: FlushPendingSourceProgressUseCase,
     private val remoteJournalPusher: RemoteJournalPusher,
     private val sourceJournalPushers: List<@JvmSuppressWildcards SourceRemoteJournalPusher>,
+    private val journalUploadLocks: JournalUploadLocks = JournalUploadLocks(),
 ) {
     suspend operator fun invoke(
         request: RemoteArtifactFlushRequest,
@@ -72,11 +91,13 @@ class FlushPendingRemoteArtifactsUseCase @Inject constructor(
                 }.toSet()
                 if (supportedJournalArtifacts.isEmpty()) return@forEach
                 val pusherFailures = try {
-                    remoteJournalPusher.pushPendingJournalEntries(
-                        sourceType = sourceType,
-                        items = sourceItems,
-                        artifacts = supportedJournalArtifacts,
-                    )
+                    journalUploadLocks.withLock(sourceType) {
+                        remoteJournalPusher.pushPendingJournalEntries(
+                            sourceType = sourceType,
+                            items = sourceItems,
+                            artifacts = supportedJournalArtifacts,
+                        )
+                    }
                 } catch (error: Throwable) {
                     if (error is CancellationException) throw error
                     listOf(error)

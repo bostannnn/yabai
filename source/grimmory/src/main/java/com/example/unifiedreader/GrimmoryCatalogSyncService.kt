@@ -6,7 +6,7 @@ import com.example.unifiedreader.data.grimmory.GrimmoryApi
 import com.example.unifiedreader.data.grimmory.GrimmoryBookCatalogEntry
 import com.example.unifiedreader.data.grimmory.GrimmorySession
 import com.example.unifiedreader.data.grimmory.enrichGrimmoryJournalCatalogMetadata
-import com.example.unifiedreader.journal.JournalRepository
+import com.example.unifiedreader.data.repository.CatalogJournal
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -46,13 +46,13 @@ class GrimmoryCatalogSyncService(
     private val grimmoryApiFactory: GrimmoryApiFactory,
     private val remoteCatalogWriter: RemoteCatalogWriter,
     private val readerSessionStore: ReaderSessionStore? = null,
-    private val journalRepository: JournalRepository? = null,
+    journal: CatalogJournal = CatalogJournal(null),
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
     // Decoding the book list (2,000 books, megabytes of JSON), comparing it with the saved library and the
     // uploads run here, not on the caller's (main) thread, which froze the app and its bar for seconds.
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : GrimmoryCatalogSyncer {
-    private val syncUploads = GrimmoryCatalogSyncUploads(grimmoryApiFactory, readerSessionStore, journalRepository)
+    private val syncUploads = GrimmoryCatalogSyncUploads(grimmoryApiFactory, readerSessionStore, journal.repository, journal.locks)
 
     override suspend fun connect(
         request: GrimmoryCatalogSyncRequest,

@@ -8,6 +8,7 @@ import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.ReadingProgress
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalItemRef
 import com.example.unifiedreader.journal.JournalProgressInput
@@ -18,10 +19,14 @@ import com.example.unifiedreader.journal.JournalRepository
 import com.example.unifiedreader.journal.JournalSnapshot
 import com.example.unifiedreader.journal.journalMediaType
 import java.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -549,6 +554,68 @@ class GrimmoryJournalSyncSupportTest {
         assertEquals("New review", api.createdNoteContent)
         assertEquals("12", repository.remoteReviewNoteIds[item.id])
         assertEquals(SyncState.CLEAN, repository.markedSyncStates[item.id])
+    }
+
+    @Test
+    fun `review settlement retries the created note id only once and propagates a second failure`() = runTest {
+        val item = readableItem(sourceType = SourceType.GRIMMORY, remoteId = "88", format = FormatType.EPUB)
+        val entry = journalEntry(item, rating = 8, reviewText = "New review")
+        val noteIds = mutableListOf<String?>()
+        val repository = object : JournalRepository by RecordingJournalRepository(dirtyEntries = listOf(entry)) {
+            override suspend fun settleJournalEntryIfCurrent(
+                expected: ItemJournalEntry,
+                syncState: SyncState,
+                remoteReviewNoteId: String?,
+            ) {
+                noteIds += remoteReviewNoteId
+                error("Database busy on attempt ${noteIds.size}")
+            }
+        }
+
+        val result = runSuspendCatching {
+            pushDirtyGrimmoryJournalEntries(FakeGrimmoryApi(createdNoteId = 12), "token", listOf(item), repository)
+        }
+
+        assertEquals("Database busy on attempt 2", result.exceptionOrNull()?.message)
+        assertEquals(listOf("12", "12"), noteIds)
+    }
+
+    @Test
+    fun `cancelled review upload saves the created note id before stopping`() = runTest {
+        val item = readableItem(sourceType = SourceType.GRIMMORY, remoteId = "88", format = FormatType.EPUB)
+        val entry = journalEntry(item, rating = 8, reviewText = "New review")
+        val records = RecordingJournalRepository(dirtyEntries = listOf(entry))
+        val release = CompletableDeferred<Unit>()
+        val repository = object : JournalRepository by records {
+            override suspend fun getDirtyJournalEntriesForSource(sourceType: SourceType) =
+                if (records.markedSyncStates[item.id] == SyncState.CLEAN) emptyList() else listOf(entry)
+
+            override suspend fun settleJournalEntryIfCurrent(
+                expected: ItemJournalEntry,
+                syncState: SyncState,
+                remoteReviewNoteId: String?,
+            ) {
+                release.await()
+                records.settleJournalEntryIfCurrent(expected, syncState, remoteReviewNoteId)
+            }
+        }
+        val api = FakeGrimmoryApi(createdNoteId = 12)
+        var returned = false
+        val first = async {
+            pushDirtyGrimmoryJournalEntries(api, "token", listOf(item), repository)
+            returned = true
+        }
+        testScheduler.runCurrent()
+        first.cancel()
+        release.complete(Unit)
+        first.join()
+
+        val retry = FakeGrimmoryApi()
+        pushDirtyGrimmoryJournalEntries(retry, "token", listOf(item), repository)
+        assertFalse(returned)
+        assertEquals("New review", api.createdNoteContent)
+        assertNull(retry.createdNoteContent)
+        assertEquals("12", records.remoteReviewNoteIds[item.id])
     }
 
     @Test

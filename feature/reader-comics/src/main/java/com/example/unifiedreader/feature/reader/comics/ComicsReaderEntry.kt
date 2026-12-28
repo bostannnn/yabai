@@ -189,8 +189,13 @@ fun ComicsReaderScreen(
     val persistReaderPreferences by rememberUpdatedState(
         newValue = {
             traceComicReaderSection("ComicsReader.persistPreferences") {
-                preferencesStore.saveReaderMode(item, readerState.readerMode)
-                preferencesStore.saveReadingDirection(item, readerState.readingDirection)
+                // Inherited values may recover before the reader has applied them.
+                if (readerState.hasExplicitReaderMode) {
+                    preferencesStore.saveReaderMode(item, readerState.readerMode)
+                }
+                if (readerState.hasExplicitReadingDirection) {
+                    preferencesStore.saveReadingDirection(item, readerState.readingDirection)
+                }
                 preferencesStore.savePageFitMode(item, readerState.pageFitMode)
                 preferencesStore.saveSpreadMode(item, readerState.spreadMode)
                 preferencesStore.savePageTurnStyle(item, readerState.pageTurnStyle)

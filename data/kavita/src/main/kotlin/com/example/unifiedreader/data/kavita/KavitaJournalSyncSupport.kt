@@ -15,6 +15,7 @@ import com.example.unifiedreader.journal.JournalReadingEventType
 import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalRepository
 import com.example.unifiedreader.journal.journalMediaType
+import com.example.unifiedreader.journal.settleAcceptedJournalUpload
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonObject
@@ -220,7 +221,9 @@ suspend fun pushDirtyKavitaJournalEntries(
                 )
             }
         }.onSuccess {
-            repository.settleJournalEntryIfCurrent(entry, SyncState.CLEAN)
+            settleAcceptedJournalUpload {
+                repository.settleJournalEntryIfCurrent(entry, SyncState.CLEAN)
+            }
         }.onFailure { error ->
             when (error) {
                 is CancellationException,

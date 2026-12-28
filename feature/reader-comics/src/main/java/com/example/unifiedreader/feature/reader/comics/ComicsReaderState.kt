@@ -356,8 +356,10 @@ class ComicsReaderState internal constructor(
         private set
 
     private var hasUserNavigated by mutableStateOf(false)
-    private var hasExplicitReaderMode by mutableStateOf(false)
-    private var hasExplicitReadingDirection by mutableStateOf(false)
+    internal var hasExplicitReaderMode by mutableStateOf(false)
+        private set
+    internal var hasExplicitReadingDirection by mutableStateOf(false)
+        private set
     private var hasExplicitPageFitMode by mutableStateOf(false)
     private var hasExplicitSpreadMode by mutableStateOf(false)
     private var hasExplicitPageTurnStyle by mutableStateOf(false)

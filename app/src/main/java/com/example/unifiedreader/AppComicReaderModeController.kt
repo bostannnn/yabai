@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class AppComicReaderModeController @Inject constructor(
@@ -40,6 +41,7 @@ class AppComicReaderModeController @Inject constructor(
             }
         }
         observationScope.launch {
+            preferencesStore.isHydratedFlow.first { it }
             combine(
                 preferencesStore.preferencesFlow,
                 readableItemRepository.observeItems(),

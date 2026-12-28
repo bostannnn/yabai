@@ -21,6 +21,7 @@ import com.example.unifiedreader.data.grimmory.GrimmoryProgressUpdate
 import com.example.unifiedreader.data.grimmory.GrimmoryReadingSessionDto
 import com.example.unifiedreader.data.grimmory.GrimmorySession
 import com.example.unifiedreader.data.grimmory.GrimmoryUnauthorizedException
+import com.example.unifiedreader.data.repository.CatalogJournal
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalItemRef
 import com.example.unifiedreader.journal.JournalProgressInput
@@ -293,7 +294,7 @@ class GrimmoryCatalogSyncServiceTest {
                 FakeGrimmoryApi(libraries = listOf(grimmoryLibrary("g-books")), allBookEntries = entries)
             },
             remoteCatalogWriter = RecordingRemoteCatalogWriter(),
-            journalRepository = journalRepository,
+            journal = CatalogJournal(journalRepository),
         )
         val request = GrimmoryCatalogSyncRequest(
             displayName = "Grimmory",
@@ -308,7 +309,7 @@ class GrimmoryCatalogSyncServiceTest {
         val refreshService = GrimmoryCatalogSyncService(
             grimmoryApiFactory = GrimmoryApiFactory { _ -> api },
             remoteCatalogWriter = RecordingRemoteCatalogWriter(),
-            journalRepository = journalRepository,
+            journal = CatalogJournal(journalRepository),
         )
 
         refreshService.refresh(request)
@@ -338,7 +339,7 @@ class GrimmoryCatalogSyncServiceTest {
         val service = GrimmoryCatalogSyncService(
             grimmoryApiFactory = GrimmoryApiFactory { _ -> api },
             remoteCatalogWriter = writer,
-            journalRepository = journalRepository,
+            journal = CatalogJournal(journalRepository),
             nowEpochMillis = { 1_000L },
         )
         val request = GrimmoryCatalogSyncRequest(
@@ -408,8 +409,8 @@ class GrimmoryCatalogSyncServiceTest {
         val service = GrimmoryCatalogSyncService(
             grimmoryApiFactory = GrimmoryApiFactory { _ -> api },
             remoteCatalogWriter = RecordingRemoteCatalogWriter(),
-            journalRepository = GrimmoryRecordingJournalRepository(
-                dirtyEntries = listOf(journalEntry(item, rating = 8)),
+            journal = CatalogJournal(
+                GrimmoryRecordingJournalRepository(dirtyEntries = listOf(journalEntry(item, rating = 8))),
             ),
         )
 
@@ -441,7 +442,7 @@ class GrimmoryCatalogSyncServiceTest {
         val service = GrimmoryCatalogSyncService(
             grimmoryApiFactory = GrimmoryApiFactory { _ -> api },
             remoteCatalogWriter = RecordingRemoteCatalogWriter(),
-            journalRepository = GrimmoryRecordingJournalRepository(),
+            journal = CatalogJournal(GrimmoryRecordingJournalRepository()),
         )
         val progressUpdates = mutableListOf<GrimmorySyncProgress>()
 
@@ -501,7 +502,7 @@ class GrimmoryCatalogSyncServiceTest {
         val service = GrimmoryCatalogSyncService(
             grimmoryApiFactory = GrimmoryApiFactory { _ -> api },
             remoteCatalogWriter = RecordingRemoteCatalogWriter(),
-            journalRepository = GrimmoryRecordingJournalRepository(),
+            journal = CatalogJournal(GrimmoryRecordingJournalRepository()),
             workDispatcher = worker.asCoroutineDispatcher(),
         )
         val stepThreads = mutableListOf<Thread>()
@@ -687,7 +688,7 @@ class GrimmoryCatalogSyncServiceTest {
         val service = GrimmoryCatalogSyncService(
             grimmoryApiFactory = GrimmoryApiFactory { _ -> api },
             remoteCatalogWriter = RecordingRemoteCatalogWriter(),
-            journalRepository = journalRepository,
+            journal = CatalogJournal(journalRepository),
         )
 
         val result = service.sync(
@@ -723,7 +724,7 @@ class GrimmoryCatalogSyncServiceTest {
         val service = GrimmoryCatalogSyncService(
             grimmoryApiFactory = GrimmoryApiFactory { _ -> api },
             remoteCatalogWriter = RecordingRemoteCatalogWriter(),
-            journalRepository = journalRepository,
+            journal = CatalogJournal(journalRepository),
         )
 
         service.sync(
@@ -1052,7 +1053,7 @@ internal class RecordingRemoteCatalogWriter(
     }
 }
 
-private class GrimmoryRecordingJournalRepository(
+internal class GrimmoryRecordingJournalRepository(
     private val dirtyEntries: List<ItemJournalEntry> = emptyList(),
 ) : JournalRepository {
     private val snapshot = MutableStateFlow(JournalSnapshot())

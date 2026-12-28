@@ -4,13 +4,13 @@ import android.content.Context
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.grimmory.KtorGrimmoryApi
+import com.example.unifiedreader.data.repository.CatalogJournal
 import com.example.unifiedreader.data.repository.SourceRemoteJournalPusher
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.covers.RemoteCoverCacheResolver
 import com.example.unifiedreader.feature.lists.RoomServerShelfStore
 import com.example.unifiedreader.feature.lists.ServerShelfStore
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
-import com.example.unifiedreader.journal.JournalRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -115,12 +115,12 @@ abstract class GrimmorySourceModule {
             grimmoryApiFactory: GrimmoryApiFactory,
             remoteCatalogWriter: RemoteCatalogWriter,
             readerSessionStore: ReaderSessionStore,
-            journalRepository: JournalRepository,
+            journal: CatalogJournal,
         ): GrimmoryCatalogSyncer = GrimmoryCatalogSyncService(
             grimmoryApiFactory = grimmoryApiFactory,
             remoteCatalogWriter = remoteCatalogWriter,
             readerSessionStore = readerSessionStore,
-            journalRepository = journalRepository,
+            journal = journal,
         )
 
         @Provides

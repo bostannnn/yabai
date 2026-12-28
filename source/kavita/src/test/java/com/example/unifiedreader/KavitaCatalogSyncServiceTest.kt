@@ -25,6 +25,7 @@ import com.example.unifiedreader.data.kavita.KavitaSeriesUpdateEntry
 import com.example.unifiedreader.data.kavita.KavitaSession
 import com.example.unifiedreader.data.kavita.KavitaUnauthorizedException
 import com.example.unifiedreader.data.kavita.KavitaUserReviewDto
+import com.example.unifiedreader.data.repository.CatalogJournal
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalItemRef
 import com.example.unifiedreader.journal.JournalProgressInput
@@ -279,7 +280,7 @@ class KavitaCatalogSyncServiceTest {
         val service = KavitaCatalogSyncService(
             kavitaApiFactory = KavitaApiFactory { api },
             remoteCatalogWriter = RecordingKavitaRemoteCatalogWriter(),
-            journalRepository = journal,
+            journal = CatalogJournal(journal),
         )
 
         val result = service.sync(savedSessionRequest().copy(backupBaseUrl = "https://backup.example"))
@@ -302,8 +303,8 @@ class KavitaCatalogSyncServiceTest {
         val service = KavitaCatalogSyncService(
             kavitaApiFactory = KavitaApiFactory { _ -> api },
             remoteCatalogWriter = RecordingKavitaRemoteCatalogWriter(),
-            journalRepository = KavitaRecordingJournalRepository(
-                dirtyEntries = listOf(journalEntry(chapter.item, rating = 8)),
+            journal = CatalogJournal(
+                KavitaRecordingJournalRepository(dirtyEntries = listOf(journalEntry(chapter.item, rating = 8))),
             ),
         )
 
@@ -380,7 +381,7 @@ class KavitaCatalogSyncServiceTest {
         val service = KavitaCatalogSyncService(
             kavitaApiFactory = KavitaApiFactory { _ -> api },
             remoteCatalogWriter = RecordingKavitaRemoteCatalogWriter(),
-            journalRepository = journalRepository,
+            journal = CatalogJournal(journalRepository),
         )
 
         val result = service.sync(
@@ -504,7 +505,7 @@ class KavitaCatalogSyncServiceTest {
         val service = KavitaCatalogSyncService(
             kavitaApiFactory = KavitaApiFactory { _ -> api },
             remoteCatalogWriter = RecordingKavitaRemoteCatalogWriter(),
-            journalRepository = journalRepository,
+            journal = CatalogJournal(journalRepository),
         )
 
         service.sync(
@@ -947,7 +948,7 @@ class KavitaCatalogSyncServiceTest {
         KavitaCatalogSyncService(
             kavitaApiFactory = KavitaApiFactory { _ -> secondApi },
             remoteCatalogWriter = writer,
-            journalRepository = journalRepository,
+            journal = CatalogJournal(journalRepository),
         ).fastSync(request = request)
 
         assertTrue(secondApi.detailRequests.isEmpty())
@@ -997,7 +998,7 @@ class KavitaCatalogSyncServiceTest {
         KavitaCatalogSyncService(
             kavitaApiFactory = KavitaApiFactory { _ -> secondApi },
             remoteCatalogWriter = writer,
-            journalRepository = journalRepository,
+            journal = CatalogJournal(journalRepository),
         ).fastSync(request = request)
 
         assertTrue(secondApi.detailRequests.isEmpty())
@@ -1272,7 +1273,7 @@ class KavitaCatalogSyncServiceTest {
         KavitaCatalogSyncService(
             kavitaApiFactory = KavitaApiFactory { _ -> secondApi },
             remoteCatalogWriter = writer,
-            journalRepository = journalRepository,
+            journal = CatalogJournal(journalRepository),
         ).fastSync(request = request)
 
         assertTrue(secondApi.detailRequests.isEmpty())
@@ -1638,7 +1639,7 @@ private class KavitaTestReaderSessionStore : ReaderSessionStore {
     override fun restoreItem(itemId: String) = Unit
 }
 
-private class KavitaRecordingJournalRepository(
+internal class KavitaRecordingJournalRepository(
     private val dirtyEntries: List<ItemJournalEntry> = emptyList(),
 ) : JournalRepository {
     private val snapshot = MutableStateFlow(JournalSnapshot())
@@ -1692,7 +1693,7 @@ private class KavitaRecordingJournalRepository(
     }
 }
 
-private fun journalEntry(
+internal fun journalEntry(
     item: ReadableItem,
     rating: Int? = null,
     reviewText: String = "",

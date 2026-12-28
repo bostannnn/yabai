@@ -10,8 +10,10 @@ import com.example.unifiedreader.core.model.buildSeriesContainer
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.feature.reader.comics.ComicsReadingDirectionKey
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
+import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirectionPreferencesStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -51,6 +53,39 @@ class AppComicReadingDirectionControllerTest {
             observer.stop()
             viewModel?.let(::clearViewModel)
             Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `item direction survives startup until the loaded library setting matches it`() = runTest {
+        val item = sampleItem(format = FormatType.CBZ)
+        val hydrated = MutableStateFlow(false)
+        val store = object : ComicReadingDirectionPreferencesStore by FakeComicReadingDirectionPreferencesStore() {
+            override val isHydratedFlow = hydrated
+        }
+        val sessions = FakeReaderSessionStore().apply {
+            updateSession(item = item, preferences = mapOf(ComicsReadingDirectionKey to ComicReadingDirection.LTR.name))
+        }
+        val controller = AppComicReadingDirectionController(
+            preferencesStore = store,
+            readerSessionStore = sessions,
+            readableItemRepository = FakeReadableItemRepository(items = listOf(item)),
+        )
+        val observation = controller.observePreferences(scope = this, updateState = {})
+        try {
+            advanceUntilIdle()
+            assertEquals(ComicReadingDirection.LTR.name, sessions.getSession(item)?.preferences?.get(ComicsReadingDirectionKey))
+
+            store.setLibraryDirection(item.libraryId, ComicReadingDirection.RTL)
+            hydrated.value = true
+            advanceUntilIdle()
+            assertEquals(ComicReadingDirection.LTR.name, sessions.getSession(item)?.preferences?.get(ComicsReadingDirectionKey))
+
+            store.setLibraryDirection(item.libraryId, ComicReadingDirection.LTR)
+            advanceUntilIdle()
+            assertEquals("", sessions.getSession(item)?.preferences?.get(ComicsReadingDirectionKey))
+        } finally {
+            observation.cancel()
         }
     }
 

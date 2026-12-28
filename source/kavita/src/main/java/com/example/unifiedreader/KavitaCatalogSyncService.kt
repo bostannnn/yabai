@@ -16,7 +16,7 @@ import com.example.unifiedreader.data.kavita.pullKavitaJournalCache
 import com.example.unifiedreader.data.kavita.pushDirtyKavitaJournalEntries
 import com.example.unifiedreader.data.kavita.toReadingProgress
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
-import com.example.unifiedreader.journal.JournalRepository
+import com.example.unifiedreader.data.repository.CatalogJournal
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
@@ -61,12 +61,14 @@ class KavitaCatalogSyncService(
     private val kavitaApiFactory: KavitaApiFactory,
     private val remoteCatalogWriter: RemoteCatalogWriter,
     private val readerSessionStore: ReaderSessionStore? = null,
-    private val journalRepository: JournalRepository? = null,
+    journal: CatalogJournal = CatalogJournal(null),
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
     // The sync's own work: decoding the book list, comparing it with the stored catalog, saving. Off the
     // main thread, where a large library froze the app for seconds after the book list arrived.
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : KavitaCatalogSyncer {
+    private val journalRepository = journal.repository
+    private val journalUploadLocks = journal.locks
 
     override suspend fun connect(
         request: KavitaCatalogSyncRequest,
@@ -438,13 +440,15 @@ class KavitaCatalogSyncService(
         onProgress: (KavitaSyncProgress) -> Unit,
     ): List<Throwable> = tokens.run { accessToken, _ ->
         onProgress(KavitaSyncSteps.uploadingJournal)
-        pushDirtyKavitaJournalEntries(
-            api = api,
-            accessToken = accessToken,
-            entries = entries,
-            journalRepository = journalRepository,
-            itemsAreWholeCatalog = true,
-        )
+        journalUploadLocks.withLock(SourceType.KAVITA) {
+            pushDirtyKavitaJournalEntries(
+                api = api,
+                accessToken = accessToken,
+                entries = entries,
+                journalRepository = journalRepository,
+                itemsAreWholeCatalog = true,
+            )
+        }
     }
 
     private suspend fun pullJournalCache(

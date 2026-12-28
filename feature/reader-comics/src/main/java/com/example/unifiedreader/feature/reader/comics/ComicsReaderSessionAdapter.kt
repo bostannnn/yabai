@@ -34,8 +34,8 @@ class ComicsReaderSessionAdapter(
 ) : ComicReaderProgressStore, ComicReaderPreferencesStore {
     override val isHydratedFlow: StateFlow<Boolean> = combine(
         sessionStore.isHydratedFlow,
-        directionPreferencesStore.isHydratedFlow,
-        readerModePreferencesStore.isHydratedFlow,
+        directionPreferencesStore.isReadyForReaderFlow,
+        readerModePreferencesStore.isReadyForReaderFlow,
     ) { sessionHydrated, directionPreferencesHydrated, readerModePreferencesHydrated ->
         sessionHydrated && directionPreferencesHydrated && readerModePreferencesHydrated
     }.stateIn(
@@ -155,11 +155,16 @@ class ComicsReaderSessionAdapter(
         item: ReadableItem,
         direction: ComicReadingDirection,
     ) {
-        val normalizedOverride = normalizeComicItemDirectionOverride(
-            item = item,
-            selectedDirection = direction,
-            preferences = directionPreferencesStore.preferencesFlow.value,
-        )
+        val normalizedOverride = if (directionPreferencesStore.isHydratedFlow.value) {
+            normalizeComicItemDirectionOverride(
+                item = item,
+                selectedDirection = direction,
+                preferences = directionPreferencesStore.preferencesFlow.value,
+            )
+        } else {
+            if (direction == loadReadingDirection(item)) return
+            direction
+        }
         sessionStore.updateSession(
             item = item,
             preferences = mapOf(
@@ -172,11 +177,16 @@ class ComicsReaderSessionAdapter(
         item: ReadableItem,
         mode: ComicReaderMode,
     ) {
-        val normalizedOverride = normalizeComicItemModeOverride(
-            item = item,
-            selectedMode = mode,
-            preferences = readerModePreferencesStore.preferencesFlow.value,
-        )
+        val normalizedOverride = if (readerModePreferencesStore.isHydratedFlow.value) {
+            normalizeComicItemModeOverride(
+                item = item,
+                selectedMode = mode,
+                preferences = readerModePreferencesStore.preferencesFlow.value,
+            )
+        } else {
+            if (mode == loadReaderMode(item)) return
+            mode
+        }
         sessionStore.updateSession(
             item = item,
             preferences = mapOf(
