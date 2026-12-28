@@ -166,6 +166,8 @@ class AppViewModel @Inject constructor(
     ): kotlinx.coroutines.flow.Flow<List<com.example.unifiedreader.core.model.LibraryAlphabetSection>> =
         libraryGridPager.alphabetSections(uiState.selectedSource, sortMode)
 
+    internal fun onFirstDraw() = libraryStateRecomputeCoordinator.warmup.start(viewModelScope)
+
     fun onTopLevelSelected(destination: TopLevelDestination) {
         pendingBookOpen?.cancel()
         readerCoordinator.onTopLevelSelected(
