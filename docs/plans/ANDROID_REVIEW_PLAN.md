@@ -5,10 +5,18 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 
 ## Where this stands
 
-**28 December 2026: rounds 1 and 2 are released as 0.58.0. Round 3 (the bugs that lose data or leave wrong state) is
-released as 0.59.0: six of its seven pieces and the download queue's limit. The sign-in piece
-(R5a, R14, R15) is held back and must be redone.** Next: the pre-version check (owed since 0.58.0), then a version; the
-sign-in piece; the owner's open decisions. The end of the Phase 2 log has the details.
+**28 December 2026. The owner paused review fixes after 0.59.0.** Rounds 1 and 2 shipped in 0.58.0.
+Round 3 shipped six pieces and the queue limit in 0.59.0. The pre-version check passed (24 app tests,
+16 walks). The [tablet polish](ANDROID_POLISH_PLAN.md) followed in 0.60.0 and passed its own check.
+
+- When the owner resumes fixes, redo sign-in (R5a, R14, R15). Piece 15 stayed out. Check the four candidates
+  from the iPhone's pre-version review at the end of the Phase 2 log. Older checks are under [Carried over](#carried-over).
+- On the tablet, measure P1, P3–6 and P8–9 with `LibraryPerf`. The rest of P2, G-B and the design choices
+  in “What I suggest” wait for the owner.
+- The owner answered R7 and the question about unsent progress and ratings in R5b. See the iPhone
+  session's two decisions below. Neither change is built on Android. What else to keep across accounts is still open.
+
+The tables record the original findings. The Phase 2 log says what shipped.
 
 - Read from local `main` at `4903bc01` (0.57.0 plus docs).
 - Seven Codex readers (gpt-6.3-astra, read only), one per area: the Library screen; covers and derived state; sync, sources
@@ -17,7 +25,7 @@ sign-in piece; the owner's open decisions. The end of the Phase 2 log has the de
   emulator.
 - Their reports are in `/tmp/yabai-android-review/reports/` on the Mac (local, gone after a restart). This file holds
   what counts.
-- Nothing was measured. Every cost below is read from the code. A performance fix still needs its proof (a count in a JVM
+- Phase 1 measured nothing. Its costs came from reading the code. A performance fix still needs its proof (a count in a JVM
   test, or `LibraryPerf` on the tablet) before it is merged.
 
 **How to read the tables.** "Seen by": C = a Codex reader, O = an Opus reader; two or more independent readers put a finding
@@ -26,17 +34,17 @@ and line, and is checked before anyone fixes it. Size: S under 50 lines, M one c
 Paths are shortened: `app/…` is `app/src/main/java/com/example/unifiedreader/`.
 
 **Not reported again:** what `ANDROID_POLISH_PLAN.md` lists as fixed or left on purpose, the three movements on trial,
-`APP_REVIEW.md`'s settled items, and `CODE_PRACTICES_PLAN.md` steps 1 to 5. Two items below extend an open step and say so.
+[the October review](../archive/APP_REVIEW.md)'s settled items, and `CODE_PRACTICES_PLAN.md` steps 1 to 5. Two items below extend an open step and say so.
 
-## The six open loading faults from the polish plan
+## The six loading faults from the polish plan
 
 | # | Fault | Verdict |
 |---|---|---|
-| 1 | Cover clean-up after a sync on the main thread | **Confirmed ✔, with a correction.** Quadratic in the covers asked for in this process, not in the whole catalog. See P6. |
-| 2 | A file check per remote book at every catalog update | **Confirmed ✔, and wider.** Also after every finished download, every return from the reader and every resume. It runs on IO, not on the main thread. See P5. |
+| 1 | Cover clean-up after a sync on the main thread | **Confirmed ✔, with a correction.** Quadratic in the covers asked for in this process, not in the whole catalog. P6 (done, see round 1, piece 3, 0.58.0). |
+| 2 | A file check per remote book at every catalog update | **Confirmed ✔, and wider.** Also after every finished download, every return from the reader and every resume. It runs on IO, not on the main thread. P5 (done, see round 2, piece 9, 0.58.0). |
 | 3 | Settings counts all tags at every opening | **Confirmed ✔, small.** It runs off the main thread; the result is thrown away when Settings closes. See P19. |
-| 4 | Search from Lists on a phone | **Confirmed ✔.** The dock's Search always switches to the Library first. See V1. |
-| 5 | The Journal's cards do not stack | **Confirmed from the code:** month navigation replaces one overview; there is no deck. A design piece, see V2. |
+| 4 | Search from Lists on a phone | **Confirmed ✔.** The dock's Search always switches to the Library first. V1 (done, see round 1, piece 5, 0.58.0). |
+| 5 | The Journal's cards do not stack | **Confirmed from the code:** month navigation replaces one overview; there is no deck. V2 stays open. The light and hourly bars shipped in 0.60.0. The two-column deck needs a mockup. |
 | 6 | A replaced Kavita cover is never fetched again | **Confirmed.** The file name has no revision; a sync clears only memory. See E10. |
 
 ## 1 · Performance
@@ -66,7 +74,7 @@ Ranked by what the owner would feel on the tablet with a large library.
 | P19 | **Settings.** Tags are counted again at every opening (fault 3, off the main thread, ✔ `app/…/AppLibraryTags.kt:96-114`, M). The hub formats the whole pending-upload queue in composition though it shows one line (`UnifiedReaderScaffold.kt:832-906`, M). | see left | Small; grows after long offline reading. | C×3 | High | M |
 | P20 | **Small, high in the tree.** (a) Every state change scans the whole catalog for a reader that is not open ✔ (`app/…/AppUiState.kt:169-172`, `UnifiedReaderRoute.kt:168`, S). (b) Fixed themes still build the wallpaper colour scheme and drop it ✔ (`ui/theme/UnifiedReaderTheme.kt:509`, S). (c) Each comic pile card reads the whole app state ✔ (`AppViewModel.kt:340-345`, S). (d) The card's action context is rebuilt at every pass (`LibraryScreen.kt:290-307`, S, medium). (e) A paged grid builds an alphabet it never shows ✔ (`LibraryScreen.kt:311-317`, S). (f) Downloads looks each row's book up by scanning the catalog at every byte sample (`UnifiedReaderScaffold.kt:768-779`, S), and the toolbar badge walks the whole history (M). (g) The cold-start order maps every id to keep 240 (S). | see left | Each is small; together they are the background noise of every update. | C×3, O | High (d: medium) | S each |
 | P21 | **Covers and memory.** (a) The default grid size decodes about four times the pixels it draws ✔ (`LibraryCoverImageRequests.kt:45-77`: 720x1080 for a 360x540 cell on the tablet, S; effect to be judged on the tablet). (b) A very tall or wide cover is decoded almost whole for a small thumbnail ✔ (`LibraryCoverThumbnailGenerator.kt:31-57`, S). (c) The cover registry and the aspect-ratio map only grow, and every scroll stop walks the registry (S-L). (d) Preload starts five jobs per book up front and reports each cover to the UI (M). (e) Early download marks rescan the window's members once per series (`RemoteDownloadActionAvailability.kt:15-55`, S, C×2). (f) Local covers scan the cover folder at every import and removal (M). | see left | Fewer covers fit in memory; a long session keeps more and more. | C×2, O | High | S to L |
-| P22 | **Readers.** (a) Comic mode and direction each walk the whole catalog on the main thread at every change of a reading session ✔ (`AppComicReadingDirectionController.kt:42-60` and its twin, L). (b) Page cache keys ask the document provider during composition and page turns (L). (c) Every preview written lists and sorts the whole preview folder ✔ (`PersistentComicPagePreviewStore.kt:54-66`, M). (d) Preview version maps grow across books and copy themselves at every update (L). (e) Remote prefetch builds every page's description to ask for a few (S). (f) Back and backgrounding delete archive caches on the main thread and can wait for a running extraction (M; extends `APP_REVIEW.md`'s open RAR item). (g) EPUB curl draws two full-screen bitmaps on the main thread per turn (M). (h) PDF opens the document again for every page and thumbnail (M). (i) Spread planning rebuilds the whole book as metadata arrives (M). | see left | Page turns and the page picker in long books. | C | High | S to L |
+| P22 | **Readers.** (a) Comic mode and direction each walk the whole catalog on the main thread at every change of a reading session ✔ (`AppComicReadingDirectionController.kt:42-60` and its twin, L). (b) Page cache keys ask the document provider during composition and page turns (L). (c) Every preview written lists and sorts the whole preview folder ✔ (`PersistentComicPagePreviewStore.kt:54-66`, M). (d) Preview version maps grow across books and copy themselves at every update (L). (e) Remote prefetch builds every page's description to ask for a few (S). (f) Back and backgrounding delete archive caches on the main thread and can wait for a running extraction (M; extends the [October review](../archive/APP_REVIEW.md)'s RAR item). (g) EPUB curl draws two full-screen bitmaps on the main thread per turn (M). (h) PDF opens the document again for every page and thumbnail (M). (i) Spread planning rebuilds the whole book as metadata arrives (M). | see left | Page turns and the page picker in long books. | C | High | S to L |
 | P23 | **Sync, on the network.** (a) A full Kavita sync is two requests per series in a serial chain and rewrites the catalog even if nothing changed (L). (b) Grimmory exports the whole review notebook again for each waiting rating (M). (c) Grimmory repeats its enrichment requests every refresh and can replace a description with none (M). (d) The journal merge compares every local session with every incoming one inside the write transaction ✔ (`JournalDao.kt:136-145`, M). | see left | Long syncs; other writes wait. | C×2 | High | M to L |
 
 ## 2 · Races and lifecycle faults
@@ -79,9 +87,9 @@ Ranked by what the user can lose.
 | R2 | **A full Kavita sync clears the positions of removed books before the new catalog is committed.** If the commit fails or the sync is cancelled, the old books stay and their positions, also unsent ones, are gone. | `data/repository/…/RemoteCatalogSyncSupport.kt:77-92`, `KavitaCatalogSyncService.kt:162-180` | Lost reading positions after a failed sync. | C×2 ✔ | High | M-L |
 | R3 | **A rating or review edited while its upload runs is marked sent,** then replaced by the server's older text at the next pull. The settle is by book id only; progress already guards against this. | `core/database/…/JournalDao.kt:114-118`, `GrimmoryJournalSyncSupport.kt:237-294`, `KavitaJournalSyncSupport.kt:168-223` | The newer review or rating is lost. | C×2, O ✔ | High | S-M |
 | R4 | **A short loss of the server leaves a running download at "Waiting".** The new schedule is ignored while the old worker lives; the old worker then sees "paused" and ends. | `feature/downloads/…/RemoteDownloadWorkerRunner.kt:59-63,94-104`, `app/…/RemoteDownloadQueueWorkSupport.kt:26` | A batch stops after one file though the server is back. | C, O ✔ | High | S |
-| R5 | **After a change of server or account:** (a) a request that began before the sign-in writes the old address onto the new account, so the new token goes to the old server ✔ (`RemoteServerAddressFailover.kt:69-72`, S); Grimmory's progress push can restore the whole old account. (b) Unsent progress, downloads and descriptions of the old server are used for the new one, because a book's id holds no server (`core/model/…/DomainModels.kt:118-124`, M-L). | see left | A wrong server, a wrong book's position. (b) needs the owner's decision: what happens to unsent progress when the server changes. | C, O ✔ (a) | High | S (a), M-L (b) |
+| R5 | **After a change of server or account:** (a) a request that began before the sign-in writes the old address onto the new account, so the new token goes to the old server ✔ (`RemoteServerAddressFailover.kt:69-72`, S); Grimmory's progress push can restore the whole old account. (b) Unsent progress, downloads and descriptions of the old server are used for the new one, because a book's id holds no server (`core/model/…/DomainModels.kt:118-124`, M-L). | see left | A wrong server, a wrong book's position. (b) Unsent progress and ratings decided, see “Two decisions” below. | C, O ✔ (a) | High | S (a), M-L (b) |
 | R6 | **Two downloads of one file.** Kavita's download repository is not a singleton, so the reader and the download worker each have their own lock and write the same temporary file ✔. Grimmory has one lock per server, so opening a book waits for another book's whole download. | `source/kavita/…/KavitaContentRepository.kt:12`, `KavitaSourceModule.kt:54-57`, `source/core/…/RemoteDocumentDownloadRepository.kt:24,58-71` | A broken download, or "opening" that hangs. | C, O, O ✔ | High | S: singleton and a lock per book |
-| R7 | **"Remove download" deletes the file only when its Undo message goes away.** Ask for the book again meanwhile and the app says "already on this device", then deletes it; open it and the file goes under the reader; close the app and it is never deleted. A message that is leaving can still run its Undo (medium). | `app/…/AppRemoteDownloadController.kt:179-211`, `AppToasts.kt:38-48`, `core/ui-components/…/AppToast.kt:118-134` | A book believed to be on the device is gone when offline. | O, C ✔ | High | S (re-ask counts as Undo) to L (a kept pending removal) |
+| R7 | **"Remove download" deletes the file only when its Undo message goes away.** Ask for the book again meanwhile and the app says "already on this device", then deletes it; open it and the file goes under the reader; close the app and it is never deleted. A message that is leaving can still run its Undo (medium). | `app/…/AppRemoteDownloadController.kt:179-211`, `AppToasts.kt:38-48`, `core/ui-components/…/AppToast.kt:118-134` | A book believed to be on the device is gone when offline. | O, C ✔ | High | Original options superseded, see R7 under “Two decisions” |
 | R8 | **Cancelling a cover preload leaves Settings at "Cancelling" for good.** The branch that should finish it can never run. | `app/…/AppCoverPreloadController.kt:79-97,162,204-242` | No preload for that server until the app restarts. | C, O ✔ | High | S |
 | R9 | **Reading direction and reader mode set for one comic can be erased at start.** The clean-up runs against empty preferences before the real ones have loaded and removes "redundant" choices. | `feature/reader-preferences/…/ComicReadingDirectionPreferencesStore.kt:47-63`, `app/…/AppComicReadingDirectionController.kt:42-71` and the mode twins | A manga set to left-to-right flips back. | C ✔ | High | M-L |
 | R10 | **Quick switching between two servers can show the other server's books.** Going A → B → A before B's recompute ends copies B's presentation under A. | `app/…/AppLibraryStateRecomputeCoordinator.kt:116-169`, `AppLibraryRetainedPresentations.kt:40-65` | The chosen server and the books shown disagree. | C (✔ read, consistent) | High by the reader, not reproduced | M |
@@ -234,15 +242,15 @@ A new kit piece goes into `docs/design/system/` first.
 
 ## What I suggest
 
-Not a decision; the owner chooses.
+The suggestions before round 1. See the Phase 2 log for the owner's choices and the two answers on R5b and R7.
 
 1. **A first round of small, safe fixes with a test each:** R1, R3, R4, R6, R8, R16, R21, E2, E4, P4, P6, P17d, P20a-c and e,
    V1. Almost all are S and none touches a design.
 2. **Then the performance pieces that need a measurement on the tablet:** P1, P2, P3, P5, P8, P9, in that order, each with its
    count in a JVM test before and after, and a look at `LibraryPerf` on the tablet.
 3. **Decisions only the owner can make:** which gap is meant, G-A or G-B, and whether the page keeps stepping back behind
-   a sheet; R5b (what happens to unsent progress when the server changes); R7 (how "Remove download" should behave); V3
-   (tablet portrait, its own design pass); V2 (the Journal deck); S3, S4, S13, V7, V11.
+   a sheet, V3 (tablet portrait, its own design pass), V2 (the Journal deck), S3, S4, S13, V7, V11.
+   R5b (unsent progress) and R7 (how "Remove download" should behave) now have answers. See “Two decisions” below.
 4. **Plain visual fixes that need no decision:** S1, S2, S5, S6, S7, S9, S12, G-A, V5, V6, V9, V12, V13.
 5. **Refactors:** F1 before R9 and P22a would fix them once; K1, K3 and K5 are the kit pieces with the most copies.
 
@@ -270,7 +278,7 @@ Pieces, by files so that no two writers meet. Each is a branch `review-fix/<piec
 | 4 Library state | P2 | **Half.** Filters are counted in one pass, not fourteen (`b8fd9261`), with a test against the per-panel results. The rest was written and thrown away: see below. |
 | 5 Shell and Library screen | P4, P20a-c and e, V1, R16 | Fixed (`9f1af160`). `LoopNavigationTest.phoneTabsAndSearch` (an app test) was changed to the new Search rule and compiles; not run. |
 | 6 Updater and small errors | R21, E2 (updater start, sign-in cache write, preview store) | Fixed (`c5a9b936`). |
-| 7 Visual: Library | S2, S7, S9, S12, V5, V6, V9, G-A | Fixed (`98d225ac` merge), seen on the emulator. **G-A in part:** the lines along the top and the side are gone; the 28 dp corner arc just inside the pane's rounded corner beside the rail is still there (the sheet beneath shows at the corner's smoothed edge). |
+| 7 Visual: Library | S2, S7, S9, S12, V5, V6, V9, G-A | Fixed (`98d225ac` merge), seen on the emulator. **G-A in part:** the lines along the top and the side are gone; the 28 dp corner arc just inside the pane's rounded corner beside the rail is still there (the sheet beneath shows at the corner's smoothed edge). (Done for the settled sheet, see round 2, piece 10.) |
 | 8 Visual: Lists, Journal, Settings, Downloads | S1, S5, S6, V12, V13 | Fixed (`729cf67e`, `4d13db4a`), seen on the emulator. |
 
 All unit tests, detekt, lint and the debug build passed on the PC over the eight together (27 December, after `4d13db4a`).
@@ -280,7 +288,7 @@ Nothing was measured on the tablet: P1, P4 and P6 are to be judged there with `L
 tablet landscape, tablet upright and a phone's size; pictures in `output/captures/android-review-after/` (local). Twelve of
 the thirteen visual fixes hold; G-A in part (above). Nearby and working: the dock on Library and Lists, two long-presses
 keep both books selected, the dock's Search on Lists opens Lists' own field, Back to top stands clear of the rail.
-Old faults seen on the way, the same on the old build, **not fixed:**
+Old faults seen on the way, the same on the old build (first three done, see round 2, piece 10):
 
 - **The selection bar has no ground when the Library's sheet has its handle** ("All comics" over the pile; phone and upright
   tablet): covers and captions show behind "Add to list", the download button and "⋯". Without the handle the list ends
@@ -302,7 +310,7 @@ size L. R11 (the computers' caches without a lock) is untouched.
 id (harmless: the state it sets is the intended one). A new Kavita review gets no server id when it is settled, so clearing
 it before the next pull leaves it on the server (E14, confirmed). The cover backfill and the thumbnail repair still take
 the folder-wide cover lock, so they pause new cover downloads while they run. Manual selections that mix servers are still
-refused. The alphabet rail still uses the dock's inset alone.
+refused. The alphabet rail still used the dock's inset alone (done, see round 2, piece 10).
 
 **For the iPhone's orchestrator** (the writers' shallow look at the Swift): likely there too: R1, R3, P1, R8, part of R6
 (a repository-wide download lock), E4, V1, R16, P2, E2 (sign-in cache write, preview write), S7, S9, V5, V12, V13. Likely
@@ -310,8 +318,8 @@ not: P6, P17d, R4, P4, P20. The note is sent when main has moved.
 
 **From the iPhone review (its session's note, 27 December 2026).** Its list is `docs/plans/IOS_REVIEW_PLAN.md`. Confirmed in
 the Swift too, so one decision can serve both apps: R1, R2, R3, R5 (a and b), R7, R9, R12 to R18, E3, E4, E5, E9, E10, P1.
-Found there in logic that looks shared and is not in this list; **not checked in the Kotlin yet:** Kavita's quick sync
-can delete the progress of a chapter that only moved to another group; dragging an EPUB page's corner in curl saves the
+Kavita's quick sync could delete the progress of a chapter that only moved to
+another group (done, see round 3, piece 14). Other candidates to check in Kotlin: dragging an EPUB page's corner in curl saves the
 next page before the turn is done; an import that finishes late opens its book over the one opened meanwhile, and a file
 that cannot be read closes the reader in use; time spent waiting for an opening that fails counts as reading; a failed
 removal of the DeepL key closes the dialog and leaves the key in use. (Already here: E14's chapter names, P7, P23a.)
@@ -329,7 +337,7 @@ with a count before and after. The rest of P2 waits for the owner.
 | 12 Cover lookup | P9 | Fixed (`54efe14e`). A card reads its cover from the list in memory, with no `File` check on the main thread; a miss goes to the usual request, which looks on the disk off the main thread, also offline. The folders are listed as the ViewModel is made. Proof: `RemoteCoverLookupTest` counts the file checks (0 on the main thread). **Taken out by the orchestrator:** the writer also held the launch screen until the listing was done; that changes the start and was not asked for. Without it a first grid that beats the listing shows its covers a moment later. |
 
 All unit tests, detekt, lint, the debug build and the app tests' compile passed on the PC over the four together (28 December).
-`LoopCatalogTest` (an app test) was adapted to the search change and compiles; not run.
+`LoopCatalogTest` was adapted to the search change (done, see “App tests and walks” before 0.59.0).
 
 **The look on the PC emulator (28 December 2026, one Opus pass, phone and tablet landscape, pretend Kavita).** Pictures in
 `output/captures/android-review-round2/` (local). All four leftovers hold on the settled screens: Filters, Downloads and an
@@ -356,8 +364,8 @@ lookup can still touch the disk. Interfaces that changed: `RemoteCoverDataSource
 `core:model`, `LibraryPanelSearch` in `feature:library`; `LibrarySearchPanelController` has its own file in `app`.
 
 **Released as 0.58.0 (28 December 2026), on the owner's word, without the pre-version check:** no fresh Codex review, no app
-tests, no server walks; unit tests, detekt, lint and the emulator look above are what it has. The owner tests it on the
-devices next; the check is still owed before the version after.
+tests, no server walks. Unit tests, detekt, lint and the emulator look above covered that release. The owner was to
+try it on the devices. The check fell due before the next release (done, see “App tests and walks” before 0.59.0).
 
 **From the iPhone's round 1 (its session's note, 28 December 2026), not checked or fixed in the Kotlin.** The table is in
 `docs/plans/IOS_REVIEW_PLAN.md`, "Phase 2 log", column "Kotlin" (its numbers, not this file's). New to this list: a
@@ -374,8 +382,8 @@ the low ones and everything that needs a decision.
 
 **The PC was off (exit 75) from the first test run on.** By the owner's rule nothing was built on the Mac. So: Codex astra
 wrote each piece in its own worktree, a second Codex session reviewed each diff (read only), the writer got up to three
-rounds, and the orchestrator read the reports and the first diffs. **No line of round 3 has been compiled.** Each piece is
-one commit "WIP, untested" on `review-fix/<piece>` (to be squashed with a subject for people); briefs, reports and reviews
+rounds, and the orchestrator read the reports and the first diffs. **The PC runs followed in the morning** (done for
+all but piece 15, see “Tested and merged” below). Each piece started as one "WIP, untested" commit on `review-fix/<piece>`. Briefs, reports and reviews
 are in `/tmp/yabai-android-review/fix/` on the Mac.
 
 | Piece (branch `review-fix/…`) | Findings | Rounds | State of the last review |
@@ -388,10 +396,11 @@ are in `/tmp/yabai-android-review/fix/` on the Mac.
 | `18-lists` (`7bc35332`, 16 files) | R18a-c, E11, E12 first part | 2 | All five fixed, and four neighbouring gaps the review found. **Open:** a smart list's preview counts series tiles, the saved list counts issues. |
 | `19-downloads-readers` (`a58be56a`, 26 files) | R19a-b, R20a and c, E5, E7a-b, E13a | 2 | All fixed; the review's two blocking points (a present file shown as removed; old page names after a replaced archive) closed in round 2, **not reviewed again.** |
 
-**How to finish, per piece, in this order (14, 18, 17, 16, 19, 13; 15 last or redone):** merge `main` into the branch, run
+**The overnight plan** (see “Tested and merged” for the actual runs). The order was 14, 18, 17, 16, 19, 13,
+with 15 last or redone. For each piece, merge `main` into the branch, run
 its unit tests and detekt on the PC, run the new tests against `main` to see them fail there, read the diff once more,
 squash to one commit with a subject for people, merge into `claude/magical-bose-f39566`. Then all unit tests, detekt and
-lint once, and local `main` with `--ff-only`. **Expect merge conflicts:** 14 and 16 both change
+lint once, and local `main` with `--ff-only`. **Conflicts expected at the time:** 14 and 16 both change
 `KavitaCatalogSyncService.kt`; 13 and 16 both change `ComicsReaderEntry.kt` and `ComicsReaderState.kt`; 13, 15 and 17 touch
 `AppViewModel.kt`; 17 builds on round 2's catalog coordinator.
 
@@ -413,8 +422,8 @@ unit tests and detekt run, its new tests run against the old code, then squashed
 | 13 journal saves | `190ed0ec` | the tests do not compile (new seams) | **it did not compile:** Room's generated override clashed with the two `@Transaction` methods that take a function; `@JvmSuppressWildcards` on the parameter |
 
 Then once, on everything together: all unit tests, the four JVM modules, detekt, lint, the debug app and the app tests'
-compilation: BUILD SUCCESSFUL, 0 failures. **Not done:** no app test was run, nothing was looked at on the emulator, no
-review of the last writer rounds beyond these tests. In the first full run an old test hung for twelve minutes with an
+compilation: BUILD SUCCESSFUL, 0 failures. **App tests followed in the pre-version check** (done, see “App tests and walks”
+below). No emulator inspection or separate review of the last writer rounds then. In the first full run an old test hung for twelve minutes with an
 idle processor (`SourceNavigationPreferencesStoreTest`, "data store persists source order for startup cache reads", in
 `feature:navigation`, which no piece touches); it passed in the next run. It is the hang `CLAUDE.md` describes and
 is worth a fix of its own. `15-sessions` stays on its branch, unmerged.
@@ -445,24 +454,22 @@ complete. Released as 0.59.0 (versionCode 66) on the owner's word, 28 December 2
 `/tmp/.X11-unix/X0_` (since 27 December, 21:55, cause unknown); renamed back to `X0` on the owner's word. For the next
 one who runs the walks: `run_server_walk.py` makes its own output folder and fails if it exists.
 
-**A fault of round 1, found by the iPhone review and confirmed in the Kotlin (29 December): it is in 0.57 and 0.58.0.**
+**A fault of round 1, found by the iPhone review and confirmed in Kotlin. It shipped in 0.58.0 and was fixed in 0.59.0.**
 `148ae3f3` replaced the one download lock per server by one per file, so that opening a book no longer waits behind the
 queue. That lock was also the only limit on the queue: each queue entry is its own WorkManager job
-(`WorkManagerDownloadScheduler`, a unique work per entry), so now every queued entry transfers at once, and Kavita's
-whole-request limit of 120 s per file (`KavitaApi.downloadChapter`) can fail large files on a slow link. Fix written as
-piece **`20-download-queue`** (`c46bacf2`, 2 files, by the orchestrator, **not compiled**): a lock per server on the
-worker's path only (`downloadToLocalStorage`), `prepareDocumentForReading` stays free, as on the iPhone. Its test "the
-queue transfers one file at a time" must fail on `main`. Test and merge it first: it is the smallest and it repairs a
-released version.
+(`WorkManagerDownloadScheduler`, a unique work per entry). Queued entries could all transfer at once and hit Kavita's
+120 s limit per file on a slow link. Piece **`20-download-queue`** (`c46bacf2`, two files, by the orchestrator)
+added a lock per server on the worker's path only (`downloadToLocalStorage`). `prepareDocumentForReading` stays free,
+as on the iPhone. The test "the queue transfers one file at a time" failed on the old code (done, see “Tested and merged”,
+`a7a689e6`, first in the morning).
 
-**The iPhone's round 2 (its `57571b92`, `IOS_REVIEW_PLAN.md`, "Phase 2 log", a Kotlin column per row), to hold against
-the round-3 pieces while testing them, its numbers:** probably covered: R8 (piece 16), R16 (16), R10 (17), E4 (14), the
-journal removal of E8 (13); to check: R9 against 14 (the quick sync must not clear ids it has just fetched), R11 against
-19 (reserve the new download before deleting the copy), E3 against 18. Not written on Android: R21/R18 (an opening
-counter for a late import and "Read next"), R12 (a pull begun before "Mark unread"), R17 (page curl: save nothing during a
+**The iPhone's round 2 (`57571b92`, `IOS_REVIEW_PLAN.md`, "Phase 2 log"), using its numbers.** Compared with
+Android round 3, these look covered — R8 (piece 16), R16 (16), R10 (17), E4 (14), the
+journal removal of E8 (13); R9 (moved chapter) done in 14 (`KavitaCatalogFetch.kt:86-95`). To check: R11 against
+19 (reserve the new download before deleting the copy), E3 against 18. For R21/R18 check late imports separately.
+"Read next" already checks `readerSelectionRequestId` (`AppReaderCoordinator.kt:357-367`). Other candidates: R12 (a pull begun before "Mark unread"), R17 (page curl: save nothing during a
 corner drag), E5 (Grimmory file names), E6b-d, the bulk "mark read" of E8, E9 (`DownloadsSheet.kt:211`), E10 (a cut-off
-JPEG), P13 (per-cover identity in place of the reset after a sync). None is verified in the Kotlin yet; they are
-candidates for the next choice.
+JPEG), P13 (per-cover identity in place of the reset after a sync). The remaining comparisons are candidates for the next choice.
 
 **From the iPhone's review before its version (28 December 2026), candidates only, not verified in the Kotlin; the
 owner paused Android fixes after 0.59.0:** (1) Journal: a pull that began before an edit puts the old text back over a
@@ -473,14 +480,95 @@ piece. (3) Missing covers are not tried again after an unchanged sync or Kavita'
 downloaded": after a failed queue insert the same input counts as done. Files: `IOS_REVIEW_PLAN.md`, "Phase 2 log", the
 section of 28 December before the version.
 
-Still the owner's to decide: the rest of P2, G-B, R5b, R7 and the design items of "What I suggest", point 3. Not checked in
-the Kotlin: the five candidates of the iPhone review above.
+The four numbered candidates above still need Kotlin checks. The rest of P2, G-B and the visual choices in
+"What I suggest", point 3, wait for the owner. For R5b and R7 see the note below.
 
 ### Two decisions reported by the iPhone's review session (28 December 2026)
 
-Said by the owner in that session's chat, passed on by it; nothing is built on Android, and the owner has not repeated them here.
+The iPhone session passed on the owner's words from its chat. Neither change is built on Android. The owner has not repeated them here.
 
 - **R7, Remove download:** the file is deleted at once. Undo downloads the book again through the ordinary queue; when the server cannot
   be reached, Undo says so. No deferred deletion.
 - **R5b, change of server or account:** try once to send unsent progress and ratings to the old server, then drop what could not be
   sent; it never goes to the new server.
+
+## Carried over
+
+28 December 2026. Checked against 0.60.0. These are checks and choices, not a new round of fixes.
+The numbers in parentheses refer to the [October review](../archive/APP_REVIEW.md).
+
+### Readers and imports
+
+1. **EPUB (#26).** Turn a page in a fixed-layout book, leave and reopen. Check both a normal exit and a stop.
+   `ReadiumEpubNavigatorHost` reads the last locator on disposal even if no page change came.
+   Try Read next and Start from beginning with an old position. `EpubReaderFactory` passes no open mode.
+2. **Import (#32).** Try an illustrated EPUB with a bad mimetype. `LocalDocumentImportProbe` still tries
+   the comic codecs when EPUB validation fails.
+3. **Tall comics (#27, #38).** Check sharpness and the starting position at Fit width. The long edge still
+   stops at 4,096 px (`ComicPageImageDecoders`).
+4. **Page controls (#38).** Tap the thumb near both ends of a long comic and PDF. `ReaderSlider` draws the
+   thumb inside the track but takes taps over its full width. Try a failed page and look for Retry after opening.
+   On Android 9–12 check the Curl choice against the slide the reader can actually show.
+5. **RAR (#38, P22f).** Trim memory with an archive open. Check whether the next turn extracts it again.
+   `ArchiveComicPageSource` still clears the RAR cache.
+
+### Servers and reading data
+
+6. **Slow links (#28).** Try a large catalog on both servers and a slow Kavita download. The socket default is
+   5 s (`NetworkModule`). Kavita allows 120 s for a file even with the queue limit back.
+7. **Background downloads (#31).** Stop the process between files. Try a cold worker with reachability still
+   Unknown. Also try expedited work on Android 9–11 (`RemoteDownloadQueueWorkSupport`).
+8. **Sign-in (#29, R5a, R15).** Fail the request just after renewal, then try two renewals together.
+   `TokenRefresh` returns the new session only after the retry succeeds.
+9. **Grimmory (#30, #39, E10).** Switch between the two addresses, then change a cover. Check the offline
+   file both times. `GrimmoryContentRepository` uses the cover in the file name. The cover lookup has its own fallback.
+   Check the account status after a rejected refresh (`SourceSettingsPage`).
+10. **Read state (#11, #20, #33, #39, #43).** On both servers reset a half-read book and refresh. Check a
+    newer position on a second device, a partial Journal upload and Kavita's quick refresh. On Grimmory check
+    the “100” sent for Mark finished and the finish date after a reread (`GrimmoryProgressSyncSupport`).
+    Check Kavita's library types against a live server (`KavitaDtos.kt:593-600,679-684`).
+11. **Journal (#33).** Mark a half-read book finished. Check how many pages that adds when the previous
+    position is known and there is no timed session (`JournalPageCounting`, `ApplyReadStatusChangeUseCase`).
+
+### Screens and cleanup
+
+12. **Settings (#34, #36).** Hide a filter chip and drag the last visible one. Check for stale row bounds (`AppReorder`).
+    Check which syncs should leave Settings. `RemoteSourceConnectionForm.afterSync` still opens the Library
+    for a full sync there unless asked to stay.
+13. **Notices (#35).** Check the reader fonts, Readium, junrar and the other bundled libraries.
+    Settings takes its notices from `THIRD_PARTY_NOTICES.md`, which lists only Manrope.
+14. **[Lists and Journal](../archive/UI_POLISH_PLAN.md).** On the tablet try both editors, list filters,
+    picking a series and Undo. Save a magic shelf on a real Grimmory. Check a busy month with finished books
+    and lists in both orientations (`JournalPage`).
+15. **[Library and readers](../archive/UI_REDESIGN_PLAN.md).** Include cold start, rail jumps, cover colours,
+    scrolling and open reader panels in the tablet measurements. Try Details, Finished and refresh with real
+    covers on both servers. Run the current pile tests in `LibraryShelvesTopSlotTest` and `LibraryShelvesZoneActionsTest`.
+16. **Filters.** The November choice was inline Library and Language chips with counts up to eight values,
+    then a page. Location stayed separate. Loop shows six Library choices plus any others picked. Language opens on a page
+    (`LibraryFilterOverviewModel`, `LibraryFilterSectionsModel`). Ask the owner whether to bring back that rule, group long tag lists
+    and include comic writers in Author (`ItemMetadata`, `LibraryFilters`).
+17. **Kit.** Compare the remaining local rows and titles with the kit (K3, K5). Start with `FilterPanelRow`,
+    `SourceStartChoice`, reading defaults and Journal headings. Keep the actions each row needs.
+18. **[Server cleanup](../archive/SOURCE_REFACTOR_PLAN.md).** Consider moving `RemoteSourceConnectionUiState`
+    below Settings so `source:core` can drop that dependency. Generalise `CollectionSeries` only if BookOrbit
+    uses Kavita's model.
+
+### Already fixed or replaced
+
+- Journal history, first-page inflation and rereads — `ApplyReadStatusChangeUseCase`, `JournalPageCounting`, `JournalFinishes`.
+- Full-month averages on screen — `JournalHourlyPlot` uses totals and `JournalReadingModel` uses reading days.
+- Byte progress and queue messages — `DownloadsSheet`, `AppViewModel.showDownloadResult`.
+- Filter spelling in memory and SQL — `LibraryFilters.holdsName`, `LibraryFilteredGridRootsQuery`.
+- Settings copy, theme grouping, splash and Back — `SettingsHub`, `ReadingDefaultsPage`, `ThemeSettingsPage`, `AppLaunchSplashTheme`, `TopLevelScreens`.
+- Comic archive cancellation, skipped image types and pinches ending a book — `ComicArchiveCodecs`, `LocalDocumentSupport`, `ComicEndSwipe`.
+- PDF exit and locked-file errors — `PdfReaderSession`, `ReaderActiveSessionTracker`, `ReaderOpening`.
+- Drag-only reordering — `DrawerOrderSettingsGroup` has arrows and `FilterChipsSettingsPage` has a Move menu.
+- EPUB slider direction — `EpubReaderEntry` and `ReaderSlider`.
+- Grimmory comic progress and deleted books in a full Journal push — `GrimmoryProgressParsing`, `GrimmoryJournalSyncSupport`.
+- Kavita list editing, saved lists and key renewal — `KavitaListsApi`, `ServerShelves`, `KavitaSessionRenewal`.
+- New list and both editors — `NewListDialog`, `SmartListEditor`, `UserListEditor`.
+- Journal grid, shared headings and empty facet results — `JournalLayout`, `AppSectionHeading`, `LibraryFilterFacetPage`.
+- Compose upgrade, type, icons, cover colours and reader menus — `libs.versions.toml`, `LoopType`, `LoopIcons`, `AppCoverColors`, `ReaderSettingsPanel`.
+
+Stump and Browse are gone. Startup probes are off by design (`RemoteSourceConnectivityStartupCoordinator`).
+Paging stays in the [paging plan](LIBRARY_DB_PAGING_PLAN.md). Feature ideas are in the [roadmap](../../ROADMAP.md).

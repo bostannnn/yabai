@@ -1,61 +1,38 @@
 # Roadmap
 
-The index of open work, rewritten 2026-12-12. One entry per live plan in `docs/plans/`, with what is next in it.
-The plan's own status section is the detail and wins over this file. When a plan is finished, move it to
-`docs/archive/` and drop its entry. The old April 2026 roadmap is `docs/archive/ROADMAP_2026-04.md`.
+28 December 2026. Android **0.60.0** (versionCode 67) is out. The pre-version check passed. The owner's iPhone has **build 36**.
 
-## Features
+## Live plans
 
-- **Reader features** ([`READER_FEATURES_PLAN.md`](docs/plans/READER_FEATURES_PLAN.md)): highlights and notes,
-  bookmarks, search in the book, read aloud, export. Nothing built. Next: design-system mocks for highlights, and
-  decide which module owns the annotations.
-- **Servers** ([`SOURCE_REFACTOR_PLAN.md`](docs/plans/SOURCE_REFACTOR_PLAN.md)): steps 1-4 shipped (0.48.0,
-  0.49.0), Stump removed (0.50.0). Step 5 (BookOrbit) is paused until the iOS port is done.
+- [Android polish](docs/plans/ANDROID_POLISH_PLAN.md) — The frame and Library shipped in 0.56.0 and 0.57.0. Round 3 (six things from the tablet) is in 0.60.0. Next the owner tries it and judges the three movements, the gap and portrait layout. Full width for Lists and a mockup of the Journal deck are still open.
+- [Android review](docs/plans/ANDROID_REVIEW_PLAN.md) — Rounds 1–2 shipped in 0.58.0 and round 3 with the queue limit in 0.59.0. Review fixes are paused. Measure on the tablet. When the owner resumes fixes, redo sign-in and check the four iPhone findings. The rest of P2 and the design choices wait for the owner.
+- [Loop](docs/plans/LOOP_NATIVE_PLAN.md) — All six Library slices were out on Android by 0.55.0. Next the owner judges the screens and motion on both devices. Check scrolling, TalkBack and VoiceOver.
+- [iPhone port](IOS_PORT_PLAN.md) — Integrated. The iPad still needs the tablet changes. Renew signing between 31 December and 2 January.
+- [iPhone review](docs/plans/IOS_REVIEW_PLAN.md) — After build 36, immediate download removal and the Library sync fix are on local `main` only. R5 waits for the owner's choices about old account data. The next build needs their go-ahead, app tests, walks and a sync recording.
+- [Reader features](docs/plans/READER_FEATURES_PLAN.md) — Start with Loop mockups for EPUB highlights and notes. Decide where annotations live and whether they sync. Bookmarks, in-book search, read aloud and Markdown export follow.
+- [Code practices](docs/plans/CODE_PRACTICES_PLAN.md) — Steps 1–5 are done. Finish step 6 with the comic engine, routes, list mirroring and large coordinators in `app`. Step 7 covers cleartext, keys in URLs, logs and release builds.
+- [Library paging](docs/plans/LIBRARY_DB_PAGING_PLAN.md) — M3 is open. Move selection and item lookups off the full catalog before dropping `AppUiState.items`.
 
-## Polish and design
+**Loading.** Three of the six fixes shipped in 0.58.0 — cover cleanup, file checks and phone Search from Lists.
+Left are the Settings tag count (P19), the Journal deck (V2) and replaced Kavita covers (E10).
 
-- **Loop redesign** ([`LOOP_NATIVE_PLAN.md`](docs/plans/LOOP_NATIVE_PLAN.md)): the look and the motion for Android and iOS. The
-  prototypes are `docs/design/loop-system/screens/Yabai.html` and `docs/design/loop-system/motion/index.html`. Built and released
-  up to 0.55.0: Library, Book details, EPUB, the shared look, Journal, Settings and sources, the Library menu, search and
-  filters, the new Library with its pile, Kavita's stacks and series, Lists as folders, comics and PDF, and on Android the first
-  movements on trial. Next: the owner judges it on their devices; the iPhone's build with what the Android reviews changed.
-- **Android polish after 0.55.0** ([`ANDROID_POLISH_PLAN.md`](docs/plans/ANDROID_POLISH_PLAN.md)): what the owner found weird
-  on their tablet: the status bar, the rail, the pile on a series, smaller faults. In 0.56.0: one back layer with the rail on
-  it, the pile only on the unfiltered Library, Filters from the right. In 0.57.0: the list's handle with four widths, the strip
-  of all books in progress, Sort as a menu, quieter commands and captions. Paused by the owner on 27 December. Open: a gap
-  in the coloured card, portrait on a tablet, keep or drop for the three movements on trial, six loading faults shared with
-  the iPhone.
-- **iPhone review after build 34** ([`IOS_REVIEW_PLAN.md`](docs/plans/IOS_REVIEW_PLAN.md)): the review of 27 December 2026 for
-  speed, races, errors, visual differences and refactor candidates. Two rounds of fixes, the fix round of the review before the version and two fixes
-  for the start are on local `main` and, as build 36, on the owner's iPhone since 28 December (not pushed). Its fresh
-  start does about half the work of build 34's. Next: the owner's look at build 36; then the open decisions R5 and R13.
-- **Journal's four panels and the per-book Reading log**: planned with Shelf (`docs/archive/SHELF_REDESIGN_PLAN.md`), not
-  drawn in Loop yet. They need a Loop mock before they are built.
-- **Polish pass** ([`UI_POLISH_PLAN.md`](docs/plans/UI_POLISH_PLAN.md)): steps 1-4 built. Left: 5 (the
-  new-list dialog and editors), 6 (Library and other filter chips, not started), 7 (Journal grid, half built).
-- **Redesign** ([`UI_REDESIGN_PLAN.md`](docs/plans/UI_REDESIGN_PLAN.md)): long tracker. On 2026-12-12 it still
-  showed 37 unchecked and 43 half-done boxes. Some are likely stale (section 2, typography and icons, is unchecked,
-  yet Manrope and Material Symbols are in). Clean up its boxes before working from it. Open by design: 7 (reader
-  menus), "Not yet designed", "Open questions".
+**Decisions from the iPhone review.** On changing accounts or servers, try once to send progress and ratings
+to the old server, then drop what failed (Android R5b). Remove download deletes at once and Undo downloads
+again (R7). Both changes still need Android work.
 
-## Code health
+## BookOrbit
 
-- **Android review after 0.57.0** ([`ANDROID_REVIEW_PLAN.md`](docs/plans/ANDROID_REVIEW_PLAN.md)): the review of
-  27 December 2026 for performance, races, errors, visual inconsistencies and refactor candidates. Two rounds of fixes are
-  in 0.58.0 (its Phase 2 log), released without the pre-version check. Round 3 (data loss and wrong state, and the
-  download queue's limit) is in 0.59.0, with its pre-version check; its sign-in piece is held back. Next: redo the sign-in piece; judge the performance pieces on the tablet; the owner's open decisions (the rest of P2, G-B, R5b, R7, the design items).
-- **Code practices** ([`CODE_PRACTICES_PLAN.md`](docs/plans/CODE_PRACTICES_PLAN.md)): steps 1-5 done. Next: step 6
-  (move behaviour out of `app`), then step 7 (security and release hardening: cleartext traffic, the Kavita API key in
-  URLs).
-- **Library paging** ([`LIBRARY_DB_PAGING_PLAN.md`](docs/plans/LIBRARY_DB_PAGING_PLAN.md)): next is M3, dropping
-  `AppUiState.items` (the heap win). `items` is still in `AppUiState` on 2026-12-12.
-- **App review** ([`APP_REVIEW.md`](docs/plans/APP_REVIEW.md)): every P0 and P1 item is fixed. Left as of its last
-  status (2026-10-21): P2 #26-#35, P3 #36-#40, and the "Unfinished features" list. Many releases have shipped since,
-  so check each item against the code before fixing it. Stump items no longer apply.
+Paused until the iPhone port is done. The server refactor shipped in 0.48.0 and 0.49.0. Stump was removed in 0.50.0.
+Grimmory stays. The owner has yet to decide whether both servers can be active together. One proposal is to switch
+between them and match books by path, then ISBN, then title and author to keep downloads, lists, Journal and positions.
 
-## Ideas not planned yet
+## Ideas without a date
 
-- On-device neural voices for read aloud (`sherpa-onnx` with Piper or Kokoro), after the system-voice version.
-- PDF text (search, highlights, read aloud): Android 15's `getTextContents` or Readium's PDFium adapter.
-- "Open with" from a file manager, RAR5 CBRs, and PDF swipe and continuous mode (from the app review's
-  unfinished features).
+- Journal needs a Loop mockup for session lengths, pace, time to finish, time by genre and the per-book Reading log. Decide whether idle time counts.
+- Accounts could offer sign-out, server removal and direct Kavita API-key sign-in. Decide where to show the server name.
+- Books could share a default EPUB typeface and size. Neural voices could follow system read aloud.
+- Comics could split wide pages, turn pages while zoomed and let readers pinch to zoom in Scroll.
+- Android PDF could gain swipe, right-to-left reading, spreads and Scroll. Text needs a choice between Android 15 and PDFium.
+- Files could open from a file manager. RAR5 comics need reader support and a clearer error until then.
+- Downloads could resume partway through a file. A storage page could help clear copies left after a book disappears from the server.
+- Search by meaning could work on device. The old Browse page is gone.

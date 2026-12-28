@@ -21,14 +21,11 @@ Icons artifacts; a unit test enforces this. UI font: bundled Manrope at Loop's w
   - `LOOP_NATIVE_PLAN.md`: the redesign, Android and iOS, screen by screen. Its "Finishing plan" section says what is
     left, in which order, and which differences from Loop are known. Start here for any UI work.
   - `READER_FEATURES_PLAN.md`: highlights and notes, bookmarks, search in the book, read aloud (2026-12-12).
-  - `SOURCE_REFACTOR_PLAN.md`: one `RemoteSource` contract per server, `source:*` modules, so BookOrbit can be
-    added; what moved where (for the iOS port).
+  - `ANDROID_POLISH_PLAN.md`: the owner's tablet choices, what shipped and what to try on the device.
+  - `ANDROID_REVIEW_PLAN.md`: Android fixes, performance checks and work carried over from earlier plans.
+  - `IOS_REVIEW_PLAN.md`: the iPhone review, fixes and checks on the phone.
   - `CODE_PRACTICES_PLAN.md`: the 2026-11-05 code-practices review (duplication, coroutine and build hygiene,
     moving behaviour out of `app`).
-  - `UI_POLISH_PLAN.md`: the 2026-11-01 polish pass (Lists, Journal, Filters, Pages sort, Mark unread).
-  - `UI_REDESIGN_PLAN.md`: the visual redesign: what's done, what's left, and the design decisions.
-  - `APP_REVIEW.md`: the 2026-10-18 app review: the prioritized fix list, what is fixed (with commits), the
-    product decisions.
   - `LIBRARY_DB_PAGING_PLAN.md`: the library paging/performance work.
 - A plan that is finished moves to `docs/archive/` and leaves `ROADMAP.md`. The archive (the April-July 2026 docs,
   the old roadmap, the lists plan) is history: don't follow it.
