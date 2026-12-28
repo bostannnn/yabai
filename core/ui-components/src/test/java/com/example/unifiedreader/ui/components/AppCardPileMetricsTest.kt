@@ -1,0 +1,102 @@
+package com.example.unifiedreader.ui.components
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AppCardPileMetricsTest {
+    private val pile = AppCardPileMetrics(listOf(200, 120, 300), spacing = 16, viewport = 500, edge = 8f)
+
+    @Test
+    fun `natural positions include gaps but no trailing space`() {
+        assertEquals(0, pile.top(0))
+        assertEquals(216, pile.top(1))
+        assertEquals(352, pile.top(2))
+        assertEquals(652, pile.height)
+        assertEquals(80, pile.hang(1))
+        assertEquals(0, pile.hang(2))
+        assertEquals(AppCardPose(), pile.pose(0, -80f))
+        assertEquals(AppCardPose(), pile.pose(1, 208f))
+    }
+
+    @Test
+    fun `pin at the top and sink proportionally until the next stop`() {
+        val halfway = pile.pose(0, 104f)
+        assertEquals(104f, halfway.shift, 0f)
+        assertEquals(0.983f, halfway.scale, 0.0001f)
+        assertEquals(0.1f, halfway.dim, 0.0001f)
+        assertFalse(halfway.covered)
+        val under = pile.pose(0, 208f)
+        assertEquals(0.966f, under.scale, 0.0001f)
+        assertEquals(0.2f, under.dim, 0.0001f)
+        assertTrue(under.covered)
+        assertFalse(pile.pose(0, 207f).covered)
+    }
+
+    @Test
+    fun `one distance can cover the first card in just one column`() {
+        val (left, other) = appCardPileColumns(listOf(200, 408, 120, 180, 300), 2, 16, 500, 8f)
+        assertEquals(652, left.height)
+        assertEquals(604, other.height)
+        assertEquals(216, left.top(1))
+        assertEquals(424, other.top(1))
+        assertTrue(left.pose(0, 208f).covered)
+        assertEquals(0.5f, other.pose(0, 208f).depth, 0f)
+        assertFalse(other.pose(0, 208f).covered)
+        assertEquals(8f, left.top(1) - 272f + left.pose(1, 272f).shift, 0f)
+        assertEquals(0f, other.pose(1, 272f).shift, 0f)
+    }
+
+    @Test
+    fun `the shorter pile exits with its last card`() {
+        val distance = 376f
+        val tops = (0..2).map { pile.top(it) - distance + pile.pose(it, distance).shift }
+        assertEquals(listOf(-40f, -32f, -24f), tops)
+        assertFalse(pile.pose(2, distance).covered)
+    }
+
+    @Test
+    fun `a tall panel first scrolls its bottom into view then pins there`() {
+        val tall = AppCardPileMetrics(listOf(620, 200), 16, 500, 8f)
+        assertEquals(AppCardPose(), tall.pose(0, 120f))
+        assertEquals(30f, tall.pose(0, 150f).shift, 0f)
+        assertEquals(-120f, tall.pose(0, 628f).shift - 628f, 0f)
+    }
+
+    @Test
+    fun `a tall successor can completely obscure an earlier card before its stop`() {
+        val tall = AppCardPileMetrics(listOf(200, 800), 16, 500, 8f)
+        assertFalse(tall.pose(0, 215f).covered)
+        assertTrue(tall.pose(0, 216f).covered)
+        assertEquals(AppCardPose(), tall.pose(1, 516f))
+    }
+
+    @Test
+    fun `four edges show then the oldest slips away with capped dimming`() {
+        val many = AppCardPileMetrics(List(8) { 96 }, 16, 500, 8f)
+        val tops = (0..4).map { many.top(it) - 416f + many.pose(it, 416f).shift }
+        assertEquals(listOf(0f, 8f, 16f, 24f, 32f), tops)
+        assertEquals(0.62f, many.pose(0, 416f).dim, 0f)
+        assertFalse(many.pose(0, 483f).hidden)
+        assertTrue(many.pose(0, 484f).hidden)
+        assertEquals(0.83f, many.pose(0, 640f).scale, 0.0001f)
+    }
+
+    @Test
+    fun `reduced motion or no successor leaves the column plain`() {
+        assertFalse(appCardColumnStacks(0, 1, 8, motion = false))
+        assertFalse(appCardColumnStacks(1, 2, 8, motion = false))
+        assertTrue(appCardColumnStacks(0, 1, 2, motion = true))
+        assertTrue(appCardColumnStacks(0, 2, 3, motion = true))
+        assertFalse(appCardColumnStacks(1, 2, 3, motion = true))
+    }
+
+    @Test
+    fun `an empty column and a single card need no stack`() {
+        assertEquals(0, AppCardPileMetrics(emptyList(), 16, 500, 8f).height)
+        val single = AppCardPileMetrics(listOf(800), 16, 500, 8f)
+        assertEquals(800, single.height)
+        assertEquals(AppCardPose(), single.pose(0, 720f))
+    }
+}

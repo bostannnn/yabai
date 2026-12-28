@@ -1,81 +1,79 @@
 package com.example.unifiedreader.feature.journal
 
+import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.AppWindowHeight
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class JournalLayoutTest {
     private val everything = JournalSlot.entries.toSet()
 
     @Test
-    fun `a full month is rows of twelve that open with the reading time`() {
-        val rows = journalLayout(month = true, wide = true, present = everything - JournalSlot.TimeByMonth)
+    fun `two piles require 880 usable dp and ordinary text`() {
+        assertFalse(journalWide(879.dp, AppWindowHeight.Medium, 1f))
+        assertTrue(journalWide(880.dp, AppWindowHeight.Medium, 1.25f))
+        assertFalse(journalWide(1140.dp, AppWindowHeight.Expanded, 1.3f))
+        assertFalse(journalWide(940.dp, AppWindowHeight.Compact, 1f))
+    }
 
+    @Test
+    fun `a full month follows K in reading order across the two piles`() {
+        val cards = journalLayout(month = true, wide = true, present = everything)
         assertEquals(
             listOf(
-                listOf(JournalCellLayout(12, listOf(JournalSlot.WhenYouRead))),
-                listOf(
-                    JournalCellLayout(7, listOf(JournalSlot.ReadingDays)),
-                    JournalCellLayout(5, listOf(JournalSlot.Ratings, JournalSlot.Pages)),
-                ),
-                listOf(JournalCellLayout(7, listOf(JournalSlot.WhatYouRead)), JournalCellLayout(5, listOf(JournalSlot.Finished))),
-                listOf(JournalCellLayout(12, listOf(JournalSlot.MostRead))),
-                listOf(JournalCellLayout(12, listOf(JournalSlot.Lists))),
+                JournalSlot.WhenYouRead, JournalSlot.ReadingDays,
+                JournalSlot.Ratings, JournalSlot.WhatYouRead,
+                JournalSlot.Finished, JournalSlot.Pages,
+                JournalSlot.MostRead, JournalSlot.Lists,
             ),
-            rows,
+            cards,
         )
     }
 
     @Test
-    fun `an empty panel steps aside and what is left fills its row`() {
+    fun `skip absent panels before dealing the cards`() {
         val thin = setOf(JournalSlot.WhenYouRead, JournalSlot.ReadingDays, JournalSlot.Pages, JournalSlot.WhatYouRead)
-
-        val rows = journalLayout(month = true, wide = true, present = thin)
-
         assertEquals(
-            listOf(
-                listOf(JournalCellLayout(12, listOf(JournalSlot.WhenYouRead))),
-                listOf(JournalCellLayout(7, listOf(JournalSlot.ReadingDays)), JournalCellLayout(5, listOf(JournalSlot.Pages))),
-                listOf(JournalCellLayout(12, listOf(JournalSlot.WhatYouRead))),
-            ),
-            rows,
+            listOf(JournalSlot.WhenYouRead, JournalSlot.ReadingDays, JournalSlot.WhatYouRead, JournalSlot.Pages),
+            journalLayout(month = true, wide = true, present = thin),
         )
     }
 
     @Test
-    fun `every set of panels is placed once, in rows of twelve`() {
+    fun `every available panel appears exactly once in either layout`() {
         val slots = JournalSlot.entries
         for (mask in 0 until (1 shl slots.size)) {
             val present = slots.filterIndexed { index, _ -> mask and (1 shl index) != 0 }.toSet()
             for (month in listOf(true, false)) {
                 val expected = if (month) present - JournalSlot.TimeByMonth else present
-                val rows = journalLayout(month = month, wide = true, present = present)
-                rows.forEach { row -> assertEquals(12, row.sumOf(JournalCellLayout::span)) }
-                assertEquals(expected, rows.flatten().flatMap(JournalCellLayout::slots).toSet())
-                assertEquals(expected.size, rows.flatten().sumOf { it.slots.size })
+                for (wide in listOf(true, false)) {
+                    val cards = journalLayout(month, wide, present)
+                    assertEquals(expected, cards.toSet())
+                    assertEquals(expected.size, cards.size)
+                }
             }
         }
     }
 
     @Test
-    fun `below the grid every panel is a row of its own, in the same order`() {
-        val rows = journalLayout(month = false, wide = false, present = everything)
-
+    fun `one pile keeps the phone order with pages after ratings`() {
         assertEquals(
             listOf(
                 JournalSlot.WhenYouRead, JournalSlot.ReadingDays, JournalSlot.Ratings, JournalSlot.Pages, JournalSlot.WhatYouRead,
                 JournalSlot.Finished, JournalSlot.TimeByMonth, JournalSlot.MostRead, JournalSlot.Lists,
             ),
-            rows.map { row -> row.single().slots.single() },
+            journalLayout(month = false, wide = false, present = everything),
         )
     }
 
     @Test
-    fun `the year has its months beside what was read most`() {
-        val rows = journalLayout(month = false, wide = true, present = everything)
-
+    fun `the year keeps its months beside most read before the last list`() {
+        val cards = journalLayout(month = false, wide = true, present = everything)
         assertEquals(
-            listOf(JournalCellLayout(5, listOf(JournalSlot.TimeByMonth)), JournalCellLayout(7, listOf(JournalSlot.MostRead))),
-            rows[3],
+            listOf(JournalSlot.TimeByMonth, JournalSlot.MostRead, JournalSlot.Lists),
+            cards.drop(6),
         )
     }
 }

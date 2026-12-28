@@ -85,7 +85,11 @@ class JournalMotionTest {
     }
 
     @Test
-    fun `other filled hours can shimmer and panel lights keep moving`() {
+    fun `other filled hours can shimmer and panel lights keep moving only while exposed`() {
+        assertEquals(JournalStill, journalMotionEntry(125L, enabled = true, covered = true))
+        assertEquals(JournalStill, journalMotionEntry(125L, enabled = false, covered = false))
+        assertEquals(JournalStill, journalMotionEntry(JournalStill, enabled = true, covered = false))
+        assertEquals(125L, journalMotionEntry(125L, enabled = true, covered = false))
         assertTrue(journalNeedsFrame(8_000L, journalOnlyReadingHour(listOf(1L, 0L, 1L))))
         assertTrue(journalNeedsFrame(8_000L, journalOnlyReadingHour(null)))
     }

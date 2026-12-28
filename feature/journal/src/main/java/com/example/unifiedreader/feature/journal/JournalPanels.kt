@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -40,8 +39,8 @@ import com.example.unifiedreader.ui.theme.LoopType
 
 /**
  * One of the journal's panels, in its own [light]: the same dark, coloured panel in every theme, and a plain
- * raised one on a high-contrast theme. In a row of the journal's grid it fills the height the row gives it;
- * elsewhere it is as tall as its content. Inside, the theme's colours are the light's, so the kit's buttons,
+ * raised one on a high-contrast theme. Each panel is as tall as its content.
+ * Inside, the theme's colours are the light's, so the kit's buttons,
  * bars and text come out right. A sheet opened from a panel belongs outside it, or it would be lit too.
  */
 @Composable
@@ -62,7 +61,6 @@ internal fun JournalPanel(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxHeight()
                     .fillMaxWidth()
                     .then(if (plain) Modifier else Modifier.journalLight(light, beam))
                     .padding(AppLayout.inset),

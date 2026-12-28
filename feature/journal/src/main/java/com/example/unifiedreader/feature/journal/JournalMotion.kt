@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -17,6 +18,7 @@ import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.unifiedreader.ui.components.LocalAppCardCovered
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -60,6 +62,10 @@ internal class JournalMotion(
     }
 }
 
+// A pinned card still intersects the viewport even when the next card hides all of its content.
+internal fun journalMotionEntry(enteredAt: Long, enabled: Boolean, covered: Boolean): Long =
+    if (enabled && !covered) enteredAt else JournalStill
+
 // The chart selects the peak by default. Panel lights have no hourly values.
 internal fun journalOnlyReadingHour(values: List<Long>?): Int? =
     values?.let { hours -> hours.indices.singleOrNull { hours[it] > 0L } }
@@ -79,11 +85,12 @@ internal fun rememberJournalMotion(values: List<Long>? = null): JournalMotion {
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
     val hourly = values != null
     val motion = remember(lifecycle, scale, hourly) { JournalMotion(hourly, lifecycle, scale) }
+    val covered by rememberUpdatedState(LocalAppCardCovered.current)
     LaunchedEffect(motion, values) {
         // Resuming alone doesn't restart the rise. Only a new entry or new totals do.
         val changedAt = SystemClock.elapsedRealtime()
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            snapshotFlow { if (motion.enabled) motion.enteredAt else JournalStill }.collectLatest { entered ->
+            snapshotFlow { journalMotionEntry(motion.enteredAt, motion.enabled, covered) }.collectLatest { entered ->
                 if (entered != JournalStill) motion.play(maxOf(changedAt, entered), values)
             }
         }

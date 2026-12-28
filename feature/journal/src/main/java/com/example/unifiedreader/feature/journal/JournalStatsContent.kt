@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -39,8 +38,8 @@ import com.example.unifiedreader.ui.theme.AppMotion
 
 /**
  * The journal: the period's name with its arrows and Month / Year, then the period in lit panels
- * (see [journalLayout]): rows that end flush where the window is wide, one panel to a row on
- * phones and portrait tablets. A panel with nothing in it steps aside,
+ * (see [journalLayout]). The panels pile up independently in two columns on wide tablets,
+ * or in one column on smaller screens and with large text. An empty panel steps aside,
  * and a period with nothing at all shows one empty state. Days, books and names open the
  * journal's side sheet.
  */
@@ -100,7 +99,7 @@ fun JournalStatsContent(
     }
 }
 
-/** The page itself: the header, then the period's rows, or what an empty period or an empty journal says. */
+/** The page itself: the header, then the period's panels, or what an empty period or an empty journal says. */
 @Composable
 private fun JournalPageColumn(
     page: JournalPage,
@@ -120,8 +119,7 @@ private fun JournalPageColumn(
     BoxWithConstraints(modifier) {
         val sidePadding = appGutter()
         val width = (maxWidth - sidePadding * 2).coerceAtMost(JournalMaxWidth)
-        val wide = width >= JournalTwoColumnMinWidth
-        val rows = remember(page, wide) { journalLayout(month = page.month, wide = wide, present = page.slots) }
+        val viewport = maxHeight
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -159,17 +157,17 @@ private fun JournalPageColumn(
                 }
                 return@LazyColumn
             }
-            rows.forEach { row ->
-                section(row.joinToString { cell -> cell.slots.joinToString() }) { JournalGridRow(page, row, now, width) }
+            section(JournalPanelsKey) {
+                JournalPagePanels(page, now, width, viewport, listState)
             }
         }
     }
 }
 
-/** One of the journal's rows, centred and no wider than the journal's column. */
+/** A section of the journal, centred and no wider than the journal's column. */
 private fun LazyListScope.section(key: String, content: @Composable () -> Unit) {
     item(key = key) {
-        // A period with more or fewer panels moves the rows instead of cutting.
+        // A period with more or fewer panels moves the sections instead of cutting.
         Box(
             modifier = Modifier
                 .animateItem(
@@ -185,5 +183,4 @@ private fun LazyListScope.section(key: String, content: @Composable () -> Unit) 
 
 
 private val JournalMaxWidth = 1140.dp
-private val JournalTwoColumnMinWidth = 880.dp // the grid's rows from here
 private val MenuButtonRoom = 56.dp
