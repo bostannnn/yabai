@@ -366,18 +366,16 @@ public actor KtorKavitaApi: KavitaApi {
   public func getSeries(accessToken: String, apiKey: String?) async throws -> [KavitaSeriesEntry] {
     let key = nonblank(apiKey) ?? activeApiKey
     if nonblank(key) != nil { activeApiKey = key }
-    let dtos: [KavitaSeriesDto] = try await transport.json(
-      "/api/Series/all-v2", method: "POST", token: accessToken,
-      query: [("PageNumber", "0"), ("PageSize", "10000"), ("context", "1")],
-      body: KavitaFilterV2Dto())
+    let dtos: [KavitaSeriesDto] = try await transport.pages(
+      "/api/Series/all-v2", method: "POST", token: accessToken, body: KavitaFilterV2Dto(),
+      id: \.id, query: { $0 + [("context", "1")] })
     return dtos.compactMap { $0.toEntry(baseUrl: transport.baseUrl, apiKey: key) }
   }
   public func getRecentlyUpdatedSeries(accessToken: String) async throws
     -> [KavitaSeriesUpdateEntry]
   {
-    let dtos: [KavitaGroupedSeriesDto] = try await transport.json(
-      "/api/Series/recently-updated-series", method: "POST", token: accessToken,
-      query: [("PageNumber", "0"), ("PageSize", "10000")])
+    let dtos: [KavitaGroupedSeriesDto] = try await transport.pages(
+      "/api/Series/recently-updated-series", method: "POST", token: accessToken)
     return dtos.compactMap { $0.toUpdateEntry() }
   }
   public func getSeriesDetail(accessToken: String, series: KavitaSeriesEntry) async throws
@@ -465,9 +463,9 @@ public actor KtorKavitaApi: KavitaApi {
   public func getReadingHistory(accessToken: String, libraryId: Int) async throws
     -> [KavitaReadingHistoryItemDto]
   {
-    try await transport.json(
+    try await transport.pages(
       "/api/Stats/reading-history", token: accessToken,
-      query: [("Libraries", String(libraryId)), ("PageNumber", "0"), ("PageSize", "10000")])
+      query: { [("Libraries", String(libraryId))] + $0 })
   }
   public func downloadPageImage(
     accessToken: String, chapterId: String, pageIndex: Int, apiKey: String?

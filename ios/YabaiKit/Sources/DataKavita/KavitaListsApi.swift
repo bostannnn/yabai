@@ -407,12 +407,9 @@ public struct KtorKavitaListsApi: KavitaListsApi {
     try await collections.deleteCollection(accessToken: accessToken, collectionId: collectionId)
   }
   public func getReadingLists(accessToken: String) async throws -> [KavitaReadingList] {
-    let dtos: [KavitaReadingListInfoDto] = try await transport.json(
-      "/api/ReadingList/lists", method: "POST", token: accessToken,
-      query: [
-        ("PageNumber", "0"), ("PageSize", "10000"), ("includePromoted", "true"),
-        ("sortByLastModified", "false"),
-      ])
+    let dtos: [KavitaReadingListInfoDto] = try await transport.pages(
+      "/api/ReadingList/lists", method: "POST", token: accessToken, id: \.id,
+      query: { $0 + [("includePromoted", "true"), ("sortByLastModified", "false")] })
     return dtos.compactMap { $0.toReadingList() }
   }
   public func getReadingListEntries(accessToken: String, readingListId: String) async throws

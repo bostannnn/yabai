@@ -7,9 +7,11 @@ import Testing
 struct StubReply: Sendable {
   var body: Data
   var status: Int
-  init(_ text: String = "", status: Int = 200) {
+  var headers: [String: String]
+  init(_ text: String = "", status: Int = 200, headers: [String: String] = [:]) {
     body = Data(text.utf8)
     self.status = status
+    self.headers = headers
   }
 }
 final class HTTPFixture: Sendable {
@@ -70,7 +72,7 @@ final class KavitaURLProtocol: URLProtocol, @unchecked Sendable {
       let reply = try state.handler(captured)
       let response = HTTPURLResponse(
         url: request.url!, statusCode: reply.status, httpVersion: "HTTP/1.1",
-        headerFields: ["Content-Type": "application/json"])!
+        headerFields: ["Content-Type": "application/json"].merging(reply.headers) { $1 })!
       client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
       client?.urlProtocol(self, didLoad: reply.body)
       client?.urlProtocolDidFinishLoading(self)
