@@ -1,4 +1,5 @@
 import CoreCommon
+import CoreModel
 import FeatureLibrary
 import FeatureLibraryShelves
 import Foundation
@@ -49,20 +50,33 @@ struct AppLibraryComputedState: Hashable, Sendable {
     let ticket = generation
     // A worker can finish immediately. Commit must hop to this actor, after job registration.
     job = scope.launch { [computer, shelfComputer, resolver, self] in
-      try Task.checkCancellation()
-      let start = ContinuousClock.now
-      let projection = try derivedKey.map { _ in
-        try computer.compute(base.toLibraryDerivedStateInput())
-      }
-      var computedShelves: LibraryShelvesState?
-      if shelvesKey != nil {
+      do {
         try Task.checkCancellation()
-        let input = try await resolver?.resolve(state: base) ?? base.toLibraryShelvesInput()
-        computedShelves = shelfComputer.compute(input)
+        let start = ContinuousClock.now
+        let projection = try derivedKey.map { _ in
+          try computer.compute(base.toLibraryDerivedStateInput())
+        }
+        var computedShelves: LibraryShelvesState?
+        if shelvesKey != nil {
+          try Task.checkCancellation()
+          let input = try await resolver?.resolve(state: base) ?? base.toLibraryShelvesInput()
+          computedShelves = shelfComputer.compute(input)
+        }
+        let result = AppLibraryComputedState(derivedState: projection, shelvesState: computedShelves)
+        try await self.finish(ticket, start, result, onComputed)
+      } catch {
+        await self.clearPending(ticket)
+        try Task.checkCancellation()
+        if isCancellation(error) { throw CancellationError() }
+        Logger(subsystem: "yabai", category: "Library").error("Library recompute failed")
       }
-      let result = AppLibraryComputedState(derivedState: projection, shelvesState: computedShelves)
-      try await self.finish(ticket, start, result, onComputed)
     }
+  }
+  private func clearPending(_ ticket: UInt64) {
+    guard ticket == generation else { return }
+    job = nil
+    derived = nil
+    shelves = nil
   }
   private func finish(
     _ ticket: UInt64, _ start: ContinuousClock.Instant, _ result: AppLibraryComputedState,
@@ -74,9 +88,7 @@ struct AppLibraryComputedState: Hashable, Sendable {
     Logger(subsystem: "com.example.unifiedreader", category: "LibraryPerf").debug(
       "recompute.async total: \(elapsed.description) derived=\(result.derivedState != nil) shelves=\(result.shelvesState != nil)"
     )
-    job = nil
-    derived = nil
-    shelves = nil
+    clearPending(ticket)
     onComputed(result)
   }
 }

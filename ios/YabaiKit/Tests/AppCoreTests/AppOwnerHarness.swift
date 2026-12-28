@@ -40,7 +40,7 @@ import YabaiUI
   init(hydrated: Bool = true, composite: DatabaseRemoteCatalogRepository? = nil,
        saved: AppActiveRouteSnapshot? = nil, restores: [String] = [],
        sessions: any ReaderSessionStore = PendingStore(), initialCatalog: LaunchCatalog? = nil,
-       sampleItems: [ReadableItem]? = nil) throws {
+       sampleItems: [ReadableItem]? = nil, readerSyncs: [any SourceProgressSync] = []) throws {
     if let sampleItems { catalog.items.set(sampleItems) }
     if let initialCatalog {
       catalog.libraries.set(initialCatalog.libraries)
@@ -122,7 +122,7 @@ import YabaiUI
       autoFlushPolicy: autoFlush, readerWorkCoordinator: work)
     let reader = AppReaderCoordinator(
       libraryProgressRefreshCoordinator: .init(libraryStateAssembler: assembler, readerSessionStore: sessions),
-      syncItemProgressUseCase: .init(sourceProgressSyncRegistry: .init(syncs: [])),
+      syncItemProgressUseCase: .init(sourceProgressSyncRegistry: .init(syncs: readerSyncs)),
       pendingProgressFlushCoordinator: pending,
       nextItemResolver: .init(libraryStateAssembler: assembler, readerSessionStore: sessions),
       readableItemLookup: lookup,

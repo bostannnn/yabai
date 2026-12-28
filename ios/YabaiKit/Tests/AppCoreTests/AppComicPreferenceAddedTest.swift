@@ -8,7 +8,70 @@ import FeatureReaderPreferences
 import Foundation
 import Testing
 
+private final class DelayedComicData: PreferencesDataStore {
+  let snapshots = AsyncThrowingStream<PreferencesSnapshot, any Error>.makeStream()
+  let failFirst = CurrentValueFlow(false)
+  var data: ModelFlow<PreferencesSnapshot> {
+    ModelFlow { [self] in
+      if failFirst.value {
+        failFirst.set(false)
+        return AsyncThrowingStream { $0.finish(throwing: PreferencesIOError()) }
+      }
+      return snapshots.stream
+    }
+  }
+  func edit(_ mutation: @Sendable (inout MutablePreferences) throws -> Void) async throws {
+    var values = MutablePreferences()
+    try mutation(&values)
+    snapshots.continuation.yield(values.snapshot)
+  }
+}
+
 struct AppComicPreferenceAddedTest {
+  @Test(arguments: [false, true])
+  func directionSurvivesDelayedPreferences(retry: Bool) async throws {
+    let h = try ReaderPersistenceHarness()
+    let data = DelayedComicData()
+    data.failFirst.set(retry)
+    let store = UserDefaultsComicReadingDirectionPreferencesStore(
+      dataStore: data, scope: h.scope, ioRetryDelayMillis: 0)
+    h.store.updateSession(item: akiraIssue, preferences: [ComicsReadingDirectionKey: "LTR"])
+    let controller = AppComicReadingDirectionController(
+      preferencesStore: store, readerSessionStore: h.store, readableItemRepository: ComicTestCatalog([akiraIssue]))
+    let published = ReaderTestGate()
+    let job = Task { await controller.observePreferences { _ in published.open() } }
+    defer { job.cancel(); h.scope.cancel() }
+    try await published.wait()
+    try await Task.sleep(for: .milliseconds(50))
+    try await store.setLibraryDirection(libraryId: akiraIssue.libraryId, direction: .rtl)
+    try await waitForReaderValue { store.preferencesFlow.value.libraryDirectionsById[akiraIssue.libraryId] == .rtl }
+    #expect(h.store.getSession(item: akiraIssue)?.preferences[ComicsReadingDirectionKey] == "LTR")
+    try await store.setLibraryDirection(libraryId: akiraIssue.libraryId, direction: .ltr)
+    try await waitForReaderValue { h.store.getSession(item: akiraIssue)?.preferences[ComicsReadingDirectionKey] == "" }
+  }
+
+  @Test(arguments: [false, true])
+  func modeSurvivesDelayedPreferences(retry: Bool) async throws {
+    let h = try ReaderPersistenceHarness()
+    let data = DelayedComicData()
+    data.failFirst.set(retry)
+    let store = UserDefaultsComicReaderModePreferencesStore(
+      dataStore: data, scope: h.scope, ioRetryDelayMillis: 0)
+    h.store.updateSession(item: akiraIssue, preferences: [ComicsReaderModeKey: "Paged"])
+    let controller = AppComicReaderModeController(
+      preferencesStore: store, readerSessionStore: h.store, readableItemRepository: ComicTestCatalog([akiraIssue]))
+    let published = ReaderTestGate()
+    let job = Task { await controller.observePreferences { _ in published.open() } }
+    defer { job.cancel(); h.scope.cancel() }
+    try await published.wait()
+    try await Task.sleep(for: .milliseconds(50))
+    try await store.setLibraryMode(libraryId: akiraIssue.libraryId, mode: .verticalScroll)
+    try await waitForReaderValue { store.preferencesFlow.value.libraryModesById[akiraIssue.libraryId] == .verticalScroll }
+    #expect(h.store.getSession(item: akiraIssue)?.preferences[ComicsReaderModeKey] == "Paged")
+    try await store.setLibraryMode(libraryId: akiraIssue.libraryId, mode: .paged)
+    try await waitForReaderValue { h.store.getSession(item: akiraIssue)?.preferences[ComicsReaderModeKey] == "" }
+  }
+
   @Test func p1ModeWritesKeepLastLibraryAndSeriesChoices() async throws {
     let harness = try ReaderPersistenceHarness()
     defer { harness.scope.cancel() }

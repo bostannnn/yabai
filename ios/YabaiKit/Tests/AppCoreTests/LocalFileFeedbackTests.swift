@@ -4,6 +4,32 @@ import Testing
 @testable import YabaiUI
 
 @MainActor struct LocalFileFeedbackTests {
+  @Test func lateImportAddsBookWithoutReplacingNewReader() async throws {
+    let h = try AppOwnerHarness()
+    defer { h.stop() }
+    let app = h.owner
+    app.onDocumentImported(URL(fileURLWithPath: "/imports/akira.cbz"))
+    // Both actions happen before the queued import gets its first MainActor turn.
+    app.onItemSelected(akiraIssue(1))
+    try #require(app.uiState.selectedItemId == akiraIssue(1).id)
+    try await libraryWait { app.toasts.current?.message.icon == .added }
+    #expect(app.uiState.items.contains(ownerCBZ))
+    #expect(app.uiState.selectedItemId == akiraIssue(1).id)
+    #expect(app.uiState.activeReader == .CBZ)
+  }
+
+  @Test func unreadableImportPreservesOpenReader() async throws {
+    let h = try AppOwnerHarness()
+    defer { h.stop() }
+    let app = h.owner
+    app.onItemSelected(akiraIssue(1))
+    try #require(app.uiState.selectedItemId == akiraIssue(1).id)
+    app.onDocumentImported(URL(fileURLWithPath: "/imports/bad.bin"))
+    try await libraryWait { app.toasts.current?.message.text == AppToasts.unreadableFile().text }
+    #expect(app.uiState.selectedItemId == akiraIssue(1).id)
+    #expect(app.uiState.activeReader == .CBZ)
+  }
+
   @Test func failedImportReportsStorageAndAllowsRetry() async throws {
     let h = try AppOwnerHarness()
     defer { h.stop() }

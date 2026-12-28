@@ -39,6 +39,27 @@ struct RemoteCoverPreloaderTest {
     #expect(source.requested.withLock { $0.count } == 0)
   }
 
+  @Test(arguments: [false, true])
+  @MainActor func unreachablePreloadCountsOnlyMissingVariants(offline: Bool) async throws {
+    let policy = RemoteSourceConnectivityPolicy()
+    if offline { policy.markUnavailable(.KAVITA) }
+    let lookups = Mutex(0)
+    let source = TestCoverSource(lookup: { _, variant in
+      #expect(!Thread.isMainThread)
+      lookups.withLock { $0 += 1 }
+      return variant == .Grid ? .init(uri: URL(fileURLWithPath: "/tmp/Grid.jpg"), isPersistent: true) : nil
+    })
+    let preloader = RemoteCoverPreloader(coverDataSources: [.KAVITA: source], remoteSourceConnectivityPolicy: policy)
+    let result = try await preloader.preload(
+      sourceType: .KAVITA, items: [item], variants: [.Grid, .GridLarge]) { _ in }
+    #expect(result.succeededCount == 1)
+    #expect(result.failures.map(\.variant) == [.GridLarge])
+    let cached = try await preloader.preload(sourceType: .KAVITA, items: [item], variants: [.Grid]) { _ in }
+    #expect(cached.message == "Preloaded 1 covers.")
+    #expect(lookups.withLock { $0 } == 3)
+    #expect(source.requested.withLock { $0.isEmpty })
+  }
+
   @Test func preloadReportsFailedCoverTargetDetails() async throws {
     let source = TestCoverSource(fetch: { _ in
       throw NSError(domain: "cover", code: 1, userInfo: [NSLocalizedDescriptionKey: "boom"])

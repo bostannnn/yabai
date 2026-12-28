@@ -207,8 +207,32 @@ import YabaiUI
         driver.pagination.attach(self)
         curl.navigator = driver; updateCurl()
     }
-    func acceptLocation(_ event: EpubNavigatorLocation, restoring: Bool = false) throws {
+    func acceptLocation(_ event: EpubNavigatorLocation, restoring: Bool = false, snapBack: Bool = false) throws {
         guard let model = publication?.model else { return }
+        if let turn = curl.session {
+            // Readium moves behind the covering image. Wake the snapshot waiter, but
+            // publish only the final measurement when the cover comes off.
+            if turn.settleLocation == nil {
+                let page = currentPage, moved = positionMovedSinceOpen
+                turn.settleLocation = { [weak self, origin = turn.origin] location, committed in
+                    guard let self else { return }
+                    currentPage = page
+                    positionMovedSinceOpen = moved
+                    guard let location else { return }
+                    let returned = !committed && navigator?.pagination.shows(origin, in: location) == true
+                    try acceptLocation(location, snapBack: returned)
+                }
+                positionMovedSinceOpen = false
+            }
+            turn.preview = event
+            // Automatic turns show the incoming folio during the animation. Do
+            // not let a leave flush pair that number with the preceding locator.
+            if turn.automatic {
+                currentPage = event.locator.locations.position ?? model.readingOrderPositionFor(event.locator) ?? event.page.pageIndex + 1
+            }
+            curl.signalPageChange()
+            return
+        }
         let locator = event.locator.withReadingOrderIndex(model.readingOrderIndexOf(event.locator))
         let canSave = initialRestoreLocked && !restoring
         // A restored viewport can report the same location again once layout settles.
@@ -218,12 +242,13 @@ import YabaiUI
         pageCount = bookProgress.pageCount > 0 ? bookProgress.pageCount : model.readingOrder.count
         let page = locator.locations.position ?? model.readingOrderPositionFor(locator) ?? event.page.pageIndex + 1
         if page > 0 { currentPage = page }
-        if readerTouched { positionMovedSinceOpen = true }
+        if readerTouched && !snapBack { positionMovedSinceOpen = true }
         secondSpreadPage = event.page.totalPages == nil ? nil : model.epubSecondSpreadPage(
             locator: locator, resourcePage: event.page, resourcePositions: bookProgress.resourcePositions)
         currentProgress = CoreModel.clamped(locator.locations.totalProgression ?? locator.locations.progression
             ?? (pageCount > 0 ? Double(page) / Double(pageCount) : currentProgress), 0, 1)
         curl.onPageChanged(isAtBookStart: event.page.pageIndex == 0 && model.readingOrderIndexOf(locator) == 0, isAtBookEnd: event.isAtBookEnd)
+        if snapBack { return }
         notes.locationChanged(currentHref)
         guard canSave else {
             resumeIsFinished = restoredProgress?.isFinished ?? false
@@ -236,6 +261,12 @@ import YabaiUI
             try saveReadingPosition(locator: locator, page: page, progress: currentProgress, finished: resumeIsFinished)
         }
     }
-    func retry() { disposeNavigator(); publication?.close(); publication = nil; openAttempt += 1 }
+    func retry() {
+        disposeNavigator(); publication?.close(); publication = nil
+        initialRestoreLocked = false
+        readerTouched = false
+        positionMovedSinceOpen = false
+        openAttempt += 1
+    }
     func report(_ error: any Error) { if !(error is CancellationError) { lastError = String(describing: error) } }
 }

@@ -11,15 +11,26 @@ import Foundation
   private var canSchedule: @Sendable (SourceType) -> Bool { services.policy.canScheduleDownload }
 
   func importDocument(_ uri: URL) async throws -> ReadableItem? {
+    try await importDocument(uri, since: services.reader.readerOpenCount).item
+  }
+
+  private func importDocument(_ uri: URL, since openCount: UInt64) async throws
+    -> (item: ReadableItem?, opened: Bool)
+  {
     try Task.checkCancellation()
     let item = try await services.library.importDocument(uri: uri).importedItem
     try Task.checkCancellation()
     var current = state.uiState
-    if item != nil { current.topLevel = .Library }
+    guard let item, services.reader.readerOpenCount == openCount else {
+      try services.catalog.updateLibraryState(currentState: current, updateState: state.update)
+      return (item, false)
+    }
+    current.topLevel = .Library
     try services.catalog.updateLibraryState(
-      currentState: current, updateState: state.update, selectedSource: item?.sourceType ?? current.selectedSource,
-      selectedItemId: item?.id, activeReader: item?.format)
-    return item
+      currentState: current, updateState: state.update, selectedSource: item.sourceType,
+      selectedItemId: item.id, activeReader: item.format)
+    services.reader.didOpenImport()
+    return (item, true)
   }
 
   func deleteImportedItem(_ item: ReadableItem) async throws -> Bool {
@@ -39,7 +50,8 @@ import Foundation
     unreadable: (@MainActor @Sendable () -> Void)? = nil,
     finished: @escaping @MainActor @Sendable (Bool) -> Void = { _ in }
   ) -> Task<Void, Error> {
-    scope.launch { @MainActor in
+    let openCount = services.reader.readerOpenCount
+    return scope.launch { @MainActor in
       var opened = false
       state.importCount += 1
       defer {
@@ -47,10 +59,10 @@ import Foundation
         finished(opened)
       }
       do {
-        let item = try await importDocument(uri)
+        let result = try await importDocument(uri, since: openCount)
         try Task.checkCancellation()
-        opened = item != nil
-        if let item { services.toasts.show(AppToasts.imported(item)) }
+        opened = result.opened
+        if let item = result.item { services.toasts.show(AppToasts.imported(item)) }
         else if let unreadable { unreadable() }
         else { services.toasts.show(AppToasts.unreadableFile(chooseAgain)) }
       } catch {
@@ -79,13 +91,34 @@ import Foundation
   }
 
   func mark(_ items: [ReadableItem], read: Bool) {
-    guard !scope.isCancelled, !Task.isCancelled,
-          let finish = services.readStatus.beginReadStatus(items: items, markAsRead: read) else { return }
+    guard !scope.isCancelled, !Task.isCancelled else { return }
+    // Keep the first local write synchronous and wait for each journal turn before starting the next.
+    let supported = items.drop(while: { !$0.supportsManualReadStatusAction() })
+    guard let first = supported.first,
+      let finishFirst = services.readStatus.beginReadStatus(items: [first], markAsRead: read)
+    else { return }
     scope.launch { @MainActor in
-      let changed = try await finish()
+      var changed = 0
+      var failed = 0
+      for (index, item) in supported.enumerated() {
+        try Task.checkCancellation()
+        guard let finish = index == 0 ? finishFirst :
+          services.readStatus.beginReadStatus(items: [item], markAsRead: read) else { continue }
+        changed += 1
+        do {
+          _ = try await finish()
+        } catch {
+          try Task.checkCancellation()
+          if isCancellation(error) { throw CancellationError() }
+          failed += 1
+        }
+      }
       try Task.checkCancellation()
       sync.refresh()
-      services.toasts.show(AppToasts.readStatus(markedAsRead: read, count: changed))
+      let notice = AppToasts.readStatus(markedAsRead: read, count: changed)
+      services.toasts.show(failed == 0 ? notice : .init(
+        text: notice.text, icon: .error,
+        supportingText: "Couldn’t update your journal for \(failed) \(failed == 1 ? "book" : "books")."))
     }
   }
 

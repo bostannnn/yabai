@@ -20,7 +20,8 @@ extension RemoteCoverCacheResolver {
         try Task.checkCancellation()
         guard CoverFileRevision(file) == failed else { return true }
         guard let original = coverStore.cachedCoverFile(
-          storageDirectoryName: storage, fileName: base, legacyDirectoryName: storage)
+          storageDirectoryName: storage, fileName: base, legacyDirectoryName: storage),
+          canDecode(original.file)
         else { return false }
         let staging = directory.appendingPathComponent(UUID().uuidString + ".repair")
         defer { try? FileManager.default.removeItem(at: staging) }

@@ -19,6 +19,7 @@ import YabaiUI
   // The process owns the startup task. A disappearing scene may stop awaiting
   // it without cancelling the other scene's graph or starting another one.
   func load(
+    retry: Bool = false,
     build: @escaping @MainActor () async throws -> YabaiAppGraph = {
       var config = YabaiAppConfiguration()
       #if DEBUG && targetEnvironment(simulator)
@@ -54,6 +55,10 @@ import YabaiUI
     },
     start: @escaping @MainActor (YabaiAppGraph) async throws -> Void = { try await $0.start() }
   ) async {
+    if retry && failed {
+      failed = false
+      startup = nil
+    }
     if let startup { return await startup.value }
     let task = Task { @MainActor in
       do {
@@ -63,6 +68,7 @@ import YabaiUI
         ready = true
       } catch {
         graph?.cancel()
+        graph = nil
         failed = true
       }
     }
@@ -73,6 +79,7 @@ import YabaiUI
 
 public struct YabaiRoot: View {
   private let bootstrap = AppBootstrap.shared
+  @Environment(\.scenePhase) private var phase
   @State private var screenIsDark: Bool?
   public init() {}
 
@@ -97,7 +104,8 @@ public struct YabaiRoot: View {
   private var application: some View {
     Group {
       if bootstrap.failed {
-        AppEmptyState("Couldn’t open yabai", body: "Close the app and try again.")
+        AppEmptyState("Couldn’t open yabai", body: "Your library couldn’t be opened.",
+          actions: { AppButton("Try again") { Task { await bootstrap.load(retry: true) } } })
       } else if bootstrap.ready, let graph = bootstrap.graph {
         UnifiedReaderRoute(graph: graph)
           .environment(\.appToastState, graph.toasts)
@@ -114,5 +122,10 @@ public struct YabaiRoot: View {
     .modifier(AppSheetBackdropHost(bookOpen: bootstrap.graph?.owner.routeState.isReading == true))
     .unifiedReaderTheme(bootstrap.theme, comicOpen: comicOpen, deviceIsDark: screenIsDark)
     .task { await bootstrap.load() }
+    .onLatest(of: phase) { _, current in
+      if current == .active && bootstrap.failed {
+        Task { await bootstrap.load(retry: true) }
+      }
+    }
   }
 }

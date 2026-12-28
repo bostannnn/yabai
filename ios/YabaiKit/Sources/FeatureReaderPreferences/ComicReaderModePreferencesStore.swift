@@ -14,13 +14,19 @@ public struct ComicReaderModePreferences: Hashable, Sendable {
 }
 
 public protocol ComicReaderModePreferencesStore: Sendable {
+  var hasLoadedPreferencesFlow: CurrentValueFlow<Bool> { get }
   var isHydratedFlow: CurrentValueFlow<Bool> { get }
   var preferencesFlow: CurrentValueFlow<ComicReaderModePreferences> { get }
   func setLibraryMode(libraryId: String, mode: ComicReaderMode) async throws
   func setSeriesModeOverride(seriesKey: String, mode: ComicReaderMode?) async throws
 }
 
+public extension ComicReaderModePreferencesStore {
+  var hasLoadedPreferencesFlow: CurrentValueFlow<Bool> { isHydratedFlow }
+}
+
 public final class UserDefaultsComicReaderModePreferencesStore: ComicReaderModePreferencesStore {
+  public let hasLoadedPreferencesFlow = CurrentValueFlow(false)
   public let isHydratedFlow = CurrentValueFlow(false)
   public let preferencesFlow = CurrentValueFlow(ComicReaderModePreferences())
   private let dataStore: any PreferencesDataStore
@@ -30,14 +36,16 @@ public final class UserDefaultsComicReaderModePreferencesStore: ComicReaderModeP
     scope: TaskScope, ioRetryDelayMillis: Int64 = 1_000
   ) {
     self.dataStore = dataStore
+    let loaded = hasLoadedPreferencesFlow
     let hydration = isHydratedFlow
     let preferences = preferencesFlow
     scope.launch {
-      try await collectPreferences(dataStore: dataStore, ioRetryDelayMillis: ioRetryDelayMillis) {
+      try await collectComicPreferences(dataStore: dataStore, ioRetryDelayMillis: ioRetryDelayMillis) {
         snapshot in
-        let mapped = toComicReaderModePreferences(snapshot)
-        hydration.set(true)
+        let mapped = toComicReaderModePreferences(snapshot ?? PreferencesSnapshot())
         preferences.set(mapped)
+        hydration.set(true)
+        if snapshot != nil { loaded.set(true) }
       }
     }
   }

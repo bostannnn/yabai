@@ -1,5 +1,18 @@
 import CoreModel
 import DataRepository
+import OSLog
+
+private extension RemoteServerAddressPreference {
+  func tryPrimaryAddresses() async throws {
+    do {
+      try await preferPrimaryAddresses()
+    } catch {
+      try Task.checkCancellation()
+      if isCancellation(error) { throw CancellationError() }
+      Logger(subsystem: "yabai", category: "Network").error("Couldn’t save primary server address")
+    }
+  }
+}
 
 public struct StoredSessionServerAddressPreference: RemoteServerAddressPreference {
   private let preferences: [SourceType: any RemoteServerAddressPreference]
@@ -11,7 +24,7 @@ public struct StoredSessionServerAddressPreference: RemoteServerAddressPreferenc
   public func preferPrimaryAddresses() async throws {
     for source in SourceType.allCases {
       try Task.checkCancellation()
-      try await preferences[source]?.preferPrimaryAddresses()
+      try await preferences[source]?.tryPrimaryAddresses()
     }
   }
 }
@@ -57,7 +70,7 @@ actor NetworkConnectionObservation {
       let isNew = state.isNewConnectionAfter(previous: previous)
       previous = state
       guard isNew else { continue }
-      try await preference.preferPrimaryAddresses()
+      try await preference.tryPrimaryAddresses()
       try Task.checkCancellation()
       try await onNewConnection()
     }

@@ -101,9 +101,12 @@ extension PhoneFrame {
           switch outcome {
           case .dismiss: owner.dismissReaderCompletion()
           case .backToLibrary, .backToList:
-            if current.isReading { self?.closeReader() } else { owner.dismissReaderCompletion() }
+            // Invalidate the lookup now, before closing waits for the reader cache.
+            owner.dismissReaderCompletion()
+            if current.isReading { self?.closeReader() }
           case .readNext:
-            if FinishedBook(ui: current)?.next != nil {
+            if current.isReading, current.selectedItemId.map(textKey) == textKey(id),
+              FinishedBook(ui: current)?.next != nil {
               owner.startReaderCompletionNextItem()
             } else {
               owner.dismissReaderCompletion()

@@ -11,6 +11,24 @@ import FeatureReaderCore
   private let progress: AppLibraryProgressRefreshCoordinator
   private let pending: AppPendingProgressFlushCoordinator
   private var positions = ModelStringMap<LibraryScrollPosition>()
+  private var completionRequest: UInt64 = 0
+  private(set) var readerOpenCount: UInt64 = 0
+
+  @discardableResult private func invalidateSelection() -> UInt64 {
+    completionRequest &+= 1
+    opening.invalidateSelection()
+    return completionRequest
+  }
+
+  private func stillReading(_ request: UInt64, _ id: String, _ state: AppUiState) -> Bool {
+    !Task.isCancelled && request == completionRequest && state.activeReader != nil
+      && state.selectedItemId.map(textKey) == textKey(id)
+  }
+
+  func didOpenImport() {
+    invalidateSelection()
+    readerOpenCount &+= 1
+  }
 
   public init(
     libraryProgressRefreshCoordinator: AppLibraryProgressRefreshCoordinator,
@@ -35,7 +53,7 @@ import FeatureReaderCore
   }
 
   public func onTopLevelSelected(destination: TopLevelDestination, updateState: AppUiStateUpdater) {
-    opening.invalidateSelection()
+    invalidateSelection()
     updateState {
       var state = $0
       state.topLevel = destination
@@ -46,7 +64,7 @@ import FeatureReaderCore
   }
 
   public func onLibrarySourceSelected(sourceType: SourceType, updateState: AppUiStateUpdater) {
-    opening.invalidateSelection()
+    invalidateSelection()
     updateState {
       var state = $0
       state.topLevel = .Library
@@ -66,8 +84,19 @@ import FeatureReaderCore
     selectedReaderItem: ReadableItem? = nil, openMode: ReaderOpenMode = .Default,
     skipProgressSyncBeforeOpen: Bool = false
   ) -> Task<Void, Error>? {
-    opening.select(
-      item, updateState: updateState, scope: scope, refresh: refreshProgress, report: onSyncFailures,
+    completionRequest &+= 1
+    // An older import must yield to the tap even while a remote book is opening.
+    if !item.isSeriesContainer() { readerOpenCount &+= 1 }
+    // Also protect the reader from imports started between the tap and the open.
+    let publish: AppUiStateUpdater = { [self] change in
+      updateState { state in
+        let next = change(state)
+        if next.activeReader != nil { readerOpenCount &+= 1 }
+        return next
+      }
+    }
+    return opening.select(
+      item, updateState: publish, scope: scope, refresh: refreshProgress, report: onSyncFailures,
       retained: selectedReaderItem, mode: openMode, skipSync: skipProgressSyncBeforeOpen)
   }
 
@@ -91,7 +120,7 @@ import FeatureReaderCore
     catalogItemsProvider: () -> [ReadableItem], refreshProgress: ReaderProgressRefresh,
     onSyncFailures: @escaping PendingSyncFailureReporter
   ) -> Task<Void, Error>? {
-    opening.invalidateSelection()
+    invalidateSelection()
     let before = stateProvider()
     let wasOpen = before.activeReader != nil && before.selectedItem != nil
     updateState {
@@ -119,12 +148,15 @@ import FeatureReaderCore
   }
 
   @discardableResult public func onReaderNextRequested(
-    stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater, scope: TaskScope,
+    stateProvider: @escaping AppUiStateProvider, updateState: @escaping AppUiStateUpdater, scope: TaskScope,
     refreshProgress: @escaping ReaderProgressRefresh, onSyncFailures: @escaping PendingSyncFailureReporter
   ) -> Task<Void, Error>? {
     refreshProgress()
-    return completion.resolve(state: stateProvider(), scope: scope) { [self] _, next in
-      guard let next else { return }
+    let state = stateProvider()
+    guard state.activeReader != nil, state.selectedItemId != nil else { return nil }
+    let request = invalidateSelection()
+    return completion.resolve(state: state, scope: scope) { [self] current, next in
+      guard let next, stillReading(request, current.id, stateProvider()) else { return }
       onItemSelected(
         item: next, updateState: updateState, scope: scope, refreshProgress: refreshProgress,
         onSyncFailures: onSyncFailures, openMode: .StartFromBeginning)
@@ -132,13 +164,15 @@ import FeatureReaderCore
   }
 
   @discardableResult public func onReaderCompletionRequested(
-    stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater, scope: TaskScope,
+    stateProvider: @escaping AppUiStateProvider, updateState: @escaping AppUiStateUpdater, scope: TaskScope,
     refreshProgress: ReaderProgressRefresh
   ) -> Task<Void, Error>? {
     refreshProgress()
     let state = stateProvider()
-    guard state.readerCompletionState == nil else { return nil }
-    return completion.resolve(state: state, scope: scope) { current, next in
+    guard state.readerCompletionState == nil, state.activeReader != nil, state.selectedItemId != nil else { return nil }
+    let request = invalidateSelection()
+    return completion.resolve(state: state, scope: scope) { [self] current, next in
+      guard stillReading(request, current.id, stateProvider()) else { return }
       updateState {
         var state = $0
         if state.readerCompletionState == nil {
@@ -150,6 +184,7 @@ import FeatureReaderCore
   }
 
   public func dismissReaderCompletion(updateState: AppUiStateUpdater) {
+    invalidateSelection()
     updateState {
       var state = $0
       state.readerCompletionState = nil
@@ -158,10 +193,16 @@ import FeatureReaderCore
   }
 
   @discardableResult public func startReaderCompletionNextItem(
-    stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater, scope: TaskScope,
+    stateProvider: @escaping AppUiStateProvider, updateState: @escaping AppUiStateUpdater, scope: TaskScope,
     refreshProgress: @escaping ReaderProgressRefresh, onSyncFailures: @escaping PendingSyncFailureReporter
   ) -> Task<Void, Error>? {
-    completion.start(state: stateProvider(), scope: scope) { [self] next in
+    let state = stateProvider()
+    guard let finished = state.readerCompletionState, finished.nextItemId != nil,
+      stillReading(completionRequest, finished.itemId, state) else { return nil }
+    let request = invalidateSelection()
+    return completion.start(state: state, scope: scope) { [self] next in
+      let latest = stateProvider()
+      guard stillReading(request, finished.itemId, latest), latest.readerCompletionState == finished else { return }
       dismissReaderCompletion(updateState: updateState)
       onItemSelected(
         item: next, updateState: updateState, scope: scope, refreshProgress: refreshProgress,

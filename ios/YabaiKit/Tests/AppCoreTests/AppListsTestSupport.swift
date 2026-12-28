@@ -72,9 +72,19 @@ final class ListsTestServer: ServerShelfStore {
 final class ListsTestMirror: ServerWantToRead {
   let sourceType = SourceType.KAVITA
   let removed = CurrentValueFlow<[ModelStringSet]>([])
+  let changes = CurrentValueFlow<[String]>([])
+  let fails = CurrentValueFlow(false)
+  let failureGate = ReaderTestGate()
   func seriesIdOf(_ item: ReadableItem) -> String? { item.remoteFileType }
-  func add(seriesIds: ModelStringSet) async throws {}
-  func remove(seriesIds: ModelStringSet) async throws { removed.update { $0.append(seriesIds) } }
+  func add(seriesIds: ModelStringSet) async throws { changes.update { $0.append("add") } }
+  func remove(seriesIds: ModelStringSet) async throws {
+    changes.update { $0.append("remove") }
+    removed.update { $0.append(seriesIds) }
+    if fails.value {
+      try await failureGate.wait()
+      throw ListsError.illegalState("Offline")
+    }
+  }
 }
 
 final class ListsTestPreferences: ListPreferencesStore {

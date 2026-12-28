@@ -3,6 +3,7 @@ import CoreModel
 import DataRepository
 import FeatureSettings
 import Foundation
+import OSLog
 import Synchronization
 
 /// All connection and sync policy comes from the source. Only the asynchronous work is launched.
@@ -254,8 +255,14 @@ import Synchronization
   ) async throws {
     guard let lists = libraryLists else { return }
     savedLibraries = libraries
-    try await lists.libraryCacheStore.replaceCachedLibraries(
-      sourceType: source, baseUrl: request.baseUrl, username: request.username, libraries: libraries)
+    do {
+      try await lists.libraryCacheStore.replaceCachedLibraries(
+        sourceType: source, baseUrl: request.baseUrl, username: request.username, libraries: libraries)
+    } catch {
+      try Task.checkCancellation()
+      if isCancellation(error) { throw CancellationError() }
+      Logger(subsystem: "yabai", category: "Connection").error("Couldn’t cache server libraries")
+    }
     try Task.checkCancellation()
     if clearPages { lists.pageCacheController.clearSourcePageCache(sourceType: source) }
   }

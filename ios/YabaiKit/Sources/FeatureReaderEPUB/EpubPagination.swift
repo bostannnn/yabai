@@ -128,6 +128,16 @@ extension EpubNavigatorLocation {
         do { try commit(latest) } catch { screen.report(error) }
     }
 
+    // A reflow can move the leading edge of the page containing the origin.
+    func shows(_ origin: EpubLocator, in event: EpubNavigatorLocation) -> Bool {
+        if origin == event.locator { return true }
+        guard isSameEpubResource(origin.href, event.locator.href),
+              origin.locations.fragments.isEmpty, epubFragment(origin.href) == nil, origin.text.highlight == nil,
+              let progress = origin.locations.progression, (0...1).contains(progress),
+              let count = event.page.totalPages, count > 0 else { return false }
+        return correctionTarget(origin, event) == nil
+    }
+
     private func correctionTarget(_ saved: EpubLocator, _ event: EpubNavigatorLocation) -> EpubLocator? {
         guard saved.locations.fragments.isEmpty, epubFragment(saved.href) == nil, saved.text.highlight == nil,
               let progress = saved.locations.progression, (0...1).contains(progress),

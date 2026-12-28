@@ -45,7 +45,14 @@ final class OwnerPages: ComicPageSource, ComicPageSourceCacheController {
   func loadPageImage(item: ReadableItem, page: ComicPageSpec, priority: ComicPageLoadPriority)
     async throws -> ComicPageLoadResult { .failure("Unused") }
   func clearSourcePageCache(sourceType: SourceType) {}
-  func trimReaderMemoryCaches(request: ReaderMemoryTrimRequest) async throws { trims.update { $0.append(request) } }
+  let holdTrim = CurrentValueFlow(false)
+  func trimReaderMemoryCaches(request: ReaderMemoryTrimRequest) async throws {
+    trims.update { $0.append(request) }
+    for try await held in holdTrim {
+      try Task.checkCancellation()
+      if !held { return }
+    }
+  }
   func clearReaderMemoryCaches() async throws { trims.update { $0.append(.ClearAll) } }
 }
 
@@ -153,6 +160,7 @@ struct OwnerJournal: JournalRepository {
   let fullRequests = CurrentValueFlow(0)
   let full = CurrentValueFlow(JournalSnapshot())
   let cancelWrites = CurrentValueFlow(false)
+  let failedProgressIds = CurrentValueFlow<ModelStringSet>([])
   let attempts = CurrentValueFlow(0)
   func observeSnapshot() -> ModelFlow<JournalSnapshot> { writes.flow }
   func observeSnapshotForCatalog(catalogItems: ModelFlow<[ReadableItem]>) -> ModelFlow<JournalSnapshot> {
@@ -162,6 +170,7 @@ struct OwnerJournal: JournalRepository {
   func recordReaderProgress(input: JournalProgressInput) async throws {
     attempts.update { $0 += 1 }
     if cancelWrites.value { throw URLError(.cancelled) }
+    if failedProgressIds.value.contains(input.item.id) { throw CocoaError(.fileWriteUnknown) }
   }
   func saveJournalEntry(item: ReadableItem, rating: Int?, reviewText: String) async throws {}
   let firstSave = ReaderTestGate()

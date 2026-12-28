@@ -61,14 +61,14 @@ extension EpubReaderScreenState {
         store.saveProgress(item: item, locator: position, isFinished: finished,
             syncState: .DIRTY, pageCount: pageCount > 0 ? pageCount : nil)
     }
-    func persist() throws {
+    func persist(positionSaved: Bool = false) throws {
         let saved = notes.jump
         let locator = saved?.locator ?? currentLocator, page = saved?.page ?? currentPage, progress = saved?.progress ?? currentProgress
         guard restoredSessionState, store.isHydratedFlow.value,
               shouldFlushEpubReaderProgress(navigatorShowedBook: initialRestoreLocked, restoreProgressSnapshot: restoredProgress,
                 currentLocator: locator, currentPage: page, currentProgress: progress) else { return }
         // An unresolved seek has only moved the slider. Keep the last confirmed location.
-        if positionMovedSinceOpen && ((!navigationPending && navigator?.scrollJumpPending != true) || saved != nil) {
+        if !positionSaved && positionMovedSinceOpen && ((!navigationPending && navigator?.scrollJumpPending != true) || saved != nil) {
             try saveReadingPosition(locator: locator, page: page, progress: progress, finished: resumeIsFinished)
         }
         var values = buildEpubPreferencesMap(preferences)
@@ -77,17 +77,23 @@ extension EpubReaderScreenState {
     }
     func start() { tracker?.start(page: currentPage > 0 ? currentPage : nil, percent: currentProgress) }
     func leave() {
-        navigator?.pagination.reconcile()
+        let committed = curl.session?.committed == true
+        if curl.session != nil {
+            do { try curl.settleCommitted() } catch { report(error) }
+            curl.cancel()
+        } else {
+            navigator?.pagination.reconcile()
+        }
         if initialRestoreLocked, readerTouched, !navigationPending, navigator?.scrollJumpPending != true, notes.jump == nil,
            let event = navigator?.visibleScrollLocation, let model = publication?.model,
            event.locator.withReadingOrderIndex(model.readingOrderIndexOf(event.locator)) != currentLocator {
             do { try acceptLocation(event) } catch { report(error) }
         }
         tracker?.flushAndReset(page: currentPage > 0 ? currentPage : nil, percent: currentProgress, pageCount: pageCount > 0 ? pageCount : nil)
-        do { try persist() } catch { report(error) }
+        do { try persist(positionSaved: committed && notes.jump == nil) } catch { report(error) }
         store.requestFlushPendingWrites()
     }
-    var canFinishBook: Bool { curl.isAtBookEnd }
+    var canFinishBook: Bool { curl.session == nil && curl.isAtBookEnd }
 
     func finishBook() {
         guard canFinishBook, notes.jump == nil else { return }
@@ -122,8 +128,8 @@ extension EpubReaderScreenState {
         switch resolveEpubTapAction(readerTapSide(tapX: x, width: width), navigator?.effectiveReadingProgression ?? .LTR) {
         case .ToggleOverlay: toggleChrome()
         case .Next:
-            if curl.isAtBookEnd { finishBook() }
-            else { try await turn(.Next) }
+            if canFinishBook { finishBook() }
+            else if !curl.isAtBookEnd { try await turn(.Next) }
         case .Previous: try await turn(.Previous)
         }
     }
@@ -237,6 +243,7 @@ extension EpubReaderScreenState {
         return task
     }
     func disposeNavigator() {
+        do { try curl.settleCommitted() } catch { report(error) }
         navigator?.pagination.dispose()
         acceptsOperations = false
         navigationID = UUID(); navigationPending = false

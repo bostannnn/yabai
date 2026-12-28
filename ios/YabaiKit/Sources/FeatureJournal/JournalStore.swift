@@ -67,6 +67,12 @@ public protocol JournalCatalogStore: Sendable {
 }
 extension RemoteCatalogDao: JournalCatalogStore {}
 
+// The screen's synchronous action launches a task in the owner's scope. Only that
+// task inherits this confirmation, even when two screens delete the same book.
+enum JournalDeletion {
+  @TaskLocal static var completion: (@MainActor @Sendable (String, Bool) -> Void)?
+}
+
 // Reserve before the caller's scope launches work, including deferred read-status changes.
 package protocol OrderedJournalRecorder: JournalEventRecorder, JournalWriteOrdering {
   var journalWrites: JournalWriteQueue { get }
@@ -299,8 +305,16 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
     }
   }
   public func deleteItemJournal(itemId: String) async throws {
-    try await journalDao.deleteItemJournal(itemId: itemId)
+    do {
+      try await journalDao.deleteItemJournal(itemId: itemId)
+    } catch {
+      if !Task.isCancelled && !isCancellation(error) {
+        await JournalDeletion.completion?(itemId, false)
+      }
+      throw error
+    }
     journalWrites.didDelete(itemId: itemId)
+    if !Task.isCancelled { await JournalDeletion.completion?(itemId, true) }
   }
   public func takeBackFinishesSince(itemId: String, sinceEpochMillis: Int64) async throws {
     _ = try await journalDao.deleteFinishedReadingEventsForItemSince(
