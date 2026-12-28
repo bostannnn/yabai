@@ -1,0 +1,17 @@
+# What a cold start and the first look at a library run: Android compiles these at install or while the device
+# idles, instead of interpreting them at the first tap (28 December 2026: grouping 2,190 books took a second cold,
+# 20-30 ms warm). Rules by package, not recorded from a run; libraries such as Compose bring their own profiles.
+HSPLcom/example/unifiedreader/core/model/**;->**(**)**
+Lcom/example/unifiedreader/core/model/**;
+HSPLcom/example/unifiedreader/feature/library/**;->**(**)**
+Lcom/example/unifiedreader/feature/library/**;
+HSPLcom/example/unifiedreader/App*;->**(**)**
+Lcom/example/unifiedreader/App*;
+HSPLcom/example/unifiedreader/ui/components/**;->**(**)**
+Lcom/example/unifiedreader/ui/components/**;
+HSPLcom/example/unifiedreader/ui/theme/**;->**(**)**
+Lcom/example/unifiedreader/ui/theme/**;
+HSPLkotlin/collections/**;->**(**)**
+Lkotlin/collections/**;
+HSPLkotlin/text/**;->**(**)**
+Lkotlin/text/**;
