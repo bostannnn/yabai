@@ -484,3 +484,24 @@ The owner: "push and release new version so i can test on tablet". The check ran
   between shimmers.
 - **For the tablet to judge:** the line at the top of the pane, a list at Rail, the By hour bars with real history, the count under an
   EPUB page, how the moving light feels and what it costs in battery.
+
+## Round 4 (28 December 2026, after 0.60.0)
+
+On `claude/magical-bose-f39566`; not in `main`, not released.
+
+- **A list's page takes the whole window** (point 5 of round 3, finished): `0053d492` as `93712607`, `f03ab5bf`. `AppSheetHost` lets a
+  sliding page over the rail; a hosted list has the Library's four widths; the handle or Back brings the rail back, and Back
+  then leaves the list. The clock is dark on the list's paper. Seen on the PC's tablet emulator (drag to full, tap back). Left:
+  the folder's flight from full width, and the tablet.
+- **The Journal's pile on a wide tablet: a mockup,** [round4-journal-pile.html](../design/loop-system/polish/round4-journal-pile.html)
+  (build it with `build.py`): Now; K two piles, one per column; L one pile of wide cards; M the month's totals stay at the left
+  and the other panels pile at the right; N a row of two piles as one. Recommended: M. **The owner chooses.**
+- **The pile in a series, asked again by the owner (28 December):** "On iOS I can enter comic series and in the top part I will
+  see a carousel with the first 12 books. On Android we removed it and now there is nothing, but the handle is still there …
+  Can you propose a unified logic to have between both platforms?" The facts (`q-carousel`, read from both apps): the iPhone
+  still has what Android had until 27 December, a pile of the series' own issues from your place, at most 12; Android dropped it
+  on the owner's word ("Drop the pile whenever the Library is filtered or searched, and on a series"; "Full-width sheet
+  everywhere") and the iPhone was to follow but has not. A list's page on a tablet still has a pile of its own books on both.
+  Beside a filter or a search the iPad keeps the Library's pile, Android covers it. Three rules were put to the owner: A the pile
+  only on the Library's front page, on both; B a pile wherever there is a reading order (a series, a list), none beside a
+  filter or a search; C the same pile of what you are reading everywhere. Recommended: A. **Not decided; nothing built.**

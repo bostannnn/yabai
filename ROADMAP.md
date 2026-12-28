@@ -4,7 +4,7 @@
 
 ## Live plans
 
-- [Android polish](docs/plans/ANDROID_POLISH_PLAN.md) — The frame and Library shipped in 0.56.0 and 0.57.0. Round 3 (six things from the tablet) is in 0.60.0. Next the owner tries it and judges the three movements, the gap and portrait layout. Full width for Lists and a mockup of the Journal deck are still open.
+- [Android polish](docs/plans/ANDROID_POLISH_PLAN.md) — The frame and Library shipped in 0.56.0 and 0.57.0. Round 3 (six things from the tablet) is in 0.60.0. Round 4 (a list at full window, three data fixes) is on the review's branch, not released; the Journal's pile and the pile in a series wait for the owner's choice. Next the owner tries it and judges the three movements, the gap and portrait layout. Full width for Lists and a mockup of the Journal deck are still open.
 - [Android review](docs/plans/ANDROID_REVIEW_PLAN.md) — Rounds 1–2 shipped in 0.58.0 and round 3 with the queue limit in 0.59.0. Review fixes are paused. Measure on the tablet. When the owner resumes fixes, redo sign-in and check the four iPhone findings. The rest of P2 and the design choices wait for the owner.
 - [Loop](docs/plans/LOOP_NATIVE_PLAN.md) — All six Library slices were out on Android by 0.55.0. Next the owner judges the screens and motion on both devices. Check scrolling, TalkBack and VoiceOver.
 - [iPhone port](IOS_PORT_PLAN.md) — Integrated. The iPad still needs the tablet changes. Renew signing between 31 December and 2 January.
@@ -18,7 +18,7 @@ Left are the Settings tag count (P19), the Journal deck (V2) and replaced Kavita
 
 **Decisions from the iPhone review.** On changing accounts or servers, try once to send progress and ratings
 to the old server, then drop what failed (Android R5b). Remove download deletes at once and Undo downloads
-again (R7). Both changes still need Android work.
+again (R7). Reported by the iPhone's session; the owner has not yet repeated them for Android, so nothing is built there.
 
 ## BookOrbit
 

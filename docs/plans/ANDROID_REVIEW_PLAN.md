@@ -5,7 +5,7 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 
 ## Where this stands
 
-**28 December 2026. The owner paused review fixes after 0.59.0.** Rounds 1 and 2 shipped in 0.58.0.
+**28 December 2026, evening: the owner resumed fixes ("Do all A, B, C, D"). Round 4 is on the review's branch, not in `main`, not released: see "Round 4" at the end of the Phase 2 log.** Before that: the owner paused review fixes after 0.59.0. Rounds 1 and 2 shipped in 0.58.0.
 Round 3 shipped six pieces and the queue limit in 0.59.0. The pre-version check passed (24 app tests,
 16 walks). The [tablet polish](ANDROID_POLISH_PLAN.md) followed in 0.60.0 and passed its own check.
 
@@ -482,6 +482,36 @@ section of 28 December before the version.
 
 The four numbered candidates above still need Kotlin checks. The rest of P2, G-B and the visual choices in
 "What I suggest", point 3, wait for the owner. For R5b and R7 see the note below.
+
+### Round 4 (28 December 2026, after 0.60.0): three risks to reading data, and the first numbers from the tablet
+
+The owner: "Do all A, B, C, D" (finish the polish, protect data, measure speed, tidy the docs). Each piece was written by its own
+Codex session in its own checkout, then tested together on the PC. On `claude/magical-bose-f39566`; not in `main`, not released.
+
+| Piece | What | Commit | State |
+|---|---|---|---|
+| R14 alone | A check that is cancelled gives the server back its last state instead of "Checking"; each check has its own turn per server, and only the latest one may publish. Sign-in, token renewal and the address change (R5a, R15) are untouched | `22f94099` | Seven new tests pass. The iPhone already guards both |
+| Journal pull (the iPhone's candidate 1) | **Confirmed in the Kotlin, on both servers:** an upload made the edited entry clean before an older pull committed, and a deletion removed the only row that protected it. The pull now takes a snapshot when it starts and compares inside the write transaction: an entry changed, settled or deleted since is kept. No schema change | `639751ae` | `JournalPullTest` (Room in memory, both real clients). The iPhone already guards it |
+| E3, Kavita's pages | Series, recently updated and reading history read every page the `Pagination` header announces; a short answer, a failed later page or a full page without a header fails the sync, and nothing is marked removed | `78856423` | `KavitaCatalogPagingTest`, seven cases; the `catalog` walk passes. **The iPhone has the same fault** (`KavitaApi.swift` reads page zero only): its session is told |
+
+- **Build fixes** (`a26de528`): Room's processor fails on a function type in a `@Transaction` method ("unexpected jvm signature V"),
+  so the pull's write is a `fun interface`; one test compared a copy of an exception (awaiting a failed `Deferred` throws a copy).
+- **Checks:** all unit tests, the four JVM modules, detekt and lint pass on the PC (one run, then the two fixes rerun alone).
+  No app tests yet: they belong to the check before the next version.
+- **Still open from the review's data risks:** the sign-in store (R5a, R15) on its held branch; data crossing between accounts (waits
+  for R5b); offline copies on Remove and Download again (waits for R7); `KavitaListsApi.kt` also asks for one page of 10,000 reading
+  lists; a later pull can bring back a note deleted only on this device.
+
+**Speed, first reading from the owner's tablet (0.60.0, release build, 28 December):**
+
+- The screen runs at 120 Hz (8.3 ms a frame). Over 8,140 frames of ordinary use Android counts 52.6% as late; the usual frame takes
+  14 to 15 ms (90th percentile 18, 99th 38), 163 slow on the UI thread, 717 slow in drawing. So the app draws at about half the
+  screen's rate. Which screen costs most is not known: the counter is for the whole run. Next: one measured walk, a counter reset
+  before each screen (`dumpsys gfxinfo … reset`), with the owner's leave to drive the tablet or with them doing the steps.
+- `LibraryPerf` after a start: Kavita with 18,868 roots computes in 43 ms and Grimmory (2,190) in 22 ms; the heavy line is
+  `seriesStacks`, 170 to 230 ms for some 50 series (about 1,000 issues read in full to choose three covers), four times in
+  three seconds, twice for the same 56 series. It runs off the UI thread, so it delays the stacked covers, not the scroll.
+- The iPhone found that every progress report of a sync rebuilt its Library (about 100 per Kavita sync). Not checked on Android.
 
 ### Two decisions reported by the iPhone's review session (28 December 2026)
 
