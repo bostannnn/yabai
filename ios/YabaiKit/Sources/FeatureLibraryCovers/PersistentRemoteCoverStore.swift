@@ -253,9 +253,9 @@ public final class PersistentRemoteCoverStore: Sendable {
       // Invalidate before touching any folder. An old thumbnail already committing
       // holds its variant lock, so the removal below will run after it.
       self.state.withLock { $0.covers[textKey(storageDirectoryName)] = nil }
-      try? FileManager.default.removeItem(at: self.storageDirectory(storageDirectoryName))
+      try self.removeCacheDirectory(self.existingStorageDirectory(storageDirectoryName))
       if let legacyDirectoryName {
-        try? FileManager.default.removeItem(at: self.legacyStorageDirectory(legacyDirectoryName))
+        try self.removeCacheDirectory(self.legacyStorageDirectory(legacyDirectoryName))
       }
       self.state.withLock {
         $0.persistent[textKey(storageDirectoryName)] = [:]
@@ -267,7 +267,7 @@ public final class PersistentRemoteCoverStore: Sendable {
       }
       for name in additionalStorageDirectories where !textEquals(name, storageDirectoryName) {
         try await self.withStorageLock(storageDirectoryName: name) {
-          try? FileManager.default.removeItem(at: self.storageDirectory(name))
+          try self.removeCacheDirectory(self.existingStorageDirectory(name))
           self.state.withLock {
             $0.persistent[textKey(name)] = [:]
             $0.warmed.insert(textKey(name))
@@ -276,6 +276,10 @@ public final class PersistentRemoteCoverStore: Sendable {
       }
     }
     try Task.checkCancellation()
+  }
+  private func removeCacheDirectory(_ directory: URL) throws {
+    do { try FileManager.default.removeItem(at: directory) }
+    catch CocoaError.fileNoSuchFile { return }
   }
   internal func storageMutex(_ name: String) -> AsyncMutex {
     state.withLock {

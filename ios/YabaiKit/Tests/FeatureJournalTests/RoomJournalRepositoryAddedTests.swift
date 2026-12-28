@@ -5,8 +5,53 @@ import Synchronization
 import Testing
 
 @testable import FeatureJournal
+@testable import YabaiUI
 
 struct RoomJournalRepositoryAddedTests {
+  @Test(arguments: [false, true])
+  @MainActor func deletionToastWaitsForTransaction(fail: Bool) async throws {
+    let db = try UnifiedReaderDatabaseFactory.inMemory()
+    let dao = JournalDao(database: db)
+    let repo = RoomJournalRepository(journalDao: dao, remoteCatalogDao: RemoteCatalogDao(database: db))
+    try await dao.insertReadingEvents(events: [jEvent(at: 100).toEntity()])
+    try await dao.insertReadingSession(session: jSession(start: 100, end: 300).toEntity())
+    try await dao.insertJournalEntry(entry: jEntry(rating: 8, at: 300).toEntity())
+    if fail {
+      try await db.write { db in
+        try db.execute(sql: """
+          CREATE TRIGGER reject_delete BEFORE DELETE ON item_journal_entries
+          BEGIN SELECT RAISE(ABORT, 'delete failed'); END
+          """)
+      }
+    }
+    let state = JournalScreenState(snapshot: .init())
+    let toasts = AppToastState()
+    var pending: Task<Void, Error>?
+    let screen = JournalScreen(state: state, onDeleteItemJournal: { id in
+      repo.journalWrites.enqueue(itemId: id, launch: { operation in
+        let task = Task { @MainActor in try await operation() }
+        pending = task
+        return task
+      }) { try await repo.deleteItemJournal(itemId: id) }
+    })
+    state.deleteItemId = testBook.id
+    screen.confirmDeletion(toasts: toasts)
+    #expect(toasts.current == nil)
+    let task = try #require(pending)
+    if fail {
+      await #expect(throws: DatabaseError.self) { try await task.value }
+    } else {
+      try await task.value
+    }
+    #expect(try await dao.getReadingEventsForItem(itemId: testBook.id).isEmpty == !fail)
+    #expect(try await dao.getReadingSessionsForItem(itemId: testBook.id).isEmpty == !fail)
+    #expect(try await (dao.getJournalEntry(itemId: testBook.id) != nil) == fail)
+    let shown = try #require(toasts.current)
+    #expect(shown.id == 1)
+    #expect(shown.message.isError == fail)
+    #expect(shown.message.text == (fail ? "Couldn’t finish removing the book" : "Removed from your journal"))
+  }
+
   @Test func latePageCannotUndoFinishButLaterBacktrackCan() async throws {
     let db = try UnifiedReaderDatabaseFactory.inMemory()
     let dao = JournalDao(database: db)

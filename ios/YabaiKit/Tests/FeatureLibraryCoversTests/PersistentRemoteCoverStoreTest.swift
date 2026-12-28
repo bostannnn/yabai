@@ -11,6 +11,22 @@ private let THUMBNAIL_DIRECTORY = "remote-cover-store-test-thumbnails"
 private let FILE_NAME = "issue-1.cover"
 private let LEGACY_ONLY_FILE_NAME = "issue-2.cover"
 struct PersistentRemoteCoverStoreTest {
+  @Test func clearReportsDeletionFailureAndKeepsSurvivingFilesVisible() async throws {
+    let files = CoverTestFiles()
+    let store = files.store
+    let directory = files.files.appendingPathComponent(STORAGE_DIRECTORY)
+    let file = directory.appendingPathComponent(FILE_NAME)
+    try files.write(file)
+    try await store.warmStorageDirectoryIndex(storageDirectoryName: STORAGE_DIRECTORY)
+    let manager = FileManager.default
+    try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+    defer { try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path) }
+    await #expect(throws: (any Error).self) {
+      try await store.clearStorageDirectory(storageDirectoryName: STORAGE_DIRECTORY)
+    }
+    #expect(store.cachedCoverFile(storageDirectoryName: STORAGE_DIRECTORY, fileName: FILE_NAME)?.file == file)
+  }
+
   @Test("cached cover lookup can discover unwarmed legacy file and move still migrates it")
   func migrate() async throws {
     let files = CoverTestFiles()

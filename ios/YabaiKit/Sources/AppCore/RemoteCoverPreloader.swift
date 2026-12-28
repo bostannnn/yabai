@@ -135,7 +135,9 @@ public final class RemoteCoverPreloader: Sendable {
     let initial = RemoteCoverPreloadProgress(
       processedCount: 0, totalCount: targets.count, currentTitle: nil, failedCount: 0)
     guard let source = coverDataSources[sourceType], !targets.isEmpty, policy.canFetchCover(sourceType) else {
-      return .finished(initial, RemoteCoverPreloadResult(totalCount: targets.count, succeededCount: 0))
+      let failures = targets.map { $0.failure("Cover source unavailable.") }
+      return .finished(initial, RemoteCoverPreloadResult(
+        totalCount: targets.count, succeededCount: 0, failures: failures))
     }
     return .ready(source, targets, initial)
   }

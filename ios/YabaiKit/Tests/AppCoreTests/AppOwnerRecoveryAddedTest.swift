@@ -7,6 +7,23 @@ import Testing
 @testable import YabaiUI
 
 @MainActor struct AppOwnerRecoveryAddedTest {
+  @Test func bulkMarkContinuesAfterJournalFailures() async throws {
+    let h = try AppOwnerHarness()
+    defer { h.stop() }
+    let books = (1...4).map(akiraIssue)
+    h.journal.failedProgressIds.set([akiraIssue(2).id, akiraIssue(3).id])
+    h.owner.onSetReadStatus(books, markAsRead: true)
+    #expect(h.sessions.getProgress(item: akiraIssue(1))?.isFinished == true)
+    try await drainReaderScope(h.scope)
+    #expect(books.allSatisfy { h.sessions.getProgress(item: $0)?.isFinished == true })
+    #expect(h.journal.attempts.value == 4)
+    let shown = try #require(h.owner.toasts.current)
+    #expect(shown.id == 1)
+    #expect(shown.message.isError)
+    #expect(shown.message.text == "4 books marked as finished")
+    #expect(shown.message.supportingText == "Couldn’t update your journal for 2 books.")
+  }
+
   @Test func networkChangesDuringProbeGetOneFollowUp() async throws {
     let h = try AppOwnerHarness()
     defer { h.stop() }

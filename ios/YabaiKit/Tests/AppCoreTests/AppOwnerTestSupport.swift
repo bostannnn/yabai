@@ -160,6 +160,7 @@ struct OwnerJournal: JournalRepository {
   let fullRequests = CurrentValueFlow(0)
   let full = CurrentValueFlow(JournalSnapshot())
   let cancelWrites = CurrentValueFlow(false)
+  let failedProgressIds = CurrentValueFlow<ModelStringSet>([])
   let attempts = CurrentValueFlow(0)
   func observeSnapshot() -> ModelFlow<JournalSnapshot> { writes.flow }
   func observeSnapshotForCatalog(catalogItems: ModelFlow<[ReadableItem]>) -> ModelFlow<JournalSnapshot> {
@@ -169,6 +170,7 @@ struct OwnerJournal: JournalRepository {
   func recordReaderProgress(input: JournalProgressInput) async throws {
     attempts.update { $0 += 1 }
     if cancelWrites.value { throw URLError(.cancelled) }
+    if failedProgressIds.value.contains(input.item.id) { throw CocoaError(.fileWriteUnknown) }
   }
   func saveJournalEntry(item: ReadableItem, rating: Int?, reviewText: String) async throws {}
   let firstSave = ReaderTestGate()

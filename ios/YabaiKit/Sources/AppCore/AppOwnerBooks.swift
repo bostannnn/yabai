@@ -91,13 +91,34 @@ import Foundation
   }
 
   func mark(_ items: [ReadableItem], read: Bool) {
-    guard !scope.isCancelled, !Task.isCancelled,
-          let finish = services.readStatus.beginReadStatus(items: items, markAsRead: read) else { return }
+    guard !scope.isCancelled, !Task.isCancelled else { return }
+    // Keep the first local write synchronous and wait for each journal turn before starting the next.
+    let supported = items.drop(while: { !$0.supportsManualReadStatusAction() })
+    guard let first = supported.first,
+      let finishFirst = services.readStatus.beginReadStatus(items: [first], markAsRead: read)
+    else { return }
     scope.launch { @MainActor in
-      let changed = try await finish()
+      var changed = 0
+      var failed = 0
+      for (index, item) in supported.enumerated() {
+        try Task.checkCancellation()
+        guard let finish = index == 0 ? finishFirst :
+          services.readStatus.beginReadStatus(items: [item], markAsRead: read) else { continue }
+        changed += 1
+        do {
+          _ = try await finish()
+        } catch {
+          try Task.checkCancellation()
+          if isCancellation(error) { throw CancellationError() }
+          failed += 1
+        }
+      }
       try Task.checkCancellation()
       sync.refresh()
-      services.toasts.show(AppToasts.readStatus(markedAsRead: read, count: changed))
+      let notice = AppToasts.readStatus(markedAsRead: read, count: changed)
+      services.toasts.show(failed == 0 ? notice : .init(
+        text: notice.text, icon: .error,
+        supportingText: "Couldn’t update your journal for \(failed) \(failed == 1 ? "book" : "books")."))
     }
   }
 

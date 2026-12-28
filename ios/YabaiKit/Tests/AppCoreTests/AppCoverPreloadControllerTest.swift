@@ -91,7 +91,8 @@ struct AppCoverPreloadControllerTest {
                                         remoteCoverController: remote)
     let state = CoverState()
     try app.preloadCovers(sourceType: .KAVITA, stateProvider: state.read, updateState: state.write, scope: scope)
-    #expect(state.ui.message == "Preloaded 0 covers.")
+    #expect(state.ui.message == "Preloaded 0 of 5 covers; 5 failed.")
+    #expect(state.ui.isError)
     #expect(!state.ui.isRunning)
     app.clearCachedCovers(sourceType: .KAVITA, updateState: state.write, scope: scope)
     #expect(state.ui.isClearingCache)
@@ -116,9 +117,16 @@ struct AppCoverPreloadControllerTest {
     policy.markUnavailable(.KAVITA)
     app.retryFailedCovers(sourceType: .KAVITA, stateProvider: state.read, updateState: state.write, scope: scope)
     app.cancelPreload(sourceType: .KAVITA, updateState: state.write)
-    #expect(state.ui == CoverPreloadUiState(progressFraction: 1, message: "Preloaded 0 covers."))
+    #expect(!state.ui.isRunning && state.ui.isError && state.ui.progressFraction == 1)
+    #expect(state.ui.message == "Preloaded 0 of 5 covers; 5 failed.")
+    #expect(state.ui.result == CoverPreloadSummary(loaded: 0, total: 5, failedTitles: 1))
+    #expect(state.ui.failedItems.count == 1)
     try await drainCoverTasks(scope)
     #expect(source.requested.withLock { $0.count } == 5)
+    policy.markReachable(.KAVITA)
+    app.retryFailedCovers(sourceType: .KAVITA, stateProvider: state.read, updateState: state.write, scope: scope)
+    try await drainCoverTasks(scope)
+    #expect(source.requested.withLock { $0.count } == 10)
   }
 
   @Test @MainActor func addedCancellationAndResetOfSourcePreload() async throws {

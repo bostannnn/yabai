@@ -278,7 +278,7 @@ struct RemoteCoverCacheResolverAddedTest {
       !FileManager.default.fileExists(atPath: result.path)
         && !FileManager.default.fileExists(atPath: legacy.path))
   }
-  @Test("Added: same-name legacy migrates and invalid image falls back to original")
+  @Test("A damaged legacy original is replaced and the thumbnail is rebuilt")
   func migrateAndFallback() async throws {
     let files = CoverTestFiles()
     let store = files.store
@@ -286,15 +286,43 @@ struct RemoteCoverCacheResolverAddedTest {
       coverStore: store, thumbnailGenerator: LibraryCoverThumbnailGenerator())
     let legacy = files.cache.appendingPathComponent("resolver-cover-store-test-legacy/legacy.cover")
     try files.write(legacy)
+    let calls = Mutex(0)
     let result = try await resolver.resolveCoverFile(
       storage: STORAGE, baseFileName: "legacy.cover", variant: .Grid
-    ) { _ in Issue.record("Should migrate") }
-    #expect(
-      result
-        == files.files.appendingPathComponent(STORAGE.storageDirectoryName).appendingPathComponent(
-          "legacy.cover"))
+    ) { destination in
+      calls.withLock { $0 += 1 }
+      try files.image(destination, jpeg: true)
+    }
+    #expect(calls.withLock { $0 } == 1)
     #expect(!FileManager.default.fileExists(atPath: legacy.path))
-    #expect(try Data(contentsOf: result) == Data([1, 2, 3, 4]))
+    try expectBluePixel(coverImage(result))
+    try files.write(result)
+    #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "legacy.cover", variant: .Grid)?
+      .matchesRequestedVariant != true)
+    let repaired = try await resolver.resolveCoverFile(
+      storage: STORAGE, baseFileName: "legacy.cover", variant: .Grid
+    ) { _ in Issue.record("A good original is already on disk") }
+    try expectBluePixel(coverImage(repaired))
+  }
+
+  @Test func damagedServerCoverStopsAfterOneFetchAcrossVariants() async throws {
+    let files = CoverTestFiles()
+    let resolver = RemoteCoverCacheResolver(coverStore: files.store, thumbnailGenerator: .init())
+    let original = files.files.appendingPathComponent(STORAGE.storageDirectoryName + "/bad.cover")
+    try files.write(original)
+    try await resolver.warmCacheIndexes(storage: STORAGE)
+    let calls = Mutex(0)
+    for variant in [LibraryCoverVariant.Grid, .Shelf, .Grid] {
+      #expect(resolver.cachedCover(storage: STORAGE, baseFileName: "bad.cover", variant: variant) == nil)
+      await #expect(throws: LibraryCoverThumbnailError.self) {
+        try await resolver.resolveCoverFile(storage: STORAGE, baseFileName: "bad.cover", variant: variant) {
+          calls.withLock { $0 += 1 }
+          try files.write($0)
+        }
+      }
+      #expect(!FileManager.default.fileExists(atPath: original.path))
+    }
+    #expect(calls.withLock { $0 } == 1)
   }
   @Test("Added: variant names and thumbnail names retain Kotlin spelling and order") func names() {
     #expect(

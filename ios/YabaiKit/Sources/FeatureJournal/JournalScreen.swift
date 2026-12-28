@@ -40,11 +40,20 @@ public struct JournalScreen: View {
       }
       .appDialog(isPresented: Binding(get: { state.deleteItemId != nil }, set: { if !$0 { state.deleteItemId = nil } })) {
         JournalHistoryConfirmation(cancel: { state.deleteItemId = nil }) {
-          if let id = state.deleteItemId { onDelete(id) }
-          state.deleteItemId = nil
-          toasts?.show(AppToastMessage(text: "Removed from your journal", icon: .removed))
+          confirmDeletion(toasts: toasts)
         }
       }
+  }
+  func confirmDeletion(toasts: AppToastState?) {
+    guard let id = state.deleteItemId else { return }
+    JournalDeletion.$completion.withValue({ [weak toasts] itemId, removed in
+      guard textEquals(itemId, id) else { return }
+      toasts?.show(removed
+        ? AppToastMessage(text: "Removed from your journal", icon: .removed)
+        : AppToastMessage(text: "Couldn’t finish removing the book", icon: .error,
+                          supportingText: "Check your library and try again."))
+    }) { onDelete(id) }
+    state.deleteItemId = nil
   }
   private var sheetHeight: AppSheetHeight {
     switch state.pages.last {
