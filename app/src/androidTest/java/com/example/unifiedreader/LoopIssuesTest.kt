@@ -31,7 +31,7 @@ import com.example.unifiedreader.feature.library.LibrarySeriesKind
 import com.example.unifiedreader.feature.library.LibrarySeriesOffers
 import com.example.unifiedreader.feature.library.LibrarySeriesPage
 import com.example.unifiedreader.feature.library.LibraryViewMode
-import com.example.unifiedreader.feature.library.ReadingHeaderHost
+import androidx.compose.ui.test.performTextInput
 import com.example.unifiedreader.feature.library.librarySeriesRead
 import com.example.unifiedreader.feature.navigation.sourceNavigationUsesRail
 import com.example.unifiedreader.feature.settings.ThemeMode
@@ -71,7 +71,15 @@ class LoopIssuesTest {
         rule.onNode(heading).assertIsDisplayed()
         rule.onNodeWithText("Reading · 50%", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithContentDescription("Unread first").assertExists()
-        rule.onNodeWithContentDescription("Search $series").assertExists()
+        rule.onNodeWithContentDescription("Search $series").performClick()
+        rule.onNodeWithContentDescription("Back to source library").assertDoesNotExist()
+        rule.onNodeWithText("Issue 1 is 50% read · 2 more after it").assertDoesNotExist()
+        rule.onNodeWithTag("library-grid-card-${issues[0].id}").assertExists()
+        rule.onNodeWithContentDescription("Search $series").performTextInput("2")
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Issues").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("library-grid-card-${issues[0].id}").assertDoesNotExist()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNode(heading).assertIsDisplayed()
         rule.onNodeWithTag("library-grid-card-${issues[1].id}").performScrollTo().performTouchInput { click() }
         rule.runOnIdle { assertEquals(issues[1], opened) }
         rule.onNodeWithContentDescription("Back to source library").performClick()
@@ -122,7 +130,12 @@ class LoopIssuesTest {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 val layer = if (wide ?: sourceNavigationUsesRail()) rememberAppBackLayer() else null
                 CompositionLocalProvider(LocalAppBackLayer provides layer) {
-                    ReadingHeaderHost {
+                    val controller = rememberLibrarySearchPanelController()
+                    val state = AppUiState(
+                        selectedSource = SourceType.KAVITA, sourceItems = issues,
+                        selectedSeriesKeys = mapOf(SourceType.KAVITA to series),
+                    )
+                    TestLibrarySearch(controller, state, onOpen = onRead) {
                         LibraryPage {
                             LibraryScreen(
                                 selectedSource = SourceType.KAVITA, browseContextKey = series, items = issues,
@@ -139,6 +152,7 @@ class LoopIssuesTest {
                             selectedSource = SourceType.KAVITA, sourceConnectivity = SourceConnectivityState.Online,
                             searchQuery = "", contextTitle = series, onSourceConnectivityClick = {},
                             onDrawerClick = null, onSearchQueryChanged = {}, downloadsButtonState = DownloadsButtonState(),
+                            onSearchFieldClick = { controller.open("") },
                             onDownloadsClick = {}, onImportLocalFileClick = {}, onLeaveSeries = onBack,
                         )
                     }

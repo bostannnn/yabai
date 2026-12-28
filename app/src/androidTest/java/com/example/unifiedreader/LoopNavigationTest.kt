@@ -69,25 +69,16 @@ class LoopNavigationTest {
         val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
         assumeTrue(config.screenWidthDp < 600 && config.screenHeightDp >= 480)
         val destination = mutableStateOf(TopLevelDestination.Library)
-        var searched = false
-        var listsSearched = false
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
-                LibraryDock(destination.value, { destination.value = it }, { searched = true }, true, null, { listsSearched = true })
+                LibraryDock(destination.value, { destination.value = it }, true, null)
             }
         }
         rule.onRoot().captureLoop("dock")
         for (tab in listOf("Journal", "Settings", "Lists", "Library")) {
             rule.onNode(hasText(tab) or hasContentDescription(tab)).performClick().assertIsSelected()
-            rule.onNode(hasText("Search") or hasContentDescription("Search")).performClick()
-            rule.runOnIdle {
-                val lists = tab == "Lists"
-                assertEquals(lists, listsSearched)
-                assertEquals(!lists, searched)
-                assertEquals(if (lists) TopLevelDestination.Lists else TopLevelDestination.Library, destination.value)
-                searched = false
-                listsSearched = false
-            }
+            rule.onNode(hasText("Search") or hasContentDescription("Search")).assertDoesNotExist()
+            rule.runOnIdle { assertEquals(tab, destination.value.name) }
         }
     }
 }

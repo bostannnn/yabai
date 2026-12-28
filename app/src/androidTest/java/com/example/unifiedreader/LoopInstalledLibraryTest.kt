@@ -90,10 +90,10 @@ class LoopInstalledLibraryTest {
 
     @Test
     fun alphabetRail() = onLibrary {
-        node(hasText("Last read") or hasText("Title")).performClick()
+        node(hasContentDescription("Sort by Last read") or hasContentDescription("Sort by Title")).performClick()
         node(hasText("Title") and hasAnyAncestor(isDialog())).performClick()
         capture("alpha", hasTestTag("alphabet-navigation-section-A"))
-        open("Title")
+        open("Sort by Title")
         node(hasText("Last read") and hasAnyAncestor(isDialog())).performClick()
     }
 }

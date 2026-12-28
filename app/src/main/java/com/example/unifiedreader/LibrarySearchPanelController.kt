@@ -8,7 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import com.example.unifiedreader.core.model.LibraryFilterState
 
 /**
- * The library's search panel, open or not. It opens out of where the bar's field was then, and keeps
+ * The search page grows from the heading's button and keeps
  * its own words: the library behind it stays as it is until Show all.
  */
 @Stable
@@ -17,21 +17,24 @@ internal class LibrarySearchPanelController {
         private set
     var query by mutableStateOf("")
 
-    /** Where the bar's field is now; [openedFrom] is where it was when the panel opened. */
+    /** The heading's button or the results field, captured before the sheet starts moving. */
     var anchor by mutableStateOf<Rect?>(null)
     var openedFrom by mutableStateOf<Rect?>(null)
         private set
 
     private val setAside = mutableMapOf<LibraryScreenKey, LibraryFilterState>()
 
-    fun open(currentQuery: String) {
-        query = currentQuery
+    fun open(query: String) {
+        this.query = query
         openedFrom = anchor
         isOpen = true
     }
 
     fun close() {
         isOpen = false
+        query = ""
+        anchor = null
+        openedFrom = null
     }
 
     /** Show all turned [filters] off, so the grid shows every match. */

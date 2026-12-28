@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -26,9 +25,9 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.downloads.DownloadsButtonState
 import com.example.unifiedreader.feature.downloads.DownloadsToolbarButton
+import com.example.unifiedreader.feature.library.LocalLibrarySearchPage
 import com.example.unifiedreader.feature.library.LibraryBarOnSheet
 import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchField
-import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchFieldTag
 import com.example.unifiedreader.feature.library.LibraryRefreshAction
 import com.example.unifiedreader.feature.library.LibrarySelectionTools
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
@@ -56,14 +55,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.StatusIconsOver
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
-/**
- * The library's bar: the menu button (back inside a series or a Kavita list), the search field
- * centred on the bar, Downloads and "•••". The field is the door to the search panel, which opens
- * out of it. The field names what it searches ("Search Kavita",
- * "Search Neon Ronin") and carries the source's connection badge while it is not online. The
- * glass shows once the grid has scrolled under the bar; while books are selected the bar is the
- * selection bar. On a list that covers the books you are reading, and on a series, all of it stands on the list's sheet.
- */
+/** The Library lends its actions and source to the list. The heading owns the Search button. */
 @Composable
 fun LibraryTopBar(
     selectedSource: SourceType,
@@ -77,7 +69,7 @@ fun LibraryTopBar(
     // Null where the rail shows: the bar has no menu button then.
     onDrawerClick: (() -> Unit)?,
     onSearchQueryChanged: (String) -> Unit,
-    // The field is the door to the search panel; it reports where it is, for the panel to open out of.
+    // The button and the applied field report their bounds before opening search.
     onSearchFieldClick: () -> Unit = {},
     onSearchFieldBounds: (Rect) -> Unit = {},
     onRefreshClick: () -> Unit = {},
@@ -102,7 +94,6 @@ fun LibraryTopBar(
     if (!libraryHomeIsThere()) return
     val onSheet = libraryListHoldsBar()
     val openSources = onSourceClick ?: onDrawerClick
-    val rail = openSources == null
     val actions = @Composable { ink: Color?, inSeries: Boolean ->
         BrowseBarActions(
             // One button of a series downloads what is left, and leads to the queue while it does.
@@ -120,7 +111,8 @@ fun LibraryTopBar(
         )
     }
     // Keep the grid in place through Offline → Checking → Online, and a selection, on a wide tablet.
-    val joined = (rail || fold != null || onSheet) && bindTabletLibraryTools(
+    val searchLabel = "Search ${contextTitle ?: selectedSource.displayName()}"
+    val joined = bindTabletLibraryTools(
         source = selectedSource,
         status = { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick, wide = true) },
         onSearch = onSearchFieldClick, onBounds = onSearchFieldBounds,
@@ -129,18 +121,18 @@ fun LibraryTopBar(
             { onDownloadSelectionModeChanged(false) }, onSelectAllDownloadItems, addingToList, onDoneAdding,
         ).takeIf { selecting },
         back = { LoopIconButton(LoopIcons.Left, "Back to source library", onLeaveSeries) },
-        searchLabel = "Search ${contextTitle ?: selectedSource.displayName()}",
+        searchLabel = searchLabel,
         field = if (searchQuery.isBlank()) null else {
             {
-                SearchFieldOnSheet(searchQuery, contextTitle != null, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds)
+                SearchFieldOnSheet(searchQuery, searchLabel, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds)
             }
         },
         name = { SourceOnSheet(selectedSource, sourceConnectivity, openSources, onSourceConnectivityClick) },
     ) { inSeries -> actions(null, inSeries) }
+    if (LocalLibrarySearchPage.current != null) return
     LibraryBarSwap(fold.takeUnless { onSheet }, picked = selecting && onSheet, { LibraryBarOnSheet { picked(null) } }) { books ->
         LibraryPileBar(
-            books, selecting, selectedSource, sourceConnectivity, searchQuery, onSourceConnectivityClick,
-            onOpenSources = openSources, onSearchQueryChanged, onSearchFieldClick, onSearchFieldBounds,
+            books, selecting, selectedSource, sourceConnectivity, onSourceConnectivityClick, openSources,
             selectionBar = { picked(LocalLoopColors.current.coverInk) },
             actions = { actions(LocalLoopColors.current.coverInk, false) },
         )
@@ -193,23 +185,16 @@ private fun LibraryBrowseBar(
     onLeaveSeries: () -> Unit,
     actions: @Composable (ink: Color?) -> Unit,
 ) {
-    val home = contextTitle == null && searchQuery.isBlank()
-    // A library without books has no pile to stand on, and still switches to another one here. Scrolling down hides
-    // the dock and its Search, so the scrolled bar has one.
-    if (home && onSourceClick != null) {
-        SourceControls(
-            selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick, actions, scrolled,
-            search = {
-                if (scrolled) {
-                    LoopIconButton(
-                        LoopIcons.ToolbarSearch, "Search ${selectedSource.displayName()}", onSearchFieldClick,
-                        modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag)
-                            .onGloballyPositioned { onSearchFieldBounds(it.boundsInWindow()) },
-                        style = LoopIconStyle.Plain, iconSize = 21.dp,
-                    )
-                }
-            },
-        )
+    if (searchQuery.isBlank()) {
+        if (contextTitle == null && onSourceClick != null) {
+            SourceControls(selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick, actions, scrolled)
+        } else {
+            AppTopBarCentredRow(
+                modifier = Modifier.fillMaxWidth(),
+                leading = { LibraryLeadingAction(contextTitle, onLeaveSeries, onDrawerClick) },
+                trailing = { actions(null) },
+            ) { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick) }
+        }
         return
     }
     // The field is centred on the bar, so it shares one centre with the page under it.
@@ -223,10 +208,7 @@ private fun LibraryBrowseBar(
         LibraryBrowseTopBarSearchField(
             query = searchQuery,
             onQueryChanged = onSearchQueryChanged,
-            placeholder = if (contextTitle == null) "Search" else "Title or number",
-            trailingContent = if (searchQuery.isEmpty()) {
-                { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick) }
-            } else null,
+            queryContentDescription = "Search ${contextTitle ?: selectedSource.displayName()}",
             onClick = onSearchFieldClick,
             modifier = Modifier.onGloballyPositioned { coordinates ->
                 onSearchFieldBounds(coordinates.boundsInWindow())
@@ -330,7 +312,6 @@ private fun SourceControls(
     open: () -> Unit,
     actions: @Composable (ink: Color?) -> Unit,
     scrolled: Boolean,
-    search: @Composable () -> Unit,
 ) {
     val ink = LocalLoopColors.current.onBackground
     // The bar already sits on appGutter(). Only the glass needs the extra inset inside it.
@@ -343,7 +324,6 @@ private fun SourceControls(
             ReadingSource(source, ink, open)
             SourceConnectivityBadge(source, connectivity, retry, ink)
         }
-        search()
         actions(null)
     }
 }
@@ -353,7 +333,7 @@ private fun LibraryTopBarEffects(searchQuery: String, onColour: Boolean, onSearc
     StatusIconsOver(colour = libraryClockIsWhite(onColour))
     val focusManager = LocalFocusManager.current
     // Back clears a query before it leaves the screen.
-    BackHandler(enabled = searchQuery.isNotBlank()) {
+    BackHandler(enabled = searchQuery.isNotBlank() && LocalLibrarySearchPage.current == null) {
         onSearchQueryChanged("")
         focusManager.clearFocus()
     }

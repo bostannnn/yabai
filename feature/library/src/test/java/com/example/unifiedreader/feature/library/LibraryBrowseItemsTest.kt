@@ -71,7 +71,7 @@ class LibraryBrowseItemsTest {
     }
 
     @Test
-    fun `series search keeps relevance before canonical issue order`() {
+    fun `series search excludes a tag-only match`() {
         val weakEarlierIssue = seriesIssue(
             id = "2",
             title = "Saga 2",
@@ -92,7 +92,7 @@ class LibraryBrowseItemsTest {
             forceSeriesIssueOrder = true,
         )
 
-        assertEquals(listOf(strongLaterIssue, weakEarlierIssue), visibleItems)
+        assertEquals(listOf(strongLaterIssue), visibleItems)
     }
 
     @Test

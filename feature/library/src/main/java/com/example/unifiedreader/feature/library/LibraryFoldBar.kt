@@ -149,23 +149,10 @@ fun LibraryFoldToolbar(modifier: Modifier = Modifier, content: @Composable RowSc
     )
 }
 
-/**
- * The button with the number of books in progress, which shows them in the list. Where the dock with its Search
- * hides, [search] takes its place while the list is up; [searchToo] shows it all the time, where there is no dock.
- */
+/** The number stays beside Downloads even when the list is up. */
 @Composable
-fun LibraryFoldCommand(tools: LibraryFoldTools, searchToo: Boolean, modifier: Modifier = Modifier, search: @Composable () -> Unit) {
-    val up = tools.isUp
-    val command = tools.command
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (command != null && !up) LibraryPileButton(command, Modifier.padding(end = ToolsGap).libraryFoldName(tools))
-        if (up || searchToo) {
-            Box(Modifier.graphicsLayer {
-                alpha = if (searchToo) 1f else pileRamp(tools.fold.pose, NameGone, SearchThere)
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            }) { search() }
-        }
-    }
+fun LibraryFoldCommand(tools: LibraryFoldTools, modifier: Modifier = Modifier) {
+    tools.command?.let { LibraryPileButton(it, modifier.padding(end = ToolsGap)) }
 }
 
 /**
@@ -211,7 +198,7 @@ internal fun LibraryPileButton(command: LibraryPileCommand, modifier: Modifier =
 }
 
 /** Room for the app's three buttons at the end of the bar. */
-private val LibraryFoldToolsWidth = 160.dp
+private val LibraryFoldToolsWidth = 184.dp
 private val ContinueShape = CircleShape
 private val BarWordsStart = 66.dp
 private val WidestBarWords = 360.dp
@@ -226,7 +213,6 @@ private const val BarWordsRise = 0.55f
 
 private const val NameLeaves = 0.2f
 private const val NameGone = 0.5f
-private const val SearchThere = 0.8f
 private val ToolsEnd = 12.dp
 private val ToolsGap = 4.dp
 private val InProgressHeight = 40.dp

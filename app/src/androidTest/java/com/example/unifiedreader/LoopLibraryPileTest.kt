@@ -74,7 +74,6 @@ import com.example.unifiedreader.feature.library.LibraryPileBook
 import com.example.unifiedreader.feature.library.LibraryPileEntry
 import com.example.unifiedreader.feature.library.LibraryScreen
 import com.example.unifiedreader.feature.library.LibraryViewMode
-import com.example.unifiedreader.feature.library.ReadingHeaderHost
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.components.LocalAppGlassState
 import com.example.unifiedreader.ui.components.rememberAppGlassState
@@ -104,6 +103,7 @@ class LoopLibraryPileTest {
     private var sort by mutableStateOf(LibrarySortMode.DATE_ADDED)
     private var fontScale by mutableFloatStateOf(1f)
     private var windowHeight by mutableStateOf(Dp.Unspecified)
+    private val search = LibrarySearchPanelController()
     private var opened: ReadableItem? = null
     private var details: ReadableItem? = null
     private var retried = 0
@@ -159,8 +159,8 @@ class LoopLibraryPileTest {
         rule.onRoot().captureLoop("pile-bar")
         rule.onNodeWithContentDescription("Continue: The Salt Orchard", substring = true).assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(books[0], opened) }
-        // Search stands where the number was.
-        number.assertDoesNotExist()
+        // The number stays in the bar. Search belongs to the heading.
+        number.assertIsDisplayed()
         rule.onNodeWithContentDescription("Search Grimmory").assertIsDisplayed()
         // Deep in the list, and back to the books with one tap.
         grid().performScrollToIndex(60)
@@ -168,6 +168,26 @@ class LoopLibraryPileTest {
         rule.onNodeWithTag("library-back-to-top").performClick()
         settle()
         assertEquals(rest, heading.top(), 1f)
+        number.assertIsDisplayed()
+    }
+
+    @Test
+    fun searchReturnsToTheOpenHeaderAndToTheSameDeepRowAtLargeText() {
+        fontScale = 1.3f
+        launch()
+        val rest = heading.top()
+        rule.onNodeWithContentDescription("Search Grimmory").performClick()
+        rule.onNodeWithText("Cancel").performClick()
+        settle()
+        assertEquals(rest, heading.top(), 1f)
+        grid().performScrollToIndex(60)
+        settle()
+        val book = rule.onNodeWithTag("library-grid-card-grid-61")
+        val top = book.assertIsDisplayed().top()
+        rule.onNodeWithContentDescription("Search Grimmory").performClick()
+        rule.onNodeWithText("Cancel").performClick()
+        settle()
+        assertEquals(top, book.assertIsDisplayed().top(), 1f)
         number.assertIsDisplayed()
     }
 
@@ -503,10 +523,12 @@ class LoopLibraryPileTest {
     /** The scaffold's own parts, with a library that stands still. */
     @Composable
     private fun Library() {
-        ReadingHeaderHost {
+        val state = AppUiState(selectedSource = SourceType.GRIMMORY, sourceItems = catalog)
+        TestLibrarySearch(search, state) {
+            val dock = !selecting && !search.isOpen
             LibraryViewport(
-                floating = !selecting,
-                bottomBar = { if (!selecting) LibraryDock(TopLevelDestination.Library, {}, {}, true, null) },
+                floating = dock,
+                bottomBar = { if (dock) LibraryDock(TopLevelDestination.Library, {}, true, null) },
             ) { viewport, _ ->
                 Box(Modifier.fillMaxSize().padding(viewport)) {
                     TopLevelScreens(TopLevelDestination.Library, viewport, onSelected = {}) {
@@ -544,6 +566,7 @@ class LoopLibraryPileTest {
         LibraryTopBar(
             selectedSource = SourceType.GRIMMORY, sourceConnectivity = connectivity, searchQuery = query, contextTitle = null,
             downloadSelectionState = LibraryDownloadSelectionTopBarState(selecting, 0, catalog.size),
+            onSearchFieldClick = { search.open(query) }, onSearchFieldBounds = { search.anchor = it },
             onSourceConnectivityClick = { retried++ }, onDrawerClick = {}, onSearchQueryChanged = { query = it },
             downloadsButtonState = DownloadsButtonState(), onDownloadsClick = {}, onImportLocalFileClick = {}, onLeaveSeries = {},
         )

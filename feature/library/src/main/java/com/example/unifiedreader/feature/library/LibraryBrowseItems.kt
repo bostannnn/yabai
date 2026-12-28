@@ -32,27 +32,15 @@ fun buildVisibleLibraryItems(
         readingStatusProvider = { item -> readingStatusByItemId[item.id] },
         pageCountProvider = { item -> pageCountByItemId[item.id] ?: item.libraryPageCount() },
     )
-    val searchedItems = applyLibrarySearch(
-        items = filteredItems,
-        query = searchQuery,
-        tieBreaker = if (searchQuery.isNotBlank() && forceSeriesIssueOrder) {
-            canonicalSeriesIssueComparator()
-        } else {
-            null
-        },
-        preserveInputOrder = preserveInputOrder,
-    )
     if (searchQuery.isNotBlank()) {
-        return searchedItems
+        return if (forceSeriesIssueOrder) filteredItems.searchSeriesIssues(searchQuery)
+        else applyLibrarySearch(filteredItems, searchQuery, preserveInputOrder = preserveInputOrder)
     }
-    if (preserveInputOrder) {
-        return searchedItems
-    }
-    return if (forceSeriesIssueOrder) {
-        searchedItems.sortedInCanonicalSeriesIssueOrder()
-    } else {
-        applyLibrarySort(
-            items = searchedItems,
+    return when {
+        preserveInputOrder -> filteredItems
+        forceSeriesIssueOrder -> filteredItems.sortedInCanonicalSeriesIssueOrder()
+        else -> applyLibrarySort(
+            items = filteredItems,
             sortMode = sortMode,
             reversed = sortReversed,
             lastReadAtEpochMillisByItemId = lastReadAtEpochMillisByItemId,

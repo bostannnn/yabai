@@ -64,7 +64,7 @@ internal fun ParallelLibraryBody(
             if (!over.covers) BindPaneButton(position)
             LendListSlide(slide)
             LendListSheet(slide.sheet)
-            LibraryListBesidePane(places, height, pane, slide, picking, joinTools, content)
+            LibraryListBesidePane(places, height, pane, slide, picking, joinTools, ofSeries, content)
         } else {
             LibraryListAlone(maxWidth, joinTools && (room != null || ofSeries), ofSeries, content)
         }
@@ -87,9 +87,8 @@ private fun LibraryListAlone(
 ) {
     val room = window - appGutter() * 2
     val tools = joinedTabletTools(joinTools, room, always = ofSeries)
-    val stacked = ofSeries && room < TabletCommandWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        content(LibraryListFrame(slide = null, tools, window, stacked, commandRoom = room))
+        content(LibraryListFrame(slide = null, tools, window, stacked = false, commandRoom = room))
     }
 }
 
@@ -102,6 +101,7 @@ internal fun LibraryListBesidePane(
     slide: LibrarySlide,
     picking: Boolean,
     joinTools: Boolean,
+    ofSeries: Boolean = false,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
     val over = slide.cover
@@ -129,7 +129,7 @@ internal fun LibraryListBesidePane(
                 val narrowest = places.shown(if (pane == null) LibraryWidth.Rail else LibraryWidth.Pane) - margins
                 content(
                     LibraryListFrame(
-                        slide, tools, places.window, stacked = narrowest < TabletCommandWidth * fontScale.coerceAtLeast(1f),
+                        slide, tools, places.window, stacked = !ofSeries && narrowest < TabletCommandWidth * fontScale.coerceAtLeast(1f),
                         commandRoom = places.shown(slide.laid) - margins,
                     ),
                 )

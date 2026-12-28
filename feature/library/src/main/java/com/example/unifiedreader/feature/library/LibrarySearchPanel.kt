@@ -1,28 +1,33 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.platform.LocalDensity
 import com.example.unifiedreader.core.model.LibraryBrowseChip
 import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.ui.components.AppSearchPanel
-import com.example.unifiedreader.ui.components.AppSearchPanelDefaults
-import com.example.unifiedreader.ui.components.rememberAppSearchPanelState
+import com.example.unifiedreader.ui.components.AppDivider
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
+import com.example.unifiedreader.ui.components.appGutter
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
 /** How the library's search panel was left, acted on once it has closed. */
 sealed interface LibrarySearchPanelOutcome {
-    /** Outside, Back or Close: the search goes back to what it was when the panel opened. */
+    /** Back or Cancel: the search goes back to what it was when the panel opened. */
     data object Cancel : LibrarySearchPanelOutcome
 
     /** A result was picked: open it. */
@@ -35,12 +40,7 @@ sealed interface LibrarySearchPanelOutcome {
     data class FilterByTag(val chip: LibraryBrowseChip) : LibrarySearchPanelOutcome
 }
 
-/**
- * The library's search sheet (AppSearchPanel): the tags the
- * words name as rows with their books, then the books that match, and Show all at the foot. It opens out of the bar's field
- * ([anchor]) and is left through [onClosed], once its exit has played. While books are picked for a
- * list ([LocalLibraryListSelection]) a result is picked instead of opened, and the panel stays.
- */
+/** Search owns its scroll position. A list pick toggles selection without leaving the page. */
 @Composable
 fun LibrarySearchPanel(
     query: String,
@@ -60,87 +60,86 @@ fun LibrarySearchPanel(
     anchor: Rect? = null,
     // The issues of one series, told apart by their numbers, instead of the source's books.
     inSeries: Boolean = false,
-    // False while [results] still belong to the words before these: they show, but the search key waits.
+    // The search key and the rows wait for an answer to these exact words.
     resultsAreCurrent: Boolean = true,
     // Fetches the cover of a book the library has not shown yet.
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
+    issues: @Composable () -> Unit = {},
 ) {
     val picks = LocalLibraryListSelection.current
-    val panelState = rememberAppSearchPanelState()
-    fun leave(next: LibrarySearchPanelOutcome) {
-        panelState.dismiss { onClosed(next) }
-    }
     fun open(item: ReadableItem) {
-        if (picks != null) picks.toggle(item) else leave(LibrarySearchPanelOutcome.Open(item))
+        if (picks != null) picks.toggle(item) else onClosed(LibrarySearchPanelOutcome.Open(item))
     }
-    val searching = query.isNotBlank()
     val covers = rememberLibraryFilterCovers(tagPool, progressByItemId, coverImageUrlProvider, onCoverVisible)
-    if (searching) PrepareLibraryFilterCovers(covers)
-    val shown = shownTitles(searching, results, selectedSource, progressByItemId)
-    val showCovers = picks == null && showRecentCovers(searching, LocalDensity.current.fontScale)
-    val listState = rememberLazyListState()
-    // New words start the list from the top, where the best match is.
-    LaunchedEffect(query) { listState.scrollToItem(0) }
+    if (tagSuggestions.isNotEmpty()) PrepareLibraryFilterCovers(covers)
+    val matches = searchBooksOrRecents(query, inSeries, results, selectedSource, progressByItemId)
+    val rows = librarySearchRows(query, matches, tagSuggestions.isNotEmpty(), inSeries, picks != null, resultsAreCurrent)
+    val wide = LocalAppBackLayer.current != null || currentAppWindowWidth() == AppWindowWidth.Expanded
     AppSearchPanel(
-        query = query,
-        onQueryChange = onQueryChange,
-        placeholder = placeholder,
-        onDismissRequest = { onClosed(LibrarySearchPanelOutcome.Cancel) },
-        anchor = anchor,
-        state = panelState,
-        listState = listState,
-        onSearch = { shown.firstOrNull().takeIf { searching && resultsAreCurrent }?.let(::open) },
-        footer = showAllFooter(results.size.takeIf { searching && picks == null }, inSeries) {
-            leave(LibrarySearchPanelOutcome.ShowAll)
-        },
+        query = query, onQueryChange = onQueryChange, placeholder = placeholder,
+        onDismissRequest = { onClosed(LibrarySearchPanelOutcome.Cancel) }, anchor = anchor,
+        onSearch = { rows.firstResult()?.let(::open) }, beforeTyping = if (inSeries) issues else null,
     ) {
-        if (!searching && shown.isEmpty()) {
-            item(key = "hint") { LibrarySearchPanelNote("Titles, authors, series, tags and the words of a description") }
-            return@AppSearchPanel
-        }
-        searchTags(tagSuggestions, covers) { chip -> leave(LibrarySearchPanelOutcome.FilterByTag(chip)) }
-        if (shown.isEmpty()) {
-            if (resultsAreCurrent && tagSuggestions.isEmpty()) item(key = "none") { LibrarySearchEmpty { onQueryChange("") } }
-            return@AppSearchPanel
-        }
-        item(key = "books") { LibrarySearchHeading(results.takeIf { searching }, inSeries) }
-        if (showCovers) {
-            item(key = "recentCovers") {
-                RecentSearchCovers(shown, progressByItemId, locallyAvailableItemIds, coverImageUrlProvider, onCoverVisible, ::open)
+        for (section in rows.sections) {
+            when (section) {
+                SearchSection.Hint -> item { LibrarySearchPanelNote("Titles, authors, series, tags and the words of a description") }
+                SearchSection.RecentlyRead -> item {
+                    Column {
+                        SearchLabel("Recently read")
+                        RecentSearchCovers(
+                            rows.books, progressByItemId, locallyAvailableItemIds, coverImageUrlProvider, onCoverVisible, ::open,
+                        )
+                    }
+                }
+                SearchSection.FilterBy -> searchTags(tagSuggestions, covers) { onClosed(LibrarySearchPanelOutcome.FilterByTag(it)) }
+                SearchSection.NoMatches -> item { LibrarySearchEmpty(inSeries) { onQueryChange("") } }
+                SearchSection.ShowAll -> item { LibrarySearchShowAll(rows.count, inSeries) { onClosed(LibrarySearchPanelOutcome.ShowAll) } }
+                SearchSection.Books -> searchBooks(rows, inSeries, wide) { item ->
+                    LibrarySearchResultRow(
+                        item, searchResultTitle(item, inSeries), query, progressByItemId[item.id],
+                        item.id in locallyAvailableItemIds, picks?.isSelected(item.id),
+                        coverImageUrlProvider, onCoverVisible, onClick = { open(item) },
+                    )
+                }
             }
-            return@AppSearchPanel
         }
-        itemsIndexed(items = shown, key = { _, item -> item.id }) { index, item ->
-            SearchRowDivider(index)
-            LibrarySearchResultRow(
-                item = item,
-                title = searchResultTitle(item, inSeries),
-                query = query,
-                progress = progressByItemId[item.id],
-                isDownloaded = item.id in locallyAvailableItemIds,
-                picked = picks?.isSelected(item.id),
-                coverImageUrlProvider = coverImageUrlProvider,
-                onCoverVisible = onCoverVisible,
-                onClick = { open(item) },
-                modifier = Modifier.padding(horizontal = AppSearchPanelDefaults.rowMargin),
-                contentPadding = AppSearchPanelDefaults.rowPadding,
-            )
-        }
-        item(key = "end") { Spacer(Modifier.height(AppSearchPanelDefaults.listBottom)) }
     }
 }
 
-/** The books found, or before anything is typed the ones read last. */
 @Composable
-private fun shownTitles(
-    searching: Boolean,
+private fun searchBooksOrRecents(
+    query: String,
+    inSeries: Boolean,
     results: List<ReadableItem>,
     source: SourceType,
     progress: Map<String, ItemProgressSummary>,
 ): List<ReadableItem> {
-    // Keyed by the list itself: comparing two catalogs book by book is not a frame's work.
-    val catalog = LibrarySearchCatalog(results)
-    return remember(searching, catalog, source, progress) {
-        if (searching) results.take(LibrarySearchPanelMaxRows) else recentLibraryTitles(results, source, progress)
+    if (query.isNotBlank() || inSeries) return results
+    val limit = if (isLibraryCompactWindow()) PhoneRecentLimit else TabletRecentLimit
+    return remember(LibrarySearchCatalog(results), source, progress, limit) {
+        recentLibraryTitles(results, source, progress, limit)
+    }
+}
+
+private fun LazyListScope.searchBooks(
+    rows: LibrarySearchRows,
+    inSeries: Boolean,
+    wide: Boolean,
+    result: @Composable (ReadableItem) -> Unit,
+) {
+    item(key = "books") {
+        SearchLabel(if (inSeries) librarySeriesKind(rows.books).plural else "Books", rows.count)
+    }
+    val columns = if (wide) 2 else 1
+    itemsIndexed(rows.books.chunked(columns), key = { _, pair -> "books:${pair.first().id}" }) { index, pair ->
+        val gutter = appGutter()
+        if (index > 0) AppDivider(Modifier.padding(horizontal = gutter))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = gutter),
+            horizontalArrangement = Arrangement.spacedBy(AppLayout.sectionGap),
+        ) {
+            pair.forEach { book -> Box(Modifier.weight(1f)) { result(book) } }
+            if (pair.size < columns) Spacer(Modifier.weight(1f))
+        }
     }
 }

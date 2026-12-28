@@ -51,6 +51,7 @@ import com.example.unifiedreader.feature.journal.JournalScreen
 import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.LocalLibraryCoverAsPrinted
+import com.example.unifiedreader.feature.library.LocalLibrarySearchPage
 import com.example.unifiedreader.feature.library.LocalLibraryListSelection
 import com.example.unifiedreader.feature.library.ReadingHeaderHost
 import com.example.unifiedreader.feature.library.libraryDownloadSelectableItems
@@ -186,11 +187,17 @@ fun UnifiedReaderScaffold(
     // The journal's "Open in library" and a finished download: the book's page, once its source
     // has loaded it.
     var pendingBookPageItemId by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(uiState.topLevel) {
-        if (uiState.topLevel != TopLevelDestination.Library) pendingBookPageItemId = null
-    }
-    // The library's search panel, opened from the bar's field.
     val librarySearchPanel = rememberLibrarySearchPanelController()
+    fun openLibrarySearch(query: String) {
+        if (uiState.topLevel != TopLevelDestination.Library) viewModel.openLibrarySource(uiState.selectedSource)
+        librarySearchPanel.open(query)
+    }
+    LaunchedEffect(uiState.topLevel) {
+        if (uiState.topLevel != TopLevelDestination.Library) {
+            pendingBookPageItemId = null
+            librarySearchPanel.close()
+        }
+    }
     // A paged screen reports only its window. Select all also includes the rest of the view.
     var selectableDownloadItems by remember(uiState.libraryBrowseContextKey, isLibraryDownloadSelectionMode) {
         mutableStateOf<List<ReadableItem>?>(null)
@@ -307,6 +314,7 @@ fun UnifiedReaderScaffold(
         LocalAppGlassState provides glassState,
         LocalLibraryTagSorting provides tagSorting,
         LocalLibraryListSelection provides adding?.selection,
+        LocalLibrarySearchPage provides librarySearchPage(librarySearchPanel, uiState, viewModel, listMode == null),
         LocalLibraryCoverAsPrinted provides uiState.libraryCoverAsPrinted,
     ) {
     val waitingUpdateVersion = updateState.newerRelease?.version?.toString()
@@ -347,6 +355,7 @@ fun UnifiedReaderScaffold(
             TopLevelDestination.Settings -> SourceNavigationDestination.Settings
         },
         onDestinationSelected = { destination ->
+            librarySearchPanel.close()
             drawerScope.launch {
                 drawerState.close()
             }
@@ -402,8 +411,6 @@ fun UnifiedReaderScaffold(
                             if (destination == TopLevelDestination.Settings) settingsPage = null
                             viewModel.onTopLevelSelected(destination)
                         },
-                        onSearch = { librarySearchPanel.open(uiState.selectedLibrarySearchQuery) },
-                        onListsSearch = listsState::requestSearch,
                         hasLists = listsViewModel != null,
                         settingsBadge = waitingUpdateVersion,
                     )
@@ -474,7 +481,10 @@ fun UnifiedReaderScaffold(
                             onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
                             onSelectedDownloadItemIdsChanged = { selectedDownloadItemIds = it },
                             onSelectableDownloadItemsChanged = { selectableDownloadItems = it },
-                            onItemSelected = viewModel::onItemSelected,
+                            onItemSelected = {
+                                librarySearchPanel.close()
+                                viewModel.onItemSelected(it)
+                            },
                             seriesReadingDirectionFor = viewModel::seriesReadingDirectionFor,
                             onSeriesDirectionSelected = viewModel::onSeriesDirectionSelected,
                             seriesReaderModeFor = viewModel::seriesReaderModeFor,
@@ -643,7 +653,7 @@ fun UnifiedReaderScaffold(
                                     onDrawerClick = openDrawer,
                                     onSourceClick = if (usesRail) null else { { choosingSource = true } },
                                     onSearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
-                                    onSearchFieldClick = { librarySearchPanel.open(uiState.selectedLibrarySearchQuery) },
+                                    onSearchFieldClick = { openLibrarySearch(uiState.selectedLibrarySearchQuery) },
                                     onSearchFieldBounds = { bounds -> librarySearchPanel.anchor = bounds },
                                     onRefreshClick = viewModel::refreshSelectedRemoteLibrary,
                                     downloadsButtonState = viewModel.downloadsSnapshot.liveButtonState(),
@@ -689,18 +699,7 @@ fun UnifiedReaderScaffold(
                         }
                     }
                 }
-                if (uiState.topLevel == TopLevelDestination.Library) {
-                    LibrarySearchPanelHost(
-                        controller = librarySearchPanel,
-                        uiState = uiState,
-                        coverImageUrlProvider = viewModel::coverImageUrlFor,
-                        onCoverVisible = viewModel::ensureCoverCached,
-                        onSearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
-                        onFiltersChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },
-                        onOpenItem = viewModel::onItemSelected,
-                        onFiltersSetAside = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = false) },
-                    )
-                }
+                BackHandler(enabled = librarySearchPanel.isOpen, onBack = librarySearchPanel::close)
                 if (listsViewModel != null) {
                     UnsavedListPicksDialog(listsState, catalog = { viewModel.uiState.items }, listsViewModel, onListFailure)
                     KeepListBooksDownloaded(listsViewModel, uiState, onQueue = viewModel::onKeepDownloaded)

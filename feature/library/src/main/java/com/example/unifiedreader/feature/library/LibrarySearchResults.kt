@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -15,7 +16,12 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import com.example.unifiedreader.core.model.LibraryFilterPanel
+import com.example.unifiedreader.core.model.librarySearchTagSuggestions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
@@ -24,6 +30,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -41,7 +48,6 @@ import com.example.unifiedreader.core.model.filterPanel
 import com.example.unifiedreader.core.model.librarySearchSnippet
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
-import com.example.unifiedreader.feature.library.tags.bookCountLabel
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
@@ -50,8 +56,24 @@ import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopJacketDefaults
-import com.example.unifiedreader.ui.components.LoopJacketRow
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+
+/** Suggestions on the grid after Show all, counted over the whole source. */
+@Composable
+internal fun rememberSearchTagSuggestions(
+    source: SourceType,
+    pool: List<ReadableItem>,
+    query: String,
+    panels: List<LibraryFilterPanel>,
+    enabled: Boolean,
+): List<LibrarySearchTagSuggestion> {
+    val sorting = LocalLibraryTagSorting.current.sortingFor(source) ?: LibraryTagSorting()
+    return produceState(emptyList<LibrarySearchTagSuggestion>(), query, LibrarySearchCatalog(pool), enabled, sorting, panels) {
+        value = if (!enabled || query.isBlank()) emptyList() else withContext(Dispatchers.Default) {
+            librarySearchTagSuggestions(pool, query, sorting, panels = panels)
+        }
+    }.value
+}
 
 /**
  * The tags a search names, above its results: "Set in Japan 96". Picking one filters the library by
@@ -97,7 +119,7 @@ internal fun LibrarySearchTagStrip(
     }
 }
 
-/** The same tags in the search panel, where each has room for the books behind it. */
+/** On the search page each pill shows the jackets behind its count. */
 @Composable
 internal fun LibrarySearchTagRow(
     suggestion: LibrarySearchTagSuggestion,
@@ -106,16 +128,16 @@ internal fun LibrarySearchTagRow(
     modifier: Modifier = Modifier,
 ) {
     val panel = suggestion.chip.filterPanel
-    LoopJacketRow(
-        title = suggestion.chip.value,
-        supporting = "${suggestion.chip.row.label} · ${bookCountLabel(suggestion.count)}",
+    AppChip(
+        selected = false,
+        modifier = modifier.heightIn(min = 46.dp),
         onClick = { onFilterByTag(suggestion.chip) },
-        modifier = modifier,
-    ) {
-        if (covers != null && panel != null) {
-            LibraryValueJackets(covers, panel, suggestion.chip.value, LoopJacketDefaults.result, slots = LibraryCoverIndex.PER_VALUE)
-        }
-    }
+        count = suggestion.count,
+        label = { Text(suggestion.chip.value, color = LocalLoopColors.current.onBackground, maxLines = 1) },
+        leadingIcon = if (covers != null && panel != null) {
+            { LibraryValueJackets(covers, panel, suggestion.chip.value, LoopJacketDefaults.header, slots = LibraryCoverIndex.PER_VALUE) }
+        } else null,
+    )
 }
 
 /**
@@ -138,10 +160,19 @@ internal fun LibrarySearchResultRow(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = AppBookRowDefaults.contentPadding,
 ) {
-    val snippet = remember(item.id, item.description, query) { librarySearchSnippet(item, query) }
+    val snippet = remember(item, query) { librarySearchSnippet(item, query) }
+    val action = LocalLoopColors.current.action
+    val marked = remember(title, query, action) {
+        buildAnnotatedString {
+            append(title)
+            val mark = SpanStyle(color = action, textDecoration = TextDecoration.Underline)
+            searchTitleMarks(title, query).forEach { addStyle(mark, it.first, it.last + 1) }
+        }
+    }
     AppBookRow(
         title = title,
-        titleStyle = AppBookType.title(title).copy(fontSize = 22.sp, lineHeight = 26.sp),
+        markedTitle = marked,
+        titleStyle = AppBookType.title(title).copy(fontSize = 20.sp, lineHeight = 23.sp),
         modifier = if (picked == null) modifier else modifier.semantics { selected = picked },
         onClick = onClick,
         contentPadding = contentPadding,
@@ -154,7 +185,7 @@ internal fun LibrarySearchResultRow(
                 isRead = progress?.isComplete == true,
                 showReadBadge = false,
                 modifier = Modifier
-                    .width(AppBookRowDefaults.largeCoverWidth)
+                    .width(42.dp)
                     .aspectRatio(2f / 3f),
             )
         },

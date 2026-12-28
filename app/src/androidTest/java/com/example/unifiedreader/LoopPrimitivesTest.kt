@@ -97,7 +97,7 @@ import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTextField
 import com.example.unifiedreader.ui.components.AppTonalButton
 import com.example.unifiedreader.ui.components.LoopIconButton
-import com.example.unifiedreader.ui.components.LoopIconStyle
+import com.example.unifiedreader.ui.components.LoopCatalogCommand
 import com.example.unifiedreader.ui.components.LoopMembershipRow
 import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.LoopSecondaryAction
@@ -124,7 +124,6 @@ class LoopPrimitivesTest {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LoopIconButton(LoopIcons.HideShelves, "Hide shelves", {}, surfaceSize = 42.dp)
-                LoopIconButton(LoopIcons.ToolbarSearch, "Search", {}, style = LoopIconStyle.Plain)
                 DownloadsToolbarButton(DownloadsButtonState(), { opened = true }, Modifier.testTag("toolbar-downloads"))
                 LibraryTopBarMoreMenu(onImportFile = {})
                 LoopIconButton(LoopIcons.Close, "Close", {}, iconSize = 17.dp, surfaceSize = 36.dp)
@@ -149,7 +148,10 @@ class LoopPrimitivesTest {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("All titles", fontSize = 21.sp, letterSpacing = (-0.8).sp, fontWeight = FontWeight.ExtraBold)
                 Text(" 36", Modifier.weight(1f), fontSize = 14.sp)
-                LoopCatalogCommands(filter = { LibraryFiltersChip(0, true, {}) }) {
+                LoopCatalogCommands(
+                    search = { LoopCatalogCommand(onClick = {}) { Icon(LoopIcons.ToolbarSearch, "Search") } },
+                    filter = { LibraryFiltersChip(0, true, {}) },
+                ) {
                     LibraryBrowseOptionsMenu(
                         "Last read", false, emptyList(), 176, false, { _, _ -> }, {}, {},
                         catalogCommand = true, sortOrder = "Most recent first",

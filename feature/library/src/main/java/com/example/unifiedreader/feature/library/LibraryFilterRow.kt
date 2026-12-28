@@ -3,7 +3,7 @@ package com.example.unifiedreader.feature.library
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,7 +40,7 @@ import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** Keep Filters and Sort together, wrapping below the heading when both controls no longer fit. */
+/** The heading lends its remaining width to the joined Search, Filter and Sort controls. */
 @Composable
 internal fun LibraryFilterRow(
     heading: LibraryGridHeading? = null,
@@ -78,7 +78,9 @@ internal fun LibraryFilterRow(
     }
     val commands = @Composable {
         CompositionLocalProvider(LocalScaleJacket provides scaleJacket) {
+            val tools = LocalHeader.current?.tools
             LoopCatalogCommands(
+                search = tools?.takeUnless { it.isSearching || it.isPicking && frame?.tools?.adding == null }?.searchButton,
                 filter = {
                     LibraryFiltersChip(
                         appliedCount = appliedFilters.size, enabled = filtersEnabled,
@@ -151,13 +153,8 @@ private fun LibraryHeadingCommands(
     } else if (series != null && heading != null && onSheet != null) {
         PhoneSeriesHeading(series, heading, onSheet, download, commands)
     } else {
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            title()
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { title() }
             commands()
         }
     }
@@ -187,9 +184,9 @@ fun LibraryFiltersChip(
     ) {
         Icon(LoopIcons.CatalogFilter, null, Modifier.size(18.dp), tint = colors.spot)
         val inline = currentAppWindowWidth() == AppWindowWidth.Expanded && appliedCount > 0
-        Text(
+        if (!isLibraryCompactWindow()) Text(
             if (inline) "Filter $appliedCount" else "Filter",
-            Modifier.clearAndSetSemantics {}, color = colors.onBackground,
+            Modifier.clearAndSetSemantics {}, color = colors.onBackground, maxLines = 1,
             fontSize = 14.sp, letterSpacing = (-0.25).sp, fontWeight = FontWeight(680),
         )
         if (appliedCount > 0 && !inline) {

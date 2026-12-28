@@ -60,7 +60,7 @@ private fun SeriesLine(read: LibrarySeriesRead, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.bodySmall.copy(
             fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp, fontFeatureSettings = "tnum",
         ),
-        maxLines = 1, overflow = TextOverflow.Ellipsis,
+        maxLines = 2, overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -144,8 +144,6 @@ internal fun LibrarySheetRow(
         if (tools.isPicking) return@Row
         if (!tools.isSearching) {
             extra()
-            // The dock has Search. Beside the rail, and on a phone on its side, nothing else does.
-            if (LocalLibraryDockInset.current == 0.dp) tools.search(false, false)
         }
         tools.actions(inSeries)
     }

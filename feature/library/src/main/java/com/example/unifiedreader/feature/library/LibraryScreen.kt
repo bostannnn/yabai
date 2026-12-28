@@ -49,13 +49,10 @@ import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
-import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.LibrarySortMode
-import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.besides
-import com.example.unifiedreader.core.model.librarySearchTagSuggestions
 import com.example.unifiedreader.core.model.libraryView
 import com.example.unifiedreader.core.model.seriesCountLabel
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
@@ -63,14 +60,13 @@ import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.appOverhang
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.theme.AppMotion
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.withContext
 
 // How many leading roots the paged-window badge resolver processes in its fast first phase — enough to
 // cover the visible cards plus a small scroll buffer, so their badges commit near-instantly before the
@@ -218,12 +214,13 @@ fun LibraryScreen(
     val reading = pile?.let { rememberLibraryPiledBooks(it, read, details) }
     // The books the list slides up over; null where they lie beside it.
     val behind = reading.takeUnless { pileBeside }
+    val search = LocalLibrarySearchPage.current.takeUnless { LocalAppScreenLeaving.current }
     val held = isDownloadSelectionMode || searchQuery.isNotBlank() || filterListMode != null
     val alone = !libraryShowsPile(selectedSource, filterState, searchQuery.isNotBlank(), filterListMode != null)
     // Without books in progress there is nothing beside the list either.
     val bare = pileBeside && reading?.isEmpty != false
     val cover = if (reading == null && !pileBeside) null
-        else rememberLibrarySheetCover(alone || bare, spread?.waits == true, phone = !pileBeside)
+        else rememberLibrarySheetCover(alone || bare || search != null, spread?.waits == true && search == null, phone = !pileBeside)
     LaunchedEffect(filterPanelRequest) { if (filterPanelRequest != 0) isFilterSheetOpen = true }
     val shownFilterFacets = rememberLibraryFilterFacetsWithTags(
         facets = filterFacets,
@@ -385,7 +382,7 @@ fun LibraryScreen(
         contextPicks.record(browseContextKey, filterState)
         foldStart.record(gridState)
     }
-    val change = rememberSpreadChange(spread, gridState, browseContextKey, filterState, held, startPosition)
+    val change = rememberSpreadChange(spread, gridState, browseContextKey, filterState, held || search != null, startPosition)
     val deal = rememberLibraryGridDeal(gridState, browseContextKey, isPaged, change != null, startPosition)
     val gridItemCount = if (isPaged) pagedItems!!.itemCount else visibleItems.size
     val pendingScrollRestore = rememberLibraryScrollRestore(
@@ -396,22 +393,7 @@ fun LibraryScreen(
     } else {
         null
     }
-    // The tags a search names, counted over the whole source and in the rows you sorted them into, off the main thread.
-    val tagSorting = LocalLibraryTagSorting.current.sortingFor(selectedSource) ?: LibraryTagSorting()
-    val searchTagSuggestions by produceState(
-        emptyList<LibrarySearchTagSuggestion>(),
-        searchQuery,
-        searchPool,
-        onFilterByTag != null,
-        tagSorting,
-        filterPanels,
-    ) {
-        value = if (onFilterByTag == null || searchQuery.isBlank()) {
-            emptyList()
-        } else {
-            withContext(Dispatchers.Default) { librarySearchTagSuggestions(searchPool, searchQuery, tagSorting, panels = filterPanels) }
-        }
-    }
+    val searchTagSuggestions = rememberSearchTagSuggestions(selectedSource, searchPool, searchQuery, filterPanels, onFilterByTag != null)
     // Reveal a new leading row before measurement when the grid is still at the top.
     val shownLeadingContentItemCount = remember(browseContextKey) { intArrayOf(leadingContentItemCount) }
     SideEffect {
@@ -505,7 +487,7 @@ fun LibraryScreen(
     val phoneSeries = series != null && LocalAppBackLayer.current == null
     val command = series?.downloadCommand() ?: librarySpreadCommand(
         spread, selectedSource, filterState, filterFacets.counts.views, reading?.inProgress ?: 0,
-        held || isFilterSheetOpen, onFilterStateChanged,
+        held || search != null || isFilterSheetOpen, onFilterStateChanged,
     )
     LibrarySpreadStage(
         spread, coverImageUrlProvider, onCoverVisible,
@@ -668,7 +650,7 @@ fun LibraryScreen(
             val sheet = page?.let {
                 LibraryFoldMoves(it, browseContextKey, picksChanged, held || alone, backToPile = change?.out == false)
                 val lastItem = leadingContentItemCount + (if (gridIsEmpty) 1 else gridItemCount) - 1
-                val sticky = searchTagSuggestions.isEmpty() && !alone
+                val sticky = searchTagSuggestions.isEmpty()
                 rememberLibraryFoldSheet(it, gridState, browseContextKey, lastItem, height, sticky)
             }
             if (libraryPage) {
@@ -676,6 +658,10 @@ fun LibraryScreen(
                 BindLibraryHome(page, onColour = frame.slide != null || phoneSeries, holdsBar, command)
             }
             if (page != null && sheet != null) LibraryPileLayer(page, coverImageUrlProvider, onCoverVisible, sheet.touch)
+            if (search != null) {
+                LibrarySearchSheet(search, page, frame, rows, series, gridCard)
+                return@LibraryListPage
+            }
             val hangs = libraryListHangs(page)
             val pillRoom = if (phoneSeries && !isDownloadSelectionMode) LibraryReadPillRoom else 0.dp
             val gridInset = when {

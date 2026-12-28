@@ -7,8 +7,6 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryPileEntry
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
-import com.example.unifiedreader.feature.lists.ListsFilter
-import com.example.unifiedreader.feature.lists.ListsRouteState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -27,21 +25,6 @@ class LibraryNavigationTest {
         assertEquals(112.dp, full.toastBottomInset(system = 24.dp, dock = 112.dp))
         assertEquals(0.dp, PaddingValues(bottom = navigation).toastBottomInset(system = navigation, dock = 0.dp))
         assertEquals(0.dp, PaddingValues(bottom = selection).toastBottomInset(system = navigation, dock = 0.dp))
-    }
-
-    @Test
-    fun `dock search returns to the lists field without changing tab or query`() {
-        val lists = ListsRouteState(openListId = "weekend", searchQuery = "Travel", filter = ListsFilter.Yours)
-        TopLevelDestination.Lists.searchFromDock(
-            onSelect = { error("Unexpected navigation to $it") },
-            onSearch = { error("Unexpected library search") },
-            onListsSearch = lists::requestSearch,
-        )
-
-        assertNull(lists.openListId)
-        assertTrue(lists.shouldFocusSearch)
-        assertEquals("Travel", lists.searchQuery)
-        assertEquals(ListsFilter.Yours, lists.filter)
     }
 
     @Test

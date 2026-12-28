@@ -18,6 +18,7 @@ import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryPanelSearch
 import com.example.unifiedreader.feature.library.LibrarySearchCatalog
 import com.example.unifiedreader.feature.library.LibrarySearchFindings
+import com.example.unifiedreader.feature.library.LibrarySearchPage
 import com.example.unifiedreader.feature.library.LibrarySearchPanel
 import com.example.unifiedreader.feature.library.LibrarySearchPanelOutcome
 import com.example.unifiedreader.feature.library.LibrarySearchRequest
@@ -33,11 +34,27 @@ internal fun AppUiState.searchWholeSource(query: String, sorting: LibraryTagSort
     panels = selectedLibraryFilterPanels,
 )
 
-/**
- * Draws the open panel over the library and acts on how it was left. Cancel and a picked book leave the
- * library as it was, as Spotlight leaves nothing behind. Show all takes the search to All books, with the
- * filters set aside until that search is cleared; a tag becomes a filter in its place.
- */
+/** The page is drawn by the list, but clearing Show all also restores filters while search is closed. */
+@Composable
+internal fun librarySearchPage(
+    controller: LibrarySearchPanelController,
+    uiState: AppUiState,
+    viewModel: AppViewModel,
+    persistFilters: Boolean,
+): LibrarySearchPage? {
+    if (uiState.topLevel != TopLevelDestination.Library) return null
+    val setAside: (LibraryFilterState) -> Unit = { viewModel.onLibraryFiltersChanged(it, persist = false) }
+    RestoreFiltersAfterSearch(controller, uiState, libraryScreenKey(uiState), setAside)
+    if (!controller.isOpen) return null
+    return { issues ->
+        LibrarySearchPanelHost(
+            controller, uiState, viewModel::coverImageUrlFor, viewModel::onLibrarySearchQueryChanged,
+            { viewModel.onLibraryFiltersChanged(it, persist = persistFilters) }, viewModel::onItemSelected,
+            setAside, viewModel::ensureCoverCached, issues,
+        )
+    }
+}
+
 @Composable
 internal fun LibrarySearchPanelHost(
     controller: LibrarySearchPanelController,
@@ -49,10 +66,10 @@ internal fun LibrarySearchPanelHost(
     // Filters set aside for a search and put back after it are not a new choice to remember.
     onFiltersSetAside: (LibraryFilterState) -> Unit = onFiltersChanged,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
+    issues: @Composable () -> Unit = {},
 ) {
     val source = uiState.selectedSource
     val screen = libraryScreenKey(uiState)
-    RestoreFiltersAfterSearch(controller, uiState, screen, onFiltersSetAside)
     if (!controller.isOpen) return
     // In a series the tags don't apply (its filters keep their own facets).
     val tagPool = if (uiState.isSeriesBrowseActive) emptyList() else uiState.sourceItems
@@ -73,19 +90,20 @@ internal fun LibrarySearchPanelHost(
         coverImageUrlProvider = coverImageUrlProvider,
         onCoverVisible = onCoverVisible,
         anchor = controller.openedFrom,
+        issues = issues,
         onClosed = { outcome ->
             controller.close()
             when (outcome) {
                 LibrarySearchPanelOutcome.Cancel -> Unit
                 LibrarySearchPanelOutcome.ShowAll -> if (!uiState.isSmartListPreview) {
                     controller.setAside(screen, uiState.selectedLibraryFilters)
-                    onSearchQueryChanged(controller.query)
+                    onSearchQueryChanged(query)
                     if (!uiState.selectedLibraryFilters.isEmpty) onFiltersSetAside(LibraryFilterState())
                 }
                 is LibrarySearchPanelOutcome.Open -> onOpenItem(outcome.item)
                 is LibrarySearchPanelOutcome.FilterByTag -> {
                     if (outcome.chip.filterPanel in uiState.selectedLibraryFilterPanels) {
-                        onFiltersChanged(uiState.selectedLibraryFilters.filteringBy(outcome.chip))
+                        onFiltersChanged(LibraryFilterState().filteringBy(outcome.chip))
                     }
                     onSearchQueryChanged("")
                 }
@@ -114,7 +132,7 @@ private fun RestoreFiltersAfterSearch(
 @Composable
 internal fun rememberLibrarySearchPanelController(): LibrarySearchPanelController = remember { LibrarySearchPanelController() }
 
-/** The books and tags [query] finds. The last complete answer stays up until the next one is found. */
+/** The books and tags [query] finds. The page checks the returned query before showing its rows. */
 @Composable
 private fun rememberSearchFindings(uiState: AppUiState, query: String, source: SourceType): LibrarySearchFindings {
     val dispatcher = LocalLibrarySearchDispatcher.current

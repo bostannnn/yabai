@@ -27,11 +27,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** Two independent 48 dp targets share a 38 dp visual track and a centered divider. Where only one is offered it has the track alone. */
+/** Independent 48 dp targets share a 38 dp visual track and a centered divider. Where only one is offered it has the track alone. */
 @Composable
 fun LoopCatalogCommands(
     filter: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
+    search: (@Composable () -> Unit)? = null,
     order: (@Composable () -> Unit)?,
 ) {
     val colors = LocalLoopColors.current
@@ -39,6 +40,10 @@ fun LoopCatalogCommands(
         modifier = modifier.clip(CircleShape).loopCommandTrack(colors.onBackground.copy(alpha = 0.07f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (search != null) {
+            search()
+            Box(Modifier.size(1.dp, 16.dp).background(colors.onBackground.copy(alpha = 0.14f)))
+        }
         filter?.invoke()
         if (filter != null && order != null) Box(Modifier.size(1.dp, 16.dp).background(colors.onBackground.copy(alpha = 0.14f)))
         order?.invoke()
@@ -63,7 +68,7 @@ fun LoopCatalogCommand(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = LocalLoopColors.current
-    val minimum = if (currentAppWindowWidth() == AppWindowWidth.Expanded) expandedMinWidth else 0.dp
+    val minimum = if (currentAppWindowWidth() == AppWindowWidth.Expanded) expandedMinWidth else minOf(48.dp, expandedMinWidth)
     val highlight = when {
         colors.highContrast -> Modifier.border(2.dp, colors.onBackground, CircleShape)
         active -> Modifier.background(colors.spot.copy(alpha = 0.12f), CircleShape)
