@@ -15,7 +15,6 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
   private let download: @Sendable (Session, ReadableItem, String, URL) async throws -> Void
   private let onStoredDocumentChanged: @Sendable (ReadableItem) -> Void
   private let cacheFileName: @Sendable (ReadableItem, String) -> String
-  private let documentDownloadMutex = AsyncMutex()
   public init(
     sourceType: SourceType, filesDirectory: URL, storageDirectoryName: String,
     supportedFormats: Set<FormatType>, sessionStore: any SourceSessionStore<Session>,
@@ -60,20 +59,18 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
       if RemoteDocumentStorage.hasContent(file) {
         return RemoteItemDownloadResult(uri: file, downloadedFromNetwork: false)
       }
-      return try await documentDownloadMutex.withLock { [self] in
-        guard let session = sessionStore.activeSessionFor(item: item) else {
-          throw DownloadError(missingSessionMessage)
-        }
-        guard let remoteId = item.remoteId else {
-          throw DownloadError("Unable to resolve \(rootLower(sourceType.rawValue)) item id.")
-        }
-        let description = "downloaded \(sourceType.displayName()) file for \(item.title)"
-        try await RemoteDocumentStorage.store(file, description: description) { [download] temporary in
-          try await download(session, item, remoteId, temporary)
-        }
-        onStoredDocumentChanged(item)
-        return RemoteItemDownloadResult(uri: file, downloadedFromNetwork: true)
+      guard let session = sessionStore.activeSessionFor(item: item) else {
+        throw DownloadError(missingSessionMessage)
       }
+      guard let remoteId = item.remoteId else {
+        throw DownloadError("Unable to resolve \(rootLower(sourceType.rawValue)) item id.")
+      }
+      let description = "downloaded \(sourceType.displayName()) file for \(item.title)"
+      try await RemoteDocumentStorage.store(file, description: description) { [download] temporary in
+        try await download(session, item, remoteId, temporary)
+      }
+      onStoredDocumentChanged(item)
+      return RemoteItemDownloadResult(uri: file, downloadedFromNetwork: true)
     }
   }
   public func storedDocumentItemIds(items: [ReadableItem]) async throws -> ModelStringSet {

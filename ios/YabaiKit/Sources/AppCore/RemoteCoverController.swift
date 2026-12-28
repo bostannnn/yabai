@@ -283,11 +283,36 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
     }
   }
 
-  public func refreshSourceAfterCatalogSync(sourceType: SourceType) {
+  public func refreshSourceAfterCatalogSync(sourceType: SourceType, catalogTracksCoverChanges: Bool = false) {
+    lastErrorMessageBySource[sourceType] = nil
+    if catalogTracksCoverChanges {
+      // The catalog drops removed IDs. New IDs and revised covers already change the
+      // grid's prefetch key. Changing the source version would invalidate every key.
+      rearmMissingCovers(sourceType)
+      return
+    }
     bumpSourceResetVersion(sourceType)
     // The files are named after the cover's identity, so a sync can't have changed the ones that are already here.
     removeItems(forgetSource: false, keepingSaved: true) { _, source in source == sourceType }
-    lastErrorMessageBySource[sourceType] = nil
+  }
+
+  private func rearmMissingCovers(_ source: SourceType) {
+    guard policy.canFetchCover(source), !retries.isEmpty else { return }
+    var changed = false
+    for key in retries.keys {
+      let id = String(decoding: key.itemId, as: UTF16.self)
+      guard sourceTypeByItemId[id] == source, requests[key]?.cacheOnly != false else { continue }
+      // A successful retry keeps its nonce. Don't rearm a saved or still scrolling cover.
+      let identity = key.coverIdentity.map { String(decoding: $0, as: UTF16.self) }
+      let variant = key.variant.toCoverAssetVariant()
+      guard registry.resolvedUriFor(itemId: id, variant: variant, coverIdentity: identity) == nil,
+        !registry.hasPendingUri(itemId: id, variant: variant, coverIdentity: identity)
+      else { continue }
+      retries[key] = RemoteCoverRetry(nonce: nextRequestNonce, eligibleAt: retryPolicy.now())
+      nextRequestNonce &+= 1
+      changed = true
+    }
+    if changed { resetCounter.update { $0 &+= 1 } }
   }
 
   public func removeMissingItems(activeItemIds: ModelStringSet) {

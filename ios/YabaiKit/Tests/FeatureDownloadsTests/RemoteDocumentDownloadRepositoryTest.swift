@@ -61,6 +61,37 @@ struct RemoteDocumentDownloadRepositoryTest {
     #expect(results.compactMap { $0 }.filter(\.downloadedFromNetwork).count == 1)
     #expect(results.compactMap { $0?.uri }.count == 2)
   }
+  @Test func differentFileFinishesWhileDuplicateReusesHeldDownload() async throws {
+    let started = CurrentValueFlow(false), finished = CurrentValueFlow(false)
+    let gate = TestGate()
+    let fixture = try RepositoryFixture(beforeWrite: {
+      if !started.value {
+        started.set(true)
+        try await gate.wait()
+      }
+    })
+    defer { fixture.remove() }
+    let held = fixture.item("held"), other = fixture.item("independent")
+    async let worker = fixture.repository.downloadToLocalStorage(item: held)
+    defer { gate.open() }
+    try await waitUntil { started.value }
+    async let duplicate = fixture.repository.prepareDocumentForReading(item: held)
+    async let reader: URL? = {
+      let uri = try await fixture.repository.prepareDocumentForReading(item: other)?.uri
+      finished.set(true)
+      return uri
+    }()
+    try await waitUntil { finished.value }
+    let independentURI = try await reader
+    #expect(independentURI != nil)
+    #expect(fixture.repository.storedDocumentUri(item: held) == nil)
+    gate.open()
+    let reused = try await duplicate
+    #expect(reused?.downloadedFromNetwork == false)
+    let originalURI = try await worker
+    #expect(originalURI == reused?.uri)
+    #expect(fixture.records.downloads.withLock { $0 } == 2)
+  }
   @Test func added_unsupportedItemHasNoFileOrDownload() async throws {
     let fixture = try RepositoryFixture()
     defer { fixture.remove() }

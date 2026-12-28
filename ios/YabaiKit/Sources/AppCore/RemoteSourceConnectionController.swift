@@ -201,7 +201,7 @@ import Synchronization
       clearCoverState: { [self] in
         try await MainActor.run {
           try Task.checkCancellation()
-          self.covers.refreshSourceAfterCatalogSync(sourceType: self.source)
+          self.covers.refreshSourceAfterCatalogSync(sourceType: self.source, catalogTracksCoverChanges: true)
         }
       },
       onProgress: { report in

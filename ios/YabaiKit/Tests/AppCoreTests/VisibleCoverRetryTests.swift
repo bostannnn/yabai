@@ -45,6 +45,73 @@ import Testing
 }
 
 @MainActor struct VisibleCoverRetryTests {
+  @Test func catalogSyncLooksUpOnlyNewAndRevisedVisibleCovers() async throws {
+    let lookups = Mutex<[String]>([])
+    let grid = CoverGrid(TestCoverSource(lookup: { item, _ in
+      lookups.withLock { $0.append(item.id) }
+      return .init(uri: coverFile, isPersistent: true)
+    }))
+    defer { grid.scope.cancel() }
+    let fixture = RemoteSourceTestFixture()
+    let connection = RemoteSourceConnectionController(
+      remoteSource: fixture.kavita, remoteCoverController: grid.controller,
+      sourceSyncTimes: .init(suiteName: nil),
+      libraryLists: .init(libraryCacheStore: fixture.libraries, pageCacheController: fixture.pages))
+    func show(_ books: [ReadableItem], afterSync: Bool = true) async throws -> [String] {
+      if afterSync {
+        connection.refresh(stateProvider: fixture.stateProvider, updateState: fixture.updateState, scope: fixture.scope)
+        try await fixture.drain()
+        grid.controller.removeMissingItems(activeItemIds: ModelStringSet(books.map(\.id)))
+      }
+      try await grid.prefetch.run(
+        context: "books", generation: grid.controller.coverResetGeneration.value, items: books,
+        visibleIndices: Array(books.indices), leadingCount: 0, variant: .Grid, scrolling: false,
+        forward: false, limit: 3, key: grid.controller.coverPrefetchKeyFor,
+        visible: { item, variant in
+          grid.controller.ensureCoverCached(item: item, variant: variant, scope: grid.scope) { _ in
+            Issue.record("Unexpected failure")
+          }
+        }, sleep: { _ in try Task.checkCancellation() })
+      try await drainCoverTasks(grid.scope)
+      return lookups.withLock { ids in defer { ids = [] }; return ids.sorted() }
+    }
+    let a = coverItem("a", chapterURL + "1"), b = coverItem("b", chapterURL + "2")
+    let revised = b.copy { $0.coverUrl = chapterURL + "2&revision=2" }
+    #expect(try await show([a, b], afterSync: false) == ["a", "b"])
+    #expect(try await show([a, b]) == [])
+    #expect(grid.controller.coverResetGeneration.value == 0)
+    #expect(try await show([a.copy { $0.title = "Renamed" }, revised]) == ["b"])
+    #expect(try await show([revised, coverItem("c")]) == ["c"])
+    #expect(fixture.kavita.requests(.sync).count == 3)
+  }
+
+  @Test func catalogSyncRearmsAMissingCoverOnceWhenServerReturns() async throws {
+    let available = Mutex(false)
+    let source = TestCoverSource(fetch: { _ in available.withLock { $0 } ? coverFile : nil })
+    let grid = CoverGrid(source)
+    defer { grid.scope.cancel() }
+    let fixture = RemoteSourceTestFixture()
+    let connection = RemoteSourceConnectionController(
+      remoteSource: fixture.kavita, remoteCoverController: grid.controller,
+      sourceSyncTimes: .init(suiteName: nil),
+      libraryLists: .init(libraryCacheStore: fixture.libraries, pageCacheController: fixture.pages))
+    try await grid.show()
+    try await drainCoverTasks(grid.scope)
+    #expect(grid.key == nil)
+    grid.policy.markUnavailable(.KAVITA)
+    available.withLock { $0 = true }
+    grid.policy.markReachable(.KAVITA)
+    for _ in 0..<2 {
+      connection.refresh(stateProvider: fixture.stateProvider, updateState: fixture.updateState, scope: fixture.scope)
+      try await fixture.drain()
+      try await grid.show()
+      try await drainCoverTasks(grid.scope)
+      #expect(grid.url == coverFile.absoluteString)
+    }
+    #expect(grid.signals == 2)
+    #expect(source.requested.withLock { $0 } == [.Grid, .Grid])
+  }
+
   @Test func transientFailureRecoversWithoutAnotherVisibilityPassAndWaitsForIdle() async throws {
     let first = Mutex(true)
     let source = TestCoverSource(fetch: { _ in
