@@ -43,7 +43,9 @@ val LocalAppCardCovered = compositionLocalOf { false }
 
 /**
  * A short run of uniquely keyed cards in reading order. The caller scrolls the whole page and supplies
- * [scrolled] in pixels past the first card (negative while the header is still on screen). With an [anchor],
+ * [scrolled] in pixels past the first card (negative while the header is still on screen). The pile keeps room
+ * under its last card, less the space [after] it that the page has anyway, so the page ends with the last card
+ * of every column in front. With an [anchor],
  * [onReturn] asks the caller to scroll by so many pixels after a new layout, so the same card leads again.
  */
 @Composable
@@ -53,6 +55,7 @@ fun <T : Any> AppCardPile(
     viewport: Dp,
     scrolled: () -> Float,
     modifier: Modifier = Modifier,
+    after: Dp = 0.dp,
     anchor: AppCardPileAnchor? = null,
     onReturn: (Float) -> Unit = {},
     card: @Composable (T) -> Unit,
@@ -67,6 +70,8 @@ fun <T : Any> AppCardPile(
     }
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
     val moves = scale?.scaleFactor != 0f && !animationsOff()
+    val stacks = appCardPileStacks(columns, items.size, moves)
+    val end = remember(measurements) { derivedStateOf { appCardPileEnd(measurements.value) } }
     Layout(
         modifier = modifier,
         content = {
@@ -74,11 +79,10 @@ fun <T : Any> AppCardPile(
                 key(item) {
                     val column = index % columns
                     val row = index / columns
-                    val stacks = appCardColumnStacks(column, columns, items.size, moves)
                     val metrics = remember(measurements, column) { derivedStateOf { measurements.value.getOrNull(column) } }
-                    val pose = remember(metrics, row, stacks) {
+                    val pose = remember(metrics, row, stacks, end) {
                         derivedStateOf<AppCardPose?>(structuralEqualityPolicy()) {
-                            if (stacks) metrics.value?.pose(row, distance.value) else null
+                            if (stacks) metrics.value?.pose(row, distance.value, end.value) else null
                         }
                     }
                     val effect = if (stacks) Modifier.piledCard(pose) { metrics.value?.hang(row) ?: 0 } else Modifier
@@ -95,7 +99,9 @@ fun <T : Any> AppCardPile(
         )
         measurements.value = piles
         measuredWidth.intValue = constraints.maxWidth
-        layout(constraints.maxWidth, piles.maxOf { it.height }) {
+        // Room under the last card, so the page can scroll until it lies on top of the pile.
+        val room = if (stacks) (appCardPileEnd(piles) + viewport.toPx() - after.toPx()).toInt() else 0
+        layout(constraints.maxWidth, maxOf(piles.maxOf { it.height }, room)) {
             cards.forEachIndexed { index, placeable ->
                 val column = index % columns
                 placeable.placeRelative(column * (width + gap), piles[column].top(index / columns))

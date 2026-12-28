@@ -14,9 +14,11 @@ internal data class AppCardPose(
 /** The card leading a column, the share of the way to the next card's stop, and the distance past the last stop. */
 internal data class AppCardLead(val row: Int, val share: Float, val beyond: Float)
 
-/** A lone card on the short side of the page scrolls normally. */
-internal fun appCardColumnStacks(column: Int, columns: Int, count: Int, motion: Boolean): Boolean =
-    motion && column + columns < count
+/** With more cards than columns every column piles; a lone card on the short side waits at the top for the other. */
+internal fun appCardPileStacks(columns: Int, count: Int, motion: Boolean): Boolean = motion && count > columns
+
+/** The distance at which every column has its last card in front: the page ends there. */
+internal fun appCardPileEnd(piles: List<AppCardPileMetrics>): Float = piles.maxOfOrNull { it.lastStop } ?: 0f
 
 /** Read across, then measure down each column independently. */
 internal fun appCardPileColumns(
@@ -59,6 +61,9 @@ internal data class AppCardPileMetrics(
         height = (y - spacing).coerceAtLeast(0)
     }
 
+    /** Where the last card comes to the front. */
+    val lastStop: Float get() = stops.lastOrNull() ?: 0f
+
     fun top(index: Int): Int = tops[index]
 
     /** How much ground to draw below a short card so an older, longer one cannot show through. */
@@ -71,10 +76,18 @@ internal data class AppCardPileMetrics(
         return front + (scrolled - stops[front]) / (stops[front + 1] - stops[front])
     }
 
-    fun pose(index: Int, scrolled: Float): AppCardPose {
+    /** [end] is where the whole pile starts to leave; a shorter column holds its last card in front until then. */
+    fun pose(index: Int, scrolled: Float, end: Float = lastStop): AppCardPose {
+        if (index == stops.lastIndex) {
+            val held = minOf(scrolled, end) - stops.last()
+            return if (held > 0f) AppCardPose(shift = held) else Rest
+        }
+        return covered(index, scrolled, (scrolled - end).coerceAtLeast(0f))
+    }
+
+    private fun covered(index: Int, scrolled: Float, leaving: Float): AppCardPose {
         val front = reached(scrolled)
         if (index >= front) return Rest
-        val leaving = (scrolled - stops.last()).coerceAtLeast(0f)
         val displaced = (front - AppFolderDrawerMetrics.Edges).coerceAtLeast(0f)
         val pinned = edge * (index - displaced) - passes[index] - leaving
         val depth = front - index

@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LoopLight
@@ -67,6 +68,8 @@ private class BeamLine(fraction: Float) {
 
 private val BeamCurves = Array(BeamLines) { BeamLine(it.toFloat() / (BeamLines - 1)) }
 
+private val Hairline = Stroke(width = Stroke.HairlineWidth)
+
 private fun wave(millis: Long, halfPeriod: Long): Float =
     sin(PI * (millis % (2 * halfPeriod)) / halfPeriod).toFloat()
 
@@ -87,7 +90,8 @@ internal fun Modifier.journalLight(light: LoopLight, beam: Boolean): Modifier {
         val glows = if (beam) BeamGlows else PanelGlows
         val brushes = glows.map { it.brush(light.shine) }
         val lines = if (beam) Path() else null
-        val stroke = Stroke(width = 1.dp.toPx())
+        // A stroke with a width is rasterised in software each tick (6 ms on the tablet); hairlines stay on the GPU.
+        val hairs = 1.dp.toPx().toInt().coerceAtLeast(1)
         val beamBrush = Brush.horizontalGradient(
             0f to BeamStart, BeamMiddle to light.shine.copy(alpha = BeamMiddleAlpha), 1f to BeamEnd,
         )
@@ -99,7 +103,7 @@ internal fun Modifier.journalLight(light: LoopLight, beam: Boolean): Modifier {
             }
             if (lines != null) {
                 lines.beamLines(size, millis)
-                drawPath(lines, beamBrush, style = stroke)
+                repeat(hairs) { hair -> translate(top = hair.toFloat()) { drawPath(lines, beamBrush, style = Hairline) } }
             }
         }
     }

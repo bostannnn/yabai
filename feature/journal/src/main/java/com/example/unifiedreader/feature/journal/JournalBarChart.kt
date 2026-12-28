@@ -129,6 +129,7 @@ internal fun journalChartFrameDelay(
     elapsed: Long,
     values: List<Long>,
     highlighted: List<Boolean>,
+    tick: Long = JournalBarTickMillis,
 ): Long {
     if (elapsed == JournalStill) return JournalStill
     var filled = 0
@@ -152,7 +153,7 @@ internal fun journalChartFrameDelay(
         }
     }
     val wait = if (filled > 1) minOf(riseWait, shimmerWait) else riseWait
-    return if (wait == Long.MAX_VALUE) JournalStill else wait + journalFrameDelay(uptime + wait, JournalBarTickMillis)
+    return if (wait == Long.MAX_VALUE) JournalStill else wait + journalFrameDelay(uptime + wait, tick)
 }
 
 private const val InitialRise = 0.04f

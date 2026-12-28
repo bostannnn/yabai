@@ -85,11 +85,12 @@ class AppCardPileMetricsTest {
 
     @Test
     fun `reduced motion or no successor leaves the column plain`() {
-        assertFalse(appCardColumnStacks(0, 1, 8, motion = false))
-        assertFalse(appCardColumnStacks(1, 2, 8, motion = false))
-        assertTrue(appCardColumnStacks(0, 1, 2, motion = true))
-        assertTrue(appCardColumnStacks(0, 2, 3, motion = true))
-        assertFalse(appCardColumnStacks(1, 2, 3, motion = true))
+        assertFalse(appCardPileStacks(1, 8, motion = false))
+        assertFalse(appCardPileStacks(2, 8, motion = false))
+        assertTrue(appCardPileStacks(1, 2, motion = true))
+        assertTrue(appCardPileStacks(2, 3, motion = true))
+        assertFalse(appCardPileStacks(2, 2, motion = true))
+        assertFalse(appCardPileStacks(1, 1, motion = true))
     }
 
     @Test
@@ -128,5 +129,22 @@ class AppCardPileMetricsTest {
         assertEquals(null, appCardPileReturn(anchor, listOf("a", "b"), narrow, 272f))
         anchor.note(items, wide, 0f)
         assertEquals(null, appCardPileReturn(anchor, items, narrow, 0f))
+    }
+
+    @Test
+    fun `the page ends with the last card of every column in front`() {
+        val (right, left) = appCardPileColumns(listOf(200, 408, 120, 180, 300), 2, 16, 500, 8f).sortedBy { it.lastStop }
+        val end = appCardPileEnd(listOf(left, right))
+        assertEquals(left.lastStop, end, 0f)
+        // The shorter column's last card (three cards, here called right) reached the front earlier and waits there.
+        val waited = end - right.lastStop
+        assertTrue(waited > 0f)
+        assertEquals(AppCardPose(shift = waited), right.pose(2, end, end))
+        assertEquals(AppCardPose(), right.pose(2, right.lastStop, end))
+        // Its covered card stays pinned too: nothing has left yet.
+        assertEquals(right.pose(0, right.lastStop, end).shift + waited, right.pose(0, end, end).shift, 0.001f)
+        // Past the end the whole pile leaves together.
+        assertEquals(AppCardPose(shift = waited), right.pose(2, end + 30f, end))
+        assertEquals(left.pose(0, end, end).shift, left.pose(0, end + 30f, end).shift, 0.001f)
     }
 }

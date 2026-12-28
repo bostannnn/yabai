@@ -69,6 +69,7 @@ internal fun JournalPagePanels(page: JournalPage, now: Long, width: Dp, viewport
             val top = info.visibleItemsInfo.firstOrNull { it.key == JournalPanelsKey }?.offset
             if (top == null) 0f else (info.viewportStartOffset - top).toFloat()
         },
+        after = AppLayout.contentBottom,
         anchor = rememberAppCardPileAnchor(),
         onReturn = { pixels -> listState.dispatchRawDelta(pixels) },
     ) { slot ->
