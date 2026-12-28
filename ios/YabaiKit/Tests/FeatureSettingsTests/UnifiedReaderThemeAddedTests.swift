@@ -49,7 +49,7 @@ struct UnifiedReaderThemeAddedTests {
     @Test func addedPreferredColorSchemeForEveryMode() {
         for mode in ThemeMode.allCases {
             let expected: ColorScheme? = mode == .system ? nil : (mode.isDark ? .dark : .light)
-            #expect(unifiedReaderPreferredColorScheme(for: mode, comicOpen: true) == .dark)
+            #expect(unifiedReaderPreferredColorScheme(for: mode, comicOpen: true) == (mode == .system ? nil : .dark), "\(mode)")
             #expect(unifiedReaderPreferredColorScheme(for: mode, comicOpen: false) == expected, "\(mode)")
         }
     }

@@ -118,7 +118,7 @@ public struct YabaiRoot: View {
           .environment(\.libraryBookDescriptionLoader, graph.stores.descriptions)
           #if os(iOS)
             .environment(\.systemAppearanceIsDark, screenIsDark)
-            .background { ScreenAppearance(dark: $screenIsDark) }
+            .background { ScreenAppearance(dark: $screenIsDark, windowIsDark: comicOpen) }
           #endif
           .yabaiAppServices(graph)
       } else {

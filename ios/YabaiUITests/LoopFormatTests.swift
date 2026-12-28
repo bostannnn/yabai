@@ -419,5 +419,52 @@ extension LoopAcceptanceTests {
     tapReaderControl("reader-back")
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 15))
   }
+
+  /// With "Follow device" the bars over a PDF change with the phone, though its canvas and the clock don't.
+  @MainActor func testLoopReaderFollowsTheDevice() throws {
+    let device = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
+    try XCTSkipUnless(device.hasPrefix("Loop QA Catalog ") && UIDevice.current.userInterfaceIdiom == .phone)
+    let before = XCUIDevice.shared.appearance
+    defer { XCUIDevice.shared.appearance = before }
+    XCUIDevice.shared.appearance = .light
+    app.launchEnvironment = ["YABAI_JOURNAL_ID": UUID().uuidString]
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-YabaiSeedSyntheticLibrary", "16"]
+    defer { app.launchEnvironment = [:]; app.launchArguments = [] }
+    let ready = XCTDarwinNotificationExpectation(notificationName: "com.example.unifiedreader.syntheticLibraryReady")
+    app.launch()
+    wait(for: [ready], timeout: 60)
+    XCTAssertTrue(button("Downloads").waitForExistence(timeout: 20))
+    foldLibraryList()
+    let book = gridBook("Channel Markers")
+    XCTAssertTrue(book.waitForExistence(timeout: 10))
+    book.tap()
+    XCTAssertTrue(readerElement("pdf-reader-viewport").waitForExistence(timeout: 30))
+    XCTAssertTrue(readerElement("reader-opening").waitForNonExistence(timeout: 30))
+    setReaderBars(visible: true)
+    for (step, look) in [XCUIDevice.Appearance.light, .dark, .light].enumerated() {
+      XCUIDevice.shared.appearance = look
+      let wanted = look == .light
+      let turned = NSPredicate { [weak self] _, _ in
+        MainActor.assumeIsolated { (self?.readerBarBrightness() ?? 0.5) > 0.5 } == wanted
+      }
+      let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: turned, object: nil)], timeout: 8)
+      attachScreen("reader-\(step)-\(wanted ? "light" : "dark")")
+      XCTAssertEqual(result, .completed, "step \(step): bar brightness \(readerBarBrightness())")
+    }
+    tapReaderControl("reader-back")
+    XCTAssertTrue(button("Downloads").waitForExistence(timeout: 15))
+  }
+
+  /// The mean brightness (0 to 1) of the strip that holds the reader's page slider.
+  @MainActor private func readerBarBrightness() -> Double {
+    guard let image = readerElement("reader-page-slider").screenshot().image.cgImage,
+      let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+                              space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+    else { return 0.5 }
+    context.interpolationQuality = .medium
+    context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+    guard let data = context.data else { return 0.5 }
+    return Double(data.load(as: UInt8.self)) / 255
+  }
 }
 #endif
