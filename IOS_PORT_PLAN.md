@@ -20,6 +20,17 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-28, afternoon: the chapter is back in the EPUB reader's progress (for the next build)**
+
+The owner missed two things that went in 0.52.0 without a decision, on both apps: the chapter marks on the slider and the pages left in the chapter. They want them on the iPhone too. The look is written down in [LOOP_NATIVE_PLAN.md](docs/plans/LOOP_NATIVE_PLAN.md) under 3.2 and drawn in the mockup; Android builds the same.
+
+- **Marks on the slider** where chapters start (`LoopReaderProgress.ticks`), thinned in a book with very many. EPUB only.
+- **"4 / 10 · 5 left in chapter"** under a page, "End of chapter" on the last one, the book's rest while the chapter isn't measured. Nothing in Scroll.
+- **A tap-turn takes page, chapter and count from the page on its way in** (`EpubReaderScreenState.frameLocation`). Before, the number was already the new page's and the chapter still the old one's; the first page of a chapter would have flashed a wrong count.
+- Checked: 4,612 unit tests in 28 bundles, none failed; seen in the app on an iPhone simulator: the count goes 5, 4, 3, 2, 1, "End of chapter" through two whole chapters and starts again at 5, Scroll shows no line. Not seen: an iPad, right to left in the app, the owner's own books.
+- App tests to run before the next version: `W12ReaderFixesTests/testEPUBTurnsAndReopen` and one in Spread on an iPad.
+- Open: on a two-page spread the chapter is counted in spreads (Android decides with the owner's tablet). Also lost in 0.52.0 and not decided: reading progress and checks in Contents, the chapter's name above the page.
+
 **2026-12-28: build 35 is on the owner's iPhone (from `d96f2c70`), with both rounds of the review's fixes and the fixes of the review before the version**
 
 Installed over build 34 with its data, on the owner's word in the review session's chat. The signing still ends on 2 January 2027, 22:47 MSK; `ios/scripts/install.sh --renew` works from 31 December, 22:47.
@@ -32,7 +43,7 @@ Installed over build 34 with its data, on the owner's word in the review session
 **Next, in this order:**
 
 1. The owner's look at build 35.
-2. The same recording of build 35 (`/tmp/kavita/rev/fresh.sh 25s <out>`; phone connected, unlocked, Yabai closed by its owner) and a comparison with build 34's numbers. Then decide about the cards' own file checks (P9 below).
+2. Build 35's start **is recorded, twice** (numbers in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md)): less work in all than build 34, but two things got slower, the library's index on the main thread and the covers' file checks. The review session is fixing both on the owner's word. After that: a Kavita sync keeps the main thread 35 to 60 % busy for 13 seconds; not looked into yet.
 3. The owner's decisions R5 and R13. After that the open iPhone and iPad work: two title lines under a cover, Android's decisions of 0.56.0 and 0.57.0 for the iPad, the Downloads ring (V12 below).
 
 **The two rounds of fixes.** Another session ran it: the owner chose, Codex wrote, three Opus reviews with one fix round each. The full table, with the proof for each, is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md), "Phase 2 log".
