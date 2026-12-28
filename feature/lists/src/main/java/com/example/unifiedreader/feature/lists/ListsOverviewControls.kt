@@ -90,12 +90,6 @@ internal fun ListsPicker(
 }
 
 @Composable
-internal fun ListsVisibilityLink(catalog: ListsCatalog, onShow: () -> Unit) {
-    val count = remember(catalog) { catalog.listsOf(ListsFilter.All).count { catalog.preference(it).hidden } }
-    AppSettingsRow("What Lists shows", supporting = "$count hidden", onClick = onShow)
-}
-
-@Composable
 internal fun ListsDoneButton(onDone: () -> Unit) {
     val colors = LocalLoopColors.current
     AppButton(

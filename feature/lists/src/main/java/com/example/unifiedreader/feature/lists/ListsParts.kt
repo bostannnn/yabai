@@ -35,6 +35,7 @@ import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppChip
+import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppListRow
@@ -44,10 +45,13 @@ import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppTabPill
+import com.example.unifiedreader.ui.components.AppWindowHeight
 import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.currentAppWindowHeight
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopType
 
 /** A list's cover: its first four books in its order, or the copy of each kept for a book that has left the library. */
 @Composable
@@ -146,49 +150,52 @@ internal fun ListMenu(
     }
 }
 
-/**
- * Keep the active sort visible below the scrolling kind tabs, even at large font sizes.
- */
+/** Sort stays within reach even when the places need to scroll sideways. */
 @Composable
 internal fun ListsToolRow(
-    page: ListsPlacePage,
-    onChoiceChange: (ListsPlaceChoice) -> Unit,
+    content: ListsContent,
     modifier: Modifier = Modifier,
 ) {
-    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
-    val choice = page.choice
-    var sortOpen by remember { mutableStateOf(false) }
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(ListTabGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            page.kinds.forEach { (kind, count) ->
-                AppTabPill(
-                    label = kind.label,
-                    selected = kind == choice.kind,
-                    onClick = { onChoiceChange(choice.copy(kind = kind)) },
-                    count = count.takeIf { kind != ListsKind.All || !compact },
+    val shown = content.shown
+    val choice = shown.choice
+    val page = shown.page
+    val compact = currentAppWindowWidth() == AppWindowWidth.Compact || currentAppWindowHeight() == AppWindowHeight.Compact
+    var sortOpen by remember(shown.place) { mutableStateOf(false) }
+    val onChange: (ListsPlaceChoice) -> Unit = { content.actions.onPlaceChoiceChange(shown.place, it) }
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PlaceTabs(content.catalog.places, shown.place, content.actions.onFilterChange, Modifier.weight(1f))
+            val description = "Sort: ${choice.sort.label}"
+            if (compact) {
+                AppIconButton(onClick = { sortOpen = true }) { Icon(AppIcons.SwapVert, description) }
+            } else {
+                AppChip(
+                    selected = false,
+                    onClick = { sortOpen = true },
+                    label = { Text(choice.sort.label) },
+                    leadingIcon = { Icon(AppIcons.SwapVert, description, Modifier.size(AppListRowDefaults.markSize)) },
                 )
             }
         }
-        AppChip(
-            selected = false,
-            onClick = { sortOpen = true },
-            label = { Text(choice.sort.label) },
-            leadingIcon = {
-                Icon(
-                    imageVector = AppIcons.SwapVert, contentDescription = "Sort: ${choice.sort.label}",
-                    modifier = Modifier.size(AppListRowDefaults.markSize),
-                )
-            },
-        )
+        if (page != null && page.kinds.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(ListTabGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                page.kinds.forEach { (kind, count) ->
+                    AppTabPill(
+                        label = kind.label,
+                        selected = kind == choice.kind,
+                        onClick = { onChange(choice.copy(kind = kind)) },
+                        count = count.takeIf { kind != ListsKind.All || !compact },
+                    )
+                }
+            }
+        }
         if (sortOpen) {
-            ListsPlaceOrderSheet(page, onChoiceChange) { sortOpen = false }
+            val sorts = page?.sorts ?: listOf(ListsSort.Name, ListsSort.Recent, ListsSort.Size)
+            ListsPlaceOrderSheet(sorts, choice, onChange) { sortOpen = false }
         }
     }
 }
@@ -242,6 +249,7 @@ private fun namesLine(lists: List<UserList>): String {
 @Composable
 internal fun FoundBookRow(
     book: ListsFoundBook,
+    query: String,
     itemsById: Map<String, ReadableItem>,
     cover: ListCover,
     onClick: () -> Unit,
@@ -251,11 +259,13 @@ internal fun FoundBookRow(
     val title = itemsById[book.entry.itemId]?.libraryBookTitle() ?: book.entry.title
     AppBookRow(
         title = title,
-        cover = { cover(item, Modifier.width(AppBookRowDefaults.coverWidth).aspectRatio(2f / 3f)) },
+        highlight = query,
+        titleStyle = LoopType.title.copy(fontSize = 22.sp, lineHeight = 26.sp),
+        cover = { cover(item, Modifier.width(AppBookRowDefaults.largeCoverWidth).aspectRatio(2f / 3f)) },
         onClick = onClick,
         modifier = modifier,
         supporting = {
-            book.entry.primaryText?.takeUnless { it.equals(title, ignoreCase = true) }?.let { AppBookRowLine(text = it) }
+            book.byline(item, title)?.let { AppBookRowLine(text = it, highlight = query) }
             AppBookRowLine(text = book.whereLine(), maxLines = 2)
         },
         trailing = {

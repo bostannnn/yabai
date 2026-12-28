@@ -50,6 +50,7 @@ import com.example.unifiedreader.feature.lists.NewListDialog
 import com.example.unifiedreader.feature.lists.NewListServer
 import com.example.unifiedreader.feature.lists.SmartListFilter
 import com.example.unifiedreader.feature.lists.SmartListSpec
+import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.ListsScreen
 import com.example.unifiedreader.feature.lists.ListsScreenActions
 import com.example.unifiedreader.feature.lists.ListsShowing
@@ -299,25 +300,29 @@ class LoopListsReviewTest {
 
     @Test
     fun serverListsAndOrder() {
-        val selected = mutableStateOf<Set<String>?>(null)
+        val state = ListsRouteState(filter = ListsFilter.Server(SourceType.GRIMMORY))
         val visibility = mutableStateOf(false)
         val actions = ListsScreenActions(
             onFilterChange = {}, onPlaceChoiceChange = { _, _ -> }, onOpenList = {}, onContinue = {}, onOpenBook = {},
-            onPin = { _, _ -> }, onHide = { _, _ -> }, onEdit = {}, onSelectionChange = { selected.value = it },
+            onPin = { _, _ -> }, onHide = { _, _ -> }, onEdit = {}, onSelectionChange = { state.selection = it },
             onShowWhatListsShows = { visibility.value = true },
         )
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 ListsScreen(
-                    catalog, null, mapOf(book.id to book), "", ListsFilter.Server(SourceType.GRIMMORY), ListsChoices(), selected.value,
+                    catalog, null, mapOf(book.id to book), state, ListsChoices(),
                     cover = { item, modifier -> LibraryCover(item, modifier = modifier) }, actions = actions,
-                    contentTopInset = 0.dp, onScrolledChanged = {},
+                    contentTopInset = 0.dp, libraryName = "Grimmory", onSearchLibrary = {},
                     modifier = Modifier.fillMaxSize().background(LocalLoopColors.current.background),
                 )
                 if (visibility.value) WhatListsShowsSheet(catalog, {}, {}, { visibility.value = false })
             }
         }
 
+        rule.onNodeWithContentDescription("Search lists and books").performClick()
+        rule.onNodeWithContentDescription("Sort: Name").assertDoesNotExist()
+        rule.onNodeWithText("Book club").assertIsDisplayed()
+        rule.onNodeWithText("Cancel").performClick()
         rule.onRoot().captureLoop("placeLists")
         rule.onNodeWithContentDescription("Sort: Name").performClick()
         rule.onNode(isDialog()).captureLoop("placeSort")
@@ -325,6 +330,6 @@ class LoopListsReviewTest {
         rule.onNodeWithText("Book club").performTouchInput { longClick() }
         rule.onNode(isDialog()).captureLoop("manage")
         rule.onNodeWithText("Select several").performClick()
-        rule.runOnIdle { assertEquals(setOf("shelf"), selected.value) }
+        rule.runOnIdle { assertEquals(setOf("shelf"), state.selection) }
     }
 }

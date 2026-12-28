@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,6 +23,7 @@ import com.example.unifiedreader.feature.library.LibraryCover
 import com.example.unifiedreader.feature.lists.ListsCatalog
 import com.example.unifiedreader.feature.lists.ListsChoices
 import com.example.unifiedreader.feature.lists.ListsFilter
+import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.ListsScreen
 import com.example.unifiedreader.feature.lists.ListsScreenActions
 import com.example.unifiedreader.feature.lists.ListsShowing
@@ -61,32 +66,55 @@ class LoopListsOverviewTest {
 
     @Test
     fun searchVisibilityAndPicking() {
-        val selected = mutableStateOf<Set<String>?>(null)
+        val state = ListsRouteState(filter = ListsFilter.Server(SourceType.KAVITA))
+        val searched = mutableListOf<String>()
+        val opened = mutableListOf<String>()
         val visibility = mutableStateOf(false)
         val actions = ListsScreenActions(
-            onFilterChange = {}, onPlaceChoiceChange = { _, _ -> }, onOpenList = {}, onContinue = {}, onOpenBook = {},
-            onPin = { _, _ -> }, onHide = { _, _ -> }, onEdit = {}, onSelectionChange = { selected.value = it },
+            onFilterChange = { state.filter = it }, onPlaceChoiceChange = { _, _ -> },
+            onOpenList = { opened += it.id }, onContinue = {}, onOpenBook = { opened += it.id },
+            onPin = { _, _ -> }, onHide = { _, _ -> }, onEdit = {}, onSelectionChange = { state.selection = it },
             onShowWhatListsShows = { visibility.value = true },
         )
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 ListsScreen(
-                    catalog, null, mapOf(book.id to book), "Winter", ListsFilter.All, ListsChoices(), selected.value,
+                    catalog, null, mapOf(book.id to book), state, ListsChoices(),
                     cover = { item, modifier -> LibraryCover(item, modifier = modifier) }, actions = actions,
-                    contentTopInset = 0.dp, onScrolledChanged = {},
+                    contentTopInset = 0.dp, libraryName = "Kavita", onSearchLibrary = { searched += it },
                     modifier = Modifier.fillMaxSize().background(LocalLoopColors.current.background),
                 )
                 if (visibility.value) WhatListsShowsSheet(catalog, {}, {}, { visibility.value = false })
             }
         }
+        val field = rule.onNodeWithContentDescription("Search lists and books")
+        field.performClick().performTextReplacement("Winter")
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Winter Birds")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Books in your lists").assertIsDisplayed()
+        rule.onNodeWithText("What Lists shows").assertDoesNotExist()
         rule.onRoot().captureLoop("listsearch")
-        rule.onNodeWithText("What Lists shows").performClick()
+        field.performImeAction()
+        rule.waitUntil(5_000) { opened == listOf(book.id) }
+        field.performClick().performTextReplacement("Voyages")
+        field.performImeAction()
+        rule.waitUntil(5_000) { opened == listOf(book.id, list.id) }
+        field.performClick().performTextReplacement("moon")
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("No matches")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Search Kavita for “moon”").performClick()
+        rule.runOnIdle { assertEquals(listOf("moon"), searched) }
+        rule.onNodeWithContentDescription("Clear search").performClick()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.runOnIdle {
+            assertEquals(ListsFilter.Server(SourceType.KAVITA), state.filter)
+            state.filter = ListsFilter.All
+            actions.onShowWhatListsShows()
+        }
         rule.onNode(isDialog()).captureLoop("visible")
         rule.onNodeWithText("Done").performClick()
         rule.waitUntil(5_000) { !visibility.value }
-        rule.runOnIdle { selected.value = setOf("local") }
+        rule.runOnIdle { state.selection = setOf("local") }
         rule.onNodeWithText("Up next").performClick()
-        rule.runOnIdle { assertEquals(setOf("next", "local"), selected.value) }
+        rule.runOnIdle { assertEquals(setOf("next", "local"), state.selection) }
         rule.onRoot().captureLoop("several")
     }
 

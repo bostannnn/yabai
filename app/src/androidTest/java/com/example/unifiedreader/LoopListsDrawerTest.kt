@@ -38,13 +38,14 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
@@ -104,7 +105,6 @@ class LoopListsDrawerTest {
     private val state = ListsRouteState()
     private var own by mutableStateOf(ownLists())
     private var theme by mutableStateOf(ThemeMode.Graphite)
-    private var filter by mutableStateOf<ListsFilter>(ListsFilter.All)
     private var servers by mutableStateOf(serverLists(5))
 
     @Before
@@ -125,6 +125,32 @@ class LoopListsDrawerTest {
         rule.onNode(hasScrollToIndexAction()).performScrollToIndex(lastCell())
         rule.settle()
         rule.onRoot().captureLoop("lists-drawer-end")
+    }
+
+    @Test
+    fun searchStartsAtTheTopAndCancelReturnsToTheSameFolder() {
+        servers = serverLists(400)
+        state.filter = ListsFilter.Server(SourceType.KAVITA)
+        launch()
+        val field = rule.onNodeWithContentDescription("Search lists and books")
+        val tools = rule.onNodeWithContentDescription("Sort: Name")
+        val before = tools.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(200)
+        rule.settle()
+        assertEquals(before, tools.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        fun position() = state.gridState.firstVisibleItemIndex to state.gridState.firstVisibleItemScrollOffset
+        val saved = rule.runOnIdle { position() }
+        field.assertIsDisplayed().performClick().performTextReplacement("Kavita list")
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Kavita list 1")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Kavita list 1").assertIsDisplayed()
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(100)
+        field.performTextReplacement("Winter")
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Winter evenings")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Winter evenings").assertIsDisplayed()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.settle()
+        rule.runOnIdle { assertEquals(saved, position()) }
+        assertEquals(before, tools.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
     }
 
     /** Jumping to and fro never leaves a gap where a folder should lie. */
@@ -243,13 +269,13 @@ class LoopListsDrawerTest {
             rule.settle()
             assertTrue(short.fetchSemanticsNode().boundsInRoot != held)
         }
-        filter = ListsFilter.Server(SourceType.KAVITA)
+        state.filter = ListsFilter.Server(SourceType.KAVITA)
         rule.settle()
         rule.onRoot().captureLoop("lists-hundreds")
         rule.onNode(hasScrollToIndexAction()).performScrollToIndex(200)
         rule.settle()
         rule.onRoot().captureLoop("lists-hundreds-middle")
-        filter = ListsFilter.Yours
+        state.filter = ListsFilter.Yours
         rule.settle()
         state.openList("empty")
         rule.settle()
@@ -302,8 +328,10 @@ class LoopListsDrawerTest {
                 flight = state.flight, open = open, itemsById = itemsById, art = art, backEnabled = true, onBack = { state.back() },
                 drawer = {
                     ListsScreen(
-                        catalog, null, itemsById, "", filter, ListsChoices(), null, art.cover, actions(), Dp.Hairline, {},
-                        Modifier.padding(top = top), state.gridState, art, state.flight, edges.calculateBottomPadding(),
+                        catalog, null, itemsById, state, ListsChoices(), art.cover, actions(),
+                        libraryName = "Kavita", onSearchLibrary = {}, contentTopInset = AppTopBarDefaults.contentInset,
+                        modifier = Modifier.padding(top = edges.calculateTopPadding()), art = art,
+                        contentBottomInset = edges.calculateBottomPadding(),
                     )
                 },
                 page = { list ->
@@ -319,7 +347,7 @@ class LoopListsDrawerTest {
     }
 
     private fun actions() = ListsScreenActions(
-        onFilterChange = { filter = it }, onPlaceChoiceChange = { _, _ -> }, onOpenList = { state.openList(it.id) }, onContinue = {},
+        onFilterChange = { state.filter = it }, onPlaceChoiceChange = { _, _ -> }, onOpenList = { state.openList(it.id) }, onContinue = {},
         onOpenBook = {}, onPin = { _, _ -> }, onHide = { _, _ -> }, onEdit = {}, onSelectionChange = {}, onShowWhatListsShows = {},
     )
 

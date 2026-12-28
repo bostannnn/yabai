@@ -14,15 +14,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.isSeriesContainer
-import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchField
 import com.example.unifiedreader.feature.library.LocalLibraryDockInset
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.feature.lists.ListCover
@@ -43,8 +43,10 @@ import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppToastMessage
 import com.example.unifiedreader.ui.components.AppTonalButton
+import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LocalAppToastState
 import com.example.unifiedreader.ui.components.appGutter
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 @Composable
 internal fun ListsDestination.Browse(
@@ -59,6 +61,8 @@ internal fun ListsDestination.Browse(
     onOpenSeries: (ReadableItem) -> Unit,
     backClosesPage: Boolean,
     contentTopInset: Dp,
+    libraryName: String,
+    onSearchLibrary: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val itemsById = catalogData.itemsById
@@ -97,7 +101,9 @@ internal fun ListsDestination.Browse(
     ListFlightStage(
         flight = state.flight, open = openList, itemsById = itemsById, art = art,
         backEnabled = backClosesPage, onBack = { state.back() }, modifier = modifier,
-        drawer = { Drawer(catalog, choices, underWay, itemsById, cover, art, actions, contentTopInset, bottomInset) },
+        drawer = {
+            Drawer(catalog, choices, underWay, itemsById, cover, art, actions, contentTopInset, bottomInset, libraryName, onSearchLibrary)
+        },
         page = { list ->
             ListPageRoute(
                 list = list, state = state, uiState = uiState, catalogData = catalogData,
@@ -131,49 +137,34 @@ private fun ListsDestination.Drawer(
     actions: ListsScreenActions,
     contentTopInset: Dp,
     bottomInset: Dp,
+    libraryName: String,
+    onSearchLibrary: (String) -> Unit,
 ) {
     val edges = LocalLibraryEdges.current
-    val sides = Modifier.padding(
+    // Beside the rail the sheet host already paints the band in the back layer's colour.
+    val paper = LocalLoopColors.current.background
+    val onPaper = LocalAppBackLayer.current == null
+    val sides = Modifier.drawBehind {
+        if (onPaper) drawRect(paper, size = Size(size.width, edges.calculateTopPadding().toPx()))
+    }.padding(
         start = edges.calculateStartPadding(LocalLayoutDirection.current),
         end = edges.calculateEndPadding(LocalLayoutDirection.current),
-        top = edges.calculateTopPadding() + contentTopInset,
+        top = edges.calculateTopPadding(),
     )
     Column(sides.fillMaxSize()) {
-        if (state.selection == null) {
-            val focusSearch = state.shouldFocusSearch
-            LibraryBrowseTopBarSearchField(
-                query = state.searchQuery,
-                onQueryChanged = { query -> state.searchQuery = query },
-                autoFocus = focusSearch,
-                placeholder = "Search lists and books",
-                queryContentDescription = "Search lists",
-                modifier = Modifier.fillMaxWidth().padding(horizontal = appGutter()),
-            )
-            if (focusSearch) {
-                // The keyboard may have been hidden while the field kept focus.
-                val keyboard = LocalSoftwareKeyboardController.current
-                LaunchedEffect(state) {
-                    keyboard?.show()
-                    state.isSearchRequested = false
-                }
-            }
-        }
         ListsScreen(
             catalog = catalog,
-            underWay = underWay.takeIf { state.searchQuery.isBlank() && state.filter == ListsFilter.All },
+            underWay = underWay.takeIf { state.filter == ListsFilter.All },
             itemsById = itemsById,
-            searchQuery = state.searchQuery,
-            filter = state.filter,
+            state = state,
+            libraryName = libraryName,
+            onSearchLibrary = onSearchLibrary,
             choices = choices,
-            selection = state.selection,
             cover = cover,
             actions = actions,
-            contentTopInset = Dp.Hairline,
-            onScrolledChanged = { scrolled -> state.scrolled = scrolled },
+            contentTopInset = contentTopInset,
             modifier = Modifier.weight(1f),
-            gridState = state.gridState,
             art = art,
-            flight = state.flight,
             contentBottomInset = if (state.selection == null) bottomInset else Dp.Hairline,
         )
         state.selection?.let { selection ->

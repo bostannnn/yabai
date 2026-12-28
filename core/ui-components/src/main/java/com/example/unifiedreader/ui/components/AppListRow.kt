@@ -21,16 +21,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -77,8 +73,7 @@ fun AppListRow(
     }
     val content = if (picked) colors.onWash else colors.onBackground
     val secondary = if (picked) colors.mutedOnWash else colors.muted
-    val accent = MaterialTheme.colorScheme.primary
-    val title = remember(name, highlight, accent) { highlighted(name, highlight, accent) }
+    val title = searchText(name, highlight)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -133,20 +128,6 @@ fun AppListRow(
                     modifier = Modifier.size(AppSettingsDefaults.chevronSize),
                 )
             }
-        }
-    }
-}
-
-/** [text] with every case-insensitive occurrence of [query] in [color], for a search's matches. */
-private fun highlighted(text: String, query: String?, color: Color): AnnotatedString {
-    val needle = query?.trim().orEmpty()
-    if (needle.isEmpty()) return AnnotatedString(text)
-    return buildAnnotatedString {
-        append(text)
-        var start = text.indexOf(needle, ignoreCase = true)
-        while (start >= 0) {
-            addStyle(SpanStyle(color = color), start, start + needle.length)
-            start = text.indexOf(needle, startIndex = start + needle.length, ignoreCase = true)
         }
     }
 }

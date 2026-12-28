@@ -534,6 +534,7 @@ fun UnifiedReaderScaffold(
                         TopLevelDestination.Lists -> if (listsViewModel != null) {
                             ListsRoute(
                                 state = listsState,
+                                onSearchLibrary = { /* wired by the orchestrator */ },
                                 uiState = uiState,
                                 viewModel = viewModel,
                                 listsViewModel = listsViewModel,
