@@ -356,6 +356,22 @@ before (three Codex writers, one after another):
 - A simulator that ran the walks keeps the pretend server's sign-in in its keychain over an uninstall: reset it
   (`xcrun simctl keychain <id> reset`) before a first-launch test.
 
+**Build 35's fresh start, recorded 28 December 2026, 13:24** (the same way, one run, about an hour after the install; it
+is not known whether the app had been opened since). **It is not faster than build 34's, and the main thread does more.**
+- Processor time per half second, all threads: 876, 1,400, 920, 384, 111, 64 ms, then a second burst at 3.5 s (671, 328).
+  About 4.9 s in the first five seconds against build 34's 5.1 s.
+- Main thread in the first five seconds: 1,369 ms against 659. Of that, 188 ms is `computeQuick` called from
+  `AppCatalogStateCoordinator.observeCatalog`, with `LibrarySourceIndex.build` (122 ms) and `deriveSeriesGrouping` inside
+  it; build 34's recording has no `computeQuick` sample at all. **Candidate regression of round 1** (P4 or P5: the quick
+  compute now builds the index on the main actor at the start). Not verified in the code yet.
+- The covers' file index at the start (`PersistentRemoteCoverStore.indexFiles`, off the main thread) took 680 ms of file
+  checks against 127. The code is the same; a cold file cache after the install is the likely cause, unproven.
+- From second 9 to 22 a Kavita sync ran (none ran in build 34's recording, so this part does not compare): the main
+  thread was 35 to 60 % busy all that time, and off it 694 ms of cover decoding and 523 ms in the new
+  `decodesCompletely` check of E10, which reads every cover file once per run.
+- The trace is `/tmp/yabai-ios-review/b35/fresh1.trace`. A second recording of build 35, with the app opened before and no
+  sync due, is needed before any of this is taken as the build's real start.
+
 **Build 35 is on the owner's iPhone** since 28 December 2026, over build 34 with its data, from `d96f2c70`, on the
 owner's word in chat. The signing still ends on 2 January 2027, 22:47. Not pushed. **Open:** the owner's look at it; one
 recording of build 35's fresh start (`/tmp/kavita/rev/fresh.sh 25s <out>`) to set against build 34's numbers above; R5 and
