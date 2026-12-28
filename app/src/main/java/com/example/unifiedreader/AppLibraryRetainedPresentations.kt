@@ -8,6 +8,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryRatingBadgeState
+import com.example.unifiedreader.feature.library.LibrarySearchCatalog
 import com.example.unifiedreader.feature.library.RemoteDownloadActionAvailability
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
 import java.lang.ref.WeakReference
@@ -89,6 +90,7 @@ internal class AppLibraryRetainedPresentations {
 /** Everything the library screen draws from that the recompute derives. */
 internal data class LibraryPresentation(
     val sourceItems: List<ReadableItem>,
+    val orderedGridSearchCatalog: LibrarySearchCatalog?,
     val selectedLibraryFilterFacets: LibraryFilterFacets,
     val selectedSourceLibraryTitlesById: Map<String, String>,
     val displayProgressByItemId: Map<String, ItemProgressSummary>,
@@ -104,6 +106,7 @@ internal data class LibraryPresentation(
 
 internal fun AppUiState.libraryPresentation(): LibraryPresentation = LibraryPresentation(
     sourceItems = sourceItems,
+    orderedGridSearchCatalog = orderedGridSearchCatalog,
     selectedLibraryFilterFacets = selectedLibraryFilterFacets,
     selectedSourceLibraryTitlesById = selectedSourceLibraryTitlesById,
     displayProgressByItemId = displayProgressByItemId,
@@ -119,6 +122,7 @@ internal fun AppUiState.libraryPresentation(): LibraryPresentation = LibraryPres
 
 internal fun AppUiState.withLibraryPresentation(presentation: LibraryPresentation): AppUiState = copy(
     sourceItems = presentation.sourceItems,
+    orderedGridSearchCatalog = presentation.orderedGridSearchCatalog,
     selectedLibraryFilterFacets = presentation.selectedLibraryFilterFacets,
     selectedSourceLibraryTitlesById = presentation.selectedSourceLibraryTitlesById,
     displayProgressByItemId = presentation.displayProgressByItemId,
