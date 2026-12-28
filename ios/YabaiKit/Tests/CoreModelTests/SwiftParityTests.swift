@@ -114,8 +114,8 @@ struct SwiftParityTests {
     let decomposed = book().copy { $0.description = "e\u{0301} Berlin." }
     #expect(librarySearchSnippet(decomposed, "berlin")?.matches == [3..<9])
     let expansion = book().copy { $0.description = "İ x" }
-    // Kotlin indexes the lowercased string too; İ expands, so x's mark is one unit past x.
-    #expect(librarySearchSnippet(expansion, "x")?.matches == [3..<4])
+    // Folded letter by letter, İ stays one unit, so the mark is on x itself.
+    #expect(librarySearchSnippet(expansion, "x")?.matches == [2..<3])
     let long = book().copy {
       $0.description =
         String(repeating: "word ", count: 60) + "needle " + String(repeating: "word ", count: 60)

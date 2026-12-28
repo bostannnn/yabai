@@ -321,12 +321,12 @@ final class LoopJournalListsWalkthrough: XCTestCase {
     let field = app.textFields["search-field"].firstMatch
     XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 12))
     field.tap()
-    field.typeText("light")
+    field.typeText("líght")
     capture("lists-search-elsewhere", showing: "Cancel")
     button("lists-search-library").tap()
     let library = app.textFields["library-search-field"].firstMatch
     XCTAssertTrue(library.waitForExistence(timeout: 12))
-    XCTAssertEqual(library.value as? String, "light")
+    XCTAssertEqual(library.value as? String, "líght")
     capture("library-search-from-lists", showing: "Books")
     button("search-cancel").tap()
     XCTAssertTrue(button("library-search").wait(for: \.isHittable, toEqual: true, timeout: 10))

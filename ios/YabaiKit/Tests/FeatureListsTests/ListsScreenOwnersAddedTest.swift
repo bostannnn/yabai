@@ -195,6 +195,16 @@ func listsScreenActions() -> ListsScreenActions {
     #expect(lines == ["Not in your library · In Winter, 2 of 2"])
   }
 
+  @Test func searchIgnoresAccentsInListsAndTheirBooks() {
+    var book = listBook("one").copy { $0.title = "Pokémon"; $0.kind = .BOOK }
+    book.bookMetadata = .init(authors: ["José Saramago"])
+    let list = testList("list:cafe", name: "Café", entries: [book.toUserListEntry(position: 0, addedAtEpochMillis: 1)])
+    let index = ListsSearchIndex([list])
+    #expect(index.find("cafe").lists == [list] && index.find("CAFÉ").lists == [list])
+    #expect(index.find("pokemon").books.map(\.entry.itemId) == [book.id])
+    #expect(index.find("jose").books.map(\.entry.itemId) == [book.id])
+  }
+
   @Test func resultsStartAtTheTopFromEveryListAndTheFoldersComeBackWhereTheyWere() throws {
     let state = try ListsScreenState(catalog: fixture.catalog(), actions: listsScreenActions())
     try state.setFilter(.Yours)

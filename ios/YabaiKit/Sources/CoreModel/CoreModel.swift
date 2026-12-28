@@ -58,14 +58,22 @@ package func words(_ text: String) -> [String] {
     !trimmed($0).isEmpty
   }
 }
-package func normalizedSearchText(_ text: String) -> String {
-  let value = trimmed(text)
-  // ASCII is already NFKC, and its lowercase mapping has no contextual forms.
-  if value.utf8.allSatisfy({ $0 < 128 }) { return value.lowercased() }
-  return rootLower(
-    value.precomposedStringWithCompatibilityMapping.precomposedStringWithCanonicalMapping
-  ).replacingOccurrences(
-    of: "ё", with: "е", options: .literal)
+/// Case and accents don't count: "cafe" finds "Café", "pokemon" finds "Pokémon", "елка" finds "Ёлка".
+package func normalizedSearchText(_ text: String) -> String { searchFold(trimmed(text)) }
+package func searchFold(_ text: String) -> String {
+  // ASCII has nothing to take apart, and its lowercase mapping has no contextual forms.
+  if text.utf8.allSatisfy({ $0 < 128 }) { return text.lowercased() }
+  let value = rootLower(text.decomposedStringWithCompatibilityMapping)
+  guard value.unicodeScalars.contains(where: isAccent) else { return value }
+  return String(String.UnicodeScalarView(value.unicodeScalars.lazy.filter { !isAccent($0) }))
+}
+/// Java's \p{M}. Latin, Greek and Cyrillic letters are told apart by their number, which is much faster.
+private func isAccent(_ scalar: Unicode.Scalar) -> Bool {
+  if scalar.value < 0x300 || (0x370..<0x483).contains(scalar.value) { return false }
+  switch scalar.properties.generalCategory {
+  case .nonspacingMark, .spacingMark, .enclosingMark: return true
+  default: return false
+  }
 }
 package func literalContains(_ text: String, _ part: String) -> Bool {
   (text as NSString).range(of: part, options: .literal).location != NSNotFound

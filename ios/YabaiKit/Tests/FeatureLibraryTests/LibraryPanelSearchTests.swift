@@ -11,7 +11,7 @@ struct LibraryPanelSearchTests {
         bookMetadata: .init(author: $0 == "Night" ? "Café" : nil, tags: $0 == "Other" ? ["Café", "Japan"] : []))
     }
     var input = LibraryDerivedStateInput(selectedSource: .GRIMMORY, libraries: [], items: books)
-    for query in ["", "  ", "cafe\u{301}", "CAFÉ", "ca   no", "Japan", "absent"] {
+    for query in ["", "  ", "cafe\u{301}", "CAFÉ", "cafe", "ca   no", "Japan", "absent"] {
       input.selectedLibrarySearchQuery = query
       let found = try await panel.compute(input)
       let old = try original.computeQuick(input)
