@@ -117,6 +117,7 @@
 .flow input[type=range]::-moz-range-thumb{width:15px;height:15px;background:var(--ink);border:3px solid var(--raised);border-radius:50%}
 .flow input[type=range]:active::-webkit-slider-thumb{scale:1.15}
 .flow .dockY input[type=range]{background-size:100% 4px}
+.flow .dockY input[type=range].chaptersY{background:var(--ticks) no-repeat center / calc(100% - 9px) 10px,var(--track) no-repeat center / 100% 4px}
 .flow .dockY input[type=range]::-webkit-slider-thumb{width:9px;height:23px;border-width:2px;border-radius:6px}
 .flow .readerBar{border-radius:26px}
 .flow .readerBar .round[aria-label="Reading settings"]{font:650 22px Crimson,serif;color:var(--ink)}

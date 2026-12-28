@@ -21,20 +21,30 @@ struct EpubPageFrameLabels: View {
     var body: some View {
         if publication.metadata.layout == .FIXED {
             fixedLabels
-        } else if layoutMode != .Scroll {
-            let spread = layoutMode == .DoublePage && !location.resourcePage.isSecondColumnBlank
-            if let label = epubFolioLabel(location.currentPage, total: location.pageCount,
-                                         second: spread ? location.secondSpreadPage : nil) {
-                Text(label)
-                    .loopText(LoopReaderLayout.folio, relativeTo: .caption)
-                    .foregroundStyle(pageColor.colors.text.color)
-                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                    .frame(height: stripHeight)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .accessibilityIdentifier(EpubPageNumbersTag)
-                    .allowsHitTesting(false)
-            }
+        } else if let line {
+            Text(line)
+                .loopText(LoopReaderLayout.folio, relativeTo: .caption)
+                .foregroundStyle(pageColor.colors.text.color)
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                .frame(height: stripHeight)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .accessibilityIdentifier(EpubPageNumbersTag)
+                .allowsHitTesting(false)
         }
+    }
+
+    /// Under a page of flowing text. A book that scrolls has no pages to count.
+    var line: String? {
+        guard layoutMode != .Scroll else { return nil }
+        let spread = layoutMode == .DoublePage && !location.resourcePage.isSecondColumnBlank
+        return epubFolioLabel(location.currentPage, total: location.pageCount,
+                              second: spread ? location.secondSpreadPage : nil, chapterLeft: chapterLeft)
+    }
+
+    private var chapterLeft: Int? {
+        try? epubChapterPagesLeft(resourcePage: location.resourcePage,
+            resource: progress.resourcePositions.epubResourceAt(location.currentPage), currentPosition: location.currentPage,
+            chapterEndPosition: progress.tocEntries.epubChapterEndPosition(currentProgress: location.currentProgress, currentHref: location.currentHref, pageCount: location.pageCount))
     }
 
     private var fixedLabels: some View {
@@ -47,9 +57,7 @@ struct EpubPageFrameLabels: View {
             ZStack {
                 EpubPageNumbers(numbers: publication.buildEpubPageNumbers(currentPage: location.currentPage, pageCount: location.pageCount,
                     layoutMode: layoutMode, secondSpreadPage: location.secondSpreadPage), color: pageColor.colors.number, height: stripHeight, sideInset: sideStrip)
-                if layoutMode != .Scroll, let left = try? epubChapterPagesLeft(resourcePage: location.resourcePage,
-                    resource: progress.resourcePositions.epubResourceAt(location.currentPage), currentPosition: location.currentPage,
-                    chapterEndPosition: progress.tocEntries.epubChapterEndPosition(currentProgress: location.currentProgress, currentHref: location.currentHref, pageCount: location.pageCount)) {
+                if layoutMode != .Scroll, let left = chapterLeft {
                     EpubChapterPagesLeft(pagesLeft: left, short: true, color: pageColor.colors.number, height: stripHeight, isRightToLeft: rtl)
                 }
             }.frame(height: stripHeight)

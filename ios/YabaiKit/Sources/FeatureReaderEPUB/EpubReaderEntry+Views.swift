@@ -34,8 +34,7 @@ public struct EpubReaderScreen: View {
                     ImmersiveReaderOverlay(overlayState: state.overlay, autoHideDelayMillis: 0,
                         pageIndicator: { if state.showsPageFrame, let model = state.publication?.model {
                             EpubPageFrameLabels(publication: model, bookTitle: state.item.title, progress: state.bookProgress,
-                                location: .init(currentHref: state.currentHref, currentProgress: state.currentProgress,
-                                    currentPage: state.currentPage, pageCount: state.pageCount, secondSpreadPage: state.secondSpreadPage, resourcePage: state.framePage),
+                                location: state.frameLocation,
                                 layoutMode: state.preferences.layoutMode, pageColor: state.preferences.theme,
                                 stripHeight: state.reflowablePages ? 62 : CGFloat(epubViewportSpacing(isLandscape: state.landscape, isCompact: true).containerInset),
                                 sideStrip: CGFloat(state.sideStrip))

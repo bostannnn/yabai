@@ -60,6 +60,7 @@ private struct StripSlot: Layout {
 
 package struct ReaderDockSeek: View {
     private let position: Float
+    private let marks: [Float]
     private let percent, label: String
     private let reversed: Bool
     private let accessibilityValue: String
@@ -67,10 +68,11 @@ package struct ReaderDockSeek: View {
     private let onSeek: (Float) -> Void
     private let onStep: (AccessibilityAdjustmentDirection) -> Void
 
-    package init(position: Float, percent: String, label: String, reversed: Bool, accessibilityValue: String,
+    package init(position: Float, marks: [Float] = [], percent: String, label: String, reversed: Bool, accessibilityValue: String,
                  onPreview: @escaping (Float?) -> Void, onSeek: @escaping (Float) -> Void,
                  onStep: @escaping (AccessibilityAdjustmentDirection) -> Void) {
         self.position = position
+        self.marks = marks
         self.percent = percent
         self.label = label
         self.reversed = reversed
@@ -81,7 +83,7 @@ package struct ReaderDockSeek: View {
     }
 
     package var body: some View {
-        LoopReaderProgress(value: position, reversed: reversed, percent: percent, position: label,
+        LoopReaderProgress(value: position, marks: marks, reversed: reversed, percent: percent, position: label,
                            onPreview: onPreview, onSelected: onSeek)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Reading position")

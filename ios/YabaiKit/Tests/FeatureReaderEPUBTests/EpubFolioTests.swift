@@ -11,6 +11,12 @@ struct EpubFolioTests {
         #expect(epubFolioLabel(10, total: 10, second: nil) == "10 / 10\u{2003} · \u{2003}0 left")
     }
 
+    @Test func theChapterIsCountedAndTheBookStandsInWhileItIsUnknown() {
+        #expect(epubFolioLabel(225, total: 684, second: nil, chapterLeft: 6) == "225 / 684\u{2003} · \u{2003}6 left in chapter")
+        #expect(epubFolioLabel(5, total: 10, second: 6, chapterLeft: 0) == "5–6 / 10\u{2003} · \u{2003}End of chapter")
+        #expect(epubFolioLabel(225, total: 684, second: nil, chapterLeft: nil) == "225 / 684\u{2003} · \u{2003}459 left")
+    }
+
     @Test func theLastSpreadIsTheEndOfTheBookInTheDockToo() {
         #expect(epubDockProgress(progress: 0.9, position: epubLastVisiblePage(9, total: 10, second: 10), pageCount: 10) == 1)
         #expect(epubDockProgress(progress: 0.7, position: epubLastVisiblePage(7, total: 10, second: 8), pageCount: 10) == 0.7)
