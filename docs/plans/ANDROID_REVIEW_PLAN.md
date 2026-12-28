@@ -433,11 +433,17 @@ release yet).** A fresh Codex session read everything since 0.58.0 (read only; i
 | Two queued books both say "Downloading" while the second waits for the queue's lock (piece 20) | true, minor; it was so before 0.57 too | **left** |
 
 After the three fixes: all unit tests, the four JVM modules, detekt, lint, the debug app and its test package: BUILD
-SUCCESSFUL. **Still owed: the app tests of the changed screens and the 16 walks.** The PC's emulator did not start: it
-draws through the display `:0`, and on the PC the socket is named `/tmp/.X11-unix/X0_` (renamed 27 December, 21:55), so
-the display cannot be opened. Left untouched, asked the owner. Planned classes: `LoopJournalTest`,
-`LoopListsOverviewTest`, `LoopListEditorTest`, `LoopCatalogTest`, `LoopReaderCompletionTest`, `LoopIssuesTest`; then the
-walks on the tablet emulator, on a fresh install, `pm clear` between them.
+SUCCESSFUL.
+
+**App tests and walks, 28 December 2026, on the final code (`26ea8ed5`), the PC's tablet emulator, a fresh install:**
+`LoopJournalTest` (3), `LoopListsOverviewTest` (2), `LoopListEditorTest` (4), `LoopCatalogTest` (8),
+`LoopReaderCompletionTest` (5), `LoopIssuesTest` (2): 24 run, 24 passed. All 16 walks pass (`compact`, `grid`,
+`recovery`, `progress`, `pending`, `write`, `defaults`, `seriesEnd`, `archive`, `reader`, `stopping`, `disconnected`,
+`transfer`, `resume`, `outage`, `catalog`), `pm clear` between them; their pictures are in
+`output/captures/android-review-round3/run2/` (local) and were not compared one by one. **The pre-version check is
+complete; nothing is released.** The emulator had not started at first: the PC's display socket was named
+`/tmp/.X11-unix/X0_` (since 27 December, 21:55, cause unknown); renamed back to `X0` on the owner's word. For the next
+one who runs the walks: `run_server_walk.py` makes its own output folder and fails if it exists.
 
 **A fault of round 1, found by the iPhone review and confirmed in the Kotlin (29 December): it is in 0.57 and 0.58.0.**
 `148ae3f3` replaced the one download lock per server by one per file, so that opening a book no longer waits behind the
