@@ -65,7 +65,7 @@ class RemoteDocumentDownloadRepositoryTest {
     }
 
     @Test
-    fun `a different file starts while a duplicate waits and reuses the first download`() = runBlocking {
+    fun `opening another book starts while the queue holds a file and a duplicate reuses the download`() = runBlocking {
         val first = testRemoteComic("held")
         val second = testRemoteComic("independent")
         val release = CompletableDeferred<Unit>()
@@ -77,7 +77,7 @@ class RemoteDocumentDownloadRepositoryTest {
 
         val worker = async(start = CoroutineStart.UNDISPATCHED) { repository.downloadToLocalStorage(first) }
         val reader = async(start = CoroutineStart.UNDISPATCHED) { repository.prepareDocumentForReading(first) }
-        val other = async(start = CoroutineStart.UNDISPATCHED) { repository.downloadToLocalStorage(second) }
+        val other = async(start = CoroutineStart.UNDISPATCHED) { repository.prepareDocumentForReading(second) }
         try {
             assertFalse(reader.isCompleted)
             assertEquals(listOf(first.id, second.id), calls)
@@ -88,6 +88,30 @@ class RemoteDocumentDownloadRepositoryTest {
         val reused = checkNotNull(reader.await())
         assertEquals(worker.await(), reused.uri)
         assertFalse(reused.downloadedFromNetwork)
+        assertEquals(listOf(first.id, second.id), calls)
+    }
+
+    @Test
+    fun `the queue transfers one file at a time`() = runBlocking {
+        val first = testRemoteComic("queued-first")
+        val second = testRemoteComic("queued-second")
+        val release = CompletableDeferred<Unit>()
+        val calls = mutableListOf<String>()
+        val repository = TestRemoteDocumentDownloadRepository(DownloadedRemoteComicCacheInvalidationDispatcher()) { item ->
+            calls += item.id
+            if (item.id == first.id) release.await()
+        }
+
+        val one = async(start = CoroutineStart.UNDISPATCHED) { repository.downloadToLocalStorage(first) }
+        val two = async(start = CoroutineStart.UNDISPATCHED) { repository.downloadToLocalStorage(second) }
+        try {
+            assertEquals(listOf(first.id), calls)
+            assertFalse(two.isCompleted)
+        } finally {
+            release.complete(Unit)
+        }
+        assertNotNull(one.await())
+        assertNotNull(two.await())
         assertEquals(listOf(first.id, second.id), calls)
     }
 
