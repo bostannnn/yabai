@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.journal
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -59,13 +61,10 @@ internal fun JournalPanel(
             contentColor = colors.onBackground,
             border = BorderStroke(1.dp, if (plain) colors.hair else LoopLight.ink.copy(alpha = EdgeAlpha)),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (plain) Modifier else Modifier.journalLight(light, beam))
-                    .padding(AppLayout.inset),
-                content = content,
-            )
+            Box(Modifier.fillMaxWidth()) {
+                if (!plain) Box(Modifier.matchParentSize().graphicsLayer().journalLight(light, beam))
+                Column(Modifier.fillMaxWidth().padding(AppLayout.inset), content = content)
+            }
         }
     }
 }
