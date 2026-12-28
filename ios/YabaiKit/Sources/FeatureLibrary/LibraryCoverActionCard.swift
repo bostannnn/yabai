@@ -294,11 +294,13 @@ public struct LibraryCoverActionCard: View {
               LibraryCardTitle(title: title, style: style)
                 .frame(height: style.lineHeight).clipped()
             } else {
-              Text(title).appTextStyle(style).appDynamicType()
+              // Two lines of room at every cover size, so the counts of a row stand at one height.
+              Text(title).appTextStyle(style)
                 .multilineTextAlignment(.leading)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: gridSize == .Large || gridSize == .Huge ? style.lineHeight * 2 : nil, alignment: .top)
+                .appTextRoom(style, lines: gridSize == nil || typeSize.isAccessibilitySize ? nil : 2)
+                .appDynamicType()
             }
           }.foregroundStyle(selection == true ? colors.action : theme.colors[.onSurface].color)
             .frame(maxWidth: .infinity, alignment: .leading)

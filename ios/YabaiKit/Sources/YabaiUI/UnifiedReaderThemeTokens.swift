@@ -19,6 +19,12 @@ public extension View {
         modifier(AppStyledText(style: style))
     }
 
+    /// Room for this many lines at the reader's text size, whether the text fills them or not.
+    /// Put it inside `appDynamicType()`. Nil keeps the text's own height.
+    func appTextRoom(_ style: AppTextStyle, lines: Int?) -> some View {
+        modifier(AppTextRoom(height: lines.map { style.lineHeight * CGFloat($0) }))
+    }
+
     /// Opt in where the layout can reflow. Nested containers use the same system scale.
     func appDynamicType() -> some View { modifier(AppDynamicType()) }
 }
@@ -66,6 +72,15 @@ private struct AppStyledText: ViewModifier {
         // Keep the variable font's weight and scale baselines and tracking with its glyphs.
         let scaled = scale == 1 ? style : style.adjusted(size: style.size * scale, lineHeight: style.lineHeight * scale)
         content.font(scaled.font).lineHeight(.exact(points: scaled.lineHeight)).tracking(scaled.letterSpacing)
+    }
+}
+
+private struct AppTextRoom: ViewModifier {
+    @Environment(\.appTypeScale) private var scale
+    let height: CGFloat?
+
+    func body(content: Content) -> some View {
+        content.frame(minHeight: height.map { $0 * scale }, alignment: .top)
     }
 }
 
