@@ -575,3 +575,6 @@ Month on the tablet emulator and the Lists on a phone.
 - **Rule for the next version:** before it goes out, look at Month and Year after switching both ways, and at Lists on a phone
   and a tablet, with full data.
 - Not measured yet: the Journal's light on 0.62.0 (the tablet kept dropping off adb).
+- **The iPhone has round 5** (its session's note, 28 December, late): the note did reach it; the Journal and Lists end with the
+  last card on top and the period row stays, on local `main` (99c64c2b), not on the phone. One difference: Month ↔ Year keeps
+  the scroll distance there, not the card in front. Notes for the iPhone go to its orchestrator, the review session is archived.
