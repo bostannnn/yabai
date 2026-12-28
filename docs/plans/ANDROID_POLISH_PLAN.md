@@ -547,7 +547,7 @@ the first one, both on android and ios (in journal and list), but now it doesn't
   the end. Not seen: a phone's Journal with data, the Year with real data. A covered taller card's shadow shows as a very faint
   line beside the pile at the end (two steps of 255): left.
 - Checks: all unit tests, the JVM modules, detekt, lint. No app tests (they compile).
-- **For the iPhone** (its session is told; the owner asked for both platforms): the same end in its Journal pile and its Lists
+- **For the iPhone** (not passed on: its review session was archived when the note was sent; the owner asked for both platforms): the same end in its Journal pile and its Lists
   drawer, and the period row in place.
 - On local `main`. **Not pushed, not released.**
 
