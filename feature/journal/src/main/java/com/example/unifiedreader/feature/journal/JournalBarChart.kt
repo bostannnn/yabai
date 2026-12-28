@@ -13,15 +13,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopLight
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** Bars from a shared baseline; an empty slot keeps a stub so the scale reads. [hourly] bars glow from blue to ice. */
 @Composable
@@ -37,14 +44,12 @@ internal fun JournalBarChart(
     hourly: Boolean = false,
 ) {
     val colors = LocalLoopColors.current
-    val bar = if (hourly && !colors.highContrast) {
-        Brush.verticalGradient(listOf(LoopLight.hourTop, LoopLight.hourBase))
-    } else {
-        SolidColor(colors.action)
-    }
+    val motion = if (hourly && !colors.highContrast) rememberJournalMotion(values) else null
     val stub = colors.onBackground.copy(alpha = StubAlpha)
     Row(
-        modifier = modifier.fillMaxWidth().height(height).clearAndSetSemantics { contentDescription = description },
+        modifier = modifier.fillMaxWidth().height(height)
+            .then(motion?.visibility ?: Modifier)
+            .clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -53,13 +58,15 @@ internal fun JournalBarChart(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .then(if (value > 0L) Modifier.fillMaxHeight(fraction).heightIn(min = 3.dp) else Modifier.height(2.dp))
-                    .clip(BarShape)
+                    .then(if (value > 0L) Modifier.fillMaxHeight(fraction).heightIn(min = BarMinimum) else Modifier.height(2.dp))
                     .then(
                         when {
-                            value <= 0L -> Modifier.background(stub)
-                            highlighted[index] -> Modifier.background(highlightColor)
-                            else -> Modifier.background(bar)
+                            value <= 0L -> Modifier.clip(BarShape).background(stub)
+                            motion != null -> Modifier.hourBar(
+                                motion, index, if (highlighted[index]) highlightColor else null, colors.onBackground,
+                            )
+                            highlighted[index] -> Modifier.clip(BarShape).background(highlightColor)
+                            else -> Modifier.clip(BarShape).background(colors.action)
                         },
                     ),
             )
@@ -67,6 +74,62 @@ internal fun JournalBarChart(
     }
 }
 
+private fun Modifier.hourBar(motion: JournalMotion, index: Int, selected: Color?, ink: Color): Modifier = drawWithCache {
+    val minimum = BarMinimum.toPx()
+    val full = maxOf(minimum, size.height)
+    val top = Offset(0f, size.height - full)
+    val baseline = Offset(0f, size.height)
+    val gradient = Brush.verticalGradient(listOf(LoopLight.hourTop, LoopLight.hourBase), startY = top.y, endY = size.height)
+    val radius = minOf(BarCorner.toPx(), size.width / 2)
+    // Clip the lower two corners below the baseline. Keep the top ones round as the bar grows.
+    val extended = Size(size.width, full * 2)
+    onDrawBehind {
+        val elapsed = motion.millis
+        val factor = journalBarHeight(size.height, minimum, elapsed, index) / full
+        val corner = CornerRadius(radius, radius / factor)
+        clipRect(top = top.y) {
+            scale(1f, factor, pivot = baseline) {
+                if (selected != null) {
+                    drawRoundRect(selected, top, extended, corner)
+                } else {
+                    drawRoundRect(gradient, top, extended, corner)
+                    // A translucent wash mixes both opaque gradient stops with the same ink.
+                    val light = journalBarShimmer(elapsed, index)
+                    if (light > 0f) drawRoundRect(ink, top, extended, corner, alpha = light)
+                }
+            }
+        }
+    }
+}
+
+internal fun journalBarHeight(height: Float, minimum: Float, elapsed: Long, index: Int): Float =
+    maxOf(minimum, height * journalBarRise(elapsed, index))
+
+internal fun journalBarRise(elapsed: Long, index: Int): Float {
+    if (elapsed == JournalStill) return 1f
+    val fraction = ((elapsed - index * StaggerMillis) / RiseMillis).coerceIn(0f, 1f)
+    val remaining = 1f - fraction
+    val squared = remaining * remaining
+    return 1f - (1f - InitialRise) * squared * squared
+}
+
+internal fun journalBarShimmer(elapsed: Long, index: Int): Float {
+    val local = (elapsed + ShimmerLeadMillis - index * ShimmerStepMillis) % ShimmerPeriodMillis
+    if (elapsed == JournalStill || local <= 0L || local >= ShimmerWidthMillis) return 0f
+    val wave = sin(PI * local / ShimmerWidthMillis)
+    return (ShimmerPeak * wave * wave).toFloat()
+}
+
+private const val InitialRise = 0.04f
+private const val RiseMillis = 500f
+private const val StaggerMillis = 18L
+private const val ShimmerLeadMillis = 500L
+private const val ShimmerStepMillis = 95L
+private const val ShimmerPeriodMillis = 8_000L
+private const val ShimmerWidthMillis = 1_280L
+private const val ShimmerPeak = 0.30
+
 private val BarCorner = 3.dp
+private val BarMinimum = 3.dp
 private val BarShape = RoundedCornerShape(topStart = BarCorner, topEnd = BarCorner)
 private const val StubAlpha = 0.2f
