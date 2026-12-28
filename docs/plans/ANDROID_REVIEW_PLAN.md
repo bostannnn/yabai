@@ -567,7 +567,7 @@ findings. One fix round, three writers:
 | 5 | Removing a book from the Journal during a pull: its rating stays removed, its reading events and sessions come back | The pull leaves out incoming history of entries removed since it began |
 | 6 | A slow start-up probe shows Offline after a manual sync has succeeded | A probe publishes only while the source is still Checking, and a change of server or account ends it (`RemoteSourceConnectivityPolicy`) |
 | 7 | Phone: the dock covers the bottom rows of a tall piled Journal card before the next card covers it | The pile's viewport leaves out the dock |
-| 8 | Rotating a tablet halfway down the Journal, or a panel appearing above, lands on another panel | **Left open:** needs anchoring by measured position, more than a small fix |
+| 8 | Rotating a tablet halfway down the Journal, or a panel appearing above, lands on another panel | Fixed after the round, on the owner's word ("Fix rotation first"): `AppCardPile` takes an anchor (`AppCardPileAnchor.kt`) that remembers the leading card and the way to the next, saved with the screen; after a new layout the Journal scrolls back to it. Unit tests in `AppCardPileMetricsTest`; seen on the emulator turned to portrait and back, with the pretend month's four panels only |
 | 9 | Light theme: the clock stays white during a drag to Full until release | The colour follows the drag, as in the Library |
 
 The iPhone has 1 (it reads one page of 10,000), 2, 3, 5 and 6 in its own code; 4 not. Its session is told.
@@ -579,7 +579,7 @@ and lint pass on the PC. App tests on the PC's tablet emulator, each class named
 a book's score beside it. All 16 walks with the pretend server pass. (A first run of the walks failed at the first-launch
 question: it shows only on an app that was never updated, and the build had been installed twice on that emulator. Install
 clean before the walks.) The Journal's light was seen on the emulator: inside the panel's shape, behind its content.
-**Not released, not on the tablet.** Open from this round: finding 8; the light's cost on the tablet.
+**Not released, not on the tablet.** Open from this round: the light's cost on the tablet. After the rotation fix: all unit tests, detekt and lint again, `LoopJournalTest` and `LoopJournalReviewTest` pass; the walks were not repeated (only the Journal's pile changed).
 
 ### Two decisions reported by the iPhone's review session (28 December 2026)
 

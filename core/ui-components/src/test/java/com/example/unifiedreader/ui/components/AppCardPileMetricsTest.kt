@@ -99,4 +99,34 @@ class AppCardPileMetricsTest {
         assertEquals(800, single.height)
         assertEquals(AppCardPose(), single.pose(0, 720f))
     }
+
+    @Test
+    fun `the leading card and the way to the next survive a new measure`() {
+        assertEquals(null, pile.lead(0f))
+        assertEquals(AppCardLead(0, 0.5f, 0f), pile.lead(104f))
+        assertEquals(AppCardLead(2, 0f, 40f), pile.lead(376f))
+        assertEquals(104f, pile.scrolledTo(AppCardLead(0, 0.5f, 0f)), 0f)
+        assertEquals(376f, pile.scrolledTo(AppCardLead(2, 0f, 40f)), 0f)
+        assertEquals(0f, AppCardPileMetrics(emptyList(), 16, 500, 8f).scrolledTo(AppCardLead(1, 0.5f, 0f)), 0f)
+    }
+
+    @Test
+    fun `turning two columns into one returns to the same card`() {
+        val items = listOf("a", "b", "c", "d", "e")
+        val heights = listOf(200, 408, 120, 180, 300)
+        val wide = appCardPileColumns(heights, 2, 16, 500, 8f)
+        val anchor = AppCardPileAnchor()
+        // Halfway from "c" (row 1 of the left column, stop 208) to "e" (stop 336).
+        anchor.note(items, wide, 272f)
+        assertEquals("c", anchor.key)
+        val narrow = appCardPileColumns(heights, 1, 16, 500, 8f)
+        val delta = appCardPileReturn(anchor, items, narrow, 272f)!!
+        val there = narrow.single().lead(272f + delta)!!
+        assertEquals(2, there.row)
+        assertEquals(0.5f, there.share, 0.001f)
+        // A card that is gone, or the top of the page, asks for nothing.
+        assertEquals(null, appCardPileReturn(anchor, listOf("a", "b"), narrow, 272f))
+        anchor.note(items, wide, 0f)
+        assertEquals(null, appCardPileReturn(anchor, items, narrow, 0f))
+    }
 }

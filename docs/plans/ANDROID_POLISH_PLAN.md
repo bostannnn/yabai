@@ -525,7 +525,7 @@ On `claude/magical-bose-f39566`; not in `main`, not released.
   the bars' shimmers. On the tablet 0.60.0 used 61% of one core with the Journal standing still; the new figure needs the next
   signed build. Details in [the review plan](ANDROID_REVIEW_PLAN.md), round 4.
 - **Before the version (28 December, night):** a fresh review, one fix round (a blocker in Kavita paging and seven smaller
-  faults; the Journal's place on rotation is left open), all unit tests, detekt, lint, 58 app tests and the 16 walks pass. In the
+  faults, and after it the Journal's place on rotation), all unit tests, detekt, lint, 58 app tests and the 16 walks pass. In the
   round: on a phone the dock no longer covers the bottom of a piled Journal card; the clock's colour follows a drag to Full.
   Merged into local `main`. **Not pushed, not released.** For the owner to try on the tablet after the next version: the list
   alone, the Journal's two piles, Remove download with Undo, and the Journal's battery use.

@@ -462,6 +462,7 @@ A short sequence of panels that cover one another as the page scrolls. [Journal]
 - **Layout.** Pass the cards in reading order, the column count, viewport height and distance scrolled past the first card. Columns share that distance. Each measures its own cards at equal width with the grid gap between them. The last card takes its pile off screen with it.
 - **Motion.** Pin the first card at the top. Leave 8 dp of each earlier edge, up to four. A tall card scrolls far enough to show its bottom before it stops. Cover any part of an older card that would hang below a shorter one.
 - **Depth.** Interpolate between consecutive stops. Each step shrinks the card by 3.4% of its original size from the top centre, down to 83%, and adds 20% black up to 62%. Hide it past depth 4.6. Cast a 55% black shadow 10 dp up from a 10 dp inset with an 11 dp blur radius.
+- **Place.** With an anchor, the pile remembers which card leads the first column and how far the page is towards the next one. After a new layout (the tablet is turned, a card appears above, the screen is created again) it asks the page to scroll so the same card leads again. A change of height alone is not a new layout.
 - **Access.** Keep focus in reading order. At one full step the old card gives up focus, touch and animation until uncovered. High Contrast keeps the overlap without the shadow, shrink or tint. With Remove animations on Android, cards scroll in place without overlap.
 """, """
 <div class="yb yb-ground" style="padding:24px;display:flex;gap:16px">

@@ -10,6 +10,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,7 +43,8 @@ val LocalAppCardCovered = compositionLocalOf { false }
 
 /**
  * A short run of uniquely keyed cards in reading order. The caller scrolls the whole page and supplies
- * [scrolled] in pixels past the first card (negative while the header is still on screen).
+ * [scrolled] in pixels past the first card (negative while the header is still on screen). With an [anchor],
+ * [onReturn] asks the caller to scroll by so many pixels after a new layout, so the same card leads again.
  */
 @Composable
 fun <T : Any> AppCardPile(
@@ -51,12 +53,18 @@ fun <T : Any> AppCardPile(
     viewport: Dp,
     scrolled: () -> Float,
     modifier: Modifier = Modifier,
+    anchor: AppCardPileAnchor? = null,
+    onReturn: (Float) -> Unit = {},
     card: @Composable (T) -> Unit,
 ) {
     require(columns in 1..2)
     val measurements = remember(items, columns) { mutableStateOf(emptyList<AppCardPileMetrics>()) }
     val latestScroll by rememberUpdatedState(scrolled)
     val distance = remember { derivedStateOf { latestScroll() } }
+    val measuredWidth = remember { mutableIntStateOf(0) }
+    if (anchor != null && measuredWidth.intValue > 0) {
+        KeepCardPilePlace(anchor, items, columns to measuredWidth.intValue, measurements, distance, onReturn)
+    }
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
     val moves = scale?.scaleFactor != 0f && !animationsOff()
     Layout(
@@ -86,6 +94,7 @@ fun <T : Any> AppCardPile(
             cards.map { it.height }, columns, gap, viewport.roundToPx(), AppListFolderDefaults.edge.toPx(),
         )
         measurements.value = piles
+        measuredWidth.intValue = constraints.maxWidth
         layout(constraints.maxWidth, piles.maxOf { it.height }) {
             cards.forEachIndexed { index, placeable ->
                 val column = index % columns

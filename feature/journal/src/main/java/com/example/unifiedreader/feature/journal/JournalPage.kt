@@ -11,6 +11,7 @@ import com.example.unifiedreader.journal.JournalItemSummary
 import com.example.unifiedreader.ui.components.AppCardPile
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.currentAppWindowHeight
+import com.example.unifiedreader.ui.components.rememberAppCardPileAnchor
 
 /** What a tap in a panel does: [open] a page of the side sheet, or turn the journal to a month of its year. */
 internal class JournalPageActions(val open: (JournalSheetPage) -> Unit, val openMonth: (Int) -> Unit)
@@ -68,6 +69,8 @@ internal fun JournalPagePanels(page: JournalPage, now: Long, width: Dp, viewport
             val top = info.visibleItemsInfo.firstOrNull { it.key == JournalPanelsKey }?.offset
             if (top == null) 0f else (info.viewportStartOffset - top).toFloat()
         },
+        anchor = rememberAppCardPileAnchor(),
+        onReturn = { pixels -> listState.dispatchRawDelta(pixels) },
     ) { slot ->
         JournalPagePanel(page, slot, now, columnWidth - AppLayout.inset * 2)
     }

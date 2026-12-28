@@ -11,6 +11,9 @@ internal data class AppCardPose(
     val hidden: Boolean get() = depth > AppFolderDrawerMetrics.Hidden
 }
 
+/** The card leading a column, the share of the way to the next card's stop, and the distance past the last stop. */
+internal data class AppCardLead(val row: Int, val share: Float, val beyond: Float)
+
 /** A lone card on the short side of the page scrolls normally. */
 internal fun appCardColumnStacks(column: Int, columns: Int, count: Int, motion: Boolean): Boolean =
     motion && column + columns < count
@@ -78,6 +81,21 @@ internal data class AppCardPileMetrics(
         // A very tall successor can eclipse this card before reaching its own stop.
         val covered = depth >= 1f || tops[index + 1] - scrolled <= pinned
         return AppCardPose(pinned - (tops[index] - scrolled), depth, covered)
+    }
+
+    /** Where the page stands in cards, not pixels; null while the first card has not reached its stop. */
+    fun lead(scrolled: Float): AppCardLead? {
+        if (stops.isEmpty() || scrolled <= stops.first()) return null
+        val front = reached(scrolled)
+        val row = front.toInt()
+        return AppCardLead(row, front - row, (scrolled - stops.last()).coerceAtLeast(0f))
+    }
+
+    /** The distance that puts [lead] back in front after the cards were measured anew. */
+    fun scrolledTo(lead: AppCardLead): Float {
+        if (stops.isEmpty()) return 0f
+        val row = lead.row.coerceIn(0, stops.lastIndex)
+        return if (row == stops.lastIndex) stops[row] + lead.beyond else stops[row] + lead.share * (stops[row + 1] - stops[row])
     }
 
     private companion object {
