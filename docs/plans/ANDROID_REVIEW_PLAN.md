@@ -564,6 +564,13 @@ wide, which stay on the GPU. Whether the hairlines look the same and what the Jo
 measure as before (`top -p <pid>`, `dumpsys gfxinfo`, `atrace -t 4 gfx view`). If it is still dear, what is left is the
 whole-window redraw: fewer ticks, or a light that settles after a while (a design choice for the owner).
 
+**The second round measured (0.63.0 on the tablet, 28 December, late; the light's code is 0.62.0's): 22 to 25% of one core**
+with the Journal standing still on Month (`top`, six samples), about 17 frames a second (101 and 102 frames in 6 s), no software
+mask render in the trace any more. Before: 61 to 62%, then 40 to 46% with 0.61.0. The tablet stood upright this time (one
+column, three panels in view); the earlier numbers were taken lying (two columns), so the two are not strictly the same picture.
+gfxinfo calls each of these frames slow ("issue draw commands", about 20 ms): a frame still redraws the window. The beam looks
+the same on a screenshot. Left open: the lying tablet, and whether 17 frames a second of light is worth a quarter of a core.
+
 ### Before the version after 0.60.0 (28 December 2026, night)
 
 One review by a fresh Codex session of `0.60.0..HEAD` (`reports/preversion4`, read, not run): one blocker and eight smaller
