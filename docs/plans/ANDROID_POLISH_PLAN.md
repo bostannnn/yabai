@@ -445,9 +445,9 @@ title bar's mockup, then the Journal; a design step waits for their choice. "If 
 
 | # | What the owner saw | Cause | Where it stands |
 |---|---|---|---|
-| 1 | The Journal lacks the iPhone's animations | No card pile, no moving light, By hour bars neither grow nor shimmer | Bars and light: being written. The pile needs a mockup for two columns |
+| 1 | The Journal lacks the iPhone's animations | No card pile, no moving light, By hour bars neither grow nor shimmer | Bars and light: built (`bae5ae47`), from the iPhone's values; the light moves on the emulator, the bars were not seen (no reading time in the pretend month). The pile needs a mockup for two columns |
 | 2 | The handle on a series does nothing | It only went left, from a strip 20 wide; a series has no pane | Built: a tap or a drag covers the rail and brings it back. Seen on the emulator |
-| 3 | Busy titles (a series, a list) | Eight things in one row | Mockup `polish/src/round3-titles.html`: Now, A, B, C. **The owner chooses** |
+| 3 | Busy titles (a series, a list) | Eight things in one row | Round 1 (`round3-titles.html`, A, B, C) had a second row: "everything in one row, it is already too much". Round 2 `round3-titles-one-row.html`: D, E, F. **The owner chooses** |
 | 4 | A line across the top of the pane | The back layer was drawn in two clips that met 28 below the sheet's top | Built: one draw (`AppBackLayer.kt`, `LibraryGround.kt`). Not seen running |
 | 5 | A list's page can't hide its strip or go full screen | Only Strip and Pane were allowed there | Built: Pane, Strip and Rail. Full needs `AppSheetHost` to let a list's sheet over the rail: not done |
 | 6 | EPUB: no chapter marks, no pages left in the chapter | Lost in 0.52.0 (`3948d1e8`, `4672a0fa`) without a decision; Loop's prototype has neither | Built: ticks on the slider, "225 / 684 · 6 left in chapter". The iPhone builds the same, with the same values |
