@@ -16,16 +16,22 @@ struct TransferProgress: Sendable {
   }
 }
 
-/// Samples belong to the running transfer only. No per-chunk writes to the persistent queue.
+/// Samples belong to the running entry only. No per-chunk writes to the persistent queue.
 @MainActor @Observable final class LiveTransfers {
   static let shared = LiveTransfers()
   private(set) var current: [String: TransferProgress] = [:]
 
+  /// A file's last sample stays until the next file reports or the entry's run ends: the queue says a moment
+  /// after the transfer that the file is saved, and a ring must not fall back in between.
+  static func run<T: Sendable>(entry: String, operation: @Sendable () async throws -> T) async rethrows -> T {
+    defer { shared.current[entry] = nil }
+    return try await operation()
+  }
+
   static func track<T: Sendable>(
     entry: String, item: String, operation: @Sendable () async throws -> T
   ) async rethrows -> T {
-    defer { shared.current[entry] = nil }
-    return try await BodyProgress.$report.withValue({ received, total in
+    try await BodyProgress.$report.withValue({ received, total in
       await shared.update(entry, sample: .init(item: item, received: received, total: total))
     }) { try await operation() }
   }

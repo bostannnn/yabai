@@ -130,7 +130,6 @@ struct DownloadRowModel {
   let section: DownloadsSheetSection
   let buttons: [ButtonKind]
   let lineLimit: Int
-  let progress: Double?
   let progressLabel: String?
   var missingFile: Bool {
     if case .download = buttons.first { return true }
@@ -162,7 +161,6 @@ struct DownloadRowModel {
     section = entry.rowSection()
     lineLimit = section == .Failed ? 3 : (entry.status == .Canceled || entry.status == .Canceling) ? 2 : 1
     detail = downloadItemDetail(item: item) ?? entry.fileCountLabel()
-    progress = entry.fileProgressFraction().map(Double.init)
     progressLabel = entry.fileProgressLabel()
     switch section {
     case .Downloading:
@@ -433,7 +431,7 @@ private struct DownloadRow: View {
   private var runningBlock: some View {
     let transfer = LiveTransfers.shared.current[model.entry.id]
     let sample = transfer?.item == model.entry.currentItemId ? transfer : nil
-    let fraction = sample == nil ? model.progress : sample?.fraction
+    let fraction = model.entry.fileProgressFraction(sample: transfer)
     let label = [sample?.label, model.progressLabel].compactMap { $0 }.joined(separator: " · ")
     let layout = wraps
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.headingGap))

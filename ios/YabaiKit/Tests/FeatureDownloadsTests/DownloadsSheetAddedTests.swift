@@ -200,13 +200,15 @@ import YabaiUI
   }
 
   @Test func visibleBytesBelongToActiveTransfer() async throws {
-    try await LiveTransfers.track(entry: "progress", item: "Moonrise") {
-      let report = try #require(BodyProgress.report)
-      await report(6_400_000, 14_000_000)
-      try await Self.renderLiveTransfer()
-      await report(7_000_000, nil)
-      let unknown = await LiveTransfers.shared.current["progress"]
-      #expect(unknown?.received == 7_000_000 && unknown?.fraction == nil)
+    try await LiveTransfers.run(entry: "progress") {
+      try await LiveTransfers.track(entry: "progress", item: "Moonrise") {
+        let report = try #require(BodyProgress.report)
+        await report(6_400_000, 14_000_000)
+        try await Self.renderLiveTransfer()
+        await report(7_000_000, nil)
+        let unknown = await LiveTransfers.shared.current["progress"]
+        #expect(unknown?.received == 7_000_000 && unknown?.fraction == nil)
+      }
     }
     #expect(LiveTransfers.shared.current["progress"] == nil)
   }

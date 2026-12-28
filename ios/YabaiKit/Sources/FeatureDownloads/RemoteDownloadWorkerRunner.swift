@@ -28,7 +28,9 @@ public final class RemoteDownloadWorkerRunner: Sendable {
   }
   public func runEntry(entryId: String) async throws -> RemoteDownloadWorkerOutcome {
     // Include the initial DAO read in the cancellation boundary: GRDB reads check cancellation.
-    do { return try await runLoadedEntry(entryId: entryId) } catch {
+    do {
+      return try await LiveTransfers.run(entry: entryId) { try await runLoadedEntry(entryId: entryId) }
+    } catch {
       if Task.isCancelled || error is CancellationError {
         // Kotlin NonCancellable: GRDB reads/writes may reject a cancelled task. This task is
         // deliberately unstructured, always awaited, and only performs the final settlement.
