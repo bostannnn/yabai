@@ -1,6 +1,9 @@
 package com.example.unifiedreader.ui.components
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,6 +26,35 @@ class SheetChangeTest {
         assertNull(lists.paperAt(corner))
         lists.edge = { Offset.Zero }
         assertEquals(corner, lists.paperAt(corner))
+    }
+
+    @Test
+    fun `a hosted sheet takes over the rail and clock until its edge comes back`() {
+        val corner = Offset(88f, 24.25f)
+        var edge = Offset(108f, 0f)
+        lists.edge = { edge }
+        change.arrive(lists, moves = false)
+        val layer = AppBackLayer()
+        layer.change = change
+        assertTrue(lists.clipAtRail)
+        edge = Offset.Zero
+        assertFalse(lists.clipAtRail)
+        edge = Offset(-0.5f, 0f)
+        assertFalse(lists.clipAtRail)
+        assertNull(lists.paperAt(corner))
+        assertEquals(0.5f, layer.sheetOverRail(), 0f)
+        // The round corner is outside the window at Full.
+        edge = Offset(-116f, 0f)
+        val at = Offset(corner.x, 0f) + change.now(corner.y)
+        val window = Size(1280f, 800f)
+        for (direction in LayoutDirection.entries) {
+            assertEquals(Rect(0f, 52.25f, 1280f, 800f), backLayerCutout(window, at, 28f, direction))
+        }
+        edge = Offset.Zero
+        assertEquals(corner, lists.paperAt(corner))
+        assertEquals(0f, layer.sheetOverRail(), 0f)
+        lists.edge = null
+        assertTrue(lists.clipAtRail)
     }
 
     @Test

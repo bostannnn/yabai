@@ -290,7 +290,7 @@ These block or shape later steps.
   kill switch. If kept, say so in its KDoc.
 - **Performance logging in release builds:**
   - `LibraryPerfLog.ENABLED`, `LibraryShelvesPerfLog.ENABLED` and `PAGED_WINDOW_BADGE_PERF_ENABLED` are always on.
-    That is on purpose, but `ARCHITECTURE_RULES.md` says to turn them off for shipping builds.
+    That is on purpose, but `ARCHITECTURE_RULES.md` says to turn them off for shipping builds. (2026-12-28: rule changed in step 1, see `ARCHITECTURE_RULES.md:127`.)
   - Either change the rule, or tie them to `BuildConfig.DEBUG` plus a hidden setting.
 - **Package name:** `applicationId` is `com.example.unifiedreader`.
   - The Play Store rejects `com.example`.
@@ -327,7 +327,7 @@ Cheap, and they keep the later steps from sliding back.
 **Done when:** CI runs lint, detekt and both test lines; all module build files are short; every module builds
 for one JVM target.
 
-## Step 3. Small shared helpers
+## Step 3. Small shared helpers (2026-12-28: done, see Status.)
 
 Each is a short, low-risk change. Put JVM-safe helpers in `core:model` (or a new JVM `core:common`; today's
 `core:common` is a 9-line Android module holding only `AppDispatchers`).
@@ -363,7 +363,7 @@ Each is a short, low-risk change. Put JVM-safe helpers in `core:model` (or a new
 - **Cancellation in the download worker.** `RemoteDownloadWorkerRunner.kt` ~105 catches cancellation and does not
   rethrow. That is probably right for WorkManager; say why in a comment.
 
-## Step 5. Large consolidations (one per change, each checked on the emulator)
+## Step 5. Large consolidations (one per change, each checked on the emulator) (2026-12-28: done through 5.9, see Status.)
 
 Each item below is real duplication, verified by diff. They also carry most of the "app is not thin" fix, because
 once a generic version exists, each source needs only a small class in its own `data:*` module.
@@ -412,21 +412,21 @@ once a generic version exists, each source needs only a small class in its own `
 ## Step 6. Move behaviour out of `app`
 
 `app` holds about 31,000 lines in 182 files. `ARCHITECTURE_RULES.md` says it should only wire modules. Do this
-after step 5, which shrinks what has to move.
+after step 5, which shrinks what has to move. (2026-12-28: now 23,419 lines in 161 production Kotlin files.)
 
 - **The comic engine** (`RemoteComicPageSource`, `LocalComicPageLoader`, `DownloadedRemoteComicPageSource`,
   `ComicArchiveCodecs`, `KavitaPageSource`, `StumpPageSource`, about 3,400 lines) → `feature:reader-comics`, or a
-  new `data:comics` if the engine should stay out of UI modules.
+  new `data:comics` if the engine should stay out of UI modules. (2026-12-28: `RemoteComicPageSource` moved to `feature:reader-comics` and `KavitaPageSource` to `source:kavita`. Stump is gone.)
 - **Per-source code** (the 43 `Kavita*`, `Stump*` and `Grimmory*` files in `app`, about 4,900 lines: catalog sync,
-  fetch, covers, progress sync, credentials) → their `data:*` modules or `data:repository`.
+  fetch, covers, progress sync, credentials) → their `data:*` modules or `data:repository`. (2026-12-28: done in `source:core`, `source:kavita` and `source:grimmory`.)
 - **Screens:**
-  - `ListsRoute.kt` (802 lines) → `feature:lists`.
+  - `ListsRoute.kt` (802 lines) → `feature:lists`. (2026-12-28: still in `app`, now 307 lines.)
   - `LibraryRoute.kt` and `LibraryTopBar.kt` → `feature:library`.
   - `AppListsModule.kt` hides `AppListsViewModel` and its Want-to-read mirroring rules. Move them to
     `feature:lists`.
 - **`AppModule.kt` ~273–317** builds two anonymous `SourceRemoteJournalPusher` adapters with routing logic. Make
-  them source-owned classes.
-- **Coordinators over the 250-line limit (11):**
+  them source-owned classes. (2026-12-28: done in `KavitaSourceJournalPusher` and `GrimmorySourceJournalPusher`.)
+- **Coordinators over the 250-line limit (11):** (2026-12-28: old counts. The six server-specific classes below are gone. Recount before splitting.)
   - `AppReaderCoordinator` 528
   - `AppKavitaRemoteSourceController` 456
   - `AppLibraryStateRecomputeCoordinator` 406
@@ -440,7 +440,7 @@ after step 5, which shrinks what has to move.
   - `AppPendingProgressFlushCoordinator` 281
 - **`when (sourceType)` in `app`:** 13 branches in 12 files (`BookDescriptionRepository`, `RemoteCoverController`,
   `ComicPageSourceCacheController`, `RemoteServerAddressFailover`, `AppLibraryStateAssembler`, …) → a per-source
-  interface.
+  interface. (2026-12-28: the listed dispatch moved to source contracts. `AppSeriesDownloadSize` still names Kavita.)
 
 **Done when:** `app` holds DI, navigation, the scaffold and thin coordinators, and no app coordinator is over
 250 lines.
@@ -455,7 +455,7 @@ after step 5, which shrinks what has to move.
   - Exceptions that log a URL (for example `RemoteCoverController.kt` ~181) can put it in logcat.
   - Redact `apiKey=` in logged messages, or move it to a header where Kavita allows.
 - **Logging:** 38 `android.util.Log` calls run in release builds, some per page (`LocalComicPageLoader`,
-  `RemoteComicPageSource`). Route them through one small logger that is quiet in release.
+  `RemoteComicPageSource`). Route them through one small logger that is quiet in release. (2026-12-28: keep `LibraryPerf` and paged badge timing on in release, per `ARCHITECTURE_RULES.md`.)
 - **Release builds are not shrunk:** `isMinifyEnabled = false`. R8 would shrink and harden the APK, but it needs
   keep rules for Readium, kotlinx.serialization and Ktor, and a pass over every reader on the release build. Do it
   last, on its own.

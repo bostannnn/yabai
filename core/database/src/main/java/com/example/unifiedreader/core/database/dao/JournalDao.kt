@@ -99,6 +99,9 @@ abstract class JournalDao {
     @Query("SELECT * FROM item_journal_entries WHERE sourceType = :sourceType AND syncState = 'CLEAN'")
     abstract fun getCleanJournalEntriesForSource(sourceType: String): List<ItemJournalEntryEntity>
 
+    @Query("SELECT * FROM item_journal_entries WHERE sourceType = :sourceType")
+    abstract fun getJournalEntriesForSource(sourceType: String): List<ItemJournalEntryEntity>
+
     @Query("SELECT itemId FROM item_journal_entries WHERE sourceType = :sourceType AND syncState IN ('DIRTY', 'FAILED')")
     abstract fun getDirtyJournalEntryIdsForSource(sourceType: String): List<String>
 
@@ -155,6 +158,32 @@ abstract class JournalDao {
             return
         }
         insertJournalEntry(expected.copy(syncState = syncState, remoteReviewNoteId = remoteReviewNoteId))
+    }
+
+    @Transaction
+    open fun commitJournalPull(
+        sourceType: String,
+        atStart: Map<String, ItemJournalEntryEntity>,
+        incoming: List<ItemJournalEntryEntity>,
+        replace: JournalEntryReplacement,
+    ) {
+        // Start protected so a deleted row stays absent. Settlement can change only the sync state.
+        val protectedIds = atStart.keys.toMutableSet()
+        val deletedIds = atStart.keys.toMutableSet()
+        val keep = mutableListOf<ItemJournalEntryEntity>()
+        for (row in getJournalEntriesForSource(sourceType)) {
+            deletedIds.remove(row.itemId)
+            when {
+                row.syncState != "CLEAN" -> protectedIds.add(row.itemId)
+                row == atStart[row.itemId] -> protectedIds.remove(row.itemId)
+                else -> {
+                    protectedIds.add(row.itemId)
+                    keep.add(row)
+                }
+            }
+        }
+        // The replacement deletes clean rows even when the response omitted them.
+        replace.replace(incoming.filterNot { it.itemId in protectedIds } + keep, deletedIds)
     }
 
     @Transaction
@@ -320,3 +349,8 @@ private fun JournalReadingSessionEntity.overlaps(
     itemId == other.itemId &&
         startedAtEpochMillis < other.endedAtEpochMillis &&
         endedAtEpochMillis > other.startedAtEpochMillis
+
+/** What a pull writes once its entries are merged; an interface, because Room's processor fails on a function type here. */
+fun interface JournalEntryReplacement {
+    fun replace(entries: List<ItemJournalEntryEntity>, deletedIds: Set<String>)
+}

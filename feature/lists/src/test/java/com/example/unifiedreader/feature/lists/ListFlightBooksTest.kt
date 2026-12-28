@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.lists
 
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -33,6 +34,24 @@ class ListFlightBooksTest {
 
         assertEquals(listOf("id-0", "id-1", "id-2"), books.flightEntries().map { it.itemId })
         assertEquals(3, reads)
+    }
+
+    @Test
+    fun `a wide sheet sends folder covers to matching tiles and skips missing or offscreen targets`() {
+        val page = ListPagePlaces {}
+        page.hasRow = true
+        page.entries = listOf(entry.copy(itemId = "hidden"), entry, entry.copy(itemId = "below"))
+        page.catalog = mapOf(book.id to book)
+        val start = Rect(10f, 20f, 70f, 110f)
+        val tile = Rect(24f, 120f, 184f, 360f)
+        val tiles = mapOf(book.id to tile, "below" to Rect(24f, 900f, 184f, 1140f))
+
+        val cover = page.gridCovers(800, { start }, tiles::get).single()
+        assertEquals(1, cover.index)
+        assertSame(book, cover.item)
+        assertEquals(start, cover.from)
+        assertEquals(tile, cover.to)
+        assertEquals(emptyList<ListFlightCover>(), page.gridCovers(800, { null }, tiles::get))
     }
 
     @Test

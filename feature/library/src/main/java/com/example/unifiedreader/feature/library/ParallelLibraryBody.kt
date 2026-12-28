@@ -6,18 +6,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -25,8 +22,6 @@ import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppWindowWidth
-import com.example.unifiedreader.ui.components.LocalAppBackLayer
-import com.example.unifiedreader.ui.components.LocalAppRailRoom
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.appSystemBars
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -61,14 +56,15 @@ internal fun ParallelLibraryBody(
         // The bar for picked books takes room from the list; the books beside it stay where they are.
         val height = maxHeight + libraryPickingBar()
         val room = if (beside) readingPaneWidth(maxWidth, height, LocalDensity.current.fontScale) else null
-        val before = if (LocalAppBackLayer.current != null) LocalAppRailRoom.current else 0.dp
-        if (room != null && (pane != null || before > 0.dp)) {
-            val bars = WindowInsets.appSystemBars.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
-            val inset = bars.coerceAtMost(before)
-            LibraryListBesidePane(
-                LibrarySlidePlaces(maxWidth, room, rail = before - inset, inset = inset), height,
-                pane, cover, picking, joinTools, content,
-            )
+        val places = room?.let { librarySlidePlaces(maxWidth, it) }
+        if (places != null && (pane != null || places.rail > 0.dp)) {
+            val over = cover ?: remember { LibrarySheetCover(covers = pane == null) }
+            val position = libraryPosition()
+            val slide = rememberLibrarySlide(places, position, over)
+            if (!over.covers) BindPaneButton(position)
+            LendListSlide(slide)
+            LendListSheet(slide.sheet)
+            LibraryListBesidePane(places, height, pane, slide, picking, joinTools, content)
         } else {
             LibraryListAlone(maxWidth, joinTools && (room != null || ofSeries), ofSeries, content)
         }
@@ -103,22 +99,14 @@ internal fun LibraryListBesidePane(
     places: LibrarySlidePlaces,
     height: Dp,
     pane: LibraryPaneContent?,
-    cover: LibrarySheetCover?,
+    slide: LibrarySlide,
     picking: Boolean,
     joinTools: Boolean,
     content: @Composable BoxWithConstraintsScope.(LibraryListFrame) -> Unit,
 ) {
-    val host = pane?.host
-    val over = cover ?: remember { LibrarySheetCover(covers = pane == null) }
-    val position = if (host == null) libraryPosition() else rememberOwnPosition(host)
-    val slide = rememberLibrarySlide(places, position, over)
-    val change: (LibraryWidth) -> Unit = { it.chosenOn(position, host, bare = over.covers) }
+    val over = slide.cover
+    val change: (LibraryWidth) -> Unit = { it.chosenOn(slide.position, bare = over.covers) }
     LendSheetEdge { slide.sheetCorner(this) }
-    if (host == null) {
-        if (!over.covers) BindPaneButton(position)
-        LendListSlide(slide)
-        LendListSheet(slide.sheet)
-    }
     val fontScale = LocalDensity.current.fontScale
     val margins = appGutter() * 2
     val tools = joinedPaneTools(joinTools)
@@ -135,7 +123,7 @@ internal fun LibraryListBesidePane(
             }
             Box(Modifier.fillMaxSize().padding(start = places.rail)) { LibraryPane(slide, metrics, pane) }
         }
-        Box(Modifier.fillMaxSize().librarySlidWith(slide).then(host?.sheet ?: Modifier).libraryListSheet(slide, grip = { grip.value })) {
+        Box(Modifier.fillMaxSize().librarySlidWith(slide).libraryListSheet(slide, grip = { grip.value })) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // Decided beside the open pane and kept in the other places, so the covers don't change height on the way.
                 val narrowest = places.shown(if (pane == null) LibraryWidth.Rail else LibraryWidth.Pane) - margins
@@ -151,8 +139,7 @@ internal fun LibraryListBesidePane(
     }
 }
 
-internal fun LibraryWidth.chosenOn(position: LibraryListPosition, host: LibraryPaneHost?, bare: Boolean) = when {
-    host != null -> host.choose(position, this)
+internal fun LibraryWidth.chosenOn(position: LibraryListPosition, bare: Boolean) = when {
     bare && this != LibraryWidth.Full -> position.showRail()
     else -> position.choose(this)
 }
@@ -160,12 +147,11 @@ internal fun LibraryWidth.chosenOn(position: LibraryListPosition, host: LibraryP
 @Composable
 private fun libraryPosition(): LibraryListPosition = LocalHeader.current?.position ?: rememberLibraryListPosition(store = null)
 
-/** A list opens at its saved pane or strip. Wider choices last until this page leaves. */
+/** Each visit from Lists starts at the rail and leaves the Library's saved width alone. */
 @Composable
-private fun rememberOwnPosition(host: LibraryPaneHost): LibraryListPosition {
+internal fun rememberOwnPosition(contextKey: String): LibraryListPosition {
     val scope = rememberCoroutineScope()
-    val position = remember { LibraryListPosition(host.savedWidth, host.savedWidth, scope) }
-    SideEffect { host.sync(position) }
+    val position = remember(contextKey) { LibraryListPosition(LibraryWidth.Rail, LibraryWidth.Rail, scope) }
     LaunchedEffect(position, position.width, position.throws) { position.go(position.width) }
     return position
 }

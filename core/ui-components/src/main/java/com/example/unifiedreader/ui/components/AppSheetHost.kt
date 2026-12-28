@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -35,6 +34,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -54,8 +54,12 @@ class AppSheetPlace {
     var edge by mutableStateOf<(() -> Offset)?>(null)
     internal val at: Offset get() = edge?.invoke() ?: Offset.Zero
 
+    // At the rail a sliding page already needs touches on both sides of its handle.
+    // Beyond it the sheet also draws the band behind the clock. Ordinary pages stay clipped.
+    internal val clipAtRail: Boolean get() = edge == null || at.x > 0f
+
     // A pane beside the list paints its own ground. Even the fill would show through its smoothed corner.
-    internal fun paperAt(corner: Offset): Offset? = if (at.x > 0f) null else corner
+    internal fun paperAt(corner: Offset): Offset? = if (at.x == 0f) corner else null
 }
 
 val LocalAppSheetPlace = staticCompositionLocalOf<AppSheetPlace?> { null }
@@ -106,9 +110,16 @@ fun <S> AppSheetHost(
         val sheet = when {
             layer == null -> Modifier
             hasOwnSheet(shown) -> Modifier.besideSheet(change, place, start, top)
-            else -> Modifier.besideSheet(change, place, start, top)
-                .paper { place.paperAt(start + Offset(0f, top)) }
-                .clip(remember(start, top) { SheetShape(start + Offset(0f, top)) })
+            else -> {
+                val corner = start + Offset(0f, top)
+                val outline = remember(corner) { SheetShape(corner) }
+                Modifier.besideSheet(change, place, start, top)
+                    .paper { place.paperAt(corner) }
+                    .graphicsLayer {
+                        shape = outline
+                        clip = place.clipAtRail
+                    }
+            }
         }
         CompositionLocalProvider(LocalAppSheetPlace provides place) {
             Box(Modifier.fillMaxSize().then(sheet).padding(start = rail)) { content(shown) }

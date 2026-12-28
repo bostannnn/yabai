@@ -27,6 +27,7 @@ import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppProgressBar
 import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LocalAppCardCovered
 import com.example.unifiedreader.ui.components.appSkeletonPulse
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -58,7 +59,8 @@ internal fun JournalWhatYouReadPanel(
             if (!loading) JournalPanelLink("See all", "See all What you read", onSeeAll)
         }
         if (loading) {
-            CoverRow(innerWidth, List(PlaceholderCovers) { it }, Modifier.appSkeletonPulse()) { _, _, tile -> CoverPlaceholder(tile) }
+            val pulse = if (LocalAppCardCovered.current) Modifier else Modifier.appSkeletonPulse()
+            CoverRow(innerWidth, List(PlaceholderCovers) { it }, pulse) { _, _, tile -> CoverPlaceholder(tile) }
             return@JournalPanel
         }
         CoverRow(innerWidth, titles) { index, item, tile ->

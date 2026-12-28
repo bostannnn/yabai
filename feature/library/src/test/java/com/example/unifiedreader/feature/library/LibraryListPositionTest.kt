@@ -6,7 +6,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -62,12 +61,12 @@ class LibraryListPositionTest {
             position.page = LibraryListPlace(places, true, places.reach(bare = true))
             val slide = LibrarySlide(places, position, LibrarySheetCover(covers = true))
             assertEquals(LibraryWidth.Rail, slide.laid)
-            checkNotNull(slide.handleTap()).chosenOn(position, host = null, bare = true)
+            checkNotNull(slide.handleTap()).chosenOn(position, bare = true)
             position.go(position.width)
             assertTrue(frames.now > 0)
             assertEquals(LibraryWidth.Full, slide.laid)
             assertEquals(LibraryWidth.Strip, position.beside)
-            checkNotNull(slide.handleTap()).chosenOn(position, host = null, bare = true)
+            checkNotNull(slide.handleTap()).chosenOn(position, bare = true)
             position.go(position.width)
             assertEquals(LibraryWidth.Rail, slide.laid)
             assertEquals(LibraryWidth.Strip, position.width)
@@ -82,41 +81,52 @@ class LibraryListPositionTest {
     }
 
     @Test
-    fun `a wider list keeps its pane preference and the button restores it`() {
-        for (hidden in listOf(false, true)) {
-            val saved = if (hidden) LibraryWidth.Strip else LibraryWidth.Pane
-            val host = LibraryPaneHost(hidden, { error("A temporary width changed the saved choice") })
-            val position = position(host.savedWidth)
-            assertEquals(saved, position.width)
-            for (width in listOf(LibraryWidth.Rail, LibraryWidth.Full)) {
-                width.chosenOn(position, host, bare = false)
-                host.sync(position)
-                assertEquals(width, position.width)
-                val action = host.paneAction(position)
-                assertTrue(action.hidden)
-                assertEquals(if (hidden) "Show the strip" else "Show reading pane", action.label)
-                action.toggle()
-                assertEquals(saved, position.width)
-                assertEquals(if (hidden) "Show reading pane" else "Hide reading pane", host.paneAction(position).label)
-            }
+    fun `a list opened from Lists can only drag between the rail and the whole window`() = runTest {
+        val frames = Frames()
+        withContext(frames) {
+            val position = LibraryListPosition(LibraryWidth.Rail, LibraryWidth.Rail, this)
+            val reach = places.reach(bare = true)
+            assertEquals(listOf(LibraryWidth.Full, LibraryWidth.Rail), reach)
+            position.page = LibraryListPlace(places, true, reach)
+            val slide = LibrarySlide(places, position, LibrarySheetCover(covers = true))
+            assertEquals(LibraryWidth.Full, slide.handleTap())
+            position.grab()
+            position.drag((-20).dp)
+            position.letGo(-900f).chosenOn(position, bare = true)
+            position.go(position.width)
+            assertTrue(frames.now > 0)
+            assertEquals(LibraryWidth.Full, slide.laid)
+            assertEquals((-88).dp, slide.edge)
+            assertEquals(1f, slide.clockBand, 0f)
+            assertEquals(LibraryWidth.Rail, slide.handleTap())
+            position.grab()
+            position.drag(900.dp)
+            assertEquals(0.dp, slide.edge)
+            position.letGo(900f).chosenOn(position, bare = true)
+            position.go(position.width)
+            assertEquals(LibraryWidth.Rail, slide.laid)
+            assertEquals(0f, slide.clockBand, 0f)
         }
     }
 
     @Test
-    fun `the hosted pane and strip still update the saved choice`() {
-        val changes = mutableListOf<Boolean>()
-        val host = LibraryPaneHost(hidden = false, onHiddenChange = { changes += it })
-        val position = position(LibraryWidth.Pane)
-        val action = host.paneAction(position)
-        assertFalse(action.hidden)
-        action.toggle()
-        assertEquals(LibraryWidth.Strip, position.width)
-        val strip = LibraryPaneHost(hidden = true, onHiddenChange = { changes += it })
-        strip.sync(position)
-        strip.choose(position, LibraryWidth.Rail)
-        strip.choose(position, LibraryWidth.Pane)
-        assertEquals(LibraryWidth.Pane, position.width)
-        assertEquals(listOf(true, false), changes)
+    fun `tapping the handle or pressing Back restores the rail before leaving Lists`() = runTest {
+        withContext(Frames()) {
+            val position = LibraryListPosition(LibraryWidth.Rail, LibraryWidth.Rail, this)
+            position.page = LibraryListPlace(places, true, places.reach(bare = true))
+            val slide = LibrarySlide(places, position, LibrarySheetCover(covers = true))
+            for (back in listOf(false, true)) {
+                assertNull(position.backFromFull)
+                checkNotNull(slide.handleTap()).chosenOn(position, bare = true)
+                position.go(position.width)
+                assertEquals(LibraryWidth.Full, slide.laid)
+                if (back) checkNotNull(position.backFromFull).invoke()
+                else checkNotNull(slide.handleTap()).chosenOn(position, bare = true)
+                position.go(position.width)
+                assertEquals(LibraryWidth.Rail, slide.laid)
+                assertNull(position.backFromFull)
+            }
+        }
     }
 
     private class Frames : MonotonicFrameClock {

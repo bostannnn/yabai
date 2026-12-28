@@ -1,0 +1,167 @@
+package com.example.unifiedreader.ui.components
+
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.structuralEqualityPolicy
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+
+/** Descendants can suspend their animation clocks while only their card's edge remains. */
+val LocalAppCardCovered = compositionLocalOf { false }
+
+/**
+ * A short run of uniquely keyed cards in reading order. The caller scrolls the whole page and supplies
+ * [scrolled] in pixels past the first card (negative while the header is still on screen). With an [anchor],
+ * [onReturn] asks the caller to scroll by so many pixels after a new layout, so the same card leads again.
+ */
+@Composable
+fun <T : Any> AppCardPile(
+    items: List<T>,
+    columns: Int,
+    viewport: Dp,
+    scrolled: () -> Float,
+    modifier: Modifier = Modifier,
+    anchor: AppCardPileAnchor? = null,
+    onReturn: (Float) -> Unit = {},
+    card: @Composable (T) -> Unit,
+) {
+    require(columns in 1..2)
+    val measurements = remember(items, columns) { mutableStateOf(emptyList<AppCardPileMetrics>()) }
+    val latestScroll by rememberUpdatedState(scrolled)
+    val distance = remember { derivedStateOf { latestScroll() } }
+    val measuredWidth = remember { mutableIntStateOf(0) }
+    if (anchor != null && measuredWidth.intValue > 0) {
+        KeepCardPilePlace(anchor, items, columns to measuredWidth.intValue, measurements, distance, onReturn)
+    }
+    val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
+    val moves = scale?.scaleFactor != 0f && !animationsOff()
+    Layout(
+        modifier = modifier,
+        content = {
+            items.forEachIndexed { index, item ->
+                key(item) {
+                    val column = index % columns
+                    val row = index / columns
+                    val stacks = appCardColumnStacks(column, columns, items.size, moves)
+                    val metrics = remember(measurements, column) { derivedStateOf { measurements.value.getOrNull(column) } }
+                    val pose = remember(metrics, row, stacks) {
+                        derivedStateOf<AppCardPose?>(structuralEqualityPolicy()) {
+                            if (stacks) metrics.value?.pose(row, distance.value) else null
+                        }
+                    }
+                    val effect = if (stacks) Modifier.piledCard(pose) { metrics.value?.hang(row) ?: 0 } else Modifier
+                    PileSlot(index, pose, effect) { card(item) }
+                }
+            }
+        },
+    ) { children, constraints ->
+        val gap = AppLayout.gridGap.roundToPx()
+        val width = (constraints.maxWidth - gap * (columns - 1)).coerceAtLeast(0) / columns
+        val cards = children.map { it.measure(Constraints.fixedWidth(width)) }
+        val piles = appCardPileColumns(
+            cards.map { it.height }, columns, gap, viewport.roundToPx(), AppListFolderDefaults.edge.toPx(),
+        )
+        measurements.value = piles
+        measuredWidth.intValue = constraints.maxWidth
+        layout(constraints.maxWidth, piles.maxOf { it.height }) {
+            cards.forEachIndexed { index, placeable ->
+                val column = index % columns
+                placeable.placeRelative(column * (width + gap), piles[column].top(index / columns))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PileSlot(
+    index: Int,
+    pose: State<AppCardPose?>,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    // Only the transition across the cover boundary changes composition.
+    val covered by remember(pose) { derivedStateOf { pose.value?.covered == true } }
+    val access = if (covered) {
+        Modifier.clearAndSetSemantics {}.focusProperties { onEnter = { cancelFocusChange() } }
+    } else {
+        Modifier.semantics {
+            isTraversalGroup = true
+            traversalIndex = index.toFloat()
+        }
+    }
+    Box(modifier.then(access).focusGroup()) {
+        CompositionLocalProvider(LocalAppCardCovered provides covered) {
+            Box(Modifier.focusProperties { if (covered) canFocus = false }) { content() }
+        }
+        // Block taps on a covered panel, but let the parent handle the drag.
+        if (covered) Box(Modifier.matchParentSize().pointerInput(Unit) {})
+    }
+}
+
+@Composable
+private fun Modifier.piledCard(pose: State<AppCardPose?>, hang: () -> Int): Modifier {
+    val colors = LocalLoopColors.current
+    val shape = AppPanelDefaults.shape
+    val radius = UnifiedReaderThemeTokens.presentation.cardCornerRadius
+    val cast = if (colors.highContrast) Modifier else Modifier.longCast(
+        RoundedCornerShape(radius - CastInset),
+        blur = CastBlur, insetBy = CastInset, drop = -CastInset, shadowColor = CastColor,
+    )
+    return graphicsLayer {
+        val place = pose.value
+        transformOrigin = TransformOrigin(0.5f, 0f)
+        translationY = place?.shift ?: 0f
+        scaleX = if (colors.highContrast) 1f else place?.scale ?: 1f
+        scaleY = scaleX
+        alpha = if (place?.hidden == true) 0f else 1f
+    }.drawWithCache {
+        val extra = hang()
+        val start = radius.toPx()
+        onDrawBehind {
+            if (extra > 0) drawRect(colors.background, Offset(0f, start), Size(size.width, size.height + extra - start))
+        }
+    }.then(cast).drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        onDrawWithContent {
+            drawContent()
+            val dim = if (colors.highContrast) 0f else pose.value?.dim ?: 0f
+            if (dim > 0f) drawOutline(outline, Color.Black, alpha = dim)
+        }
+    }
+}
+
+private val CastBlur = 11.dp
+private val CastInset = 10.dp
+private val CastColor = Color.Black.copy(alpha = 0.55f)

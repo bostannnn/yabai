@@ -7,7 +7,7 @@ Read this top-to-bottom to resume in a fresh session.
 
 ## ✅ CURRENT STATUS (2026-07-12) — read this first
 
-HEAD `00f6553e` on `perf/library-db-paging`, working tree clean. All recent fixes are **verified on
+July snapshot (2026-12-28: now in `main`, see M3 below). HEAD `00f6553e` on `perf/library-db-paging`, working tree clean. All recent fixes are **verified on
 the device** (`9279b171`, adb at `~/Library/Android/sdk_new/platform-tools/adb`):
 
 - **Unfiltered grid pages from Room — instant, even cold start** (M1 + M2). The heavy in-memory
@@ -21,7 +21,7 @@ the device** (`9279b171`, adb at `~/Library/Android/sdk_new/platform-tools/adb`)
   from Room (facet `EXISTS` query) — instant, correct multi-filter AND. Runtime filters
   (reading-status, downloaded/local) and rail sorts (Title/Author/Series) stay on the in-memory path by
   design. `pagedGridActive = isPageable && filters.isEmpty` (filtered → grid from Room, `visibleItems`
-  stays filtered in-memory, async).
+  stays filtered in-memory, async). **(2026-12-28: rail sorts page unfiltered, see below.)**
 - **Status jump (card badges) — FIXED + verified (2026-07-11).** The paged grid painted instantly but
   each card's read badge / progress bar / rating / download status used to pop in ~1 s later (they came
   from the async recompute maps, empty until the ~2.1 s hydration recompute). Now a bounded per-window
@@ -49,7 +49,7 @@ the device** (`9279b171`, adb at `~/Library/Android/sdk_new/platform-tools/adb`)
   placeholders sized correctly.** Commits `04d2cd58` (RS-1) → `92da57a2` (RS-2) → `35be16f2` (RS-3) →
   `00f6553e` (RS-4). *Memory win is not here yet* — `AppUiState.items` is still resident (M3).
 
-- **App-review fixes touching paging (2026-10-18, released in 0.9.0, see `APP_REVIEW.md`).**
+- **App-review fixes touching paging (2026-10-18, released in 0.9.0, see [the archived review](../archive/APP_REVIEW.md)).**
   #13 covers after rail jumps (prefetcher reads the snapshot list with placeholders); #14 scroll
   position on return (`LibraryGridPagingCache` keeps one pager per source/sort/filters); #15 the SQL
   "Last read" order skips `isExplicitUnreadReset` rows like the in-memory order; #16 the window badges
@@ -60,7 +60,7 @@ the device** (`9279b171`, adb at `~/Library/Android/sdk_new/platform-tools/adb`)
 
 ### ▶ NEXT (do in this order) — see §7 for detail
 
-1. **M3 — drop `AppUiState.items` / `itemsState`** (the ~120 MB heap win). Remaining: route facets (C2)
+1. **M3 — drop `AppUiState.items` / `itemsState`** (the ~120 MB heap win). (2026-12-28: include selection IDs, see §6.) Remaining: route facets (C2)
    through the coordinator; migrate by-id props / reactive scans / availability-scope consumers (§6);
    other sources page or keep a bounded path; snapshot assembly; then delete `items`. Kavita shelves
    are already off `items`. Rail sorts no longer need the in-memory ordered list for the grid (paged),
@@ -125,11 +125,16 @@ Persist **derived projections** of `readable_items`, rebuilt inside the catalog 
 
 Series-grouping truth lives once in `core:model` (`LibrarySeriesRoots.kt`:
 `deriveGridRootsWithMembers` / `deriveKavita|StumpSeriesGrouping` / `deriveGridRootItems`), reused by
-both the persisted populator (`RemoteCatalogDao`) and the in-memory `LibrarySourceIndex`.
+both the persisted populator (`RemoteCatalogDao`) and the in-memory `LibrarySourceIndex`. **(2026-12-28: Stump is gone. Series now use `deriveSeriesGrouping`.)**
 
 Paging is decided by `LibraryPagingFeature.isPageable(state)` (app); the `ENABLED` switch was removed 2026-11-06, so paging is always on. `isPageable(state)` = Kavita root +
 sort in {LAST_READ, DATE_ADDED} (rail-less) + no filters/search/series/scope. Rail sorts
 (Title/Author/Series), filters, search, series browse, and other sources still use the in-memory path.
+
+**2026-12-28 — current gate** (`LibraryPagingFeature.kt:18-50`). Kavita only. Title, Author and Series
+page unfiltered. Last read and Date added also page with content filters. Status, location, pages,
+places, times, moods, search, an open series, reversed sorts, Issues and Pages stay in memory.
+Only unfiltered paging skips the in-memory sort (`AppLibraryDerivedStateBinding.kt:24`).
 
 ---
 
@@ -148,14 +153,14 @@ sort in {LAST_READ, DATE_ADDED} (rail-less) + no filters/search/series/scope. Ra
 | `fa636a9b` | E3 | Download **enqueue** paths use `getSeriesMemberItems` (generalized for containers). Delete path intentionally left on the full list (recomputes full availability). |
 | `53877eb6` | M1 | **Paged view no longer a scaffold:** `LibraryScreen` renders its grid body from a paging flow when `pagedGridItems != null` (nullable, default null → all other callers byte-for-byte unchanged), reusing shelves/filter-bar/sort/dialogs/card. Deleted the separate `LibraryPagedGrid`. Default Kavita view (LAST_READ) now pages its body from SQL with full chrome. |
 | `87e55ad6` | E4 | **Phase 1, slice 1 — cold-start cache off `visibleItems`.** Capture branches per landing: the paged Kavita landing records ordered root ids from SQL (`RemoteCatalogDao.getGridRootIds{ByTitle,ByDateAdded,ByLastRead}` → `LibraryGridPager.orderedGridRootIds`, bounded to `COLD_START_LIBRARY_ORDER_LIMIT`); every other landing still snapshots `visibleItems`. Same ids as before (shared grouping), so cold-start behaviour is unchanged. Re-captures on progress for LAST_READ; once-per-landing for DATE_ADDED. `restore()` untouched. Unblocks emptying `visibleItems` for the paged path (Phase 2). |
-| `06f3bb27` | E5 | **Phase 1, slice 2 — batch download selection off `visibleItems`.** `LibraryScreen` derives its selection set from a single `renderedItems` val (paging snapshot when paged, else in-memory list; also reused by cover prefetch) and reports the selectable download **items** (not ids) up. `UnifiedReaderScaffold` `selectAll`/`downloadSelected` resolve from the screen-reported items (`effectiveSelectableDownloadItems`) instead of `uiState.visibleItems`. Synthetic container roots aren't in `readable_items`, so the paged snapshot (which holds the derived containers) is the correct source — SQL-by-id can't rebuild them; `onDownloadRemoteItems`/queue controller unchanged. Non-paged path byte-identical. Only remaining `visibleItems` read is the pre-report fallback (in-memory paths). |
-| `34e8ff35` | D2a | **Phase 1, slice 3 (foundation) — bounded shelf-input SQL source.** `RemoteCatalogDao.getShelvesInputItems(source)` returns *progressed items + their series siblings* (via `library_root_members` ∩ `reading_progress`), the exact set the shelves computer keeps from the full catalog — Continue Reading / Recently Finished need the progressed items, Next-In-Series needs each active series' full ordered issue list. Provably equivalent to running the unchanged computer over all of `items`. Exposed as `LibraryShelvesInputSource.shelvesInputItems` (DI-bound). DAO-tested; no consumer yet. **Routing deferred to M3** — see §7. |
-| `eeb3a6e8` | C2 | **Phase 1, slice 4 (foundation) — assemble paged facets from SQL.** Finding: the paged path is gated to empty filters and the filter dialog applies each toggle immediately, so selecting any value exits the paged path → the paged filter panel only ever shows facets for an *unfiltered* view, where contextual == non-contextual. So no `buildContextualLibraryFilterFacets` (~10-pass) work is needed for paging; that stays on the in-memory path. New reusable piece: core:model `assembleLibraryFilterFacets` turns C1's per-dimension `getDistinctFacetValues` into a `LibraryFilterFacets` with identical ordering/typing, order-independent; `fileLocations` stays caller-provided runtime. Equivalence-tested vs `buildLibraryFilterFacets`. **Routing deferred to M3** — see §7. |
+| `06f3bb27` | E5 | **Phase 1, slice 2 — batch download selection off `visibleItems`.** `LibraryScreen` derives its selection set from a single `renderedItems` val (paging snapshot when paged, else in-memory list; also reused by cover prefetch) and reports the selectable download **items** (not ids) up. `UnifiedReaderScaffold` `selectAll`/`downloadSelected` resolve from the screen-reported items (`effectiveSelectableDownloadItems`) instead of `uiState.visibleItems`. Synthetic container roots aren't in `readable_items`, so the paged snapshot (which holds the derived containers) is the correct source — SQL-by-id can't rebuild them; `onDownloadRemoteItems`/queue controller unchanged. Non-paged path byte-identical. Only remaining `visibleItems` read is the pre-report fallback (in-memory paths). (2026-12-28: partly undone by #18, see §6.) |
+| `34e8ff35` | D2a | **Phase 1, slice 3 (foundation) — bounded shelf-input SQL source.** `RemoteCatalogDao.getShelvesInputItems(source)` returns *progressed items + their series siblings* (via `library_root_members` ∩ `reading_progress`), the exact set the shelves computer keeps from the full catalog — Continue Reading / Recently Finished need the progressed items, Next-In-Series needs each active series' full ordered issue list. Provably equivalent to running the unchanged computer over all of `items`. Exposed as `LibraryShelvesInputSource.shelvesInputItems` (DI-bound). DAO-tested; no consumer yet. **Routing deferred to M3** — see §7. (2026-12-28: wired in D2c.) |
+| `eeb3a6e8` | C2 | **Phase 1, slice 4 (foundation) — assemble paged facets from SQL.** Finding: the paged path is gated to empty filters and the filter dialog applies each toggle immediately, so selecting any value exits the paged path → the paged filter panel only ever shows facets for an *unfiltered* view, where contextual == non-contextual. So no `buildContextualLibraryFilterFacets` (~10-pass) work is needed for paging; that stays on the in-memory path. New reusable piece: core:model `assembleLibraryFilterFacets` turns C1's per-dimension `getDistinctFacetValues` into a `LibraryFilterFacets` with identical ordering/typing, order-independent; `fileLocations` stays caller-provided runtime. Equivalence-tested vs `buildLibraryFilterFacets`. **Routing deferred to M3** — see §7. (2026-12-28: filtered views can page. The old assembler is gone, see §5.) |
 | `7f4232e1` | perf | Opt-in `LibraryPerf` timing (`adb logcat -s LibraryPerf`) around the recompute passes — used to find the real costs on device. Flip ENABLED off before shipping. |
 | `243f4850` | D2b | **Shelves Next-In-Series bounded to active series** — on-device it was 1236 ms over 17k items (verified → ~85 ms). `LibrarySeriesContinuationResolver.nextUnstartedAfterForItems` groups/sorts only the active comics' series. Behaviour-preserving. |
-| `2749f082` | D2c | **Shelves cold-start seed from DB (unverified on device).** `LibraryShelvesInputResolver` sources Kavita shelves from the bounded DB query + reader-session progress; coordinator feeds shelves through it (Kavita → DB, else in-memory; `computeShelvesState` suspend); `seedColdStartShelves` publishes them pre-hydration so shelves don't wait the ~1.8 s catalog load. Kavita shelves now never read `AppUiState.items` — a big chunk of M3's shelves work. |
-| `9d3e695d`+`aa00371f` | Bf | **Filtered paging (unverified on device).** `buildFilteredGridRootsQuery` + `pagingGridRootsFiltered` (`@RawQuery`, `EXISTS` over `library_root_facets` per content dim); `isPageable` allows content filters (`isPageableFilter`); `pagedGridActive` gated to `isPageable && filters.isEmpty` so a filtered paged view pages the grid from Room but keeps `visibleItems` filtered in-memory. Content-filtered Last-read/Date-added views now page. |
-| `4f81da41` | M2 | **Skip the redundant in-memory grid sort when paged.** When the grid is served by Room paging, the in-memory last-read/date-added sort over the whole source set is redundant (Room sorts the window) yet re-ran on every progress update — the ~236 MB back-nav floor. Prep: `LibraryScreen`'s sort menu + date-added scroll anchor read `renderedItems` (paging snapshot) not the in-memory `items`. Core: `LibraryDerivedStateInput.pagedGridActive` (from `isPageable`); when true the computer leaves `visibleItems = sourceItems` (same membership) and skips `buildVisibleLibraryItems` + the last-read map. Added to the derived cache key. **Re-scoped: M2 is only the sort skip** — shelves/facets keep using `items` until M3, so their routing (D2a/C2) moved to M3. Computer test proves membership kept + sort skipped. Measurable heap/GC effect needs on-device A/B. |
+| `2749f082` | D2c | **Shelves cold-start seed from DB (unverified on device).** `LibraryShelvesInputResolver` sources Kavita shelves from the bounded DB query + reader-session progress; coordinator feeds shelves through it (Kavita → DB, else in-memory; `computeShelvesState` suspend); `seedColdStartShelves` publishes them pre-hydration so shelves don't wait the ~1.8 s catalog load. Kavita shelves now never read `AppUiState.items` — a big chunk of M3's shelves work. (2026-12-28: verified, see Status.) |
+| `9d3e695d`+`aa00371f` | Bf | **Filtered paging (unverified on device).** `buildFilteredGridRootsQuery` + `pagingGridRootsFiltered` (`@RawQuery`, `EXISTS` over `library_root_facets` per content dim); `isPageable` allows content filters (`isPageableFilter`); `pagedGridActive` gated to `isPageable && filters.isEmpty` so a filtered paged view pages the grid from Room but keeps `visibleItems` filtered in-memory. Content-filtered Last-read/Date-added views now page. (2026-12-28: verified, see Status.) |
+| `4f81da41` | M2 | **Skip the redundant in-memory grid sort when paged.** When the grid is served by Room paging, the in-memory last-read/date-added sort over the whole source set is redundant (Room sorts the window) yet re-ran on every progress update — the ~236 MB back-nav floor. Prep: `LibraryScreen`'s sort menu + date-added scroll anchor read `renderedItems` (paging snapshot) not the in-memory `items`. Core: `LibraryDerivedStateInput.pagedGridActive` (from `isPageable`); when true the computer leaves `visibleItems = sourceItems` (same membership) and skips `buildVisibleLibraryItems` + the last-read map. Added to the derived cache key. **Re-scoped: M2 is only the sort skip** — shelves/facets keep using `items` until M3, so their routing (D2a/C2) moved to M3. Computer test proves membership kept + sort skipped. Measurable heap/GC effect needs on-device A/B. (2026-12-28: M2 verified, shelves wired in D2c. No heap A/B recorded here.) |
 | `0cc5339e` | SJ-A | **Status jump, slice A — bounded window-badge computer.** `computeLibraryWindowBadges` (feature:library) rebuilds `displayProgressByItemId` / `displayRatingByItemId` / `remoteDownloadActionAvailability` (+ `locallyAvailableItemIds`) for a bounded set of grid roots, reusing the computer's exact root-view rollups (`buildCompletedRootSeriesProgressByItemId`, `putSeriesAverageRatings` — now internal — and `buildRemoteDownloadActionAvailability`). Parity-tested vs `LibraryDerivedStateComputer` per grid root. No consumer. |
 | `6867bbbc` | SJ-B | **Status jump, slice B — bounded resolver.** DAO `getMemberItemsForRoots` (root→members join, later narrowed by `e775d5a8`); `ReadableItemLookup.getMemberItemsForRoots`. `AppPagedWindowBadgeResolver` gathers members + progress summaries (reader-session store, pre-hydration) + journal ratings + a window-scoped downloads scan, groups via the same core `deriveKavita/StumpSeriesGrouping` (container ids match roots), calls slice A. Unit-tested. No wiring. |
 | `242098d3` | SJ-C | **Status jump, slice C — overlay wiring.** `LibraryScreen` takes an optional `pagedWindowBadgeResolver`; on the paged path a `produceState` keyed on the window resolves badges and overlays them **under** the recompute maps (`window + recompute` for the maps, set-union for availability — recompute wins once it lands, values match → no flip). `AppViewModel.resolvePagedWindowBadges` reads uiState fresh; threaded via `LibraryRoute`/scaffold. Shared `journalRatingByItemId()`. Non-paged callers pass null → unchanged. |
@@ -197,24 +202,24 @@ start ~400 ms (no regression), heap ~84 MB (unchanged — expected).
 ## 5. Committed but incomplete / deferred
 
 - **Paged view gating** is deliberately narrow (Kavita root, LAST_READ/DATE_ADDED, no filters/search).
-  Rail sorts, filters, search, series browse, and Grimmory/Stump/Local still use the in-memory path.
+  Rail sorts, filters, search, series browse, and Grimmory/Stump/Local still use the in-memory path. **(2026-12-28: superseded by the gate in §2.)**
 - **Facets: SQL foundation done (C1 + C2), routing deferred to M3.** C1 stores distinct facet values;
   C2 (`assembleLibraryFilterFacets`, `eeb3a6e8`) turns them into a `LibraryFilterFacets`. The paged
   filter panel needs only these **non-contextual** facets (toggling a filter exits the paged path), so
   contextual facets (`buildContextualLibraryFilterFacets`, the ~10-pass logic) are **not needed for
   paging** and stay on the in-memory path. Remaining: repository glue (`getDistinctFacetValues` ×8 +
-  runtime `fileLocations`) wired into the paged panel → M3 (facets still read `items` until it's dropped).
+  runtime `fileLocations`) wired into the paged panel → M3 (facets still read `items` until it's dropped). **(2026-12-28: `assembleLibraryFilterFacets` is gone. `LibraryDerivedStateComputer` still builds contextual facets in memory.)**
 - **Shelves: SQL foundation done (D2a), routing deferred to M3.** The bounded-input source
   (`LibraryShelvesInputSource.shelvesInputItems`, `34e8ff35`) exists and is tested, but the recompute
   coordinator still feeds the computer `AppUiState.items` (fine until `items` is dropped). Wiring it in
   means routing Kavita shelves through SQL inside `AppLibraryStateRecomputeCoordinator` — the app's most
   delicate state machine (sync+async paths, identity-keyed signatures, retained-shelf caching, loading)
   whose ~15-test suite defaults to Kavita and asserts shelves from in-memory `items`. Do it at M3
-  alongside retiring `items` (the only point it's actually required), reworking those tests once.
+  alongside retiring `items` (the only point it's actually required), reworking those tests once. **(2026-12-28: done for Kavita, see `AppLibraryShelvesInputResolver` and `AppLibraryStateRecomputeCoordinator`.)**
 - **Series browse & search in the paged path** are not implemented (fall back to in-memory).
 - **Download delete** (`AppRemoteDownloadController.onDeleteRemoteLocalFile`) still passes the full
   list (it recomputes complete local-availability sets that replace state).
-- **First-launch rebuild** not yet made lighter/off-thread.
+- **First-launch rebuild** not yet made lighter/off-thread. **(2026-12-28: already runs on IO in `RemoteCatalogRepositories`. Cost at launch is still open.)**
 
 ---
 
@@ -237,20 +242,20 @@ features and 8 tests — reverted. Consumers to migrate, grouped by approach:
   selection now add the recompute's `visibleItems` (`libraryDownloadSelectableItems`). Before M3 drops
   `visibleItems`, this needs an SQL query for the view's root ids plus their download availability.
 - **By-id synchronous props → `ReadableItemLookup` (E1) resolved into state at selection time:**
-  `AppUiState.selectedItem`, `selectedKavitaSeriesTitle`, `selectedStumpSeriesTitle`.
+  `AppUiState.selectedItem`, `selectedKavitaSeriesTitle`, `selectedStumpSeriesTitle`. **(2026-12-28: now `selectedItem` and `selectedSeriesTitle(sourceType)`. Both still scan `items`.)**
 - **Reactive full scans → bounded/semantic:** `AppComicReadingDirectionController` /
   `AppComicReaderModeController` reconcile over `observeItems()` (reconcile only items with
   overrides/sessions); `AppCoverPreloadController.preloadCovers` (use `getItemsForSourceType`).
 - **Derived presentation → SQL:** facets (C1 + C2 `assembleLibraryFilterFacets` **done**, routing → M3;
   contextual facets not needed for paging), shelves (D2 — bounded-input source `shelvesInputItems`
-  **done (D2a)**, routing → M3), series progress/rating rollup (via members).
+  **done (D2a)**, routing → M3), series progress/rating rollup (via members). **(2026-12-28: Kavita shelves done. Facets still in memory, see §5.)**
 - **`remoteItemLocalState*` scope computations** in `AppUiState` (which items to check availability
   for) → bounded/source-scoped queries.
 - **Snapshot assembly (last):** `AppCatalogStateCoordinator` / `ObserveAppCatalogSnapshotsUseCase`
   build `items = catalogItems + imported`. Once everything above is migrated, stop materializing the
   full list here and delete `AppUiState.items` + `itemsState`.
 - **Other sources:** `items` is all-sources, so Grimmory/Stump/Local must either page too or keep a
-  bounded path before `items` can go.
+  bounded path before `items` can go. **(2026-12-28: only Grimmory and Local remain beside Kavita.)**
 
 Already migrated: reader next-item (E2), download enqueue (E3), item-by-id lookup foundation (E1),
 cold-start capture (E4). Batch download-selection (E5) reads `visibleItems` again since #18 (above).
@@ -265,13 +270,13 @@ working).** One small, tested slice each, in roughly this order (safest/highest-
    paged landing's order from SQL; `restore()` never touched `visibleItems`. *Unblocked.*
 2. ~~Batch download-selection: serve "select all" from `visibleItems`.~~ **DONE (E5, `06f3bb27`)** —
    the screen reports its rendered selectable items (paged snapshot / in-memory); scaffold resolves
-   select-all/download from those. *Unblocked.*
+   select-all/download from those. *Unblocked.* **(2026-12-28: partly undone. `UnifiedReaderScaffold` still reads `visibleItems` for Select all, see §6.)**
 3. Shelves → SQL (D2). **Foundation DONE (D2a, `34e8ff35`)** — `LibraryShelvesInputSource` bounded
    input, tested. **Routing → M3** (shelves keep reading `items` until it's dropped; wiring the
-   coordinator only earns its keep then).
+   coordinator only earns its keep then). **(2026-12-28: Kavita routing done in D2c.)**
 4. Facets → SQL. **Foundation DONE (C2, `eeb3a6e8`)** — `assembleLibraryFilterFacets` + the finding
    that the paged panel needs only non-contextual facets (contextual stays in-memory). **Routing → M3**
-   (facets keep reading `items` until it's dropped).
+   (facets keep reading `items` until it's dropped). **(2026-12-28: recheck C2, see §5.)**
 5. **← NEXT.** By-id props (`selectedItem`, series titles) → resolve into state via `ReadableItemLookup`.
    *A direct consumer with real Phase-1 payoff, but needs state-assembly restructuring — these are
    synchronous computed props read in composition (see §6 "By-id props").*
@@ -283,7 +288,7 @@ working).** One small, tested slice each, in roughly this order (safest/highest-
 leave `visibleItems = sourceItems` (same membership) and skip `buildVisibleLibraryItems` + the
 last-read map; `LibraryScreen` sort-menu/scroll-anchor read `renderedItems`. **Measurable:** back-nav
 GC/churn drop (needs on-device A/B — see §8). Shelves/facets were NOT part of M2: they still read
-`items` and keep working, so their SQL routing moved to M3 (below), where it's actually required.
+`items` and keep working, so their SQL routing moved to M3 (below), where it's actually required. **(2026-12-28: Kavita shelves done. Facets remain.)**
 
 **Phase 3 — M3: retire the in-memory catalog.** The headline win (startup Java heap ~84 MB drops).
 Steps:
@@ -291,7 +296,7 @@ Steps:
   `assembleLibraryFilterFacets` (C2)** for the paged path inside `AppLibraryStateRecomputeCoordinator`
   — the async Kavita recompute feeds `shelvesInputItems(KAVITA)` / `getDistinctFacetValues×8` instead
   of `AppUiState.items`; adjust the shelves/derived signatures so they recompute on progress/catalog
-  change once `items` is empty; rework the coordinator's Kavita shelf tests to feed a fake source.
+  change once `items` is empty; rework the coordinator's Kavita shelf tests to feed a fake source. **(2026-12-28: only the facet work remains here, see §5.)**
 - Migrate the remaining by-id / reactive-scan / availability consumers (slices 5–7) + series
   progress/rating rollup.
 - Extend paging to the other sources (or keep a bounded path), migrate the snapshot assembly, then
@@ -318,7 +323,7 @@ Steps:
   offsets — incompatible with a windowed PagingSource). To observe any paging effect on device, be on
   the **Last read** or **Date added** sort. (2026-07-09: a "no change" report turned out to be testing
   on Title; also, opening the reader then backing without reading does no recompute → always instant,
-  regardless of paging.)
+  regardless of paging.) **(2026-12-28: unfiltered rail sorts page too, see §2.)**
 - **`LibraryPerf` timing (`7f4232e1`, opt-in via `LibraryPerfLog.ENABLED`):** `adb logcat -s LibraryPerf`
   logs `derived.compute` HIT vs MISS (+ per-pass breakdown: sourceIndex, downloadAvailability[roots=N],
   visibleItems.sort, facets), `shelves.compute` HIT/MISS, and `recompute.async total`. Use it to tell
@@ -340,17 +345,17 @@ Steps:
 - Series grouping is defined once in `core:model` — reuse it; don't reimplement in SQL or app.
 - Existing app-suite flaky tests: `AppStumpCoordinatorTest`,
   `DownloadedRemoteComicEntryCacheCoordinatorTest` fail intermittently in the full run, pass in
-  isolation — unrelated to this work.
+  isolation — unrelated to this work. **(2026-12-28: Stump and its tests are gone.)**
 
 ---
 
 ## 10. How to start the next session
 
-1. `git checkout perf/library-db-paging` (HEAD = `4f81da41`, M2). Working tree clean.
+1. `git checkout perf/library-db-paging` (HEAD = `4f81da41`, M2). Working tree clean. **(2026-12-28: historical checkout. M2 is in `main`.)**
 2. Read this file + the memory note `stage3-paging-handoff`.
 3. **On-device: measure M2** — A/B paging (now a local edit of `isPageable`; or check the paged Kavita LAST_READ
    view), read a few items, back out, and compare back-nav GC churn / `dumpsys meminfo` (§8). M2 is
-   unverified on device; this is the measurable payoff.
+   unverified on device; this is the measurable payoff. **(2026-12-28: M2 verified on device, see Status. The heap comparison is separate.)**
 4. Then continue **Phase 1, slice 5** (by-id props: `selectedItem`, series titles → `ReadableItemLookup`).
    Done: cold-start (E4), batch download (E5), shelves foundation (D2a), facets foundation (C2), M2
-   sort-skip. Shelves/facets **routing → M3**. Keep the branch green; commit per slice.
+   sort-skip. Shelves/facets **routing → M3**. Keep the branch green; commit per slice. **(2026-12-28: Kavita shelves done, E5 reopened by #18, facets still open.)**

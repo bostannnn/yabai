@@ -2,8 +2,6 @@ package com.example.unifiedreader.feature.journal
 
 import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class JournalMotionTest {
@@ -75,28 +73,38 @@ class JournalMotionTest {
     }
 
     @Test
-    fun `one reading hour stops requesting frames after its staggered rise`() {
-        val hours = List(24) { if (it == 23) 1L else 0L }
-        val onlyHour = journalOnlyReadingHour(hours)
-        assertEquals(23, onlyHour)
-        assertTrue(journalNeedsFrame(500L, onlyHour))
-        assertFalse(journalNeedsFrame(914L, onlyHour))
-        assertFalse(journalNeedsFrame(8_000L, onlyHour))
+    fun `soft lights beam and active bars use nested periods`() {
+        assertEquals(120L, JournalLightTickMillis)
+        assertEquals(60L, JournalBeamTickMillis)
+        assertEquals(40L, JournalBarTickMillis)
+        for (tick in 120L..1_200L step 120L) {
+            assertEquals(1L, journalFrameDelay(tick - 1, JournalBeamTickMillis))
+            assertEquals(1L, journalFrameDelay(tick - 1, JournalBarTickMillis))
+        }
     }
 
     @Test
-    fun `other filled hours can shimmer and panel lights keep moving`() {
-        assertTrue(journalNeedsFrame(8_000L, journalOnlyReadingHour(listOf(1L, 0L, 1L))))
-        assertTrue(journalNeedsFrame(8_000L, journalOnlyReadingHour(null)))
+    fun `motion runs only while enabled and exposed`() {
+        assertEquals(JournalStill, journalMotionEntry(125L, enabled = true, covered = true))
+        assertEquals(JournalStill, journalMotionEntry(125L, enabled = false, covered = false))
+        assertEquals(JournalStill, journalMotionEntry(JournalStill, enabled = true, covered = false))
+        assertEquals(125L, journalMotionEntry(125L, enabled = true, covered = false))
     }
 
     @Test
-    fun `the clock schedules twenty four ticks per second without catching up missed frames`() {
-        var elapsed = 0L
-        repeat(24) { elapsed += journalFrameDelay(elapsed) }
-        assertEquals(1_000L, elapsed)
-        assertEquals(32L, journalFrameDelay(1_010L))
-        assertEquals(1L, journalFrameDelay(1_249L))
+    fun `clocks entering at different times share ticks and skip missed frames`() {
+        for (period in listOf(JournalLightTickMillis, JournalBeamTickMillis, JournalBarTickMillis)) {
+            var early = 121L
+            var late = 158L
+            repeat(10) {
+                early += journalFrameDelay(early, period)
+                late += journalFrameDelay(late, period)
+                assertEquals(early, late)
+                assertEquals(0L, early % period)
+                assertEquals(period, journalFrameDelay(early, period))
+            }
+        }
+        assertEquals(70L, journalFrameDelay(1_010L, JournalLightTickMillis))
     }
 
     private fun assertPoint(x: Float, y: Float, actual: Offset) {

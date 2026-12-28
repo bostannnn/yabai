@@ -73,19 +73,18 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
     Box(Modifier.fillMaxSize()) {
         val tones = pileTones(content.reading.books, content.coverImageUrlProvider)
         val pile = content.reading.pile
-        LendLibraryGround(pile, if (content.reading.isLoading) listOf(null) else tones, stays = content.host == null, content::coversWindow)
-        // A list's page lies over the sheet of Lists, and comes out of its folder in its own colour.
-        if (content.host != null || LocalAppBackLayer.current == null) {
+        LendLibraryGround(pile, if (content.reading.isLoading) listOf(null) else tones, stays = true)
+        if (LocalAppBackLayer.current == null) {
             val ground = Modifier.fillMaxSize().libraryPushedGround { Offset(slide.edge.toPx(), 0f) }
             LibraryGround(pile, tones.known(), ground) {
-                if (content.presence() < 1f) size else Size((slide.edge + LibraryListRadius).toPx(), size.height)
+                Size((slide.edge + LibraryListRadius).toPx(), size.height)
             }
         }
         // With nothing to read, the list lies over all of this for good: only the colour stays.
-        if (content.host == null && content.reading.isEmpty && slide.cover.isThere) return@Box
+        if (content.reading.isEmpty && slide.cover.isThere) return@Box
         // As one picture: covers that fade one by one show through each other.
         Box(Modifier.width(metrics.width).fillMaxHeight().testTag(LibraryPaneTag).graphicsLayer {
-            alpha = if (slide.hidesBooks) 0f else there * content.presence()
+            alpha = if (slide.hidesBooks) 0f else there
         }) {
             val books = Modifier.fillMaxSize().libraryPushedBooks { slide.edge.toPx() }
             val column = rememberScrollState()
@@ -127,7 +126,7 @@ private fun BoxScope.PaneBooks(slide: LibrarySlide, metrics: LibraryPaneMetrics,
                             Modifier.sweptWith(reading.pile, index, PaneWordsTravel),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            BookWords(reading.words[index], metrics, details = content.hasDetails(reading.books[index].item))
+                            BookWords(reading.words[index], metrics)
                             ContinueLabel(reading.words[index].action, Modifier.padding(top = ContinueGap).width(metrics.factsWidth))
                         }
                     }
@@ -138,8 +137,6 @@ private fun BoxScope.PaneBooks(slide: LibrarySlide, metrics: LibraryPaneMetrics,
             QuietPile(metrics, place)
             PaneWords(slide, metrics) { QuietWords(metrics) }
         }
-        // In the library the list goes over the pane then.
-        content.host != null -> PaneWords(slide, metrics) { BareWords(metrics, content.invitation, title = reading.description) }
     }
 }
 
@@ -184,7 +181,7 @@ private fun BoxScope.PaneTouches(slide: LibrarySlide, metrics: LibraryPaneMetric
     if (slide.laid == LibraryWidth.Pane) {
         LibraryPileTouches(
             reading, metrics, touch, content.invitation, Modifier.fillMaxSize(), emptyTitle = reading.description,
-            hasDetails = reading.front?.item?.let(content::hasDetails) == true,
+            hasDetails = reading.front?.item != null,
         )
         content.command?.let {
             LibraryPileButton(

@@ -36,7 +36,7 @@ import com.example.unifiedreader.ui.components.loopCoverTones
 import com.example.unifiedreader.ui.theme.AppMotion
 import kotlin.math.roundToInt
 
-/** Filters and Hide finished narrow the grid only. Reading and the pile follow the whole list. */
+/** Filters and Hide finished narrow the grid only. The first colour and the next book follow the whole list. */
 @Composable
 fun UserListPage(
     list: UserList,
@@ -67,7 +67,6 @@ fun UserListPage(
     ratingByItemId: Map<String, LibraryRatingBadgeState> = emptyMap(),
     tones: ListTones = { loopCoverTones(null) },
     contentBottomInset: Dp = Dp.Hairline,
-    library: ListPageLibrary = remember { ListPageLibrary() },
     onBack: () -> Unit = {},
     row: ListPageRow = remember { ListPageRow() },
 ) {
@@ -81,6 +80,7 @@ fun UserListPage(
     val flight = LocalListFlight.current
     val brought = remember(books) { books.flightEntries() }
     SideEffect { flight?.page?.entries = brought }
+    val first = books.firstOrNull()?.let { tones(it.item ?: it.entry.asReadableItem()) }
     val keep: (@Composable (Modifier) -> Unit)? = keepDownloadedLine?.let { line ->
         { place -> KeepDownloadedRow(list, line, onSetKeepDownloaded, place) }
     }
@@ -102,7 +102,7 @@ fun UserListPage(
                     shown.book == next && list.isReadingOrder, mixesSources, cover, selection?.contains(id),
                     onClick = { picking.tap(shown.book, onOpenBook) }, onLongClick = picking.starts(id),
                     modifier = move.then(frame?.card(index) ?: rise),
-                    coverModifier = folderCover(frame, id, brought),
+                    coverModifier = folderCover(id, brought),
                     everyBookIsRead = list.kind == UserListKind.Finished, rating = ratingByItemId[id],
                 )
             }
@@ -110,16 +110,15 @@ fun UserListPage(
         if (pane == null) {
             ListPagePhone(
                 grid, list, books.isEmpty(), hasPlaces = books.isEmpty() && onAddBooks != null, narrowing.shown.size,
-                books.firstOrNull()?.let { tones(it.item ?: it.entry.asReadableItem()) },
-                contentTopInset, contentBottomInset, cellSizeDp, onScrolledChanged,
+                first, contentTopInset, contentBottomInset, cellSizeDp, onScrolledChanged,
                 header = { UserListHeader(list, books, next, cover, onOpenBook, onEdit, onAddBooks, it) },
                 heading = { ListBooksHeading(list, narrowing, picking, onEdit, onSetOrder, onSetHideFinished, it) },
                 keep = keep, tiles = { tiles(it, null) },
             )
         } else {
             ListPageWide(
-                grid, pane, cellSizeDp, list, narrowing, library, selection != null,
-                onOpenBook, onBack, row, commands = { BooksCommands(list, narrowing, onEdit, onSetOrder, onSetHideFinished) },
+                grid, pane, cellSizeDp, list, narrowing, requireNotNull(first), selection != null,
+                onBack, row, commands = { BooksCommands(list, narrowing, onEdit, onSetOrder, onSetHideFinished) },
                 introduction = {
                     ListIntroduction(list, books, onEdit, onAddBooks)
                     keep?.invoke(Modifier)
@@ -183,9 +182,9 @@ private fun KeepDownloadedRow(list: UserList, line: String, onChange: (Boolean) 
 
 /** One of the covers that come out of the folder: it says where it is, and waits until its picture has landed. */
 @Composable
-private fun folderCover(frame: LibraryBesideFrame?, itemId: String, brought: List<UserListEntry>): Modifier {
+private fun folderCover(itemId: String, brought: List<UserListEntry>): Modifier {
     val flight = LocalListFlight.current
-    if (flight == null || frame != null || brought.none { it.itemId == itemId }) return Modifier
+    if (flight == null || brought.none { it.itemId == itemId }) return Modifier
     DisposableEffect(flight, itemId) { onDispose { flight.page.covers.remove(itemId) } }
     return Modifier.onPlaced { flight.page.covers[itemId] = it }.graphicsLayer { alpha = if (flight.hidesCover(itemId)) 0f else 1f }
 }

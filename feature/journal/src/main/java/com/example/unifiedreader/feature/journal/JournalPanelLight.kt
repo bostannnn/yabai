@@ -57,6 +57,16 @@ private val BeamBottom = listOf(Offset(0f, 0.75f), Offset(0.38f, 0.52f), Offset(
 private val BeamGlide = listOf(Offset(0f, 0.08f), Offset(0f, 0.13f), Offset(0.1f, 0f), Offset(0f, -0.09f))
 private val BeamSway = listOf(Offset.Zero, Offset(0.1f, 0f), Offset(0f, -0.14f), Offset.Zero)
 
+// Only the four shifts change. All panels share the same 24 unshifted curves in panel coordinates.
+private class BeamLine(fraction: Float) {
+    val start = lerp(BeamTop.first(), BeamBottom.first(), fraction)
+    val first = lerp(BeamTop[1], BeamBottom[1], fraction)
+    val second = lerp(BeamTop[2], BeamBottom[2], fraction)
+    val end = lerp(BeamTop.last(), BeamBottom.last(), fraction)
+}
+
+private val BeamCurves = Array(BeamLines) { BeamLine(it.toFloat() / (BeamLines - 1)) }
+
 private fun wave(millis: Long, halfPeriod: Long): Float =
     sin(PI * (millis % (2 * halfPeriod)) / halfPeriod).toFloat()
 
@@ -71,7 +81,7 @@ internal fun journalBeamShift(point: Int, millis: Long): Offset =
 /** The ground, the light falling from the top end, and its echo in the bottom corner; the time panel has a beam of its own. */
 @Composable
 internal fun Modifier.journalLight(light: LoopLight, beam: Boolean): Modifier {
-    val motion = rememberJournalMotion()
+    val motion = rememberJournalMotion(lightTick = if (beam) JournalBeamTickMillis else JournalLightTickMillis)
     return then(motion.visibility).drawWithCache {
         val ground = Brush.linearGradient(listOf(light.ground, light.fade))
         val glows = if (beam) BeamGlows else PanelGlows
@@ -106,22 +116,17 @@ private fun DrawScope.drawGlow(center: Offset, radius: Size, brush: Brush) {
 
 /** Each line bends by the same amount, so compute the four displacements just once per frame. */
 private fun Path.beamLines(size: Size, millis: Long) {
-    reset()
+    rewind()
     val startShift = journalBeamShift(0, millis)
     val firstShift = journalBeamShift(1, millis)
     val secondShift = journalBeamShift(2, millis)
     val endShift = journalBeamShift(BeamTop.lastIndex, millis)
-    repeat(BeamLines) { index ->
-        val fraction = index.toFloat() / (BeamLines - 1)
-        val start = lerp(BeamTop.first(), BeamBottom.first(), fraction) + startShift
-        val first = lerp(BeamTop[1], BeamBottom[1], fraction) + firstShift
-        val second = lerp(BeamTop[2], BeamBottom[2], fraction) + secondShift
-        val end = lerp(BeamTop.last(), BeamBottom.last(), fraction) + endShift
-        moveTo(0f, start.y * size.height)
+    for (line in BeamCurves) {
+        moveTo(0f, (line.start.y + startShift.y) * size.height)
         cubicTo(
-            first.x * size.width, first.y * size.height,
-            second.x * size.width, second.y * size.height,
-            size.width, end.y * size.height,
+            (line.first.x + firstShift.x) * size.width, (line.first.y + firstShift.y) * size.height,
+            (line.second.x + secondShift.x) * size.width, (line.second.y + secondShift.y) * size.height,
+            size.width, (line.end.y + endShift.y) * size.height,
         )
     }
 }

@@ -44,7 +44,7 @@ internal fun JournalBarChart(
     hourly: Boolean = false,
 ) {
     val colors = LocalLoopColors.current
-    val motion = if (hourly && !colors.highContrast) rememberJournalMotion(values) else null
+    val motion = if (hourly && !colors.highContrast) rememberJournalMotion(values, highlighted) else null
     val stub = colors.onBackground.copy(alpha = StubAlpha)
     Row(
         modifier = modifier.fillMaxWidth().height(height)
@@ -107,21 +107,56 @@ internal fun journalBarHeight(height: Float, minimum: Float, elapsed: Long, inde
 
 internal fun journalBarRise(elapsed: Long, index: Int): Float {
     if (elapsed == JournalStill) return 1f
-    val fraction = ((elapsed - index * StaggerMillis) / RiseMillis).coerceIn(0f, 1f)
+    val fraction = ((elapsed - index * StaggerMillis) / RiseMillis.toFloat()).coerceIn(0f, 1f)
     val remaining = 1f - fraction
     val squared = remaining * remaining
     return 1f - (1f - InitialRise) * squared * squared
 }
 
 internal fun journalBarShimmer(elapsed: Long, index: Int): Float {
-    val local = (elapsed + ShimmerLeadMillis - index * ShimmerStepMillis) % ShimmerPeriodMillis
+    val local = shimmerPhase(elapsed, index)
     if (elapsed == JournalStill || local <= 0L || local >= ShimmerWidthMillis) return 0f
     val wave = sin(PI * local / ShimmerWidthMillis)
     return (ShimmerPeak * wave * wave).toFloat()
 }
 
+private fun shimmerPhase(elapsed: Long, index: Int): Long =
+    (elapsed + ShimmerLeadMillis - index * ShimmerStepMillis) % ShimmerPeriodMillis
+
+/** Sleep through gaps, then sample the first grid tick after movement starts. [JournalStill] ends the clock. */
+internal fun journalChartFrameDelay(
+    uptime: Long,
+    elapsed: Long,
+    values: List<Long>,
+    highlighted: List<Boolean>,
+): Long {
+    if (elapsed == JournalStill) return JournalStill
+    var filled = 0
+    var riseWait = Long.MAX_VALUE
+    var shimmerWait = Long.MAX_VALUE
+    for (index in values.indices) {
+        if (values[index] <= 0L) continue
+        filled++
+        val start = index * StaggerMillis
+        if (elapsed < start + RiseMillis) {
+            riseWait = minOf(riseWait, (start - elapsed).coerceAtLeast(0L))
+        }
+        if (!highlighted[index]) {
+            val phase = shimmerPhase(elapsed, index)
+            val wait = when {
+                phase < 0L -> -phase
+                phase < ShimmerWidthMillis -> 0L
+                else -> ShimmerPeriodMillis - phase
+            }
+            shimmerWait = minOf(shimmerWait, wait)
+        }
+    }
+    val wait = if (filled > 1) minOf(riseWait, shimmerWait) else riseWait
+    return if (wait == Long.MAX_VALUE) JournalStill else wait + journalFrameDelay(uptime + wait, JournalBarTickMillis)
+}
+
 private const val InitialRise = 0.04f
-private const val RiseMillis = 500f
+private const val RiseMillis = 500L
 private const val StaggerMillis = 18L
 private const val ShimmerLeadMillis = 500L
 private const val ShimmerStepMillis = 95L

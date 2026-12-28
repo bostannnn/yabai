@@ -55,14 +55,25 @@ class RemoteDownloadQueueController(
 
     fun observeEntries() = store.observeEntries()
 
-    /** Protect a file already written by a transfer that has not finished its queue entry yet. */
-    suspend fun enqueueReplacement(itemId: String, replace: suspend () -> String?): String? {
-        if (!replacing.add(itemId)) return null
+    val removals = DownloadRemovals(remoteDownloadDataSources)
+
+    suspend fun enqueueReplacement(
+        item: ReadableItem,
+        canScheduleSource: (SourceType) -> Boolean,
+        afterRemoval: suspend () -> Unit = {},
+        removeCopy: suspend () -> Boolean,
+    ): DownloadQueueActionResult? {
+        if (!replacing.add(item.id)) return null
         return try {
-            val busy = store.getEntries().any { itemId in it.trackedItemIds && it.status.blocksTrackedItemOverlap() }
-            if (busy) null else replace()
+            removals.removing(listOf(item.id)) {
+                if (remoteDownloadDataSources.downloadDataSourceFor(item) == null) return@removing null
+                val entry = newDownloadEntry(item.id, item.libraryDisplayLabel(), listOf(item), listOf(item), timeProvider())
+                submissions.forEntry(entry.id) {
+                    store.reserveReplacement(entry, scheduler, canScheduleSource, removeCopy, afterRemoval)
+                }
+            }
         } finally {
-            replacing.remove(itemId)
+            replacing.remove(item.id)
         }
     }
 
@@ -130,6 +141,7 @@ class RemoteDownloadQueueController(
             .distinctBy(ReadableItem::id)
         val actionItems = withContext(ioDispatcher) {
             resolvedActionItems.filter { actionItem ->
+                removals.await(actionItem.id)
                 val dataSource = remoteDownloadDataSources.downloadDataSourceFor(actionItem)
                 dataSource != null && dataSource.storedDocumentUri(actionItem) == null
             }
@@ -148,23 +160,7 @@ class RemoteDownloadQueueController(
                 outcome = DownloadQueueOutcome.MixedSources,
             )
         }
-        val trackedItemIds = buildSet {
-            addAll(selectedItems.map(ReadableItem::id))
-            addAll(actionItems.map(ReadableItem::id))
-        }
-        val now = timeProvider()
-        val entry = DownloadEntry(
-            id = UUID.randomUUID().toString(),
-            selectedItemId = selectedItemId,
-            selectedItemTitle = selectedItemTitle,
-            sourceType = sourceType,
-            actionItems = actionItems.map(ReadableItem::toQueuedDownloadItem),
-            trackedItemIds = trackedItemIds,
-            completedItemIds = emptySet(),
-            status = DownloadEntryStatus.Queued,
-            createdAtEpochMillis = now,
-            updatedAtEpochMillis = now,
-        )
+        val entry = newDownloadEntry(selectedItemId, selectedItemTitle, selectedItems, actionItems, timeProvider())
         var waitingForServer = false
         val maySubmit: (SourceType) -> Boolean = { source ->
             canScheduleSource(source).also { waitingForServer = !it }
@@ -296,6 +292,7 @@ class RemoteDownloadQueueController(
                 entry.actionItems.filter { queued ->
                     ensureActive()
                     check(queued.id in entry.completedItemIds)
+                    removals.await(queued.id)
                     checked.getOrPut(queued) {
                         val item = queued.toReadableItem()
                         checkNotNull(remoteDownloadDataSources.downloadDataSourceFor(item)).storedDocumentUri(item) != null
@@ -312,13 +309,15 @@ class RemoteDownloadQueueController(
         val entry = store.getEntry(entryId) ?: return null
         if (entry.status != DownloadEntryStatus.Completed) return null
         return withContext(ioDispatcher) {
-            entry.actionItems
-                .asSequence()
-                .filter { actionItem -> actionItem.id in entry.completedItemIds }
-                .map(QueuedDownloadItem::toReadableItem)
-                .firstOrNull { item ->
-                    remoteDownloadDataSources.downloadDataSourceFor(item)?.storedDocumentUri(item) != null
+            for (queued in entry.actionItems) {
+                if (queued.id !in entry.completedItemIds) continue
+                removals.await(queued.id)
+                val item = queued.toReadableItem()
+                if (remoteDownloadDataSources.downloadDataSourceFor(item)?.storedDocumentUri(item) != null) {
+                    return@withContext item
                 }
+            }
+            null
         }
     }
 
@@ -384,6 +383,31 @@ private val ConnectivityPausableDownloadStatuses = setOf(
     DownloadEntryStatus.Queued,
     DownloadEntryStatus.Running,
 )
+
+private fun newDownloadEntry(
+    selectedItemId: String,
+    selectedItemTitle: String,
+    selectedItems: List<ReadableItem>,
+    actionItems: List<ReadableItem>,
+    now: Long,
+): DownloadEntry {
+    val trackedItemIds = buildSet {
+        addAll(selectedItems.map(ReadableItem::id))
+        addAll(actionItems.map(ReadableItem::id))
+    }
+    return DownloadEntry(
+        id = UUID.randomUUID().toString(),
+        selectedItemId = selectedItemId,
+        selectedItemTitle = selectedItemTitle,
+        sourceType = actionItems.first().sourceType,
+        actionItems = actionItems.map(ReadableItem::toQueuedDownloadItem),
+        trackedItemIds = trackedItemIds,
+        completedItemIds = emptySet(),
+        status = DownloadEntryStatus.Queued,
+        createdAtEpochMillis = now,
+        updatedAtEpochMillis = now,
+    )
+}
 
 private fun ReadableItem.toQueuedDownloadItem(): QueuedDownloadItem = QueuedDownloadItem(
     id = id,

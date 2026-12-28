@@ -21,6 +21,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 const val GRIMMORY_UNIFIED_READER_REVIEW_TITLE = "Unified Reader Review"
 const val GRIMMORY_UNIFIED_READER_REVIEW_CFI = "unified-reader-review"
@@ -37,10 +38,11 @@ suspend fun pullGrimmoryJournalCache(
     onBookHistoryLoaded: (loaded: Int, total: Int) -> Unit = { _, _ -> },
 ) {
     val repository = journalRepository ?: return
+    val pull = repository.beginJournalPull(SourceType.GRIMMORY)
     val changedBookIds = if (changedBooksOnly) {
         grimmoryJournalPullScope(
             entries = entries,
-            storedEntries = repository.getCleanJournalEntriesForSource(SourceType.GRIMMORY),
+            storedEntries = pull.entries.filter { it.syncState == SyncState.CLEAN },
         ) ?: return
     } else {
         null
@@ -110,18 +112,20 @@ suspend fun pullGrimmoryJournalCache(
         }
         .mapNotNull(GrimmoryBookCatalogEntry::toFinishedProgressJournalEvent)
         .filterNot { event -> event.itemId in sessionFinishedItemIds }
-    repository.replaceCleanSourceJournalCache(
-        sourceType = SourceType.GRIMMORY,
-        events = sessionEvents + progressEvents,
-        entries = journalEntries,
-        sessions = readingSessions,
-        preserveReviewFieldsWhenIncomingBlank = reviewLookup.shouldPreserveCachedReviews,
-        preserveRatingWhenIncomingBlank = false,
-        preserveReadingEventsWhenIncomingIncomplete = sessionFetchFailed,
-        preserveReadingSessionsWhenIncomingIncomplete = sessionFetchFailed,
-        readingEventReplacementItemIds = readingEventReplacementItemIds,
-        readingSessionReplacementItemIds = readingEventReplacementItemIds,
-    )
+    withContext(pull) {
+        repository.replaceCleanSourceJournalCache(
+            sourceType = SourceType.GRIMMORY,
+            events = sessionEvents + progressEvents,
+            entries = journalEntries,
+            sessions = readingSessions,
+            preserveReviewFieldsWhenIncomingBlank = reviewLookup.shouldPreserveCachedReviews,
+            preserveRatingWhenIncomingBlank = false,
+            preserveReadingEventsWhenIncomingIncomplete = sessionFetchFailed,
+            preserveReadingSessionsWhenIncomingIncomplete = sessionFetchFailed,
+            readingEventReplacementItemIds = readingEventReplacementItemIds,
+            readingSessionReplacementItemIds = readingEventReplacementItemIds,
+        )
+    }
 }
 
 private data class GrimmoryReadingSessionPull(

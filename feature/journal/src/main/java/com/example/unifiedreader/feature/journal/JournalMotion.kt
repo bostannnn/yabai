@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -17,12 +18,17 @@ import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.unifiedreader.ui.components.LocalAppCardCovered
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 private const val VisibleFraction = 0.05f
-private const val FramesPerSecond = 24L
-private const val SecondMillis = 1_000L
+// Soft glows drift at most about 60 px/s, so roughly 8 fps is enough.
+internal const val JournalLightTickMillis = 120L
+// The beam's thin lines travel up to 110 px/s and need roughly 16 fps.
+internal const val JournalBeamTickMillis = 60L
+// Keep the short bar rise and moving shimmer near 24 fps on the same grid.
+internal const val JournalBarTickMillis = 40L
 internal const val JournalStill = -1L
 
 /** Only draw and layer callbacks read [millis]. The chart counts from entry, the lights share wall time. */
@@ -45,46 +51,53 @@ internal class JournalMotion(
         if (visible && risesNow) millis = 0L
     }
 
-    suspend fun play(start: Long, values: List<Long>?) {
-        val onlyHour = journalOnlyReadingHour(values)
+    suspend fun play(start: Long, values: List<Long>?, highlighted: List<Boolean>, lightTick: Long) {
         try {
-            if (hourly) millis = SystemClock.elapsedRealtime() - start
-            while (journalNeedsFrame(millis, onlyHour)) {
-                val elapsed = withInfiniteAnimationFrameMillis { SystemClock.elapsedRealtime() - start }
-                millis = if (hourly) elapsed else System.currentTimeMillis()
-                delay(journalFrameDelay(elapsed))
+            millis = sample(start)
+            while (true) {
+                val now = SystemClock.uptimeMillis()
+                val wait = if (values == null) {
+                    journalFrameDelay(now, lightTick)
+                } else {
+                    journalChartFrameDelay(now, millis, values, highlighted)
+                }
+                if (wait == JournalStill) break
+                delay(wait)
+                withInfiniteAnimationFrameMillis { millis = sample(start) }
             }
         } finally {
             millis = JournalStill
         }
     }
+
+    private fun sample(start: Long): Long =
+        if (hourly) SystemClock.elapsedRealtime() - start else System.currentTimeMillis()
 }
 
-// The chart selects the peak by default. Panel lights have no hourly values.
-internal fun journalOnlyReadingHour(values: List<Long>?): Int? =
-    values?.let { hours -> hours.indices.singleOrNull { hours[it] > 0L } }
+// A pinned card still intersects the viewport even when the next card hides all of its content.
+internal fun journalMotionEntry(enteredAt: Long, enabled: Boolean, covered: Boolean): Long =
+    if (enabled && !covered) enteredAt else JournalStill
 
-internal fun journalNeedsFrame(elapsed: Long, onlyHour: Int?): Boolean =
-    onlyHour == null || journalBarRise(elapsed, onlyHour) < 1f
-
-// Aim for the next tick on the original timeline, even after a late display frame.
-internal fun journalFrameDelay(elapsed: Long): Long {
-    val next = elapsed * FramesPerSecond / SecondMillis + 1
-    return (next * SecondMillis + FramesPerSecond - 1) / FramesPerSecond - elapsed
-}
+// All panels aim for the next multiple of their period on the same uptime clock.
+internal fun journalFrameDelay(uptime: Long, period: Long): Long = period - uptime % period
 
 @Composable
-internal fun rememberJournalMotion(values: List<Long>? = null): JournalMotion {
+internal fun rememberJournalMotion(
+    values: List<Long>? = null,
+    highlighted: List<Boolean> = emptyList(),
+    lightTick: Long = JournalLightTickMillis,
+): JournalMotion {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
     val hourly = values != null
     val motion = remember(lifecycle, scale, hourly) { JournalMotion(hourly, lifecycle, scale) }
-    LaunchedEffect(motion, values) {
-        // Resuming alone doesn't restart the rise. Only a new entry or new totals do.
-        val changedAt = SystemClock.elapsedRealtime()
+    val covered by rememberUpdatedState(LocalAppCardCovered.current)
+    // A selection changes which bars shimmer, but only a new entry or new totals restart the rise.
+    val changedAt = remember(motion, values) { SystemClock.elapsedRealtime() }
+    LaunchedEffect(motion, values, highlighted, lightTick) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            snapshotFlow { if (motion.enabled) motion.enteredAt else JournalStill }.collectLatest { entered ->
-                if (entered != JournalStill) motion.play(maxOf(changedAt, entered), values)
+            snapshotFlow { journalMotionEntry(motion.enteredAt, motion.enabled, covered) }.collectLatest { entered ->
+                if (entered != JournalStill) motion.play(maxOf(changedAt, entered), values, highlighted, lightTick)
             }
         }
     }

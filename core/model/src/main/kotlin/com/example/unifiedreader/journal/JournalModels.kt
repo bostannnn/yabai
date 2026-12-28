@@ -7,6 +7,8 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import java.util.Calendar
 import java.util.Locale
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.Flow
 
 enum class JournalReadingEventType {
@@ -301,6 +303,14 @@ interface JournalReadingSessionRecorder : JournalWriteOwner {
     suspend fun recordReadingSession(input: JournalReadingSessionInput)
 }
 
+/** Only the cache replacement inherits this pull's snapshot, even when two pulls overlap. */
+class JournalPull(
+    val sourceType: SourceType,
+    val entries: List<ItemJournalEntry>,
+) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<JournalPull>
+}
+
 interface JournalRepository : JournalEventRecorder {
     fun observeSnapshot(): Flow<JournalSnapshot>
 
@@ -344,6 +354,9 @@ interface JournalRepository : JournalEventRecorder {
     suspend fun takeBackFinishesSince(itemId: String, sinceEpochMillis: Long) = Unit
 
     suspend fun getReadingSessionsForItem(itemId: String): List<JournalReadingSession> = emptyList()
+
+    suspend fun beginJournalPull(sourceType: SourceType): JournalPull =
+        JournalPull(sourceType, getCleanJournalEntriesForSource(sourceType))
 
     suspend fun replaceCleanSourceJournalCache(
         sourceType: SourceType,

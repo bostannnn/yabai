@@ -9,6 +9,8 @@ import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -78,6 +80,26 @@ class AppDownloadAgainTest {
         resume.complete(Unit)
         waitUntil { viewModel.downloadsSnapshot.entries.singleOrNull()?.status == DownloadEntryStatus.Completed }
         assertTrue(observer.isCancelled)
+        assertEquals(1, files.downloadToLocalStorageCalls)
+    }
+
+    @Test
+    fun cancelingViewModelDuringDeletionRefreshKeepsTheReplacementWorker() {
+        val refreshing = CompletableDeferred<Unit>()
+        open(object : RemoteItemDownloadDataSource by files {
+            override suspend fun storedDocumentItemIds(items: List<ReadableItem>): Set<String> {
+                if (files.storedDocumentUri(book) == null) {
+                    refreshing.complete(Unit)
+                    awaitCancellation()
+                }
+                return files.storedDocumentItemIds(items)
+            }
+        })
+        val observer = replace()
+        waitUntil { refreshing.isCompleted }
+        assertEquals(0, files.downloadToLocalStorageCalls)
+        viewModel.viewModelScope.cancel()
+        waitUntil { observer.isCancelled && files.storedDocumentUri(book) != null }
         assertEquals(1, files.downloadToLocalStorageCalls)
     }
 

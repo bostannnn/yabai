@@ -6,15 +6,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.LibraryTagKind
-import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
 import com.example.unifiedreader.feature.library.rememberLibraryCoverTones
 import com.example.unifiedreader.feature.lists.ListCover
 import com.example.unifiedreader.feature.lists.ListFolderArt
-import com.example.unifiedreader.feature.lists.ListPageLibrary
 import com.example.unifiedreader.feature.lists.ListPageRow
-import com.example.unifiedreader.feature.lists.ListPileFacts
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.UserListBook
@@ -25,7 +22,6 @@ import com.example.unifiedreader.feature.lists.books
 import com.example.unifiedreader.feature.lists.keepDownloadedLine
 import com.example.unifiedreader.feature.lists.nextToKeepDownloaded
 import com.example.unifiedreader.feature.lists.showsDownloadSwitch
-import com.example.unifiedreader.journal.readingTimeLeftMillis
 
 /** The page of [list], also while it goes back into its folder: its books with what the app knows about them. */
 @Composable
@@ -36,7 +32,6 @@ internal fun ListPageRoute(
     catalogData: ListsCatalogData,
     cover: ListCover,
     art: ListFolderArt,
-    library: ListPageLibrary,
     row: ListPageRow,
     actions: ListPageActions,
     insets: ListPageInsets,
@@ -79,7 +74,6 @@ internal fun ListPageRoute(
             null
         },
         onSetKeepDownloaded = { keep -> actions.onSetKeepDownloaded(list, keep) },
-        library = library,
         onBack = { state.back() },
         row = row.copy(onSelectableBooks = { ids -> state.updateSelectableBooks(list.id, ids) }),
         tones = art.tones,
@@ -114,25 +108,4 @@ internal fun rememberListFolderArt(viewModel: AppViewModel): ListFolderArt = rem
         },
         tones = { item -> rememberLibraryCoverTones(item, viewModel::coverImageUrlFor) },
     )
-}
-
-@Composable
-internal fun rememberListPageLibrary(
-    state: AppUiState,
-    viewModel: AppViewModel,
-    onDetails: ((ReadableItem) -> Unit)?,
-): ListPageLibrary {
-    val journal = state.journalSnapshot
-    val pages = state.displayPageCountByItemId
-    val facts = remember(state.items, state.progressByItemId, pages, journal) {
-        ListPileFacts(state.items, state.progressByItemId, pages) { item, progress ->
-            journal.readingTimeLeftMillis(item.id, progress.fraction)
-        }
-    }
-    return remember(facts, viewModel, onDetails) {
-        ListPageLibrary(
-            facts = facts,
-            coverUrl = viewModel::coverImageUrlFor, onVisible = viewModel::ensureCoverCached, onDetails = onDetails,
-        )
-    }
 }

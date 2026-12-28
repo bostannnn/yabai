@@ -169,22 +169,27 @@ internal class ListPagePlaces(private val onBooksChanged: () -> Unit) {
 
     val bookIds: List<String> get() = entries.map { catalog[it.itemId]?.id ?: it.itemId }
 
-    var pane by mutableStateOf<ListPanePlaces?>(null)
+    /** On a wide sheet the name stays in the command row and only covers fly. */
+    var hasRow by mutableStateOf(false)
     var name: LayoutCoordinates? = null
     val covers = HashMap<String, LayoutCoordinates>()
 
-    val isReady: Boolean get() = pane?.ready ?: (name != null)
+    val isReady: Boolean get() = hasRow || name != null
 
     /** The list has gone up so far that its first covers are no longer where the folder's would go. */
     var hasScrolled: () -> Boolean = { false }
 
+    /** On a tablet the page's sheet has gone over the rail and the clock: the clock stands on paper. */
+    var isOverClock: Boolean by mutableStateOf(false)
+
     /** The page has left: nothing of it stays behind here. */
     fun clear() {
         entries = emptyList()
-        pane = null
+        hasRow = false
         name = null
         covers.clear()
         hasScrolled = { false }
+        isOverClock = false
     }
 
     /** Null when the page only fades, because there is no [folder] on the screen to fly from or to. */
@@ -201,17 +206,19 @@ internal class ListPagePlaces(private val onBooksChanged: () -> Unit) {
         !hasScrolled() && folder.intersect(inside).height >= folder.height * SeenShare
 
     private fun plan(folder: AppFolderPlaces, from: Rect, stage: LayoutCoordinates): ListFlightPlan {
-        // Beside the pile the name comes with the sheet: on its way there it would cross from the colour to the paper.
-        pane?.let { return ListFlightPlan(from, it.flying(folder, stage, bookIds), name = null, sheet = it.sheet?.on(stage)) }
-        val words = folder.name?.on(stage)?.let { start -> name?.on(stage)?.let { end -> start to end } }
-        val flying = entries.mapIndexedNotNull { index, entry ->
-            val start = folder.covers[index]?.on(stage)
-            val end = covers[entry.itemId]?.on(stage)
-            if (start == null || end == null || end.top > stage.size.height) null
-            else ListFlightCover(entry.itemId, index, start, end, catalog[entry.itemId] ?: entry.asReadableItem())
-        }
+        val words = if (hasRow) null else folder.name?.on(stage)?.let { start -> name?.on(stage)?.let { end -> start to end } }
+        val flying = gridCovers(stage.size.height, { folder.covers[it]?.on(stage) }, { covers[it]?.on(stage) })
         return ListFlightPlan(from, flying, words)
     }
+
+    /** Each cover keeps its folder slot even when a filter leaves gaps in the grid. */
+    fun gridCovers(height: Int, source: (Int) -> Rect?, tile: (String) -> Rect?): List<ListFlightCover> =
+        entries.mapIndexedNotNull { index, entry ->
+            val start = source(index)
+            val end = tile(entry.itemId)
+            if (start == null || end == null || end.top > height) null
+            else ListFlightCover(entry.itemId, index, start, end, catalog[entry.itemId] ?: entry.asReadableItem())
+        }
 
     private companion object {
         const val SeenShare = 0.3f
@@ -222,12 +229,12 @@ internal fun List<UserListBook>.flightEntries(): List<UserListEntry> = take(AppL
 
 internal class ListFlightCover(
     val itemId: String, val index: Int, val from: Rect, val to: Rect,
-    val item: ReadableItem, val rank: Int = 0,
+    val item: ReadableItem,
 )
 
-/** All places on the stage, which is as large as the page. [sheet] is what the covers of a pile beside it stay under. */
+/** All places on the stage, which is as large as the page. */
 internal class ListFlightPlan(
-    val folder: Rect, val covers: List<ListFlightCover>, val name: Pair<Rect, Rect>?, val sheet: Rect? = null,
+    val folder: Rect, val covers: List<ListFlightCover>, val name: Pair<Rect, Rect>?,
 )
 
 /** The page's parts ask it where they are on the way; null where a page is shown by itself. */

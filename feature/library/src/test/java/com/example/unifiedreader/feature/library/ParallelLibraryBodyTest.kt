@@ -1,7 +1,10 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppLayout
+import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -59,7 +62,7 @@ class ParallelLibraryBodyTest {
     }
 
     @Test
-    fun aListClippedAtTheRailCanHideItsStripAndBringItBack() {
+    fun aListWithoutRailRoomCanHideItsStripAndBringItBack() {
         val places = LibrarySlidePlaces(window = 1192.dp, pane = 400.dp, strip = 108.dp)
         val reach = places.reach(bare = false)
         assertEquals(listOf(LibraryWidth.Rail, LibraryWidth.Strip, LibraryWidth.Pane), reach)
@@ -67,5 +70,18 @@ class ParallelLibraryBodyTest {
         assertEquals(LibraryWidth.Rail, librarySettles(places, 90.dp, -900f, reach))
         assertEquals(LibraryWidth.Rail, librarySettles(places, 0.dp, -900f, reach))
         assertEquals(LibraryWidth.Strip, librarySettles(places, 20.dp, 900f, reach))
+    }
+
+    @Test
+    fun fullKeepsTheHandleBesideTheCutoutAndTakesThePaperPastIt() {
+        val places = LibrarySlidePlaces(window = 1034.dp, pane = 350.dp, rail = 88.dp, inset = 48.dp)
+        assertEquals(LibraryWidth.entries, places.reach(bare = false))
+        val position = LibraryListPosition(LibraryWidth.Full, LibraryWidth.Rail, TestScope())
+        val slide = LibrarySlide(places, position, LibrarySheetCover(covers = false))
+        assertEquals(Offset(-164f, 0f), slide.sheetCorner(Density(1f)))
+        assertTrue(slide.laid.canGrab(slide.edge, slide.edge))
+        assertTrue(slide.laid.canGrab(slide.edge + HandleTouch, slide.edge))
+        assertFalse(slide.laid.canGrab(slide.edge - 1.dp, slide.edge))
+        assertFalse(slide.laid.canGrab(slide.edge + HandleTouch + 1.dp, slide.edge))
     }
 }
