@@ -169,8 +169,10 @@ abstract class JournalDao {
     ) {
         // Start protected so a deleted row stays absent. Settlement can change only the sync state.
         val protectedIds = atStart.keys.toMutableSet()
+        val deletedIds = atStart.keys.toMutableSet()
         val keep = mutableListOf<ItemJournalEntryEntity>()
         for (row in getJournalEntriesForSource(sourceType)) {
+            deletedIds.remove(row.itemId)
             when {
                 row.syncState != "CLEAN" -> protectedIds.add(row.itemId)
                 row == atStart[row.itemId] -> protectedIds.remove(row.itemId)
@@ -181,7 +183,7 @@ abstract class JournalDao {
             }
         }
         // The replacement deletes clean rows even when the response omitted them.
-        replace.replace(incoming.filterNot { it.itemId in protectedIds } + keep)
+        replace.replace(incoming.filterNot { it.itemId in protectedIds } + keep, deletedIds)
     }
 
     @Transaction
@@ -350,5 +352,5 @@ private fun JournalReadingSessionEntity.overlaps(
 
 /** What a pull writes once its entries are merged; an interface, because Room's processor fails on a function type here. */
 fun interface JournalEntryReplacement {
-    fun replace(entries: List<ItemJournalEntryEntity>)
+    fun replace(entries: List<ItemJournalEntryEntity>, deletedIds: Set<String>)
 }

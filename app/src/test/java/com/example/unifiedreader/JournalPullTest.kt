@@ -10,6 +10,7 @@ import com.example.unifiedreader.data.grimmory.GRIMMORY_UNIFIED_READER_REVIEW_TI
 import com.example.unifiedreader.data.grimmory.GrimmoryApi
 import com.example.unifiedreader.data.grimmory.GrimmoryBookCatalogEntry
 import com.example.unifiedreader.data.grimmory.GrimmoryNotebookEntryDto
+import com.example.unifiedreader.data.grimmory.GrimmoryReadingSessionDto
 import com.example.unifiedreader.data.grimmory.pullGrimmoryJournalCache
 import com.example.unifiedreader.data.kavita.KavitaApi
 import com.example.unifiedreader.data.kavita.KavitaChapterCatalogEntry
@@ -79,10 +80,16 @@ class JournalPullTest {
                     bookId = it.remoteId?.toLong(), type = "NOTE", text = GRIMMORY_UNIFIED_READER_REVIEW_TITLE, note = "Server",
                 )
             }
-            val api = Proxy.newProxyInstance(GrimmoryApi::class.java.classLoader, arrayOf(GrimmoryApi::class.java)) { _, method, _ ->
+            val api = Proxy.newProxyInstance(GrimmoryApi::class.java.classLoader, arrayOf(GrimmoryApi::class.java)) { _, method, args ->
                 when (method.name) {
                     "getNotebookEntriesExport" -> notes
-                    "getReadingSessionsForBook" -> emptyList<Any>()
+                    "getReadingSessionsForBook" -> listOf(
+                        GrimmoryReadingSessionDto(
+                            id = (args[1] as String).toLong(),
+                            startTime = "2026-04-21T09:30:00Z",
+                            endTime = "2026-04-21T10:00:00Z",
+                        ),
+                    )
                     else -> error("Unexpected call ${method.name}")
                 }
             } as GrimmoryApi
@@ -90,6 +97,15 @@ class JournalPullTest {
             pullGrimmoryJournalCache(api, "test", entries, repository) { loaded, total ->
                 if (loaded == total) change()
             }
+        }
+        val dao = database.journalDao()
+        for (id in listOf("delete", "unsent")) {
+            assertEquals(0, dao.getReadingEventsForItem(id).size)
+            assertEquals(0, dao.getReadingSessionsForItem(id).size)
+        }
+        for (id in listOf("edit", "dirty", "unchanged", "new")) {
+            assertEquals(1, dao.getReadingEventsForItem(id).size)
+            assertEquals(1, dao.getReadingSessionsForItem(id).size)
         }
     }
 

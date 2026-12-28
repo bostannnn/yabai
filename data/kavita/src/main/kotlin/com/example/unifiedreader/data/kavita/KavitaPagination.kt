@@ -27,7 +27,10 @@ internal fun HttpResponse.kavitaPagination(): KavitaPagination? =
     headers["Pagination"]?.let { LenientJson.decodeFromString(KavitaPagination.serializer(), it) }
 
 // Missing rows can delete books or cached history. Count the raw rows before filtering unsupported formats.
-internal suspend inline fun <reified T> readKavitaPages(request: (Int) -> HttpResponse): List<T> {
+internal suspend inline fun <reified T> readKavitaPages(
+    itemId: (T) -> Int? = { null },
+    request: (Int) -> HttpResponse,
+): List<T> {
     val first = request(0)
     first.throwIfKavitaError()
     val rows = first.body<List<T>>().toMutableList()
@@ -40,6 +43,7 @@ internal suspend inline fun <reified T> readKavitaPages(request: (Int) -> HttpRe
     // Keep the original page-zero request, then follow the server's numbering if it starts at one.
     check(paging.currentPage in 0..1 && paging.totalPages >= 0) { INCOMPLETE_PAGE_MESSAGE }
     check(paging.totalPages > 0 || rows.isEmpty()) { INCOMPLETE_PAGE_MESSAGE }
+    val seenIds = rows.mapNotNullTo(mutableSetOf(), itemId)
     for (offset in 1 until paging.totalPages) {
         check(rows.isNotEmpty() && rows.size < paging.totalItems) { INCOMPLETE_PAGE_MESSAGE }
         val number = paging.currentPage + offset
@@ -48,6 +52,11 @@ internal suspend inline fun <reified T> readKavitaPages(request: (Int) -> HttpRe
         check(next.kavitaPagination() == paging.copy(currentPage = number)) { INCOMPLETE_PAGE_MESSAGE }
         val page = next.body<List<T>>()
         check(page.isNotEmpty()) { INCOMPLETE_PAGE_MESSAGE }
+        // A server can advance the header while repeating all or part of an earlier page.
+        for (row in page) {
+            val id = itemId(row) ?: continue
+            check(seenIds.add(id)) { INCOMPLETE_PAGE_MESSAGE }
+        }
         rows.addAll(page)
     }
     check(rows.size == paging.totalItems) { INCOMPLETE_PAGE_MESSAGE }

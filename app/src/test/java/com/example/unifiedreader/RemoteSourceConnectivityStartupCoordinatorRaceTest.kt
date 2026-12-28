@@ -82,6 +82,57 @@ class RemoteSourceConnectivityStartupCoordinatorRaceTest {
     }
 
     @Test
+    fun `a late probe failure cannot take a manually synced server offline`() = runTest {
+        val screen = launch { coordinator.checkForScreen(source) }
+        runCurrent()
+        assertEquals(SourceConnectivityState.Checking, policy.reachabilityFor(source))
+
+        policy.markReachable(source)
+        first.completeExceptionally(IOException("timeout"))
+        screen.join()
+
+        assertEquals(SourceConnectivityState.Online, policy.reachabilityFor(source))
+        assertNull(coordinator.sourceErrorsFlow.value[source])
+    }
+
+    @Test
+    fun `changing the stored account releases checking and allows a new screen probe`() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        val servers = RemoteSourceConnectivityStartupCoordinator(listOf(healthCheck), policy, fixture.sources)
+        val old = launch { servers.checkForScreen(source) }
+        runCurrent()
+        val stored = checkNotNull(fixture.kavitaCredentials.sessionFlow.value)
+        fixture.kavitaCredentials.save(stored.copy(username = "other"))
+        runCurrent()
+        assertNull(servers.currentStates()[source])
+
+        val current = launch { servers.checkForScreen(source) }
+        runCurrent()
+        first.completeExceptionally(IllegalStateException("Unauthorized"))
+        old.join()
+        assertEquals(SourceConnectivityState.Checking, policy.reachabilityFor(source))
+        assertNull(servers.sourceErrorsFlow.value[source])
+        second.complete(RemoteSourceHealthCheckResult.Online)
+        current.join()
+        assertEquals(SourceConnectivityState.Online, policy.reachabilityFor(source))
+    }
+
+    @Test
+    fun `a token renewal keeps the probe for the same server valid`() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        val servers = RemoteSourceConnectivityStartupCoordinator(listOf(healthCheck), policy, fixture.sources)
+        val retry = launch { servers.retrySource(source) }
+        runCurrent()
+        val stored = checkNotNull(fixture.kavitaCredentials.sessionFlow.value)
+        fixture.kavitaCredentials.save(stored.copy(accessToken = "renewed"))
+        runCurrent()
+        first.complete(RemoteSourceHealthCheckResult.Online)
+        retry.join()
+
+        assertEquals(SourceConnectivityState.Online, policy.reachabilityFor(source))
+    }
+
+    @Test
     fun `an older success cannot overwrite a newer failure`() = runTest {
         val older = async { coordinator.retrySource(source) }
         runCurrent()

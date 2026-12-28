@@ -350,7 +350,7 @@ class KtorKavitaApi(
         if (!resolvedApiKey.isNullOrBlank()) {
             activeApiKey = resolvedApiKey
         }
-        readKavitaPages<KavitaSeriesDto> { page ->
+        readKavitaPages<KavitaSeriesDto>(itemId = KavitaSeriesDto::id) { page ->
             httpClient.post("$normalizedBaseUrl/api/Series/all-v2") {
                 bearerAuth(accessToken)
                 contentType(ContentType.Application.Json)

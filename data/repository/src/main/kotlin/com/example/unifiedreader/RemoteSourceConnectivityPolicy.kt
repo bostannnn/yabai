@@ -8,6 +8,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 
 @Singleton
@@ -111,6 +112,18 @@ class RemoteSourceConnectivityPolicy @Inject constructor() {
                 current + (sourceType to SourceConnectivityState.Checking)
             }
         }
+    }
+
+    // A sync or reader request can settle reachability independently of the probe coordinator.
+    fun finishChecking(sourceType: SourceType, state: SourceConnectivityState): Boolean {
+        val previous = reachabilityBySource.getAndUpdate { current ->
+            when {
+                current[sourceType] != SourceConnectivityState.Checking -> current
+                state == SourceConnectivityState.Unknown -> current - sourceType
+                else -> current + (sourceType to state)
+            }
+        }
+        return previous[sourceType] == SourceConnectivityState.Checking
     }
 
     fun clear(

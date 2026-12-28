@@ -68,6 +68,17 @@ class KavitaCatalogPagingTest {
         assertEquals(listOf("0", "2"), pages)
         assertTrue(failure?.message.orEmpty().contains("503"))
         assertBookKept()
+
+        pages.clear()
+        val repeated = this@KavitaCatalogPagingTest.api {
+            respondJson("""[{"id":11,"libraryId":5,"format":1}]""", pages.size - 1)
+        }
+        val overlap = runSuspendCatching { service(repeated).sync(request) }.exceptionOrNull()
+
+        assertEquals(listOf("0", "1"), pages)
+        assertTrue(overlap is IllegalStateException)
+        assertTrue(overlap?.message.orEmpty().contains("incomplete list"))
+        assertBookKept()
     }
 
     @Test

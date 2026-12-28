@@ -17,6 +17,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 class RemoteSourceConnectivityStartupCoordinator @Inject constructor(
     private val healthChecks: List<@JvmSuppressWildcards RemoteSourceHealthCheck>,
     private val remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
+    private val sources: Map<SourceType, @JvmSuppressWildcards RemoteSource> = emptyMap(),
 ) {
     private val sourceErrors = MutableStateFlow<Map<SourceType, Throwable>>(emptyMap())
     val sourceErrorsFlow: StateFlow<Map<SourceType, Throwable>> = sourceErrors.asStateFlow()
@@ -33,7 +35,12 @@ class RemoteSourceConnectivityStartupCoordinator @Inject constructor(
     private val active = mutableMapOf<SourceType, Probe>()
 
     // Identity is the generation. Overlapping checks inherit the last stable state, never Checking.
-    private class Probe(val previous: SourceConnectivityState, val error: Throwable?)
+    private class Probe(val previous: SourceConnectivityState, val error: Throwable?, val server: Server?)
+
+    // A check can itself renew tokens or switch the active address.
+    private data class Server(val addresses: List<String>, val username: String)
+
+    private fun StoredSourceSession.server() = Server(configuredBaseUrlCandidates(), username)
 
     suspend fun checkConfiguredSources() = coroutineScope {
         if (checkedConfiguredSources) return@coroutineScope
@@ -67,30 +74,39 @@ class RemoteSourceConnectivityStartupCoordinator @Inject constructor(
     private suspend fun checkSource(
         healthCheck: RemoteSourceHealthCheck,
         failureShownAfterMillis: Long = 0L,
-    ): RemoteSourceConnectivityProbeResult {
+    ): RemoteSourceConnectivityProbeResult = coroutineScope {
         val context = currentCoroutineContext()
         context.ensureActive()
         val source = healthCheck.sourceType
         val probe = beginCheck(source)
+        val changes = sources[source]?.sessionFlow?.let { sessions ->
+            launch {
+                sessions.first { it?.server() != probe.server }
+                synchronized(active) { releaseProbe(source, probe, serverChanged = true) }
+            }
+        }
         try {
             val result = checkedNoSoonerThan(failureShownAfterMillis) { healthCheck.check() }
-            return synchronized(active) {
+            synchronized(active) {
                 context.ensureActive()
-                finishCheck(source, result, publish = active.remove(source, probe))
+                finishCheck(source, result, publish = releaseProbe(source, probe))
             }
         } catch (cancelled: CancellationException) {
             cancelCheck(source, probe)
             throw cancelled
+        } finally {
+            changes?.cancel()
         }
     }
 
     private fun beginCheck(source: SourceType): Probe = synchronized(active) {
         val state = remoteSourceConnectivityPolicy.reachabilityFor(source)
+        val server = sources[source]?.sessionFlow?.value?.server()
         val probe = if (state == SourceConnectivityState.Checking) {
-            val prior = active[source]
-            Probe(prior?.previous ?: SourceConnectivityState.Unknown, prior?.error)
+            val prior = active[source]?.takeIf { it.server == server }
+            Probe(prior?.previous ?: SourceConnectivityState.Unknown, prior?.error, server)
         } else {
-            Probe(state, sourceErrors.value[source])
+            Probe(state, sourceErrors.value[source], server)
         }
         active[source] = probe
         remoteSourceConnectivityPolicy.markChecking(source)
@@ -98,15 +114,24 @@ class RemoteSourceConnectivityStartupCoordinator @Inject constructor(
         probe
     }
 
+    // Called under the active lock. Completion can race the session collector, so also check its current value.
+    private fun releaseProbe(
+        source: SourceType,
+        probe: Probe,
+        serverChanged: Boolean = sources[source]?.sessionFlow?.value?.server() != probe.server,
+    ): Boolean {
+        if (!active.remove(source, probe)) return false
+        if (serverChanged) {
+            askedForScreen.remove(source)
+            remoteSourceConnectivityPolicy.finishChecking(source, SourceConnectivityState.Unknown)
+        }
+        return !serverChanged
+    }
+
     private fun cancelCheck(source: SourceType, probe: Probe) {
         synchronized(active) {
-            if (!active.remove(source, probe)) return
-            if (remoteSourceConnectivityPolicy.reachabilityFor(source) != SourceConnectivityState.Checking) return
-            probe.error?.let { error -> sourceErrors.update { it + (source to error) } }
-            when (probe.previous) {
-                SourceConnectivityState.Online -> remoteSourceConnectivityPolicy.markReachable(source)
-                SourceConnectivityState.Offline -> remoteSourceConnectivityPolicy.markUnavailable(source)
-                else -> remoteSourceConnectivityPolicy.clear(source)
+            if (releaseProbe(source, probe) && remoteSourceConnectivityPolicy.finishChecking(source, probe.previous)) {
+                probe.error?.let { error -> sourceErrors.update { it + (source to error) } }
             }
         }
     }
@@ -120,23 +145,22 @@ class RemoteSourceConnectivityStartupCoordinator @Inject constructor(
             onSuccess = { checked ->
                 when (checked) {
                     RemoteSourceHealthCheckResult.NotConfigured -> {
-                        if (publish) remoteSourceConnectivityPolicy.clear(source)
+                        if (publish) remoteSourceConnectivityPolicy.finishChecking(source, SourceConnectivityState.Unknown)
                         RemoteSourceConnectivityProbeResult.NotConfigured
                     }
                     RemoteSourceHealthCheckResult.Online -> {
-                        if (publish) remoteSourceConnectivityPolicy.markReachable(source)
+                        if (publish) remoteSourceConnectivityPolicy.finishChecking(source, SourceConnectivityState.Online)
                         RemoteSourceConnectivityProbeResult.Online
                     }
                 }
             },
             onFailure = { throwable ->
                 if (throwable.isRemoteServerAddressRetryableFailure()) {
-                    if (publish) remoteSourceConnectivityPolicy.markUnavailable(source)
+                    if (publish) remoteSourceConnectivityPolicy.finishChecking(source, SourceConnectivityState.Offline)
                     RemoteSourceConnectivityProbeResult.Offline(throwable)
                 } else {
-                    if (publish) {
+                    if (publish && remoteSourceConnectivityPolicy.finishChecking(source, SourceConnectivityState.Unknown)) {
                         sourceErrors.update { current -> current + (source to throwable) }
-                        remoteSourceConnectivityPolicy.clear(source)
                     }
                     RemoteSourceConnectivityProbeResult.Failed(throwable)
                 }

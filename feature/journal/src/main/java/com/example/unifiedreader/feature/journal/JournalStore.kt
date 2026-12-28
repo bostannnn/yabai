@@ -204,12 +204,12 @@ class RoomJournalRepository(
             val cleanSessions = sessions.map { session -> session.copy(syncState = SyncState.CLEAN).toEntity() }
             val incoming = entries.map { entry -> entry.copy(syncState = SyncState.CLEAN).toEntity() }
             val pull = coroutineContext[JournalPull]?.takeIf { it.sourceType == sourceType }
-            fun replace(mergedEntries: List<ItemJournalEntryEntity>) {
+            fun replace(mergedEntries: List<ItemJournalEntryEntity>, deletedIds: Set<String>) {
                 journalDao.replaceCleanSourceJournalCache(
                     sourceType = sourceType.name,
-                    events = cleanEvents,
+                    events = if (deletedIds.isEmpty()) cleanEvents else cleanEvents.filterNot { it.itemId in deletedIds },
                     entries = mergedEntries,
-                    sessions = cleanSessions,
+                    sessions = if (deletedIds.isEmpty()) cleanSessions else cleanSessions.filterNot { it.itemId in deletedIds },
                     preserveReviewFieldsWhenIncomingBlank = preserveReviewFieldsWhenIncomingBlank,
                     preserveRatingWhenIncomingBlank = preserveRatingWhenIncomingBlank,
                     preserveReadingEventsWhenIncomingIncomplete = preserveReadingEventsWhenIncomingIncomplete,
@@ -222,10 +222,10 @@ class RoomJournalRepository(
                 )
             }
             if (pull == null) {
-                replace(incoming)
+                replace(incoming, emptySet())
             } else {
                 val atStart = pull.entries.associate { it.itemId to it.toEntity() }
-                journalDao.commitJournalPull(sourceType.name, atStart, incoming) { merged -> replace(merged) }
+                journalDao.commitJournalPull(sourceType.name, atStart, incoming, ::replace)
             }
         }
     }
