@@ -167,13 +167,13 @@ class RemoteSourceConnectivityStartupCoordinator @Inject constructor(
             },
         )
 
-    private suspend fun <T> checkedNoSoonerThan(failureMillis: Long, check: suspend () -> T): Result<T> = coroutineScope {
-        val shown = launch { delay(failureMillis) }
-        runSuspendCatching { check() }.also { checked -> if (checked.isFailure) shown.join() else shown.cancel() }
-    }
-
     fun currentStates(): Map<SourceType, SourceConnectivityState> =
         remoteSourceConnectivityPolicy.reachabilityFlow.value
+}
+
+private suspend fun <T> checkedNoSoonerThan(failureMillis: Long, check: suspend () -> T): Result<T> = coroutineScope {
+    val shown = launch { delay(failureMillis) }
+    runSuspendCatching { check() }.also { checked -> if (checked.isFailure) shown.join() else shown.cancel() }
 }
 
 private const val CheckingShownMillis = 600L
