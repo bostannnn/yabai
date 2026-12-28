@@ -22,7 +22,12 @@ change, and the reviewer applies it.
 
 **2026-12-28: round 1 of the review's fixes is in `main` (`31e8693e`); build 35 is not made yet**
 
-Another session ran it: the owner chose, Codex wrote, three Opus reviews with one fix round each. The full table, with the proof for each, is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md), "Phase 2 log". No writer is running; all of `ios/` is free. In short:
+Another session ran it: the owner chose, Codex wrote, three Opus reviews with one fix round each. The full table, with the proof for each, is in [IOS_REVIEW_PLAN.md](docs/plans/IOS_REVIEW_PLAN.md), "Phase 2 log".
+
+**Round 2 runs since the night of 28 December** (as that session reports, on the owner's word: high and medium bugs only). **It holds all of `ios/` until it reports back; nobody else writes there.** Its rows, in order: R4 with R15 (sessions and tokens), R8, R18, R21; R9, R16, E4;
+E2, E3, E6, E7; R10, R12; R17, E11; R11, E5, E9; E8, E10; if there is time P18, P7, P8, P12, P13. Left out: R5 and R13 (the owner decides), R6, E1 and the design rows. Steps 2 and 3 below wait for its end, or they would check code that still changes.
+
+Round 1 in short:
 
 - **The start:** the catalog is read once instead of twice; the first frame no longer waits for the deletion of the unpacked comics (opening a comic waits instead); a newer snapshot replaces one that is still waiting (4 full computes for a burst before, 1 now).
   Read again in the code for this entry: loading also ends when a read fails, and no comic opens before the deletion is done.

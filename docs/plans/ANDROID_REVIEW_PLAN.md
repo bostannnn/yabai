@@ -5,9 +5,10 @@ inconsistencies and refactor candidates. Phase 1 (this list) changes no code. Ph
 
 ## Where this stands
 
-**28 December 2026: two rounds of fixes are written and merged on `claude/magical-bose-f39566` (see the Phase 2 log at the
-end). Nothing is pushed or installed, and nothing was judged on the owner's tablet.** Next: the owner's decisions listed at
-the end of the log.
+**29 December 2026: rounds 1 and 2 are released as 0.58.0. Round 3 (the bugs that lose data or leave wrong state) is
+written and reviewed on seven branches, but not built or tested: the PC was off that night. Nothing of round 3 is on
+`main`.** Next: switch the PC on (or allow a build on the Mac), then test, fix and merge piece by piece as the Phase 2 log
+says at its end.
 
 - Read from local `main` at `4903bc01` (0.57.0 plus docs).
 - Seven Codex readers (gpt-6.3-astra, read only), one per area: the Library screen; covers and derived state; sync, sources
@@ -365,6 +366,38 @@ unread and the reader's session flush need the same per-book order as journal sa
 each Downloads row's book by scanning the catalog; `LibraryGridConfiguration.kt:77-80` gives one column at Large on a
 375 dp phone. Already here: R2, P15 (the catalog read twice at a cold start). Its lesson: opening an EPUB before its
 positions are ready lost reading state in four ways there and was taken out.
+
+### Round 3 (night of 28 to 29 December 2026): written, not tested
+
+**The owner's choice:** go on overnight with the high and medium bugs only, in step with the iPhone review session; skip
+the low ones and everything that needs a decision.
+
+**The PC was off (exit 75) from the first test run on.** By the owner's rule nothing was built on the Mac. So: Codex astra
+wrote each piece in its own worktree, a second Codex session reviewed each diff (read only), the writer got up to three
+rounds, and the orchestrator read the reports and the first diffs. **No line of round 3 has been compiled.** Each piece is
+one commit "WIP, untested" on `review-fix/<piece>` (to be squashed with a subject for people); briefs, reports and reviews
+are in `/tmp/yabai-android-review/fix/` on the Mac.
+
+| Piece (branch `review-fix/…`) | Findings | Rounds | State of the last review |
+|---|---|---|---|
+| `13-journal` (`c5c137a0`, 26 files) | E1, R17 | 3 | One ordered write queue per book, reserved before any launch; the delete is one transaction; failures are caught and shown; a visit that began before a delete can no longer write. Second review: sound, two narrower sequences, fixed in round 3; **round 3 not reviewed again.** Wide: it reaches the position paths of all three readers. |
+| `14-kavita-sync` (`ef0c9147`, 6 files) | R2, E9, and the moved chapter of the iPhone review | 1 + the orchestrator's fix | Positions are cleared only after the catalog is saved, in one step that cannot be cancelled in between; a failed upload no longer restarts the sync or fails the saved catalog. Review: E9 correct, one gap (closed by hand). The smallest and safest piece. |
+| `15-sessions` (`6f010d60`, 32 files) | R5a, R14, R15 | 2 | **Not ready. Held back on purpose.** Each review found seven new sequences, the second three blocking (a failed save of a renewed token reported as a good sync; a late sign-in reporting success while the earlier account stays stored). The iPhone's three traps (`15-ios-traps.txt`) were not checked against it. To be redone with the owner awake, perhaps smaller: R14 alone, then the session store. |
+| `16-uploads-reader-prefs` (`f6b92510`, 29 files) | R13, R9 | 3 | One lock per source for the sync's upload and the background upload; the clean-up of reader choices waits for loaded preferences, and progress is saved even if they cannot be read. Round 3 not reviewed again. |
+| `17-device-marks` (`2e7f9fc2`, 9 files) | R12, R10 | 3 | Completions join the running scan and are kept until published; deletion refreshes through the same coordinator; a server's presentation is stored only under that server. Round 2 had introduced two faults, closed in round 3; **round 3 not reviewed again.** No computation moved between threads. |
+| `18-lists` (`7bc35332`, 16 files) | R18a-c, E11, E12 first part | 2 | All five fixed, and four neighbouring gaps the review found. **Open:** a smart list's preview counts series tiles, the saved list counts issues. |
+| `19-downloads-readers` (`a58be56a`, 26 files) | R19a-b, R20a and c, E5, E7a-b, E13a | 2 | All fixed; the review's two blocking points (a present file shown as removed; old page names after a replaced archive) closed in round 2, **not reviewed again.** |
+
+**How to finish, per piece, in this order (14, 18, 17, 16, 19, 13; 15 last or redone):** merge `main` into the branch, run
+its unit tests and detekt on the PC, run the new tests against `main` to see them fail there, read the diff once more,
+squash to one commit with a subject for people, merge into `claude/magical-bose-f39566`. Then all unit tests, detekt and
+lint once, and local `main` with `--ff-only`. **Expect merge conflicts:** 14 and 16 both change
+`KavitaCatalogSyncService.kt`; 13 and 16 both change `ComicsReaderEntry.kt` and `ComicsReaderState.kt`; 13, 15 and 17 touch
+`AppViewModel.kt`; 17 builds on round 2's catalog coordinator.
+
+**For the iPhone's orchestrator, round 3 (the writers' shallow look):** likely in the Swift too: E9 (uploads inside the
+catalog failover), R13, R9, the moved chapter in the quick sync. Not there: E1, R17 (the Swift journal already orders its
+writes). Its own notes to this session are above and in `15-ios-traps.txt`.
 
 Still the owner's to decide: the rest of P2, G-B, R5b, R7 and the design items of "What I suggest", point 3. Not checked in
 the Kotlin: the five candidates of the iPhone review above.
