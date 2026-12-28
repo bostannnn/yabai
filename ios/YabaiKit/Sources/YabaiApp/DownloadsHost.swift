@@ -64,6 +64,7 @@ struct DownloadsHost: ViewModifier {
         onOpenBookPage: { route.requestBook($0, source: $1, downloads: true) },
         onBrowseLibrary: { [origin = route.key] in route.browseFromDownloads(origin) },
         downloadedItemIds: route.ui.downloadedRemoteItemIds, onDownload: owner.onDownloadRemoteItems,
+        availabilityKnown: route.ui.isRemoteItemLocalStateKnown,
         downloadedItems: owner.isDownloadsSheetVisible && owner.downloadsSnapshot.entries.isEmpty
           ? items.filter { route.ui.locallyAvailableRemoteItemIds.contains($0.id) } : []
       ) {

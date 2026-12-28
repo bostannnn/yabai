@@ -25,6 +25,10 @@ public struct RemoteReaderContentPreparer: Sendable {
     connectivity = remoteSourceConnectivityPolicy
   }
 
+  func usesIndexedStorage(_ item: ReadableItem) -> Bool {
+    sources.downloadDataSourceFor(item: item) is any IndexedReaderStorage
+  }
+
   // Main.immediate can finish preparation without suspending.
   enum Preparation: Sendable {
     case finished(RemoteReaderContentPreparationResult)

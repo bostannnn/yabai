@@ -173,17 +173,16 @@ struct DownloadRowModel {
       buttons = entry.canCancel ? [.cancel] : []
     case .Failed, .Finished:
       if entry.status == .Completed, let downloadedItemIds {
-        let absent = entry.actionItems.filter { !downloadedItemIds.contains($0.id) }
-        let missing = absent.compactMap { [item] file -> ReadableItem? in
-          if let item, textEquals(item.id, file.id) { return item }
-          return itemResolver(file.id) ?? (try? file.toReadableItem())
+        // The scan covers only catalog books. The history fallback can still open a removed book.
+        let missing = entry.actionItems.compactMap { file in
+          downloadedItemIds.contains(file.id) ? nil : itemResolver(file.id)
         }
         if !missing.isEmpty {
-          if absent.count == entry.totalItemCount {
+          if missing.count == entry.totalItemCount {
             line = "Not on this device"
             buttons = [.download(missing)]
           } else {
-            line = "\(absent.count) of \(entry.totalItemCount) not on this device"
+            line = "\(missing.count) of \(entry.totalItemCount) not on this device"
             buttons = [.download(missing), .read]
           }
           return
@@ -233,12 +232,13 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
     onOpenBookPage: @escaping (String, SourceType) -> Void,
     onBrowseLibrary: @escaping () -> Void = {},
     downloadedItemIds: ModelStringSet? = nil, onDownload: (([ReadableItem]) -> Void)? = nil,
+    availabilityKnown: Bool = true,
     downloadedItems: [ReadableItem] = [],
     @ViewBuilder bookPagePresentation: @escaping () -> Presentation = { EmptyView() }
   ) {
     _isPresented = isPresented
     inputs = Inputs(snapshot: snapshot, itemsRevision: itemsRevision,
-                    downloadedItemIds: onDownload == nil ? nil : downloadedItemIds)
+                    downloadedItemIds: availabilityKnown && onDownload != nil ? downloadedItemIds : nil)
     self.downloadedItems = downloadedItems
     self.onBrowseLibrary = onBrowseLibrary
     self.bookPagePresentation = bookPagePresentation

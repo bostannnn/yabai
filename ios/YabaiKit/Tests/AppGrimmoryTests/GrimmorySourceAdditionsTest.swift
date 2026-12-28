@@ -155,6 +155,14 @@ struct GrimmorySourceAdditionsTest {
     } catch { #expect(error.localizedDescription == "Unable to resolve Grimmory book id.") }
   }
 
+  @Test func documentRepositoryOptsIntoBackgroundLookup() {
+    let content: any RemoteItemDownloadDataSource = GrimmoryContentRepository(
+      filesDirectory: FileManager.default.temporaryDirectory,
+      grimmoryApiFactory: ClosureGrimmoryApiFactory { _ in AdapterApi() },
+      grimmoryCredentialStore: store, cacheInvalidationDispatcher: { _ in })
+    #expect(content is any IndexedReaderStorage)
+  }
+
   @Test(arguments: [false, true])
   func downloadSurvivesCoverAndAddressChanges(legacy: Bool) async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

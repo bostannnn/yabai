@@ -91,10 +91,10 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
   func schedule() async throws {
     try await controller.scheduleQueuedDownloads(scope: scope, canScheduleSource: ready).value
   }
-  func remove(_ item: ReadableItem) throws -> AppToastMessage {
+  func remove(_ item: ReadableItem, catalog: AppCatalogStateCoordinator? = nil) throws -> AppToastMessage {
     controller.onDeleteRemoteLocalFile(
       stateProvider: provider, updateState: update,
-      scope: scope, item: item, showToast: { toast = $0 })
+      scope: scope, item: item, catalog: catalog, showToast: { toast = $0 })
     return try #require(toast)
   }
 }
@@ -283,6 +283,31 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
     d.toast = nil
   }
 
+  @Test func lateRemovalPreservesCompletedCatalogScan() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel(); d.books.gate.open(); d.toast = nil }
+    let removed = libraryBook("removed"), added = libraryBook("added")
+    d.state = AppUiState(items: [removed], downloadedRemoteItemIds: [removed.id],
+                         locallyAvailableRemoteItemIds: [removed.id])
+    d.comics.stored.withLock { $0 = [removed.id, added.id] }
+    let h = try LibraryCatalogHarness([removed, added], stored: [added.id])
+    defer { h.scope.cancel() }
+    d.books.gate.opened.set(false)
+    try d.remove(removed, catalog: h.coordinator).onDismissed?()
+    try await libraryWait { d.books.started.opened.value }
+
+    d.state.replaceCatalogItems([removed, added])
+    h.coordinator.refreshDownloadedRemoteItemIdsAsync(
+      scope: d.scope, stateProvider: d.provider, updateState: d.update, items: d.state.items)
+    try await libraryWait { !d.state.isRemoteItemLocalStateRefreshing && d.state.downloadedRemoteItemIds.contains(added.id) }
+    d.books.gate.open()
+    try await drainReaderScope(d.scope)
+    #expect(h.downloads.calls.withLock { $0 } == 2)
+    #expect(d.state.downloadedRemoteItemIds == [added.id])
+    #expect(d.state.locallyAvailableRemoteItemIds == [added.id])
+    #expect(!d.state.isRemoteItemLocalStateRefreshing)
+  }
+
   @Test func oldCatalogDeletionRetriesNewCatalogScanOnce() async throws {
     let d = try DownloadActions()
     let scanScope = TaskScope()
@@ -293,25 +318,26 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
     d.comics.stored.withLock { $0 = [removed.id, added.id] }
 
     // Hold the deletion on the second source after it read the old list from the first.
+    let h = try LibraryCatalogHarness([removed, added], stored: [added.id], paused: true)
+    defer { h.scope.cancel(); h.downloads.gate.open() }
     d.books.gate.opened.set(false)
-    try d.remove(removed).onDismissed?()
+    try d.remove(removed, catalog: h.coordinator).onDismissed?()
     try await libraryWait { d.books.started.opened.value }
 
     d.state.replaceCatalogItems([removed, added])
-    d.comics.gate.opened.set(false)
-    let assembler = AppLibraryStateAssembler(
-      localDocumentRepository: LibraryTestDocuments(), remoteDownloadDataSources: [d.comics, d.books])
-    let refresh = AppCatalogAvailabilityRefresh()
-    refresh.start(scope: scanScope, assembler: assembler, updateState: d.update)
-    try await libraryWait { d.comics.calls.withLock { $0 } == 2 }
+    h.coordinator.refreshDownloadedRemoteItemIdsAsync(
+      scope: scanScope, stateProvider: d.provider, updateState: d.update, items: d.state.items)
+    try await libraryWait { h.downloads.started.opened.value }
     d.books.gate.open()
-    try await drainReaderScope(d.scope)
-    #expect(d.state.isRemoteItemLocalStateKnown)
-    #expect(!d.state.isRemoteItemLocalStateRefreshing)
+    try await libraryWait { h.downloads.calls.withLock { $0 } == 2 }
+    #expect(!d.state.isRemoteItemLocalStateKnown)
+    #expect(d.state.isRemoteItemLocalStateRefreshing)
 
-    d.comics.gate.open()
+    h.downloads.gate.open()
+    try await drainReaderScope(d.scope)
     try await drainReaderScope(scanScope)
-    #expect(d.comics.calls.withLock { $0 } == 3)
+    #expect(h.downloads.calls.withLock { $0 } == 2)
+    #expect(d.state.isRemoteItemLocalStateKnown)
     #expect(d.state.downloadedRemoteItemIds == [added.id])
     #expect(d.state.locallyAvailableRemoteItemIds == [added.id])
     #expect(!d.state.isRemoteItemLocalStateRefreshing)

@@ -161,6 +161,13 @@ struct OwnerJournal: JournalRepository {
   let full = CurrentValueFlow(JournalSnapshot())
   let cancelWrites = CurrentValueFlow(false)
   let failedProgressIds = CurrentValueFlow<ModelStringSet>([])
+  let pauseUnread = CurrentValueFlow(false)
+  func takeBackFinishesSince(itemId: String, sinceEpochMillis: Int64) async throws {
+    if pauseUnread.value {
+      firstSave.open()
+      try await releaseSave.wait()
+    }
+  }
   let attempts = CurrentValueFlow(0)
   func observeSnapshot() -> ModelFlow<JournalSnapshot> { writes.flow }
   func observeSnapshotForCatalog(catalogItems: ModelFlow<[ReadableItem]>) -> ModelFlow<JournalSnapshot> {

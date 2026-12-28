@@ -7,6 +7,25 @@ import Testing
 @testable import YabaiUI
 
 @MainActor struct AppOwnerRecoveryAddedTest {
+  @Test func bulkUnreadPreservesNewPageDuringJournalWrite() async throws {
+    let h = try AppOwnerHarness()
+    defer { h.journal.releaseSave.open(); h.stop() }
+    let books = (1...20).map(akiraIssue)
+    let last = try #require(books.last)
+    for book in books {
+      h.sessions.saveProgress(item: book, locator: .init(locatorType: .PERCENT, percent: 1), isFinished: true)
+    }
+    h.journal.pauseUnread.set(true)
+    h.owner.onSetReadStatus(books, markAsRead: false)
+    try await libraryWait { h.journal.firstSave.opened.value }
+    h.sessions.saveProgress(item: last, locator: .init(locatorType: .PAGE, page: 7), syncState: .DIRTY)
+    let fresh = h.sessions.getProgress(item: last)
+    h.journal.releaseSave.open()
+    try await drainReaderScope(h.scope)
+    #expect(h.sessions.getProgress(item: last) == fresh)
+    #expect(books.dropLast().allSatisfy { h.sessions.getProgress(item: $0)?.isExplicitUnreadReset == true })
+  }
+
   @Test func bulkMarkContinuesAfterJournalFailures() async throws {
     let h = try AppOwnerHarness()
     defer { h.stop() }

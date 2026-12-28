@@ -8,6 +8,9 @@ import OSLog
 
 public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
 
+/// Resolving a stored URI can build or wait for a directory index.
+package protocol IndexedReaderStorage: RemoteItemDownloadDataSource {}
+
 /// Only a failed remote open is retained. A downloaded book with a failed
 /// background progress pull still opens and uses the existing sync notice.
 package struct RemoteReaderIssue: Identifiable, Sendable {
@@ -71,7 +74,30 @@ package struct RemoteReaderIssue: Identifiable, Sendable {
       refresh()
       return nil
     }
-    let decision = access.resolve(item: item)
+    if preparer.usesIndexedStorage(item) {
+      return scope.launch { @MainActor [self] in
+        try Task.checkCancellation()
+        let decision = await Self.resolve(access, item)
+        try Task.checkCancellation()
+        guard selection == request else { return }
+        try await proceed(decision, item, request, updateState, scope, refresh, report, retained, mode, skipSync)?.value
+      }
+    }
+    return proceed(access.resolve(item: item), item, request, updateState, scope, refresh, report, retained, mode, skipSync)
+  }
+
+  @concurrent private static func resolve(_ access: ReadableAccessResolver, _ item: ReadableItem) async
+    -> ReadableAccessDecision
+  {
+    access.resolve(item: item)
+  }
+
+  private func proceed(
+    _ decision: ReadableAccessDecision, _ item: ReadableItem, _ request: Int32,
+    _ updateState: @escaping AppUiStateUpdater, _ scope: TaskScope,
+    _ refresh: @escaping ReaderProgressRefresh, _ report: @escaping PendingSyncFailureReporter,
+    _ retained: ReadableItem?, _ mode: ReaderOpenMode, _ skipSync: Bool
+  ) -> Task<Void, Error>? {
     let hasSync = !skipSync && sync.hasSyncFor(item: item)
     if let retained { pending.retainProgressItem(item: retained) }
     refresh()

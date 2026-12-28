@@ -12,7 +12,7 @@ import FeatureReaderCore
   private let snapshots: ObserveAppCatalogSnapshotsUseCase
   private let store: any ReaderSessionStore
   private let covers: RemoteCoverController
-  private let refresh = AppCatalogAvailabilityRefresh()
+  let refresh = AppCatalogAvailabilityRefresh()
   private var firstSnapshot = true
 
   public init(

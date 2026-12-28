@@ -9,6 +9,16 @@ import YabaiUI
 @testable import FeatureDownloads
 
 @MainActor struct DownloadsSheetAddedTests {
+  @Test func removedCatalogBookKeepsRead() async throws {
+    let entry = testEntry(status: .Completed, done: ["book-1"])
+    let source = TestRemoteItemDownloadDataSource(storedItemIds: ["book-1"])
+    let queue = controller(InMemoryDownloadQueueStore(initialEntries: [entry]), source)
+    let row = DownloadRowModel(entry, now: now, downloadedItemIds: [], itemResolver: { _ in nil })
+    #expect(!row.missingFile)
+    #expect(row.buttons == [.read])
+    #expect(try await queue.resolveOpenItem(entryId: entry.id)?.id == "book-1")
+  }
+
   @Test func partiallyMissingBatchStillReadsTheFirstAvailableBook() async throws {
     let ids = (1...10).map { "book-\($0)" }
     let entry = testEntry(status: .Completed, items: ids, done: ModelStringSet(ids))

@@ -96,6 +96,7 @@ public final class LibraryGridPagingWindow {
 
   /// The catalog changed and the pages on the screen are still those from before.
   @ObservationIgnored private var outdated = false
+  @ObservationIgnored private var failedWatch = false
   @ObservationIgnored private var failedRequest: (key: Int?, size: Int, refresh: Bool)?
   public init(
     config: LibraryGridPagingConfig,
@@ -190,6 +191,10 @@ public final class LibraryGridPagingWindow {
               Logger(subsystem: "yabai", category: "Library").error("Grid observation failed")
               outdated = true
               self.source = nil
+              failedWatch = true
+              demandedIndex = nil
+              failedRequest = (max(0, anchor - config.initialLoadSize / 2), config.initialLoadSize, true)
+              failure = String(describing: error)
               continue
             }
             try Task.checkCancellation()
@@ -220,7 +225,7 @@ public final class LibraryGridPagingWindow {
   }
   /// Non-suspending tile hint: only a live observer may start screen load work.
   public func demand(_ index: Int) {
-    guard observer != nil, failedRequest == nil else { return }
+    guard observer != nil, failedRequest == nil || (failedWatch && !loadActive) else { return }
     enqueue(index)
   }
   /// Replay the exact failed page even when the grid has no tiles to send hints.
@@ -291,6 +296,7 @@ public final class LibraryGridPagingWindow {
   }
   private func request(key: Int?, size: Int, refresh: Bool) async throws {
     let ticket = generation
+    failedWatch = false
     isLoading = true
     isRefreshing = refresh
     defer {
@@ -345,13 +351,15 @@ public final class LibraryGridPagingWindow {
         count = pages.reduce(0) { $0 + $1.data.count }
       }
       if itemCount != count { itemCount = count }
-      failure = nil
-      failedRequest = nil
+      if !failedWatch {
+        failure = nil
+        failedRequest = nil
+      }
       revision += 1
     } catch {
       try Task.checkCancellation()
       if error is CancellationError { throw error }
-      guard ticket == generation else { return }
+      guard ticket == generation, !failedWatch else { return }
       // A hint queued during a failed load must not immediately repeat it.
       demandedIndex = nil
       failure = String(describing: error)

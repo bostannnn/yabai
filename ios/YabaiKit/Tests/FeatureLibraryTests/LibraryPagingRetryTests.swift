@@ -64,6 +64,27 @@ private final class RetryCatalog: LibraryGridRootsPagingSource {
     try await settle { pending == nil }
   }
 
+  @Test(arguments: [true, false])
+  func idleWatchFailureOffersRetry(empty: Bool) async throws {
+    let source = RetryCatalog()
+    source.state.withLock { $0.failing = false; if empty { $0.books = [] } }
+    let window = LibraryGridPagingWindow(config: .init(sortMode: .TITLE)) { source }
+    let screen = LibraryScreenState(
+      input: .init(source: .KAVITA, browseContextKey: "root"), paging: window)
+    let observer = Task { try await window.observe() }
+    defer { observer.cancel() }
+    try await settle { window.revision == 1 }
+    if !empty { window.setFirstVisibleIndex(120) }
+    try await failWatch(source)
+    let retry = try #require(screen.pagingRetry)
+    source.state.withLock { $0.books = nil }
+    retry()
+    try await settle { window.revision == 2 }
+    #expect(window.failure == nil)
+    #expect(window.anchor == (empty ? 0 : 120))
+    #expect(source.state.withLock { $0.requests } == [nil, empty ? 0 : 30])
+  }
+
   @Test func failedWatchRestartsOnPageDemand() async throws {
     let source = RetryCatalog()
     source.state.withLock { $0.failing = false }
@@ -129,7 +150,8 @@ private final class RetryCatalog: LibraryGridRootsPagingSource {
     gate.continuation.finish()
     try await settle { !window.isLoading }
     try #require(window.item(at: 0) == screenItem("0"))
-    #expect(window.failure == nil)
+    // The tiles arrived, but the replacement watch still needs a retry.
+    #expect(window.failure != nil)
     try await window.access(0)
     #expect(source.state.withLock { $0.requests } == [nil, 0])
   }
