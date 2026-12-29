@@ -19,7 +19,7 @@ This is a Library interaction study. The reader uses sample prose. The other tab
 
 ## Build and verification
 
-Run `node docs/design/library-studies/build.cjs` from the repository root to regenerate the standalone file. The build uses Loop's catalogue and local artwork, plus navigation paths and the status bar from the earlier generated Loop fixture in `../directions/loop-data.js`.
+Run `node docs/archive/design/library-studies/build.cjs` from the repository root to regenerate the standalone file. The build uses Loop's catalogue and local artwork, plus navigation paths and the status bar from the earlier generated Loop fixture in `../directions/loop-data.js`.
 
-Run `node docs/design/library-studies/verify.cjs` with playwright-core available to Node and Chrome installed. The checks exercise the source and standalone loading paths and the standalone device and interaction matrix. The checks use browser geometry, events and DOM state. They do not measure native device performance.
+Run `node docs/archive/design/library-studies/verify.cjs` with playwright-core available to Node and Chrome installed. The checks exercise the source and standalone loading paths and the standalone device and interaction matrix. The checks use browser geometry, events and DOM state. They do not measure native device performance.
 

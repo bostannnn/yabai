@@ -16,5 +16,5 @@ Swipe the featured book or use the arrows. Tap the central jacket to open detail
 
 This is a browser study, using 390 × 844 and 1280 × 800 viewports. It uses Loop's 36 fictional titles with two sample months. The two alternating reader passages are placeholders. Changes stay in memory and do not update a server or device.
 
-- Build the portable file with `node docs/design/directions-3/build.cjs`.
-- Run `node docs/design/directions-3/verify.cjs` with Google Chrome installed and `playwright-core` on Node's module path. It checks both versions, layout geometry, cover selection, filters, ratings, navigation, motion and Journal interactions. The CSS filter check tests browser activation, without judging pixel output or native performance.
+- Build the portable file with `node docs/archive/design/directions-3/build.cjs`.
+- Run `node docs/archive/design/directions-3/verify.cjs` with Google Chrome installed and `playwright-core` on Node's module path. It checks both versions, layout geometry, cover selection, filters, ratings, navigation, motion and Journal interactions. The CSS filter check tests browser activation, without judging pixel output or native performance.

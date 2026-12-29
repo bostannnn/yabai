@@ -1,6 +1,6 @@
-@font-face{font-family:Manrope;src:url(../loop-system/screens/base/fonts/manrope.ttf);font-weight:200 800}
-@font-face{font-family:Crimson;src:url(../loop-system/screens/base/fonts/CrimsonPro-Variable.ttf);font-weight:200 900}
-@font-face{font-family:Crimson;src:url(../loop-system/screens/base/fonts/CrimsonPro-Italic-Variable.ttf);font-weight:200 900;font-style:italic}
+@font-face{font-family:Manrope;src:url(../../../design/loop-system/screens/base/fonts/manrope.ttf);font-weight:200 800}
+@font-face{font-family:Crimson;src:url(../../../design/loop-system/screens/base/fonts/CrimsonPro-Variable.ttf);font-weight:200 900}
+@font-face{font-family:Crimson;src:url(../../../design/loop-system/screens/base/fonts/CrimsonPro-Italic-Variable.ttf);font-weight:200 900;font-style:italic}
 *{box-sizing:border-box}
 body,h1,h2,p{margin:0}
 body{background:#e4e3df;color:#252525;font:600 14px Manrope,sans-serif}

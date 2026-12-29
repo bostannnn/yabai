@@ -4,7 +4,7 @@ const names={chrome:'Chrome',liquid:'Liquid',alloy:'Alloy'}
 const directions=Object.keys(names), pages=['library','details','journal']
 const all=books.map(b=>b.id), get=id=>books[id-1], num=n=>String(n).padStart(2,'0')
 const order=[5,3,20,4,9,17,23,30,1,11,12,7,8,14,6,2,19,16,10,18,13,15,21,22,...all.slice(23).filter(i=>i!==30)]
-const art=b=>b.cover.startsWith('data:')?b.cover:'../loop-system/screens/base/'+b.cover
+const art=b=>b.cover.startsWith('data:')?b.cover:'../../../design/loop-system/screens/base/'+b.cover
 const pos=id=>Math.round(get(id).percent*get(id).pages/100)
 const status=id=>({PAUSED:'Paused',ABANDONED:'Abandoned',READING:'In progress',READ:'Finished'})[get(id).status]||'Unread'
 const groups=['All titles','In progress','Finished','Unread','Saved','Paused','Abandoned']

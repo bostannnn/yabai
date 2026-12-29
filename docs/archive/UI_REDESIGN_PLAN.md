@@ -118,7 +118,7 @@ the design system in `docs/design/system/` (the source of truth for every screen
 
 - **Third pass picked 2026-10-24: the moments between screens.** A review of 0.17.1 on the emulator
   and in code found the surfaces no board had covered: https://claude.ai/artifact/EeiAPfFXXD8mFUfENQMGHM
-  (17 cards with today's screenshots and a proposal each; copy in `docs/design/third-pass/`). Picks,
+  (17 cards with today's screenshots and a proposal each; copy in `docs/archive/design/third-pass/`). Picks,
   no notes: Do for the Finished screen, toasts, the splash, the shelf browser, footnotes, the
   journal's "+", the book page's "Your reading", tile baselines and one progress format, page
   colours and settings units, the EPUB page frame, and the kit drift sweep; Maybe for the opening
@@ -516,8 +516,8 @@ step below lands and is judged on the emulator, then the tablet, before the next
 ## 8. Second pass: cover-led and alive `[ ]`
 
 Approved 2026-10-22 (see Decisions). **Build spec:
-[`docs/design/second-pass/README.md`](../design/second-pass/README.md)**: the mock image for every
-change (`docs/design/second-pass/mocks/`), exact sizes and behaviour, what each step depends on, what
+[`docs/archive/design/second-pass/README.md`](design/second-pass/README.md)**: the mock image for every
+change (`docs/archive/design/second-pass/mocks/`), exact sizes and behaviour, what each step depends on, what
 can run in parallel, and what was rejected. Where this section and the spec disagree, fix both.
 
 Build in the order below (8.0 first, 8.9 last); the order puts the cheapest changes with the widest
@@ -638,7 +638,7 @@ Built 2026-10-23 on `claude/ui-redesign-step-8-2` (on top of 8.2), released in 0
 has no Kavita or Stump source), only its unit-tested parts.
 
 - [x] Mock the phone layout and the series view header first: board
-      https://claude.ai/artifact/G4aXzrCHb1o66ntsWCE3Wk (`docs/design/second-pass/pages/library-phone.html`;
+      https://claude.ai/artifact/G4aXzrCHb1o66ntsWCE3Wk (`docs/archive/design/second-pass/pages/library-phone.html`;
       picks save to the page). Picked 2026-10-23: the phone home Do; the phone reading card A (a 96 dp
       cover with the buttons in a row under it); the series header B (the reading card for the
       issue to read next). The two data questions were left open and taken as proposed: the card
@@ -1113,7 +1113,7 @@ Paper, and at phone landscape (891 x 411 dp through `wm size`, drawer). Not yet 
 ### 8.9 Screen passes `[~]` (each mocked first)
 
 - [x] Mock the journal below its header first: board https://claude.ai/artifact/2XyoEPyPe98aN3xweVFbkY
-      (`docs/design/second-pass/pages/journal.html`; picks save to the page), 2026-10-23. Picked: the
+      (`docs/archive/design/second-pass/pages/journal.html`; picks save to the page), 2026-10-23. Picked: the
       month heatmap Do, Year A (twelve months), When you read Maybe, one Finished row Don't (the two
       rows stay), Ratings Do, Most read B (side by side), the day and book sheet Do, the empty month
       Do.
@@ -1167,7 +1167,7 @@ Paper, and at phone landscape (891 x 411 dp through `wm size`, drawer). Not yet 
         the title shows; it takes its glass when anything scrolls under it and the name once the
         hub's title has gone (`SettingsScrollReporter` from the shared page container).
   - [x] Mock the pages first: board https://claude.ai/artifact/YJg8ydR6QvxnFogMAc8tc8
-        (`docs/design/second-pass/pages/settings.html`; picks save to the page). Picked 2026-10-23:
+        (`docs/archive/design/second-pass/pages/settings.html`; picks save to the page). Picked 2026-10-23:
         page titles Don't (a page's name stays in the bar), theme Do, connected server Do,
         unconnected server Do, Filter chips A, Source order Do, sync Do, licenses Do.
   - [x] Pages, built the same day, checked on the emulator at 800 dp (Graphite, no server):
@@ -1195,7 +1195,7 @@ Paper, and at phone landscape (891 x 411 dp through `wm size`, drawer). Not yet 
 - [~] Downloads sheet, Kavita landing, first run, built 2026-10-23 on `claude/ui-redesign-step-8-69954f`
       (f7007946) and merged to main (not released). All unit tests pass (both lines).
   - [x] Mock them first: board https://claude.ai/artifact/586zsjvQUR4N6VJCPUyexC
-        (`docs/design/second-pass/pages/downloads-kavita-start.html`, today's screenshots of a fresh
+        (`docs/archive/design/second-pass/pages/downloads-kavita-start.html`, today's screenshots of a fresh
         install in `pages/img/today-start/`; picks save to the page). Picked 2026-10-23: the running
         download first Do, finished by day Do, the empty sheet Do, the space downloads take Don't;
         the Collections / Reading lists header Maybe (built: the switch only, the name stays in the
@@ -1285,7 +1285,7 @@ Before: `ReaderCompletionDialog` (reader-core) was an `AppDialog` titled "Finish
 EPUB page read 99%.
 
 - [x] Mock first: board https://claude.ai/artifact/2Kdx3suRVqewsTWQ2zgqWL
-      (`docs/design/third-pass/pages/finished.html`, 2026-10-24). Picked, no notes: layout A (the
+      (`docs/archive/design/third-pass/pages/finished.html`, 2026-10-24). Picked, no notes: layout A (the
       card), numbers Don't, rating and note Do, next Do, phone Do, light theme Do, motion Do, when it
       opens A (as today).
 - [x] `JournalFinishedScreen` (feature:journal, the owner of the rating and note; the old dialog's
@@ -1337,7 +1337,7 @@ emulator (`yabai_tablet_35` on 5558, Graphite, the Local library) at 800 dp port
 (1462, both lines). Not yet on the tablet.
 
 - [x] Mock first: board https://claude.ai/artifact/KmWDzyBYWgTbE1urzEGSbT
-      (`docs/design/third-pass/pages/toasts.html`, 2026-10-24). Picked, no notes: look B (glass),
+      (`docs/archive/design/third-pass/pages/toasts.html`, 2026-10-24). Picked, no notes: look B (glass),
       placement Do, downloads Do, Mark finished / unread B (no Undo), removals Do, sync failures Do,
       "Updated to" Don't (it keeps today's snackbar), import Do.
 - [x] Kit (`AppToast.kt`): `AppToastMessage` (text, a second line, `AppToastIcon`, an action, and
@@ -1395,7 +1395,7 @@ theme, through grey on a light device in a dark theme (about a second on the emu
 behind the app was the same light or dark grey.
 
 - [x] Mock first: board https://claude.ai/artifact/NVtBG1PaX5uZJWzUHAd5bL
-      (`docs/design/third-pass/pages/splash.html`, 2026-10-24). Picked, no notes: mark A (the icon's
+      (`docs/archive/design/third-pass/pages/splash.html`, 2026-10-24). Picked, no notes: mark A (the icon's
       monochrome layer in the theme's `primary`), colour Do (the board says Don't: a mis-pick, corrected
       in chat and on the board), hand-off A (Android's own exit), hold Do.
 - [x] `core-splashscreen` 1.2.0. `MainActivity`'s manifest theme is `Theme.UnifiedReader.Launch` until
@@ -1451,7 +1451,7 @@ not committed at the time; checked on the emulator (`yabai_tablet_35` on 5558, d
 library) at 800 dp and at phone width. All unit tests pass (1481, both lines). Not yet on the tablet.
 
 - [x] Mock first: board https://claude.ai/artifact/7m7UaCdjeJaVekarw6dHqR
-      (`docs/design/third-pass/pages/tiles.html`, 2026-10-24). Picked, no notes: all seven Do
+      (`docs/archive/design/third-pass/pages/tiles.html`, 2026-10-24). Picked, no notes: all seven Do
       (`browser-tile`, `browser-tabs`, `browser-empty`, `baseline`, `progress-format`, `first-page`,
       `in-progress-1`).
 - [x] One progress rule on `ItemProgressSummary` (feature:library): `isJustStarted` (under 1%, or on the
@@ -1503,7 +1503,7 @@ Built 2026-10-24 in worktree `ui-redesign-step-9-a92d10` (branch `claude/ui-rede
 Local library). All unit tests pass (1484, both lines). Not yet on the tablet.
 
 - [x] Mock first: board https://claude.ai/artifact/XbFW4XEbLT15Q7Mfn9WjKk
-      (`docs/design/third-pass/pages/bookpage.html`, 2026-10-24). Picked: `reading-place` B,
+      (`docs/archive/design/third-pass/pages/bookpage.html`, 2026-10-24). Picked: `reading-place` B,
       `reading-content` Don't, `file-facts` Do, `remove-row` Maybe, `journal-plus` Do. Asked in chat,
       answered: no "Your reading" section at all (B is moot), and the remove row for both removals
       (the board's store carries the answers as notes).
@@ -1533,7 +1533,7 @@ bf5986bc); checked on the emulator (`yabai_tablet_35` on 5558, debug build, the 
 on a spread and at 412 dp phone width. All unit tests pass (1498, both lines). Not yet on the tablet.
 
 - [x] Mock first: board https://claude.ai/artifact/NY2eKeFXcGkoMrAQ21d3EG
-      (`docs/design/third-pass/pages/reading.html`, 2026-10-25), picks in its store, collection `picks`. Picked, no
+      (`docs/archive/design/third-pass/pages/reading.html`, 2026-10-25), picks in its store, collection `picks`. Picked, no
       notes: `page-colours`, `settings-units`, `page-frame`, `chapter-line`, `footnote`, `go-to-note` and `phone` Do;
       `follow-app` Neither. Asked in chat: Follow app goes, and a book you haven't set opens on the colour last
       picked in any book (Paper until the first pick, the option said; built as Paper or Black by the app theme
@@ -1628,7 +1628,7 @@ e19a46c7); checked on the emulator (`yabai_tablet_35` on 5558, debug build, the 
 All unit tests pass (1505, both lines). Not yet on the tablet.
 
 - [x] Mock first: board https://claude.ai/artifact/SoNFnTKYbb1HL7VQtEXRtk
-      (`docs/design/third-pass/pages/opening.html`, 2026-10-25). The picks didn't reach the board's store (the tab
+      (`docs/archive/design/third-pass/pages/opening.html`, 2026-10-25). The picks didn't reach the board's store (the tab
       kept them); pasted in chat with Copy picks: `opening-look` A, and `opening-words`, `handoff`, `error-screen`,
       `error-words`, `comics-loading`, `unsupported`, `download-again` and `phone` Do, no notes.
 - Found while making the board (main with 9.6, debug build): opening a cached EPUB faded from the library through a
@@ -1786,7 +1786,7 @@ Seen, left as they are:
 
 ### 9.9 Fixes from the tablet: Kavita in one tap, book facts `[~]` (fixes board)
 
-Found by the user on the tablet on 0.19.0 (2026-10-25), mocked on `docs/design/third-pass/pages/fixes.html` (live
+Found by the user on the tablet on 0.19.0 (2026-10-25), mocked on `docs/archive/design/third-pass/pages/fixes.html` (live
 board: https://claude.ai/artifact/1QaNozs5CV86DuJKDgcoZG, picks in its store, collection `picks`) and built in worktree
 `ui-redesign-step-9-issues-7c94a9` (branch `claude/ui-redesign-step-9-issues-7c94a9`, at main 42128ac8). Picked:
 `kavita-item` Do, `kavita-lists` B, `description` Do, `length` Do, `published` Do.

@@ -4,6 +4,8 @@
 
 **Start with the [Finishing plan](#finishing-plan).** It sets the order of what is left.
 
+**Since 29 December 2026 [docs/design/README.md](../design/README.md) names the source for each screen.** The links to `screens/Yabai.html` below are to the first prototype, Loop 1.0. For the frame, the Library, Lists and the Journal it is out of date and must not be built from; the current prototype is [motion/index.html](../design/loop-system/motion/index.html). For the readers, book details, Settings, Filters and the sheets it still holds.
+
 **Review [Phase 0.5 · Backgrounds and visual depth](#phase-05--backgrounds-and-visual-depth).** Open `output/captures/loop-depth-05/Compare.html` locally. Compare Graphite panels in Library, Book details and reading settings against build 25 and Loop. Use Motion to check the panel edges while opening, scrolling and closing.
 
 **The EPUB reader is complete for review.** [3.5 and 3.6](../design/loop-system/implementation/STATUS.md#epub-notes-translation-and-recovery) (notes, translation, opening, finishing and recovery) were built on 25 December: open `output/captures/loop-epub-35/Compare.html`. Library 1.1–1.7, Book details and EPUB 3.2–3.4 still await visual review. The [3.4 comparison](../design/loop-system/implementation/STATUS.md#epub-typography-and-paper) covers text scaling and publisher styles.
@@ -238,7 +240,7 @@ The table below keeps the older step numbers, because the rest of this file uses
 
 - "Follow device" switches between Loop's Paper and Graphite. Wallpaper colours (Android 12 and later) are a separate theme that the reader picks.
 - Sheets keep the approved plain dimming. The page behind a sheet steps back since 26 December 2026; it is not blurred.
-- Loop's look wins over `docs/design/system/`. Correct the system in the same change.
+- Until 29 December 2026 Loop's look won over `docs/design/system/`. Now the owner's dated decisions there come first, then the Android app, then the current prototype, then Loop 1.0 ([order](../design/README.md#where-to-look)).
 
 **Known differences by screen** (found on an emulated tablet with 0.52.0, in the 14–20 December iPhone captures and in code; check each against the current build before fixing it)
 
@@ -278,7 +280,7 @@ The [depth and motion prototype](../design/loop-system/motion/index.html) is in 
 
 ## What governs the work
 
-- **Visual target.** The rendered [Loop prototype](../design/loop-system/screens/Yabai.html?view=scroll&mode=graphite) and its live component examples govern appearance and states. Keep the approved glass dock behavior, the book-only Scroll view described in 3.1 and the dim-only sheet backdrop in 0.4. A difference that makes a screen clearer or easier to use needs no approval in advance (25 December 2026). Record the screen, state and reason.
+- **Visual target.** The source that [docs/design/README.md](../design/README.md#where-to-look) names for the screen governs appearance and states: the current prototype for the frame, Library, Lists and Journal, and the first [Loop prototype](../design/loop-system/screens/Yabai.html?view=scroll&mode=graphite) with its component examples for the rest. Keep the approved glass dock behavior, the book-only Scroll view described in 3.1 and the dim-only sheet backdrop in 0.4. A difference that makes a screen clearer or easier to use needs no approval in advance (25 December 2026). Record the screen, state and reason.
 - **Written rules.** Cross-check [Library](../design/system/project/components/LibraryHome/README.md), [dock](../design/system/project/components/AppTabBar/README.md) and component notes against Loop. Some notes were changed to describe the first native pass. Review those edits and correct conflicting guidance using the rendered reference and approved exceptions. Never adjust Loop or acceptance criteria solely to make the current build pass.
 - **Scope.** Preserve library data, permissions, progress, downloads, sync, account state, source behavior, rendering engines, saved preferences and existing gestures. Keep fallback views available where practical. Review intentional behavior changes separately.
 - **Tracking.** This plan sets the review order. The [older roadmap](../design/loop-system/implementation/ROADMAP.md) starts with Book details. Its step IDs below still point to the [192 reference states and native entry points](../design/loop-system/implementation/coverage.csv). Those states include errors and variations of the same screen. Record build-specific results in the [delivery log](../design/loop-system/implementation/STATUS.md).

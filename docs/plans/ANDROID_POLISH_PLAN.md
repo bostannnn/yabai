@@ -7,6 +7,8 @@ want to work on them". This plan holds those elements: what is weird, why, what 
 app (PC emulator, tablet and phone size), then shown in a clickable mockup in `docs/design/loop-system/polish/`: the app as it
 is beside two or three clearly different versions, real covers, Graphite and Paper, tablet first, with movement that also plays
 slowly. The owner chooses. Good design and UX come before a match with Loop. Only the owner accepts a screen.
+What was chosen here is the current look: `docs/design/README.md` is its entry page, and each decision is also written into
+`docs/design/system/` and drawn in the current prototype, `docs/design/loop-system/motion/index.html` (since 29 December 2026).
 
 **Work split on 27 December.** This session: all Android code, this file, the polish mockups, both PC emulators. The iPhone's orchestrator
 (`local_98e2f20b`): `ios/`, `IOS_PORT_PLAN.md`, `LOOP_NATIVE_PLAN.md`. Shared: `docs/design/system/` and local `main`. Until
