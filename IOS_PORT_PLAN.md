@@ -20,6 +20,19 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-29, afternoon: the tests that fail only on GitHub. One was a fault of the app, seven are still open**
+
+- **The download test found a real fault.** A download asked about its server twice when both its steps found the server unknown at the same moment. Looking and asking are one step now
+  (`RemoteSourceConnectivityStartupCoordinator.checkIfUnknown`); `manyWhoFindAServerUnknownAskItOnce` fails without it. All 4,662 Swift tests pass here.
+- **Seven drawing tests fail on GitHub only,** and all of them scroll by themselves: the page strip and the page picker (`ReaderLoopControlsTests`, `PdfPageThumbnailsTest`), Lists (`ListFlightRenderTests`,
+  `ListPageWideRenderTests`) and the Library (`LibraryFoldViewportTests`, two). Ruled out here, each by a run that passed: a slower Mac (4 to 7 times), one test at a time, the whole bundle, the macOS 26.5 SDK in the tests and in
+  their launcher, windows off the screen, and one pixel per point. Scroll bars that always show break the picker too, but in another way. Left: GitHub's macOS 26.7.3 (this Mac has 26.6.2), its virtual display, or Swift 6.4.2.
+- **The next step is a trial on GitHub** with a probe that says where the strip and the picker stop, on `macos-26` and on `xcode-27`. It waits for the owner's word, because it is a push.
+- **The first-launch job:** the app was never at fault. GitHub's new simulator was still setting itself up when the app was opened. `ci-smoke.sh` starts it before the build and tries a second time; it passed here at once.
+- **Fewer Macs:** GitHub cancels a job after 15 minutes when no Mac is free, which happened to most of ours. The unsigned build and the first launch are one job now ("iPhone app"), and a change to the notes alone starts none.
+- **The Journal follows Android 0.64.2** (the owner's decision of 29 December, passed on by the Android session): a day with nothing but finishes and no reading time is not a day read. No square, no star, not in a run; its books stay
+  under Finished. Seen on both apps and not decided: a day's square rounds minutes up while its sheet rounds them down, and reading past midnight can say "Read 23:59" on its first day.
+
 **2026-12-29, later: build 41 driven and measured on the owner's iPhone. No freezes; the owner sees no big problems and wants to finish**
 
 `YabaiUITests/LoopPhoneSpeedTests.swift` drove the installed app with the owner's library (2,190 books in Grimmory, 1,477 titles in Kavita) while Time Profiler recorded the whole phone. It opened no book, so nothing was added to the Journal. The app on the phone was not replaced.
@@ -40,7 +53,7 @@ change, and the reviewer applies it.
 - **Not measured:** the readers, since opening a book writes a reading session.
 - **How to repeat it.** Build for testing with `generic/platform=iOS`, take `UITargetAppPath` and Yabai.app out of the `.xctestrun` and set `UseUITargetAppProvidedByTests`: then only the test program goes on the phone. A free Apple account allows three such apps there. The owner agreed to remove "Fold trial" for it, and the test program was removed afterwards. The test tool reads the screen about once a second, which costs the app up to 50 ms each time; those samples are left out above, except in the dropped frames. With them, the first opening of Lists and the first return to the Library count as hangs of 0.35 and 0.40 s for Instruments; without the tool they stay at or below about 0.25 s.
 - `XCTHitchMetric` always answers 0 for this app. `XCTOSSignpostMetric.scrollingAndDecelerationMetric` works.
-- **GitHub's iPhone tests are still red** (run 52477663784, on `595e079a`): eight tests that pass on this Mac, and the first-launch job was cancelled after 15 minutes.
+- **GitHub's iPhone tests are still red** (run 52477663784, on `595e079a`): eight tests that pass on this Mac, and the first-launch job was cancelled after 15 minutes. See the entry above.
 
 **2026-12-29: build 41 is on the owner's iPhone (code of `7d3c52e6`): the checks for the version, their eight fixes, and search that ignores accents**
 

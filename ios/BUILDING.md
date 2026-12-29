@@ -36,7 +36,8 @@ interactive login or Keychain approval.
 
 The [iOS workflow](../.github/workflows/ios.yml) runs on relevant pushes, pull requests to main,
 and manual runs. The jobs run Swift and installer tests, check first launch and tab switching on
-a disposable simulator, and build an unsigned Release IPA. No Apple credentials are needed.
+a disposable simulator, and build an unsigned Release IPA. The first launch gets a second try, because
+a new simulator can still be busy with itself. No Apple credentials are needed.
 The phone app uses fonts from `feature/reader-epub/src/main/assets/fonts/`, so keep the full
 repository checkout. For local checks run the following from the repository root.
 
