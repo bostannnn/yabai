@@ -24,9 +24,12 @@ again (R7). The owner confirmed R7 for Android on 28 December and it is built on
 
 ## BookOrbit
 
-Paused until the iPhone port is done. The server refactor shipped in 0.48.0 and 0.49.0. Stump was removed in 0.50.0.
-Grimmory stays. The owner has yet to decide whether both servers can be active together. One proposal is to switch
-between them and match books by path, then ISBN, then title and author to keep downloads, lists, Journal and positions.
+- [BookOrbit](docs/plans/BOOKORBIT_PLAN.md) — Researched on 29 December against the owner's server (3.14.0): it can be
+  the server for books and comics and holds everything the "server is the source of truth" rule names. The owner said
+  yes the same evening: Grimmory and Kavita stay, BookOrbit comes beside them, sign-in with an API key. Android slices
+  1 to 6 are being built on branches `bookorbit/*` (Codex writes and reviews); nothing is on `main`. The screen ideas
+  ([research](docs/plans/BOOKORBIT_IDEAS.md)) are being redrawn in the current look and wait for the owner. Next: read
+  the run's result, then the owner tries it on the emulator.
 
 ## Ideas without a date
 
