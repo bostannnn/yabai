@@ -804,6 +804,19 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
   drops such a session as soon as any server session of the same book overlaps it, however short the server's is, and another
   device never gets it at all. Not proven on the owner's data (a release build's database cannot be read); the code path is
   certain, which of the two losses made these 26 is not.
-- **Proposed, not built:** on an overlap keep the longer of the two sessions; then look at how often progress is sent to
-  Kavita while reading. For "finished": time is too unreliable to judge by, so keep "the last page was shown" and add "Not
-  finished" to a book's sheet. The owner has not chosen.
+- **Withdrawn:** "on an overlap keep the longer of the two sessions". The owner's rule (29 December 2026): **the server is
+  the source of truth, yabai is a client that pushes and pulls; a new device must be able to rebuild everything from the
+  server.** A fix that prefers what only this device knows is the wrong direction.
+- **What each server can hold (read in Kavita's code, branch `develop`, and in yabai's upload code):**
+  - Grimmory takes whole sessions from the client (`GrimmoryReadingSessionRequestDto`: start, end, seconds, progress), so
+    reading without a connection arrives later with its real times. A new device gets it back.
+  - Kavita takes no session and no time. `POST /api/Reader/progress` carries a page only; `ReadingSessionService.UpdateProgress`
+    stamps it with the server's clock. A chapter's time is the span between the first and the last progress call that reach
+    the server within 10 minutes of each other. One call gives a chapter no time. So reading without a connection, pushed
+    afterwards in one call per chapter, is stored with the upload's date and no time, and nothing yabai sends later can
+    correct it. The only other source is `mark-*-read` with `generateReadingSession`, which writes an estimate (from the
+    chapter's length, ending at the moment of the call, `IsGenerated = true`).
+  - yabai's `local:` sessions for Kavita exist only on the device: there is no call to send them with.
+- **Open, the owner's choice:** see the report of 29 December 2026 (send progress from the moment a book opens; for reading
+  without a connection on Kavita either accept "no time" or let Kavita write its estimate; ask Kavita's authors for a session
+  upload). For "finished": time is too unreliable to judge by. Nothing built.
