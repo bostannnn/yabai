@@ -11,10 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.libraryBookTitle
+import com.example.unifiedreader.feature.lists.wantToReadNote
 import com.example.unifiedreader.feature.lists.AddToListSheet
 import com.example.unifiedreader.feature.lists.ListCover
 import com.example.unifiedreader.feature.lists.NewListDialog
@@ -64,12 +64,7 @@ internal fun AddToListHost(
         serverLists = shelves,
         itemsById = itemsById,
         cover = cover,
-        wantToReadNote = items.map { it.sourceType }.distinct().filter {
-            it in connectedSources && SourceCapability.WANT_TO_READ in it.profile.capabilities
-        }.takeIf { it.isNotEmpty() }?.let { sources ->
-            if (sources.size == 1) "Also on ${sources.single().displayName()}'s Want to read"
-            else sources.joinToString(" and ", prefix = "Also on ") { it.displayName() }
-        },
+        wantToReadNote = wantToReadNote(items.map { it.sourceType }.toSet().intersect(connectedSources)),
         onSetInList = { list, inList -> listsViewModel.setInList(list, items, inList, onFailure = onShelfFailure) },
         onNewList = { isNewListOpen = true },
         onDismiss = onDismiss,

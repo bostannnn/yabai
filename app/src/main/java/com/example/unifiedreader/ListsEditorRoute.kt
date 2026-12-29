@@ -144,15 +144,15 @@ internal fun ListsDestination.ListDialogs(openList: UserList?, catalog: ListsCat
             onDismiss = { state.isRenameOpen = false },
         )
     }
-    if (state.isDeleteOpen && openList?.canDelete == true) {
+    if (openList?.canDelete == true && state.deleteListId == openList.id) {
         DeleteListDialog(
             list = openList,
             onDelete = {
-                state.isDeleteOpen = false
+                state.deleteListId = null
                 listsViewModel.deleteList(openList, onFailure = onShelfFailure)
                 state.back()
             },
-            onDismiss = { state.isDeleteOpen = false },
+            onDismiss = { state.deleteListId = null },
         )
     }
 }

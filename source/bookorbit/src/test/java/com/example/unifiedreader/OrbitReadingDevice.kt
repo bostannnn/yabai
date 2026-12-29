@@ -26,6 +26,12 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -44,14 +50,19 @@ internal data class OrbitCall(val route: String, val body: String, val query: St
 internal class OrbitHttpFailure(val status: HttpStatusCode, val body: String = "{}") : RuntimeException()
 
 internal class OrbitReadingDevice(
+    databaseName: String?,
     private val answer: (OrbitCall) -> String?,
 ) : AutoCloseable {
-    val db = Room.inMemoryDatabaseBuilder(
-        ApplicationProvider.getApplicationContext<Context>(), UnifiedReaderDatabase::class.java,
-    ).allowMainThreadQueries().build()
+    constructor(answer: (OrbitCall) -> String?) : this(null, answer)
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    val db = (if (databaseName == null) Room.inMemoryDatabaseBuilder(context, UnifiedReaderDatabase::class.java)
+        else Room.databaseBuilder(context, UnifiedReaderDatabase::class.java, databaseName))
+        .allowMainThreadQueries().build()
+    val delivery = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    suspend fun delivered() = delivery.coroutineContext.job.children.toList().joinAll()
     val reader = OrbitReader(db)
     val journal = RoomJournalRepository(db.journalDao(), db.remoteCatalogDao())
-    val rows = BookOrbitJournalStore(db, journal)
     val calls = CopyOnWriteArrayList<OrbitCall>()
     var failure: HttpStatusCode? = null
     var error = "{}"
@@ -76,6 +87,7 @@ internal class OrbitReadingDevice(
     val session get() = checkNotNull(credentials.sessionFlow.value)
     val server = BookOrbitServer(client, credentials)
     private val queue = BookOrbitQueue(credentials, server)
+    val rows = BookOrbitJournalStore(db, journal, queue)
     private val attempts = BookOrbitAttempts(rows)
     val pusher = BookOrbitSourceJournalPusher(queue, rows, attempts)
     val sync = BookOrbitProgressSyncService(
@@ -99,6 +111,7 @@ internal class OrbitReadingDevice(
         pusher.pushPendingJournalEntries(listOf(item), pusher.supportedArtifacts)
 
     override fun close() {
+        delivery.cancel()
         client.close()
         db.close()
     }

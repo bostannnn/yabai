@@ -8,6 +8,7 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.data.bookorbit.BookOrbitHistoryItem
 import com.example.unifiedreader.data.bookorbit.BookOrbitSession
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
+import com.example.unifiedreader.journal.JournalReadingEventType.STARTED
 import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -98,12 +99,19 @@ class BookOrbitJournalPull @Inject constructor(
             reading.getBookProgress(item.bookId).singleOrNull { it.fileId == item.fileId }
         } else null
         if (!failedUpload || progress.getProgress(item)?.syncState != SyncState.DIRTY) {
-            progress.acceptOrbitPosition(item, status, precise, card.progress?.percent, echo)
+            progress.acceptOrbitPosition(item, rows.forReading(item.bookId, status), precise, card.progress?.percent, echo)
         }
         val sessions = sessionsFor(item, active, history.timeline, previous)
         val sittings = item.orbitSessions(sessions, previous.sessions, failedUpload)
         val attempts = if (active || sittings.isNotEmpty()) attemptsFor(item.bookId) else OrbitAttempts(emptyList(), true)
-        val events = item.orbitEvents(attempts.items, status, sittings)
+        val events = item.orbitEvents(attempts.items, status, sittings).toMutableList()
+        // A position can start the book without BookOrbit supplying a start date.
+        if (readingNow && events.none { it.remoteEventId == "start" }) {
+            previous.events.maxByOrNull { it.occurredAtEpochMillis }?.takeIf {
+                it.eventType == STARTED && it.syncState == SyncState.CLEAN &&
+                    (it.remoteEventId == "status" || it.remoteEventId == "reread")
+            }?.let(events::add)
+        }
         return OrbitJournal(
             attemptsComplete = attempts.complete,
             events = previous.mergeEvents(events, attempts.complete),

@@ -125,7 +125,7 @@ fun UserListEditor(
             }
             Text(
                 text = when {
-                    draft.fixedShelfOrder -> "Books stay in the order you add them."
+                    draft.fixedShelfOrder -> "Books and comics stay in the order you add them."
                     isShelf -> "$serverName keeps no order for a $noun, so this one is kept on this device. Read next follows each book's series."
                     onServer -> "In $serverName's order, saved there with Done. Read next follows it when you open a book from it."
                     draft.order == UserListOrder.Custom -> "Numbered, and Read next follows the list when you open a book from it."

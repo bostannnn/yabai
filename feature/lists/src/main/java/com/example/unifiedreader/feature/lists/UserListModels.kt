@@ -90,6 +90,7 @@ data class UserList(
     /** A Kavita reading list's first and last year, from its server; null for every other list. */
     val startYear: Int? = null,
     val endYear: Int? = null,
+    val wantToReadSync: String? = null,
 ) {
     val fixedShelfOrder: Boolean
         get() = kind == UserListKind.ServerShelf && server?.sourceType?.profile?.shelvesInAdditionOrder == true
@@ -133,8 +134,10 @@ data class ServerListRef(
     val sourceType: SourceType,
     val remoteId: String,
     val isOwned: Boolean,
-    val canDelete: Boolean = true,
-)
+    val hasHiddenBooks: Boolean = false,
+) {
+    val canDelete get() = sourceType.profile.canDeleteShelves
+}
 
 private val ShelfOrders = listOf(UserListOrder.DateAdded, UserListOrder.Title)
 private val RuleOrders = listOf(UserListOrder.DateAdded, UserListOrder.Title, UserListOrder.Published)

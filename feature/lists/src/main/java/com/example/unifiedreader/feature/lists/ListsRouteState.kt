@@ -12,12 +12,7 @@ import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryListSelection
 
-/**
- * Where the Lists screen is, shared by its content and its bar: the open list (null: all lists),
- * the search and the place row's pick, the editor's draft while a list is being edited (or the
- * smart list editor's), the lists picked while selecting several, and whether anything has
- * scrolled under the bar.
- */
+/** Navigation, editing, search and selection shared by Lists and its bar. */
 @Stable
 class ListsRouteState(
     openListId: String? = null,
@@ -144,7 +139,7 @@ class ListsRouteState(
 
     /** The open list's Rename, or its Delete list confirmation, is showing. */
     var isRenameOpen: Boolean by mutableStateOf(false)
-    var isDeleteOpen: Boolean by mutableStateOf(false)
+    var deleteListId: String? by mutableStateOf(null)
 
     /** The bar's ••• asked for the open list's Add books or Change filters; the route starts it and clears it. */
     var isAddBooksRequested: Boolean by mutableStateOf(false)
@@ -167,7 +162,13 @@ class ListsRouteState(
     }
 
     /** The open list as the page last drew it, for the bar's menu and selection actions. */
-    var openListSnapshot: UserList? by mutableStateOf(null)
+    private var snapshot by mutableStateOf<UserList?>(null)
+    var openListSnapshot: UserList?
+        get() = snapshot
+        set(value) {
+            if (value?.canDelete != true || value.id != deleteListId) deleteListId = null
+            snapshot = value
+        }
 
     /** The library opened for a list (a new smart list, a smart list's filters, books to add), or null. */
     var libraryMode: ListLibraryMode? by mutableStateOf(null)
@@ -182,6 +183,7 @@ class ListsRouteState(
         get() = editDraft != null || smartDraft != null
 
     fun openList(listId: String) {
+        deleteListId = null
         openListId = listId
         editDraft = null
         smartDraft = null
@@ -195,10 +197,7 @@ class ListsRouteState(
     val canGoBack: Boolean
         get() = selection != null || bookSelection != null || isEditing || openListId != null || isSearching || filter != ListsFilter.All
 
-    /**
-     * Back: out of selecting, out of the editor, out of the list, then from a place to All.
-     * Returns false when there was nowhere to go back to.
-     */
+    /** Close selection, editor, list or filter in order. Return false at the root. */
     fun back(): Boolean = when {
         selection != null -> {
             selection = null
@@ -217,6 +216,7 @@ class ListsRouteState(
             true
         }
         openListId != null -> {
+            deleteListId = null
             openListId = null
             isPageScrolled = false
             true

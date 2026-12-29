@@ -52,7 +52,7 @@ internal fun ListPageMoreButton(
                     text = { Text("Delete list", color = MaterialTheme.colorScheme.error) },
                     supporting = "Its books stay in your library",
                     leadingIcon = { Icon(AppIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                    onClick = { close(); state.isDeleteOpen = true },
+                    onClick = { close(); state.deleteListId = listId },
                 )
             }
         }

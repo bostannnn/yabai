@@ -13,7 +13,6 @@ interface BookOrbitCollectionsApi {
     suspend fun create(name: String, description: String? = null): BookOrbitCollection?
     suspend fun addBooks(collectionId: Long, bookIds: List<Long>)
     suspend fun removeBooks(collectionId: Long, bookIds: List<Long>)
-    suspend fun delete(collectionId: Long)
 }
 
 internal class CollectionsApi(private val http: BookOrbitHttp) : BookOrbitCollectionsApi {
@@ -36,8 +35,6 @@ internal class CollectionsApi(private val http: BookOrbitHttp) : BookOrbitCollec
 
     override suspend fun removeBooks(collectionId: Long, bookIds: List<Long>) =
         http.write("collections/$collectionId/books", HttpMethod.Delete, booksBody(bookIds))
-
-    override suspend fun delete(collectionId: Long) = http.write("collections/$collectionId", HttpMethod.Delete)
 
     private fun booksBody(ids: List<Long>) = buildJsonObject {
         put("bookIds", JsonArray(ids.map { JsonPrimitive(it) }))

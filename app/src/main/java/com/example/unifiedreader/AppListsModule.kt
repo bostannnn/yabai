@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.unifiedreader.core.common.ApplicationScope
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -40,6 +41,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,7 +57,8 @@ object AppListsModule {
     fun provideUserListStore(
         database: UnifiedReaderDatabase,
         mirrors: Set<@JvmSuppressWildcards QueuedWantToRead>,
-    ): UserListStore = RoomUserListStore(database.userListDao(), changes = WantToReadChanges(database, mirrors))
+        @ApplicationScope scope: CoroutineScope,
+    ): UserListStore = RoomUserListStore(database.userListDao(), changes = WantToReadChanges(database, mirrors, scope))
 
     @Provides
     @Singleton
@@ -83,10 +86,7 @@ class AppListsViewModel @Inject constructor(
     /** Where the Lists screen is; kept here so it is still there after a book from a list closes. */
     val routeState = ListsRouteState()
 
-    /**
-     * The library's books as the screen showing the lists last saw them, so a book taken out of
-     * Want to read can tell whether another book of its series is still there.
-     */
+    /** The last catalog shown, used to check whether a series still has a wanted book. */
     var catalog: Map<String, ReadableItem> = emptyMap()
 
     /** The lists' catalog-wide part as last worked out, shown at once when a screen of lists opens again. */
@@ -95,8 +95,7 @@ class AppListsViewModel @Inject constructor(
     /** Books Keep the next 3 downloaded has queued in this run of the app, so each is asked for once. */
     val keepDownloadedAsked: MutableSet<String> = HashSet()
 
-    // These start with the app and stay on (small tables and preferences), so the Lists and Journal tabs
-    // never open on their empty first values and fill in a moment later.
+    // Keep these small tables warm so Lists and Journal open with their latest values.
     val lists: StateFlow<List<UserList>> = store.lists.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -365,6 +364,7 @@ class AppListsViewModel @Inject constructor(
     }
 
     fun deleteList(list: UserList, onFailure: (String) -> Unit = {}) {
+        if (!list.canDelete) return
         serverLists.forList(list)?.let { serverStore ->
             onServer(serverStore, onFailure) { serverStore.delete(list.id) }
             return

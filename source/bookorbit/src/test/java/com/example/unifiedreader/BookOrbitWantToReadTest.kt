@@ -32,7 +32,7 @@ class BookOrbitWantToReadTest {
 
     @Test
     fun fullSyncUsesCardsAndListsRefreshUsesOneFilteredQuery() = runTest {
-        val wantedCard = card(2351).dropLast(1) + ""","readStatus":{"status":"want_to_read"}}"""
+        var wantedCard = card(2351).dropLast(1) + ""","readStatus":{"status":"want_to_read"}}"""
         OrbitReadingDevice { call ->
             when (call.route) {
                 "GET app-info" -> """{"version":"3.14.0","features":["reading-timeline"]}"""
@@ -42,6 +42,7 @@ class BookOrbitWantToReadTest {
                     page(0, 101, ((1..100).map { card(it) } + wantedCard).joinToString())
                 "GET reading-history" -> """{"items":[],"total":0}"""
                 "GET reading-timeline/days" -> """{"days":[]}"""
+                "GET books/2351" -> wantedCard
                 "GET collections" -> """[{"id":2,"name":"Mixed","isOwner":true}]"""
                 "GET collections/2/books" -> page(0, 1, card(2351))
                 else -> error(call.route)
@@ -54,12 +55,21 @@ class BookOrbitWantToReadTest {
             val local = item.copy(id = "local", sourceType = SourceType.LOCAL)
             lists.local.lists.first()
             lists.local.addItems(id, listOf(local))
+            device.delivered()
             assertTrue(catalog.sync(device.session) {} is BookOrbitSyncResult.Synced)
             assertEquals(listOf(local.id, item.id), device.entries())
             assertEquals(listOf(item.id), lists.store.shelves.first().single().itemIds)
             assertEquals(1, device.calls.count { it.route == "POST books/query" })
             assertEquals(2, device.calls.count { it.route.startsWith("GET collections") })
             assertTrue(device.calls.none { it.route.startsWith("GET books/") })
+            device.calls.clear()
+            wantedCard = card(2351).dropLast(1) + ""","readStatus":{"status":"unread"}}"""
+            assertTrue(catalog.sync(device.session) {} is BookOrbitSyncResult.Synced)
+            assertEquals(listOf(local.id), device.entries())
+            // The journal rechecks exactly the changed card. Lists adds no individual requests.
+            assertEquals(listOf("GET books/2351"), device.calls.map { it.route }.filter { it.startsWith("GET books/") })
+            assertEquals(1, device.calls.count { it.route == "POST books/query" })
+            lists.wanted.observe(device.session, item, card.readStatus)
             device.calls.clear()
             lists.store.refresh(force = true)
             assertEquals(listOf(local.id), device.entries())
@@ -74,18 +84,21 @@ class BookOrbitWantToReadTest {
         OrbitReadingDevice { call ->
             when (call.route) {
                 "GET books/2351" -> """{"id":2351,"readStatus":{"status":"$status"}}"""
-                "PATCH books/2351/status" -> null
+                "PATCH books/2351/status" -> call.body.dropLast(1) + ""","updatedAt":"2020-01-01T00:00:00Z"}"""
                 else -> error(call.route)
             }
         }.use { device ->
             val lists = OrbitLists(device, item)
             lists.local.lists.first()
             lists.local.addItems(id, listOf(item))
+            device.delivered()
             status = "want_to_read"
             lists.local.removeItems(id, listOf(item.id))
+            device.delivered()
             lists.wanted.merge(device.session, listOf(card), lists.wanted.generation)
             status = "reading"
             lists.local.removeItems(id, listOf(item.id))
+            device.delivered()
             assertEquals(listOf("GET", "PATCH", "GET", "PATCH", "GET"), device.calls.map { it.route.substringBefore(' ') })
             assertEquals(listOf("""{"status":"want_to_read"}""", """{"status":"unread"}"""),
                 device.calls.filter { it.route.startsWith("PATCH") }.map { it.body })
@@ -94,7 +107,7 @@ class BookOrbitWantToReadTest {
     }
 
     @Test
-    fun offlineRemovalSurvivesPullAndNewerServerPickWins() = runTest {
+    fun offlineRemovalSurvivesStoreReconstructionAndNewerServerPickWins() = runTest {
         var offline = true
         OrbitReadingDevice { call ->
             if (offline) throw ConnectException()
@@ -104,6 +117,7 @@ class BookOrbitWantToReadTest {
             val lists = OrbitLists(device, item)
             lists.wanted.merge(device.session, listOf(card), 0)
             lists.local.removeItems(id, listOf(item.id))
+            device.delivered()
             val reopened = OrbitLists(device)
             reopened.wanted.merge(device.session, listOf(card), 0)
             assertTrue(device.entries().isEmpty())
@@ -130,10 +144,12 @@ class BookOrbitWantToReadTest {
             val lists = OrbitLists(device, item)
             lists.local.lists.first()
             lists.local.addItems(id, listOf(item))
+            device.delivered()
             assertTrue(device.entries().isEmpty())
             assertEquals(1, device.calls.size)
             newer = false
             lists.local.addItems(id, listOf(item))
+            device.delivered()
             assertEquals(READ_ONLY_KEY, device.session.uploadWarning)
             lists.wanted.merge(device.session, emptyList(), lists.wanted.generation)
             assertEquals(listOf(item.id), device.entries())

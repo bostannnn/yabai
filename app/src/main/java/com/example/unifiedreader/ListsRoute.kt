@@ -33,6 +33,7 @@ import com.example.unifiedreader.feature.lists.ListsRecency
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.NewListServer
 import com.example.unifiedreader.feature.lists.UserList
+import com.example.unifiedreader.feature.lists.withWantToReadSync
 import com.example.unifiedreader.feature.lists.UserListKind
 import com.example.unifiedreader.feature.lists.orderedForScreen
 import com.example.unifiedreader.feature.lists.sortedEntries
@@ -163,7 +164,7 @@ private fun ListsDestination.rememberCatalog(
     }
     // Select all picks what the current place shows.
     SideEffect { state.selectableIds = catalog.visibleOf(state.filter).map(UserList::id) }
-    return catalog to openList
+    return catalog to remember(openList, connected) { openList?.withWantToReadSync(connected) }
 }
 
 @Composable
@@ -237,10 +238,7 @@ internal fun rememberListCover(viewModel: AppViewModel): ListCover = remember(vi
     }
 }
 
-/**
- * Opens [item] from [list]: the list becomes the one under way, and a reading order goes along
- * with the book, so Read next follows it.
- */
+/** Open [item] and carry [list]'s reading order into Read next. */
 internal fun openBookFromList(
     viewModel: AppViewModel,
     listsViewModel: AppListsViewModel,
@@ -262,7 +260,7 @@ internal fun openBookFromList(
     )
 }
 
-/** The servers whose lists show: Kavita's reading lists and Grimmory's shelves, while each is connected. */
+/** Connected sources with lists or shelves. */
 internal fun connectedListServers(uiState: AppUiState): Set<SourceType> = buildSet {
     SourceType.entries.inRailOrder(uiState.sourceOrder).forEach { source ->
         val capabilities = source.profile.capabilities

@@ -30,8 +30,9 @@ internal data class OrbitJournal(
 
 /** BookOrbit returns server IDs, not client IDs. An overlap is never a receipt for a pending sitting. */
 class BookOrbitJournalStore @Inject constructor(
-    private val database: UnifiedReaderDatabase,
+    internal val database: UnifiedReaderDatabase,
     internal val journal: JournalRepository,
+    internal val queue: BookOrbitQueue? = null,
 ) {
     internal suspend fun snapshot(): Map<String, OrbitJournal> = withContext(Dispatchers.IO) {
         val rows = journal.observeWriteState().first()

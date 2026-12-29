@@ -27,16 +27,21 @@ class BookOrbitQueue @Inject constructor(
     private val store: BookOrbitCredentialStore,
     private val server: BookOrbitServer,
 ) {
+    internal val sessions get() = store.sessionFlow
     internal val session get() = store.sessionFlow.value
 
     internal suspend fun <T> run(
         expected: BookOrbitStoredSession,
         failureMessage: String = PARTIAL_READING_SYNC,
+        replay: Boolean = true,
         block: suspend (BookOrbitApi) -> T,
     ): T {
         checkCurrent(expected)
         if (expected.queueHeld) throw BookOrbitMessage(expected.info.updateMessage())
-        return runSuspendCatching { server.withSession(expected, block) }.getOrElse { failure ->
+        return runSuspendCatching {
+            if (replay) server.withSession(expected, block)
+            else block(server.api(expected.activeBaseUrl ?: expected.baseUrl, expected))
+        }.getOrElse { failure ->
             throw when {
                 failure is BookOrbitUnauthorizedException ->
                     BookOrbitUnauthorizedException(failure.bookOrbitMessage("", false), failure.errorCode)

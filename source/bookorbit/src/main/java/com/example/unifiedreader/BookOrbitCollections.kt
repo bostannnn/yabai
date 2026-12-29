@@ -4,6 +4,7 @@ import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.data.bookorbit.BookOrbitApiException
 import com.example.unifiedreader.data.bookorbit.BookOrbitCollection
 import com.example.unifiedreader.data.bookorbit.BookOrbitCollectionsApi
+import com.example.unifiedreader.data.bookorbit.hasSupportedPrimaryFile
 import com.example.unifiedreader.feature.lists.RemoteShelf
 import kotlinx.serialization.SerializationException
 
@@ -17,15 +18,22 @@ internal fun BookOrbitCollection.shelf(fallback: String? = null) = RemoteShelf(
 )
 
 // /collections is one array. An ambiguous row cannot prove that a different shelf went away.
-internal suspend fun BookOrbitCollectionsApi.owned(session: BookOrbitStoredSession): List<RemoteShelf> {
+internal fun BookOrbitCollection.ownedBy(session: BookOrbitStoredSession): Boolean {
+    requireOrbit(id != null)
+    val sameUser = userId?.let { owner -> session.userId?.let { it == owner } }
+    requireOrbit(isOwner == null || sameUser == null || isOwner == sameUser)
+    return isOwner ?: sameUser ?: throw SerializationException()
+}
+
+internal data class OrbitIndex(val ids: Set<Long>, val owned: List<BookOrbitCollection>)
+
+internal suspend fun BookOrbitCollectionsApi.index(session: BookOrbitStoredSession): OrbitIndex {
     val all = getCollections()
-    requireOrbit(all.distinctBy { it.id }.size == all.size)
-    return all.filter { row ->
-        requireOrbit(row.id != null)
-        val sameUser = row.userId?.let { owner -> session.userId?.let { it == owner } }
-        requireOrbit(row.isOwner != null || sameUser != null)
-        row.isOwner != false && sameUser != false
-    }.map { it.shelf() }
+    val ids = all.mapNotNull { it.id }.toSet()
+    requireOrbit(ids.size == all.size)
+    val owned = all.filter { it.ownedBy(session) }
+    owned.forEach { it.shelf() }
+    return OrbitIndex(ids, owned)
 }
 
 internal data class OrbitMembers(val visible: List<String>, val hidden: Set<String>)
@@ -39,7 +47,9 @@ internal suspend fun BookOrbitCollectionsApi.members(session: BookOrbitStoredSes
             val key = book.id ?: throw SerializationException()
             val library = book.libraryId ?: throw SerializationException()
             requireOrbit(seen.add(key))
-            if (session.selected(orbitSource.remoteLibraryId(library.toString()))) visible += key.localKey()
+            if (session.selected(orbitSource.remoteLibraryId(library.toString())) &&
+                book.hasSupportedPrimaryFile() && book.primaryFile?.id != null
+            ) visible += key.localKey()
             else hidden += key.localKey()
         }
     }
@@ -60,8 +70,6 @@ internal suspend fun BookOrbitCollectionsApi.applyChanges(
         if (failure.statusCode !in setOf(400, 404, 409)) throw failure
         val current = members(session, id)
         val held = current.visible.toHashSet() + current.hidden
-        val missing = edits.filter { (it.itemId in held) != added }
-        if (missing.size == edits.size || missing.any { it.itemId in current.hidden }) throw failure
-        if (missing.isNotEmpty()) applyChanges(session, id, missing, added)
+        if (edits.any { (it.itemId in held) != added }) throw failure
     }
 }

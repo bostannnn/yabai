@@ -29,9 +29,9 @@ internal class OrbitLists(val device: OrbitReadingDevice, vararg items: Readable
     val queue = BookOrbitQueue(device.credentials, device.server)
     val edits = BookOrbitListEdits(device.db, queue)
     val locks = JournalUploadLocks()
-    val wanted = BookOrbitWantToRead(edits, locks)
+    val wanted = BookOrbitWantToRead(edits, locks, device.reader)
     val store = BookOrbitShelfStore(edits, wanted)
-    val local = RoomUserListStore(device.db.userListDao(), changes = WantToReadChanges(device.db, setOf(wanted)))
+    val local = RoomUserListStore(device.db.userListDao(), changes = WantToReadChanges(device.db, setOf(wanted), device.delivery))
     init {
         device.db.remoteCatalogDao().insertOrReplaceItems(items.map { it.toEntity(1L) })
     }
@@ -51,7 +51,7 @@ class BookOrbitShelfTest {
 
     @Test
     fun mixedOrderUsesOneIndexAndTwoPagesAndSkipsForeignAndUntickedBooks() = runTest {
-        val pageZero = fixture("collection-books").replace("\"total\": 73", "\"total\": 4")
+        val pageZero = page(0, 4, listOf(card(2351), card(2355, format = "cbz"), card(2350)).joinToString())
         val ownAndShared = """[$mine,{"id":2,"isOwner":false,"name":"Others"}]"""
         OrbitReadingDevice { call ->
             when (call.route) {
@@ -78,17 +78,17 @@ class BookOrbitShelfTest {
             assertFalse(list.canRename || list.canDelete || list.isReadingOrder)
             assertEquals(1, list.orders.size)
             assertEquals(listOf("", "page=0&size=100", "page=1&size=100"), device.calls.map { it.query })
-            assertTrue(runSuspendCatching { lists.store.delete(id) }.isFailure)
             assertTrue(device.calls.none { it.route.startsWith("DELETE") })
         }
     }
 
     @Test
-    fun createAndBatchMembershipUseBookIdsAndDeleteBody() = runTest {
+    fun createAndBatchMembershipUseOnlyVisibleBookIds() = runTest {
         OrbitReadingDevice { call ->
             when (call.route) {
-                "POST collections" -> mine
-                "GET collections/1/books" -> empty
+                "GET collections" -> "[]"
+                "POST collections" -> """{"id":1,"name":"Mixed","isOwner":true}"""
+                "GET collections/1/books" -> page(0, 2, card(2355, format = "cbz") + "," + card(2351))
                 else -> null
             }
         }.use { device ->
@@ -97,17 +97,16 @@ class BookOrbitShelfTest {
             store.setInShelf(id, listOf(book), true)
             store.removeFromShelf(id, listOf(hidden.id, book.id, comic.id))
             store.removeFromShelf(id, listOf(book.id))
-            store.delete(id)
-            assertEquals(listOf("POST collections", "POST collections/1/books", "DELETE collections/1/books",
-                "GET collections/1/books", "DELETE collections/1"), device.calls.map { it.route })
+            assertEquals(listOf("GET collections", "POST collections", "POST collections/1/books",
+                "GET collections/1/books", "DELETE collections/1/books"), device.calls.map { it.route })
             assertEquals(listOf("""{"name":"Mixed","icon":"Library"}""", """{"bookIds":[2355,2351]}""",
-                """{"bookIds":[2351,2355]}"""), device.calls.take(3).map { it.body })
-            assertTrue(store.shelves.first().isEmpty())
+                """{"bookIds":[2351,2355]}"""), device.calls.filterNot { it.route.startsWith("GET") }.map { it.body })
+            assertTrue(store.shelves.first().single().itemIds.isEmpty())
         }
     }
 
     @Test
-    fun failedPushOverlaysPullAndSurvivesReopeningThenSettles() = runTest {
+    fun failedPushOverlaysPullAcrossStoreReconstructionThenSettles() = runTest {
         var online = false
         OrbitReadingDevice { call ->
             when (call.route) {
@@ -205,13 +204,13 @@ class BookOrbitShelfTest {
                 else -> error(call.route)
             }
         }.use { device ->
-            val lists = OrbitLists(device, book)
+            val lists = OrbitLists(device, book, comic)
             lists.refresh()
             first = page(0, 1, card(2351))
             lists.store.setInShelf(id, listOf(book), true)
             assertTrue(lists.edits.pending(device.session, id).isEmpty())
             first = page(0, 1, "")
-            second = page(0, 1, card(2355))
+            second = page(0, 1, card(2355, format = "cbz"))
             lists.refresh()
             assertEquals(listOf(book.id, comic.id), lists.store.shelves.first().flatMap { it.itemIds })
             first = empty

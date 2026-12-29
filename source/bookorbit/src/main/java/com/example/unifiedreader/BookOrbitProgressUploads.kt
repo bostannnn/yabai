@@ -38,7 +38,7 @@ class BookOrbitProgressUploads @Inject constructor(
             val writes = batch.mapNotNull { item ->
                 val row = reader.getProgress(item)?.takeIf { it.syncState == SyncState.DIRTY } ?: return@mapNotNull null
                 failures.attempt(item) {
-                    val status = api.catalog.getBook(item.bookId).readStatus
+                    val status = rows.forReading(item.bookId, api.catalog.getBook(item.bookId).readStatus)
                     if (row.isExplicitUnreadReset) {
                         reset(api, item, row, status)
                         null

@@ -25,6 +25,7 @@ internal data class OrbitListEdit(val row: ListSettingEntity) {
     val itemId = book.localKey()
     val added = row.value.startsWith("+")
     val time = row.value.substring(1).substringBefore('|').toLong()
+    val position = row.value.split('|').getOrNull(3)?.toIntOrNull()
     val library = row.value.substringAfter('|').substringBefore('|')
 }
 
@@ -34,14 +35,20 @@ class BookOrbitListEdits @Inject constructor(
     internal val database: UnifiedReaderDatabase,
     internal val queue: BookOrbitQueue,
 ) {
-    private val settings get() = database.listPreferenceDao()
+    internal val settings get() = database.listPreferenceDao()
     private fun prefix(session: BookOrbitStoredSession, list: String) = "orbit:${session.listOwner}:$list:"
 
-    internal fun put(session: BookOrbitStoredSession, list: String, item: String, library: String, added: Boolean, time: Long) {
-        val book = item.substringAfterLast(':').toLongOrNull() ?: return
-        if (item != orbitSource.remoteItemId(book.toString()) || !session.selected(library)) return
+    internal fun put(
+        session: BookOrbitStoredSession, list: String, item: String, library: String,
+        added: Boolean, time: Long, position: Int? = null,
+    ): OrbitListEdit? {
+        val book = item.substringAfterLast(':').toLongOrNull() ?: return null
+        if (item != orbitSource.remoteItemId(book.toString())) return null
         val sign = if (added) "+" else "-"
-        settings.upsertSetting(ListSettingEntity(prefix(session, list) + book, "$sign$time|$library|${UUID.randomUUID()}"))
+        val value = "$sign$time|$library|${UUID.randomUUID()}" + (position?.let { "|$it" } ?: "")
+        val row = ListSettingEntity(prefix(session, list) + book, value)
+        settings.upsertSetting(row)
+        return OrbitListEdit(row)
     }
 
     internal fun pending(session: BookOrbitStoredSession, list: String) =

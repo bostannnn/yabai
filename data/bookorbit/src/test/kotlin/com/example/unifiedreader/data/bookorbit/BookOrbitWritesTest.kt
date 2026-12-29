@@ -121,19 +121,17 @@ class BookOrbitWritesTest {
     }
 
     @Test
-    fun collectionOrderAndDeleteBody() = withApi(
+    fun collectionOrderAndMembershipBodies() = withApi(
         Exchange(
             "POST collections", """{"id":7,"name":"Mixed"}""", HttpStatusCode.Created,
             """{"name":"Mixed","icon":"Library","description":"Mine"}""",
         ),
         Exchange("POST collections/7/books", body = """{"bookIds":[42,9]}"""),
         Exchange("DELETE collections/7/books", body = """{"bookIds":[9,42]}"""),
-        Exchange("DELETE collections/7"),
     ) {
         assertEquals(7L, collections.create("Mixed", "Mine")?.id)
         collections.addBooks(7, listOf(42, 9))
         collections.removeBooks(7, listOf(9, 42))
-        collections.delete(7)
     }
 
     @Test

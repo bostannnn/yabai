@@ -25,19 +25,25 @@ internal fun BookOrbitReadStatus?.newerThan(time: Long) =
 
 class BookOrbitAttempts @Inject constructor(
     private val rows: BookOrbitJournalStore,
+    private val wanted: BookOrbitWantToRead? = null,
 ) {
     // Open the new attempt before posting the position or sitting that belongs to it.
     internal suspend fun startAgain(api: BookOrbitApi, item: ReadableItem, journal: OrbitJournal): OrbitJournal {
         val start = journal.events.filter { it.eventType == STARTED }.maxByOrNull { it.occurredAtEpochMillis }
         if (start?.syncState != SyncState.DIRTY || !start.isRestart(journal.events)) return journal
         val latest = journal.events.maxBy { it.occurredAtEpochMillis }
-        val status = api.catalog.getBook(item.bookId).readStatus
+        val status = rows.forReading(item.bookId, api.catalog.getBook(item.bookId).readStatus)
         if (status.newerThan(start.occurredAtEpochMillis) || status?.status == BookOrbitStatus.REREADING.value) return journal
         val attempts = api.confirmedAttempts(item.bookId)
         val known = journal.events.mapNotNull { it.remoteEventId?.toLongOrNull() }.toSet()
         val finished = latest.eventType == FINISHED && attempts.match(latest.occurredAtEpochMillis.localDay(), known) != null
         if (finished || attempts.any { it.endedOn == null && it.outcome == null }) return journal
         api.sessions.startReread(item.bookId)
+        if (status?.status == BookOrbitStatus.WANT_TO_READ.value) {
+            val confirmed = api.catalog.getBook(item.bookId).readStatus
+            if (!confirmed.hasStarted()) return journal
+            rows.queue?.session?.let { wanted?.observe(it, item, confirmed) }
+        }
         val opened = rows.mark(start, "reread", clean = true)
         return journal.copy(events = journal.events.map { if (it == start) opened else it })
     }
@@ -63,7 +69,7 @@ class BookOrbitAttempts @Inject constructor(
             val past = events.any {
                 it.occurredAtEpochMillis > event.occurredAtEpochMillis && (it.eventType == FINISHED || it.eventType == STARTED)
             }
-            val status = api.catalog.getBook(book).readStatus
+            val status = rows.forReading(book, api.catalog.getBook(book).readStatus)
             val newer = status.newerThan(event.occurredAtEpochMillis) && !journal.openedReread(status, event)
             if (event.eventType == FINISHED) {
                 val attempts = api.confirmedAttempts(book)
@@ -93,7 +99,13 @@ class BookOrbitAttempts @Inject constructor(
                 claimed.add(receipt)
                 rows.mark(event, receipt.toString(), clean = true)
             } else {
-                if (event.eventType == STARTED && !past && !newer && status.needsStart(day)) {
+                if (event.eventType == STARTED && status?.status == BookOrbitStatus.WANT_TO_READ.value) {
+                    if (newer || past) continue
+                    val receipt = api.reading.updateStatus(book, BookOrbitStatus.READING, startedAt = day)
+                    val confirmed = receipt?.takeIf { it.status != null } ?: api.catalog.getBook(book).readStatus
+                    if (!confirmed.hasStarted()) continue
+                    rows.queue?.session?.let { wanted?.observe(it, item, confirmed) }
+                } else if (event.eventType == STARTED && !past && !newer && status.needsStart(day)) {
                     api.reading.updateStatus(book, BookOrbitStatus.READING, startedAt = day)
                 }
                 rows.mark(event, "status", clean = true)
@@ -101,8 +113,13 @@ class BookOrbitAttempts @Inject constructor(
         }
     }
 
+    private fun BookOrbitReadStatus?.hasStarted() = when (this?.status) {
+        BookOrbitStatus.READING.value, BookOrbitStatus.REREADING.value, BookOrbitStatus.READ.value -> true
+        else -> false
+    }
+
     private fun BookOrbitReadStatus?.needsStart(day: LocalDate): Boolean = when (this?.status) {
-        BookOrbitStatus.REREADING.value, BookOrbitStatus.READ.value, BookOrbitStatus.WANT_TO_READ.value -> false
+        BookOrbitStatus.REREADING.value, BookOrbitStatus.READ.value -> false
         BookOrbitStatus.READING.value -> startedAt != day
         else -> true
     }

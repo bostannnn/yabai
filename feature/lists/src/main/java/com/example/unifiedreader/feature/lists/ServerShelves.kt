@@ -99,8 +99,9 @@ data class ServerShelf(
     /** A reading list in the server's order (Kavita's), not a shelf. */
     val isOrdered: Boolean = false,
     val kind: UserListKind = if (isOrdered) UserListKind.ServerReadingList else UserListKind.ServerShelf,
-    val canDelete: Boolean = true,
-)
+) {
+    val canDelete get() = sourceType.profile.canDeleteShelves
+}
 
 /**
  * A server's lists, cached for offline use. The store owns write acknowledgement and retries.
@@ -131,7 +132,7 @@ interface ServerShelfStore {
 
     suspend fun rename(listId: String, name: String)
 
-    suspend fun delete(listId: String)
+    suspend fun delete(listId: String): Unit = throw UnsupportedOperationException()
 
     /** Puts [items] on the shelf or takes them off; books from other sources are left out. */
     suspend fun setInShelf(listId: String, items: List<ReadableItem>, inShelf: Boolean)
@@ -354,19 +355,13 @@ fun ServerShelf.toUserList(itemsById: Map<String, ReadableItem>): UserList = Use
     entries = itemIds.mapNotNull { itemId -> itemsById[itemId]?.let { item -> itemId to item } }.mapIndexed { index, (itemId, item) ->
         item.toUserListEntry(position = index, addedAtEpochMillis = item.addedAtEpochMillis ?: 0L).copy(itemId = itemId)
     },
-    server = ServerListRef(sourceType, remote.remoteId, remote.isOwned, canDelete),
+    server = ServerListRef(sourceType, remote.remoteId, remote.isOwned,
+        hasHiddenBooks = sourceType == SourceType.BOOKORBIT &&
+            (remote.itemCount > itemIds.size || itemIds.any { it !in itemsById })),
     smart = remote.rules?.let(::decodeListRules)?.let { rules -> SmartListSpec(rules) },
     startYear = remote.startYear,
     endYear = remote.endYear,
 )
-
-/**
- * What the toast says when [sourceName]'s server didn't take a change to a shelf: its refusal
- * ("Shelf already exists"), else that it couldn't be reached.
- */
-fun shelfChangeFailedMessage(sourceName: String, error: Throwable): String =
-    error.message?.takeIf { error is IllegalStateException && it.isNotBlank() }?.let { reason -> "$sourceName didn't save that: $reason" }
-        ?: "Couldn't reach $sourceName, so nothing changed."
 
 /** A new shelf starts in the order its server sorts it by: by date added when it says so, else by title. */
 internal fun initialShelfOrder(sortField: String?): UserListOrder =
