@@ -42,6 +42,8 @@ sealed interface ReaderOpenFailure {
     /** A server book's download whose file is gone. */
     data object DownloadGone : ReaderOpenFailure
 
+    data class DownloadDenied(val explanation: String) : ReaderOpenFailure
+
     data object DownloadFailed : ReaderOpenFailure
 
     data object NotReadable : ReaderOpenFailure
@@ -131,6 +133,7 @@ fun ReaderOpenFailure.title(downloaded: Boolean = false): String = when (this) {
     is ReaderOpenFailure.ServerNotConnected -> "Sign in again"
     ReaderOpenFailure.LocalFileGone -> "File moved or deleted"
     ReaderOpenFailure.DownloadGone -> "Download missing"
+    is ReaderOpenFailure.DownloadDenied -> "Download permission needed"
     ReaderOpenFailure.DownloadFailed -> "Download interrupted"
     ReaderOpenFailure.NotReadable -> if (downloaded) "Download damaged" else "Unreadable file"
     ReaderOpenFailure.NoComicPages, ReaderOpenFailure.NoPdfPages -> "No readable pages"
@@ -153,6 +156,7 @@ fun ReaderOpenFailure.reason(downloaded: Boolean = false): String = when (this) 
     is ReaderOpenFailure.ServerNotConnected -> "You’re signed out of ${source.displayName()}. Reconnect to open this book."
     ReaderOpenFailure.LocalFileGone -> "Import it again from where it is now."
     ReaderOpenFailure.DownloadGone -> "Download it again to open this book."
+    is ReaderOpenFailure.DownloadDenied -> explanation
     ReaderOpenFailure.DownloadFailed -> "The new download didn’t finish. Try downloading it again."
     ReaderOpenFailure.NotReadable -> if (downloaded) {
         "This copy can’t be read. Download it again to open this book."

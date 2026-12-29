@@ -42,6 +42,18 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class LibraryBrowsePreferencesStoreTest {
     @Test
+    fun `changing a browse filter leaves the saved sync selection alone`() = kotlinx.coroutines.test.runTest {
+        val store = readyStore("library-sync")
+        val ids = setOf("bookorbit:library:2")
+        store.setSyncLibraryIds(SourceType.BOOKORBIT, ids)
+        store.setFilters(SourceType.BOOKORBIT, LibraryFilterState(libraries = setOf("bookorbit:library:3")))
+        assertEquals(ids, store.syncLibraryIds(SourceType.BOOKORBIT))
+        assertEquals(emptySet<String>(), store.syncLibraryIds(SourceType.KAVITA))
+        store.setSyncLibraryIds(SourceType.BOOKORBIT, emptySet())
+        assertEquals(emptySet<String>(), store.syncLibraryIds(SourceType.BOOKORBIT))
+    }
+
+    @Test
     fun `persists per-source filters and sort modes`() = storeTest {
         val store = readyStore("library-browse-preferences")
         val filters = LibraryFilterState(

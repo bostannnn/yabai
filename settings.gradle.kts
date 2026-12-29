@@ -34,6 +34,7 @@ include(
     ":data:repository",
     ":source:core",
     ":source:grimmory",
+    ":source:bookorbit",
     ":source:kavita",
     ":feature:library",
     ":feature:library-covers",

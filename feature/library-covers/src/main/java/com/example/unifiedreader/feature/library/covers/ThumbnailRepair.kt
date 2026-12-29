@@ -20,7 +20,8 @@ class ThumbnailRepair @Inject constructor(
         val directory = file.parentFile ?: return@withContext false
         if (!isManagedPath(directory, file)) return@withContext false
         val storage = directory.name.substringBefore("-thumbs-")
-        if (storage !in setOf(KAVITA_COVER_DIRECTORY_NAME, GRIMMORY_COVER_DIRECTORY_NAME)) return@withContext false
+        val directories = setOf(KAVITA_COVER_DIRECTORY_NAME, GRIMMORY_COVER_DIRECTORY_NAME, BOOKORBIT_COVER_DIRECTORY_NAME)
+        if (storage !in directories) return@withContext false
         val variant = LibraryCoverVariant.entries.firstOrNull {
             directory.name == thumbnailDirectoryName(storage, it) && file.name.endsWith("-${it.fileKey}.jpg")
         } ?: return@withContext false

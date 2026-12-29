@@ -66,6 +66,7 @@ class SourceNavigationStateCoordinatorTest {
             listOf(
                 SourceType.GRIMMORY,
                 SourceType.KAVITA,
+                SourceType.BOOKORBIT,
                 SourceType.LOCAL,
             ),
             selection?.sourceOrder,
@@ -93,6 +94,7 @@ class SourceNavigationStateCoordinatorTest {
                 SourceType.LOCAL,
                 SourceType.KAVITA,
                 SourceType.GRIMMORY,
+                SourceType.BOOKORBIT,
             ),
             preferencesStore.preferencesFlow.value.sourceOrder,
         )

@@ -226,7 +226,7 @@ class RemoteCatalogSourceGuardTest {
     }
 }
 
-private const val UNKNOWN = "BOOKORBIT"
+private const val UNKNOWN = "FUTURE_SERVER"
 
 private fun library(source: String): Library = Library(
     id = "$source:library", sourceType = SourceType.entries.firstOrNull { it.name == source } ?: SourceType.GRIMMORY,

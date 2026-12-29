@@ -10,7 +10,7 @@ import org.junit.Test
 class ServerConnectionFormTest {
     @Test
     fun `a new server's addresses start empty`() {
-        listOf(SourceType.KAVITA, SourceType.GRIMMORY).forEach { source ->
+        listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT).forEach { source ->
             val connection = RemoteSourceConnectionUiState(source)
             assertEquals("", connection.baseUrl)
             assertEquals("", connection.backupBaseUrl)

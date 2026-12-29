@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.profile
+import com.example.unifiedreader.core.model.requiresUsername
 import com.example.unifiedreader.feature.settings.direction.ReadingDirectionLibraryUiState
 import com.example.unifiedreader.feature.settings.mode.ReaderModeLibraryUiState
 import com.example.unifiedreader.ui.components.AppStatusTone
@@ -17,7 +18,7 @@ data class RemoteSourceConnectionUiState(
     val backupBaseUrl: String = source.defaultBackupServerUrl(),
     val username: String = "",
     val password: String = "",
-    /** The server's libraries after a sign-in; Kavita lists them, Grimmory does not. */
+    /** The server's libraries after a sign-in; Kavita and BookOrbit list them. */
     val availableLibraries: List<Library> = emptyList(),
     val hasStoredSession: Boolean = false,
     /** False until the stored session (or its absence) has loaded after launch. */
@@ -29,12 +30,16 @@ data class RemoteSourceConnectionUiState(
     val coverPreload: CoverPreloadUiState = CoverPreloadUiState(),
     val message: String? = null,
     val isError: Boolean = false,
+    val newerThanTested: Boolean = false,
 ) {
+    // A draft credential can be an API key. Never include it in diagnostic state dumps.
+    override fun toString(): String = "RemoteSourceConnectionUiState(source=$source, hasStoredSession=$hasStoredSession)"
+
     val canSubmit: Boolean
         get() = !isConnecting &&
             displayName.isNotBlank() &&
             baseUrl.isNotBlank() &&
-            username.isNotBlank() &&
+            (!source.requiresUsername || username.isNotBlank()) &&
             (password.isNotBlank() || hasStoredSession)
 }
 

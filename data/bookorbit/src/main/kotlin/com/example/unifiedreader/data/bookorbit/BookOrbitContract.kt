@@ -37,6 +37,7 @@ data class BookOrbitUser(
 }
 
 object BookOrbitContract {
+    const val OLDEST_TESTED_VERSION = "3.14.0"
     const val TESTED_VERSION = "3.14.0"
     private val tested = checkNotNull(BookOrbitVersion.parse(TESTED_VERSION))
 

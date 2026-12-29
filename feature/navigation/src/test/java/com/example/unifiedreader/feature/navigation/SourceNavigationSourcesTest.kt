@@ -20,9 +20,10 @@ class SourceNavigationSourcesTest {
     }
 
     @Test
-    fun `add a server shows until both are connected`() {
+    fun `add a server shows until all are connected`() {
         assertTrue(canAddNavigationSource(setOf(SourceType.KAVITA)))
-        assertFalse(canAddNavigationSource(setOf(SourceType.KAVITA, SourceType.GRIMMORY)))
+        assertTrue(canAddNavigationSource(setOf(SourceType.KAVITA, SourceType.GRIMMORY)))
+        assertFalse(canAddNavigationSource(setOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT)))
     }
 
     @Test
@@ -40,7 +41,7 @@ class SourceNavigationSourcesTest {
 
     @Test
     fun `with nothing recorded, a server still loading counts as connected`() {
-        val sessions = mapOf<SourceType, Boolean?>(SourceType.KAVITA to null, SourceType.GRIMMORY to false)
+        val sessions = mapOf<SourceType, Boolean?>(SourceType.KAVITA to null, SourceType.GRIMMORY to false, SourceType.BOOKORBIT to false)
 
         assertEquals(setOf(SourceType.KAVITA), navigationConnectedServers(sessions, lastConnectedSources = null))
     }
@@ -50,7 +51,7 @@ class SourceNavigationSourcesTest {
         assertNull(knownConnectedServers(mapOf(SourceType.KAVITA to true, SourceType.GRIMMORY to null)))
         assertEquals(
             setOf(SourceType.KAVITA),
-            knownConnectedServers(mapOf(SourceType.KAVITA to true, SourceType.GRIMMORY to false)),
+            knownConnectedServers(mapOf(SourceType.KAVITA to true, SourceType.GRIMMORY to false, SourceType.BOOKORBIT to false)),
         )
     }
 }

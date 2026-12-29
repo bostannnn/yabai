@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.requiresUsername
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 
 // withStoredSession leaves the message and whether it is an error as they were: the session is
@@ -11,6 +12,7 @@ fun RemoteSourceConnectionUiState.withStoredSession(
     copy(
         availableLibraries = emptyList(),
         hasStoredSession = false,
+        newerThanTested = false,
         isSessionKnown = true,
         activeAction = null,
         syncProgressFraction = null,
@@ -25,9 +27,18 @@ fun RemoteSourceConnectionUiState.withStoredSession(
         password = "",
         availableLibraries = emptyList(),
         hasStoredSession = true,
+        newerThanTested = (session as? VersionedSourceSession)?.newerThanTested == true,
         isSessionKnown = true,
         activeAction = null,
         syncProgressFraction = null,
         syncProgressLabel = null,
     )
 }
+
+/** Check the normalized sign-in at publication, since library caching can suspend after the save. */
+fun RemoteSourceConnectionUiState.withCurrentStoredFlag(stored: StoredSourceSession?): RemoteSourceConnectionUiState =
+    copy(
+        hasStoredSession = stored != null && stored.sourceType == source &&
+            (!source.requiresUsername || stored.username == username.trim()) &&
+            stored.baseUrl == baseUrl && stored.backupBaseUrl.orEmpty() == backupBaseUrl,
+    )

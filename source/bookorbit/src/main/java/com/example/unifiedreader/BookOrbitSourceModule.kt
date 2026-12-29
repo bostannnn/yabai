@@ -1,0 +1,68 @@
+package com.example.unifiedreader
+
+import android.content.Context
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoMap
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class BookOrbitSourceModule {
+    @Binds
+    abstract fun catalog(service: BookOrbitCatalogSyncService): BookOrbitCatalogSyncer
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.BOOKORBIT)
+    abstract fun bookOrbit(source: AppBookOrbitRemoteSource): RemoteSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.BOOKORBIT)
+    abstract fun coverDataSource(source: BookOrbitCoverRepository): RemoteCoverDataSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.BOOKORBIT)
+    abstract fun coverAccess(source: BookOrbitCoverAccess): SourceCoverAccess
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.BOOKORBIT)
+    abstract fun healthCheck(source: BookOrbitServer): RemoteSourceHealthCheck
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.BOOKORBIT)
+    abstract fun downloadDataSource(source: BookOrbitContentRepository): RemoteItemDownloadDataSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.BOOKORBIT)
+    abstract fun description(source: BookOrbitBookDescriptionSource): RemoteBookDescriptionSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.BOOKORBIT)
+    abstract fun documentReadCache(source: BookOrbitDocumentReadCache): SourceDocumentReadCache
+
+    companion object {
+        @Provides
+        @IntoMap
+        @RemoteSourceKey(SourceType.BOOKORBIT)
+        fun provideAddressPreference(store: BookOrbitCredentialStore): RemoteServerAddressPreference =
+            SourceSessionServerAddressPreference(store) { it.copy(activeBaseUrl = null) }
+
+        @Provides
+        @Singleton
+        fun provideBookOrbitCredentialStore(@ApplicationContext context: Context): BookOrbitCredentialStore =
+            SharedPreferencesBookOrbitCredentialStore(context)
+    }
+}

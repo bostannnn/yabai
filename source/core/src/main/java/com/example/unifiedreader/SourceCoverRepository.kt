@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import android.net.Uri
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.writeFileAtomically
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.covers.RemoteCoverCacheResolver
@@ -20,7 +21,7 @@ abstract class SourceCoverRepository<Session : AddressedSession<Session>, Api> p
     private val createApi: (baseUrl: String) -> Api,
     private val coverCacheResolver: RemoteCoverCacheResolver,
 ) : RemoteCoverDataSource {
-    private val sourceName = sourceType.name.lowercase().replaceFirstChar(Char::uppercase)
+    private val sourceName = sourceType.displayName()
 
     /** The cover's cache file name, without the size suffix the resolver adds. */
     protected abstract fun ReadableItem.coverCacheFileName(): String

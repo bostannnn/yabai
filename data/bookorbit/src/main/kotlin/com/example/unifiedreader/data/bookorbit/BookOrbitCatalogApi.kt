@@ -66,10 +66,14 @@ internal class CatalogApi(private val http: BookOrbitHttp) : BookOrbitCatalogApi
 
     override suspend fun getAllBooks(query: BookOrbitQuery): List<BookOrbitBook> {
         val books = mutableListOf<BookOrbitBook>()
+        var expectedTotal: Int? = null
         var page = 0
         do {
             val result = getBooksPage(query, page, BOOK_PAGE_SIZE)
-            if (result.page != page) throw SerializationException("Unexpected BookOrbit catalog page.")
+            if (expectedTotal == null) expectedTotal = result.total
+            if (result.page != page || result.total != expectedTotal || books.size + result.items.size > result.total) {
+                throw SerializationException("Inconsistent BookOrbit catalog page.")
+            }
             if (result.items.isEmpty() && books.size < result.total) {
                 throw SerializationException("Incomplete BookOrbit catalog.")
             }

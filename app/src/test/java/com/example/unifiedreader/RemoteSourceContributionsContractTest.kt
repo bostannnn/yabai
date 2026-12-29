@@ -20,26 +20,31 @@ class RemoteSourceContributionsContractTest {
         assertBindings(RemoteCoverDataSource::class.java, mapOf(
             SourceType.KAVITA to KavitaCoverDataSource::class.java,
             SourceType.GRIMMORY to GrimmoryCoverDataSource::class.java,
+            SourceType.BOOKORBIT to BookOrbitCoverRepository::class.java,
         ))
         assertBindings(SourceCoverAccess::class.java, mapOf(
             SourceType.KAVITA to KavitaCoverAccess::class.java,
             SourceType.GRIMMORY to GrimmoryCoverAccess::class.java,
+            SourceType.BOOKORBIT to BookOrbitCoverAccess::class.java,
         ))
         assertBindings(RemoteSourceHealthCheck::class.java, mapOf(
             SourceType.KAVITA to KavitaRemoteSourceHealthCheck::class.java,
             SourceType.GRIMMORY to GrimmoryRemoteSourceHealthCheck::class.java,
+            SourceType.BOOKORBIT to BookOrbitServer::class.java,
         ))
         assertBindings(RemoteServerAddressPreference::class.java, mapOf(
             SourceType.KAVITA to KavitaCredentialStore::class.java,
             SourceType.GRIMMORY to GrimmoryCredentialStore::class.java,
+            SourceType.BOOKORBIT to BookOrbitCredentialStore::class.java,
         ))
     }
 
     @Test
-    fun `every server contributes downloads and progress but only journal servers contribute pushers`() {
+    fun `all servers contribute downloads and only write-capable servers contribute pushers`() {
         assertBindings(RemoteItemDownloadDataSource::class.java, mapOf(
             SourceType.KAVITA to KavitaContentRepository::class.java,
             SourceType.GRIMMORY to GrimmoryContentRepository::class.java,
+            SourceType.BOOKORBIT to BookOrbitContentRepository::class.java,
         ))
         assertBindings(SourceProgressSync::class.java, mapOf(
             SourceType.KAVITA to KavitaProgressSyncService::class.java,
@@ -59,9 +64,11 @@ class RemoteSourceContributionsContractTest {
         assertBindings(RemoteBookDescriptionSource::class.java, mapOf(
             SourceType.KAVITA to KavitaBookDescriptionSource::class.java,
             SourceType.GRIMMORY to GrimmoryBookDescriptionSource::class.java,
+            SourceType.BOOKORBIT to BookOrbitBookDescriptionSource::class.java,
         ))
         assertBindings(SourceDocumentReadCache::class.java, mapOf(
             SourceType.GRIMMORY to GrimmoryDocumentReadCache::class.java,
+            SourceType.BOOKORBIT to BookOrbitDocumentReadCache::class.java,
         ))
     }
 
@@ -115,6 +122,7 @@ class RemoteSourceContributionsContractTest {
     private fun contributions(): List<Pair<SourceType, Method>> = listOf(
         SourceType.KAVITA to KavitaSourceModule::class.java,
         SourceType.GRIMMORY to GrimmorySourceModule::class.java,
+        SourceType.BOOKORBIT to BookOrbitSourceModule::class.java,
     ).flatMap { (source, module) ->
         moduleMethods(module).filter { it.isAnnotationPresent(IntoMap::class.java) }.map { source to it }
     }

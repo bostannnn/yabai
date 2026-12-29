@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.requiresUsername
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 
 data class RemoteConnectionInput<Session : StoredSourceSession>(
@@ -11,7 +12,9 @@ data class RemoteConnectionInput<Session : StoredSourceSession>(
     val password: String?,
     val savedSession: Session?,
     val cleartextWarningMessage: String?,
-)
+) {
+    override fun toString() = "RemoteConnectionInput"
+}
 
 sealed interface RemoteConnectionInputPreparation<out Connection, out Session : StoredSourceSession> {
     data class Invalid<Connection>(
@@ -106,7 +109,8 @@ fun <Connection, Session : StoredSourceSession> prepareRemoteConnectInput(
     }
     val normalizedDisplayName = displayName.trim()
     val normalizedUsername = username.trim()
-    if (normalizedDisplayName.isBlank() || normalizedUsername.isBlank()) {
+    val requiresUsername = connection !is RemoteSourceConnectionUiState || connection.source.requiresUsername
+    if (normalizedDisplayName.isBlank() || (requiresUsername && normalizedUsername.isBlank())) {
         return RemoteConnectionInputPreparation.Invalid(
             connection = invalidConnection(missingRequiredFieldsMessage),
         )
@@ -219,13 +223,6 @@ fun <Connection, Session : StoredSourceSession> prepareRemoteRefreshInput(
         ).firstOrNull(),
     )
 }
-
-/** Check the normalized sign-in at publication, since library caching can suspend after the save. */
-fun RemoteSourceConnectionUiState.withCurrentStoredFlag(stored: StoredSourceSession?): RemoteSourceConnectionUiState =
-    copy(
-        hasStoredSession = stored != null && stored.sourceType == source && stored.username == username.trim() &&
-            stored.baseUrl == baseUrl && stored.backupBaseUrl.orEmpty() == backupBaseUrl,
-    )
 
 suspend fun <StoredSession : StoredSourceSession, Session> persistRemoteSession(
     sessionStore: SourceSessionStore<StoredSession>,

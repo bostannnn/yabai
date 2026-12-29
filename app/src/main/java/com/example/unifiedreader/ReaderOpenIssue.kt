@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.network.isRemoteAuthorizationFailure
+import com.example.unifiedreader.feature.reader.core.DownloadDeniedException
 import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 
@@ -22,6 +23,7 @@ data class ReaderOpenIssue(
 )
 
 internal fun Throwable.readerOpenFailure(source: SourceType): ReaderOpenFailure = when {
+    this is DownloadDeniedException -> ReaderOpenFailure.DownloadDenied(explanation)
     isRemoteAuthorizationFailure() -> ReaderOpenFailure.ServerNotConnected(source)
     this is RemoteSourceUnavailableException || isRemoteServerAddressRetryableFailure() ->
         ReaderOpenFailure.ServerUnreachable(source)

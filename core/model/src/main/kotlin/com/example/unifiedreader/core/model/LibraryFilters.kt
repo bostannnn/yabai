@@ -117,6 +117,8 @@ enum class LibrarySortMode {
     PAGES,
 }
 
+fun LibraryFilterState.includesLibrary(id: String): Boolean = libraries.matches(id)
+
 fun applyLibraryFilters(
     items: List<ReadableItem>,
     filters: LibraryFilterState,
@@ -128,7 +130,7 @@ fun applyLibraryFilters(
     return items.filter { item ->
         val facetMetadata = item.facetMetadata()
         filters.formats.matches(item.format) &&
-            filters.libraries.matches(item.libraryId) &&
+            filters.includesLibrary(item.libraryId) &&
             filters.fileLocations.matches(item.fileLocation(downloadedRemoteItemIds)) &&
             filters.readingStatuses.matches(readingStatusProvider(item)) &&
             (filters.pages?.matches(pageCountProvider(item)) ?: true) &&
@@ -225,7 +227,7 @@ fun buildContextualLibraryFilterFacets(
         val pages = pageCountProvider(item)
         val metadata = item.facetMetadata()
         tally.check(LibraryFilterPanel.Format, filters.formats.matches(item.format))
-        tally.check(LibraryFilterPanel.Library, filters.libraries.matches(item.libraryId))
+        tally.check(LibraryFilterPanel.Library, filters.includesLibrary(item.libraryId))
         tally.check(LibraryFilterPanel.Location, filters.fileLocations.matches(location))
         tally.check(LibraryFilterPanel.ReadingStatus, filters.readingStatuses.matches(status))
         tally.check(LibraryFilterPanel.Pages, filters.pages?.matches(pages) ?: true)

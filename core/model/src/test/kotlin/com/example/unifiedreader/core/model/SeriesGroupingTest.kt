@@ -88,7 +88,7 @@ class SeriesGroupingTest {
 
     @Test
     fun `grimmory and local have no grouping even for comics or container shaped ids`() {
-        listOf(SourceType.GRIMMORY, SourceType.LOCAL).forEach { source ->
+        listOf(SourceType.GRIMMORY, SourceType.BOOKORBIT, SourceType.LOCAL).forEach { source ->
             val item = seriesIssue(source).copy(id = "${source.name.lowercase()}:series:library::series-id")
             val items = listOf(item)
             assertNull(source.profile.seriesGrouping)

@@ -119,7 +119,7 @@ class UnknownDownloadSourceTest {
     }
 }
 
-private const val UNKNOWN = "BOOKORBIT"
+private const val UNKNOWN = "FUTURE_SERVER"
 
 private fun DownloadQueueEntryEntity.withUnknownAction(): DownloadQueueEntryEntity {
     val fields = actionItemsEncoded.split('|').toMutableList()

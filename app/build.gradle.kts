@@ -74,6 +74,7 @@ dependencies {
     implementation(project(":data:repository"))
     implementation(project(":source:core"))
     implementation(project(":source:grimmory"))
+    implementation(project(":source:bookorbit"))
     implementation(project(":source:kavita"))
     implementation(project(":feature:library"))
     implementation(project(":feature:library-covers"))

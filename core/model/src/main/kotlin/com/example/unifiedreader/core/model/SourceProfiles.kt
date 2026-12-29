@@ -46,6 +46,7 @@ val SourceType.profile: SourceProfile
     get() = when (this) {
         SourceType.KAVITA -> KavitaProfile
         SourceType.GRIMMORY -> GrimmoryProfile
+        SourceType.BOOKORBIT -> BookOrbitProfile
         SourceType.LOCAL -> LocalProfile
     }
 
@@ -119,6 +120,35 @@ private val GrimmoryProfile = SourceProfile(
     serverAssetPathFragments = emptyList(),
     serverAssetPathPattern = """.*/api/v1/media/book/[^/]+/thumbnail$""",
 )
+
+private val BookOrbitProfile = SourceProfile(
+    displayName = "BookOrbit",
+    startChoiceLine = "Books and comics from a BookOrbit server",
+    defaultServerUrl = "",
+    defaultBackupServerUrl = "",
+    serverUrlExample = "http://192.168.1.10:3000",
+    capabilities = setOf(SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS),
+    remoteStreamFormats = BookReaderFormats,
+    downloadFormats = BookReaderFormats,
+    supportsManualReadStatus = false,
+    epubHasPrintedPageCount = true,
+    filterPanels = AllLibraryFilterPanels,
+    localJournalWriteSyncState = SyncState.CLEAN,
+    remoteReadingSessionSyncState = SyncState.CLEAN,
+    libraryGridPagesFromDatabase = true,
+    libraryRecomputeOffMain = true,
+    libraryShelvesFromDatabase = true,
+    newListKind = null,
+    sharedListsTitle = "Public shelves of other people",
+    sharedListsUsePromotedCount = false,
+    emptyListsTitle = "Empty shelves",
+    seriesGrouping = null,
+    showsSettingsFastSyncAction = false,
+    serverAssetPathFragments = emptyList(),
+    serverAssetPathPattern = """.*/api/v1/books/[0-9]+/(thumbnail|cover)$""",
+)
+
+val SourceType.requiresUsername: Boolean get() = this != SourceType.BOOKORBIT
 
 private val LocalProfile = SourceProfile(
     displayName = "Local",

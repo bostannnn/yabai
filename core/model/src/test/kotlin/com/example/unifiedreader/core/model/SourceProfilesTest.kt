@@ -89,6 +89,22 @@ class SourceProfilesTest {
     }
 
     @Test
+    fun `BookOrbit exposes only its book reader and read-only adapters`() {
+        val profile = SourceType.BOOKORBIT.profile
+        assertEquals(setOf(SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS), profile.capabilities)
+        assertEquals(BookReaderFormats, profile.downloadFormats)
+        assertEquals(BookReaderFormats, profile.remoteStreamFormats)
+        assertEquals(false, profile.supportsManualReadStatus)
+        assertEquals(null, profile.seriesGrouping)
+        assertEquals(null, profile.newListKind)
+        assertEquals(true, profile.libraryGridPagesFromDatabase && profile.libraryRecomputeOffMain && profile.libraryShelvesFromDatabase)
+        val assets = Regex(checkNotNull(profile.serverAssetPathPattern))
+        assertEquals(true, assets.matches("/api/v1/books/12/thumbnail"))
+        assertEquals(true, assets.matches("/prefix/api/v1/books/12/cover"))
+        assertEquals(false, assets.matches("/api/v1/books/files/12/download"))
+    }
+
+    @Test
     fun `local profile preserves every device fact`() {
         assertEquals(
             SourceProfile(

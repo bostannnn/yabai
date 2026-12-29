@@ -53,6 +53,13 @@ class BookOrbitCatalogTest {
     }
 
     @Test
+    fun shrinkingTotalCannotTurnAnInterruptedCatalogIntoACompleteOne() = withApi(
+        page(0, 201, 1..200), page(1, 200, IntRange.EMPTY),
+    ) {
+        assertTrue(runSuspendCatching { catalog.getAllBooks() }.exceptionOrNull() is SerializationException)
+    }
+
+    @Test
     fun legitimatelyEmptyCatalogStopsAfterOneCall() = withApi(page(0, 0, IntRange.EMPTY)) {
         assertTrue(catalog.getAllBooks().isEmpty())
     }

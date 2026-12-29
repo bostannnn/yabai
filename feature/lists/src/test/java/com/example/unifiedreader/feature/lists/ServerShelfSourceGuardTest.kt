@@ -25,8 +25,8 @@ class ServerShelfSourceGuardTest {
                 order = UserListOrder.DateAdded, hideFinished = true, itemIds = listOf("first", "second"),
             )
             assertEquals(expected, row.toModelOrNull(items))
-            assertNull(row.copy(sourceType = "BOOKORBIT").toModelOrNull(items))
-            val visible = listOf(row, row.copy(id = "hidden", sourceType = "BOOKORBIT"))
+            assertNull(row.copy(sourceType = "FUTURE_SERVER").toModelOrNull(items))
+            val visible = listOf(row, row.copy(id = "hidden", sourceType = "FUTURE_SERVER"))
                 .mapNotNull { it.toModelOrNull(items) }
             assertEquals(listOf(expected), visible)
             assertEquals(2, visible.sumOf { it.remote.itemCount })
@@ -42,7 +42,7 @@ class ServerShelfSourceGuardTest {
     fun `store omits unknown shelves and retains their stored rows while disconnected`() = runTest {
         val dao = FakeServerListDao()
         val known = shelf(SourceType.GRIMMORY.name)
-        val hidden = known.copy(id = "hidden", sourceType = "BOOKORBIT")
+        val hidden = known.copy(id = "hidden", sourceType = "FUTURE_SERVER")
         dao.upsertLists(listOf(known, hidden))
         val store = RoomServerShelfStore(
             dao, OfflineShelfClient(), ioDispatcher = StandardTestDispatcher(testScheduler),

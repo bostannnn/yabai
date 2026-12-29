@@ -20,9 +20,9 @@ class JournalSourceGuardTest {
             assertEquals(event, checkNotNull(event.toDomainOrNull()).toEntity())
             assertEquals(session, checkNotNull(session.toDomainOrNull()).toEntity())
             assertEquals(entry, checkNotNull(entry.toDomainOrNull()).toEntity())
-            assertNull(event.copy(sourceType = "BOOKORBIT").toDomainOrNull())
-            assertNull(session.copy(sourceType = "BOOKORBIT").toDomainOrNull())
-            assertNull(entry.copy(sourceType = "BOOKORBIT").toDomainOrNull())
+            assertNull(event.copy(sourceType = "FUTURE_SERVER").toDomainOrNull())
+            assertNull(session.copy(sourceType = "FUTURE_SERVER").toDomainOrNull())
+            assertNull(entry.copy(sourceType = "FUTURE_SERVER").toDomainOrNull())
         }
     }
 

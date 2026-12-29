@@ -20,6 +20,14 @@ class ReaderOpeningTest {
     private val localBook = kavitaBook.copy(id = "local:1", sourceType = SourceType.LOCAL)
 
     @Test
+    fun downloadPermissionExplainsHowToOpenTheBook() {
+        val denied = DownloadDeniedException("Enable downloads.")
+        val failure = readerOpenFailureOf(denied, kavitaBook.copy(sourceType = SourceType.BOOKORBIT))
+        assertEquals("Download permission needed", failure.title())
+        assertEquals(denied.explanation, failure.reason())
+    }
+
+    @Test
     fun onlyLocalDocumentFailuresOfferFileSelection() {
         for (failure in listOf(
             ReaderOpenFailure.LocalFileGone, ReaderOpenFailure.PdfUnreadable, ReaderOpenFailure.NotReadable,

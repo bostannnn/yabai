@@ -467,6 +467,13 @@ private fun formatFilterKey(
     sourceType: SourceType,
 ): Preferences.Key<String> = stringPreferencesKey(formatFilterStorageKey(sourceType))
 
+private fun syncLibrariesKey(source: SourceType) = stringPreferencesKey("sync_" + librariesFilterStorageKey(source))
+
+internal fun Preferences.readSyncLibraryIds(source: SourceType): Set<String> = decodeStringValues(this[syncLibrariesKey(source)])
+
+internal fun MutablePreferences.writeSyncLibraryIds(source: SourceType, ids: Set<String>) =
+    writeEncodedValues(syncLibrariesKey(source), ids)
+
 private fun librariesFilterKey(
     sourceType: SourceType,
 ): Preferences.Key<String> = stringPreferencesKey(librariesFilterStorageKey(sourceType))
