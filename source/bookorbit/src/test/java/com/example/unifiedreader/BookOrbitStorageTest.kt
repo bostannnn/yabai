@@ -25,7 +25,7 @@ class BookOrbitStorageTest {
         pages += page(0, 1, card(1))
         assertTrue(sync() is SourceSyncExecutionResult.Success)
         management.showSeries("bookorbit:library:2", true)
-        val session = checkNotNull(store.sessionFlow.value)
+        val session = checkNotNull(store.sessionFlow.value).copy(progressEchoes = mapOf(2319L to 1_798_589_449_748L))
         assertTrue(session.librarySync.showsSeries("bookorbit:library:2"))
         assertTrue(session.userId != null)
         assertTrue(!session.instanceId.isNullOrBlank())

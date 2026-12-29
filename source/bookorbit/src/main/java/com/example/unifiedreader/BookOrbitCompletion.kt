@@ -43,61 +43,42 @@ private suspend fun BookOrbitJournalStore.snapshotCompletion(
     return mark(event, "put:" + ids.joinToString(","))
 }
 
-internal suspend fun BookOrbitJournalStore.reconcileCompletion(
-    api: BookOrbitApi, book: Long, event: JournalReadingEvent, start: LocalDate, claimed: Set<Long>,
-): Long? {
-    return Completion(this, api, book, event, start, claimed).reconcile()
+internal fun BookOrbitReadStatus?.needsFinish() = when (this?.status) {
+    BookOrbitStatus.UNREAD.value, BookOrbitStatus.WANT_TO_READ.value, BookOrbitStatus.READING.value -> true
+    else -> false
 }
 
-private class Completion(
-    private val rows: BookOrbitJournalStore,
-    private val api: BookOrbitApi,
-    private val book: Long,
-    private val event: JournalReadingEvent,
-    private val start: LocalDate,
-    private val claimed: Set<Long>,
-) {
-    private val day = event.occurredAtEpochMillis.localDay()
-    private val receipt = checkNotNull(event.remoteEventId)
-    private val baseline = receipt.substringAfterLast(':').split(',').mapNotNull { it.toLongOrNull() }.toSet()
+internal suspend fun BookOrbitApi.finishStatus(
+    book: Long, event: JournalReadingEvent?, journal: OrbitJournal?, editedAt: Long,
+): BookOrbitReadStatus? {
+    val day = (event?.occurredAtEpochMillis ?: editedAt).localDay()
+    val start = event?.let { startedOn(it, checkNotNull(journal)) }
+    val receipt = reading.updateStatus(book, BookOrbitStatus.READ, start, day)
+    val confirmed = receipt?.takeIf { it.status != null } ?: catalog.getBook(book).readStatus
+    requireOrbit(confirmed?.status != null && !confirmed.needsFinish())
+    return confirmed
+}
 
-    suspend fun reconcile(): Long? {
-        val attempts = api.confirmedAttempts(book)
-        val additions = attempts.filter { it.completed && it.id !in baseline && it.id !in claimed }
-        val match = additions.match(day, claimed)
-        return when {
-            match != null -> accept(match)
-            // Progress responses have no attempt id. Even legacy repair ids were inferred
-            // from dates, so they cannot authorize a DELETE or a replacement POST.
-            additions.isNotEmpty() || receipt.startsWith("repair:") -> {
-                rows.mark(event, "superseded", clean = true)
-                null
-            }
-            else -> update(attempts, api.catalog.getBook(book).readStatus)
-        }
+// Only the progress uploader can complete the status transition. A same-day attempt
+// may predate an unread reset and cannot confirm that a pending PATCH succeeded.
+internal suspend fun BookOrbitJournalStore.reconcileCompletion(
+    api: BookOrbitApi, book: Long, event: JournalReadingEvent, claimed: Set<Long>, waitForAttempt: Boolean = true,
+): Long? {
+    val receipt = checkNotNull(event.remoteEventId)
+    if (receipt.startsWith("put:") && api.catalog.getBook(book).readStatus.needsFinish()) return null
+    val day = event.occurredAtEpochMillis.localDay()
+    val baseline = receipt.substringAfterLast(':').split(',').mapNotNull { it.toLongOrNull() }.toSet()
+    val attempts = api.confirmedAttempts(book)
+    val additions = attempts.filter { it.completed && it.id !in baseline && it.id !in claimed }
+    val match = when {
+        additions.isNotEmpty() -> additions.match(day, claimed)
+        receipt.startsWith("repair:") -> null
+        else -> attempts.match(day, claimed)
     }
-
-    private suspend fun accept(id: Long?): Long? {
-        rows.mark(event, id.toString(), clean = true)
-        return id
+    if (match != null) {
+        mark(event, match.toString(), clean = true)
+    } else if (!waitForAttempt || additions.isNotEmpty() || receipt.startsWith("repair:")) {
+        mark(event, "superseded", clean = true)
     }
-
-    private suspend fun update(attempts: List<BookOrbitReadingAttempt>, status: BookOrbitReadStatus?): Long? {
-        val match = attempts.match(day, claimed)
-        return when {
-            match != null -> accept(match)
-            receipt.startsWith("put:") || status?.status == BookOrbitStatus.READ.value -> null
-            else -> {
-                val waiting = rows.mark(event, "await")
-                api.reading.updateStatus(book, BookOrbitStatus.READ, start, day)
-                confirm(waiting)
-            }
-        }
-    }
-
-    private suspend fun confirm(waiting: JournalReadingEvent): Long? {
-        val confirmed = api.confirmedAttempts(book).match(day, claimed + baseline) ?: return null
-        rows.mark(waiting, confirmed.toString(), clean = true)
-        return confirmed
-    }
+    return match
 }

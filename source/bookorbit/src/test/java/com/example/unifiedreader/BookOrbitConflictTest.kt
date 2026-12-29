@@ -80,7 +80,7 @@ class BookOrbitConflictTest {
     }
 
     @Test
-    fun pageTurnAfterSuccessfulPutRejectsEchoBeyondClockTolerance() = runTest {
+    fun repeatedRejectionByOwnEchoStopsAfterOneRetry() = runTest {
         val later = Instant.ofEpochMilli(time + 600_000)
         val echo = """{"fileId":2319,"percentage":40,"updatedAt":"$later"}"""
         var puts = 0
@@ -102,7 +102,7 @@ class BookOrbitConflictTest {
             device.reader.put(turn)
             device.sync.syncItem(item)
             assertEquals(turn, device.reader.getProgress(item))
-            assertEquals(2, puts)
+            assertEquals(3, puts)
         }
     }
 

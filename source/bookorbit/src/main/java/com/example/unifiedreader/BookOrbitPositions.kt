@@ -14,6 +14,7 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadingProgress
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import java.math.MathContext
 import java.time.Instant
 import kotlinx.serialization.SerializationException
 
@@ -30,13 +31,23 @@ internal fun ReaderProgressSnapshot.orbitWrite(item: ReadableItem, count: Int?):
     )
 }
 
+internal val BookOrbitReadingProgress.stamp: Long?
+    get() = updatedAt.toServerEpochMillisOrNull() ?: textUpdatedAt.toServerEpochMillisOrNull()
+
+// Compare the actual wire locators. A Readium JSON locator may have no EPUB CFI at all.
+internal fun BookOrbitProgressWrite.matches(position: BookOrbitReadingProgress): Boolean {
+    val stored = position.percentage ?: return false
+    // BookOrbit stores seven significant digits, including for percentages below one.
+    return page == position.page && cfi == position.cfi &&
+        percentage.toBigDecimal(MathContext.DECIMAL32).compareTo(stored.toBigDecimal(MathContext.DECIMAL32)) == 0
+}
+
 internal fun BookOrbitReadingProgress.position(
     item: ReadableItem,
     finished: Boolean,
 ): ReaderProgressSnapshot {
     requireOrbit(fileId == null || item.fileId == fileId)
-    val time = updatedAt.toServerEpochMillisOrNull() ?: textUpdatedAt.toServerEpochMillisOrNull()
-        ?: throw SerializationException("Undated BookOrbit position.")
+    val time = stamp ?: throw SerializationException("Undated BookOrbit position.")
     // A bare CFI lacks the resource href Readium needs. Keep it for a round trip and let
     // the reader use its progression fallback. Never put Readium's JSON on the wire.
     val fragment = cfi?.takeIf { item.format == FormatType.EPUB && it.startsWith("epubcfi(") && it.endsWith(')') }
@@ -66,7 +77,7 @@ internal fun ProgressSyncStore.acceptOrbitPosition(
 ) {
     val local = getProgress(item)
     val statusTime = status?.updatedAt.toServerEpochMillisOrNull()
-    val remoteTime = position?.updatedAt.toServerEpochMillisOrNull() ?: position?.textUpdatedAt.toServerEpochMillisOrNull()
+    val remoteTime = position?.stamp
     if (status?.status == BookOrbitStatus.UNREAD.value && (remoteTime == null || remoteTime <= (statusTime ?: 0L))) {
         if (local.canClear(statusTime)) clearProgress(item.id)
         return

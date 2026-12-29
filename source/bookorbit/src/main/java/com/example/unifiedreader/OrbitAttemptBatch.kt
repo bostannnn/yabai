@@ -21,7 +21,7 @@ internal class OrbitAttemptBatch(
     private val claimed = events.mapNotNull { it.remoteEventId?.toLongOrNull() }.toMutableSet()
 
     suspend fun reserve(event: JournalReadingEvent): Boolean {
-        val receipt = rows.reconcileCompletion(api, book, event, startedOn(event, journal), claimed) ?: return false
+        val receipt = rows.reconcileCompletion(api, book, event, claimed) ?: return false
         claimed.add(receipt)
         return true
     }
