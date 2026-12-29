@@ -27,17 +27,18 @@ change, and the reviewer applies it.
 | What | Measured |
 |---|---|
 | Start until it answers | 0.66 to 0.80 s (four starts; a fifth read 0.14 s and is not counted) |
-| Another library, Kavita and back, twice | 0.07 to 0.12 s at a stretch on the main thread; the first after a start is no slower |
+| Another library, Kavita and back, twice | 0.07 to 0.12 s at a stretch on the main thread, 0.15 to 0.24 s with the test tool's share; the first after a start is no slower |
 | A swipe of the pile | at most 0.05 s at a stretch |
 | A letter in the search ("cafe") | at most 0.035 s; it finds "Café" |
 | First opening of Lists after a start | about 0.25 s at a stretch, 0.47 s in all; again 0.24 s ten seconds later |
+| Back to the Library from another tab | 0.10 s at a stretch |
 | Fast scrolling, dropped frames in 2.5 s | Journal 0; Library 2 to 3 (about 40 ms together); Lists 6 to 7 (about 86 ms together) |
 | Untouched for 5 s | Library next to nothing; Journal 12 % of a core (its moving light) |
 | Memory | 305 MB on the Library, 350 MB on the Journal |
 
-- **Small and known, not started.** Lists: a folder that scrolls into view costs 17 to 28 ms on the main thread, about a fifth of it its gradient, drawn by the processor. The first opening of Lists builds the whole catalog of lists there (`AppListsViewModel.initialCatalog`, 156 ms), and a refresh of what is on the device publishes the state while Lists opens (`AppCatalogAvailabilityRefresh`, 60 ms).
+- **Small and known, not started.** Lists: a folder that scrolls into view costs 17 to 28 ms on the main thread, about a seventh of it its gradient, drawn by the processor. The first opening of Lists builds the whole catalog of lists there (`AppListsViewModel.initialCatalog`, 156 ms), and a refresh of what is on the device publishes the state while Lists opens (`AppCatalogAvailabilityRefresh`, 60 ms).
 - **Not measured:** the readers, since opening a book writes a reading session.
-- **How to repeat it.** Build for testing with `generic/platform=iOS`, take `UITargetAppPath` and Yabai.app out of the `.xctestrun` and set `UseUITargetAppProvidedByTests`: then only the test program goes on the phone. A free Apple account allows three such apps there. The owner agreed to remove "Fold trial" for it, and the test program was removed afterwards. The test tool reads the screen about once a second, which costs the app up to 50 ms each time; those samples are left out above, except in the dropped frames.
+- **How to repeat it.** Build for testing with `generic/platform=iOS`, take `UITargetAppPath` and Yabai.app out of the `.xctestrun` and set `UseUITargetAppProvidedByTests`: then only the test program goes on the phone. A free Apple account allows three such apps there. The owner agreed to remove "Fold trial" for it, and the test program was removed afterwards. The test tool reads the screen about once a second, which costs the app up to 50 ms each time; those samples are left out above, except in the dropped frames. With them, the first opening of Lists and the first return to the Library count as hangs of 0.35 and 0.40 s for Instruments; without the tool they stay at or below about 0.25 s.
 - `XCTHitchMetric` always answers 0 for this app. `XCTOSSignpostMetric.scrollingAndDecelerationMetric` works.
 - **GitHub's iPhone tests are still red** (run 52477663784, on `595e079a`): eight tests that pass on this Mac, and the first-launch job was cancelled after 15 minutes.
 
