@@ -44,7 +44,7 @@ for scene, plan in coverage.items():
                reference=link(here / 'reference' / (scene + '.jpg')), check=plan['Acceptance check'])
     if scene in {'book', 'library', 'filters', 'lists', 'journal'}:
         # Only expose matching tablet renders. The year chart is not a month reference.
-        proofs = system / 'checks/screenshots' if scene == 'book' else system.parent / 'loop-full/proofs'
+        proofs = system / 'checks/screenshots' if scene == 'book' else system.parent.parent / 'archive/design/loop-full/proofs'
         row['tablet'] = [(label, link(proofs / f'{scene}-{size}-0.jpg'))
                          for size, label in [(1, 'Tablet · Portrait'), (2, 'Tablet · Landscape')]]
     for platform, source in [('Android', plan['Android entry']), ('iOS', plan['iOS entry relative to Sources'])]:

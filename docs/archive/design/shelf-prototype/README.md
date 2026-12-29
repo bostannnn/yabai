@@ -1,6 +1,6 @@
 # Shelf prototype
 
-The clickable prototype the Shelf look was chosen from on 2026-12-12 (see `../system/project/shelf.md`). Static
+The clickable prototype the Shelf look was chosen from on 2026-12-12 (see `../shelf.md`). Static
 HTML with invented sample data; it is a reference for the look, not a spec. Where it and `shelf.md` disagree,
 `shelf.md` wins.
 

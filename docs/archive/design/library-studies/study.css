@@ -1,5 +1,5 @@
-@font-face{font-family:Manrope;src:url(../loop-system/screens/base/fonts/manrope.ttf);font-weight:200 800}
-@font-face{font-family:Crimson;src:url(../loop-system/screens/base/fonts/CrimsonPro-Variable.ttf);font-weight:200 900}
+@font-face{font-family:Manrope;src:url(../../../design/loop-system/screens/base/fonts/manrope.ttf);font-weight:200 800}
+@font-face{font-family:Crimson;src:url(../../../design/loop-system/screens/base/fonts/CrimsonPro-Variable.ttf);font-weight:200 900}
 *{box-sizing:border-box}
 :root{color-scheme:dark;font:600 14px Manrope,-apple-system,sans-serif;background:#1b1c1e;color:#f7f8fa;-webkit-font-smoothing:antialiased}
 body,h2,h3,p{margin:0}

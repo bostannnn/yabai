@@ -62,7 +62,7 @@ const ACTS = {
     if (Chrome.tab === 1 && !topLayer()) { Lists.roller.to(0); const n = $('.folder', Lists.node); if (!still) n.animate([{ translate: '0px -60px', opacity: 0 }, { translate: '0px 0px', opacity: 1 }], { duration: 520, delay: 180, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }) } else hint('“' + name + '” is in Lists')
   },
   // The Library's own sheets
-  more: () => SHEETS.more().show(), search: () => SHEETS.search().show(), downloads: () => SHEETS.downloads().show(), source: b => SHEETS.source(b).show(MENU),
+  more: () => SHEETS.more().show(), search: () => SHEETS.search().show(), searchlists: () => SHEETS.search(true).show(), downloads: () => SHEETS.downloads().show(), source: b => SHEETS.source(b).show(MENU),
   refresh: b => { State.fresh = 'Just now'; $('small', b).textContent = State.fresh; hint('The Library is up to date') },
   // The reader
   text: b => b.setAttribute('aria-expanded', Reading.reader.classList.toggle('sizesY')), smaller: () => Reading.text(-1), larger: () => Reading.text(1),
@@ -152,7 +152,7 @@ const IDEAS = [
   { key: 'sheets', name: 'Sheets come from their edge', line: 'The page steps back, the rows follow', steps: () => [cover0, tap('.library [data-act=filter]', 1100), tap('.pickY[data-k=Genre]', 1100), tap('.pickY[data-v="Science Fiction"]', 500), tap(() => topLayer().node.querySelector('footer .go')), tap(() => topLayer().node.querySelector('footer .go'), 1300), tap('.library [data-act=sort]', 700), tap('.menu button:nth-child(2)', 1000), tap('.library [data-act=filter]', 900), tap('.clear', 600), tap(() => topLayer().node.querySelector('footer .go'), 1200)] },
   { key: 'lists', name: 'Lists are folders in a drawer', line: 'One comes out and becomes the page', tab: 1, steps: () => [h => h.wait(400), async h => { if (pad()) return; await h.scroll(Lists.roller, 420, 700); await h.wait(300); await h.scroll(Lists.roller, -600, 600); await h.wait(300) }, tap('.folder:nth-child(2)', 1600), tap('.listpage [data-act=back]', 1100)] },
   { key: 'journal', name: 'The Journal is a pile of cards', line: 'Cards and months slide over each other', tab: 2, steps: () => [h => h.wait(900), async h => { await h.scroll(Journal.now.roller, 700, 800); await h.scroll(Journal.now.roller, 1200, 700); await h.wait(500); await h.scroll(Journal.now.roller, -1800, 600); await h.wait(500) }, tap('[data-act=month-back]', 1300), tap('[data-act=month-next]', 1000)] },
-  { key: 'build', name: 'What I would build', line: 'In order, with size and risk' }
+  { key: 'build', name: 'Where this stands', line: 'Built, decided, not drawn here' }
 ]
 const ideaNow = () => IDEAS.find(x => x.key === idea.key)
 
@@ -187,7 +187,7 @@ function build() {
 }
 /** A white clock on a book's colour, the page's own ink on a page. */
 function status() {
-  const l = topLayer(), { now, reader, film } = Reading, x = film?.x || 0, list = l instanceof ListPage, wide = pad(), under = l ? list || l instanceof Detail && !wide : Chrome.tab === 0 && !wide
+  const l = topLayer(), { now, reader, film } = Reading, x = film?.x || 0, list = l instanceof ListPage, wide = pad(), under = l ? list || l instanceof SearchPage && Chrome.tab === 0 && !wide || l instanceof Detail && !wide : Chrome.tab === 0 && !wide
   // While a book opens, its colour covers the screen first and the page covers the colour.
   const sea = !!now && !reader && x > .2, on = now ? !reader && x < .86 && (sea || under) : under
   device().classList.toggle('darkpage', !!now?.comic && (!!reader || x > .75))
@@ -214,7 +214,7 @@ function drawPage() {
   const was = document.activeElement?.dataset?.set, b = (set, name, on, extra = '') => '<button data-set="' + set + '" aria-pressed="' + !!on + '" ' + extra + '>' + name + '</button>'
   $('.ideas').innerHTML = IDEAS.map(x => '<button data-set="idea:' + x.key + '"' + (x.key === idea.key ? ' aria-current="true"' : '') + '><b>' + x.name + '</b><small>' + x.line + '</small></button>').join('')
   $('.bar').innerHTML = (ideaNow().steps ? '<button class="play" data-set="play">Play it</button>' : '') + [
-    b('today:0', 'New', !idea.today) + b('today:1', 'Today', idea.today), [1, .5, .25, .1].map((r, k) => b('rate:' + r, ['1×', '½', '¼', '1/10'][k], Clock.rate === r)).join(''),
+    b('today:0', 'Current', !idea.today) + b('today:1', 'Loop 1.0', idea.today), [1, .5, .25, .1].map((r, k) => b('rate:' + r, ['1×', '½', '¼', '1/10'][k], Clock.rate === r)).join(''),
     b('pause', 'Pause', Clock.paused) + '<button data-set="step"' + (Clock.paused ? '' : ' disabled') + '>Frame ›</button>', b('form:0', 'Phone', !pad()) + b('form:1', 'Tablet', pad()),
     b('mode:graphite', 'Graphite', mode === 'graphite') + b('mode:paper', 'Paper', mode === 'paper'), b('still', 'Reduce Motion', still)
   ].map(x => '<div>' + x + '</div>').join('')

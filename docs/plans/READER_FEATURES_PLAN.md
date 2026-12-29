@@ -2,7 +2,8 @@
 
 Live handoff for the reader features that Readium supports and the app does not use yet. Asked for on 2026-12-12:
 "add TTS to a plan; I also want to implement other things that Readium supports, highlighting etc." Nothing here is
-built yet. Design system first for every step (`docs/design/system/`), as for every screen.
+built yet. Design system first for every step (`docs/design/system/`), as for every screen; mockups start from
+`docs/design/README.md` (the current look and `loop.css`). Loop 1.0's `Yabai.html` is still the drawing for the readers.
 
 ## What the EPUB reader has today (`feature:reader-epub`, Readium 3.1.2)
 
