@@ -15,7 +15,8 @@ The ideas and why these four: `BOOKORBIT_IDEAS.md` and `BOOKORBIT_PLAN.md` (29 D
 | 1 · Journal figures: rhythm, sittings, days in a row, a sentence per panel | `screens/1-journal-figures` | `01326919` | built, reviewed, fixed, seen on the emulator |
 | 2 · Journal › Days | `screens/2-journal-days` | `ceb8cdd7` | built, reviewed, fixed, seen on the emulator; two things seen there are fixed in slice 3's branch |
 | 3 · A book's reading log, read only | `screens/3-reading-log` | `26521658` | built, reviewed, fixed, seen on the emulator |
-| 4 · Highlights in the EPUB reader, kept on the device | not cut | | **not started:** the orchestrator was asked for the Room version (38 proposed) and did not answer in this run; the brief is drafted |
+| 4a · The highlights table (Room 38) | `screens/4a-annotations-db` (from `main`, merged into the stack) | `11d0c549` | built, reviewed, fixed |
+| 4 · Highlights in the EPUB reader, kept on the device | `screens/4-highlights` | `9cd98723` | built, reviewed, fixed, seen on the emulator |
 
 Each branch is stacked on the one before; the first is cut from `main` at `786f3d67` plus a merge of
 `claude/ecstatic-kalam-0a0045` (documents only: the ideas, the mockups, `BOOKORBIT_PLAN.md`).
@@ -93,6 +94,19 @@ Choices made without you, nearest to the mockup and the shipped look. Each can b
     fills the height), and is not shown under two known places.
 21. **Eight sittings first, then "Show earlier · 12";** a gap line from five days without the book.
 
+**Slice 4**
+
+22. **Colours are one tap away.** The mockup draws four dots in the selection toolbar; Android's toolbar holds words
+    only, so it has Highlight and Note, and the dots are in the highlight's sheet. Highlight uses the colour you picked
+    last (yellow at first), over all books.
+23. **Four colours: yellow, blue, green, pink,** kit constants with a tint per page colour, not tokens.
+24. **A highlight with a note is underlined** in its colour; the list shows the note under a pencil.
+25. **The list's button** is the quotation marks beside Contents in the dock. The list has no Notes / Bookmarks tabs and
+    no Export (not built). Each row repeats its chapter under the chapter's heading ("Early ferry · today"), as the
+    mockup's "ch. 4 · today" does; with the heading above it the chapter could go.
+26. **Delete asks nothing and cannot be undone.** A note saves by itself while you type.
+27. **A selection still opens the translation card** when "translate on select" is on, beside the new toolbar items.
+
 ## Slice by slice
 
 ### Slice 1 · Journal figures (`screens/1-journal-figures`, `01326919`)
@@ -165,23 +179,56 @@ Choices made without you, nearest to the mockup and the shipped look. Each can b
   with its "Reading log" row (Graphite, the build before the fix round); Days with totals that equal the listed
   sittings. Beside the mockup: header, figures and sitting rows match; the mockup's Reads switch is not there (16).
 
-### Slice 4 · Highlights (not started)
+### Slice 4a · The highlights table (`screens/4a-annotations-db`, `11d0c549`)
 
-The reader and the database are shared with the server work, so the orchestrator was to name the Room version first. Sent:
-version 38 on top of 37 (no branch has taken 38 yet, `bookorbit/4-reading-state` included), one new table
-`annotations`, and the reader files to touch (`EpubSelectionMenu.kt`, `ReadiumEpubNavigatorHost.kt`,
-`EpubReaderChrome.kt`, `EpubNoteReturn.kt`, wiring in `EpubReaderEntry.kt`). No answer came during the run, so nothing
-was cut. The brief waits in `/tmp/yabai-screens/brief-4.md` (a copy of its decisions: a highlight has its own UUID, the
-book's key as progress has it, a CFI range worked out in the page and empty when that fails, the Readium locator as
-JSON, text, note, colour by name, style, chapter title, created and changed, and four empty columns for a server: its
-id, its change time, a sync state and a deletion time). `READER_FEATURES_PLAN.md` is unchanged.
+- **Built** (`core/database` only, cut from `main` so the server work can merge it before its own migration 39):
+  `AnnotationEntity`, `AnnotationDao`, migration 37 to 38, `schemas/38.json`, the registration lines. The migration
+  test's helper now opens with `allMigrations` instead of a second list.
+- **Tests:** `:core:database:testDebugUnitTest` twice on the PC (104, none failed on the second run), detekt clean.
+- **Review:** five findings. Fixed: an order test that could not tell created from changed; the second migration list.
+  Left on purpose: the DAO reads by `itemId` alone (ids carry their source, as in the Journal); no wider index; no
+  test of the physical column order.
+
+### Slice 4 · Highlights (`screens/4-highlights`, `9cd98723`)
+
+- **Built:** new module `feature:annotations` (model, `AnnotationStore`, Room-backed); in `feature:reader-epub`
+  `EpubHighlights*.kt` (controller kept in a book-keyed ViewModel, selection capture, CFI, decorations, the two sheets)
+  and `EpubSpineOrdinals.kt`; Highlight and Note in `EpubSelectionMenu.kt`; one button in `EpubDock.kt`; wiring lines
+  in `EpubReaderEntry.kt` and `ReadiumEpubNavigatorHost.kt`; the last colour in `ReaderPageColorPreferencesStore`;
+  `app` got one dependency line and `AppAnnotationsModule.kt`; `settings.gradle.kts` one line. Kit: `AppHighlightColors`,
+  `AppColorDots`, `AppHighlightRow` with system pages; `ReaderPages` describes the reader's part. No token changed.
+  `ReaderDocument.kt`, `ReaderOpening.kt` and `CatalogSourceTypes.kt` are untouched.
+- **Tests:** once at the end on the PC: every module's unit tests (2987 in 28 modules, none failed; one settings test
+  timed out in the big run and passed alone), detekt and lint clean (the new module got an empty lint baseline), the
+  app and its test APK build.
+- **Review:** 18 findings and 6 test gaps; four were called blockers, all about losing or misplacing a highlight.
+  Fixed, thirteen: a highlight lost when the reader closes during the save; text paired with another chapter's place; a
+  selection in the second visible chapter (the right page of a spread) not saved; the CFI's chapter step wrong for
+  books with out-of-line spine items (it is now read from the book's package file, and left empty when unsure); a
+  double tap saving twice; rotation closing the editor; a toolbar that could stay open; highlights on one page listed
+  in the order made; a highlight whose place is gone could not be edited; a failed preference write; the font asked
+  for twice; Delete waiting for the sheet's animation; row menus that all read the same in TalkBack. **The fix round
+  itself was not reviewed again.**
+- **Left:** a jump to a far highlight in continuous scroll may snap back (read from the code, not seen); every change
+  re-reads all locators of the book; two highlights over the same words darken each other below the contrast rule; the
+  dock at 200% text on a 320 dp phone; text in CDATA sections.
+- **Seen on the PC emulator,** in the real debug app with the fixture book `Island Hours.epub` (two short chapters),
+  Paper, tablet and phone (`/tmp/yabai-screens/seen/s4-*`): the toolbar with Highlight, Note, Copy; a yellow highlight
+  in the text; Note in the right-hand chapter of a spread opening the sheet with the keyboard; the colour changed to
+  blue and a note typed; the list by chapter with colour bars and the note; a tap on a highlight opening its sheet; on
+  the phone both sheets from the bottom and the row menu with Edit and Delete. The two rows in the database had a
+  correct CFI range each (`epubcfi(/6/2!/4/4,/1:15,/1:19)` for "quay"), the Journal's key and empty sync columns.
+  Beside the mockup: the list's rows match; the toolbar differs (22); no Notebook.
 
 ## Not verified
 
 - **The screens in the real app.** The look was the Journal alone in a test activity with made-up reading: no rail,
   dock or colour layer around it, no real library, no covers. The Year view of Days and a book with hundreds of
   sittings were not looked at.
-- **App tests** were not run (the rule: build first). Added and compiled only: `JournalRhythmComposeTest`,
+- **Highlights beyond the happy path:** dark page colours, continuous scroll, a jump from the list, Delete, rotation,
+  closing the reader mid-save, a long book, a book from a server and TalkBack were not tried on the emulator.
+- **App tests** were not run (the rule: build first). Added and compiled only: `EpubHighlightsSheetTest` (and
+  `EpubReaderEdgeTapSmokeTest` changed to compile), `JournalRhythmComposeTest`,
   `JournalSelectionComposeTest`, `JournalDaysComposeTest`, `JournalHeaderComposeTest`, `LoopJournalLookWalkthrough`.
   No existing app test had to change to compile.
 - **Speed and feel:** nothing was timed; the emulator says nothing about the tablet. The reviewer's point about the
