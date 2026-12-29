@@ -19,7 +19,6 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 @Composable
 internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) -> Unit) {
     val actions = entry.actions
-    val choose = rememberLibraryPicker(entry)
     AppSettingsGroup {
         SyncRow(
             entry = entry,
@@ -30,11 +29,11 @@ internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) 
             idleLine = entry.lastSyncedAtEpochMillis?.let { "Synced ${formatSettingsMoment(it)}" }
                 ?: "Gets new and changed books from the server",
             runs = { it == ServerConnectionAction.Sync || it == ServerConnectionAction.FullSync },
-            onClick = choose?.takeIf { entry.lastSyncedAtEpochMillis == null } ?: actions.onSync,
+            onClick = actions.onSync,
         )
         AppSettingsRowDivider()
-        if (choose != null) {
-            LibraryChoiceRow(entry.connection, choose)
+        if (entry.canChooseLibraries) {
+            LibraryChoiceRow(entry.connection, checkNotNull(actions.libraries).open)
             AppSettingsRowDivider()
         }
         actions.onFastSync?.let { fastSync ->
@@ -76,7 +75,8 @@ private fun LibraryChoiceRow(connection: RemoteSourceConnectionUiState, choose: 
     AppSettingsRow(
         title = "Libraries to sync",
         icon = AppIcons.Shelf,
-        enabled = !connection.isConnecting && !connection.isRemoving,
+        supporting = connection.libraryChoiceLine(),
+        enabled = !connection.isConnecting,
         onClick = choose,
     )
 }

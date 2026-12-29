@@ -296,6 +296,7 @@ fun UnifiedReaderAppContent(
                             )
                         }
                     }
+                    ServerLibraryPickerHost(uiState, viewModel)
                     LocalImportNotice(
                         viewModel.bookImport, onImportLocalFileClick,
                         modifier = Modifier.align(androidx.compose.ui.Alignment.Center),

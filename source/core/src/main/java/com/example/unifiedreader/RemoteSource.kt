@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.LibrarySyncState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
@@ -43,7 +45,12 @@ interface RemoteSource {
 
 /** Listing libraries alone does not mean the syncer can restrict its writes to a selection. */
 interface RemoteLibraryManagement {
-    suspend fun selection(): Set<String>
+    suspend fun loadLibraries(): List<Library>
     suspend fun select(ids: Set<String>)
-    suspend fun removeServer()
+}
+
+/** Choice and sync time belong to this particular server, even when its address changes. */
+interface LibrarySyncSession : StoredSourceSession {
+    val librarySync: LibrarySyncState
+    val libraryCacheKey: String get() = username
 }

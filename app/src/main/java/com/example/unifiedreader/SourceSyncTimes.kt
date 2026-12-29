@@ -16,8 +16,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * When each server's library last synced on this device, for its settings page. Written when a
- * sync (full or fast, by hand or at launch) succeeds; kept in a small preferences file.
+ * Last successful sync for servers that share a single timeline per source type.
+ * Servers with a library choice keep this time in the saved session instead.
  */
 @Singleton
 class SourceSyncTimeStore internal constructor(
@@ -30,10 +30,6 @@ class SourceSyncTimeStore internal constructor(
 
     fun markSynced(sourceType: SourceType, atEpochMillis: Long = System.currentTimeMillis()) {
         preferences?.edit { putLong(sourceType.name, atEpochMillis) }
-    }
-
-    fun clear(sourceType: SourceType) {
-        preferences?.edit { remove(sourceType.name) }
     }
 
     /** When [sourceType] last synced; null if it never has since sync times were kept (0.17.0). */

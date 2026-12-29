@@ -12,6 +12,8 @@ fun RemoteSourceConnectionUiState.withStoredSession(
     copy(
         availableLibraries = emptyList(),
         hasStoredSession = false,
+        librarySync = null,
+        libraryPicker = null,
         newerThanTested = false,
         downloadWarning = null,
         isSessionKnown = true,
@@ -28,6 +30,7 @@ fun RemoteSourceConnectionUiState.withStoredSession(
         password = "",
         availableLibraries = emptyList(),
         hasStoredSession = true,
+        librarySync = (session as? LibrarySyncSession)?.librarySync,
         newerThanTested = (session as? VersionedSourceSession)?.newerThanTested == true,
         downloadWarning = (session as? VersionedSourceSession)?.downloadWarning,
         isSessionKnown = true,
@@ -45,6 +48,7 @@ fun RemoteSourceConnectionUiState.withCurrentStoredFlag(stored: StoredSourceSess
     val current = stored?.takeIf { matches } as? VersionedSourceSession
     return copy(
         hasStoredSession = matches,
+        librarySync = (stored as? LibrarySyncSession)?.librarySync,
         newerThanTested = current?.newerThanTested == true,
         downloadWarning = current?.downloadWarning,
     )

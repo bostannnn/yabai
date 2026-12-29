@@ -1,9 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.Library
-import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.includesLibrary
 import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteItemSourceType
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
@@ -11,7 +9,6 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.data.bookorbit.toCatalogEntry
 import com.example.unifiedreader.data.bookorbit.toLibrary
-import com.example.unifiedreader.feature.library.LibraryBrowsePreferencesStore
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -22,30 +19,22 @@ import kotlinx.serialization.SerializationException
 
 data class BookOrbitConnection(val session: BookOrbitStoredSession, val libraries: List<Library>)
 
-data class BookOrbitSyncResult(val connection: BookOrbitConnection, val outcome: RemoteCatalogSyncOutcome<Unit>)
+sealed interface BookOrbitSyncResult {
+    data object ChooseLibraries : BookOrbitSyncResult
+    data class Synced(val connection: BookOrbitConnection, val outcome: RemoteCatalogSyncOutcome<Unit>) : BookOrbitSyncResult
+}
 
 interface BookOrbitCatalogSyncer {
     suspend fun connect(request: BookOrbitStoredSession): BookOrbitConnection
     suspend fun sync(request: BookOrbitStoredSession, onProgress: (SourceSyncProgress) -> Unit): BookOrbitSyncResult
 }
 
-class BookOrbitCatalogSyncService internal constructor(
+class BookOrbitCatalogSyncService @Inject constructor(
     private val server: BookOrbitServer,
     private val store: BookOrbitCredentialStore,
     private val writer: RemoteCatalogWriter,
     private val reader: ReaderSessionStore?,
-    private val selection: suspend () -> LibraryFilterState,
 ) : BookOrbitCatalogSyncer {
-    @Inject constructor(
-        server: BookOrbitServer,
-        store: BookOrbitCredentialStore,
-        writer: RemoteCatalogWriter,
-        reader: ReaderSessionStore,
-        preferences: LibraryBrowsePreferencesStore,
-    ) : this(server, store, writer, reader, {
-        LibraryFilterState(libraries = preferences.syncLibraryIds(SourceType.BOOKORBIT))
-    })
-
     override suspend fun connect(request: BookOrbitStoredSession): BookOrbitConnection = withContext(Dispatchers.IO) {
         runWithServerAddressFailover(request.baseUrl, request.backupBaseUrl, request.activeBaseUrl) { address ->
             val api = server.api(address, request)
@@ -58,25 +47,37 @@ class BookOrbitCatalogSyncService internal constructor(
     override suspend fun sync(
         request: BookOrbitStoredSession,
         onProgress: (SourceSyncProgress) -> Unit,
+    ): BookOrbitSyncResult {
+        val current = checkNotNull(store.sessionFlow.value)
+        check(current.sameAccountAndServer(request))
+        if (current.librarySync.needsChoice) return BookOrbitSyncResult.ChooseLibraries
+        return syncConfirmed(current, onProgress)
+    }
+
+    private suspend fun syncConfirmed(
+        request: BookOrbitStoredSession,
+        onProgress: (SourceSyncProgress) -> Unit,
     ): BookOrbitSyncResult = reader?.progressStoreForPull().use { progress ->
-        val filters = selection()
         onProgress(SourceSyncProgress("Getting the book list", null))
         val (connection, fetch, serverIds) = withContext(Dispatchers.Default) {
             server.withSession(request) { api ->
                 server.inspect(api, request) { verified ->
+                    if (!request.sameInstance(verified)) throw BookOrbitMessage(INCOMPLETE_SYNC)
                     // Remember a server update even if a later page can no longer be decoded.
                     store.updateIfCurrent(request) { current ->
                         current.copy(
                             canDownload = verified.canDownload, serverVersion = verified.serverVersion,
+                            instanceId = verified.instanceId ?: current.instanceId,
                         )
                     }
-                    fetchCatalog(api, verified, filters)
+                    fetchCatalog(api, verified)
                 }
             }
         }
         onProgress(SourceSyncProgress("Saving the library", null))
         withContext(Dispatchers.Default) {
-            check(store.sessionFlow.value?.sameAccountAndServer(request) == true && selection().libraries == filters.libraries) {
+            val current = checkNotNull(store.sessionFlow.value)
+            check(current.sameAccountAndServer(request) && current.librarySync == request.librarySync) {
                 "The BookOrbit connection or library selection changed."
             }
             currentCoroutineContext().ensureActive()
@@ -95,7 +96,10 @@ class BookOrbitCatalogSyncService internal constructor(
                 writeOnlyChanges = true,
                 progressRemovals = { removed -> vanishedBooks(removed, serverIds) },
             ) { RemoteCatalogProgressPushResult(session = null, failures = emptyList()) }
-            BookOrbitSyncResult(connection, outcome)
+            store.updateIfCurrent(current) { saved ->
+                saved.copy(librarySync = saved.librarySync.copy(lastSyncedAt = System.currentTimeMillis()))
+            }
+            BookOrbitSyncResult.Synced(connection.copy(session = checkNotNull(store.sessionFlow.value)), outcome)
         }
     }
 
@@ -117,12 +121,11 @@ class BookOrbitCatalogSyncService internal constructor(
     private suspend fun fetchCatalog(
         api: BookOrbitApi,
         session: BookOrbitStoredSession,
-        filters: LibraryFilterState,
     ): Catalog {
         val available = api.catalog.getLibraries().map { it.toLibrary() }
         val known = available.mapTo(mutableSetOf()) { it.remoteId }
-        val libraries = available.filter { filters.includesLibrary(it.id) }
-        if (filters.libraries.isNotEmpty() && libraries.isEmpty()) {
+        val libraries = available.filter { it.id in session.librarySync.ids }
+        if (libraries.isEmpty()) {
             throw BookOrbitMessage(INCOMPLETE_SYNC)
         }
         val selected = libraries.mapTo(mutableSetOf()) { it.remoteId }

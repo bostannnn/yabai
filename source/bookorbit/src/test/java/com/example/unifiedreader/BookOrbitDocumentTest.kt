@@ -34,8 +34,7 @@ class BookOrbitDocumentTest {
 
     @Test
     fun coverReplacementChangesOnlyTheCoverIdentity() = orbitTest {
-        context.clearBookOrbitDocuments()
-        connect(SourceType.KAVITA.profile.serverUrlExample)
+        connectAndChooseAll(SourceType.KAVITA.profile.serverUrlExample)
         val cache = BookOrbitDocumentReadCache(context, store, connectivity, server)
         val downloads = BookOrbitContentRepository(context, store, server)
         val covers = BookOrbitCoverAccess(store, server)
@@ -49,13 +48,11 @@ class BookOrbitDocumentTest {
         assertTrue(cache.hasCachedDocument(changed))
 
         assertEquals(temporary, cache.documentUriForReading(changed))
-        context.clearBookOrbitDocuments()
     }
 
     @Test
     fun backupSyncKeepsBothOfflineFiles() = orbitTest {
-        context.clearBookOrbitDocuments()
-        connect(SourceType.KAVITA.profile.serverUrlExample)
+        connectAndChooseAll(SourceType.KAVITA.profile.serverUrlExample)
         val cache = BookOrbitDocumentReadCache(context, store, connectivity, server)
         val downloads = BookOrbitContentRepository(context, store, server)
         val original = syncBook(1)
@@ -70,7 +67,6 @@ class BookOrbitDocumentTest {
         assertEquals(setOf(backup.id), downloads.storedDocumentItemIds(listOf(backup)))
         assertNull(downloads.storedDocumentUri(backup.copy(remoteFileId = "42")))
         assertEquals(2, routes.count { it.endsWith("/download") })
-        context.clearBookOrbitDocuments()
     }
 
     @Test
@@ -84,8 +80,7 @@ class BookOrbitDocumentTest {
     fun oversizedResponseNeverPublishes() = rejectDownload(HttpStatusCode.OK, 7)
 
     private fun rejectDownload(statusCode: HttpStatusCode, length: Int) = orbitTest {
-        context.clearBookOrbitDocuments()
-        connect()
+        connectAndChooseAll()
         val item = syncBook(1)
         val cache = BookOrbitDocumentReadCache(context, store, connectivity, server)
         val downloads = BookOrbitContentRepository(context, store, server)
@@ -106,6 +101,5 @@ class BookOrbitDocumentTest {
         downloadHeaders = headersOf(HttpHeaders.ContentLength, "8")
         assertTrue(cache.documentUriForReading(item) != null)
         assertTrue(downloads.downloadToLocalStorage(item) != null)
-        context.clearBookOrbitDocuments()
     }
 }

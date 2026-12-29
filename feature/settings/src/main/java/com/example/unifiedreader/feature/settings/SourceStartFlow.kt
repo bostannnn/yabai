@@ -226,7 +226,7 @@ private fun SourceConnectPage(
             if (connection.hasStoredSession && !connection.isError) {
                 editingPending = false
                 connected(entry.sourceType)
-                if (reconnect || !entry.canChooseLibraries) entry.actions.onSync()
+                if (connection.librarySync?.needsChoice != true) entry.actions.onSync()
             }
         }
     }
@@ -253,7 +253,10 @@ private fun SourceConnectPage(
     } else {
         FirstSyncPage(
             entry, bar,
-            sync = firstSyncState(connection, entry.lastSyncedAtEpochMillis, startingSync = signingIn && !entry.canChooseLibraries),
+            sync = firstSyncState(
+                connection, entry.lastSyncedAtEpochMillis,
+                startingSync = signingIn && connection.librarySync?.needsChoice != true,
+            ),
             onOpenLibrary = onOpenLibrary,
             onConnectAnother = onConnectAnother.takeIf { canConnectAnother },
             onEditDetails = { editingPending = true },

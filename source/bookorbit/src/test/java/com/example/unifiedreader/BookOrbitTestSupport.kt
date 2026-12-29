@@ -4,7 +4,6 @@ import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
 import com.example.unifiedreader.core.database.entity.toDomainOrNull
-import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.profile
@@ -46,8 +45,7 @@ internal class OrbitWriter : RemoteCatalogWriter {
         items: List<ReadableItemEntity>,
         syncGroups: List<RemoteCatalogSyncGroupEntity>,
     ) {
-        check(sourceType == SourceType.BOOKORBIT && libraries.isEmpty() && items.isEmpty() && syncGroups.isEmpty())
-        rows = StoredRemoteCatalog(libraries, items)
+        error("Expected an incremental catalog write")
     }
 
     override suspend fun applySourceCatalogDelta(delta: RemoteCatalogDelta) {
@@ -73,7 +71,6 @@ internal class OrbitFixture : AutoCloseable {
     var downloadStatus = HttpStatusCode.OK
     var downloadHeaders = Headers.Empty
     var libraries = fixture("libraries")
-    var selection = LibraryFilterState()
     val pages = ArrayDeque<String>()
 
     private val client = HttpClient(MockEngine { request ->
@@ -100,21 +97,21 @@ internal class OrbitFixture : AutoCloseable {
         }
     })
     val server = BookOrbitServer(client, store)
-    private val service = BookOrbitCatalogSyncService(server, store, writer, null) { selection }
-    var filesCleared = false
-    val management = BookOrbitLibraryManagement(
-        store, writer, connectivity,
-        read = { selection.libraries },
-        write = { selection = LibraryFilterState(libraries = it) },
-        clearFiles = { filesCleared = true },
-    )
-    val source = AppBookOrbitRemoteSource(AppBookOrbitCoordinator(service, store, connectivity), store, management)
+    private val service = BookOrbitCatalogSyncService(server, store, writer, null)
+    val source = AppBookOrbitRemoteSource(AppBookOrbitCoordinator(service, store, connectivity), store)
+    val management = source.libraryManagement
     val form = RemoteSourceConnectionUiState(SourceType.BOOKORBIT, baseUrl = address, password = key)
 
     suspend fun connect(backup: String = ""): SourceConnectExecutionResult {
         val ready = source.prepareConnect(form.copy(backupBaseUrl = backup)) as RemoteSourcePreparation.Ready
         val result = ready.executeConnect()
         check(key !in form.toString() && key !in ready.request.toString() && key !in result.toString())
+        return result
+    }
+
+    suspend fun connectAndChooseAll(backup: String = ""): SourceConnectExecutionResult.Success {
+        val result = connect(backup) as SourceConnectExecutionResult.Success
+        management.select(result.availableLibraries.map { it.id }.toSet())
         return result
     }
 

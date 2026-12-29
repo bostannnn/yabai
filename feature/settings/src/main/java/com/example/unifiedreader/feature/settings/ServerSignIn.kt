@@ -13,6 +13,11 @@ internal enum class ServerSignIn(val secretLabel: String, val lead: String, val 
         "Create it in BookOrbit under Settings, API keys. Tick Read and write, your libraries and Download books.",
     );
 
+    val failureHint: String get() = when (this) {
+        Account -> "Check your server address and credentials, then try again."
+        Key -> "Check the server address and sign-in details, then try again."
+    }
+
     fun input(value: String): String = when (this) {
         Account -> value
         Key -> value.trim()

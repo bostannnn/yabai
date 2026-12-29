@@ -25,6 +25,8 @@ class AppBookOrbitCoordinator @Inject constructor(
     private val store: BookOrbitCredentialStore,
     private val connectivity: RemoteSourceConnectivityPolicy,
 ) {
+    internal val libraryManagement = BookOrbitLibraryManagement(store, syncer)
+
     fun refreshedConnectionState(connection: RemoteSourceConnectionUiState): RemoteSourceConnectionUiState {
         val backup = normalizeServerBaseUrl(connection.backupBaseUrl)
         val session = matchingSession(normalizeServerBaseUrl(connection.baseUrl), backup)
@@ -98,10 +100,13 @@ class AppBookOrbitCoordinator @Inject constructor(
         currentCoroutineContext().ensureActive()
         store.updateSession { current ->
             check(isCurrent())
-            if (store.addressRevision == request.addressRevision) result.session else {
+            // Publish the sign-in and its sync state in the same encrypted preferences commit.
+            val next = current?.takeIf { it.sameInstance(result.session) }
+                ?.let { result.session.copy(librarySync = it.librarySync) } ?: result.session
+            if (store.addressRevision == request.addressRevision) next else {
                 // A network reset wins even when the previous preference was already primary.
                 val active = current?.takeIf { it.sameAccountAndServer(result.session) }?.activeBaseUrl
-                result.session.copy(activeBaseUrl = active)
+                next.copy(activeBaseUrl = active)
             }
         }
         val saved = checkNotNull(store.sessionFlow.value)
@@ -117,7 +122,10 @@ class AppBookOrbitCoordinator @Inject constructor(
         clearCoverState: suspend () -> Unit,
         onProgress: (SourceSyncProgress) -> Unit,
     ): SourceSyncExecutionResult = runSuspendCatching {
-        val (connection, outcome) = syncer.sync(ready.request.session, onProgress)
+        val (connection, outcome) = when (val result = syncer.sync(ready.request.session, onProgress)) {
+            BookOrbitSyncResult.ChooseLibraries -> return@runSuspendCatching SourceSyncExecutionResult.ChooseLibraries
+            is BookOrbitSyncResult.Synced -> result
+        }
         if (outcome.hasCatalogChanges) clearCoverState()
         SourceSyncExecutionResult.Success(
             libraryCount = outcome.libraryCount,

@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.settings
 
 import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.LibrarySyncState
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.profile
@@ -35,7 +36,6 @@ class ServerSignInTest {
         assertFalse(filled.copy(isConnecting = true).canSubmit)
         assertFalse(form.copy(password = "  ").canSubmit)
         assertTrue(form.copy(hasStoredSession = true).canSubmit)
-        assertFalse(form.copy(hasStoredSession = true, isRemoving = true).canSubmit)
         assertNull(serverAccountLine(filled))
         listOf(SourceType.KAVITA, SourceType.GRIMMORY).forEach {
             assertEquals(ServerSignIn.Account, it.signIn)
@@ -44,7 +44,7 @@ class ServerSignInTest {
     }
 
     @Test
-    fun missingDownloadPermissionStaysVisibleAfterSuccessfulSync() {
+    fun hubShowsTheDownloadWarningAheadOfTheSyncTime() {
         val limited = form.copy(hasStoredSession = true, downloadWarning = "Warning")
         val status = remoteSourceHubStatus(limited, SourceConnectivityState.Online, lastSyncedAtEpochMillis = 1L)
         assertEquals(SourceHubStatus("“Download books” is off", AppStatusTone.Problem), status)
@@ -56,14 +56,34 @@ class ServerSignInTest {
     fun onlyAListedSourceWithSyncSupportOffersTheChoice() {
         val actions = RemoteSourceSettingsActions(
             {}, {}, {}, {}, {}, {}, {}, null, {}, {}, {}, {},
-            libraries = ServerLibraryActions({ emptySet() }, {}, {}),
+            libraries = ServerLibraryActions({}, {}, {}),
         )
         val connected = form.copy(hasStoredSession = true, availableLibraries = listOf(Library("a", source, "A")))
         val entry = SourceSettingsEntry(source, connected, actions)
         assertTrue(entry.canChooseLibraries)
+        assertTrue(entry.copy(connection = connected.copy(availableLibraries = emptyList())).canChooseLibraries)
         assertFalse(entry.copy(actions = actions.copy(libraries = null)).canChooseLibraries)
         assertFalse(entry.copy(connection = form).canChooseLibraries)
         assertFalse(entry.copy(sourceType = SourceType.GRIMMORY).canChooseLibraries)
+    }
+
+    @Test
+    fun libraryCountUsesOnlyIdsStillOfferedAndTheLeadDescribesTheServer() {
+        val offered = listOf("a", "b", "c").map { Library(it, source, it) }
+        val state = form.copy(availableLibraries = offered)
+        val choice = LibrarySyncState(setOf("a", "b", "c"), confirmed = true)
+        assertEquals("All 3 libraries", state.copy(librarySync = choice).libraryChoiceLine())
+        val partial = choice.copy(ids = setOf("b", "c", "old"))
+        assertEquals("2 of 3 libraries", state.copy(librarySync = partial).libraryChoiceLine())
+        assertEquals("Getting your books from BookOrbit.", source.profile.firstSyncLead)
+        assertNull(state.copy(librarySync = choice).lastSyncOr(10L))
+    }
+
+    @Test
+    fun accountsKeepTheOriginalFailureHint() {
+        listOf(SourceType.KAVITA, SourceType.GRIMMORY).forEach {
+            assertEquals("Check your server address and credentials, then try again.", it.signIn.failureHint)
+        }
     }
 
     @Test

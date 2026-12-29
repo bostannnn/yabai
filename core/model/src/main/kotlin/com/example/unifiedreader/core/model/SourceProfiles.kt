@@ -40,6 +40,7 @@ data class SourceProfile(
     val showsSettingsFastSyncAction: Boolean,
     val serverAssetPathFragments: List<String>,
     val serverAssetPathPattern: String?,
+    val firstSyncLead: String = "Books appear as they arrive, so you can start reading now.",
 )
 
 val SourceType.profile: SourceProfile
@@ -123,6 +124,7 @@ private val GrimmoryProfile = SourceProfile(
 
 private val BookOrbitProfile = SourceProfile(
     displayName = "BookOrbit",
+    firstSyncLead = "Getting your books from BookOrbit.",
     startChoiceLine = "Books and comics from a BookOrbit server",
     defaultServerUrl = "",
     defaultBackupServerUrl = "",

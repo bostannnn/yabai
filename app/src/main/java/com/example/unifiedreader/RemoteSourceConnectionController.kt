@@ -3,7 +3,6 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
-import com.example.unifiedreader.feature.settings.ServerLibraryActions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -21,7 +20,7 @@ class RemoteSourceConnectionController(
     val form = RemoteSourceConnectionForm(remoteSource)
     private val source = remoteSource.sourceType
     private val sessionFlow = remoteSource.sessionFlow
-    private val libraries = RemoteServerLibraries(remoteSource, libraryLists, remoteCoverController, sourceSyncTimes)
+    private val libraries = RemoteServerLibraries(remoteSource, libraryLists)
     private var signIn: Job? = null
 
     fun initialize(updateState: AppUiStateUpdater) {
@@ -29,12 +28,8 @@ class RemoteSourceConnectionController(
     }
 
     internal fun libraryActions(provider: AppUiStateProvider, update: AppUiStateUpdater, scope: CoroutineScope) =
-        libraries.management?.let { manager ->
-            ServerLibraryActions(
-                load = manager::selection,
-                sync = { ids -> sync(ServerConnectionAction.Sync, false, provider, update, scope, ids) },
-                remove = { libraries.remove(form, provider, update, scope) },
-            )
+        libraries.actions(form, provider, update, scope) { ids, inPlace ->
+            sync(ServerConnectionAction.Sync, inPlace, provider, update, scope, ids)
         }
 
     /**
@@ -63,7 +58,7 @@ class RemoteSourceConnectionController(
     ) {
         // One sign-in or sync at a time: a second would interleave its progress and save over the first.
         val connection = form.connection(stateProvider())
-        if (connection.isConnecting || connection.isRemoving) return
+        if (connection.isConnecting || connection.libraryPicker != null) return
         when (val preparation = remoteSource.prepareConnect(connection)) {
             is RemoteSourcePreparation.Invalid -> form.update(updateState) {
                 preparation.connection.copy(activeAction = null)
@@ -80,7 +75,7 @@ class RemoteSourceConnectionController(
                         isError = false,
                     )
                 }
-                signIn = scope.launch { finishConnect(preparation, updateState) }
+                signIn = scope.launch { finishConnect(preparation, updateState, scope) }
             }
         }
     }
@@ -88,6 +83,7 @@ class RemoteSourceConnectionController(
     private suspend fun finishConnect(
         preparation: RemoteSourcePreparation.Ready,
         updateState: AppUiStateUpdater,
+        scope: CoroutineScope,
     ) {
         val result = remoteSource.executeConnect(preparation)
         currentCoroutineContext().ensureActive()
@@ -99,6 +95,7 @@ class RemoteSourceConnectionController(
                     result.connection.copy(activeAction = null, availableLibraries = result.availableLibraries)
                         .withCurrentStoredFlag(sessionFlow.value)
                 }
+                if (result.connection.librarySync?.needsChoice == true) libraries.open(form, updateState, scope)
             }
             is SourceConnectExecutionResult.Failure -> form.update(updateState) {
                 result.connection.copy(activeAction = null).withCurrentStoredFlag(sessionFlow.value)
@@ -118,7 +115,7 @@ class RemoteSourceConnectionController(
         scope.launch {
             sessionFlow.collectLatest { session ->
                 val current = form.connection(stateProvider())
-                if (current.isRemoving || (current.isConnecting && libraries.management != null)) return@collectLatest
+                if (current.isConnecting && libraries.management != null) return@collectLatest
                 if (!current.isConnecting) {
                     form.update(updateState) { connection ->
                         remoteSource.refreshedConnectionState(connection.withStoredSession(session))
@@ -158,7 +155,7 @@ class RemoteSourceConnectionController(
         selection: Set<String>? = null,
     ) {
         val connection = form.connection(stateProvider())
-        if (connection.isConnecting || connection.isRemoving) return
+        if (connection.isConnecting || connection.libraryPicker != null) return
         when (val preparation = remoteSource.prepareRefresh(connection)) {
             RemoteSourcePreparation.MissingSession -> form.update(updateState) { current ->
                 current.copy(message = remoteSource.missingSessionMessage(action), activeAction = null, isError = true)
@@ -188,7 +185,7 @@ class RemoteSourceConnectionController(
                         }
                         return@launch
                     }
-                    finishSync(preparation, action, stayInPlace, updateState)
+                    finishSync(preparation, action, stayInPlace, updateState, scope, connection)
                 }
             }
         }
@@ -199,6 +196,8 @@ class RemoteSourceConnectionController(
         action: ServerConnectionAction,
         stayInPlace: Boolean,
         updateState: AppUiStateUpdater,
+        scope: CoroutineScope,
+        before: RemoteSourceConnectionUiState,
     ) {
         val result = remoteSource.executeSync(
             preparation = preparation,
@@ -218,8 +217,12 @@ class RemoteSourceConnectionController(
             },
         )
         when (result) {
+            SourceSyncExecutionResult.ChooseLibraries -> {
+                form.update(updateState) { before.copy(availableLibraries = libraries.saved) }
+                libraries.open(form, updateState, scope, stayInPlace)
+            }
             is SourceSyncExecutionResult.Success -> {
-                sourceSyncTimes.markSynced(source)
+                if (result.connection.librarySync == null) sourceSyncTimes.markSynced(source)
                 libraries.remember(preparation.request, result.availableLibraries, clearPages = result.hasCatalogChanges)
                 val synced = result.connection.copy(activeAction = null, availableLibraries = result.availableLibraries)
                 updateState { state -> form.afterSync(state, synced, stayInPlace) }

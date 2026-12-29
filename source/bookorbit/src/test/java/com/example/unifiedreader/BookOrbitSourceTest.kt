@@ -41,7 +41,7 @@ class BookOrbitSourceTest {
         assertTrue(connect(backup) is SourceConnectExecutionResult.Failure)
         assertEquals(listOf("app-info", "auth/me"), routes)
         status = HttpStatusCode.OK
-        assertTrue(connect(backup) is SourceConnectExecutionResult.Success)
+        connectAndChooseAll(backup)
         assertEquals(address, store.sessionFlow.value?.activeBaseUrl)
         primaryOffline = true
         pages += page(0, 1, card(1))
@@ -107,6 +107,7 @@ class BookOrbitSourceTest {
         assertTrue(success.connection.message.orEmpty().contains(DOWNLOAD_PERMISSION))
         assertFalse(checkNotNull(store.sessionFlow.value).canDownload)
         assertTrue(source.refreshedConnectionState(form).newerThanTested)
+        management.select(success.availableLibraries.map { it.id }.toSet())
         me = fixture("auth-me")
         pages += page(0, 1, card(1))
         val restored = (sync() as SourceSyncExecutionResult.Success).connection
@@ -133,7 +134,7 @@ class BookOrbitSourceTest {
 
     @Test
     fun staleSelectionReportsAnIncompleteSyncEvenOnANewerServer() = orbitTest {
-        connect()
+        connectAndChooseAll()
         pages += page(0, 1, card(1))
         assertTrue(sync() is SourceSyncExecutionResult.Success)
         val saved = writer.rows
@@ -149,7 +150,7 @@ class BookOrbitSourceTest {
 
     @Test
     fun incompleteOrUnreadableCatalogNeverReplacesLocalRows() = orbitTest {
-        connect()
+        connectAndChooseAll()
         pages += page(0, 2, card(1) + "," + card(2))
         assertTrue(sync() is SourceSyncExecutionResult.Success)
         val saved = writer.rows
@@ -172,7 +173,7 @@ class BookOrbitSourceTest {
 
     @Test
     fun coverUsesAuthenticatedThumbnailWithoutAQueryAndDetailSuppliesDescription() = orbitTest {
-        connect()
+        connectAndChooseAll()
         pages += page(0, 1, card(3090))
         sync()
         val item = checkNotNull(writer.rows.items.single().toDomainOrNull())

@@ -47,7 +47,7 @@ internal fun ConnectionStep(
             bar = bar,
             statement = {
                 SourceHeading(entry.sourceType, "Can't connect")
-                val message = connection.message ?: "Check the server address and sign-in details, then try again."
+                val message = connection.message ?: entry.sourceType.signIn.failureHint
                 ServerProblemLead(serverProblem(entry.sourceType, message, signedIn = false))
             },
         ) {

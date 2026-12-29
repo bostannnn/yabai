@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.navigation.navigationIcon
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -24,7 +25,6 @@ internal fun FirstSyncPage(
     onEditDetails: () -> Unit,
     preview: @Composable () -> Unit,
 ) {
-    val choose = rememberLibraryPicker(entry)
     SourceStartPage(
         bar = bar,
         statement = {
@@ -36,7 +36,7 @@ internal fun FirstSyncPage(
                         next = "You're signed in, so you can sync as soon as it answers.",
                     ),
                 )
-                sync.running -> SourceStartLead("Books appear as they arrive, so you can start reading now.")
+                sync.running -> SourceStartLead(entry.sourceType.profile.firstSyncLead)
                 else -> sync.detail?.let { SourceStartLead(it) }
             }
         },
@@ -52,7 +52,7 @@ internal fun FirstSyncPage(
         }
         val wide = Modifier.fillMaxWidth()
         if (sync.failed || sync.notStarted) {
-            LoopPrimaryAction(if (sync.failed) "Try again" else "Sync now", AppIcons.Refresh, choose ?: entry.actions.onSync, wide)
+            LoopPrimaryAction(if (sync.failed) "Try again" else "Sync now", AppIcons.Refresh, entry.actions.onSync, wide)
             LoopSecondaryAction("Edit details", onEditDetails, wide)
             LoopSecondaryAction("Open library", onOpenLibrary, wide)
         } else {

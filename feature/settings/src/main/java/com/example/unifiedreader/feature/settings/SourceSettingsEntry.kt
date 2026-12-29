@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.settings
 
 import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.LibrarySyncState
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.inRailOrder
@@ -32,13 +33,14 @@ data class RemoteSourceConnectionUiState(
     val isError: Boolean = false,
     val newerThanTested: Boolean = false,
     val downloadWarning: String? = null,
-    val isRemoving: Boolean = false,
+    val librarySync: LibrarySyncState? = null,
+    val libraryPicker: LibraryPickerRequest? = null,
 ) {
     // A draft credential can be an API key. Never include it in diagnostic state dumps.
     override fun toString(): String = "RemoteSourceConnectionUiState(source=$source, hasStoredSession=$hasStoredSession)"
 
     val canSubmit: Boolean
-        get() = !isConnecting && !isRemoving && baseUrl.isNotBlank() &&
+        get() = !isConnecting && baseUrl.isNotBlank() &&
             (!source.requiresUsername || (displayName.isNotBlank() && username.isNotBlank())) &&
             (password.isNotBlank() || hasStoredSession)
 }
@@ -48,6 +50,10 @@ private fun SourceType.defaultServerName(): String = profile.displayName.takeUnl
 private fun SourceType.defaultServerUrl(): String = profile.defaultServerUrl
 
 private fun SourceType.defaultBackupServerUrl(): String = profile.defaultBackupServerUrl
+
+/** Servers with a sync selection keep the time with that selection, including a fresh null. */
+fun RemoteSourceConnectionUiState.lastSyncOr(sharedTime: Long?): Long? =
+    if (librarySync != null) librarySync.lastSyncedAt else sharedTime
 
 /** Everything a source page can do, bundled so the app wires one object per source. */
 data class RemoteSourceSettingsActions(
@@ -95,7 +101,6 @@ fun remoteSourceHubStatus(
     lastSyncedAtEpochMillis: Long?,
     nowEpochMillis: Long = System.currentTimeMillis(),
 ): SourceHubStatus = when {
-    connection.isRemoving -> SourceHubStatus("Removing", AppStatusTone.Neutral)
     connection.isConnecting -> when (connection.activeAction) {
         ServerConnectionAction.Connect, null -> SourceHubStatus("Connecting", AppStatusTone.Neutral)
         ServerConnectionAction.Sync,
@@ -120,7 +125,7 @@ internal fun RemoteSourceConnectionUiState.toFormState(): ServerConnectionFormSt
     username = username,
     password = password,
     hasStoredSession = hasStoredSession,
-    isConnecting = isConnecting || isRemoving,
+    isConnecting = isConnecting,
     activeAction = activeAction,
     syncProgressFraction = syncProgressFraction,
     syncProgressLabel = syncProgressLabel,

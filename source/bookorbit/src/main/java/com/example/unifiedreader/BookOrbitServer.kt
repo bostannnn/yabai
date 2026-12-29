@@ -64,7 +64,13 @@ class BookOrbitServer @Inject constructor(
         info.requireSupportedVersion()
         return runSuspendCatching {
             val user = api.catalog.getMe().requireKeySignIn()
-            block(session.copy(serverVersion = info.version, canDownload = user.canDownload))
+            block(
+                session.copy(
+                    instanceId = info.instanceId?.trim()?.takeIf(String::isNotEmpty),
+                    serverVersion = info.version,
+                    canDownload = user.canDownload,
+                ),
+            )
         }.getOrElse { failure ->
             if (BookOrbitContract.shouldHoldQueue(failure, info)) throw BookOrbitMessage(info.updateMessage())
             throw failure

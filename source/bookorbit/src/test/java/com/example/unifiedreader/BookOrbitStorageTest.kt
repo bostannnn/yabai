@@ -21,8 +21,13 @@ class BookOrbitStorageTest {
 
     @Test
     fun savedKeyAndServerFactsRoundTripThroughTheEncryptedStore() = orbitTest {
-        connect()
+        connectAndChooseAll()
+        pages += page(0, 1, card(1))
+        assertTrue(sync() is SourceSyncExecutionResult.Success)
         val session = checkNotNull(store.sessionFlow.value)
+        assertTrue(!session.instanceId.isNullOrBlank())
+        assertTrue(session.librarySync.confirmed && session.librarySync.ids.isNotEmpty())
+        assertTrue(session.librarySync.lastSyncedAt != null)
         val prefs = context.credentialPreferences("orbit-test-${System.nanoTime()}")
         val cipher = object : GrimmoryCredentialCipher {
             override fun encrypt(value: String) = "encoded-" + value.reversed()
@@ -38,7 +43,7 @@ class BookOrbitStorageTest {
     }
 
     @Test
-    fun switchingLibrariesDropsUncheckedBooksAndRemovalClearsOnlyThisSource() = orbitTest {
+    fun switchingLibrariesDropsUncheckedBooksAndRejectsAnEmptySelection() = orbitTest {
         val libraries = (connect() as SourceConnectExecutionResult.Success).availableLibraries
         val first = libraries.single { it.remoteId == "2" }.id
         val second = libraries.single { it.remoteId == "3" }.id
@@ -48,23 +53,17 @@ class BookOrbitStorageTest {
         assertEquals(2, (sync() as SourceSyncExecutionResult.Success).itemCount)
         management.select(setOf(second))
         assertTrue(runSuspendCatching { management.select(emptySet()) }.isFailure)
-        assertEquals(setOf(second), management.selection())
+        assertEquals(setOf(second), store.sessionFlow.value?.librarySync?.ids)
         pages += books
         assertEquals(1, (sync() as SourceSyncExecutionResult.Success).itemCount)
         assertEquals(second, writer.rows.libraries.single().id)
         assertEquals("bookorbit:item:2", writer.rows.items.single().id)
-        management.removeServer()
-        assertTrue(filesCleared)
-        assertTrue(writer.rows.items.isEmpty() && writer.rows.libraries.isEmpty())
-        assertTrue(management.selection().isEmpty())
-        assertNull(store.sessionFlow.value)
-        assertFalse(source.refreshedConnectionState(form).hasStoredSession)
     }
 
     @Test
     fun missingPermissionBlocksBothPathsAndSyncCanRestoreAccess() = orbitTest {
         me = me.replace("library_download", "another_permission")
-        connect()
+        connectAndChooseAll()
         pages += page(0, 1, card(3090))
         sync()
         val item = checkNotNull(writer.rows.items.single().toDomainOrNull())
@@ -88,8 +87,5 @@ class BookOrbitStorageTest {
         val permanent = checkNotNull(downloads.downloadToLocalStorage(item))
         assertEquals(permanent, downloads.storedDocumentUri(item))
         assertEquals(2, routes.count { it == "books/files/3058/download" })
-        context.clearBookOrbitDocuments()
-        assertFalse(cache.hasCachedDocument(item))
-        assertNull(downloads.storedDocumentUri(item))
     }
 }

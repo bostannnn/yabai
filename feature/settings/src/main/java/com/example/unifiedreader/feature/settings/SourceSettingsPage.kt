@@ -27,17 +27,12 @@ import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.navigation.SourceBookPreview
 import com.example.unifiedreader.feature.navigation.SourceMark
-import com.example.unifiedreader.ui.components.AppDialog
-import com.example.unifiedreader.ui.components.AppDialogConfirmButton
-import com.example.unifiedreader.ui.components.AppDialogDismissButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppStatusTone
-import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.LoopSettingsLayout
-import com.example.unifiedreader.ui.components.appTextButtonOnEdge
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
@@ -129,43 +124,6 @@ internal fun SourceAccountPage(
                 entry.actions.onCancelConnect()
             },
         )
-        entry.actions.libraries?.let { actions ->
-            RemoveServer(entry) {
-                actions.remove()
-                onDone()
-            }
-        }
-    }
-}
-
-@Composable
-private fun RemoveServer(entry: SourceSettingsEntry, remove: () -> Unit) {
-    var confirm by rememberSaveable(entry.sourceType) { mutableStateOf(false) }
-    val connection = entry.connection
-    val enabled = connection.hasStoredSession && !connection.isConnecting && !connection.isRemoving &&
-        connection.coverPreload.canClearCache
-    AppTextButton(onClick = { confirm = true }, modifier = Modifier.appTextButtonOnEdge(), enabled = enabled) {
-        Text("Remove server", color = LocalLoopColors.current.alert)
-    }
-    if (confirm) {
-        val close = { confirm = false }
-        AppDialog(
-            onDismissRequest = close,
-            title = { Text("Remove ${entry.sourceType.displayName()}?") },
-            text = { Text("This removes the saved key, books and downloads from this device. Your server stays unchanged.") },
-            dismissButton = { AppDialogDismissButton("Cancel", close) },
-            confirmButton = {
-                AppDialogConfirmButton(
-                    "Remove",
-                    onClick = {
-                        close()
-                        remove()
-                    },
-                    destructive = true,
-                    enabled = enabled,
-                )
-            },
-        )
     }
 }
 
@@ -192,7 +150,7 @@ private fun ServerRow(entry: SourceSettingsEntry, onEdit: () -> Unit) {
         title = settingsHostLabel(connection.baseUrl).ifBlank { entry.sourceType.displayName() },
         supporting = listOfNotNull(status.label, serverAccountLine(connection)).joinToString(" · "),
         supportingTone = status.tone,
-        onClick = onEdit.takeUnless { connection.isRemoving },
+        onClick = onEdit,
         showChevron = false,
         leading = { SourceRowMark(entry) },
         trailing = {

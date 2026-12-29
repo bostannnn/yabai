@@ -165,7 +165,11 @@ private fun ServerPasswordField(
     enabled: Boolean,
     onPasswordChanged: (String) -> Unit,
 ) {
-    var visible by rememberSaveable(signIn, enabled) { mutableStateOf(false) }
+    var visible by if (signIn == ServerSignIn.Key) {
+        rememberSaveable(enabled) { mutableStateOf(false) }
+    } else {
+        rememberSaveable { mutableStateOf(false) }
+    }
     AppTextField(
         value = password,
         onValueChange = { onPasswordChanged(signIn.input(it)) },
@@ -175,7 +179,11 @@ private fun ServerPasswordField(
         label = { Text(signIn.secretLabel) },
         placeholder = { if (hasStoredSession) Text("Saved") },
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+        keyboardOptions = if (signIn == ServerSignIn.Key) {
+            KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
+        } else {
+            KeyboardOptions(keyboardType = KeyboardType.Password)
+        },
         trailingIcon = {
             AppTextButton(onClick = { visible = !visible }, enabled = password.isNotEmpty() && enabled) {
                 Text(if (visible) "Hide" else "Show")

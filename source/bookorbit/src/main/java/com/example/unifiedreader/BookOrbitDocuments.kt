@@ -13,14 +13,6 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val BOOKORBIT_DOCUMENTS = "bookorbit-documents"
-
-/** Both caches can hold files from a library that is no longer selected. Called on IO. */
-internal fun Context.clearBookOrbitDocuments() {
-    check(File(filesDir, BOOKORBIT_DOCUMENTS).deleteRecursively())
-    check(File(cacheDir, "${SourceType.BOOKORBIT.name.lowercase()}-reader-documents").deleteRecursively())
-}
-
 private suspend fun BookOrbitServer.downloadFile(session: BookOrbitStoredSession, item: ReadableItem, destination: File) {
     if (!session.canDownload) throw DownloadDeniedException(DOWNLOAD_PERMISSION)
     val fileId = checkNotNull(item.remoteFileId?.toLongOrNull()) { "Sync BookOrbit to find this file." }
@@ -50,7 +42,7 @@ class BookOrbitContentRepository @Inject constructor(
     store: BookOrbitCredentialStore,
     private val server: BookOrbitServer,
 ) : RemoteDocumentDownloadRepository<BookOrbitStoredSession>(
-    context, SourceType.BOOKORBIT, BOOKORBIT_DOCUMENTS, BookReaderFormats, store,
+    context, SourceType.BOOKORBIT, "bookorbit-documents", BookReaderFormats, store,
     "Connect to BookOrbit before opening books.",
 ) {
     override suspend fun download(session: BookOrbitStoredSession, item: ReadableItem, remoteItemId: String, destination: File) =

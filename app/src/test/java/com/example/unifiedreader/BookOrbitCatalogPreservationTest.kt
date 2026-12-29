@@ -15,7 +15,6 @@ import com.example.unifiedreader.feature.downloads.DownloadEntry
 import com.example.unifiedreader.feature.downloads.DownloadEntryStatus
 import com.example.unifiedreader.feature.downloads.QueuedDownloadItem
 import com.example.unifiedreader.feature.downloads.RoomDownloadQueueStore
-import com.example.unifiedreader.feature.library.DataStoreLibraryBrowsePreferencesStore
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
@@ -74,10 +73,9 @@ class BookOrbitCatalogPreservationTest {
                 val reader = RoomReaderSessionStore(db.readingProgressDao(), db.readerSessionStateDao(), writeScope = this)
                 reader.hydrate()
                 val writer = RoomRemoteCatalogRepository(db.remoteCatalogDao(), scope = backgroundScope)
-                val preferences = DataStoreLibraryBrowsePreferencesStore(context, backgroundScope)
                 val server = BookOrbitServer(http, store)
                 val downloads = BookOrbitContentRepository(context, store, server)
-                val service = BookOrbitCatalogSyncService(server, store, writer, reader, preferences)
+                val service = BookOrbitCatalogSyncService(server, store, writer, reader)
                 val coordinator = AppBookOrbitCoordinator(service, store, RemoteSourceConnectivityPolicy())
                 val remote = AppBookOrbitRemoteSource(coordinator, store)
                 suspend fun sync(onProgress: (SourceSyncProgress) -> Unit = {}): SourceSyncExecutionResult {
@@ -85,7 +83,7 @@ class BookOrbitCatalogPreservationTest {
                     return ready.executeSync(ServerConnectionAction.Sync, {}, onProgress)
                 }
                 suspend fun select(vararg ids: Int) {
-                    preferences.setSyncLibraryIds(source, ids.map { source.remoteLibraryId(it.toString()) }.toSet())
+                    remote.libraryManagement.select(ids.map { source.remoteLibraryId(it.toString()) }.toSet())
                 }
 
                 select(1, 2)
