@@ -754,7 +754,16 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
   and lint pass. Not seen on the owner's tablet yet; not in a version yet.
 - **Why exactly Compose 1.12.1 drops the update is not known.** 0.62.0 had a fault of the same family. If a third one shows,
   look for other places that read one derived state inside another and then in a layer.
-- **The dates:** the Journal shows what the servers report, not only what was read in yabai. Kavita's reading history and
-  Grimmory's reading sessions carry reading done in any app, so days before the first build of yabai (7 April 2026) can be
-  right. A finished chapter without a session gets the day its progress last changed on the server, which a bulk "mark as read"
-  also sets. Not checked against the owner's data yet: open 1 to 6 April on the tablet and see which books and sources they hold.
+- **The dates (looked at on the owner's tablet, 29 December 2026, 0.64.1):** April 2026 holds 25 days and 17 h 39 min.
+  - 1, 2, 5, 6 and 7 April are sessions of one book, Tropic of Cancer, with a time of day and a length (1 April: 10 pages,
+    13 min). They are real sessions. The first commit of yabai (7 April, 114 files) was already a working app, so they can be
+    its own; a server's reader could have written them too. The day's sheet does not name the source.
+  - 10 April: three whole books (930 pages) finished at 13:03 and 13:04 with no reading time. 25 April: three Chainsaw Man
+    volumes finished at 11:23. That is marking as read (or progress arriving from elsewhere), shown as "finished" on the day
+    the server changed it. The Journal cannot tell it from reading: a finish without a session takes the day its progress
+    last changed (`toFinishedProgressJournalEvent` in both sources).
+  - 14 April: five volumes of one series finished in two to six minutes each. Skimming or testing, with real sessions.
+  - Nothing found that puts a real session on a wrong day. Server times are read as UTC and shown in the tablet's zone.
+- **Two small things seen there, not fixed:** a day's cell rounds minutes up and its sheet rounds them down (1 April: "14m" and
+  "13 min"; 6 April: "18m" and "17 min"); a session that runs past midnight shows as "Read 23:59" on its first day.
+- **Open choice for the owner:** whether a finish with no reading time should count as a day read and get its star.
