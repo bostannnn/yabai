@@ -2,7 +2,12 @@ import CoreModel
 import Foundation
 
 extension JournalActivityDay {
-  public var heatValue: Int { max(Int((readingMillis + 59_999) / 60_000), eventCount > 0 ? 1 : 0) }
+  /// A day's minutes of reading, and at least 1 for any other trace of it: reading on another device leaves progress but
+  /// no time. A day with nothing but finishes and no time weighs 0: those books were marked as read on a server, which
+  /// dates them on the day they were marked. Such a day is not a day read; its books stay under Finished.
+  public var heatValue: Int {
+    max(Int((readingMillis + 59_999) / 60_000), eventCount > finishedCount ? 1 : 0)
+  }
   public var finishedCount: Int { finishedBooks + finishedComics }
   var epochDay: Int64 {
     startEpochMillis(timeZone: TimeZone(secondsFromGMT: 0) ?? .gmt) / 86_400_000

@@ -34,11 +34,10 @@ interactive login or Keychain approval.
 
 ## GitHub Actions
 
-The [iOS workflow](../.github/workflows/ios.yml) runs on relevant pushes, pull requests to main,
-and manual runs. The jobs run Swift and installer tests, check first launch and tab switching on
-a disposable simulator, and build an unsigned Release IPA. No Apple credentials are needed.
-The phone app uses fonts from `feature/reader-epub/src/main/assets/fonts/`, so keep the full
-repository checkout. For local checks run the following from the repository root.
+The iPhone's checks run on the owner's Mac, not on GitHub (the owner's decision of 29 December 2026). GitHub seldom had
+a free Mac, and on its macOS 26.7 five scrolling tests fail that pass here and on macOS 27, for a reason nobody found.
+Before a version, run these from the repository root. The first launch makes its own simulator and removes it. The
+second script finds design values that Android changed and the iPhone has not taken over yet.
 
 ```sh
 python3 ios/scripts/test-install.py
@@ -47,7 +46,12 @@ ios/scripts/kit-test.sh -j 3 --disable-automatic-resolution --no-parallel
 ios/scripts/ci-smoke.sh -jobs 3
 ```
 
-On a version tag the [Android release workflow](../.github/workflows/release-apk.yml)
-publishes the APK first. It then runs the iOS checks and attaches `yabai-ios-unsigned.ipa`
-to that release if they pass. The unsigned IPA is a build artifact. It cannot be installed
-directly on an iPhone. The local installer builds from source and signs on your Mac.
+The Swift tests draw real windows, so two settings of the Mac matter. GitHub's has Reduce Motion on: a test that
+needs an animation sets `\._accessibilityReduceMotion` to `false` itself. It also has no trackpad, so its scroll bars
+would take room from the content; `kit-test.sh` turns that off there. On a Mac with only a mouse, set "Show scroll
+bars" to "When scrolling" before you run them.
+
+The [iOS workflow](../.github/workflows/ios.yml) can still be started by hand (Actions > iOS > Run workflow). It runs the
+same checks and builds an unsigned IPA, which it keeps for a week. Releases carry the Android app only. The phone app
+uses fonts from `feature/reader-epub/src/main/assets/fonts/`, so keep the full repository checkout. An unsigned IPA
+cannot be installed directly on an iPhone. The local installer builds from source and signs on your Mac.

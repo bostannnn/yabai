@@ -20,6 +20,23 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-29, afternoon: the iPhone's checks run on the owner's Mac only, no longer on GitHub**
+
+- **The owner's decision.** Of GitHub's last 36 iPhone runs 28 failed, 3 were cancelled and 5 passed, and it seldom has a free Mac. `ios.yml` starts by hand only, and `release-apk.yml` no longer tries to
+  build the iPhone app (none of the last eight releases had one attached). Android's checks and releases are unchanged. What to run here before a version: `ios/BUILDING.md`, "GitHub Actions". It includes
+  `ios/scripts/test-gen-tokens.py`, which finds design values that Android changed and the iPhone has not taken over.
+- **The download test had found a real fault.** A download asked about its server twice when both its steps found the server unknown at the same moment. Looking and asking are one step now
+  (`RemoteSourceConnectivityStartupCoordinator.checkIfUnknown`); `manyWhoFindAServerUnknownAskItOnce` fails without it.
+- **Fixed and seen passing on GitHub:** the download test; the two Lists tests (`ListFlightRenderTests`, `ListPageWideRenderTests`), which need an animation while that Mac has Reduce Motion on, so they ask for motion themselves now; and
+  the first launch, whose simulator starts before the build and gets a second try (`ci-smoke.sh`).
+- **Still failing there and left alone:** five scrolling tests (`ReaderLoopControlsTests`, two; `PdfPageThumbnailsTest`; `LibraryFoldViewportTests`, two), only on its macOS 26.7.3 with Swift 6.4.2. They pass on this Mac (26.6.2) and
+  on GitHub's macOS 27.0.1. The cause is not known. It is not SwiftUI's scrolling on 26.7.3: a small program with the app's own scroll commands passed there with both Swift compilers. So nothing points to a fault in the app, and the
+  owner's iPhone has iOS 27.2.1. Also ruled out: a slow Mac, the order of the tests, the SDK, windows off the screen, the display's resolution, Reduce Motion, scroll bars.
+- **Checked here after all this:** all 4,662 Swift tests, the installer's and the design values' tests, and the first launch on a new simulator.
+- **For whoever starts the workflow by hand:** the Swift tests have to stay on `macos-26`. On macOS 27.0.1 with Xcode 27.3 Apple's `ImageRenderer` still crashes ("no current update to enqueue action to").
+- **The Journal follows Android 0.64.2** (the owner's decision of 29 December, passed on by the Android session): a day with nothing but finishes and no reading time is not a day read. No square, no star, not in a run; its books stay
+  under Finished. Seen on both apps and not decided: a day's square rounds minutes up while its sheet rounds them down, and reading past midnight can say "Read 23:59" on its first day.
+
 **2026-12-29, later: build 41 driven and measured on the owner's iPhone. No freezes; the owner sees no big problems and wants to finish**
 
 `YabaiUITests/LoopPhoneSpeedTests.swift` drove the installed app with the owner's library (2,190 books in Grimmory, 1,477 titles in Kavita) while Time Profiler recorded the whole phone. It opened no book, so nothing was added to the Journal. The app on the phone was not replaced.
@@ -40,7 +57,7 @@ change, and the reviewer applies it.
 - **Not measured:** the readers, since opening a book writes a reading session.
 - **How to repeat it.** Build for testing with `generic/platform=iOS`, take `UITargetAppPath` and Yabai.app out of the `.xctestrun` and set `UseUITargetAppProvidedByTests`: then only the test program goes on the phone. A free Apple account allows three such apps there. The owner agreed to remove "Fold trial" for it, and the test program was removed afterwards. The test tool reads the screen about once a second, which costs the app up to 50 ms each time; those samples are left out above, except in the dropped frames. With them, the first opening of Lists and the first return to the Library count as hangs of 0.35 and 0.40 s for Instruments; without the tool they stay at or below about 0.25 s.
 - `XCTHitchMetric` always answers 0 for this app. `XCTOSSignpostMetric.scrollingAndDecelerationMetric` works.
-- **GitHub's iPhone tests are still red** (run 52477663784, on `595e079a`): eight tests that pass on this Mac, and the first-launch job was cancelled after 15 minutes.
+- **GitHub's iPhone tests are still red** (run 52477663784, on `595e079a`): eight tests that pass on this Mac, and the first-launch job was cancelled after 15 minutes. See the entry above.
 
 **2026-12-29: build 41 is on the owner's iPhone (code of `7d3c52e6`): the checks for the version, their eight fixes, and search that ignores accents**
 
