@@ -9,8 +9,11 @@ with a dashboard, reading rhythm and a reading goal as examples.
 **How each fact was learned.** **code** = read in BookOrbit's public source (`bookorbit/bookorbit`, branch `main`, 29
 December 2026; the owner's server runs 3.12.0, which is older). **docs** = its `docs/` folder. **Loop** = seen in yabai's
 prototype `docs/design/loop-system/screens/Yabai.html`. **yabai** = read in yabai's code. **?** = not confirmed.
-**Nothing was seen on the live server:** no address or account reached this session. BookOrbit's iPhone and Android apps
-are not in its public repository, so their screens were not seen at all; what follows is its web app and its server.
+**live** = seen on the owner's own BookOrbit, **version 3.14.0**, in the browser on 29 December 2026, signed in by the owner,
+looking only (the first version of this file was written before that, from code alone). The server had been 3.12.0 the same
+morning; nothing below was seen on 3.12.0 or 3.13.0. Release `v3.14.0` is from 27 December and `main` was two days ahead of
+it, so "code" and "live" are close but not the same commit. BookOrbit's iPhone and Android apps are not in its public
+repository, so their screens were not seen at all; what follows is its web app and its server.
 
 ## The answer in short
 
@@ -85,6 +88,119 @@ All **code** unless marked. Types are in `packages/types/src/`, routes in `serve
 - The lesson: build on records (sessions, reads, progress, the goal's number), which track A needs anyway, and count on
   the device. A statistic taken ready-made from a route can be closed or changed under yabai.
 
+## Seen on the owner's server (live, 3.14.0)
+
+Looked at: the Dashboard, the Timeline, Statistics (Library Stats and My Reading), History, and one book's Reading Log.
+Two view tabs were clicked (My Reading, Reading Log); nothing was set, edited or dismissed. "Customize dashboard" was not
+opened. No book titles from the owner's library are named here.
+
+- **Dashboard.** The page as it comes, in this order: Currently Reading (one book at a time of 10, time left, Continue),
+  the year's Goal (books finished with their covers; "Set goal", since none is set), Pick for Me (one book with its reason,
+  "Next in" a series, pages and "about 6h"; Start, Again), Streak (days in a row, the best, a heat strip of five months),
+  a Discover shelf, Your Authors, Your Week, Recently Added, Time to Read (choose 15m, 30m, 1h or 2h and see how far each
+  open book gets), Your Series, Continue Reading, a Challenge ("A genre new to you"), Get Started, and suggestions from
+  Audible. Reading DNA, highlight of the day, neglected gems, reading rhythm and diversity score are in the code but not on
+  this page; they are presumably in the tray of spare cards, which was not opened.
+- **My Reading** (new in 3.13.0 by its release notes). Four figures (time, books finished with the goal, current streak and
+  best, days read of days so far), then eleven cards, each with one sentence of conclusion under its title: reading
+  calendar (a year of days, coloured by time, medium, device or format), books finished (a rising line), reading rhythm
+  (weekday by three-hour block), on your nightstand (open books, time left, "Stalled"), where your hours go (genre, then
+  author, then book), finished shelf by month, time to finish, where you stop, session length (typical sitting, share of
+  time per length, week by week), how you read (devices), reading and listening.
+- **History.** A year's reads by month, with chips for each year and quarter. Totals: reads, books, re-reads, pages, time and
+  days read, average rating; bars by month split into first reads and re-reads; filters for finished, skimmed, abandoned.
+  A row shows the day, the read's number ("2nd read"), when it started and how many days it took, sessions and time, where
+  it was read, and its stars. A read with no start says "Finish date only". Share image and Export.
+- **A book's Reading Log.** Status, started and finished (both can be changed there), total time, sessions, average
+  session, active days, pace in percent an hour, last read; every session as a row (day, time, length, change, position
+  reached, source) with edit and delete, and "3 days without reading" between them; the book's attempts; records; progress
+  over time.
+- **What the owner's data showed, for track A:**
+  - The history there is thin: 15 hours and 44 days read in 2026, against the 75 hours and 165 finishes of yabai's
+    Journal. It holds what came over from the book server; the comics read through Kavita are not in it.
+  - An imported read (its origin says "migration") lists several sessions twice, the same minute and length. This looks
+    like Grimmory's sessions without an id (`SERVER_CHOICE_NOTES.md`) carried over by the import. Not looked into further.
+  - Three finishes of one April day stand in History as "Finish date only", with no sessions: the same doubtful finishes
+    `ANDROID_REVIEW_PLAN.md` lists. So they are on the server too, and "Did you finish these?" (idea 1) has real cases.
+  - 109 of the year's 130 sittings are under 15 minutes, and 24 of 26 books started this year stopped before a quarter.
+    Short fragments and opened-then-closed books dominate, which is why a typical sitting must be weighted by time and why
+    "opened briefly" should not count as reading a book.
+  - Days are counted in UTC until the account chooses a time zone (a notice on the Timeline offers the browser's zone). A
+    reader who reads past midnight gets different days in BookOrbit and in yabai until that is set. The owner's is not set.
+  - The Dashboard's goal card said 5 books finished; My Reading and History, minutes later, said 7. The libraries were
+    still being scanned and other work was writing to the server at the time, so which is right was not settled.
+  - While these pages were only being looked at, achievement notices appeared on three of them and the bell's count rose
+    from 13 to 26. Nothing was clicked on them. Achievements are awarded by the server as data arrives; whether showing a
+    notice marks it as seen on the server was not checked.
+
+## The Timeline and My Reading beside yabai's Journal
+
+The owner's question on updating to 3.14.0: it adds something very like the Journal. That is the **Timeline** ("A Timeline of
+everything you read", new in 3.14.0 by its release notes; code `reading-timeline`, web `client/src/features/reading-timeline`;
+live at `/timeline`). With My Reading (3.13.0) and History it covers the Journal's ground from three sides.
+
+**What the Timeline is (live, 3.14.0).** One long list of reading days, newest first, under month headers with the month's
+time and days read. A day shows its total and its sittings: the time of day, the book, where it got to ("31% to 34%"),
+where it was read (Web, the Android app), reading or listening, and the length. Sittings under a minute fold into "Opened 1
+book briefly". Between days stands "16 days without reading". A day also carries "Started" and finished marks and the
+achievements earned. Above the list: a calendar to jump by, a search by book, filters, Export, and Add session. A session
+can be edited, moved to another book or deleted; two attempts can be merged (release notes; the dialogs were not opened).
+
+| | BookOrbit: Timeline, My Reading, History (3.14.0) | yabai: Journal (Loop, 0.64.2) |
+|---|---|---|
+| Shape | Three pages and a tab on each book; a list of days is the centre | One page for a month or a year; panels with one figure each are the centre |
+| Reading time | Per day, month, year; against last year | Per month and year; average per reading day |
+| By hour | Weekday by three-hour block | Hour by hour with the peak hour; no weekdays |
+| Days read | A year of days, coloured four ways; days in a row | A month as a calendar with finishes marked; a year by month; no days in a row |
+| A day | Sittings with time of day, progress from and to, device | A sheet per day with its books |
+| Gaps | "16 days without reading" | Not shown |
+| Pages | A year's total only | Pages by day, the best day, pages by books and comics |
+| Finished | By month, with the read's number, days taken, source; skimmed and abandoned apart | A pile of covers with date and stars; a book finished twice counts in each period |
+| Books and comics | Reading against listening; by file format | Books against comics throughout, each with its own time, pages and days |
+| Ratings | Stars per read, in the History rows; an average | A panel of its own: the spread of ratings, "Waiting for a rating", rate and review in place |
+| Most read | Hours by genre, author, book | Counts by author, genre, tag, and for comics by writer and penciller |
+| Lists | Not there | Finished lists |
+| Open books | Nightstand: time left, stalled | "What you read" in the period; open books are in the Library |
+| Where books stop, time to finish, session length, devices | Yes | No |
+| Goal | Yes | No |
+| Correcting the record | Add, edit, move and delete a session; merge reads; change start and finish | Remove a book's journal entry; nothing finer |
+| Export, share | Export, a share image | No |
+| Sources | Its own server only | Kavita, Grimmory and files on the device in one Journal; works without a connection |
+
+**What it shows that the Journal lacks:** weekdays in the rhythm, days in a row, gaps, sittings as such (joined sessions,
+with the device), where books stop, time to finish, session lengths, hours by genre, the goal, re-reads as their own
+rows, "stopped early", and above all the means to correct a wrong session or finish.
+
+**What the Journal has that it lacks:** pages (per day and in all), books against comics as a split through every figure,
+the ratings panel with what still waits for a rating, comic credits in Most read, finished lists, a Month that is a page
+of its own and not a filter, several sources in one place, and one calm screen in place of three busy ones. BookOrbit's
+pages state a conclusion in words under each card's title ("Most reading happens 4 PM to 7 PM"); the Journal has the peak
+hour and nothing else of the kind, and it is worth taking.
+
+**What it is built on (code).** Reading sessions (start, end, seconds, progress change and end position, the app or device,
+read or listen, and the read they belong to), reads of a book (start, end, outcome, origin), progress, ratings per read
+and per book, highlights and notes with their dates, achievements. Days are cut in the account's time zone, and a session
+past midnight is split between two days. Sittings are sessions of one book less than ten minutes apart.
+
+**Could yabai's Journal be filled from the same data? Yes, nearly all of it.**
+
+- Reading time, By hour, days read, finishes with their dates, what you read, a book's history: from sessions and reads.
+  `reading-timeline/days` gives whole days with their sessions, 31 days a call with a cursor, and `reading-timeline/calendar`
+  gives every day and month at once, so a new device can rebuild a year in about a dozen calls (code: both routes are not
+  closed to other apps; neither was called with a key).
+- Ratings: yes; BookOrbit has half stars and a rating per read.
+- **Pages are the gap.** A BookOrbit session carries percent, not pages. The Journal's pages would be the book's page count
+  times the percent read. On the owner's server the page count is missing on 3,931 books (live, Library Stats), which is
+  exactly the number of CBZ files: no comic has one in its details. For comics the count would have to come from the pages
+  route (`cbz/files/{id}/pages`) or from yabai's own count on opening.
+- Books against comics: from the library a book is in or its format; BookOrbit itself has no such split.
+- Finished lists and the review text: lists are track A's question (collections); the personal note was not read.
+- The other way round: sessions yabai sends would show in the Timeline. The source label there names BookOrbit's own
+  apps and the web; what a session sent with an API key is labelled as was not checked.
+
+So the Journal can stay the Journal and take its figures from BookOrbit; what yabai should borrow from the Timeline is
+the list of days with gaps and sittings (as a second view of a month), and a way to correct a session or a finish.
+
 ## What yabai has
 
 - **Journal** (Loop, yabai). Month and Year. Panels: reading time with By hour and the peak hour, days read as a calendar
@@ -122,6 +238,7 @@ size of similar work: S = days for one app, M = about a week, L = more. The iPho
 | 10 | **Year in review**: the year as a few cards, to share | Everything above | Counted by yabai (BookOrbit's own route is closed) | Yes | Rough | Device only | Journal Year, in December and January | L | L |
 | 11 | **All highlights in one place**, highlight of the day | Highlights and notes | Yes (code) | Yes (code) | Yes, books (routes only) | Device only | After the reader features exist | — | — |
 | 12 | **Pick for me**: longest wait, short, next in series | Library data, ratings | Yes | Yes | Yes | Yes | The Library, later | M | M |
+| 15 | **Correct the record**: edit or delete a session, change a start or finish date | Sessions and reads that can be changed | Yes (live: the Reading Log's rows; code) | **?** | No | Device only | A book's history | S to M | S to M |
 | 13 | Achievements, challenges, reading DNA, scores | Sessions; awards stored on the server | Yes (list open, celebrations closed) | No | No | No | Not recommended | — | — |
 | 14 | "Where were we": an AI recap of the book so far | The server's AI | If set up on the server | No | No | No | Not recommended now | — | — |
 
@@ -163,7 +280,9 @@ Notes on the rows:
    BookOrbit and Grimmory, and it is the Journal mockup the roadmap asks for.
 3. **The goal** (idea 3, sketch 2), once the server can hold its number and idea 1 is in.
 4. **Today in the Library** (idea 2, sketch 1), built from pieces 2 and 3, so it comes after them.
-5. **Where books stop, hours by genre, pace** (ideas 7 to 9): small additions to pages that exist.
+5. **Where books stop, hours by genre, pace** (ideas 7 to 9): small additions to pages that exist. With them, two things
+   seen on the live Timeline: a month as a list of days with gaps and sittings, and one sentence of conclusion per panel.
+   Correcting a session (idea 15) goes with idea 1.
 6. **Later:** year in review; highlights in one place (after `READER_FEATURES_PLAN.md`); pick for me.
 7. **No:** achievements, challenges, scores; the AI recap.
 
@@ -189,9 +308,9 @@ Notes on the rows:
 
 ## Not verified
 
-- Nothing on the live server. BookOrbit's own phone apps were not seen; its web app was read as code, not looked at.
-- Every "open" route was judged by the missing `@RequireAppAttest()` mark in `main`; no call was made, and 3.12.0 may
-  differ. Whether a key needs a permission for the statistics routes was not checked.
+- Live, only the web app on 3.14.0 was seen, on a wide window; not its phone layout, not its own phone apps, not the
+  dashboard's editing mode, no dialog that changes anything.
+- Every "open" route was judged by the missing `@RequireAppAttest()` mark in `main`; no call was made with a key. Whether a key needs a permission for the statistics routes was not checked.
 - Grimmory: where a goal could live; whether a second finish of a book keeps the first.
 - Costs are estimates; nothing was measured or built. The sketches were looked at in a browser at phone and tablet size,
   not beside the running app.
