@@ -14,6 +14,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.Headers
 import io.ktor.http.HttpStatusCode
 import java.net.ConnectException
 import java.util.UUID
@@ -69,6 +70,8 @@ internal class OrbitFixture : AutoCloseable {
     var info = fixture("app-info")
     var me = fixture("auth-me")
     var status = HttpStatusCode.OK
+    var downloadStatus = HttpStatusCode.OK
+    var downloadHeaders = Headers.Empty
     var libraries = fixture("libraries")
     var selection = LibraryFilterState()
     val pages = ArrayDeque<String>()
@@ -92,7 +95,7 @@ internal class OrbitFixture : AutoCloseable {
             "books/query" -> respond(pages.removeFirst())
             "books/3090/thumbnail" -> respond("image")
             "books/3090" -> respond(fixture("book-detail-epub"))
-            "books/files/3058/download" -> respond("document")
+            "books/files/3058/download" -> respond("document", downloadStatus, downloadHeaders)
             else -> error("Unexpected route")
         }
     })

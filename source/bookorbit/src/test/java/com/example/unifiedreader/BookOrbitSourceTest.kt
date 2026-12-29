@@ -132,6 +132,22 @@ class BookOrbitSourceTest {
     }
 
     @Test
+    fun staleSelectionReportsAnIncompleteSyncEvenOnANewerServer() = orbitTest {
+        connect()
+        pages += page(0, 1, card(1))
+        assertTrue(sync() is SourceSyncExecutionResult.Success)
+        val saved = writer.rows
+        management.select(setOf("bookorbit:library:99"))
+        info = """{"version":"3.15.0"}"""
+        pages += page(0, 1, card(1))
+        val failure = sync() as SourceSyncExecutionResult.Failure
+        assertTrue(failure.connection.isError)
+        assertTrue(failure.message.contains("previous library"))
+        assertEquals(saved, writer.rows)
+        assertEquals(1, writer.commits)
+    }
+
+    @Test
     fun incompleteOrUnreadableCatalogNeverReplacesLocalRows() = orbitTest {
         connect()
         pages += page(0, 2, card(1) + "," + card(2))

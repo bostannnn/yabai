@@ -58,6 +58,8 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
     // A library refresh: write only the books that changed (planRemoteCatalogRefresh), not the
     // whole catalog. Needs a writer that gives its stored rows; the others replace the catalog.
     writeOnlyChanges: Boolean = false,
+    // A filtered catalog can hide rows while their reader state still belongs to the server.
+    progressRemovals: (removedRows: Set<String>) -> Set<String> = { it },
     pushDirtyProgress: suspend (items: List<ReadableItem>) -> RemoteCatalogProgressPushResult<Session>,
 ): RemoteCatalogSyncOutcome<Session> {
     val libraries = fetch.libraries
@@ -72,9 +74,10 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
             items = items.map { item -> item.toEntity(updatedAtEpochMillis = nowEpochMillis) },
             stored = stored,
         )
-        if (delta != null) {
-            commitThenClearProgress(delta.removeItemIds, progressSyncStore) {
-                remoteCatalogWriter.applySourceCatalogDelta(delta)
+        val removed = progressRemovals(delta?.removeItemIds.orEmpty())
+        if (delta != null || removed.isNotEmpty()) {
+            commitThenClearProgress(removed, progressSyncStore) {
+                if (delta != null) remoteCatalogWriter.applySourceCatalogDelta(delta)
             }
         }
         delta != null
@@ -87,7 +90,7 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
             progressSyncStore = progressSyncStore,
         )
         onProgress(savingMessage, 0.92f)
-        commitThenClearProgress(staleItemIds, progressSyncStore) {
+        commitThenClearProgress(progressRemovals(staleItemIds), progressSyncStore) {
             remoteCatalogWriter.replaceSourceCatalog(
                 sourceType = sourceType,
                 libraries = libraries.map { library -> library.toEntity() },

@@ -13,6 +13,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
@@ -25,6 +26,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+
+private const val REQUEST_FAILED = "BookOrbit request failed."
 
 open class BookOrbitApiException(
     val statusCode: Int,
@@ -103,9 +106,21 @@ internal class BookOrbitHttp(
     }.also { validate(it) }
 
     suspend fun download(fileId: Long, destination: File) {
+        var expectedLength: Long? = null
         client.prepareGet(url("books/files/$fileId/download")) {
             header("X-Api-Key", apiKey)
-        }.downloadTo(destination, ::validate)
+        }.downloadTo(destination) { response ->
+            validate(response)
+            if (response.status != HttpStatusCode.OK) {
+                throw BookOrbitApiException(response.status.value, REQUEST_FAILED)
+            }
+            expectedLength = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+        }
+        // Both callers supply the atomic writer's temporary file. Fail before it can be published.
+        val actualLength = destination.length()
+        if (actualLength == 0L || (expectedLength != null && actualLength != expectedLength)) {
+            throw BookOrbitApiException(HttpStatusCode.OK.value, REQUEST_FAILED)
+        }
     }
 
     private suspend fun validate(response: HttpResponse) {
@@ -113,7 +128,7 @@ internal class BookOrbitHttp(
         if (status.isSuccess()) return
         val error = runSuspendCatching { decode<ErrorDto>(response.bodyAsText()) }.getOrNull()
         val message = error?.message.errorMessage()?.takeIf { it.isNotBlank() }?.replace(apiKey, "[redacted]")
-            ?: "BookOrbit request failed."
+            ?: REQUEST_FAILED
         val code = error?.errorCode?.replace(apiKey, "[redacted]")
         if (status.value == HttpStatusCode.Unauthorized.value) throw BookOrbitUnauthorizedException(message, code)
         val target = if (status.value == HttpStatusCode.NotFound.value && code == "BOOK_MERGED") error?.errorMeta?.targetBookId else null

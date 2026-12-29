@@ -39,9 +39,7 @@ data class LibraryFilterState(
             moods.isEmpty()
 }
 
-fun LibraryFilterState.visibleInPanels(
-    visiblePanels: Iterable<LibraryFilterPanel>,
-): LibraryFilterState {
+fun LibraryFilterState.visibleInPanels(visiblePanels: Iterable<LibraryFilterPanel>): LibraryFilterState {
     val panels = visiblePanels.toSet()
     return copy(
         formats = formats.takeIf { LibraryFilterPanel.Format in panels }.orEmpty(),

@@ -4,6 +4,8 @@ import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.includesLibrary
+import com.example.unifiedreader.core.model.remoteItemId
+import com.example.unifiedreader.core.model.remoteItemSourceType
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
@@ -59,12 +61,12 @@ class BookOrbitCatalogSyncService internal constructor(
     ): BookOrbitSyncResult = reader?.progressStoreForPull().use { progress ->
         val filters = selection()
         onProgress(SourceSyncProgress("Getting the book list", null))
-        val (connection, fetch) = withContext(Dispatchers.Default) {
+        val (connection, fetch, serverIds) = withContext(Dispatchers.Default) {
             server.withSession(request) { api ->
                 server.inspect(api, request) { verified ->
                     // Remember a server update even if a later page can no longer be decoded.
-                    store.updateSession { current ->
-                        current?.takeIf { it.matchesKey(request) }?.copy(
+                    store.updateIfCurrent(request) { current ->
+                        current.copy(
                             canDownload = verified.canDownload, serverVersion = verified.serverVersion,
                         )
                     }
@@ -74,7 +76,7 @@ class BookOrbitCatalogSyncService internal constructor(
         }
         onProgress(SourceSyncProgress("Saving the library", null))
         withContext(Dispatchers.Default) {
-            check(store.sessionFlow.value?.matchesKey(request) == true && selection().libraries == filters.libraries) {
+            check(store.sessionFlow.value?.sameAccountAndServer(request) == true && selection().libraries == filters.libraries) {
                 "The BookOrbit connection or library selection changed."
             }
             currentCoroutineContext().ensureActive()
@@ -91,32 +93,48 @@ class BookOrbitCatalogSyncService internal constructor(
                 progressOf = BookOrbitCatalogEntry::progress,
                 missingRemoteClearsLocal = { it.readStatus?.status == BookOrbitStatus.UNREAD.value },
                 writeOnlyChanges = true,
+                progressRemovals = { removed -> vanishedBooks(removed, serverIds) },
             ) { RemoteCatalogProgressPushResult(session = null, failures = emptyList()) }
             BookOrbitSyncResult(connection, outcome)
         }
     }
 
+    // A book hidden on an earlier sync may now have disappeared, even with no visible row changes.
+    private fun vanishedBooks(removed: Set<String>, serverIds: Set<String>): Set<String> = buildSet {
+        removed.filterNotTo(this, serverIds::contains)
+        val store = reader ?: return@buildSet
+        fun vanished(id: String) = id !in serverIds && remoteItemSourceType(id) == SourceType.BOOKORBIT
+        store.progressByItemIdFlow.value.keys.filterTo(this, ::vanished)
+        store.sessionByItemIdFlow.value.keys.filterTo(this, ::vanished)
+    }
+
+    private data class Catalog(
+        val connection: BookOrbitConnection,
+        val visible: RemoteCatalogFetch<BookOrbitCatalogEntry>,
+        val serverIds: Set<String>,
+    )
+
     private suspend fun fetchCatalog(
         api: BookOrbitApi,
         session: BookOrbitStoredSession,
         filters: LibraryFilterState,
-    ): Pair<BookOrbitConnection, RemoteCatalogFetch<BookOrbitCatalogEntry>> {
+    ): Catalog {
         val available = api.catalog.getLibraries().map { it.toLibrary() }
         val known = available.mapTo(mutableSetOf()) { it.remoteId }
         val libraries = available.filter { filters.includesLibrary(it.id) }
+        if (filters.libraries.isNotEmpty() && libraries.isEmpty()) {
+            throw BookOrbitMessage(INCOMPLETE_SYNC)
+        }
         val selected = libraries.mapTo(mutableSetOf()) { it.remoteId }
         // Query all pages before filtering. The server's total includes other libraries and unsupported files.
-        val seen = mutableSetOf<Long>()
+        val seen = mutableSetOf<String>()
         val entries = api.catalog.getAllBooks().mapNotNull { book ->
-            val id = book.id
+            val id = book.id?.let { SourceType.BOOKORBIT.remoteItemId(it.toString()) }
             if (id == null || !seen.add(id) || book.libraryId?.toString() !in known) {
                 throw SerializationException("Incomplete BookOrbit book list.")
             }
             if (book.libraryId.toString() in selected) book.toCatalogEntry(api.media::thumbnailUrl) else null
         }
-        return BookOrbitConnection(session, available) to RemoteCatalogFetch(libraries, entries)
+        return Catalog(BookOrbitConnection(session, available), RemoteCatalogFetch(libraries, entries), seen)
     }
 }
-
-internal fun BookOrbitStoredSession.matchesKey(expected: BookOrbitStoredSession): Boolean =
-    sameAccountAndServer(expected) && accessToken == expected.accessToken

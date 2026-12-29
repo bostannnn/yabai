@@ -327,9 +327,7 @@ class RemoteCoverController @Inject constructor(
         sourceResetVersion(item.sourceType) == requestSourceResetVersion &&
         sourceTypeByItemId[item.id] == item.sourceType
 
-    private fun sourceResetVersion(
-        sourceType: SourceType,
-    ): Long = sourceResetVersionBySource[sourceType] ?: 0L
+    private fun sourceResetVersion(sourceType: SourceType): Long = sourceResetVersionBySource[sourceType] ?: 0L
 
     private fun bumpSourceResetVersion(
         sourceType: SourceType,

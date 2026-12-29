@@ -49,9 +49,12 @@ abstract class ServerDocumentReadCache<S : StoredSourceSession>(
 
     private fun supports(item: ReadableItem) = item.sourceType == source && item.format.isBookReaderFormat()
 
+    protected open fun cacheFileName(item: ReadableItem, extension: String) =
+        item.remoteCacheFileName(extension, fileKey = item.remoteFileId)
+
     private fun fileFor(item: ReadableItem) = File(
         File(context.applicationContext.cacheDir, "${source.name.lowercase()}-reader-documents"),
-        item.remoteCacheFileName(item.format.name.lowercase(), fileKey = item.remoteFileId),
+        cacheFileName(item, item.format.name.lowercase()),
     )
 
     private fun File.hasReadableContent() = isFile && length() > 0L

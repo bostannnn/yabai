@@ -140,7 +140,7 @@ internal open class RemoteDocumentFiles {
     open fun isStoredDocument(file: File): Boolean = file.isFile && file.length() > 0L
 }
 
-internal fun ReadableItem.remoteDocumentCacheFileName(
+fun ReadableItem.remoteDocumentCacheFileName(
     extension: String,
 ): String = listOfNotNull(
     id.toSafeFileSegment(),

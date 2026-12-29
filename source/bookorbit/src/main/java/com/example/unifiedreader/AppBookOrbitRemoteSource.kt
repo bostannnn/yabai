@@ -9,7 +9,7 @@ class AppBookOrbitRemoteSource @Inject constructor(
     private val coordinator: AppBookOrbitCoordinator,
     store: BookOrbitCredentialStore,
     override val libraryManagement: BookOrbitLibraryManagement? = null,
-) : TypedRemoteSource<BookOrbitStoredSession, BookOrbitStoredSession>() {
+) : TypedRemoteSource<BookOrbitRequest, BookOrbitStoredSession>() {
     override val sourceType = SourceType.BOOKORBIT
     override val sessionFlow = store.sessionFlow
     override val syncStartProgress = SourceSyncProgress("Connecting", null)

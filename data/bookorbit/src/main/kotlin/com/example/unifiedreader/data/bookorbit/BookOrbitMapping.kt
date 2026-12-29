@@ -11,6 +11,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.core.model.toServerEpochMillisOrNull
+import io.ktor.http.encodeURLParameter
 import java.time.ZoneOffset
 import kotlinx.serialization.SerializationException
 
@@ -63,7 +64,8 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         title = title?.takeIf(String::isNotBlank) ?: file.filename?.takeIf(String::isNotBlank) ?: "Book $bookId",
         format = format,
         pageCount = pageCount,
-        coverUrl = if (hasCover == false) null else thumbnailUrl(bookId),
+        coverUrl = if (hasCover == false) null else thumbnailUrl(bookId) + coverVersion
+            ?.takeIf(String::isNotBlank)?.let { "?v=${it.encodeURLParameter()}" }.orEmpty(),
         description = description,
         addedAtEpochMillis = addedAt.toServerEpochMillisOrNull(),
         publishedYear = publishedYear ?: publishedDate?.take(YEAR_LENGTH)?.toIntOrNull(),

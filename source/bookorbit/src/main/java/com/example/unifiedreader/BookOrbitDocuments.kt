@@ -38,6 +38,8 @@ class BookOrbitDocumentReadCache @Inject constructor(
     connectivity: RemoteSourceConnectivityPolicy,
     private val server: BookOrbitServer,
 ) : ServerDocumentReadCache<BookOrbitStoredSession>(context, SourceType.BOOKORBIT, store, connectivity) {
+    override fun cacheFileName(item: ReadableItem, extension: String) = item.remoteDocumentCacheFileName(extension)
+
     override suspend fun download(session: BookOrbitStoredSession, item: ReadableItem, temporaryFile: File) =
         server.downloadFile(session, item, temporaryFile)
 }
@@ -53,9 +55,6 @@ class BookOrbitContentRepository @Inject constructor(
 ) {
     override suspend fun download(session: BookOrbitStoredSession, item: ReadableItem, remoteItemId: String, destination: File) =
         writeFileAtomically(destination, "BookOrbit download") { server.downloadFile(session, item, it) }
-
-    override fun cacheFileName(item: ReadableItem, extension: String) =
-        item.remoteCacheFileName(extension, fileKey = item.remoteFileId)
 }
 
 class BookOrbitBookDescriptionSource @Inject constructor(

@@ -11,6 +11,8 @@ interface StoredSourceSession {
     val backupBaseUrl: String?
     val activeBaseUrl: String?
     val username: String
+
+    fun sameAccount(other: StoredSourceSession): Boolean = username == other.username
 }
 
 /** A saved sign-in that can switch which of its addresses (main or backup) is in use. */
@@ -24,6 +26,12 @@ interface SourceSessionStore<T : StoredSourceSession> {
 
     /** Persistent stores advance this under the writer lock on address changes and explicit resets. */
     val addressRevision: Long get() = 0L
+
+    /** Capture before preparing a connection. Check inside updateSession, under the writer lock. */
+    fun beginSignIn(): () -> Boolean {
+        val previous = sessionFlow.value
+        return { sessionFlow.value === previous }
+    }
 
     suspend fun save(
         session: T,
@@ -41,7 +49,7 @@ interface SourceSessionStore<T : StoredSourceSession> {
 
 // A form may match just one address to edit the other. A late write must match both as originally configured.
 fun StoredSourceSession.sameAccountAndServer(other: StoredSourceSession): Boolean =
-    sourceType == other.sourceType && username == other.username &&
+    sourceType == other.sourceType && sameAccount(other) &&
         baseUrl == other.baseUrl && backupBaseUrl == other.backupBaseUrl
 
 suspend fun <T : StoredSourceSession> SourceSessionStore<T>.updateIfCurrent(

@@ -19,6 +19,7 @@ data class BookOrbitStoredSession(
     override val sourceType = SourceType.BOOKORBIT
     override val username = ""
     override val refreshToken: String? = null
+    override fun sameAccount(other: StoredSourceSession) = other is BookOrbitStoredSession && accessToken == other.accessToken
     override fun withActiveBaseUrl(activeBaseUrl: String) = copy(activeBaseUrl = activeBaseUrl)
     override fun toString() = "BookOrbitStoredSession"
 

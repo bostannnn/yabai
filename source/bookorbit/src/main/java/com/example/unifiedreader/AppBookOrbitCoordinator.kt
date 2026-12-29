@@ -8,8 +8,17 @@ import javax.inject.Inject
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-internal typealias BookOrbitPreparation = SourceSyncPreparation<BookOrbitStoredSession, BookOrbitStoredSession>
-internal typealias BookOrbitReady = SourceSyncPreparation.Ready<BookOrbitStoredSession, BookOrbitStoredSession>
+class BookOrbitRequest internal constructor(
+    internal val session: BookOrbitStoredSession,
+    internal val addressRevision: Long,
+    internal val signInIsCurrent: (() -> Boolean)? = null,
+) : SourceSyncRequest {
+    override val baseUrl get() = session.baseUrl
+    override val username get() = session.username
+}
+
+internal typealias BookOrbitPreparation = SourceSyncPreparation<BookOrbitRequest, BookOrbitStoredSession>
+internal typealias BookOrbitReady = SourceSyncPreparation.Ready<BookOrbitRequest, BookOrbitStoredSession>
 
 class AppBookOrbitCoordinator @Inject constructor(
     private val syncer: BookOrbitCatalogSyncer,
@@ -33,6 +42,8 @@ class AppBookOrbitCoordinator @Inject constructor(
         store.sessionFlow.value?.takeIf { it.baseUrl == base && it.backupBaseUrl == backup }
 
     internal fun prepareConnect(connection: RemoteSourceConnectionUiState): BookOrbitPreparation {
+        val signInIsCurrent = store.beginSignIn()
+        val revision = store.addressRevision
         val input = prepareRemoteConnectInput(
             connection = connection,
             displayName = connection.displayName.ifBlank { SourceType.BOOKORBIT.displayName() },
@@ -53,7 +64,8 @@ class AppBookOrbitCoordinator @Inject constructor(
                     accessToken = password ?: checkNotNull(savedSession).accessToken,
                 )
                 SourceSyncPreparation.Ready(
-                    request, connection.copy(baseUrl = baseUrl, backupBaseUrl = backupBaseUrl.orEmpty(), username = "", password = ""),
+                    BookOrbitRequest(request, revision, signInIsCurrent),
+                    connection.copy(baseUrl = baseUrl, backupBaseUrl = backupBaseUrl.orEmpty(), username = "", password = ""),
                     savedSession, connectionSuccessMessage("Connected to BookOrbit.", cleartextWarningMessage),
                     "Couldn’t connect to BookOrbit. Check the address and API key.",
                 )
@@ -73,18 +85,28 @@ class AppBookOrbitCoordinator @Inject constructor(
         StoredSessionRefreshInputPreparation.MissingSession -> SourceSyncPreparation.MissingSession
         is StoredSessionRefreshInputPreparation.Invalid -> SourceSyncPreparation.Invalid(input.connection)
         is StoredSessionRefreshInputPreparation.Ready -> SourceSyncPreparation.Ready(
-            input.session, input.connection, input.session,
+            BookOrbitRequest(input.session, store.addressRevision), input.connection, input.session,
             connectionSuccessMessage("BookOrbit library synced.", input.cleartextWarningMessage),
             "Couldn’t sync BookOrbit. Try again.",
         )
     }
 
     internal suspend fun executeConnect(ready: BookOrbitReady): SourceConnectExecutionResult = runSuspendCatching {
-        val result = syncer.connect(ready.request)
+        val request = ready.request
+        val isCurrent = checkNotNull(request.signInIsCurrent)
+        val result = syncer.connect(request.session)
         currentCoroutineContext().ensureActive()
-        store.save(result.session)
-        check(store.sessionFlow.value?.matchesKey(result.session) == true)
-        SourceConnectExecutionResult.Success(result.libraries.size, result.libraries, ready.completed(result.session))
+        store.updateSession { current ->
+            check(isCurrent())
+            if (store.addressRevision == request.addressRevision) result.session else {
+                // A network reset wins even when the previous preference was already primary.
+                val active = current?.takeIf { it.sameAccountAndServer(result.session) }?.activeBaseUrl
+                result.session.copy(activeBaseUrl = active)
+            }
+        }
+        val saved = checkNotNull(store.sessionFlow.value)
+        check(saved.sameAccountAndServer(result.session))
+        SourceConnectExecutionResult.Success(result.libraries.size, result.libraries, ready.completed(saved))
     }.getOrElse { failure ->
         val state = ready.failure(failure, connecting = true)
         SourceConnectExecutionResult.Failure(checkNotNull(state.message), state)
@@ -95,7 +117,7 @@ class AppBookOrbitCoordinator @Inject constructor(
         clearCoverState: suspend () -> Unit,
         onProgress: (SourceSyncProgress) -> Unit,
     ): SourceSyncExecutionResult = runSuspendCatching {
-        val (connection, outcome) = syncer.sync(ready.request, onProgress)
+        val (connection, outcome) = syncer.sync(ready.request.session, onProgress)
         if (outcome.hasCatalogChanges) clearCoverState()
         SourceSyncExecutionResult.Success(
             libraryCount = outcome.libraryCount,

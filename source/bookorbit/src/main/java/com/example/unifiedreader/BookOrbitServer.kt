@@ -17,6 +17,7 @@ import kotlinx.serialization.SerializationException
 
 internal const val DOWNLOAD_PERMISSION =
     "To open books, enable “Download books” for this API key in BookOrbit, then sync again."
+internal const val INCOMPLETE_SYNC = "BookOrbit sync was incomplete. Your previous library is unchanged. Try again."
 private const val WRONG_SERVER = "This address doesn’t look like a BookOrbit server. Check the server address."
 private const val MINIMUM = BookOrbitContract.OLDEST_TESTED_VERSION
 private val minimumVersion = checkNotNull(BookOrbitVersion.parse(MINIMUM))
@@ -30,7 +31,7 @@ internal fun Throwable.bookOrbitMessage(fallback: String, connecting: Boolean): 
     this is BookOrbitUnauthorizedException ->
         "The BookOrbit API key is wrong or has expired. Enter a new key."
     this is SerializationException || this is BookOrbitApiException && statusCode == HttpStatusCode.NotFound.value ->
-        if (connecting) WRONG_SERVER else "BookOrbit sync was incomplete. Your previous library is unchanged. Try again."
+        if (connecting) WRONG_SERVER else INCOMPLETE_SYNC
     isRemoteServerAddressRetryableFailure() -> "BookOrbit didn’t answer. Check the address and your connection."
     else -> fallback
 }

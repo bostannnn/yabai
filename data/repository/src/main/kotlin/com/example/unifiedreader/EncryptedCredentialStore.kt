@@ -13,7 +13,9 @@ data class StoredSessionFields(
     val username: String,
     val accessToken: String,
     val refreshToken: String?,
-)
+) {
+    override fun toString() = "StoredSessionFields"
+}
 
 /**
  * A server's saved sign-in, encrypted in its own preferences file. The fields every server has are stored under the
@@ -63,6 +65,8 @@ abstract class EncryptedCredentialStore<S : AccessTokenStoredSession>(
 
     override val sessionFlow: StateFlow<S?>
         get() = sessionStore.sessionFlow
+
+    override fun beginSignIn() = sessionStore.beginSignIn()
 
     override suspend fun save(session: S) = sessionStore.save(session)
 

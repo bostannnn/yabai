@@ -346,7 +346,7 @@ private val PanelsBeforePlacesAndTimes: Set<String> = setOf(
     "Format", "Library", "Location", "ReadingStatus", "Pages", "Author", "Series", "Publisher", "Genre", "Tag", "Language",
 )
 
-private fun MutablePreferences.writeEncodedValues(
+internal fun MutablePreferences.writeEncodedValues(
     key: Preferences.Key<String>,
     values: Iterable<String>,
 ) {
@@ -409,7 +409,7 @@ private fun encodeOrderedValues(
     return normalizedValues.joinToString(VALUES_DELIMITER, transform = ::encodeValue)
 }
 
-private fun decodeStringValues(
+internal fun decodeStringValues(
     value: String?,
 ): Set<String> = decodeValues(value)
     .map(::decodeValue)
@@ -466,13 +466,6 @@ private fun sortReversedKey(
 private fun formatFilterKey(
     sourceType: SourceType,
 ): Preferences.Key<String> = stringPreferencesKey(formatFilterStorageKey(sourceType))
-
-private fun syncLibrariesKey(source: SourceType) = stringPreferencesKey("sync_" + librariesFilterStorageKey(source))
-
-internal fun Preferences.readSyncLibraryIds(source: SourceType): Set<String> = decodeStringValues(this[syncLibrariesKey(source)])
-
-internal fun MutablePreferences.writeSyncLibraryIds(source: SourceType, ids: Set<String>) =
-    writeEncodedValues(syncLibrariesKey(source), ids)
 
 private fun librariesFilterKey(
     sourceType: SourceType,
@@ -552,7 +545,7 @@ private fun formatFilterStorageKey(
     sourceType: SourceType,
 ): String = "library_filter_formats_${sourceType.keySuffix()}"
 
-private fun librariesFilterStorageKey(
+internal fun librariesFilterStorageKey(
     sourceType: SourceType,
 ): String = "library_filter_libraries_${sourceType.keySuffix()}"
 

@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import android.content.SharedPreferences
 import android.util.Log
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -32,7 +33,15 @@ internal class EncryptedSourceSessionStore<T>(
     val sessionFlow: StateFlow<T?>
         get() = sessionState
 
-    suspend fun save(session: T) = writer.withLock { commit(session) }
+    // A clear invalidates even a first sign-in (null -> null). Address resets and metadata updates do not.
+    private val signInGeneration = AtomicLong()
+
+    fun beginSignIn(): () -> Boolean {
+        val generation = signInGeneration.incrementAndGet()
+        return { signInGeneration.get() == generation }
+    }
+
+    suspend fun save(session: T) = writer.withLock { commit(session, replaceSignIn = true) }
 
     suspend fun updateSession(resetAddress: Boolean = false, transform: (T?) -> T?) {
         writer.withLock {
@@ -47,10 +56,10 @@ internal class EncryptedSourceSessionStore<T>(
         }
     }
 
-    suspend fun clear() = writer.withLock { commit(null) }
+    suspend fun clear() = writer.withLock { commit(null, replaceSignIn = true) }
 
     // Once a write starts, publish its result before releasing the writer, even if the caller goes away.
-    private suspend fun commit(session: T?, resetAddress: Boolean = false) {
+    private suspend fun commit(session: T?, resetAddress: Boolean = false, replaceSignIn: Boolean = false) {
         currentCoroutineContext().ensureActive()
         withContext(NonCancellable + Dispatchers.IO) {
             val addressChanged = sessionState.value?.let(activeAddress) != session?.let(activeAddress)
@@ -67,6 +76,7 @@ internal class EncryptedSourceSessionStore<T>(
             }
             if (resetAddress || addressChanged) addressRevision++
             sessionState.value = session
+            if (replaceSignIn) signInGeneration.incrementAndGet()
         }
         currentCoroutineContext().ensureActive()
     }

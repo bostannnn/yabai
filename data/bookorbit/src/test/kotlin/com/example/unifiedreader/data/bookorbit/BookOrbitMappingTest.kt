@@ -34,7 +34,7 @@ class BookOrbitMappingTest {
         assertEquals(ReadableItemKind.BOOK, item.kind)
         assertEquals("Sample seriesName 2", item.bookMetadata?.seriesName)
         assertEquals("1", entry.seriesIndex)
-        assertEquals(media.thumbnailUrl(3090), item.coverUrl)
+        assertEquals(media.thumbnailUrl(3090) + "?v=sample-coverVersion", item.coverUrl)
         assertEquals(Instant.parse("2025-10-22T14:15:24.119Z").toEpochMilli(), item.addedAtEpochMillis)
         assertEquals(0.33207222, checkNotNull(entry.progress?.percent), 0.000001)
         assertFalse(checkNotNull(entry.progress).isFinished)
