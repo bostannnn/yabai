@@ -158,6 +158,7 @@ internal data class BookDto(
 )
 
 internal fun BookDto.toDomain() = BookOrbitBook(
+    hasReadStatus = readStatus != null,
     id = id,
     libraryId = libraryId,
     libraryName = libraryName,

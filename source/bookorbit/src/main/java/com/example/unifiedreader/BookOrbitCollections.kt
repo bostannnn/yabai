@@ -26,7 +26,7 @@ internal fun BookOrbitCollection.ownedBy(session: BookOrbitStoredSession): Boole
     return isOwner ?: sameUser ?: throw SerializationException()
 }
 
-internal data class OrbitIndex(val ids: Set<Long>, val owned: List<BookOrbitCollection>)
+internal class OrbitIndex(val ids: Set<Long>, val owned: List<BookOrbitCollection>, val all: List<BookOrbitCollection>)
 
 internal suspend fun BookOrbitCollectionsApi.index(session: BookOrbitStoredSession): OrbitIndex {
     val all = getCollections()
@@ -34,7 +34,7 @@ internal suspend fun BookOrbitCollectionsApi.index(session: BookOrbitStoredSessi
     requireOrbit(ids.size == all.size)
     val owned = all.filter { it.ownedBy(session) }
     owned.forEach { it.shelf() }
-    return OrbitIndex(ids, owned)
+    return OrbitIndex(ids, owned, all)
 }
 
 internal data class OrbitMembers(val visible: List<String>, val hidden: Set<String>)

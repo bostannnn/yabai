@@ -1,10 +1,12 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.entity.ListSettingEntity
+import com.example.unifiedreader.core.database.entity.UserListEntryEntity
 import com.example.unifiedreader.feature.lists.UserListIds
 import com.example.unifiedreader.feature.lists.UserListKind
 import com.example.unifiedreader.feature.lists.observeShelves
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -18,13 +20,26 @@ internal fun BookOrbitListEdits.ownsCache(session: BookOrbitStoredSession) =
 
 // Subscribe to fresh rows only after BOTH the restored credentials and Room agree.
 // Combining a new owner with a replayed list snapshot would expose the old owner's books.
-@OptIn(ExperimentalCoroutinesApi::class)
-internal fun BookOrbitListEdits.shelvesForOwner() = combine(
+internal fun BookOrbitListEdits.cacheOwners() = combine(
     queue.sessions.map { it?.listOwner }.distinctUntilChanged(),
     settings.observeSettings().map { rows -> rows.firstOrNull { it.key == OWNER }?.value }.distinctUntilChanged(),
-) { owner, cached -> owner?.takeIf { it == cached } }.distinctUntilChanged().flatMapLatest { owner ->
+) { owner, cached -> owner?.takeIf { it == cached } }.distinctUntilChanged()
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun BookOrbitListEdits.wantedForOwner(rows: Flow<List<UserListEntryEntity>>) =
+    cacheOwners().flatMapLatest { owner ->
+        rows.map { entries ->
+            if (owner != null && owner == queue.session?.listOwner) entries
+            else entries.filterNot { it.listId == WANT_LIST && it.sourceType == orbitSource.name }
+        }
+    }
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun BookOrbitListEdits.shelvesForOwner() = cacheOwners().flatMapLatest { owner ->
     if (owner == null) flowOf(emptyList())
-    else database.serverListDao().observeShelves(orbitSource, UserListKind.ServerShelf)
+    else database.serverListDao().observeShelves(orbitSource, UserListKind.ServerShelf).map { shelves ->
+        if (queue.session?.listOwner == owner) shelves else emptyList()
+    }
 }
 
 // Called inside the same transaction as the first write. Unmarked Want to read entries

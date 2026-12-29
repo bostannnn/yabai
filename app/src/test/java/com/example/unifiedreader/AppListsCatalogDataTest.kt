@@ -4,9 +4,16 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.lists.ListCacheOwner
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.UserListKind
 import com.example.unifiedreader.feature.lists.UserListOrder
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -28,8 +35,7 @@ class AppListsCatalogDataTest {
         entries = emptyList(),
     )
     private val inputs = ListsCatalogInputs(
-        stored = listOf(ownList),
-        storedShelves = emptyList(),
+        snapshot = ListSnapshot(listOf("first"), listOf(ownList), emptyList()),
         items = listOf(book),
         // Read a year ago and left part way: Stalled holds it.
         progress = mapOf(
@@ -42,6 +48,38 @@ class AppListsCatalogDataTest {
         onDevice = emptySet(),
         connected = setOf(SourceType.KAVITA),
     )
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun retainedCatalogIsUnavailableDuringAndAfterAnOwnerSwitch() = runTest {
+        val owner = object : ListCacheOwner {
+            override var activeOwner = "first"
+            override val cacheOwners = MutableStateFlow<String?>(activeOwner)
+        }
+        val rows = MutableSharedFlow<List<UserList>>()
+        var invalidated = false
+        val snapshots = AppListSnapshots(listOf(owner), rows, flowOf(emptyList()), backgroundScope) { invalidated = true }
+        runCurrent()
+        rows.emit(inputs.stored)
+        runCurrent()
+        val previous = snapshots.state.value
+        assertEquals(inputs.stored, previous.lists)
+        val retained = inputs.catalogData()
+        snapshots.retained = retained
+        assertSame(retained, snapshots.retained)
+
+        owner.activeOwner = "second"
+        assertEquals(null, snapshots.retained)
+        assertTrue(snapshots.current(previous).lists.isEmpty())
+        owner.cacheOwners.value = null
+        runCurrent()
+        assertTrue(invalidated)
+        assertTrue(snapshots.lists.value.isEmpty())
+        owner.cacheOwners.value = owner.activeOwner
+        runCurrent()
+        assertEquals(null, snapshots.retained)
+        assertTrue(snapshots.current(previous).lists.isEmpty())
+    }
 
     @Test
     fun `catalog data holds what the Lists screen used to work out as it opened`() {
@@ -64,8 +102,7 @@ class AppListsCatalogDataTest {
         }
         val read = ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true, lastReadAtEpochMillis = 1L)
         val data = ListsCatalogInputs(
-            stored = emptyList(),
-            storedShelves = emptyList(),
+            snapshot = ListSnapshot(emptyList(), emptyList(), emptyList()),
             items = issues + book,
             progress = issues.associate { issue -> issue.id to read },
             onDevice = emptySet(),
@@ -80,8 +117,7 @@ class AppListsCatalogDataTest {
     fun `kept catalog data is reused for the same lists and catalog, and worked out again for a new catalog`() {
         val data = inputs.catalogData()
         val sameInputs = ListsCatalogInputs(
-            stored = inputs.stored,
-            storedShelves = inputs.storedShelves,
+            snapshot = ListSnapshot(inputs.owners, inputs.stored, inputs.storedShelves),
             items = inputs.items,
             progress = inputs.progress,
             onDevice = inputs.onDevice,
@@ -89,8 +125,7 @@ class AppListsCatalogDataTest {
             connected = setOf(SourceType.KAVITA),
         )
         val refreshedCatalog = ListsCatalogInputs(
-            stored = inputs.stored,
-            storedShelves = inputs.storedShelves,
+            snapshot = ListSnapshot(inputs.owners, inputs.stored, inputs.storedShelves),
             // The same books after a sync: a new list, so its books may have changed.
             items = listOf(book),
             progress = inputs.progress,

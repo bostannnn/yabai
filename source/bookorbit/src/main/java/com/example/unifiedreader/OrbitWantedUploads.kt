@@ -4,6 +4,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.data.bookorbit.BookOrbitBook
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
@@ -40,7 +41,7 @@ internal class OrbitWantedUploads(
 
     private suspend fun send(session: BookOrbitStoredSession, item: ReadableItem, edit: OrbitListEdit) {
         if (supersede(session, item, edit)) return
-        queue.run(session) { api ->
+        queue.run(session, replay = false) { api ->
             queue.forBook(item) {
                 val book = api.catalog.getBook(edit.book)
                 requireOrbit(book.id == edit.book)
@@ -48,16 +49,37 @@ internal class OrbitWantedUploads(
                 requireOrbit(library == null || session.selected(library))
                 edits.checkSelection(session)
                 if (!edits.isCurrent(edit) || supersede(session, item, edit)) return@forBook
+                if (!book.knownStatus()) return@forBook
                 val remote = book.readStatus
                 val target = target(session, edit, remote)
-                val status = if (target == null) remote else update(api, edit, target)
-                settle(session, item, edit, target, status)
+                if (target == null) settle(session, item, edit, remote)
+                else {
+                    val sent = prepare(session, edit, target) ?: return@forBook
+                    val status = update(api, sent, target)
+                    settle(session, item, sent, status)
+                }
             }
         }
     }
 
+    private fun BookOrbitBook.knownStatus() = hasReadStatus && (readStatus == null || readStatus?.status != null)
+
+    private suspend fun prepare(
+        session: BookOrbitStoredSession, edit: OrbitListEdit, target: BookOrbitStatus,
+    ): OrbitListEdit? {
+        var sent: OrbitListEdit? = null
+        edits.write(session) {
+            if (edits.isCurrent(edit)) {
+                sent = edits.markUncertain(edit)
+                edits.settings.beginTransition(session, edit.book, target)
+            }
+        }
+        return sent
+    }
+
     private fun target(session: BookOrbitStoredSession, edit: OrbitListEdit, remote: BookOrbitReadStatus?): BookOrbitStatus? =
         when {
+            edit.uncertain -> null
             remote.newerThan(edit.time) && !edits.settings.isReceipt(session, edit.book, remote) -> null
             edit.added && (remote == null || remote.status == BookOrbitStatus.UNREAD.value) -> want
             !edit.added && remote?.status == want.value -> BookOrbitStatus.UNREAD
@@ -66,22 +88,20 @@ internal class OrbitWantedUploads(
 
     private suspend fun update(api: BookOrbitApi, edit: OrbitListEdit, target: BookOrbitStatus): BookOrbitReadStatus? {
         val receipt = api.reading.updateStatus(edit.book, target)
-        return if (receipt?.updatedAt != null) receipt else {
+        return if (receipt?.updatedAt != null && receipt.status != null) receipt else {
             val detail = api.catalog.getBook(edit.book)
-            requireOrbit(detail.id == edit.book)
+            requireOrbit(detail.id == edit.book && detail.knownStatus())
             detail.readStatus
         }
     }
 
     private suspend fun settle(
         session: BookOrbitStoredSession, item: ReadableItem, edit: OrbitListEdit,
-        target: BookOrbitStatus?, status: BookOrbitReadStatus?,
+        status: BookOrbitReadStatus?,
     ) = withContext(NonCancellable) {
         edits.write(session) {
             // A second tap can replace the queued edit during PATCH. Still save its receipt.
-            if (target != null && status != null && status.status == target.value) {
-                edits.settings.recordReceipt(session, edit.book, status)
-            }
+            edits.settings.resolveTransition(session, edit.book, status)
             if (edits.settle(edit)) {
                 touch(item.id)
                 reflect(item, status)

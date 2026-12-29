@@ -52,6 +52,8 @@ internal class OrbitShelfRefresh(private val edits: BookOrbitListEdits, private 
         val members = queue.run(session) { it.collections.members(session, shelf.remoteId.toLong()) }
         edits.write(session) {
             requireOrbit(edits.ownsCache(session))
+            // The complete snapshot wins either way. A concurrent Undo has a different receipt.
+            retry.filter { it.uncertain }.forEach { edits.settle(it) }
             val count = edits.overlay(session, id, members, edits.pending(session, id))
             val remote = shelf.copy(itemCount = count)
             dao.upsertList(remote.toEntity(id, sourceType, kind, dao.getList(id), System.currentTimeMillis()))

@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.entity.AnnotationEntity
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.runSuspendCatching
@@ -106,7 +107,7 @@ class BookOrbitRecoveryTest {
     }
 
     @Test
-    fun progressOnlyFlushCorrectsTheAutomaticAttemptBeforeTheJournalRuns() = runTest {
+    fun automaticAttemptWithMatchingServerDateIsNotProofOfOwnership() = runTest {
         later = true
         OrbitReadingDevice(::server).use { device ->
             device.read(42, 0)
@@ -114,10 +115,53 @@ class BookOrbitRecoveryTest {
             assertTrue(device.sync.pushPendingProgress(listOf(item)).isEmpty())
             val finish = device.rows.snapshot().values.single().events.single { it.eventType == FINISHED }
             assertEquals(SyncState.CLEAN, finish.syncState)
-            assertEquals(attempts.keys.single().toString(), finish.remoteEventId)
-            assertTrue(attempts.values.single().contains("\"endedOn\":\"$day\""))
+            assertEquals("superseded", finish.remoteEventId)
             assertTrue(device.push(item).isEmpty())
-            assertEquals(1, device.calls.count { it.route == "POST books/42/reading-attempts" })
+            device.refresh()
+            val pulled = device.rows.snapshot().getValue(item.id).events.single { it.eventType == FINISHED }
+            assertEquals(day.plusDays(1), pulled.occurredAtEpochMillis.localDay())
+            assertEquals("10", pulled.remoteEventId)
+            assertTrue(device.calls.none { it.route.startsWith("DELETE") || it.route == "POST books/42/reading-attempts" })
+        }
+    }
+
+    @Test
+    fun legacyInferredRepairIdDoesNotAuthorizeDeleteOrReplacement() = runTest {
+        val item = orbitItem(42, 3058)
+        val laterDay = day.plusDays(1)
+        attempts[10] = """{"id":10,"bookId":42,"outcome":"completed","endedOn":"$laterDay"}"""
+        status = """{"status":"read","finishedAt":"$laterDay"}"""
+        OrbitReadingDevice(::server).use { device ->
+            device.journal.recordReaderProgress(JournalProgressInput(item, null, 1.0, null, true, start))
+            val finish = device.rows.snapshot().getValue(item.id).events.single { it.eventType == FINISHED }
+            device.rows.mark(finish, "repair:10:")
+            assertTrue(device.push(item).isEmpty())
+            assertTrue(device.calls.all { it.route.startsWith("GET") })
+            assertEquals(setOf(10), attempts.keys)
+        }
+    }
+
+    @Test
+    fun annotationOnlyMergePreservesMarkAndNoteWithoutUploads() = runTest {
+        OrbitReadingDevice(::server).use { device ->
+            val dao = device.db.annotationDao()
+            val mark = AnnotationEntity(
+                id = java.util.UUID.randomUUID().toString(), itemId = 1L.localKey(), sourceType = orbit.name,
+                libraryId = "old", kind = "highlight", cfi = null, locatorJson = "{}", text = "sample", note = "memo",
+                color = "blue", style = "highlight", chapterTitle = null, progression = 0.2, createdAtEpochMillis = 1,
+                updatedAtEpochMillis = 1, remoteId = null, remoteUpdatedAtEpochMillis = null, syncState = null,
+                deletedAtEpochMillis = null,
+            )
+            val existing = mark.copy(id = java.util.UUID.randomUUID().toString(), itemId = 42L.localKey())
+            dao.upsert(mark)
+            dao.upsert(existing)
+            assertTrue(device.rows.snapshot().isEmpty())
+            device.refresh()
+            val target = device.item()
+            assertEquals(mark.copy(itemId = target.id, libraryId = target.libraryId), dao.findById(mark.id))
+            assertEquals(existing, dao.findById(existing.id))
+            assertEquals(listOf(target.id), dao.itemIdsForSource(orbit.name))
+            assertTrue(device.calls.none { !it.route.startsWith("GET") && it.route != "POST books/query" })
         }
     }
 
@@ -146,8 +190,7 @@ class BookOrbitRecoveryTest {
     }
 
     @Test
-    fun interruptedUploadDayRepairAndTwoSameDayRereadsRebuildExactlyOnce() = runTest {
-        later = true
+    fun interruptedUploadAndTwoSameDayRereadsRebuildExactlyOnce() = runTest {
         truncate = true
         interrupt = true
         OrbitReadingDevice(::server).use { device ->
@@ -159,7 +202,7 @@ class BookOrbitRecoveryTest {
                 })
             }
             device.refresh()
-            assertEquals(1, device.calls.count { it.route.startsWith("DELETE") })
+            assertEquals(0, device.calls.count { it.route.startsWith("DELETE") })
             assertEquals(1, device.calls.count { it.route.startsWith("PUT") })
             assertEquals(3, attempts.size)
             val result = device.rows.snapshot().values.single()

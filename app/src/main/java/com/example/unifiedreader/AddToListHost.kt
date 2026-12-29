@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.isSeriesContainer
@@ -40,8 +39,8 @@ internal fun AddToListHost(
     onDismiss: () -> Unit,
     onBack: (() -> Unit)?,
 ) {
-    val lists by listsViewModel.lists.collectAsStateWithLifecycle()
-    val storedShelves by listsViewModel.shelves.collectAsStateWithLifecycle()
+    val snapshot = listsViewModel.snapshots.currentSnapshot()
+    val storedShelves = snapshot.shelves
     // A server's lists show when every book going in is that server's (Kavita's: issues, not whole series).
     val server = items.firstOrNull()?.sourceType?.takeIf { source ->
         source in connectedSources && source.profile.newListKind != null &&
@@ -60,7 +59,7 @@ internal fun AddToListHost(
     var isNewListOpen by rememberSaveable { mutableStateOf(false) }
     AddToListSheet(
         items = items,
-        lists = lists,
+        lists = snapshot.lists,
         serverLists = shelves,
         itemsById = itemsById,
         cover = cover,

@@ -66,8 +66,9 @@ class RoomUserListStore(
     private val now: () -> Long = System::currentTimeMillis,
     private val changes: WantToReadChanges? = null,
 ) : UserListStore {
+    private val entries = dao.observeEntries()
     override val lists: Flow<List<UserList>> =
-        combine(dao.observeLists(), dao.observeEntries()) { lists, entries ->
+        combine(dao.observeLists(), changes?.visibleEntries(entries) ?: entries) { lists, entries ->
             val entriesByList = entries.groupBy(UserListEntryEntity::listId)
             lists.map { list -> list.toModel(entriesByList[list.id].orEmpty()) }
         }

@@ -1,6 +1,8 @@
 package com.example.unifiedreader
 
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.example.unifiedreader.core.database.entity.ItemJournalEntryEntity
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
@@ -30,11 +32,17 @@ internal suspend fun ReaderSessionStore.pendingIds(rows: BookOrbitJournalStore):
         remoteItemSourceType(id) == SourceType.BOOKORBIT && row.syncState == SyncState.DIRTY
     }.keys + rows.snapshot().filterValues { it.pending || it.unlinked }.keys
 
+internal suspend fun BookOrbitJournalStore.annotatedItems() = withContext(Dispatchers.IO) {
+    database.annotationDao().itemIdsForSource(orbitSource.name).filterTo(mutableSetOf()) { id ->
+        id.substringAfterLast(':').toLongOrNull()?.localKey() == id
+    }
+}
+
 // No mutation until the complete catalogue and every uncertain disappearance have been checked.
 internal suspend fun BookOrbitApi.resolve(
-    pending: Set<String>, seen: Set<String>, cards: List<BookOrbitCatalogEntry>,
+    pending: Set<String>, seen: Set<String>, cards: List<BookOrbitCatalogEntry>, missingMarks: Set<String> = emptySet(),
 ): OrbitPlan {
-    val missing = pending - seen
+    val missing = pending - seen + missingMarks
     val targets = if (missing.isEmpty()) emptyMap() else cards.associateBy { it.item.bookId }
     val moves = mutableMapOf<String, ReadableItem>()
     val removed = mutableSetOf<String>()
@@ -52,19 +60,20 @@ internal suspend fun BookOrbitApi.resolve(
             else -> retained += id
         }
     }
-    return OrbitPlan(pending - moves.keys + moves.values.map { it.id }, retained, removed, moves)
+    // Local marks need a lookup, never an upload or an extra journal pull.
+    val movedPending = moves.filterKeys { it in pending }.values.map { it.id }
+    return OrbitPlan(pending - moves.keys + movedPending, retained, removed, moves)
 }
 
 internal suspend fun ReaderSessionStore.reconcileFiles(
     cards: List<BookOrbitCatalogEntry>, old: Map<String, ReadableItem>, session: BookOrbitStoredSession,
     plan: OrbitPlan, rows: BookOrbitJournalStore,
 ) {
-    if (plan.pending.isEmpty()) return
+    if (plan.pending.isEmpty() && plan.moves.isEmpty()) return
     val aliases = plan.moves.entries.groupBy({ it.value.id }, { it.key })
     for ((item) in cards) {
-        if (item.id !in plan.pending) continue
         val ids = aliases[item.id].orEmpty()
-        reconcilePosition(item, ids, old, session)
+        if (item.id in plan.pending) reconcilePosition(item, ids, old, session)
         if (ids.isNotEmpty()) rows.move(ids, item)
     }
 }
@@ -75,6 +84,7 @@ private suspend fun BookOrbitJournalStore.move(ids: List<String>, target: Readab
     for (id in ids) {
         insertReadingSessions(getReadingSessionsForItem(id).map { it.copy(itemId = target.id, libraryId = target.libraryId) })
         insertReadingEvents(getReadingEventsForItem(id).map { it.copy(itemId = target.id, libraryId = target.libraryId) })
+        database.annotationDao().moveItem(id, target.id, target.libraryId)
         deleteJournalEntry(id)
     }
     entries.merged(target)?.let { insertJournalEntry(it) }

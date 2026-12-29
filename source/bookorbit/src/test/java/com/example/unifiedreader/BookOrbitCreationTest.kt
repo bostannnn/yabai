@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
 import com.example.unifiedreader.feature.lists.UserListIds
 import com.example.unifiedreader.feature.lists.shelfChangeFailedMessage
 import java.net.ConnectException
@@ -106,6 +107,27 @@ class BookOrbitCreationTest {
     }
 
     @Test
+    fun unresolvedCreateNeverPostsAgainOrPicksTheOnlyEmptyMatch() = runTest {
+        var response = "[]"
+        OrbitReadingDevice { call ->
+            if (call.route == "GET collections") response else throw ConnectException()
+        }.use { device ->
+            val lists = OrbitLists(device)
+            val populated = """{"id":2,"name":"Mixed","isOwner":true,"bookCount":1}"""
+            val shared = """{"id":3,"name":"Mixed","isOwner":false}"""
+            for (index in listOf("[]", "[]", "[$created,$populated]", "[$shared,$created]")) {
+                response = index
+                val failure = runSuspendCatching { lists.store.createShelf("Mixed") }.exceptionOrNull()
+                assertEquals("Couldn't create the shelf. Refresh Lists to see if it was created.",
+                    shelfChangeFailedMessage("BookOrbit", checkNotNull(failure)))
+            }
+            response = "[$created]"
+            assertEquals(shelf, lists.store.createShelf("Mixed"))
+            assertEquals(1, device.calls.count { it.route == "POST collections" })
+        }
+    }
+
+    @Test
     fun existingForeignPopulatedAndAmbiguousNamesAreNotAdopted() = runTest {
         val old = created.replace("\"id\":1", "\"id\":9")
         val populated = created.replace("\"bookCount\":0", "\"bookCount\":1")
@@ -132,7 +154,10 @@ class BookOrbitCreationTest {
     fun ownerMismatchAfterRestartHidesCacheAndRejectsEdits() = runTest {
         OrbitReadingDevice(file) { if (it.route == "GET collections") "[$created]" else page(0, 0, "") }.use { device ->
             device.credentials.save(device.session.copy(userId = 7))
-            OrbitLists(device, item).refresh()
+            val lists = OrbitLists(device, item)
+            lists.refresh()
+            lists.wanted.observe(device.session, item, BookOrbitReadStatus("want_to_read"))
+            assertEquals(item.id, lists.local.lists.first().single().entries.single().itemId)
             // Simulate process death after saving credentials and before clearing Room.
             saved().save(device.session.copy(userId = 8))
         }
@@ -140,6 +165,8 @@ class BookOrbitCreationTest {
             device.credentials.save(checkNotNull(saved().sessionFlow.value))
             val lists = OrbitLists(device)
             assertTrue(lists.store.shelves.first().isEmpty())
+            assertTrue(lists.local.lists.first().single().entries.isEmpty())
+            assertEquals(item.id, device.db.userListDao().getEntries(UserListIds.WantToRead).single().itemId)
             lists.store.setInShelf(shelf, listOf(item), true)
             lists.store.refreshList(shelf, force = true)
             assertTrue(lists.edits.pending(device.session, shelf).isEmpty())

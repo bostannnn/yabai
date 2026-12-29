@@ -17,7 +17,7 @@ internal const val LIST_BATCH_SIZE = 500
 internal val orbitSource = SourceType.BOOKORBIT
 
 internal val BookOrbitStoredSession.listOwner: String
-    get() = "$pageCacheIdentity:$userId".sha256Hex()
+    get() = "$pageCacheIdentity:${userId ?: accessToken.sha256Hex()}".sha256Hex()
 
 internal fun BookOrbitStoredSession.selected(library: String) =
     !librarySync.needsChoice && library in librarySync.ids && (requestedLibraries?.contains(library) != false)
@@ -33,7 +33,8 @@ internal class OrbitListChange(
 internal data class OrbitListEdit(val row: ListSettingEntity) {
     val book = row.key.substringAfterLast(':').toLong()
     val itemId = book.localKey()
-    val added = row.value.startsWith("+")
+    val added = row.value.first() in "+~"
+    val uncertain = row.value.first() in "?~"
     val time = row.value.substring(1).substringBefore('|').toLong()
     val position = row.value.split('|').getOrNull(3)?.toIntOrNull()
     val library = row.value.substringAfter('|').substringBefore('|')
@@ -64,6 +65,14 @@ class BookOrbitListEdits @Inject constructor(
         settings.settingsWithPrefix(prefix(session, list)).map(::OrbitListEdit)
 
     internal fun isCurrent(edit: OrbitListEdit) = settings.settingValue(edit.row.key) == edit.row.value
+
+    // Change the receipt in the same transaction that checks the edit is still current.
+    internal fun markUncertain(edit: OrbitListEdit): OrbitListEdit {
+        val sign = if (edit.added) "~" else "?"
+        val row = edit.row.copy(value = sign + edit.row.value.drop(1))
+        settings.upsertSetting(row)
+        return OrbitListEdit(row)
+    }
 
     internal fun settle(edit: OrbitListEdit) = settings.deleteSettingIfCurrent(edit.row.key, edit.row.value) == 1
 

@@ -20,9 +20,7 @@ internal suspend fun BookOrbitListEdits.createOnce(session: BookOrbitStoredSessi
     if (previous != null) {
         val baseline = ListSettingEntity(key, previous)
         val old = previous.split(',').mapNotNull { it.toLongOrNull() }.toSet()
-        if (before.owned.any { it.id !in old && it.name == name }) {
-            return OrbitCreation(recover(session, before, name, old), baseline)
-        }
+        return OrbitCreation(recover(session, before, name, old), baseline)
     }
     val baseline = ListSettingEntity(key, before.ids.joinToString(","))
     write(session) { settings.upsertSetting(baseline) }
@@ -43,8 +41,8 @@ internal suspend fun BookOrbitListEdits.createOnce(session: BookOrbitStoredSessi
 private suspend fun BookOrbitListEdits.recover(
     session: BookOrbitStoredSession, index: OrbitIndex, name: String, old: Set<Long>,
 ): RemoteShelf {
-    val match = index.owned.filter { it.id !in old && it.name == name && (it.bookCount ?: 0) == 0 }
-        .singleOrNull() ?: throw ShelfNotice(UNCERTAIN)
+    val match = index.all.singleOrNull { it.id !in old && it.name == name }
+        ?.takeIf { it in index.owned && (it.bookCount ?: 0) == 0 } ?: throw ShelfNotice(UNCERTAIN)
     if (match.bookCount == null) {
         val members = runSuspendCatching {
             queue.run(session) { it.collections.members(session, checkNotNull(match.id)) }

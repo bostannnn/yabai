@@ -23,9 +23,13 @@ import kotlinx.coroutines.withContext
 data class RemoteCatalogFetch<Entry>(
     val libraries: List<Library>,
     val entries: List<Entry>,
-    // A filtered catalog can hide rows while their reader state still belongs to the server.
-    internal val progressRemovals: (removedRows: Set<String>) -> Set<String> = { it },
-)
+) {
+    // A per-sync policy is not part of the catalog's value.
+    internal var progressRemovals: (Set<String>) -> Set<String> = { it }
+        private set
+
+    fun withProgressRemovals(policy: (Set<String>) -> Set<String>) = copy().also { it.progressRemovals = policy }
+}
 
 data class RemoteCatalogSyncOutcome<Session>(
     val libraryCount: Int,

@@ -6,12 +6,20 @@ import com.example.unifiedreader.core.model.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+
+/** Reopen retained list snapshots when an account or its persisted cache owner changes. */
+interface ListCacheOwner {
+    val activeOwner: String?
+    val cacheOwners: Flow<String?>
+}
 
 /** A status-based mirror needs the actual local delta, including undo, in the same commit. */
 interface QueuedWantToRead {
     fun enqueue(entry: UserListEntryEntity, wanted: Boolean, at: Long): Boolean
     suspend fun flush()
+    fun visibleEntries(rows: Flow<List<UserListEntryEntity>>): Flow<List<UserListEntryEntity>> = rows
 }
 
 class WantToReadChanges(
@@ -21,6 +29,9 @@ class WantToReadChanges(
 ) {
     private val running = mutableSetOf<QueuedWantToRead>()
     private val again = mutableSetOf<QueuedWantToRead>()
+
+    internal fun visibleEntries(rows: Flow<List<UserListEntryEntity>>) =
+        mirrors.fold(rows) { current, mirror -> mirror.visibleEntries(current) }
 
     internal suspend fun applyEdit(at: Long, edit: () -> Unit) {
         val changed = mutableSetOf<QueuedWantToRead>()

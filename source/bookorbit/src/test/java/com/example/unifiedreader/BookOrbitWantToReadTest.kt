@@ -131,6 +131,32 @@ class BookOrbitWantToReadTest {
     }
 
     @Test
+    fun lostRemovalWithoutAStatusChangeRestoresTheServerPickWithoutRetrying() = runTest {
+        var detail = """{"id":2351,"readStatus":{"status":"want_to_read"}}"""
+        OrbitReadingDevice { call ->
+            if (call.route.startsWith("PATCH")) throw ConnectException()
+            detail
+        }.use { device ->
+            val lists = OrbitLists(device, item)
+            lists.wanted.merge(device.session, listOf(card), 0)
+            lists.local.removeItems(id, listOf(item.id))
+            device.delivered()
+            val restored = OrbitLists(device)
+            val known = detail
+            detail = """{"id":2351}"""
+            restored.wanted.flush()
+            assertTrue(restored.edits.pending(device.session, id).single().uncertain)
+            detail = known
+            restored.wanted.flush()
+            assertEquals(1, device.calls.count { it.route.startsWith("PATCH") })
+            assertEquals(listOf(item.id), device.entries())
+            assertTrue(restored.edits.pending(device.session, id).isEmpty())
+            val reset = BookOrbitReadStatus("unread", updatedAt = "2099-01-01T00:00:00Z")
+            assertEquals(reset, device.rows.forReading(item.bookId, reset))
+        }
+    }
+
+    @Test
     fun newerStartRejectsAnAddAndReadOnlyRetainsTheNextEdit() = runTest {
         var newer = true
         OrbitReadingDevice { call ->
@@ -138,7 +164,7 @@ class BookOrbitWantToReadTest {
                 call.route == "PATCH books/2351/status" ->
                     throw OrbitHttpFailure(HttpStatusCode.Forbidden, """{"errorCode":"API_KEY_READ_ONLY"}""")
                 newer -> """{"id":2351,"readStatus":{"status":"reading","updatedAt":"2099-01-01T00:00:00Z"}}"""
-                else -> """{"id":2351}"""
+                else -> """{"id":2351,"readStatus":null}"""
             }
         }.use { device ->
             val lists = OrbitLists(device, item)

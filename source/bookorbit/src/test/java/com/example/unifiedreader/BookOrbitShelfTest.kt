@@ -106,7 +106,7 @@ class BookOrbitShelfTest {
     }
 
     @Test
-    fun failedPushOverlaysPullAcrossStoreReconstructionThenSettles() = runTest {
+    fun reconstructedQueueAcceptsReAddedBookAndRetriesOnlyAddition() = runTest {
         var online = false
         OrbitReadingDevice { call ->
             when (call.route) {
@@ -121,12 +121,13 @@ class BookOrbitShelfTest {
             initial.store.setInShelf(id, listOf(comic), true)
             val reopened = OrbitLists(device)
             reopened.refresh()
-            assertEquals(listOf(comic.id), reopened.store.shelves.first().single().itemIds)
-            assertEquals(2, reopened.edits.pending(device.session, id).size)
+            assertEquals(listOf(book.id, comic.id), reopened.store.shelves.first().single().itemIds)
+            assertTrue(reopened.edits.pending(device.session, id).single().added)
+            assertEquals(1, device.calls.count { it.route.startsWith("DELETE") })
             online = true
             device.calls.clear()
             reopened.refresh()
-            assertEquals(listOf("GET collections", "GET collections/1/books", "DELETE collections/1/books",
+            assertEquals(listOf("GET collections", "GET collections/1/books",
                 "POST collections/1/books"), device.calls.map { it.route })
             assertTrue(reopened.edits.pending(device.session, id).isEmpty())
         }
@@ -134,7 +135,9 @@ class BookOrbitShelfTest {
 
     @Test
     fun untickingALibrarySuspendsItsQueuedRemovalEvenWithStaleCatalogRows() = runTest {
+        var offline = false
         OrbitReadingDevice { call ->
+            if (offline) throw ConnectException()
             when (call.route) {
                 "GET collections" -> index
                 "GET collections/1/books" -> page(0, 1, card(2351))
@@ -143,7 +146,9 @@ class BookOrbitShelfTest {
         }.use { device ->
             val lists = OrbitLists(device, book)
             lists.refresh()
+            offline = true
             lists.store.removeFromShelf(id, listOf(book.id))
+            offline = false
             val saved = device.session
             val other = setOf(orbit.remoteLibraryId("3"))
             device.credentials.save(saved.copy(requestedLibraries = other))

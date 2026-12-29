@@ -68,7 +68,53 @@ class BookOrbitShelfSafetyTest {
             lists.store.setInShelf(shelf, listOf(third), true)
             assertEquals(listOf("""{"bookIds":[3]}"""), device.calls.filter { it.route.startsWith("POST") }.map { it.body })
             assertTrue(device.calls.none { it.route.startsWith("DELETE") })
-            assertEquals(2, lists.edits.pending(device.session, shelf).size)
+            assertTrue(lists.edits.pending(device.session, shelf).isEmpty())
+        }
+    }
+
+    @Test
+    fun lostDeleteRemainsUncertainUntilCompleteRefresh() = runTest {
+        var response = page(0, 1, card(1))
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET collections" -> index
+                "GET collections/1/books" -> response
+                else -> throw ConnectException()
+            }
+        }.use { device ->
+            val lists = OrbitLists(device, first)
+            lists.refresh()
+            lists.store.removeFromShelf(shelf, listOf(first.id))
+            val reopened = OrbitLists(device)
+            response = page(0, 1, "")
+            reopened.refresh()
+            assertTrue(reopened.edits.pending(device.session, shelf).single().uncertain)
+            response = page(0, 0, "")
+            reopened.refresh()
+            assertTrue(reopened.edits.pending(device.session, shelf).isEmpty())
+            assertTrue(reopened.store.shelves.first().single().itemIds.isEmpty())
+            assertEquals(1, device.calls.count { it.route.startsWith("DELETE") })
+        }
+    }
+
+    @Test
+    fun undoAfterLostDeleteQueuesAdditionAcrossRestart() = runTest {
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET collections" -> index
+                "GET collections/1/books" -> page(0, 1, card(1))
+                else -> throw ConnectException()
+            }
+        }.use { device ->
+            val lists = OrbitLists(device, first)
+            lists.refresh()
+            lists.store.removeFromShelf(shelf, listOf(first.id))
+            val reopened = OrbitLists(device)
+            reopened.store.setInShelf(shelf, listOf(first), true)
+            assertTrue(reopened.edits.pending(device.session, shelf).single().added)
+            assertEquals(listOf(first.id), reopened.store.shelves.first().single().itemIds)
+            assertEquals(1, device.calls.count { it.route.startsWith("POST") })
+            assertEquals(1, device.calls.count { it.route.startsWith("DELETE") })
         }
     }
 
@@ -113,7 +159,9 @@ class BookOrbitShelfSafetyTest {
 
     @Test
     fun offlineReAddUndoesRemovalInItsOriginalSlotWithoutWriting() = runTest {
+        var offline = false
         OrbitReadingDevice { call ->
+            if (offline) throw ConnectException()
             when (call.route) {
                 "GET collections" -> index
                 "GET collections/1/books" -> page(0, 3, (1..3).joinToString { card(it) })
@@ -122,7 +170,9 @@ class BookOrbitShelfSafetyTest {
         }.use { device ->
             val lists = OrbitLists(device, first, second, third)
             lists.refresh()
+            offline = true
             lists.store.removeFromShelf(shelf, listOf(first.id))
+            offline = false
             device.calls.clear()
             lists.store.setInShelf(shelf, listOf(first), true)
             assertEquals(listOf(first.id, second.id, third.id), lists.store.shelves.first().single().itemIds)

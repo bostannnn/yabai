@@ -60,20 +60,20 @@ private class Completion(
     private val day = event.occurredAtEpochMillis.localDay()
     private val receipt = checkNotNull(event.remoteEventId)
     private val baseline = receipt.substringAfterLast(':').split(',').mapNotNull { it.toLongOrNull() }.toSet()
-    private val repair = receipt.startsWith("repair:")
 
     suspend fun reconcile(): Long? {
         val attempts = api.confirmedAttempts(book)
         val additions = attempts.filter { it.completed && it.id !in baseline && it.id !in claimed }
-        val status = api.catalog.getBook(book).readStatus
-        if (!repair && additions.size > 1) return null
-        val current = if (repair) receipt.substringAfter(':').substringBefore(':').toLong() else additions.singleOrNull()?.id
-        val added = attempts.singleOrNull { it.id == current }
+        val match = additions.match(day, claimed)
         return when {
-            added != null && added.endedOn == day.toString() -> accept(current)
-            current == null -> update(attempts, status)
-            added == null -> recreate(additions)
-            else -> repairDate(current, added, status)
+            match != null -> accept(match)
+            // Progress responses have no attempt id. Even legacy repair ids were inferred
+            // from dates, so they cannot authorize a DELETE or a replacement POST.
+            additions.isNotEmpty() || receipt.startsWith("repair:") -> {
+                rows.mark(event, "superseded", clean = true)
+                null
+            }
+            else -> update(attempts, api.catalog.getBook(book).readStatus)
         }
     }
 
@@ -88,33 +88,14 @@ private class Completion(
             match != null -> accept(match)
             receipt.startsWith("put:") || status?.status == BookOrbitStatus.READ.value -> null
             else -> {
+                val waiting = rows.mark(event, "await")
                 api.reading.updateStatus(book, BookOrbitStatus.READ, start, day)
-                confirm(event)
+                confirm(waiting)
             }
         }
     }
 
-    private suspend fun recreate(additions: List<BookOrbitReadingAttempt>): Long? {
-        val match = additions.match(day, claimed)
-        if (match != null) return accept(match)
-        api.sessions.createAttempt(book, start, day, "completed")
-        return confirm(event)
-    }
-
-    private suspend fun repairDate(current: Long, added: BookOrbitReadingAttempt, status: BookOrbitReadStatus?): Long? {
-        // Never delete an unrelated manual completion or one present before the write.
-        if (receipt.startsWith("put:") || !canRepair(added, status)) return null
-        val pending = rows.mark(event, "repair:$current:" + baseline.joinToString(","))
-        api.sessions.deleteAttempt(book, current)
-        api.sessions.createAttempt(book, start, day, "completed")
-        return confirm(pending)
-    }
-
-    private fun canRepair(added: BookOrbitReadingAttempt, status: BookOrbitReadStatus?) =
-        repair || (added.origin != "manual" && status?.finishedAt?.toString() == added.endedOn)
-
-    private suspend fun confirm(pending: JournalReadingEvent): Long? {
-        val waiting = rows.mark(pending, "await")
+    private suspend fun confirm(waiting: JournalReadingEvent): Long? {
         val confirmed = api.confirmedAttempts(book).match(day, claimed + baseline) ?: return null
         rows.mark(waiting, confirmed.toString(), clean = true)
         return confirmed

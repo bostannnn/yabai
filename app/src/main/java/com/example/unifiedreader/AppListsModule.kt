@@ -21,7 +21,6 @@ import com.example.unifiedreader.feature.lists.WantToReadChanges
 import com.example.unifiedreader.feature.lists.RoomListPreferencesStore
 import com.example.unifiedreader.feature.lists.RoomUserListStore
 import com.example.unifiedreader.feature.lists.ServerListStores
-import com.example.unifiedreader.feature.lists.ServerShelf
 import com.example.unifiedreader.feature.lists.ServerShelfStore
 import com.example.unifiedreader.feature.lists.SmartListDraft
 import com.example.unifiedreader.feature.lists.SmartListSpec
@@ -89,25 +88,16 @@ class AppListsViewModel @Inject constructor(
     /** The last catalog shown, used to check whether a series still has a wanted book. */
     var catalog: Map<String, ReadableItem> = emptyMap()
 
-    /** The lists' catalog-wide part as last worked out, shown at once when a screen of lists opens again. */
-    internal var catalogData: ListsCatalogData? = null
+    internal val snapshots = AppListSnapshots(store, serverLists, viewModelScope) {
+        routeState.openListSnapshot = null
+    }
+    internal val catalogData get() = snapshots.retained
 
     /** Books Keep the next 3 downloaded has queued in this run of the app, so each is asked for once. */
     val keepDownloadedAsked: MutableSet<String> = HashSet()
 
-    // Keep these small tables warm so Lists and Journal open with their latest values.
-    val lists: StateFlow<List<UserList>> = store.lists.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.Eagerly,
-        initialValue = emptyList(),
-    )
-
-    /** The servers' lists as last read (Kavita's reading lists, Grimmory's shelves); null until the database has answered. */
-    val shelves: StateFlow<List<ServerShelf>?> = serverLists.lists.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.Eagerly,
-        initialValue = null,
-    )
+    val lists = snapshots.lists
+    val shelves = snapshots.shelves
 
     /** What this device keeps about each list (pinned, hidden, last opened), by list id. */
     val preferences: StateFlow<Map<String, ListPreference>> = listPreferences.preferences.stateIn(

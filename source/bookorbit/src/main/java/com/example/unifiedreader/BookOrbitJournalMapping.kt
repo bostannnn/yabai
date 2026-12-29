@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.toServerEpochMillisOrNull
 import com.example.unifiedreader.data.bookorbit.BookOrbitBook
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadingAttempt
+import com.example.unifiedreader.data.bookorbit.BookOrbitSession
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalReadingEvent
@@ -42,14 +43,16 @@ internal fun ReadableItem.orbitEvents(
     attempts: List<BookOrbitReadingAttempt>,
     status: BookOrbitReadStatus?,
     sessions: List<JournalReadingSession>,
+    remote: List<BookOrbitSession>,
 ): List<JournalReadingEvent> = buildList {
+    val links = remote.associate { it.id?.toString() to it.attemptId }
     val completed = attempts.filter { it.completed }
     for (attempt in completed) {
         requireOrbit(attempt.id != null)
         val day = checkNotNull(attempt.endedOn).day()
         val key = "attempt:${attempt.id}"
         attempt.startedOn?.let { add(event("$key:start", it.day().midnight(), false)) }
-        val time = sessions.lastFinish(day) ?: day.midnight()
+        val time = sessions.lastFinish(day, attempt.id, links) ?: day.midnight()
         add(event(key, time, true, attempt.id, attempt.updatedAt.toServerEpochMillisOrNull()))
     }
     attempts.currentStart(status, completed)?.let { add(event("start", it.midnight(), false)) }
@@ -66,8 +69,11 @@ private fun List<BookOrbitReadingAttempt>.currentStart(
     return start.takeIf { status?.status != BookOrbitStatus.UNREAD.value && distinct }
 }
 
-private fun List<JournalReadingSession>.lastFinish(day: LocalDate) =
-    filter { it.endedAtEpochMillis.localDay() == day }.maxOfOrNull { it.endedAtEpochMillis }
+private fun List<JournalReadingSession>.lastFinish(day: LocalDate, attempt: Long?, links: Map<String?, Long?>): Long? {
+    val sameDay = filter { it.endedAtEpochMillis.localDay() == day }
+    fun last(id: Long?) = sameDay.filter { links[it.remoteSessionId] == id }.maxOfOrNull { it.endedAtEpochMillis }
+    return last(attempt) ?: last(null)
+}
 
 private fun ReadableItem.event(
     key: String,
@@ -85,8 +91,8 @@ private fun ReadableItem.event(
     itemKind = kind,
     format = format,
     eventType = if (finished) JournalReadingEventType.FINISHED else JournalReadingEventType.STARTED,
-    // Each completed attempt is a separate read, even when both were recorded on the same day.
-    fromPercent = 0.0,
+    // A finish records the endpoint only. Page deltas belong to the actual sittings.
+    fromPercent = if (finished) null else 0.0,
     toPercent = if (finished) 1.0 else 0.0,
     fromPage = null,
     toPage = if (finished) pageCount else null,

@@ -31,6 +31,68 @@ class BookOrbitCompetingStatusTest {
     private fun OrbitReadingDevice.entries() = db.userListDao().getEntries(id).map { it.itemId }
 
     @Test
+    fun omittedStatusWaitsForKnownDetailBeforeWriting() = runTest {
+        var detail = """{"id":2351}"""
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET books/2351" -> detail
+                "PATCH books/2351/status" -> """{"status":"want_to_read","updatedAt":"$future"}"""
+                else -> error(call.route)
+            }
+        }.use { device ->
+            val lists = OrbitLists(device, item)
+            lists.local.lists.first()
+            lists.local.addItems(id, listOf(item))
+            device.delivered()
+            assertTrue(lists.edits.pending(device.session, id).single().added)
+            assertTrue(device.calls.none { it.route.startsWith("PATCH") })
+            detail = """{"id":2351,"readStatus":null}"""
+            lists.wanted.flush()
+            assertTrue(lists.edits.pending(device.session, id).isEmpty())
+            assertEquals(1, device.calls.count { it.route.startsWith("PATCH") })
+        }
+    }
+
+    @Test
+    fun lostRemovalReceiptProtectsProgressAndStartWhicheverUploaderReadsFirst() = runTest {
+        for (listsFirst in listOf(true, false)) {
+            var status = """{"status":"want_to_read"}"""
+            OrbitReadingDevice { call ->
+                when (call.route) {
+                    "GET books/2351" -> """{"id":2351,"readStatus":$status}"""
+                    "PATCH books/2351/status" -> {
+                        status = """{"status":"unread","updatedAt":"$future"}"""
+                        throw ConnectException()
+                    }
+                    "PUT reading-progress" -> """{"results":[{"fileId":2319,"status":"saved"}]}"""
+                    else -> error(call.route)
+                }
+            }.use { device ->
+                val lists = OrbitLists(device, item)
+                lists.wanted.merge(device.session, listOf(card), 0)
+                val at = System.currentTimeMillis() - 1000
+                device.reader.put(ReaderProgressSnapshot(item.id, LocatorType.PERCENT, percent = 0.2,
+                    syncState = SyncState.DIRTY, updatedAtEpochMillis = at))
+                device.journal.recordReaderProgress(JournalProgressInput(item, null, 0.2, null, false, at))
+                lists.local.removeItems(id, listOf(item.id))
+                device.delivered()
+                val reopened = OrbitLists(device)
+                assertTrue(reopened.edits.pending(device.session, id).single().uncertain)
+                if (listsFirst) reopened.wanted.flush()
+                assertTrue(device.sync.pushPendingProgress(listOf(item)).isEmpty())
+                reopened.wanted.flush()
+                assertEquals(1, device.calls.count { it.route.startsWith("PATCH") })
+                assertEquals(1, device.calls.count { it.route == "PUT reading-progress" })
+                assertEquals(0.2, device.reader.getProgress(item)?.percent)
+                assertTrue(device.rows.snapshot().getValue(item.id).pending)
+                assertTrue(reopened.edits.pending(device.session, id).isEmpty())
+                val later = BookOrbitReadStatus("unread", updatedAt = "2099-01-02T00:00:00Z")
+                assertEquals(later, device.rows.forReading(item.bookId, later))
+            }
+        }
+    }
+
+    @Test
     fun queuedRemovalAndStartedPositionSurviveBothEditOrders() = runTest {
         for (newerReading in listOf(true, false)) {
             var offline = true

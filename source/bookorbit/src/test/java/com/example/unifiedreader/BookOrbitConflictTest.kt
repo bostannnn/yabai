@@ -179,6 +179,33 @@ class BookOrbitConflictTest {
     }
 
     @Test
+    fun newOwnerCannotMigrateCleanUnlinkedRows() = runTest {
+        OrbitReadingDevice { error(it.route) }.use { device ->
+            device.credentials.save(device.session.copy(userId = 1))
+            device.journal.recordReaderProgress(JournalProgressInput(item, null, 0.4, null, false, time))
+            device.journal.recordReadingSession(JournalReadingSessionInput(item, time, time + 20_000, syncState = SyncState.CLEAN))
+            device.journal.saveJournalEntry(item, 7, "draft")
+            device.rows.write {
+                insertReadingEvent(getReadingEventsForItem(item.id).single().copy(syncState = SyncState.CLEAN.name))
+                insertJournalEntry(checkNotNull(getJournalEntry(item.id)).copy(
+                    syncState = SyncState.CLEAN.name, remoteEntryId = null, remoteReviewNoteId = null,
+                ))
+            }
+            val next = device.session.copy(userId = 2)
+            device.catalog.publish(next, { true }) {
+                val rows = device.rows.snapshot().getValue(item.id)
+                assertEquals(SyncState.LOCAL_ONLY, rows.entry?.syncState)
+                assertEquals(SyncState.LOCAL_ONLY, rows.sessions.single().syncState)
+                assertEquals(SyncState.LOCAL_ONLY, rows.events.single().syncState)
+                device.credentials.save(next)
+            }
+            assertTrue(device.reader.pendingIds(device.rows).isEmpty())
+            assertTrue(device.push().isEmpty())
+            assertTrue(device.calls.isEmpty())
+        }
+    }
+
+    @Test
     fun newOwnerKeepsAllQueuesLocalButRotatingKeyDoesNot() = runTest {
         OrbitReadingDevice { error(it.route) }.use { device ->
             val current = device.session.copy(userId = 1)

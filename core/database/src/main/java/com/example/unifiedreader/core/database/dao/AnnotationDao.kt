@@ -20,6 +20,12 @@ interface AnnotationDao {
     @Query("SELECT * FROM annotations WHERE id = :id")
     fun findById(id: String): AnnotationEntity?
 
+    @Query("SELECT DISTINCT itemId FROM annotations WHERE sourceType = :sourceType")
+    fun itemIdsForSource(sourceType: String): List<String>
+
+    @Query("UPDATE annotations SET itemId = :target, libraryId = :library WHERE itemId = :old")
+    fun moveItem(old: String, target: String, library: String)
+
     @Upsert
     fun upsert(annotation: AnnotationEntity)
 

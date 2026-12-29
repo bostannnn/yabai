@@ -28,9 +28,6 @@ internal fun BookOrbitListEdits.overlay(
 internal class OrbitMembership(private val edits: BookOrbitListEdits) {
     private val dao = edits.database.serverListDao()
     private val queue = edits.queue
-    // Access only inside Room transactions.
-    private val sending = mutableSetOf<OrbitListEdit>()
-
     fun change(
         session: BookOrbitStoredSession, row: ServerListEntity, ids: Collection<String>, added: Boolean,
     ): List<OrbitListEdit> {
@@ -48,7 +45,7 @@ internal class OrbitMembership(private val edits: BookOrbitListEdits) {
             val old = pending[item]
             val undo = added && old?.added == false
             if (added) restored += ServerListItemEntity(id, item, old?.position?.takeIf { undo } ?: next++)
-            if (undo && old !in sending) {
+            if (undo && !old.uncertain) {
                 edits.settle(old)
             } else {
                 val change = OrbitListChange(item, selected.getValue(item).libraryId, added, at, held[item]?.position)
@@ -68,21 +65,16 @@ internal class OrbitMembership(private val edits: BookOrbitListEdits) {
             if (queue.session?.readOnlyKey != false || queue.session?.queueHeld != false) return
             val remote = row.remoteId.toLong()
             runSuspendCatching {
-                val current = batch.filter(edits::isCurrent)
+                val current = batch.filter { !it.uncertain && edits.isCurrent(it) }
                 if (current.isEmpty()) return@runSuspendCatching
                 val members = verified ?: if (added) null else queue.run(session) { it.collections.members(session, remote) }
                 val changes = prepare(session, current, members, added)
                 if (changes.isEmpty()) return@runSuspendCatching
-                try {
-                    // A retry of a removal requires another verified pull, even on a backup address.
-                    queue.run(session, replay = added) {
-                        edits.checkSelection(session)
-                        it.collections.applyChanges(session, remote, changes, added)
-                    }
-                    edits.write(session) { changes.forEach { edits.settle(it) } }
-                } finally {
-                    edits.database.runInTransaction(Runnable { sending.removeAll(changes.toSet()) })
+                queue.run(session, replay = added) {
+                    edits.checkSelection(session)
+                    it.collections.applyChanges(session, remote, changes, added)
                 }
+                edits.write(session) { changes.forEach { edits.settle(it) } }
             }
         }
     }
@@ -102,9 +94,8 @@ internal class OrbitMembership(private val edits: BookOrbitListEdits) {
                 val eligible = edits.isCurrent(edit) && session.selected(edit.library)
                 if (!eligible || edit.itemId !in selected || edit.itemId in members?.hidden.orEmpty()) continue
                 if (held != null && (edit.itemId in held) == added) edits.settle(edit)
-                else changes += edit
+                else changes += if (added) edit else edits.markUncertain(edit)
             }
-            sending.addAll(changes)
         }
         return changes
     }

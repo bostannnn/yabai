@@ -79,6 +79,7 @@ class BookOrbitProgressSyncService @Inject constructor(
                 reader.isHydratedFlow.first { it }
                 check(current())
                 KeepUploadsOnDeviceUseCase(ReaderSessionProgressStoreAdapter(reader), rows.journal)(reader.pendingIds(rows))
+                rows.keepUnlinkedOnDevice()
                 reader.flushPendingWrites()
             }
             save()
@@ -87,7 +88,8 @@ class BookOrbitProgressSyncService @Inject constructor(
 
     internal suspend fun plan(api: BookOrbitApi, seen: Set<String>, cards: List<BookOrbitCatalogEntry>): OrbitPlan {
         reader.isHydratedFlow.first { it }
-        return api.resolve(reader.pendingIds(rows), seen, cards)
+        val missingMarks = rows.annotatedItems() - seen
+        return api.resolve(reader.pendingIds(rows), seen, cards, missingMarks)
     }
 
     internal suspend fun afterCatalog(

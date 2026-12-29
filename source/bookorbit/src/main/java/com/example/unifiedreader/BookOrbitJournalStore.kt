@@ -30,6 +30,27 @@ internal data class OrbitJournal(
         (entry?.syncState == SyncState.CLEAN && entry.remoteEntryId == null && entry.remoteReviewNoteId == null)
 }
 
+// Run under the owner-switch upload lock. Recheck the rows inside Room before changing them.
+internal suspend fun BookOrbitJournalStore.keepUnlinkedOnDevice() {
+    val ids = snapshot().filterValues { it.unlinked }.keys
+    val clean = SyncState.CLEAN.name
+    val local = SyncState.LOCAL_ONLY.name
+    if (ids.isNotEmpty()) write {
+        for (id in ids) {
+            val entry = getJournalEntry(id)
+            if (entry?.syncState == clean && entry.remoteEntryId == null && entry.remoteReviewNoteId == null) {
+                updateJournalEntrySyncState(id, local)
+            }
+            insertReadingEvents(getReadingEventsForItem(id).filter {
+                it.syncState == clean && it.remoteEventId == null
+            }.map { it.copy(syncState = local) })
+            insertReadingSessions(getReadingSessionsForItem(id).filter {
+                it.syncState == clean && it.remoteSessionId == null
+            }.map { it.copy(syncState = local) })
+        }
+    }
+}
+
 /** BookOrbit returns server IDs, not client IDs. An overlap is never a receipt for a pending sitting. */
 class BookOrbitJournalStore @Inject constructor(
     internal val database: UnifiedReaderDatabase,

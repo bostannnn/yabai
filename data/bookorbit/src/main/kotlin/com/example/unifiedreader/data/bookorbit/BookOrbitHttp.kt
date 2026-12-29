@@ -87,6 +87,7 @@ internal class BookOrbitHttp(
     }
 
     fun bookDetail(fields: JsonObject): BookOrbitBook = decode<BookDto>(fields.toString()).toDomain().copy(
+        hasReadStatus = "readStatus" in fields,
         hasRating = "ratingExact" in fields || "rating" in fields,
     )
 

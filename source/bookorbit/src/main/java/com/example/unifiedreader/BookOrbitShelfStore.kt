@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.feature.lists.ListCacheOwner
 import com.example.unifiedreader.feature.lists.UserListKind
 import com.example.unifiedreader.feature.lists.serverShelfId
 import com.example.unifiedreader.feature.lists.toEntity
@@ -18,7 +19,9 @@ import kotlinx.coroutines.withContext
 class BookOrbitShelfStore @Inject constructor(
     private val edits: BookOrbitListEdits,
     private val wanted: BookOrbitWantToRead,
-) : OrbitShelfOperations {
+) : OrbitShelfOperations, ListCacheOwner {
+    override val activeOwner get() = edits.queue.session?.listOwner
+    override val cacheOwners = edits.cacheOwners()
     override val sourceType = orbitSource
     override val kind = UserListKind.ServerShelf
     private val dao = edits.database.serverListDao()

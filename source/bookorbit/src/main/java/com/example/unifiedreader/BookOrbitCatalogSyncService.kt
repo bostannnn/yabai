@@ -182,7 +182,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 BookOrbitCatalogEntry(it, null, null, null, null)
             }
         }
-        val fetch = catalog.visible.copy(entries = entries, progressRemovals = { vanishedBooks(it, keep) })
+        val fetch = catalog.visible.copy(entries = entries).withProgressRemovals { vanishedBooks(it, keep) }
         suspend fun writeCatalog() = finalizeRemoteCatalogSync<BookOrbitCatalogEntry, Unit>(
             sourceType = SourceType.BOOKORBIT,
             fetch = fetch,

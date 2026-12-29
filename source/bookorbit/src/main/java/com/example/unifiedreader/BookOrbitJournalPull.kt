@@ -105,7 +105,7 @@ class BookOrbitJournalPull @Inject constructor(
         val sessions = sessionsFor(item, active, history.timeline, previous)
         val sittings = item.orbitSessions(sessions, previous.sessions, upload.failed)
         val attempts = if (active || sittings.isNotEmpty()) attemptsFor(item.bookId) else OrbitAttempts(emptyList(), true)
-        val events = item.orbitEvents(attempts.items, status, sittings).toMutableList()
+        val events = item.orbitEvents(attempts.items, status, sittings, sessions).toMutableList()
         if (readingNow) previous.retainStart(events)
         return OrbitJournal(
             attemptsComplete = attempts.complete,

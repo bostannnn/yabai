@@ -146,6 +146,13 @@ private class MemoryDao : AnnotationDao {
             .sortedWith(compareBy({ it.progression }, { it.createdAtEpochMillis }, { it.id }))
     }
 
+    override fun itemIdsForSource(sourceType: String) =
+        rows.value.values.filter { it.sourceType == sourceType }.map { it.itemId }.distinct()
+
+    override fun moveItem(old: String, target: String, library: String) {
+        rows.value.values.filter { it.itemId == old }.forEach { upsert(it.copy(itemId = target, libraryId = library)) }
+    }
+
     override fun findById(id: String) = rows.value[id]
     override fun upsert(annotation: AnnotationEntity) {
         rows.value += annotation.id to annotation

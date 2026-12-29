@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 internal const val WANT_LIST = UserListIds.WantToRead
@@ -45,6 +46,8 @@ class BookOrbitWantToRead @Inject constructor(
     }
 
     private fun unchanged(id: String, before: Long) = (changed[id] ?: 0L) <= before
+
+    override fun visibleEntries(rows: Flow<List<UserListEntryEntity>>) = edits.wantedForOwner(rows)
 
     override fun enqueue(entry: UserListEntryEntity, wanted: Boolean, at: Long): Boolean {
         val session = queue.session
