@@ -337,5 +337,65 @@ does keep an order (of adding), and 3.12.0 had no call to change or move a sessi
 
 ## Screens (track B)
 
-*Left empty for the orchestrator: what yabai's own screens can take from BookOrbit
-(`docs/plans/BOOKORBIT_IDEAS.md`).*
+Joined by the orchestrator on 29 December 2026 from `docs/plans/BOOKORBIT_IDEAS.md` (the full research, the comparison
+of BookOrbit's Timeline with the Journal, and the reasons) and its three sketches in `docs/design/bookorbit-ideas/`
+(`home.html`, `journal.html`, `reads.html`; made-up numbers, Loop's Graphite look, phone and landscape tablet).
+**Proposals only: no screen is decided, and a visual decision changes `docs/design/system/` before code.**
+
+The principle both tracks reached separately: **yabai takes BookOrbit's records, not its statistics.** The ready-made
+statistics pages are among the 46 closed routes or changed within three weeks; sessions, reads, progress and ratings
+are open and tried. The Journal keeps counting on the device from what it pulls, so the same figures work on Grimmory
+and a new device shows the same numbers.
+
+| # | Screen piece | Sketch | Needs from the server | Rides with | Android | iPhone |
+|---|---|---|---|---|---|---|
+| B1 | **Reads of a book**: each reading its own record, re-reads, "Not finished", "Did you finish these?", correcting a finish | `reads.html` | Reading attempts, read and written (tried) | Slice 4; it is the answer to "what the Journal calls finished" | M | M |
+| B2 | **Rhythm by weekday, sittings, days in a row** in the Journal | `journal.html` | Sessions with real times (tried); counted on the device | Any time after the design is accepted; needs no BookOrbit code, right on Grimmory too | S each | S each |
+| B3 | **Reading goal** with pace | `journal.html` | One number on the server. **Not verified**: where it is stored and whether a key may write it | After B1 (a goal is only as honest as the finishes) | S, plus the number's sync | S |
+| B4 | **Today in the Library**: This week, Goal, Up next beside Continue reading. No new tab | `home.html` | Sessions, the goal, next in series (tried) | After B2, B3 and slice 5 | M | M |
+| B5 | Where books stop, hours by genre, pace per book, a month as a list of days with gaps, one sentence of conclusion per panel | none yet | Sessions and progress | Later, small additions | S each | S each |
+| — | Later: year in review; all highlights in one place (after `READER_FEATURES_PLAN.md`); pick for me | | | | | |
+| — | Not recommended: achievements, challenges, "reading DNA", scores, the AI recap | | | | | |
+
+What each track answered for the other:
+
+- Track B asked for all sessions in one pull: `reading-timeline/days` and `calendar` answer a key (tried by track A;
+  the orchestrator's own check on 3.14.0 got 200 on both).
+- Track B asked for reads read and written: tried, including a re-read and a past read with its dates.
+- Half stars: BookOrbit stores 0.5 to 5; yabai keeps `ItemJournalEntry.rating: Int?`. Whether a half star survives the
+  round trip is to check in slice 4.
+- **Pages are a gap.** A BookOrbit session carries percent, not pages, and no comic on the owner's server has a page
+  count in its details. The Journal's pages must come from yabai's own count or the `cbz` pages route.
+- **The owner's BookOrbit holds little of the Journal today**: 15 hours and 44 days read in 2026 there, against 75
+  hours and 165 finishes in yabai's Journal (seen live by track B). By the owner's rule the rest has to be pushed:
+  that is slices 7 and 8, and until then a new device would rebuild less than the old one shows.
+- An imported read lists some sessions twice (seen live): probably Grimmory's sessions without an id, carried over by
+  BookOrbit's import. To look at before slice 7.
+- BookOrbit cuts days in UTC until the account chooses a time zone; the owner's is not set. Reading past midnight then
+  lands on different days in BookOrbit and in yabai.
+- yabai's writes award BookOrbit achievements like any client's (found by track A's tests, see "Writes made").
+- `dashboard/widgets/batch`, which track B read as open in code, answered 404 to a plain `GET` with the key (the
+  orchestrator's check; the method was not looked up). Nothing proposed depends on it.
+
+### The joined order, proposed
+
+1. Slice 1 (the sign-in store's safe write) and slice 2 (`data:bookorbit`), Android.
+2. Slice 3 (read only): the owner browses and reads from BookOrbit.
+3. Slice 4 with B1: reading state both ways, reads of a book, "Not finished". Needs the owner's choice on what counts
+   as finished, and the Loop mockup of B1 accepted first.
+4. Slice 5 (series and streamed pages), then slice 6 (lists).
+5. B2, then B3 and B4, each after its mockup is accepted. B2 may be moved earlier: it waits for nothing on the server.
+6. Slice 7 (switch from Grimmory), slice 8 (move from Kavita): each a plan of its own when its turn comes.
+
+The iPhone follows each slice after Android, from fixtures generated by the Kotlin.
+
+## Status
+
+- **29 December 2026.** Research done in two sessions (`claude/bookorbit-server-2a0685`, `claude/bookorbit-ideas-0c82dc`),
+  read and spot-checked by the orchestrator and joined on `claude/ecstatic-kalam-0a0045`. **Nothing is built. Waiting
+  for the owner's yes and the choices above and in `BOOKORBIT_IDEAS.md` ("Open questions for the owner").**
+- The owner's answers so far: BookOrbit stays; their own account is used for tests; a key `yabai-test` (read and write,
+  all libraries, "Download books", 90 days) exists and its place is outside the repo.
+- Open from the tests: about sixteen achievements on the owner's account carry 29 December; reset or keep is the
+  owner's call.
+- iPhone: `ios/` and its plans still belong to the iPhone orchestrator; nothing of this touches them yet.
