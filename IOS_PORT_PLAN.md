@@ -20,6 +20,27 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-29, later: build 41 driven and measured on the owner's iPhone. No freezes; the owner sees no big problems and wants to finish**
+
+`YabaiUITests/LoopPhoneSpeedTests.swift` drove the installed app with the owner's library (2,190 books in Grimmory, 1,477 titles in Kavita) while Time Profiler recorded the whole phone. It opened no book, so nothing was added to the Journal. The app on the phone was not replaced.
+
+| What | Measured |
+|---|---|
+| Start until it answers | 0.66 to 0.80 s (four starts; a fifth read 0.14 s and is not counted) |
+| Another library, Kavita and back, twice | 0.07 to 0.12 s at a stretch on the main thread; the first after a start is no slower |
+| A swipe of the pile | at most 0.05 s at a stretch |
+| A letter in the search ("cafe") | at most 0.035 s; it finds "Café" |
+| First opening of Lists after a start | about 0.25 s at a stretch, 0.47 s in all; again 0.24 s ten seconds later |
+| Fast scrolling, dropped frames in 2.5 s | Journal 0; Library 2 to 3 (about 40 ms together); Lists 6 to 7 (about 86 ms together) |
+| Untouched for 5 s | Library next to nothing; Journal 12 % of a core (its moving light) |
+| Memory | 305 MB on the Library, 350 MB on the Journal |
+
+- **Small and known, not started.** Lists: a folder that scrolls into view costs 17 to 28 ms on the main thread, about a fifth of it its gradient, drawn by the processor. The first opening of Lists builds the whole catalog of lists there (`AppListsViewModel.initialCatalog`, 156 ms), and a refresh of what is on the device publishes the state while Lists opens (`AppCatalogAvailabilityRefresh`, 60 ms).
+- **Not measured:** the readers, since opening a book writes a reading session.
+- **How to repeat it.** Build for testing with `generic/platform=iOS`, take `UITargetAppPath` and Yabai.app out of the `.xctestrun` and set `UseUITargetAppProvidedByTests`: then only the test program goes on the phone. A free Apple account allows three such apps there. The owner agreed to remove "Fold trial" for it, and the test program was removed afterwards. The test tool reads the screen about once a second, which costs the app up to 50 ms each time; those samples are left out above, except in the dropped frames.
+- `XCTHitchMetric` always answers 0 for this app. `XCTOSSignpostMetric.scrollingAndDecelerationMetric` works.
+- **GitHub's iPhone tests are still red** (run 52477663784, on `595e079a`): eight tests that pass on this Mac, and the first-launch job was cancelled after 15 minutes.
+
 **2026-12-29: build 41 is on the owner's iPhone (code of `7d3c52e6`): the checks for the version, their eight fixes, and search that ignores accents**
 
 Installed at 10:57 with the app's data; it starts and keeps running, nothing else was looked at there. The checks cover everything since build 37 (`e5aa09f3`). The signing still ends on 2 January 2027, 22:47 MSK; it can be renewed from 31 December, 22:47.
@@ -42,7 +63,7 @@ Installed at 10:57 with the app's data; it starts and keeps running, nothing els
   - All 4,661 unit tests pass (`SearchAccentsTest` has Android's cases). With 20,000 books a letter costs about 5 ms, the first one 50 to 66 ms. Run again on this code: the four app tests that search (two now type words with accents) and the walk `testOfflineQueueAndRetry`. The other app tests and walks ran on the code before it, which differs only in this matching.
 - **Open, for the owner:**
   - Removing a book from the Journal happens on the device only, in both apps: the server isn't told. A later sync brings the book back when the server still has its history. The question under a removal could say so, or the app could remember what was removed.
-  - Whether Kavita's reading history still reaches the Journal after a sync, and whether the first tap on the big library hesitates. Both need the owner's phone and data and were not looked at.
+  - Whether Kavita's reading history still reaches the Journal after a sync. It needs the owner's phone and data and was not looked at.
 
 **2026-12-28, night: search without a tab is built on the iPhone and the iPad, and build 40 with it is on the owner's iPhone (code of `ca747dc2`)**
 
