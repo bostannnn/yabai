@@ -304,6 +304,18 @@ over a partial one.
   - With Grimmory staying: allow Grimmory and BookOrbit side by side and drop "one book server at a time", so
     slice 7 (the switch) is not needed. This reverses the owner's earlier answer and needs their word.
 
+### Later the same evening
+
+- **Confirmed:** sign in with an API key. Grimmory and BookOrbit side by side; "one book server at a time" is
+  withdrawn, so slice 7 (the switch) is not needed.
+- **Changed by the owner:** Comics and Manga must be grouped by series, never shown flat; "maybe per-library
+  settings". Proposed in answer: each BookOrbit library has "Show as: series or single books", preset from what it
+  holds (comics: series; books: single books) and changeable in Settings. That is grouping per library (choice (b)),
+  so it moves forward: slice 3 shows the Books library only, and Comics and Manga appear with slice 5, grouped.
+- **Proposed instead of "#12":** show a comic as yabai shows Kavita's today: the series, then the file's own title
+  from the server, and "Volume N" for a volume. No label is invented.
+- Still open: the list order (4) and pinning the version (5).
+
 ## Not verified
 
 - User name and password sign-in, token renewal (code only; no password was entered anywhere).
