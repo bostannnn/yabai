@@ -352,7 +352,8 @@ afterwards.
 
 | Slice | Branch | State |
 |---|---|---|
-| 1 | `bookorbit/1-signin-store` | started |
+| 1 | `bookorbit/1-signin-store` | Done, `e97a2528`. A sign-in is now saved by one writer at a time, so an older request cannot overwrite a newer one. Unit tests of `data:repository`, `source:core`, `source:grimmory`, `source:kavita` and the connection tests of `app` passed on the PC, and were repeated after the PC's restart on 29 December. The review found three ways a late or cancelled request could still win; all three fixed in the one fix round, which was not reviewed again. |
+| 2 | `bookorbit/2-data` | Done, `49285693`. The module `data:bookorbit`: every route of slices 3 to 6, tested against 30 recorded answers of 3.14.0 with the owner's titles and dates replaced. 44 tests and detekt passed on the PC after the restart. The review found eight things, among them two ways the key could end up in an error text and a half-read catalogue passing as complete; all fixed. Left: a download starts over after a break (the shared helper cannot resume), and `check-contract.main.kts` has not yet run against the live server. |
 
 ## Not verified
 
