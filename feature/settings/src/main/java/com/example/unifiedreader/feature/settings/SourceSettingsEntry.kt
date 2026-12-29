@@ -32,6 +32,7 @@ data class RemoteSourceConnectionUiState(
     val message: String? = null,
     val isError: Boolean = false,
     val newerThanTested: Boolean = false,
+    val uploadWarning: String? = null,
     val downloadWarning: String? = null,
     val librarySync: LibrarySyncState? = null,
     val libraryPicker: LibraryPickerRequest? = null,

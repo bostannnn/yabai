@@ -4,8 +4,6 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
-import com.example.unifiedreader.journal.ItemJournalEntry
-import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -180,45 +178,8 @@ data class AppRemoteArtifactAutoFlushKey(
 fun pendingRemoteArtifactAutoFlushKeys(
     progressByItemId: Map<String, ReaderProgressSnapshot>,
     journalSnapshot: JournalSnapshot,
-): List<AppRemoteArtifactAutoFlushKey> = (
-    pendingProgressAutoFlushKeys(progressByItemId) + pendingJournalAutoFlushKeys(journalSnapshot)
-    ).distinct().sortedBy(AppRemoteArtifactAutoFlushKey::fingerprintPart)
-
-private fun pendingProgressAutoFlushKeys(
-    progressByItemId: Map<String, ReaderProgressSnapshot>,
-): List<AppRemoteArtifactAutoFlushKey> = progressByItemId.values
-    .filter(ReaderProgressSnapshot::isPendingRemoteSync)
-    .map { progress ->
-        AppRemoteArtifactAutoFlushKey(
-            artifact = RemoteSyncArtifact.PROGRESS,
-            itemId = progress.itemId,
-            updatedAtEpochMillis = progress.updatedAtEpochMillis,
-        )
-    }
-
-private fun pendingJournalAutoFlushKeys(
-    snapshot: JournalSnapshot,
-): List<AppRemoteArtifactAutoFlushKey> =
-    snapshot.entries.mapNotNull(ItemJournalEntry::pendingAutoFlushKey) +
-        snapshot.sessions.mapNotNull(JournalReadingSession::pendingAutoFlushKey)
-
-private fun ItemJournalEntry.pendingAutoFlushKey(): AppRemoteArtifactAutoFlushKey? =
-    syncState.takeIf { state -> state.toPendingRemoteSyncItemState() != null }?.let {
-        AppRemoteArtifactAutoFlushKey(
-            artifact = RemoteSyncArtifact.JOURNAL_ENTRY,
-            itemId = itemId,
-            updatedAtEpochMillis = updatedAtEpochMillis,
-        )
-    }
-
-private fun JournalReadingSession.pendingAutoFlushKey(): AppRemoteArtifactAutoFlushKey? =
-    syncState.takeIf { state -> state.toPendingRemoteSyncItemState() != null }?.let {
-        AppRemoteArtifactAutoFlushKey(
-            artifact = RemoteSyncArtifact.READING_SESSION,
-            itemId = itemId,
-            updatedAtEpochMillis = endedAtEpochMillis,
-        )
-    }
+): List<AppRemoteArtifactAutoFlushKey> = pendingSyncKeys(progressByItemId, journalSnapshot)
+    .toAutoFlushKeys().sortedBy(AppRemoteArtifactAutoFlushKey::fingerprintPart)
 
 private data class SourceAutoFlushAttempt(
     val fingerprint: SourceAutoFlushFingerprint,

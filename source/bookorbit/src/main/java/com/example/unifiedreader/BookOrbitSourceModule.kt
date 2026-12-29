@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import android.content.Context
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.data.repository.SourceRemoteJournalPusher
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import dagger.Binds
 import dagger.Module
@@ -52,6 +53,16 @@ abstract class BookOrbitSourceModule {
     @IntoMap
     @RemoteSourceKey(SourceType.BOOKORBIT)
     abstract fun documentReadCache(source: BookOrbitDocumentReadCache): SourceDocumentReadCache
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.BOOKORBIT)
+    abstract fun progressSync(source: BookOrbitProgressSyncService): SourceProgressSync
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.BOOKORBIT)
+    abstract fun journalPusher(source: BookOrbitSourceJournalPusher): SourceRemoteJournalPusher
 
     companion object {
         @Provides

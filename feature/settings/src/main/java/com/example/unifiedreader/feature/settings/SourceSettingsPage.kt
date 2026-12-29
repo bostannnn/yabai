@@ -167,8 +167,10 @@ private fun SourceRowMark(entry: SourceSettingsEntry) {
 
 @Composable
 internal fun ServerNotices(connection: RemoteSourceConnectionUiState, modifier: Modifier = Modifier) {
-    if (!connection.hasStoredSession || (connection.downloadWarning == null && !connection.newerThanTested)) return
+    val hasWarning = connection.downloadWarning != null || connection.uploadWarning != null
+    if (!connection.hasStoredSession || !hasWarning && !connection.newerThanTested) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        connection.uploadWarning?.let { ServerProblemText(ServerProblem(it)) }
         connection.downloadWarning?.let { ServerProblemText(ServerProblem(it)) }
         connection.versionLine?.let { SettingsPageLine(it) }
     }

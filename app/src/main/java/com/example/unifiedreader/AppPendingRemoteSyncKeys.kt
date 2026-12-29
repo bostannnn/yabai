@@ -28,7 +28,11 @@ internal fun pendingProgressKeys(
 internal fun pendingJournalKeys(
     snapshot: JournalSnapshot,
 ): List<PendingRemoteSyncKey> =
-    snapshot.entries.mapNotNull(ItemJournalEntry::pendingRemoteSyncKey) +
+    snapshot.events.mapNotNull { event ->
+        event.syncState.takeIf(SyncState::isPendingSync)?.let {
+            PendingRemoteSyncKey(RemoteSyncArtifact.JOURNAL_ENTRY, event.itemId, it.name, event.occurredAtEpochMillis)
+        }
+    } + snapshot.entries.mapNotNull(ItemJournalEntry::pendingRemoteSyncKey) +
         snapshot.sessions.mapNotNull(JournalReadingSession::pendingRemoteSyncKey)
 
 internal fun ItemJournalEntry.pendingRemoteSyncKey(): PendingRemoteSyncKey? =

@@ -126,12 +126,9 @@ internal fun buildPendingRemoteSyncSummary(
                 ),
             )
         }
-        journalSnapshot.entries.forEach { entry ->
-            entry.toPendingRemoteSyncItem(catalogItemsById)?.let(::add)
-        }
-        journalSnapshot.sessions.forEach { session ->
-            session.toPendingRemoteSyncItem(catalogItemsById)?.let(::add)
-        }
+        addAll(journalSnapshot.pendingEvents(catalogItemsById))
+        journalSnapshot.entries.mapNotNullTo(this) { it.toPendingRemoteSyncItem(catalogItemsById) }
+        journalSnapshot.sessions.mapNotNullTo(this) { it.toPendingRemoteSyncItem(catalogItemsById) }
     }
         .distinctBy { item ->
             listOf(
@@ -222,5 +219,15 @@ private fun JournalReadingSession.toPendingRemoteSyncItem(
         sourceType = sourceType,
         state = state,
         updatedAtEpochMillis = endedAtEpochMillis,
+    )
+}
+
+private fun JournalSnapshot.pendingEvents(items: Map<String, ReadableItem>) = events.mapNotNull { event ->
+    val state = event.syncState.toPendingRemoteSyncItemState() ?: return@mapNotNull null
+    if (event.sourceType == SourceType.LOCAL) return@mapNotNull null
+    AppPendingRemoteSyncItem(
+        RemoteSyncArtifact.JOURNAL_ENTRY, event.id, event.itemId,
+        items[event.itemId]?.libraryPrimaryText() ?: event.itemTitle,
+        items[event.itemId]?.librarySecondaryText(), event.sourceType, state, event.occurredAtEpochMillis,
     )
 }

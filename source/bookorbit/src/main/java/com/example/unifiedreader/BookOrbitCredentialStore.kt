@@ -18,6 +18,10 @@ data class BookOrbitStoredSession(
     val serverVersion: String? = null,
     val instanceId: String? = null,
     override val librarySync: LibrarySyncState = LibrarySyncState(),
+    val readOnlyKey: Boolean = false,
+    val heldVersion: String? = null,
+    val mergedBooks: Map<Long, Long> = emptyMap(),
+    val features: List<String> = emptyList(),
 ) : AccessTokenStoredSession, AddressedSession<BookOrbitStoredSession>, VersionedSourceSession,
     SourceSyncRequest, LibrarySyncSession {
     override val libraryCacheKey get() = instanceId.orEmpty()
@@ -29,13 +33,14 @@ data class BookOrbitStoredSession(
 
     internal fun sameInstance(other: BookOrbitStoredSession): Boolean {
         if (!instanceId.isNullOrBlank() && !other.instanceId.isNullOrBlank()) return instanceId == other.instanceId
-        val primary = normalizeServerBaseUrl(baseUrl) ?: return false
-        return primary == normalizeServerBaseUrl(other.baseUrl)
+        val primary = normalizeServerBaseUrl(baseUrl)
+        return primary != null && primary == normalizeServerBaseUrl(other.baseUrl)
     }
 
     override fun withActiveBaseUrl(activeBaseUrl: String) = copy(activeBaseUrl = activeBaseUrl)
     override fun toString() = "BookOrbitStoredSession"
 
+    override val uploadWarning: String? get() = READ_ONLY_KEY.takeIf { readOnlyKey }
     override val downloadWarning: String? get() = DOWNLOAD_PERMISSION.takeUnless { canDownload }
 
     override val newerThanTested: Boolean
@@ -63,6 +68,14 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         backupBaseUrl = fields.backupBaseUrl,
         activeBaseUrl = fields.activeBaseUrl,
         accessToken = fields.accessToken,
+        readOnlyKey = decrypt(READ_ONLY).toBoolean(),
+        features = decrypt(FEATURES).orEmpty().split(',').filter(String::isNotEmpty),
+        heldVersion = decrypt(HELD),
+        mergedBooks = decrypt(MERGES).orEmpty().split(',').mapNotNull { pair ->
+            val old = pair.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
+            val target = pair.substringAfter(':').toLongOrNull() ?: return@mapNotNull null
+            old to target
+        }.toMap(),
         canDownload = decrypt(DOWNLOAD).toBoolean(),
         serverVersion = decrypt(VERSION),
         instanceId = decrypt(INSTANCE),
@@ -74,6 +87,10 @@ internal class SharedPreferencesBookOrbitCredentialStore(
     )
 
     override fun extraFields(session: BookOrbitStoredSession) = mapOf(
+        READ_ONLY to session.readOnlyKey.toString(),
+        FEATURES to session.features.joinToString(",").ifEmpty { null },
+        HELD to session.heldVersion,
+        MERGES to session.mergedBooks.entries.joinToString(",") { "${it.key}:${it.value}" }.ifEmpty { null },
         DOWNLOAD to session.canDownload.toString(),
         VERSION to session.serverVersion,
         INSTANCE to session.instanceId,
@@ -84,6 +101,10 @@ internal class SharedPreferencesBookOrbitCredentialStore(
     )
 
     private companion object {
+        const val READ_ONLY = "read_only_key"
+        const val FEATURES = "features"
+        const val HELD = "held_version"
+        const val MERGES = "merged_books"
         const val DOWNLOAD = "can_download"
         const val VERSION = "server_version"
         const val INSTANCE = "instance_id"

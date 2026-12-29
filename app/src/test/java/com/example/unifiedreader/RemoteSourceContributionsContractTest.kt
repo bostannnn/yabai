@@ -49,10 +49,12 @@ class RemoteSourceContributionsContractTest {
         assertBindings(SourceProgressSync::class.java, mapOf(
             SourceType.KAVITA to KavitaProgressSyncService::class.java,
             SourceType.GRIMMORY to GrimmoryProgressSyncService::class.java,
+            SourceType.BOOKORBIT to BookOrbitProgressSyncService::class.java,
         ))
         assertBindings(SourceRemoteJournalPusher::class.java, mapOf(
             SourceType.KAVITA to KavitaSourceJournalPusher::class.java,
             SourceType.GRIMMORY to GrimmorySourceJournalPusher::class.java,
+            SourceType.BOOKORBIT to BookOrbitSourceJournalPusher::class.java,
         ))
     }
 

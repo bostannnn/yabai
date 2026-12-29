@@ -1,6 +1,8 @@
 package com.example.unifiedreader.data.bookorbit
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 
 @Serializable
 internal data class HistoryItemDto(
@@ -132,6 +134,7 @@ internal data class TimelineDayDto(
     val listeningSeconds: Long? = null,
     val removedSeconds: Long? = null,
     val sittings: List<SittingDto>? = null,
+    val more: JsonElement? = null,
 )
 
 internal fun TimelineDayDto.toDomain() = BookOrbitTimelineDay(
@@ -140,6 +143,7 @@ internal fun TimelineDayDto.toDomain() = BookOrbitTimelineDay(
     readingSeconds = readingSeconds,
     listeningSeconds = listeningSeconds,
     removedSeconds = removedSeconds,
+    incomplete = sittings == null || more != null && more != JsonNull,
     sittings = sittings.orEmpty().map { it.toDomain() },
 )
 

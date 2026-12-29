@@ -68,11 +68,15 @@ class BookOrbitServer @Inject constructor(
                 session.copy(
                     instanceId = info.instanceId?.trim()?.takeIf(String::isNotEmpty),
                     serverVersion = info.version,
+                    features = info.features,
                     canDownload = user.canDownload,
                 ),
             )
         }.getOrElse { failure ->
-            if (BookOrbitContract.shouldHoldQueue(failure, info)) throw BookOrbitMessage(info.updateMessage())
+            if (BookOrbitContract.shouldHoldQueue(failure, info)) {
+                store.updateIfCurrent(session) { it.copy(serverVersion = info.version, heldVersion = info.version) }
+                throw BookOrbitMessage(info.updateMessage())
+            }
             throw failure
         }
     }
@@ -87,6 +91,6 @@ private fun BookOrbitUser.requireKeySignIn() = apply {
     if (authenticationMethod != "api_key") throw BookOrbitMessage(WRONG_SERVER)
 }
 
-private fun BookOrbitServerInfo.updateMessage() =
+internal fun BookOrbitServerInfo.updateMessage() =
     "BookOrbit was updated to $version. yabai was tested with ${BookOrbitContract.TESTED_VERSION}. " +
         "You can still read books saved on this device."

@@ -35,6 +35,7 @@ class AppBookOrbitCoordinator @Inject constructor(
             username = "",
             hasStoredSession = session != null,
             newerThanTested = session?.newerThanTested == true,
+            uploadWarning = session?.uploadWarning,
             downloadWarning = session?.downloadWarning,
         )
     }
@@ -102,7 +103,7 @@ class AppBookOrbitCoordinator @Inject constructor(
             check(isCurrent())
             // Publish the sign-in and its sync state in the same encrypted preferences commit.
             val next = current?.takeIf { it.sameInstance(result.session) }
-                ?.let { result.session.copy(librarySync = it.librarySync) } ?: result.session
+                ?.let { result.session.copy(librarySync = it.librarySync, mergedBooks = it.mergedBooks) } ?: result.session
             if (store.addressRevision == request.addressRevision) next else {
                 // A network reset wins even when the previous preference was already primary.
                 val active = current?.takeIf { it.sameAccountAndServer(result.session) }?.activeBaseUrl

@@ -10,6 +10,8 @@ import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalMediaType
+import com.example.unifiedreader.journal.JournalReadingEvent
+import com.example.unifiedreader.journal.JournalReadingEventType
 import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
 import org.junit.Assert.assertEquals
@@ -18,6 +20,23 @@ import org.junit.Test
 
 class AppPendingRemoteSyncTest {
     private val inLibrary = grimmoryBook(id = "grimmory:item:1", title = "Still here")
+
+    @Test
+    fun pendingAttemptAloneAppearsInSummaryAndTriggersAnUpload() {
+        val book = inLibrary.copy(id = "bookorbit:item:1", sourceType = SourceType.BOOKORBIT)
+        val event = JournalReadingEvent(
+            "finish", book.id, book.sourceType, book.libraryId, book.title, null, book.kind, book.format,
+            JournalReadingEventType.FINISHED, 0.0, 1.0, null, null, null, 123L, syncState = SyncState.DIRTY,
+        )
+        val snapshot = JournalSnapshot(events = listOf(event))
+        val summary = buildPendingRemoteSyncSummary(emptyMap(), snapshot, listOf(book), emptyMap(), emptyMap())
+        assertEquals(1, summary.queuedCount)
+        assertEquals(event.id, summary.groups.single().items.single().artifactInstanceId)
+        val key = pendingRemoteArtifactAutoFlushKeys(emptyMap(), snapshot).single()
+        assertEquals(RemoteSyncArtifact.JOURNAL_ENTRY, key.artifact)
+        assertEquals(book.id, key.itemId)
+        assertEquals(123L, key.updatedAtEpochMillis)
+    }
 
     @Test
     fun `uploads for a book gone from a loaded library leave the queue for the gone list`() {

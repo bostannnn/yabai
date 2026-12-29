@@ -6,7 +6,6 @@ import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteItemSourceType
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
-import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.data.bookorbit.toCatalogEntry
 import com.example.unifiedreader.data.bookorbit.toLibrary
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
@@ -34,6 +33,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
     private val store: BookOrbitCredentialStore,
     private val writer: RemoteCatalogWriter,
     private val reader: ReaderSessionStore?,
+    private val reading: BookOrbitProgressSyncService? = null,
 ) : BookOrbitCatalogSyncer {
     override suspend fun connect(request: BookOrbitStoredSession): BookOrbitConnection = withContext(Dispatchers.IO) {
         runWithServerAddressFailover(request.baseUrl, request.backupBaseUrl, request.activeBaseUrl) { address ->
@@ -67,6 +67,8 @@ class BookOrbitCatalogSyncService @Inject constructor(
                     store.updateIfCurrent(request) { current ->
                         current.copy(
                             canDownload = verified.canDownload, serverVersion = verified.serverVersion,
+                            features = verified.features,
+                            heldVersion = current.heldVersion?.takeIf { it == verified.serverVersion },
                             instanceId = verified.instanceId ?: current.instanceId,
                         )
                     }
@@ -91,11 +93,16 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 savingMessage = "Saving the library",
                 applyingProgressMessage = "Saving reading progress",
                 itemOf = BookOrbitCatalogEntry::item,
-                progressOf = BookOrbitCatalogEntry::progress,
-                missingRemoteClearsLocal = { it.readStatus?.status == BookOrbitStatus.UNREAD.value },
+                // Card status.updatedAt is not the file position's edit time.
+                progressOf = { null },
                 writeOnlyChanges = true,
                 progressRemovals = { removed -> vanishedBooks(removed, serverIds) },
             ) { RemoteCatalogProgressPushResult(session = null, failures = emptyList()) }
+            if (reading == null) {
+                fetch.entries.forEach { progress?.acceptOrbitPosition(it.item, it.readStatus, null, it.progress?.percent) }
+            } else {
+                reading.afterCatalog(current, fetch.entries, serverIds)
+            }
             store.updateIfCurrent(current) { saved ->
                 saved.copy(librarySync = saved.librarySync.copy(lastSyncedAt = System.currentTimeMillis()))
             }
@@ -131,12 +138,22 @@ class BookOrbitCatalogSyncService @Inject constructor(
         val selected = libraries.mapTo(mutableSetOf()) { it.remoteId }
         // Query all pages before filtering. The server's total includes other libraries and unsupported files.
         val seen = mutableSetOf<String>()
-        val entries = api.catalog.getAllBooks().mapNotNull { book ->
+        val books = api.catalog.getAllBooks()
+        val aliases = session.mergedBooks.entries.associate { (old, target) -> target to SourceType.BOOKORBIT.remoteItemId(old.toString()) }
+        val entries = books.mapNotNull { book ->
             val id = book.id?.let { SourceType.BOOKORBIT.remoteItemId(it.toString()) }
             if (id == null || !seen.add(id) || book.libraryId?.toString() !in known) {
                 throw SerializationException("Incomplete BookOrbit book list.")
             }
-            if (book.libraryId.toString() in selected) book.toCatalogEntry(api.media::thumbnailUrl) else null
+            if (book.libraryId.toString() !in selected) return@mapNotNull null
+            val card = book.toCatalogEntry(api.media::thumbnailUrl) ?: return@mapNotNull null
+            // Keep the existing local key (and all pending rows) when a merge changes the remote key.
+            val localId = aliases[book.id] ?: return@mapNotNull card
+            card.copy(item = card.item.copy(id = localId), progress = card.progress?.copy(itemId = localId))
+        }
+        requireOrbit(entries.distinctBy { it.item.id }.size == entries.size)
+        aliases.forEach { (target, localId) ->
+            if (SourceType.BOOKORBIT.remoteItemId(target.toString()) in seen) seen.add(localId)
         }
         return Catalog(BookOrbitConnection(session, available), RemoteCatalogFetch(libraries, entries), seen)
     }

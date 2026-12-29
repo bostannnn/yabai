@@ -7,7 +7,6 @@ import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
-import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.journal.JournalPull
 import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.journal.journalMediaType
@@ -75,7 +74,7 @@ class RoomJournalRepository(
         withContext(ioDispatcher) {
             journalDao.updateReadingEvents(input.item.id) { rows ->
                 val existingEvents = rows.mapNotNull { entity -> entity.toDomainOrNull() }
-                val latestEvent = existingEvents.maxByOrNull(JournalReadingEvent::occurredAtEpochMillis)
+                val latestEvent = existingEvents.latestForProgress()
                 // A page must be newer than the finish to undo it or start a reread.
                 if (latestEvent?.eventType == JournalReadingEventType.FINISHED) {
                     val time = input.occurredAtEpochMillis
@@ -91,7 +90,7 @@ class RoomJournalRepository(
                     input = input,
                     latestEvent = latestEvent,
                 )
-                next?.toEntity()
+                next?.forLocalProgress(latestEvent)?.toEntity()
             }
         }
     }
@@ -120,12 +119,7 @@ class RoomJournalRepository(
                     reviewText = trimmedReview,
                     reviewedAtEpochMillis = now.takeIf { trimmedReview.isNotBlank() },
                     updatedAtEpochMillis = now,
-                ).copy(
-                    remoteEntryId = existingEntry?.remoteEntryId,
-                    remoteReviewNoteId = existingEntry?.remoteReviewNoteId,
-                    remoteUpdatedAtEpochMillis = existingEntry?.remoteUpdatedAtEpochMillis,
-                    syncState = item.sourceType.localJournalWriteSyncState(),
-                ).toEntity()
+                ).forLocalEdit(existingEntry).toEntity()
             }
         }
     }
@@ -145,12 +139,7 @@ class RoomJournalRepository(
                     reviewText = trimmedReview,
                     reviewedAtEpochMillis = now.takeIf { trimmedReview.isNotBlank() },
                     updatedAtEpochMillis = now,
-                ).copy(
-                    remoteEntryId = existingEntry?.remoteEntryId,
-                    remoteReviewNoteId = existingEntry?.remoteReviewNoteId,
-                    remoteUpdatedAtEpochMillis = existingEntry?.remoteUpdatedAtEpochMillis,
-                    syncState = item.sourceType.localJournalWriteSyncState(),
-                ).toEntity()
+                ).forLocalEdit(existingEntry).toEntity()
             }
         }
     }
@@ -309,20 +298,14 @@ private fun buildJournalReadingSession(
     )
 }
 
-private fun SourceType.localJournalWriteSyncState(): SyncState = profile.localJournalWriteSyncState
-
 internal fun buildJournalEvent(
     input: JournalProgressInput,
     latestEvent: JournalReadingEvent?,
 ): JournalReadingEvent? {
     val position = JournalPosition.from(input)
     val latestPosition = latestEvent?.let(JournalPosition::from)
-    if (
-        latestEvent != null &&
-        latestEvent.eventType != JournalReadingEventType.FINISHED &&
-        latestEvent.occurredAtEpochMillis.localDayKey() == input.occurredAtEpochMillis.localDayKey() &&
-        (input.isFinished || position.isMeaningfullyAfter(latestPosition))
-    ) {
+    val advances = input.isFinished || position.isMeaningfullyAfter(latestPosition)
+    if (latestEvent != null && latestEvent.canCombineWith(input) && advances) {
         val eventType = if (input.isFinished) JournalReadingEventType.FINISHED else latestEvent.eventType
         return latestEvent.copy(
             eventType = eventType,
@@ -441,5 +424,3 @@ private data class JournalPosition(
 
 private const val MIN_CONTINUED_PAGE_DELTA = 3
 private const val MIN_CONTINUED_PERCENT_DELTA = 0.02
-
-private fun Long.localDayKey(): Int = localDateKey(this)

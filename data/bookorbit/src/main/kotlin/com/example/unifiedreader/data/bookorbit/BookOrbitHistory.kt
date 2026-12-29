@@ -68,6 +68,7 @@ data class BookOrbitTimelineDay(
     val listeningSeconds: Long? = null,
     val removedSeconds: Long? = null,
     val sittings: List<BookOrbitSitting> = emptyList(),
+    val incomplete: Boolean = false,
 )
 
 data class BookOrbitTimeline(

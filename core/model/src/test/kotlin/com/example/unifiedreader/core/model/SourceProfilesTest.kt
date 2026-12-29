@@ -89,12 +89,20 @@ class SourceProfilesTest {
     }
 
     @Test
-    fun `BookOrbit exposes only its book reader and read-only adapters`() {
+    fun `BookOrbit queues reading state for its book readers`() {
         val profile = SourceType.BOOKORBIT.profile
-        assertEquals(setOf(SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS), profile.capabilities)
+        assertEquals(
+            setOf(
+                SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS,
+                SourceCapability.PROGRESS_SYNC, SourceCapability.JOURNAL_SESSION_PUSH,
+            ),
+            profile.capabilities,
+        )
+        assertEquals(SyncState.DIRTY, profile.localJournalWriteSyncState)
+        assertEquals(SyncState.DIRTY, profile.remoteReadingSessionSyncState)
         assertEquals(BookReaderFormats, profile.downloadFormats)
         assertEquals(BookReaderFormats, profile.remoteStreamFormats)
-        assertEquals(false, profile.supportsManualReadStatus)
+        assertEquals(true, profile.supportsManualReadStatus)
         assertEquals(null, profile.seriesGrouping)
         assertEquals(null, profile.newListKind)
         assertEquals(true, profile.libraryGridPagesFromDatabase && profile.libraryRecomputeOffMain && profile.libraryShelvesFromDatabase)
