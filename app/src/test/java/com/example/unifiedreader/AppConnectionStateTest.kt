@@ -58,7 +58,7 @@ class AppConnectionStateTest {
             listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT, SourceType.LOCAL),
             smartListSources(state),
         )
-        assertEquals(listOf(SourceType.KAVITA, SourceType.GRIMMORY), connectedListServers(state).toList())
+        assertEquals(expected, connectedListServers(state).toList())
     }
 
     @Test

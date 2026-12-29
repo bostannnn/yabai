@@ -62,17 +62,21 @@ internal suspend fun BookOrbitApi.withSeries(
     }
 }
 
-private suspend fun <T> allPages(load: suspend (Int) -> BookOrbitPage<T>): List<T> {
-    val items = mutableListOf<T>()
+private suspend fun <T> allPages(load: suspend (Int) -> BookOrbitPage<T>): List<T> = buildList {
+    forEachPage(load) { addAll(it) }
+}
+
+internal suspend fun <T> forEachPage(load: suspend (Int) -> BookOrbitPage<T>, consume: (List<T>) -> Unit) {
+    var count = 0
     var page = 0
     var total: Int? = null
     do {
         val result = load(page)
         if (total == null) total = result.total
-        requireOrbit(result.page == page && result.total == total && items.size + result.items.size <= result.total)
-        requireOrbit(result.items.isNotEmpty() || items.size == result.total)
-        items.addAll(result.items)
+        requireOrbit(result.page == page && result.total == total && result.items.size <= result.total - count)
+        requireOrbit(result.items.isNotEmpty() || count == result.total)
+        consume(result.items)
+        count += result.items.size
         page++
-    } while (items.size < result.total)
-    return items
+    } while (count < result.total)
 }

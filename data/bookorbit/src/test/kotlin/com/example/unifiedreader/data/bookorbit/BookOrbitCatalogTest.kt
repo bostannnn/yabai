@@ -88,7 +88,7 @@ class BookOrbitCatalogTest {
     @Test
     fun essentialPageFieldsStillFailClosed() = withApi(
         page(0, 0, IntRange.EMPTY).copy(response = """{"items":[]}"""),
-        Exchange("GET series?page=0&size=200", """{"total":0}"""),
+        Exchange("GET series?page=0&size=100", """{"total":0}"""),
         Exchange("GET books/1/sessions?page=1&pageSize=25", """{"total":0}"""),
         Exchange("GET books/1/reading-attempts", """{"total":0}"""),
     ) {

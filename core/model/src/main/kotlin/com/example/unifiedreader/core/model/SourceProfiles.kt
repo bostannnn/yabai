@@ -46,6 +46,10 @@ data class SourceProfile(
     val uploadsHiddenItems: Boolean = false,
     val syncReadingAttempts: Boolean = false,
     val independentJournalFields: Boolean = false,
+    val shelvesInAdditionOrder: Boolean = false,
+    val canRenameShelves: Boolean = true,
+    val refreshListsOnBook: Boolean = true,
+    val shelfDescription: String? = null,
     val firstSyncLead: String = "Books appear as they arrive, so you can start reading now.",
 )
 
@@ -138,6 +142,7 @@ private val BookOrbitProfile = SourceProfile(
     capabilities = setOf(
         SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS, SourceCapability.COMIC_PAGE_STREAMING,
         SourceCapability.PROGRESS_SYNC, SourceCapability.JOURNAL_SESSION_PUSH,
+        SourceCapability.SERVER_SHELVES, SourceCapability.WANT_TO_READ,
     ),
     comicPageCountOnOpen = true,
     comicDefaultsRequireComics = true,
@@ -155,7 +160,11 @@ private val BookOrbitProfile = SourceProfile(
     libraryGridPagesFromDatabase = true,
     libraryRecomputeOffMain = true,
     libraryShelvesFromDatabase = true,
-    newListKind = null,
+    newListKind = SourceListKind.Shelf,
+    shelvesInAdditionOrder = true,
+    canRenameShelves = false,
+    refreshListsOnBook = false,
+    shelfDescription = "A BookOrbit collection. Books and comics stay in the order you add them.",
     sharedListsTitle = "Public shelves of other people",
     sharedListsUsePromotedCount = false,
     emptyListsTitle = "Empty shelves",

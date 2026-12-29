@@ -15,6 +15,8 @@ import com.example.unifiedreader.feature.lists.ListsFilter
 import com.example.unifiedreader.feature.lists.ListsPlaceChoice
 import com.example.unifiedreader.feature.lists.ListsShowing
 import com.example.unifiedreader.feature.lists.ListsRouteState
+import com.example.unifiedreader.feature.lists.QueuedWantToRead
+import com.example.unifiedreader.feature.lists.WantToReadChanges
 import com.example.unifiedreader.feature.lists.RoomListPreferencesStore
 import com.example.unifiedreader.feature.lists.RoomUserListStore
 import com.example.unifiedreader.feature.lists.ServerListStores
@@ -52,15 +54,14 @@ object AppListsModule {
     @Singleton
     fun provideUserListStore(
         database: UnifiedReaderDatabase,
-    ): UserListStore = RoomUserListStore(dao = database.userListDao())
+        mirrors: Set<@JvmSuppressWildcards QueuedWantToRead>,
+    ): UserListStore = RoomUserListStore(database.userListDao(), changes = WantToReadChanges(database, mirrors))
 
     @Provides
     @Singleton
     fun provideServerListStores(
         sources: Map<SourceType, @JvmSuppressWildcards List<ServerShelfStore>>,
     ): ServerListStores = ServerListStores(
-        // Servers in declaration order, each server's stores in the order it lists them: today Kavita's reading
-        // lists and collections, then Grimmory's magic shelves and shelves.
         SourceType.entries.flatMap { source -> sources[source].orEmpty() },
     )
 
@@ -71,11 +72,7 @@ object AppListsModule {
     ): ListPreferencesStore = RoomListPreferencesStore(dao = database.listPreferenceDao())
 }
 
-/**
- * Hands the lists and the servers' lists to the composition and runs their changes. They are read
- * only while a screen or sheet that shows them is on screen (and five seconds after). A change to a
- * server's list goes to its server; when that fails, [onFailure] gets what the toast should say.
- */
+/** Exposes local and server lists and delegates changes to the store that owns each list. */
 @HiltViewModel
 class AppListsViewModel @Inject constructor(
     private val store: UserListStore,
@@ -160,8 +157,8 @@ class AppListsViewModel @Inject constructor(
     }
 
     /** Reads every server's lists again unless that was done a few minutes ago; a failure keeps the last copy. */
-    fun refreshShelves() {
-        serverLists.all.forEach { store -> quietly { store.refresh() } }
+    fun refreshShelves(fromBook: Boolean = false) {
+        serverLists.forRefresh(fromBook).forEach { store -> quietly { store.refresh() } }
     }
 
     /** Reads one server list's books again as its page opens (at most every few minutes). */
@@ -324,7 +321,7 @@ class AppListsViewModel @Inject constructor(
                 onFailure("This list is unavailable")
                 null
             } else onServer(server, onFailure) {
-                server.rename(draft.listId, draft.name)
+                if (!draft.nameLocked) server.rename(draft.listId, draft.name)
                 server.removeFromShelf(draft.listId, draft.removedItemIds)
                 if (draft.isServerShelf) server.setOrder(draft.listId, draft.order) else server.reorder(draft.listId, draft.itemIds)
                 onServerSaved()

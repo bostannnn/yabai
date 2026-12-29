@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.database.entity.ServerListItemEntity
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ListRules
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.decodeListRules
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +16,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -99,11 +99,11 @@ data class ServerShelf(
     /** A reading list in the server's order (Kavita's), not a shelf. */
     val isOrdered: Boolean = false,
     val kind: UserListKind = if (isOrdered) UserListKind.ServerReadingList else UserListKind.ServerShelf,
+    val canDelete: Boolean = true,
 )
 
 /**
- * A server's shelves (Grimmory's), kept in Room so they show offline. Changes go to the server
- * first and are kept here only once it took them; the order and Hide finished stay on this device.
+ * A server's lists, cached for offline use. The store owns write acknowledgement and retries.
  */
 interface ServerShelfStore {
     val sourceType: SourceType
@@ -170,13 +170,7 @@ class RoomServerShelfStore(
     private val listRefreshedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     override val shelves: Flow<List<ServerShelf>> =
-        combine(dao.observeLists(), dao.observeItems()) { lists, items ->
-            val itemsByList = items.groupBy(ServerListItemEntity::listId)
-            lists
-                .filter { it.sourceType == sourceType.name && it.kind == kind.name }
-                .mapNotNull { list -> list.toModelOrNull(itemsByList[list.id].orEmpty()) }
-                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.remote.name })
-        }.flowOn(ioDispatcher)
+        dao.observeShelves(sourceType, kind, ioDispatcher)
 
     override suspend fun refresh(force: Boolean) = refreshLock.withLock {
         val at = now()
@@ -360,7 +354,7 @@ fun ServerShelf.toUserList(itemsById: Map<String, ReadableItem>): UserList = Use
     entries = itemIds.mapNotNull { itemId -> itemsById[itemId]?.let { item -> itemId to item } }.mapIndexed { index, (itemId, item) ->
         item.toUserListEntry(position = index, addedAtEpochMillis = item.addedAtEpochMillis ?: 0L).copy(itemId = itemId)
     },
-    server = ServerListRef(sourceType = sourceType, remoteId = remote.remoteId, isOwned = remote.isOwned),
+    server = ServerListRef(sourceType, remote.remoteId, remote.isOwned, canDelete),
     smart = remote.rules?.let(::decodeListRules)?.let { rules -> SmartListSpec(rules) },
     startYear = remote.startYear,
     endYear = remote.endYear,
@@ -378,7 +372,7 @@ fun shelfChangeFailedMessage(sourceName: String, error: Throwable): String =
 internal fun initialShelfOrder(sortField: String?): UserListOrder =
     if (sortField?.contains("added", ignoreCase = true) == true) UserListOrder.DateAdded else UserListOrder.Title
 
-private fun RemoteShelf.toEntity(
+fun RemoteShelf.toEntity(
     id: String,
     sourceType: SourceType,
     kind: UserListKind,
@@ -463,6 +457,8 @@ class ServerListStores(val all: List<ServerShelfStore>) {
     fun forNewList(sourceType: SourceType?): ServerShelfStore? = all.firstOrNull { store ->
         store.sourceType == sourceType && (store.kind == UserListKind.ServerShelf || store.kind == UserListKind.ServerReadingList)
     }
+
+    fun forRefresh(fromBook: Boolean) = all.filter { !fromBook || it.sourceType.profile.refreshListsOnBook }
 
     /** Every server's lists together. */
     val lists: Flow<List<ServerShelf>> = combine(all.map(ServerShelfStore::shelves)) { perServer -> perServer.flatMap { it } }

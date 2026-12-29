@@ -9,7 +9,7 @@ import kotlinx.serialization.json.put
 
 interface BookOrbitCollectionsApi {
     suspend fun getCollections(): List<BookOrbitCollection>
-    suspend fun getBooks(collectionId: Long, page: Int = 0, size: Int = BOOK_PAGE_SIZE): BookOrbitPage<BookOrbitBook>
+    suspend fun getBooks(collectionId: Long, page: Int = 0, size: Int = LIST_PAGE_SIZE): BookOrbitPage<BookOrbitBook>
     suspend fun create(name: String, description: String? = null): BookOrbitCollection?
     suspend fun addBooks(collectionId: Long, bookIds: List<Long>)
     suspend fun removeBooks(collectionId: Long, bookIds: List<Long>)

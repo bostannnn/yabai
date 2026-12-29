@@ -56,9 +56,7 @@ import com.example.unifiedreader.ui.components.rememberAppReorderState
  * The list page in edit mode: name, description, the order, and the books to drag, move with a
  * row's menu (so it works without dragging and with TalkBack) or remove. Nothing is saved until
  * the bar's Done; moving a book switches the list to Your order.
- *
- * A server's shelf ([serverName] is its server) has no description and no order of its own: its
- * editor renames it, sets the order kept here and removes books, all saved on the server with Done.
+ * A server's shelf can lock its name and order while still permitting removals.
  */
 @Composable
 fun UserListEditor(
@@ -102,7 +100,7 @@ fun UserListEditor(
     val expanded = currentAppWindowWidth() == AppWindowWidth.Expanded
     val form: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
-            LoopNameField(
+            if (draft.nameLocked) Text(draft.name) else LoopNameField(
                 label = "Name",
                 value = draft.name,
                 onValueChange = { name -> update { it.copy(name = name) } },
@@ -127,6 +125,7 @@ fun UserListEditor(
             }
             Text(
                 text = when {
+                    draft.fixedShelfOrder -> "Books stay in the order you add them."
                     isShelf -> "$serverName keeps no order for a $noun, so this one is kept on this device. Read next follows each book's series."
                     onServer -> "In $serverName's order, saved there with Done. Read next follows it when you open a book from it."
                     draft.order == UserListOrder.Custom -> "Numbered, and Read next follows the list when you open a book from it."

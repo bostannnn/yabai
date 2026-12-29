@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.libraryBookTitle
@@ -46,7 +47,7 @@ internal fun AddToListHost(
         source in connectedSources && source.profile.newListKind != null &&
             items.all { item -> item.sourceType == source && !item.isSeriesContainer() }
     }
-    LaunchedEffect(server) { if (server != null) listsViewModel.refreshShelves() }
+    LaunchedEffect(server) { if (server != null) listsViewModel.refreshShelves(fromBook = true) }
     val itemsById = remember(libraryItems) { libraryItems.associateBy(ReadableItem::id) }
     SideEffect { listsViewModel.catalog = itemsById }
     val shelves = remember(storedShelves, itemsById, server) {
@@ -63,10 +64,11 @@ internal fun AddToListHost(
         serverLists = shelves,
         itemsById = itemsById,
         cover = cover,
-        wantToReadNote = "Also on Kavita's Want to read".takeIf {
-            items.any { item ->
-                item.sourceType in connectedSources && SourceCapability.WANT_TO_READ in item.sourceType.profile.capabilities
-            }
+        wantToReadNote = items.map { it.sourceType }.distinct().filter {
+            it in connectedSources && SourceCapability.WANT_TO_READ in it.profile.capabilities
+        }.takeIf { it.isNotEmpty() }?.let { sources ->
+            if (sources.size == 1) "Also on ${sources.single().displayName()}'s Want to read"
+            else sources.joinToString(" and ", prefix = "Also on ") { it.displayName() }
         },
         onSetInList = { list, inList -> listsViewModel.setInList(list, items, inList, onFailure = onShelfFailure) },
         onNewList = { isNewListOpen = true },

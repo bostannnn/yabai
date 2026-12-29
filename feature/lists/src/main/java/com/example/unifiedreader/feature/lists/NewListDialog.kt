@@ -22,6 +22,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.LoopDetailSheet
@@ -118,7 +119,7 @@ data class NewListServer(
 
     companion object {
         fun shelf(sourceType: SourceType): NewListServer = sourceType.displayName().let { name ->
-            NewListServer(sourceType, "A shelf, also in $name's web app. $name books only.")
+            NewListServer(sourceType, sourceType.profile.shelfDescription ?: "A shelf, also in $name's web app. $name books only.")
         }
 
         fun readingList(sourceType: SourceType): NewListServer = sourceType.displayName().let { name ->

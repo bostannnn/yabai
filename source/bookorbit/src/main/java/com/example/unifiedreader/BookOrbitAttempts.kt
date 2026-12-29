@@ -102,7 +102,7 @@ class BookOrbitAttempts @Inject constructor(
     }
 
     private fun BookOrbitReadStatus?.needsStart(day: LocalDate): Boolean = when (this?.status) {
-        BookOrbitStatus.REREADING.value, BookOrbitStatus.READ.value -> false
+        BookOrbitStatus.REREADING.value, BookOrbitStatus.READ.value, BookOrbitStatus.WANT_TO_READ.value -> false
         BookOrbitStatus.READING.value -> startedAt != day
         else -> true
     }

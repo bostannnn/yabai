@@ -72,7 +72,12 @@ internal class BookOrbitHttp(
         method: HttpMethod = HttpMethod.Get,
         body: JsonObject? = null,
         noinline configure: HttpRequestBuilder.() -> Unit = {},
-    ): T = decode(request(path, method, body, configure).bodyAsText())
+    ): T {
+        val response = request(path, method, body, configure)
+        // A syntactically valid partial JSON array still cannot prove deletions.
+        if (response.status == HttpStatusCode.PartialContent) throw SerializationException("Incomplete BookOrbit response.")
+        return decode(response.bodyAsText())
+    }
 
     // Decoder messages and causes can include raw JSON, including echoed credentials.
     private inline fun <reified T> decode(content: String): T = try {

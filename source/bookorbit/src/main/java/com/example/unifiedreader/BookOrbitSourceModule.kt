@@ -4,6 +4,8 @@ import android.content.Context
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.repository.SourceRemoteJournalPusher
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
+import com.example.unifiedreader.feature.lists.QueuedWantToRead
+import com.example.unifiedreader.feature.lists.ServerShelfStore
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -11,6 +13,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoMap
+import dagger.multibindings.IntoSet
 import javax.inject.Singleton
 
 @Module
@@ -63,6 +66,20 @@ abstract class BookOrbitSourceModule {
     @IntoMap
     @RemoteSourceKey(SourceType.BOOKORBIT)
     abstract fun journalPusher(source: BookOrbitSourceJournalPusher): SourceRemoteJournalPusher
+
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object Lists {
+        @Provides
+        @Singleton
+        @IntoMap
+        @RemoteSourceKey(SourceType.BOOKORBIT)
+        fun provideServerListStores(shelves: BookOrbitShelfStore): List<ServerShelfStore> = listOf(shelves)
+    }
+
+    @Binds
+    @IntoSet
+    abstract fun wantToRead(mirror: BookOrbitWantToRead): QueuedWantToRead
 
     @Module
     @InstallIn(SingletonComponent::class)

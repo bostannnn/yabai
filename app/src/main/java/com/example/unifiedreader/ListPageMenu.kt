@@ -14,7 +14,6 @@ import com.example.unifiedreader.feature.lists.ListBookChange
 import com.example.unifiedreader.feature.lists.ListPreference
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.UserList
-import com.example.unifiedreader.feature.lists.UserListKind
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppMenu
 import com.example.unifiedreader.ui.components.AppMenuItem
@@ -40,7 +39,7 @@ internal fun ListPageMoreButton(
         LoopIconButton(AppIcons.MoreVert, "More for this list", { open = true }, style = style, tint = LocalContentColor.current)
         AppMenu(expanded = open, onDismissRequest = close) {
             if (list != null) BooksItems(list, state, close)
-            if (list != null && list.isEditable && list.kind != UserListKind.WantToRead) {
+            if (list?.canRename == true) {
                 AppMenuItem(
                     text = { Text("Rename") },
                     leadingIcon = { Icon(imageVector = AppIcons.Edit, contentDescription = null) },
@@ -48,7 +47,7 @@ internal fun ListPageMoreButton(
                 )
             }
             PlaceItems(listId, preference ?: ListPreference(), actions, close)
-            if (list?.canBeDeleted == true) {
+            if (list?.canDelete == true) {
                 AppMenuItem(
                     text = { Text("Delete list", color = MaterialTheme.colorScheme.error) },
                     supporting = "Its books stay in your library",
@@ -80,7 +79,7 @@ private fun BooksItems(list: UserList, state: ListsRouteState, close: () -> Unit
         )
         AppMenuItem(
             text = { Text("Select books") },
-            supporting = "To remove them or move them up",
+            supporting = if (list.fixedShelfOrder) "To remove them" else "To remove them or move them up",
             leadingIcon = { Icon(imageVector = AppIcons.Checklist, contentDescription = null) },
             onClick = { close(); state.bookSelection = emptySet() },
         )
@@ -103,9 +102,6 @@ private fun PlaceItems(listId: String, preference: ListPreference, actions: List
         onClick = { close(); actions.onHide(listId, !hidden) },
     )
 }
-
-private val UserList.canBeDeleted: Boolean
-    get() = isEditable && (kind == UserListKind.User || kind == UserListKind.Smart || server != null)
 
 @Composable
 internal fun listsBarActions(listsViewModel: AppListsViewModel): ListsBarActions {

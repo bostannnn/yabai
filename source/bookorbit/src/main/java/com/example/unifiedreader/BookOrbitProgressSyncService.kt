@@ -20,6 +20,7 @@ class BookOrbitProgressSyncService @Inject constructor(
     private val journal: BookOrbitSourceJournalPusher,
     private val pull: BookOrbitJournalPull,
     private val locks: JournalUploadLocks,
+    internal val wanted: BookOrbitWantToRead? = null,
 ) : SourceProgressSync {
     override val sourceType = SourceType.BOOKORBIT
 
@@ -30,8 +31,10 @@ class BookOrbitProgressSyncService @Inject constructor(
             queue.run(session) { api ->
                 queue.forBook(item) {
                     val remote = api.reading.getBookProgress(item.bookId).singleOrNull { it.fileId == item.fileId }
+                    val before = wanted?.generation
                     val status = api.catalog.getBook(item.bookId).readStatus
                     queue.checkCurrent(session)
+                    wanted?.observe(session, item, status, before)
                     progress.acceptOrbitPosition(item, status, remote, echo = session.progressEchoes[item.fileId])
                 }
             }
@@ -91,6 +94,7 @@ class BookOrbitProgressSyncService @Inject constructor(
         old: Map<String, ReadableItem>,
         serverIds: Set<String>,
         plan: OrbitPlan,
+        generation: Long,
         commit: suspend () -> RemoteCatalogSyncOutcome<Unit>,
     ): RemoteCatalogSyncOutcome<Unit> {
         val failures = OrbitFailures(queue)
@@ -111,7 +115,8 @@ class BookOrbitProgressSyncService @Inject constructor(
             }
             val result = commit()
             rows.removeGone(serverIds, plan.removed)
-            if (!expected.queueHeld && !expected.readOnlyKey && items.isNotEmpty()) {
+            wanted?.merge(checkNotNull(queue.session), cards, generation)
+            if (queue.session?.queueHeld == false && queue.session?.readOnlyKey == false && items.isNotEmpty()) {
                 try {
                     queue.run(expected) { api ->
                         upload(api, items, failures)

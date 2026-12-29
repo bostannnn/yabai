@@ -16,7 +16,10 @@ internal fun BookOrbitCatalogEntry.revision(): String {
 
 internal fun BookOrbitCatalogEntry.hasReadingState() =
     progress != null || personalRating != null || lastReadAt != null || (rawProgress ?: 0.0) > 0 ||
-        readStatus?.let { it.status != BookOrbitStatus.UNREAD.value || it.startedAt != null || it.finishedAt != null } == true
+        readStatus?.let {
+            (it.status != BookOrbitStatus.UNREAD.value && it.status != BookOrbitStatus.WANT_TO_READ.value) ||
+                it.startedAt != null || it.finishedAt != null
+        } == true
 
 // The weekly route has no cursor. Walk ISO week-years (including week 53), capped at five years.
 // If no attempts exist, use the earliest known book addition as the lower bound.

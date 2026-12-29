@@ -12,6 +12,7 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.journal.JournalReadingEvent
+import com.example.unifiedreader.journal.JournalReadingEventType
 import javax.inject.Inject
 import kotlinx.serialization.SerializationException
 
@@ -22,12 +23,14 @@ private data class Upload(
     val write: BookOrbitProgressWrite,
     val finish: JournalReadingEvent?,
     val journal: OrbitJournal?,
+    val wasWanted: Boolean,
 )
 
 class BookOrbitProgressUploads @Inject constructor(
     private val reader: ReaderSessionStore,
     private val rows: BookOrbitJournalStore,
     private val queue: BookOrbitQueue,
+    private val wanted: BookOrbitWantToRead? = null,
 ) {
     internal suspend fun push(api: BookOrbitApi, items: List<ReadableItem>, failures: OrbitFailures) {
         val history = rows.snapshot()
@@ -48,7 +51,7 @@ class BookOrbitProgressUploads @Inject constructor(
                         val finish = if (write.percentage >= FINISHED_PERCENT) {
                             rows.beforeCompletion(api, item, history[item.id], status)
                         } else null
-                        Upload(item, row, write, finish, history[item.id])
+                        Upload(item, row, write, finish, history[item.id], status?.status == BookOrbitStatus.WANT_TO_READ.value)
                     }
                 }
             }.filter { reader.getProgress(it.item) == it.local }
@@ -111,6 +114,14 @@ class BookOrbitProgressUploads @Inject constructor(
             rows.mark(finish, finish.remoteEventId.orEmpty().replaceFirst("put:", "auto:"))
         } else null
         val status = api.catalog.getBook(item.bookId).readStatus
+        if (saved && upload.wasWanted && status?.status == BookOrbitStatus.READING.value) {
+            // The position already started this read, even when detail omits the start day.
+            upload.journal?.events?.filter {
+                it.syncState == SyncState.DIRTY && it.eventType == JournalReadingEventType.STARTED &&
+                    it.occurredAtEpochMillis <= local.updatedAtEpochMillis
+            }?.maxByOrNull { it.occurredAtEpochMillis }?.let { rows.mark(it, "status", clean = true) }
+        }
+        wanted?.observe(checkNotNull(queue.session), item, status)
         val read = status?.status == BookOrbitStatus.READ.value
         val replacement = when (result.status) {
             "saved" -> local.copy(

@@ -14,6 +14,15 @@ abstract class ListPreferenceDao {
     @Query("SELECT * FROM list_preferences")
     abstract fun observePreferences(): Flow<List<ListPreferenceEntity>>
 
+    @Query("SELECT * FROM list_settings WHERE `key` LIKE :prefix || '%' ORDER BY rowid")
+    abstract fun settingsWithPrefix(prefix: String): List<ListSettingEntity>
+
+    @Query("SELECT value FROM list_settings WHERE `key` = :key")
+    abstract fun settingValue(key: String): String?
+
+    @Query("DELETE FROM list_settings WHERE `key` = :key AND value = :value")
+    abstract fun deleteSettingIfCurrent(key: String, value: String): Int
+
     @Query("SELECT * FROM list_settings")
     abstract fun observeSettings(): Flow<List<ListSettingEntity>>
 

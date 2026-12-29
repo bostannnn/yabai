@@ -32,10 +32,10 @@ class SourceListOrderTest {
     @Test
     fun `list destinations follow the rail while preserving supported destinations and wording`() {
         val connected = connectedListServers(state)
-        assertEquals(listOf(SourceType.GRIMMORY, SourceType.KAVITA), connected.toList())
-        assertEquals(newListServers(connected).reversed(), newListServers(connected, order))
+        assertEquals(listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.BOOKORBIT), connected.toList())
+        assertEquals(connected.toList(), newListServers(connected, order).map { it.sourceType })
         assertEquals(
-            listOf(SourceType.KAVITA, SourceType.GRIMMORY),
+            listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT),
             connectedListServers(state.copy(sourceOrder = SourceType.entries.toList())).toList(),
         )
     }

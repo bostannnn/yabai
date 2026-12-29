@@ -95,6 +95,7 @@ class SourceProfilesTest {
             setOf(
                 SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS, SourceCapability.COMIC_PAGE_STREAMING,
                 SourceCapability.PROGRESS_SYNC, SourceCapability.JOURNAL_SESSION_PUSH,
+                SourceCapability.SERVER_SHELVES, SourceCapability.WANT_TO_READ,
             ),
             profile.capabilities,
         )
@@ -104,7 +105,10 @@ class SourceProfilesTest {
         assertEquals(AppReadableFormats, profile.remoteStreamFormats)
         assertEquals(true, profile.supportsManualReadStatus)
         assertEquals(BookOrbitSeriesGrouping, profile.seriesGrouping)
-        assertEquals(null, profile.newListKind)
+        assertEquals(SourceListKind.Shelf, profile.newListKind)
+        assertEquals(true, profile.shelvesInAdditionOrder)
+        assertEquals(false, profile.canRenameShelves)
+        assertEquals(false, profile.refreshListsOnBook)
         assertEquals(true, profile.libraryGridPagesFromDatabase && profile.libraryRecomputeOffMain && profile.libraryShelvesFromDatabase)
         val assets = Regex(checkNotNull(profile.serverAssetPathPattern))
         assertEquals(true, assets.matches("/api/v1/books/12/thumbnail"))

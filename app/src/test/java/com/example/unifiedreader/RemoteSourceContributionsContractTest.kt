@@ -84,6 +84,7 @@ class RemoteSourceContributionsContractTest {
             SourceType.GRIMMORY to listOf(
                 UnifiedReaderDatabase::class.java, GrimmoryMagicShelfClientAdapter::class.java, GrimmoryShelfClientAdapter::class.java,
             ),
+            SourceType.BOOKORBIT to listOf(BookOrbitShelfStore::class.java),
         )
         val bindings = contributions().filter { it.second.returnType == List::class.java }
         assertEquals(expected.size, bindings.size)

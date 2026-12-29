@@ -31,6 +31,7 @@ class BookOrbitQueue @Inject constructor(
 
     internal suspend fun <T> run(
         expected: BookOrbitStoredSession,
+        failureMessage: String = PARTIAL_READING_SYNC,
         block: suspend (BookOrbitApi) -> T,
     ): T {
         checkCurrent(expected)
@@ -49,7 +50,7 @@ class BookOrbitQueue @Inject constructor(
                     BookOrbitMessage(expected.info.updateMessage())
                 }
                 failure is BookOrbitApiException ->
-                    BookOrbitMessage(PARTIAL_READING_SYNC)
+                    BookOrbitMessage(failureMessage)
                 else -> failure
             }
         }

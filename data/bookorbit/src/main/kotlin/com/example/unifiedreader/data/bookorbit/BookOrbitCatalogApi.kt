@@ -12,6 +12,9 @@ import kotlinx.serialization.json.putJsonObject
 
 internal const val BOOK_PAGE_SIZE = 200
 
+/** The server answers 400 above 100 for series, a series' books and a collection's books (tried on 3.14.0). */
+internal const val LIST_PAGE_SIZE = 100
+
 enum class BookOrbitSort(val field: String) {
     ADDED_AT("addedAt"),
     UPDATED_AT("updatedAt"),
@@ -44,8 +47,8 @@ interface BookOrbitCatalogApi {
     ): BookOrbitPage<BookOrbitBook>
 
     suspend fun getAllBooks(query: BookOrbitQuery = BookOrbitQuery()): List<BookOrbitBook>
-    suspend fun getSeries(page: Int = 0, size: Int = BOOK_PAGE_SIZE): BookOrbitPage<BookOrbitSeries>
-    suspend fun getSeriesBooks(seriesId: Long, page: Int = 0, size: Int = BOOK_PAGE_SIZE): BookOrbitPage<BookOrbitBook>
+    suspend fun getSeries(page: Int = 0, size: Int = LIST_PAGE_SIZE): BookOrbitPage<BookOrbitSeries>
+    suspend fun getSeriesBooks(seriesId: Long, page: Int = 0, size: Int = LIST_PAGE_SIZE): BookOrbitPage<BookOrbitBook>
     suspend fun getNextBook(seriesId: Long, bookId: Long): BookOrbitNextBook?
 }
 

@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteItemSourceType
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.data.bookorbit.toCatalogEntry
@@ -42,6 +43,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
     private val reader: ReaderSessionStore?,
     private val reading: BookOrbitProgressSyncService? = null,
     private val caches: BookOrbitInstanceCaches? = null,
+    private val shelves: BookOrbitShelfStore? = null,
 ) : BookOrbitCatalogSyncer {
     private val catalogLock = Mutex()
 
@@ -75,7 +77,8 @@ class BookOrbitCatalogSyncService @Inject constructor(
         catalogLock.withLock {
             val previous = store.sessionFlow.value
             try {
-                if (reading == null) save() else reading.publish(next, current, save)
+                suspend fun publishReading() = if (reading == null) save() else reading.publish(next, current, save)
+                if (shelves == null) publishReading() else shelves.publish(previous, next, ::publishReading)
             } finally {
                 if (previous != null && previous.pageCacheIdentity != next.pageCacheIdentity &&
                     store.sessionFlow.value?.pageCacheIdentity == next.pageCacheIdentity
@@ -118,6 +121,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
         onProgress: (SourceSyncProgress) -> Unit,
     ): BookOrbitSyncResult = reader?.progressStoreForPull().use { progress ->
         onProgress(SourceSyncProgress("Getting the book list", null))
+        val generation = reading?.wanted?.generation ?: 0L
         val catalog = withContext(Dispatchers.Default) {
             server.withSession(request) { api ->
                 server.inspect(api, request) { verified ->
@@ -170,20 +174,29 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 progressRemovals = { removed -> vanishedBooks(removed, keep) },
             ) { RemoteCatalogProgressPushResult(session = null, failures = emptyList()) }
             // A later reading pull can fail after Room has already changed libraries.
+            var committed = false
             suspend fun commit() = withContext(NonCancellable) {
                 writeCatalog().also {
                     store.updateIfCurrent(current) { saved ->
                         saved.copy(librarySync = connection.session.librarySync)
                     }
+                    committed = true
                 }
             }
-            val outcome = if (reading == null) {
-                commit().also {
-                    fetch.entries.forEach { progress?.acceptOrbitPosition(it.item, it.readStatus, null, it.progress?.percent) }
+            val outcome = try {
+                if (reading == null) {
+                    commit().also {
+                        fetch.entries.forEach { progress?.acceptOrbitPosition(it.item, it.readStatus, null, it.progress?.percent) }
+                    }
+                } else {
+                    reading.afterCatalog(current, cards, old, keep, checkNotNull(plan), generation, ::commit)
                 }
-            } else {
-                val sync = checkNotNull(plan)
-                reading.afterCatalog(current, cards, old, keep, sync, ::commit)
+            } finally {
+                // A failed journal pull must not block collections after a successful catalog commit.
+                if (committed && shelves != null) runSuspendCatching {
+                    currentCoroutineContext().ensureActive()
+                    shelves.refreshShelves(checkNotNull(store.sessionFlow.value), force = true)
+                }
             }
             val revisions = cards.filter { it.item.libraryId in current.librarySync.ids || it.item.id in plan?.pending.orEmpty() }
                 .associate { it.item.bookId to it.revision() }
