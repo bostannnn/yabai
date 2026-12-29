@@ -176,7 +176,7 @@ internal fun buildReaderLocator(
     percent = locator.locations.totalProgression ?: locator.locations.progression,
 )
 
-private fun deserializeLocator(
+internal fun deserializeLocator(
     serialized: String,
 ): Locator? = runCatching {
     Locator.Companion.fromJSON(JSONObject(serialized))

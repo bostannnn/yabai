@@ -32,9 +32,13 @@ class ReaderPageColorPreferencesStoreTest {
 
         assertNull(store.pickFlow.first { pick -> pick.isLoaded }.name)
 
+        store.setHighlightColor("green")
+        assertNull(store.pickFlow.first { it.highlightColor == "green" }.name)
         store.setLastPicked("Sepia")
 
-        assertEquals("Sepia", store.pickFlow.first { pick -> pick.name != null }.name)
+        val pick = store.pickFlow.first { it.name != null }
+        assertEquals("Sepia", pick.name)
+        assertEquals("green", pick.highlightColor)
     }
 
     @Test

@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -65,32 +66,48 @@ internal fun JournalMostReadPanel(
 @Composable
 private fun MostReadGroup(group: JournalMostReadGroup, onRowSelected: (JournalFacetRow) -> Unit, modifier: Modifier = Modifier) {
     val most = group.rows.maxOf { it.row.count }.coerceAtLeast(1)
-    val fill = LocalLoopColors.current.onBackground.copy(alpha = FillAlpha)
-    val corner = UnifiedReaderThemeTokens.presentation.coverCornerRadius
     Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         Text(group.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         group.rows.take(MostReadVisibleRows).forEach { row ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(corner))
-                    .drawBehind {
-                        val bar = Size(size.width * row.row.count / most, size.height)
-                        drawRoundRect(fill, size = bar, cornerRadius = CornerRadius(corner.toPx()))
-                    }
-                    .clickable(role = Role.Button) { onRowSelected(row.row) }
-                    .heightIn(min = RowHeight)
-                    .padding(horizontal = AppLayout.headingGap),
-                horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = row.row.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(row.row.count.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            }
+            JournalCountRow(row.row.label, row.row.count, most, onClick = { onRowSelected(row.row) })
         }
+    }
+}
+
+/** Most read names open their books. Sitting lengths have the same scale and no tap action. */
+@Composable
+internal fun JournalCountRow(
+    label: String,
+    count: Int,
+    largest: Int,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val colors = LocalLoopColors.current
+    val fill = if (colors.highContrast) colors.action.copy(alpha = ContrastFillAlpha) else colors.onBackground.copy(alpha = FillAlpha)
+    val corner = UnifiedReaderThemeTokens.presentation.coverCornerRadius
+    val action = if (onClick == null) Modifier.semantics(mergeDescendants = true) {} else {
+        Modifier.clickable(role = Role.Button, onClick = onClick)
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(corner))
+            .drawBehind {
+                val bar = Size(size.width * count / largest, size.height)
+                drawRoundRect(fill, size = bar, cornerRadius = CornerRadius(corner.toPx()))
+            }
+            .then(action)
+            .heightIn(min = RowHeight)
+            .padding(horizontal = AppLayout.headingGap),
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold, maxLines = if (onClick == null) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
+        )
+        Text(count.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -142,3 +159,5 @@ private val GroupMinWidth = 176.dp
 private val RowHeight = 40.dp
 private const val MostReadVisibleRows = 4
 private const val FillAlpha = 0.14f
+// White over the raised ground gives the bar 3:1 contrast while keeping white text above 4.5:1.
+private const val ContrastFillAlpha = 0.36f

@@ -2,11 +2,18 @@ package com.example.unifiedreader.feature.reader.epub
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontFamily
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.annotations.AnnotationItem
 import com.example.unifiedreader.feature.reader.core.ReaderPanelSlot
+import com.example.unifiedreader.feature.reader.preferences.InMemoryReaderPageColorPreferencesStore
 import com.example.unifiedreader.ui.theme.ReaderPageColor
 import org.readium.r2.shared.publication.Href
 import org.readium.r2.shared.publication.Link
@@ -29,11 +36,21 @@ fun EpubReviewHost(title: String, chapterTitles: List<String>) {
     val close = { toc = false; preferences = false }
     val current = entries[entries.size / 2]
     val progress = checkNotNull(current.progression)
+    val scope = LocalLifecycleOwner.current.lifecycleScope
+    val highlights = remember(title, scope) {
+        EpubHighlights(
+            EpubHighlightsReviewStore(), AnnotationItem(title, SourceType.LOCAL, "review"),
+            InMemoryReaderPageColorPreferencesStore(), scope, toast = null,
+        )
+    }
+    LaunchedEffect(highlights) { highlights.observe() }
+    EpubHighlightsSheets(highlights, EpubFootnoteType(FontFamily.Serif, 1.0, 1.5)) { close() }
     EpubReaderChrome(
         title = title, bookProgress = EpubBookProgress(entries.size, emptyList(), entries), currentHref = current.href,
         currentProgress = progress, currentPage = checkNotNull(current.position), pageCount = entries.size,
         continuous = false, onFinish = {},
         isTocOpen = toc, isPreferencesOpen = preferences, onBack = {},
+        onHighlightsClick = highlights::showList,
         onTocClick = { toc = true }, onPreferencesClick = { preferences = true },
         onDismissPanels = close, onProgressSelected = {},
     ) { slot ->

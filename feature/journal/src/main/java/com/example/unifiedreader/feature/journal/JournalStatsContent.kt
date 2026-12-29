@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -33,15 +34,18 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.journal.JournalSnapshot
+import com.example.unifiedreader.ui.components.AppCardPileAnchor
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LocalAppDockInset
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.components.rememberAppCardPileAnchor
 import com.example.unifiedreader.ui.theme.AppMotion
+import java.time.ZoneId
 
 /**
- * The journal: the period's name with its arrows and Month / Year, then the period in lit panels
+ * The journal: the period's name with its arrows and Month / Year, then Days or the period in lit panels
  * (see [journalLayout]). The panels pile up independently in two columns on wide tablets,
  * or in one column on smaller screens and with large text. An empty panel steps aside,
  * and a period with nothing at all shows one empty state. Days, books and names open the
@@ -77,13 +81,15 @@ fun JournalStatsContent(
         computePeriodOverview(snapshot = snapshot, period = period, referenceEpochMillis = start, sourceOrder = sourceOrder)
     }
     val covers = remember(coverImageUrlProvider, onCoverVisible) { JournalCovers(coverImageUrlProvider, onCoverVisible) }
-    val page = remember(overview, snapshot, covers, finishedLists, listCover, selection) {
+    val history = remember(snapshot, ZoneId.systemDefault()) { JournalHistory(snapshot) }
+    val page = remember(overview, history, covers, finishedLists, listCover, selection) {
         val lists = finishedLists.filter { it.finishedAtEpochMillis in overview.periodStartEpochMillis until overview.periodEndEpochMillis }
         val actions = JournalPageActions(open = { sheetPages = listOf(it) }, openMonth = selection::openMonth)
-        JournalPage(overview, snapshot, covers, lists, listCover, actions)
+        JournalPage(overview, history, covers, lists, listCover, actions)
     }
+    val days = rememberJournalDays(overview, history, now, selection.view)
     JournalPageColumn(
-        page, selection, now, contentTopInset, besideMenuButton, onScrolledChanged, onOpenLibrary, modifier.fillMaxSize(),
+        page, days, selection, now, contentTopInset, besideMenuButton, onScrolledChanged, onOpenLibrary, modifier.fillMaxSize(),
     )
     if (sheetPages.isNotEmpty()) {
         JournalSheet(
@@ -107,6 +113,7 @@ fun JournalStatsContent(
 @Composable
 private fun JournalPageColumn(
     page: JournalPage,
+    days: List<JournalDaysRow>,
     selection: JournalSelection,
     now: Long,
     topInset: Dp,
@@ -115,12 +122,15 @@ private fun JournalPageColumn(
     onOpenLibrary: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
-    val scrolled by remember { derivedStateOf { listState.canScrollBackward } }
+    val overviewState = rememberLazyListState()
+    val anchor = rememberAppCardPileAnchor()
+    val daysState = key(selection.period, selection.start) { rememberLazyListState() }
+    val listState = if (days.isEmpty()) overviewState else daysState
+    val scrolled by remember(listState) { derivedStateOf { listState.canScrollBackward } }
     val latestOnScrolledChanged by rememberUpdatedState(onScrolledChanged)
     LaunchedEffect(scrolled) { latestOnScrolledChanged(scrolled) }
     val overview = page.overview
-    val firstAt = page.snapshot.firstJournalAtEpochMillis()
+    val firstAt = remember(page.snapshot) { page.snapshot.firstJournalAtEpochMillis() }
     val firstVisit = overview.isEmpty && firstAt == null && !page.loading
     val sidePadding = appGutter()
     // Half of it beside the menu button puts the two on one line.
@@ -135,8 +145,7 @@ private fun JournalPageColumn(
             ) {
                 JournalHeader(
                     title = if (page.month) overview.monthLabel() else overview.yearLabel(),
-                    scope = selection.scope,
-                    onScopeSelected = { scope -> selection.scope = scope },
+                    selection = selection,
                     canNavigatePrevious = selection.start > periodBounds(selection.period, firstAt ?: now).first,
                     canNavigateNext = selection.start < periodBounds(selection.period, now).first,
                     onPrevious = { selection.shift(-1) },
@@ -147,7 +156,15 @@ private fun JournalPageColumn(
                 )
             }
         }
-        JournalPanelsList(page, selection, now, listState, if (firstVisit) top else 0.dp, firstVisit, onOpenLibrary)
+        if (days.isEmpty()) {
+            JournalPanelsList(page, selection, now, overviewState, anchor, if (firstVisit) top else 0.dp, firstVisit, onOpenLibrary)
+        } else {
+            JournalDaysList(
+                page, days, now, daysState,
+                Modifier.weight(1f).align(Alignment.CenterHorizontally).padding(horizontal = sidePadding)
+                    .widthIn(max = JournalMaxWidth).fillMaxWidth().clipToBounds(),
+            )
+        }
     }
 }
 
@@ -157,6 +174,7 @@ private fun ColumnScope.JournalPanelsList(
     selection: JournalSelection,
     now: Long,
     listState: LazyListState,
+    anchor: AppCardPileAnchor,
     top: Dp,
     firstVisit: Boolean,
     onOpenLibrary: (() -> Unit)?,
@@ -187,7 +205,7 @@ private fun ColumnScope.JournalPanelsList(
                 return@LazyColumn
             }
             section(JournalPanelsKey) {
-                JournalPagePanels(page, now, width, viewport, listState)
+                JournalPagePanels(page, now, width, viewport, listState, anchor)
             }
         }
     }

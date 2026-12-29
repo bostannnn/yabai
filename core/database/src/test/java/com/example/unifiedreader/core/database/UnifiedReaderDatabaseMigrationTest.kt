@@ -478,6 +478,32 @@ class UnifiedReaderDatabaseMigrationTest {
     }
 
     @Test
+    fun `migration 37 to 38 creates annotations and both indexes`() {
+        createTestDatabase(
+            name = "migration-37-38-${System.nanoTime()}",
+            version = MIGRATION_37_38.endVersion,
+        ) { database ->
+            createVersion27Schema(database)
+            UnifiedReaderDatabaseMigrations.MIGRATION_27_28.migrate(database)
+            UnifiedReaderDatabaseMigrations.MIGRATION_28_29.migrate(database)
+            MIGRATION_29_30.migrate(database)
+            MIGRATION_30_31.migrate(database)
+            MIGRATION_31_32.migrate(database)
+            MIGRATION_32_33.migrate(database)
+            MIGRATION_33_34.migrate(database)
+            MIGRATION_34_35.migrate(database)
+            MIGRATION_35_36.migrate(database)
+            MIGRATION_36_37.migrate(database)
+        }.use { database ->
+            MIGRATION_37_38.migrate(database)
+
+            assertTrue(tableExists(database, "annotations"))
+            assertTrue(indexExists(database, "index_annotations_itemId"))
+            assertTrue(indexExists(database, "index_annotations_sourceType_syncState"))
+        }
+    }
+
+    @Test
     fun `room migrates 4 to 5 and validates reader session state schema`() {
         val databaseName = "migration-4-5-${System.nanoTime()}"
         createTestDatabase(
@@ -1573,44 +1599,7 @@ private fun openRoomDatabase(
     name,
 )
     .allowMainThreadQueries()
-    .addMigrations(
-        UnifiedReaderDatabaseMigrations.MIGRATION_1_2,
-        UnifiedReaderDatabaseMigrations.MIGRATION_2_3,
-        UnifiedReaderDatabaseMigrations.MIGRATION_3_4,
-        UnifiedReaderDatabaseMigrations.MIGRATION_4_5,
-        UnifiedReaderDatabaseMigrations.MIGRATION_5_6,
-        UnifiedReaderDatabaseMigrations.MIGRATION_6_7,
-        UnifiedReaderDatabaseMigrations.MIGRATION_7_8,
-        UnifiedReaderDatabaseMigrations.MIGRATION_8_9,
-        UnifiedReaderDatabaseMigrations.MIGRATION_9_10,
-        UnifiedReaderDatabaseMigrations.MIGRATION_10_11,
-        UnifiedReaderDatabaseMigrations.MIGRATION_11_12,
-        UnifiedReaderDatabaseMigrations.MIGRATION_12_13,
-        UnifiedReaderDatabaseMigrations.MIGRATION_13_14,
-        UnifiedReaderDatabaseMigrations.MIGRATION_14_15,
-        UnifiedReaderDatabaseMigrations.MIGRATION_15_16,
-        UnifiedReaderDatabaseMigrations.MIGRATION_16_17,
-        UnifiedReaderDatabaseMigrations.MIGRATION_17_18,
-        UnifiedReaderDatabaseMigrations.MIGRATION_18_19,
-        UnifiedReaderDatabaseMigrations.MIGRATION_19_20,
-        UnifiedReaderDatabaseMigrations.MIGRATION_20_21,
-        UnifiedReaderDatabaseMigrations.MIGRATION_21_22,
-        UnifiedReaderDatabaseMigrations.MIGRATION_22_23,
-        UnifiedReaderDatabaseMigrations.MIGRATION_23_24,
-        UnifiedReaderDatabaseMigrations.MIGRATION_24_25,
-        UnifiedReaderDatabaseMigrations.MIGRATION_25_26,
-        UnifiedReaderDatabaseMigrations.MIGRATION_26_27,
-        UnifiedReaderDatabaseMigrations.MIGRATION_27_28,
-        UnifiedReaderDatabaseMigrations.MIGRATION_28_29,
-        MIGRATION_29_30,
-        MIGRATION_30_31,
-        MIGRATION_31_32,
-        MIGRATION_32_33,
-        MIGRATION_33_34,
-        MIGRATION_34_35,
-        MIGRATION_35_36,
-        MIGRATION_36_37,
-    )
+    .addMigrations(*allMigrations)
     .build()
 
 private class CloseableSupportDatabase(

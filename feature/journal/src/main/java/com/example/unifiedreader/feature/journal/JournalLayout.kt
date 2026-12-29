@@ -16,6 +16,8 @@ internal fun journalWide(width: Dp, height: AppWindowHeight, fontScale: Float): 
 internal fun journalLayout(month: Boolean, wide: Boolean, present: Set<JournalSlot>): List<JournalSlot> = buildList {
     add(JournalSlot.WhenYouRead)
     add(JournalSlot.ReadingDays)
+    add(JournalSlot.Rhythm)
+    add(JournalSlot.Sittings)
     add(JournalSlot.Ratings)
     if (!wide) add(JournalSlot.Pages)
     add(JournalSlot.WhatYouRead)

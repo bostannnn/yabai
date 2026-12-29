@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -357,10 +358,15 @@ class EpubReaderEdgeTapSmokeTest {
     fun contentsAndSettingsShareAdaptiveEdgesAndDismissWithoutMovingTheBook() {
         val item = sampleEpubItem(id = "epub-sheet-placement")
         val store = FakeReaderSessionStore()
+        val annotations = EpubHighlightsReviewStore()
+        val settings = ReaderDisplayPreferences()
         val document = sampleEpubUri(item)
         composeRule.setContent {
             LightThemeTestSurface {
-                EpubReaderScreen(item = item, sessionStore = store, documentUri = document, onBack = {})
+                val highlights = rememberEpubHighlights(annotations, item, settings.pageColor)
+                CompositionLocalProvider(LocalEpubHighlights provides highlights) {
+                    EpubReaderScreen(item = item, sessionStore = store, documentUri = document, displayPreferences = settings, onBack = {})
+                }
             }
         }
         waitForReaderReady()
@@ -389,6 +395,8 @@ class EpubReaderEdgeTapSmokeTest {
                     assertEquals("$label must keep tabs pinned", tabTop, tab.fetchSemanticsNode().boundsInWindow.top, 1f)
                 }
                 composeRule.onNodeWithContentDescription("Page colour").assertIsDisplayed()
+            } else if (tag == "epub-highlights") {
+                composeRule.onNodeWithText("Select text to highlight it.").assertIsDisplayed()
             } else {
                 composeRule.onNodeWithText("Opening").assertIsDisplayed()
             }
@@ -403,7 +411,7 @@ class EpubReaderEdgeTapSmokeTest {
                 composeRule.onNodeWithTag("app-sheet-scrim", useUnmergedTree = true).assertIsDisplayed()
                 assertTrue("$tag should leave part of the book visible", bounds.width < frame.width)
                 val rtl = composeRule.activity.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
-                assertEquals("$tag side", (tag == EpubTocSheetTag) != rtl, bounds.center.x < frame.center.x)
+                assertEquals("$tag side", (tag != EpubPreferencesSheetTag) != rtl, bounds.center.x < frame.center.x)
             }
             composeRule.onNodeWithContentDescription("Close").performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -414,6 +422,7 @@ class EpubReaderEdgeTapSmokeTest {
             assertEquals(initial, slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
         }
         checkPanel("Table of contents", EpubTocSheetTag)
+        checkPanel("Highlights", "epub-highlights")
         checkPanel("Reader preferences", EpubPreferencesSheetTag)
     }
 

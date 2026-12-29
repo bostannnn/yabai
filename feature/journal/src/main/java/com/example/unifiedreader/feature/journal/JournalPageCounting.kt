@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.journal
 
+import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.journal.classifyJournalMedia
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -14,11 +15,11 @@ import kotlin.math.roundToInt
 
 /** Pages one progress event moved on; none when where it started is unknown. */
 internal fun JournalReadingEvent.positivePageDelta(): Int =
-    knownPageDelta(fromPage, toPage, fromPercent, toPercent, pageCount)
+    knownPageDelta(fromPage, toPage, fromPercent, toPercent, pageCount).roundToInt()
 
 /** Pages one reading session moved on, at most what its length allows. */
 internal fun JournalReadingSession.positivePageDelta(): Int =
-    knownPageDelta(fromPage, toPage, fromPercent, toPercent, pageCount)
+    knownPageDelta(fromPage, toPage, fromPercent, toPercent, pageCount).roundToInt()
         .coerceAtMost(journalPlausiblePages(mediaType, durationMillis))
 
 /**
@@ -54,7 +55,7 @@ internal fun journalPlausiblePages(
         JournalMediaType.BOOK -> MaxBookPagesPerMinute
         JournalMediaType.COMIC -> MaxComicPagesPerMinute
     }
-    val minutes = millis.coerceAtLeast(0L) / 60_000.0
+    val minutes = millis.coerceAtLeast(0L) / MillisPerMinute
     return ceil(minutes * perMinute).toInt() + PageTurnSlack
 }
 
@@ -64,20 +65,42 @@ internal fun JournalReadingEvent.mediaType(): JournalMediaType = classifyJournal
     format = format,
 )
 
+/** For pace, known pages must advance. Retain fractional EPUB pages until the whole pace is known. */
+internal fun JournalSitting.forwardShare(count: Int?): Double {
+    if (fromPage != null && toPage != null && toPage <= fromPage) return 0.0
+    return if (count == null) {
+        plausibleShare()
+    } else {
+        val useShare = item.format == FormatType.EPUB && fromPercent != null && toPercent != null
+        val pages = knownPageDelta(if (useShare) null else fromPage, toPage, fromPercent, toPercent, count)
+        pages.coerceAtMost(journalPlausiblePages(sessions.first().mediaType, readingMillis).toDouble()) / count
+    }
+}
+
+/** As for page turns, allow a little slack at the endpoints. Exclude a jump and its time together. */
+private fun JournalSitting.plausibleShare(): Double {
+    if (fromPercent == null || toPercent == null) return 0.0
+    val moved = toPercent - fromPercent
+    val limit = ceil(readingMillis / MillisPerMinute * MaxPercentPointsPerMinute) + PercentPointSlack
+    return if (moved > 0.0 && toPercent <= fromPercent + limit / PercentBase) moved else 0.0
+}
+
 private fun knownPageDelta(
     fromPage: Int?,
     toPage: Int?,
     fromPercent: Double?,
     toPercent: Double?,
     pageCount: Int?,
-): Int {
-    if (fromPage != null && toPage != null && toPage > fromPage) return toPage - fromPage
-    val count = pageCount ?: return 0
-    val from = fromPercent ?: return 0
-    val to = toPercent ?: return 0
-    return ((to - from).coerceAtLeast(0.0) * count).roundToInt()
+): Double = when {
+    fromPage != null && toPage != null && toPage > fromPage -> (toPage - fromPage).toDouble()
+    pageCount != null && fromPercent != null && toPercent != null -> (toPercent - fromPercent).coerceAtLeast(0.0) * pageCount
+    else -> 0.0
 }
 
+private const val MillisPerMinute = 60_000.0
+private const val MaxPercentPointsPerMinute = 2
+private const val PercentPointSlack = 1
+private const val PercentBase = 100.0
 private const val MaxBookPagesPerMinute = 4
 private const val MaxComicPagesPerMinute = 30
 private const val PageTurnSlack = 3

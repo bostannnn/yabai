@@ -52,6 +52,46 @@ class UnifiedReaderDatabaseSchemaTest {
     }
 
     @Test
+    fun `migration 37 to 38 gives the exported 38 schema and keeps list preferences`() {
+        val fromVersion = 37
+        val toVersion = 38
+        val name = "schema-$fromVersion-$toVersion-${System.nanoTime()}"
+        helper.createDatabase(name, fromVersion).use { database ->
+            database.execSQL(
+                """
+                INSERT INTO list_preferences (listId, pinnedAtEpochMillis, hidden, openedAtEpochMillis)
+                VALUES ('kavita:shelf:4', NULL, 1, 0)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(name, toVersion, true, MIGRATION_37_38).use { database ->
+            database.query("SELECT hidden FROM list_preferences WHERE listId = 'kavita:shelf:4'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(1, cursor.getInt(0))
+            }
+            database.execSQL(
+                """
+                INSERT INTO annotations (id, itemId, sourceType, libraryId, kind, locatorJson, text, color, style,
+                    progression, createdAtEpochMillis, updatedAtEpochMillis)
+                VALUES ('98106065-a9ab-40a8-919e-1ee1388c9576', 'grimmory:7', 'GRIMMORY', 'grimmory:lib', 'highlight',
+                    '{"href":"chapter.xhtml"}', 'A passage', 'yellow', 'highlight', 0.25, 1, 1)
+                """.trimIndent(),
+            )
+            database.query("SELECT * FROM annotations WHERE id = '98106065-a9ab-40a8-919e-1ee1388c9576'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("A passage", cursor.getString(cursor.getColumnIndexOrThrow("text")))
+                val nullableColumns = listOf(
+                    "cfi", "note", "chapterTitle", "remoteId", "remoteUpdatedAtEpochMillis", "syncState", "deletedAtEpochMillis",
+                )
+                nullableColumns.forEach { column ->
+                    assertTrue(column, cursor.isNull(cursor.getColumnIndexOrThrow(column)))
+                }
+            }
+        }
+    }
+
+    @Test
     fun `room opens a version 36 database at the current version with every migration`() {
         val name = "schema-36-current-${System.nanoTime()}"
         helper.createDatabase(name, 36).close()

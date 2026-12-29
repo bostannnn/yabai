@@ -51,3 +51,18 @@ internal fun localDateKey(
     }
     return calendar.get(Calendar.YEAR) * 1000 + calendar.get(Calendar.DAY_OF_YEAR)
 }
+
+internal fun journalLongDate(epochMillis: Long): String =
+    SimpleDateFormat("EEEE d MMMM", Locale.US).format(Date(epochMillis))
+
+internal fun journalOverviewDuration(millis: Long): String {
+    val seconds = java.time.Duration.ofMillis(millis).seconds
+    return when {
+        millis <= 0L -> "0 sec"
+        seconds == 0L -> "<1 sec"
+        seconds < ClockBase -> "$seconds sec"
+        else -> formatJournalMinutes(millis).removeSuffix(" 0 min")
+    }
+}
+
+private const val ClockBase = 60

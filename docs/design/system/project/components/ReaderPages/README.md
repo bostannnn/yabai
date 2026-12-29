@@ -1,4 +1,14 @@
-# Comics and PDF in the reader
+# Reader pages
+
+## EPUB highlights on Android
+
+- Select text for **Highlight**, **Note**, **Translate** and **Copy**. Translate appears only when translation is available and the card does not open automatically. Highlight saves and clears the selection. If Highlight or Note cannot save it, a toast says “Couldn't highlight this selection.” The first mark is yellow. Later marks use the last colour picked in any book.
+- [Page tints](../AppHighlightColors/README.md) keep the ink visible. Paper gets warm yellow, blue, green or pink at 30%. Sepia and Grey use deeper tints, Dusk softens the bright colours and Black uses the pastel dot colours at the same opacity. A note adds an underline.
+- Tap a mark for **Highlight**. The sheet shows the full passage, [colour dots](../AppColorDots/README.md), a Note field, Copy and Delete. Picking a colour changes it immediately. Notes save automatically. Copy takes the passage. Delete closes the sheet. **Note** in the toolbar creates the mark and focuses the field.
+- The quotation marks beside Contents open **Highlights** with the count. [Passages](../AppHighlightRow/README.md) appear in book order under chapter headings. Tap a passage to jump. If its place is missing, the list stays open and a toast says “This place isn't in the book any more.” The More menu offers Edit and Delete even then. An empty list reads “Select text to highlight it.”
+- Both sheets open from the bottom on phones. On tablets the list opens at the start edge and the editor at the end. Highlights stay on this device.
+
+## Comics and PDF
 
 The EPUB reader's controls (Loop's reader glass) around pages that are pictures. All three readers share them: `ReaderHeader`, `ReaderLoopDock`, `ReaderControlsFrame`, `ReaderPageStrip`, `ReaderPagesPanel`, `ReaderSettingsHeader` and its choices, `ReaderZoomPill` (feature:reader-core). Sizes come from `LoopReaderDefaults` and `LoopPageDefaults`.
 

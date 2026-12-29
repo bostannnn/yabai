@@ -671,43 +671,24 @@ private fun JournalReadingSession.splitIntoBuckets(
     periodStart: Long,
     periodEnd: Long,
 ): List<Pair<Int, Long>> {
+    val result = mutableListOf<Pair<Int, Long>>()
+    if (period == JournalPeriod.MONTH) {
+        forEachReadingHour(periodStart, periodEnd) { _, hour, millis -> result += hour to millis }
+        return result
+    }
     var cursor = maxOf(startedAtEpochMillis, periodStart)
     val end = minOf(endedAtEpochMillis, periodEnd)
-    if (end <= cursor) return emptyList()
-    val result = mutableListOf<Pair<Int, Long>>()
     while (cursor < end) {
         val calendar = Calendar.getInstance(Locale.US).apply { timeInMillis = cursor }
-        val key = if (period == JournalPeriod.MONTH) {
-            calendar.get(Calendar.HOUR_OF_DAY)
-        } else {
-            calendar.get(Calendar.MONTH)
-        }
-        val nextBoundary = Calendar.getInstance(Locale.US).apply {
-            timeInMillis = cursor
-            if (period == JournalPeriod.MONTH) {
-                add(Calendar.HOUR_OF_DAY, 1)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            } else {
-                set(Calendar.DAY_OF_MONTH, 1)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-                add(Calendar.MONTH, 1)
-            }
-        }.timeInMillis
-        val segmentEnd = minOf(end, nextBoundary)
-        val wallDuration = (endedAtEpochMillis - startedAtEpochMillis).coerceAtLeast(0L)
-        val activeDuration = durationMillis.coerceAtLeast(0L)
-        val segmentWallDuration = segmentEnd - cursor
-        val segmentActiveDuration = if (wallDuration > 0L && activeDuration > 0L) {
-            (activeDuration.toDouble() * segmentWallDuration.toDouble() / wallDuration.toDouble()).roundToLong()
-        } else {
-            0L
-        }
-        result += key to segmentActiveDuration
+        val key = calendar.get(Calendar.MONTH)
+        calendar.set(Calendar.DAY_OF_MONTH, 1)
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        calendar.add(Calendar.MONTH, 1)
+        val segmentEnd = minOf(end, calendar.timeInMillis)
+        result += key to activeDurationWithin(cursor, segmentEnd)
         cursor = segmentEnd
     }
     return result

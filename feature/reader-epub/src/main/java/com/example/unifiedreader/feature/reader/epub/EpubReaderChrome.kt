@@ -37,6 +37,7 @@ internal fun EpubReaderChrome(
     isPreferencesOpen: Boolean,
     onBack: () -> Unit,
     onTocClick: () -> Unit,
+    onHighlightsClick: (() -> Unit)?,
     onPreferencesClick: () -> Unit,
     onDismissPanels: () -> Unit,
     onProgressSelected: (Float) -> Unit,
@@ -72,6 +73,7 @@ internal fun EpubReaderChrome(
                 onPreview = { preview = it },
                 onSeek = onProgressSelected,
                 onContents = onTocClick,
+                onHighlights = onHighlightsClick,
                 onFinish = onFinish,
             )
         },

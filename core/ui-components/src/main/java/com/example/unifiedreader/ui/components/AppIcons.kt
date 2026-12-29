@@ -35,6 +35,7 @@ object AppIcons {
     val FormatSize: ImageVector get() = LoopIcons.TitleY
     val GridView: ImageVector get() = LoopIcons.Grid
     val HideShelves: ImageVector get() = LoopIcons.HideShelves
+    val Highlights: ImageVector get() = LoopIcons.QuoteY
     val History: ImageVector get() = LoopIcons.History
     val Info: ImageVector get() = LoopIcons.InfoN
     val Issues: ImageVector get() = LoopIcons.LayerY

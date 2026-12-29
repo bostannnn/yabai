@@ -184,3 +184,15 @@ internal fun journalFigureStyle(size: TextUnit): TextStyle =
 private const val EdgeAlpha = 0.12f
 private const val TrackAlpha = 0.16f
 private const val FigureLine = 1.08f
+
+/** One observation from this panel's figures, with no reserved space when it has none. */
+@Composable
+internal fun JournalConclusion(sentence: String?, modifier: Modifier = Modifier) {
+    if (sentence != null) {
+        Text(
+            sentence, modifier.padding(top = AppLayout.gridGap),
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+            color = LocalLoopColors.current.onBackground,
+        )
+    }
+}

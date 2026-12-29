@@ -31,6 +31,7 @@ class JournalLayoutTest {
         assertEquals(
             listOf(
                 JournalSlot.WhenYouRead, JournalSlot.ReadingDays,
+                JournalSlot.Rhythm, JournalSlot.Sittings,
                 JournalSlot.Ratings, JournalSlot.WhatYouRead,
                 JournalSlot.Finished, JournalSlot.Pages,
                 JournalSlot.MostRead, JournalSlot.Lists,
@@ -68,7 +69,8 @@ class JournalLayoutTest {
     fun `one pile keeps the phone order with pages after ratings`() {
         assertEquals(
             listOf(
-                JournalSlot.WhenYouRead, JournalSlot.ReadingDays, JournalSlot.Ratings, JournalSlot.Pages, JournalSlot.WhatYouRead,
+                JournalSlot.WhenYouRead, JournalSlot.ReadingDays, JournalSlot.Rhythm, JournalSlot.Sittings,
+                JournalSlot.Ratings, JournalSlot.Pages, JournalSlot.WhatYouRead,
                 JournalSlot.Finished, JournalSlot.TimeByMonth, JournalSlot.MostRead, JournalSlot.Lists,
             ),
             journalLayout(month = false, wide = false, present = everything),
@@ -80,7 +82,7 @@ class JournalLayoutTest {
         val cards = journalLayout(month = false, wide = true, present = everything)
         assertEquals(
             listOf(JournalSlot.TimeByMonth, JournalSlot.MostRead, JournalSlot.Lists),
-            cards.drop(6),
+            cards.drop(8),
         )
     }
 }
