@@ -36,6 +36,7 @@ internal suspend fun Publication.buildEpubBookProgress(): EpubBookProgress {
         chapterMarks = tocMarks,
         tocEntries = tocEntries,
         resourcePositions = positionsByReadingOrder.toEpubResourcePositions(),
+        spineOrdinals = readSpineOrdinals(),
     )
 }
 
@@ -232,6 +233,7 @@ internal data class EpubBookProgress(
     val chapterMarks: List<Float>,
     val tocEntries: List<EpubTocEntry>,
     val resourcePositions: List<EpubResourcePositions> = emptyList(),
+    val spineOrdinals: Map<String, Int> = emptyMap(),
 )
 
 internal data class EpubTocEntry(

@@ -86,6 +86,7 @@ dependencies {
     implementation(project(":feature:reader-epub"))
     implementation(project(":feature:downloads"))
     implementation(project(":feature:journal"))
+    implementation(project(":feature:annotations"))
     implementation(project(":feature:lists"))
     implementation(project(":feature:navigation"))
     implementation(project(":feature:updates"))

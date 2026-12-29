@@ -1173,6 +1173,62 @@ Time as one line down the start: a dot per pile (a century or a decade) in time 
   <div class="yb-timeline">{timeline_row("1800s", 198)}{timeline_row("1910s", 88)}{timeline_row("Russian Revolution", 31, "period")}{timeline_row("1940s", 140, "selected")}{timeline_row("World War II", 40, "period")}{timeline_row("1960s", 40)}{timeline_row("Future", 88)}</div>
 </div>""")
 
+HIGHLIGHT_NAMES = ("Yellow", "Blue", "Green", "Pink")
+HIGHLIGHT_PAGES = [line.split() for line in """Paper FAF7F0 1E1C19 FFBD00 2999FF 32BC60 FF609E
+Sepia F2E6CC 3B2E1C FFBF00 1889ED 1FA353 F35492
+Grey D8D8D4 212121 FFB900 178AFA 1EB859 FF5496
+Dusk 24272C D7D4CC EDB327 339DF6 40BD67 F0659E
+Black 000000 C9C6BF FFD66E 8FD6FF 9FE6A0 FFABCE""".splitlines()]
+HIGHLIGHT_DOTS = HIGHLIGHT_PAGES[-1][3:]
+
+
+def highlight_page(name, page, ink, *tints):
+    samples = "".join(
+        f'<span style="background:#{tint}4d;padding:2px 4px">{label}</span>'
+        for label, tint in zip(HIGHLIGHT_NAMES, tints))
+    return (f'<div style="background:#{page};color:#{ink};display:flex;align-items:center;gap:8px;padding:12px">'
+            f'<b style="width:54px">{name}</b>{samples}</div>')
+
+
+comp("AppHighlightColors", "Foundations", 300, """
+# AppHighlightColors
+
+Dots and quote bars use the solid colours in the first row. Each page uses the RGB tint in its own row at 30% opacity, applied once by Readium. Keep the page ink. Text contrast stays above 4.5:1 on all twenty combinations.
+
+| Use | Yellow | Blue | Green | Pink |
+|---|---|---|---|---|
+""" + "\n".join("| " + name + " | " + " | ".join("#" + t for t in tints) + " |"
+                 for name, *tints in [("Dots and bars", *HIGHLIGHT_DOTS)] + [(p[0], *p[3:]) for p in HIGHLIGHT_PAGES]),
+     '<div class="yb yb-ground" style="padding:12px;font:14px var(--font-sans)">' +
+     "".join(highlight_page(*p) for p in HIGHLIGHT_PAGES) + '</div>')
+
+
+def highlight_dot(label, color):
+    ring = "outline:2px solid currentColor;outline-offset:2px" if label == "Blue" else ""
+    return (f'<span title="{label}" style="width:48px;height:48px;display:grid;place-items:center">'
+            f'<i style="width:28px;height:28px;border-radius:50%;background:#{color};box-shadow:inset 0 0 0 1px #0002;{ring}"></i></span>')
+
+
+comp("AppColorDots", "Actions", 100, """
+# AppColorDots
+
+Choose one colour. Each 28 dp dot sits in a 48 dp target. The selected dot has a 2 dp ring in the content colour with 2 dp clear inside. TalkBack announces each colour as a radio button and reports the selection. See [the palette](../AppHighlightColors/README.md).
+""", '<div class="yb yb-ground" style="padding:20px;display:flex;color:var(--on-surface)">' +
+     "".join(highlight_dot(*pair) for pair in zip(HIGHLIGHT_NAMES, HIGHLIGHT_DOTS)) + '</div>')
+
+comp("AppHighlightRow", "Lists", 190, """
+# AppHighlightRow
+
+A 3 dp bar in the solid highlight colour runs beside the passage. Set the passage in the book face at 17/25, up to four lines. Below it put the optional note with a pencil, then the chapter and date in muted ink. Read the passage, note and metadata as one target. More opens the row menu separately.
+""", f"""
+<div class="yb yb-ground" style="padding:20px;display:flex;gap:12px;max-width:440px">
+  <div style="flex:1">
+    <div style="border-inline-start:3px solid #8FD6FF;padding-inline-start:13px;font:17px/25px var(--font-book,serif)">A road is a promise somebody else made, and you keep it with your feet.</div>
+    <div style="margin:8px 0 0 16px;font-size:13px">{ic("edit", 14)} The whole book in one line?</div>
+    <div style="margin:8px 0 0 16px;color:var(--on-surface-variant);font-size:12px">Chapter 4 · today</div>
+  </div>{ic("more_horiz", 22)}
+</div>""")
+
 comp("Icons", "Foundations", 520, """
 # Icons
 

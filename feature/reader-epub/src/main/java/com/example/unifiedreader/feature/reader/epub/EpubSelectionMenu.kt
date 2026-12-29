@@ -62,48 +62,66 @@ internal fun epubSelectionTranslation(
 
 /**
  * The toolbar over selected text. Readium hands the whole menu to the app, so without this the
- * toolbar is empty: it holds Translate (when the app has translation and doesn't open it by
- * itself) and Copy. [onSelectionChanged] runs when the toolbar opens and each time the WebView
- * refreshes it, which it does as a handle moves the selection. [delegate] is the page curl's
- * callback, which needs to know a selection is open.
+ * toolbar is empty. Saving a highlight finishes the mode only after reading the range.
+ * Translate appears when the card does not open automatically. [onSelectionChanged] reports true
+ * when the toolbar opens or a handle moves, false on dismissal. [delegate] tells the page curl
+ * when a selection is open.
  */
 internal class EpubSelectionActionModeCallback(
     private val delegate: ActionMode.Callback,
     private val canTranslate: () -> Boolean,
+    private val onHighlight: ((withNote: Boolean, finish: () -> Unit) -> Unit)?,
     private val onTranslate: () -> Unit,
     private val onCopy: () -> Unit,
-    private val onSelectionChanged: () -> Unit,
-    private val onSelectionCleared: () -> Unit,
+    private val onSelectionChanged: (Boolean) -> Unit,
 ) : ActionMode.Callback {
+    private var saving: ActionMode? = null
+
     override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
         delegate.onCreateActionMode(mode, menu)
-        if (canTranslate()) menu.add(Menu.NONE, TranslateItemId, 0, TranslateLabel)
-        menu.add(Menu.NONE, CopyItemId, 1, android.R.string.copy)
-        onSelectionChanged()
+        if (onHighlight != null) {
+            menu.add(Menu.NONE, HighlightItemId, 0, "Highlight")
+            menu.add(Menu.NONE, NoteItemId, 1, "Note")
+        }
+        if (canTranslate()) menu.add(Menu.NONE, TranslateItemId, TranslateOrder, TranslateLabel)
+        menu.add(Menu.NONE, CopyItemId, CopyOrder, android.R.string.copy)
+        onSelectionChanged(true)
         return true
     }
 
     override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
-        onSelectionChanged()
+        onSelectionChanged(true)
         return delegate.onPrepareActionMode(mode, menu)
     }
 
     override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-        when (item.itemId) {
-            TranslateItemId -> onTranslate()
-            CopyItemId -> onCopy()
-            else -> return delegate.onActionItemClicked(mode, item)
+        if (onHighlight != null && (item.itemId == HighlightItemId || item.itemId == NoteItemId)) {
+            if (saving !== mode) {
+                saving = mode
+                onHighlight.invoke(item.itemId == NoteItemId, mode::finish)
+            }
+        } else {
+            when (item.itemId) {
+                TranslateItemId -> onTranslate()
+                CopyItemId -> onCopy()
+                else -> return delegate.onActionItemClicked(mode, item)
+            }
+            mode.finish()
         }
-        mode.finish()
         return true
     }
 
     override fun onDestroyActionMode(mode: ActionMode) {
+        if (saving === mode) saving = null
         delegate.onDestroyActionMode(mode)
-        onSelectionCleared()
+        onSelectionChanged(false)
     }
 
     private companion object {
+        const val HighlightItemId = 0x7EAD03
+        const val NoteItemId = 0x7EAD04
+        const val TranslateOrder = 2
+        const val CopyOrder = 3
         const val TranslateItemId = 0x7EAD01
         const val CopyItemId = 0x7EAD02
         const val TranslateLabel = "Translate"
@@ -138,6 +156,13 @@ internal class EpubSelectionFollower(
 
     fun translate() {
         scope.withCurrentSelection(navigator(), bookLanguage) { selection -> translation()?.onTranslate?.invoke(selection) }
+    }
+
+    /** Highlight owns the range now. Closing a following translation must not clear the pager's selection. */
+    fun highlightStarted() {
+        followJob?.cancel()
+        wasShown = false
+        translation()?.onCleared?.invoke()
     }
 
     fun selectionChanged() {

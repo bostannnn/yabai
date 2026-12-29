@@ -1961,7 +1961,7 @@ translation_sheet = f"""
 comp("ReaderTranslation", "Screens", 1300, """
 # Translation in the reader
 
-Select text in an EPUB and the card opens by itself; the toolbar over the text keeps **Copy** (Readium hands the whole toolbar to the app; `EpubSelectionActionModeCallback`). With Settings › Translation › Open when I select text off, the toolbar says **Translate** and **Copy** instead, and Translate opens the card or the sheet. Translation runs on the device (Google ML Kit, feature:translation); a language is a one-time download of about 30 MB.
+On Android, the EPUB toolbar starts with **Highlight** and **Note**. With Settings › Translation › Open when I select text on, the card opens by itself and **Copy** follows those actions. With it off, **Translate** appears before **Copy** and opens the card or sheet. Translation runs on the device (Google ML Kit, feature:translation); a language is a one-time download of about 30 MB.
 
 - **Selected text** is filled with one see-through blue, `rgb(91 134 196 / .45)`, on every page colour, and keeps its own text colour: 5.4:1 or better on Paper, Sepia, Grey, Dusk and Black (`EpubSelectionHighlightTest`). Readium's own opaque pale blue left Dusk and Black unreadable (1.0:1).
 - **One to three words open the card** (`AppAnchoredCard`) at the words: From and To as tonal pills with a down arrow and the swap between them, ×; the selection in Loop's muted ink, the translation as a headword in the book face and the action colour, then "In this sentence" and the sentence it sits in, translated. Footer: who translates ("This device" or "DeepL", see below), Copy, Open full. It keeps clear of the selection's handles.
@@ -2115,7 +2115,17 @@ rp_zoom_tablet = f"""
 </div>"""
 
 comp("ReaderPages", "Screens", 2000, """
-# Comics and PDF in the reader
+# Reader pages
+
+## EPUB highlights on Android
+
+- Select text for **Highlight**, **Note**, **Translate** and **Copy**. Translate appears only when translation is available and the card does not open automatically. Highlight saves and clears the selection. If Highlight or Note cannot save it, a toast says “Couldn't highlight this selection.” The first mark is yellow. Later marks use the last colour picked in any book.
+- [Page tints](../AppHighlightColors/README.md) keep the ink visible. Paper gets warm yellow, blue, green or pink at 30%. Sepia and Grey use deeper tints, Dusk softens the bright colours and Black uses the pastel dot colours at the same opacity. A note adds an underline.
+- Tap a mark for **Highlight**. The sheet shows the full passage, [colour dots](../AppColorDots/README.md), a Note field, Copy and Delete. Picking a colour changes it immediately. Notes save automatically. Copy takes the passage. Delete closes the sheet. **Note** in the toolbar creates the mark and focuses the field.
+- The quotation marks beside Contents open **Highlights** with the count. [Passages](../AppHighlightRow/README.md) appear in book order under chapter headings. Tap a passage to jump. If its place is missing, the list stays open and a toast says “This place isn't in the book any more.” The More menu offers Edit and Delete even then. An empty list reads “Select text to highlight it.”
+- Both sheets open from the bottom on phones. On tablets the list opens at the start edge and the editor at the end. Highlights stay on this device.
+
+## Comics and PDF
 
 The EPUB reader's controls (Loop's reader glass) around pages that are pictures. All three readers share them: `ReaderHeader`, `ReaderLoopDock`, `ReaderControlsFrame`, `ReaderPageStrip`, `ReaderPagesPanel`, `ReaderSettingsHeader` and its choices, `ReaderZoomPill` (feature:reader-core). Sizes come from `LoopReaderDefaults` and `LoopPageDefaults`.
 

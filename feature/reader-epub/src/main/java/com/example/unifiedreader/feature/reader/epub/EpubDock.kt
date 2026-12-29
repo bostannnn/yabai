@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.example.unifiedreader.feature.reader.core.ReaderControlIcon
 import com.example.unifiedreader.feature.reader.core.ReaderDockSeek
 import com.example.unifiedreader.feature.reader.core.ReaderLoopDock
+import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
@@ -15,6 +16,7 @@ internal fun EpubDock(
     onPreview: (Float?) -> Unit,
     onSeek: (Float) -> Unit,
     onContents: () -> Unit,
+    onHighlights: (() -> Unit)?,
     // Null until the book's last page shows: a tick within reach on every page finished books by accident.
     onFinish: (() -> Unit)?,
     isRightToLeft: Boolean,
@@ -22,6 +24,7 @@ internal fun EpubDock(
     val colors = LocalLoopColors.current
     ReaderLoopDock {
         ReaderControlIcon(LoopIcons.List, "Table of contents", onContents)
+        if (onHighlights != null) ReaderControlIcon(AppIcons.Highlights, "Highlights", onHighlights)
         ReaderDockSeek(
             buildEpubPercentLabel(progress), position, progress.toFloat(), isRightToLeft, onPreview, onSeek,
             chapterMarks = chapterMarks,

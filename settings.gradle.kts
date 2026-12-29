@@ -43,6 +43,7 @@ include(
     ":feature:reader-epub",
     ":feature:downloads",
     ":feature:journal",
+    ":feature:annotations",
     ":feature:lists",
     ":feature:library-shelves",
     ":feature:navigation",

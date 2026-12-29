@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.reader.epub
 
 import android.net.Uri
+import androidx.compose.runtime.CompositionLocalProvider
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.reader.core.ReaderChrome
@@ -22,6 +23,8 @@ fun epubReaderFactory(
     FormatType.EPUB,
     chrome = ReaderChrome.Immersive,
 ) { item, onBack, navigationActions ->
+    val highlights = rememberEpubHighlights(store = null, item, displayPreferences.pageColor)
+    CompositionLocalProvider(LocalEpubHighlights provides highlights) {
         EpubReaderScreen(
             item = item,
             sessionStore = sessionStore,
@@ -33,4 +36,5 @@ fun epubReaderFactory(
             // Match the service selected by this app composition in Settings.
             translation = LocalTranslationService.current ?: translation,
         )
+    }
 }

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.unifiedreader.core.model.runSuspendCatching
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 data class ReaderPageColorPick(
     val name: String?,
     val isLoaded: Boolean,
+    val highlightColor: String? = null,
 )
 
 /**
@@ -34,6 +36,7 @@ interface ReaderPageColorPreferencesStore {
 
     /** Saves the pick in the background; [pickFlow] follows once it is written. */
     fun setLastPicked(name: String)
+    fun setHighlightColor(name: String)
 }
 
 class DataStoreReaderPageColorPreferencesStore(
@@ -52,12 +55,18 @@ class DataStoreReaderPageColorPreferencesStore(
             }
             error is IOException
         }
-        .map { preferences -> ReaderPageColorPick(name = preferences[LastPickedKey], isLoaded = true) }
+        .map { preferences ->
+            ReaderPageColorPick(name = preferences[LastPickedKey], isLoaded = true, highlightColor = preferences[HighlightKey])
+        }
         .stateIn(
             scope = scope,
             started = SharingStarted.Eagerly,
             initialValue = ReaderPageColorPick(name = null, isLoaded = false),
         )
+
+    override fun setHighlightColor(name: String) {
+        scope.launch { runSuspendCatching { dataStore.edit { it[HighlightKey] = name } } }
+    }
 
     override fun setLastPicked(name: String) {
         scope.launch {
@@ -76,7 +85,11 @@ class InMemoryReaderPageColorPreferencesStore(
     override val pickFlow: StateFlow<ReaderPageColorPick> = pickState.asStateFlow()
 
     override fun setLastPicked(name: String) {
-        pickState.value = ReaderPageColorPick(name = name, isLoaded = true)
+        pickState.value = pickState.value.copy(name = name)
+    }
+
+    override fun setHighlightColor(name: String) {
+        pickState.value = pickState.value.copy(highlightColor = name)
     }
 }
 
@@ -90,6 +103,7 @@ private val Context.readerPageColorPreferencesDataStore: DataStore<Preferences> 
     name = READER_PAGE_COLOR_DATASTORE_NAME,
 )
 
+private val HighlightKey = stringPreferencesKey("highlight_color")
 private val LastPickedKey = stringPreferencesKey("last_picked")
 
 internal const val READER_PAGE_COLOR_DATASTORE_NAME = "reader_page_color_preferences"
