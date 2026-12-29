@@ -751,7 +751,7 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
 - **Test:** `LoopJournalPeriodsTest` (two walks through eighteen months, one with pauses and one quick). The quick one fails on
   the old code ("The first cards are not level: 1007 and 187") and passes on the new. Also run on the PC's tablet emulator:
   `LoopJournalReviewTest` 10, `LoopJournalTest` 3, `LoopListsOverviewTest` 2, `LoopListsReviewTest` 7; all unit tests, detekt
-  and lint pass. Not seen on the owner's tablet yet; not in a version yet.
+  and lint pass. Also passes at phone size. In 0.64.2; not seen on the owner's tablet yet.
 - **Why exactly Compose 1.12.1 drops the update is not known.** 0.62.0 had a fault of the same family. If a third one shows,
   look for other places that read one derived state inside another and then in a layer.
 - **The dates (looked at on the owner's tablet, 29 December 2026, 0.64.1):** April 2026 holds 25 days and 17 h 39 min.
@@ -766,4 +766,8 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
   - Nothing found that puts a real session on a wrong day. Server times are read as UTC and shown in the tablet's zone.
 - **Two small things seen there, not fixed:** a day's cell rounds minutes up and its sheet rounds them down (1 April: "14m" and
   "13 min"; 6 April: "18m" and "17 min"); a session that runs past midnight shows as "Read 23:59" on its first day.
-- **Open choice for the owner:** whether a finish with no reading time should count as a day read and get its star.
+- **The owner's choice (29 December 2026):** a finish with no reading time is not a day read. In 0.64.2 a day that holds
+  nothing but finishes and no time weighs 0 (`JournalActivityDay.heatValue`): no square on the calendar, no star, not in
+  "days read" or in a run. Its books stay under Finished and in the counts of finished books. A day with reading time keeps
+  its star, also when some of its finishes were only marked. Not changed: the pages of such a finish still count in Pages.
+  The iPhone's session is told.

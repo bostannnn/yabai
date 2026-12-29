@@ -154,16 +154,16 @@ class LoopJournalPeriodsTest {
             tap("Previous period", 20)
         }
         look("swipe-tap")
-        // Back at the top every card stands where an unscrolled page puts it: the two columns start level.
+        // Back at the top the first card stands at the top of the page again, on a tablet and on a phone.
         rule.mainClock.autoAdvance = true
         repeat(6) {
             rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown(top + 40f, bottom - 40f, 200) }
             rule.waitForIdle()
         }
         rule.onRoot().captureLoop("quick-top")
-        val left = rule.onNodeWithText("Reading time").fetchSemanticsNode().boundsInRoot.top
-        val right = rule.onNodeWithText("days read").fetchSemanticsNode().boundsInRoot.top
-        assertTrue("The first cards are not level: $left and $right", abs(left - right) < 80f)
+        val first = rule.onNodeWithText("Reading time").fetchSemanticsNode().boundsInRoot.top
+        val page = rule.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot.top
+        assertTrue("The first card is not at the top of the page: $first, the page starts at $page", abs(first - page) < 200f)
     }
 
     private fun journal() {

@@ -18,6 +18,10 @@ class JournalOverviewModelTest {
         assertEquals(2, day(5, pages = 900, events = 1).copy(readingMillis = 90_000L).heatValue)
         assertEquals(1, day(5, pages = 0, events = 1).heatValue)
         assertEquals(0, day(5, pages = 0, events = 0).heatValue)
+        // Marked as read on a server: finishes and no time are not a day read, with time they are.
+        assertEquals(0, day(5, pages = 930, events = 3, finished = 3).heatValue)
+        assertEquals(1, day(5, pages = 930, events = 4, finished = 3).heatValue)
+        assertEquals(1, day(5, pages = 930, events = 3, finished = 3).copy(readingMillis = 30_000L).heatValue)
     }
 
     @Test

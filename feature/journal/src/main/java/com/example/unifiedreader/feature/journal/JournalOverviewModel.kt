@@ -13,12 +13,13 @@ import java.util.Locale
  */
 
 /**
- * A day's weight on the calendar: its minutes of reading, and at least 1 for a day with any
+ * A day's weight on the calendar: its minutes of reading, and at least 1 for a day with any other trace of it
  * (reading on another device leaves progress but no time). Pages would let a jump outweigh a
- * month of evenings.
+ * month of evenings. A day with nothing but finishes and no time weighs 0: that is a book marked as read on a
+ * server, which dates it on the day it was marked. Such a day is not a day read; its books stay under Finished.
  */
 internal val JournalActivityDay.heatValue: Int
-    get() = ((readingMillis + 59_999L) / 60_000L).toInt().coerceAtLeast(if (eventCount > 0) 1 else 0)
+    get() = ((readingMillis + 59_999L) / 60_000L).toInt().coerceAtLeast(if (eventCount > finishedCount) 1 else 0)
 
 internal val JournalActivityDay.finishedCount: Int
     get() = finishedBooks + finishedComics
