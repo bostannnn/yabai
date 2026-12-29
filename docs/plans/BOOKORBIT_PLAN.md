@@ -316,6 +316,18 @@ over a partial one.
   from the server, and "Volume N" for a volume. No label is invented.
 - Still open: the list order (4) and pinning the version (5).
 
+### Confirmed by the owner (29 December 2026, late)
+
+- **Grouping per library:** each BookOrbit library has "Show as: series or single books", preset from what it holds.
+  The owner wants the setting **next to the per-library reading direction (left to right, right to left) in
+  Settings**. Books first (slice 3); Comics and Manga appear grouped with slice 5.
+- **Comics are shown as Kavita's are today:** the series, then the file's own title, "Volume N" for a volume.
+- **A BookOrbit list keeps the order of adding;** it is not reordered in yabai.
+- Open: pinning the server's version (the owner's server).
+
+So the path is slices 1 to 6, then highlights and bookmarks in the reader-features plan. Slice 7 is dropped, slice 8
+is off the path.
+
 ## Not verified
 
 - User name and password sign-in, token renewal (code only; no password was entered anywhere).
