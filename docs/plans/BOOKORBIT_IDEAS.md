@@ -11,8 +11,9 @@ December 2026; the owner's server runs 3.12.0, which is older). **docs** = its `
 prototype `docs/design/loop-system/screens/Yabai.html`. **yabai** = read in yabai's code. **?** = not confirmed.
 **live** = seen on the owner's own BookOrbit, **version 3.14.0**, in the browser on 29 December 2026, signed in by the owner,
 looking only (the first version of this file was written before that, from code alone). The server had been 3.12.0 the same
-morning; nothing below was seen on 3.12.0 or 3.13.0. Release `v3.14.0` is from 27 December and `main` was two days ahead of
-it, so "code" and "live" are close but not the same commit. BookOrbit's iPhone and Android apps are not in its public
+morning; nothing below was seen on 3.12.0 or 3.13.0. Release `v3.14.0` is from 27 December and `main` was 18 commits ahead of
+it, but none of them touches the Timeline, My Reading, History, the dashboard's routes or the reads of a book (checked
+per file), so for these "code" is the code of 3.14.0. BookOrbit's iPhone and Android apps are not in its public
 repository, so their screens were not seen at all; what follows is its web app and its server.
 
 ## The answer in short
