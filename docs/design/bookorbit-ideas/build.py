@@ -77,7 +77,7 @@ def dock(cur, home=False):
 def rail(cur):
     def it(key, label, icon=None):
         return '<span%s>%s%s</span>' % (' aria-current="page"' if key == cur else "", ic(icon or key), label)
-    return ('<div class="rail">' + it("library", "Grimmory", "book") + it("x1", "Kavita", "library") + it("x2", "Local", "down")
+    return ('<div class="rail">' + it("library", "Grimmory", "book") + it("x0", "BookOrbit", "book") + it("x1", "Kavita", "library") + it("x2", "Local", "down")
             + '<div class="gap"></div>' + it("lists", "Lists") + it("journal", "Journal") + it("settings", "Settings") + "</div>")
 
 
@@ -338,7 +338,7 @@ def build_dashboard():
     body += ('<div class="verdict"><h3>What I would do</h3><ul>'
              '<li><b>B and D together, no Home.</b> BookOrbit’s dashboard is a page of shelves (Continue reading, Recently added, Your series). Loop took shelves out on purpose; a Home would bring them back as a fifth place.</li>'
              '<li><b>Or A:</b> if the strip feels like noise on the colour, keep the Library clean and let only the Journal carry the figures (D).</li>'
-             '<li><b>Data:</b> the week and the row are counted on the device from sittings, as the Journal counts today. Only the goal is new: one number per year, kept on BookOrbit; Grimmory has no place for it.</li>'
+             '<li><b>Data:</b> the week and the row are counted on the device from sittings, as the Journal counts today. Only the goal is new: one number per year, kept on BookOrbit; Grimmory has no place for it. With both servers side by side the figures count reading on all of them.</li>'
              '<li><b>Not drawn on purpose:</b> achievements, challenges, confetti. They are closed to other apps and they are not Loop.</li></ul></div>')
     page("dashboard", "Dashboard", '<p>BookOrbit opens on a dashboard of fourteen cards. Does yabai need one? Four answers, drawn on the Library as it ships.</p>', body)
 
@@ -575,7 +575,7 @@ def build_companion():
     body += '<div class="cap">Tablet</div><div class="frames">%s</div>' % fig(t, "<b>Who is this, on the tablet.</b> The sheet at the right edge; the page stays readable beside it.", "tabletwrap")
     body += ('<div class="verdict"><h3>Verdict</h3><ul>'
              '<li><b>Who is this / Where you were: maybe, last.</b> They work only if the server has an AI model set up, and only on BookOrbit. Not checked: whether those routes are open to a key, and whether your server has a model set up.</li>'
-             '<li><b>Wanted: no.</b> Asking for books and suggestions from outside catalogues are the server’s job and need its admin side. The one useful part, “missing from a series”, is already on the series page.</li>'
+             '<li><b>Wanted: no.</b> (A plain <b>Want to read</b> folder in Lists, filled from the server’s status, is the small useful part.) Asking for books and suggestions from outside catalogues are the server’s job and need its admin side. The one useful part, “missing from a series”, is already on the series page.</li>'
              '<li><b>Not drawn:</b> the map of characters, the question box, achievements, challenges, Reading DNA. Either closed to other apps or far from what yabai is.</li></ul></div>')
     page("companion", "AI help, Discover, requests", '<p>BookOrbit answers questions about a book without spoilers, suggests what your library lacks and lets you ask for it.</p>', body)
 

@@ -11,6 +11,30 @@ and are gone; the long first version of this file is in git (`0c44c4ad`).
 How a fact was learned: **live** = seen on the owner's BookOrbit 3.14.0 in the browser, looking only. **code** = read in
 `bookorbit/bookorbit` at `v3.14.0`. **A** = tried by track A with an API key. **?** = not checked.
 
+## For the owner
+
+Decide when back; my recommendation is first in each line. Nothing waits on these but the screens themselves.
+
+1. **Where the week, the goal and "next" live.** Recommended: a strip of three figures on the Library's colour plus a Now
+   card on top of the Journal (`dashboard.html`, B and D). Drawn beside it: a Home of its own (C), and nothing new (A).
+2. **What is built first.** Recommended: the book's reading log, then the Journal's Books and Days views.
+3. **"Put down" as a state in the Journal's Books view.** Recommended: yes on BookOrbit (it has "abandoned"); on Grimmory
+   and Kavita the book just leaves "Reading" when you say Not finished.
+4. **The Notebook.** Recommended: a self-filling folder in Lists, like Finished; the other place is a fourth Journal view.
+5. **The goal with two book servers.** Recommended: one goal, kept on BookOrbit, counting finishes from every server;
+   not shown while BookOrbit is not connected.
+6. **Audiobooks.** Recommended: not now. Worth its size only if your audiobooks move to BookOrbit.
+
+## Taken in from track A (the owner's answers, 29 December, `BOOKORBIT_PLAN.md`)
+
+- **Grimmory, Kavita and BookOrbit side by side; nothing is removed.** So every idea is judged per server, the Journal
+  counts over all of them as today, and the tablet rail in the mockups shows BookOrbit beside Grimmory and Kavita.
+- **The server's rules stand:** finished at 98 %, no sitting under 10 seconds. The reading log shows what the server holds
+  and does not apply a rule of its own; "Did you finish these?" stays, for finishes with no reading behind them.
+- **Comics are grouped by series, per library.** The series ladder (idea 9) sits on that series page.
+- **A BookOrbit list keeps its order of adding.** The Notebook and "Want to read" are folders that fill themselves, so
+  they need no order from the owner.
+
 ## The answer
 
 1. **yabai needs BookOrbit's records, not its statistics.** The Journal already counts on the device from sittings and
@@ -38,6 +62,7 @@ How a fact was learned: **live** = seen on the owner's BookOrbit 3.14.0 in the b
 | 8 | Notebook: every mark from every book, a folder in Lists | `highlights.html` | the same | **?** | small after 7 |
 | 9 | Series ladder: read, now, not yet, missing | `series.html` | volume numbers (both have them) | yes | small |
 | 10 | What next: three picks with a reason, by the time you have | `series.html` | nothing; counted on the device | yes | small |
+| 10a | Want to read: a self-filling folder in Lists | not drawn | the book’s status (code) | **?** | small |
 | 11 | Year in review, On this day | `year.html` | nothing new | yes | small, after 1 to 4 |
 | 12 | Who is this, Where you were (AI, no spoilers) | `companion.html` | the server's AI routes (**?**) | no | medium, last |
 | 13 | Audiobook player, mini player, switch reading and listening | `listening.html` | audio routes (**?**) | no | large |
@@ -56,6 +81,13 @@ there yet); BookOrbit adds only "listening counts as a sitting".
   started marks, a month header. Days are counted in UTC until a time zone is set.
 - **History (live):** reads with "2nd read", "finish date only", source, stars; filters finished, skimmed, abandoned.
 - **A book's Reading Log (live):** status, dates, total time, sittings, pace, attempts, progress over time, edit and delete.
+- **The dashboard's tray of spare cards (live, opened and cancelled):** Where were we (needs AI), On its way (requests),
+  Want to read, Up next in series, a Collection as a shelf. Highlight of the day waits for a first highlight. Also on the
+  page: Your authors ("15 unread of 16") and Continue listening.
+- **Collections (live):** a plain list of folders with a count and "Custom order". yabai's Lists already do more.
+- **A book's page (live):** tabs Details, Edit metadata, Files, Reading log, Highlights. Its body did not load on this look
+  (the server was adding books); the Reading log tab was seen earlier the same day.
+- **Notebook (live):** no page at `/notebook` and no link on the dashboard in the web app; only the Annotations page.
 - **Series (live):** a bar of volumes with the read ones marked. **Annotations (live):** the page exists, the owner has none.
 - **From code only:** highlights with colours and export, the Notebook with a daily review, AI recap and questions, read
   aloud, audiobooks with read-along, year in review, requests. Its phone apps are not public and were not seen.
@@ -83,13 +115,6 @@ there yet); BookOrbit adds only "listening counts as a sitting".
 
 The owner's BookOrbit holds far less history than yabai's Journal today (15 h against about 75 h, live), so the Journal
 must keep counting from what yabai pulled, not from BookOrbit's totals.
-
-## Open questions for the owner
-
-1. Dashboard: B and D, only D, or nothing (A)?
-2. Is "put down" a state yabai should show, or only "not finished" inside the log?
-3. The Notebook as a folder in Lists, or a view in the Journal?
-4. Audiobooks: are they moving to BookOrbit at all? Without that, idea 13 is not worth its size.
 
 ## Not verified
 
