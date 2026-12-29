@@ -817,6 +817,19 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
     correct it. The only other source is `mark-*-read` with `generateReadingSession`, which writes an estimate (from the
     chapter's length, ending at the moment of the call, `IsGenerated = true`).
   - yabai's `local:` sessions for Kavita exist only on the device: there is no call to send them with.
-- **Open, the owner's choice:** see the report of 29 December 2026 (send progress from the moment a book opens; for reading
-  without a connection on Kavita either accept "no time" or let Kavita write its estimate; ask Kavita's authors for a session
-  upload). For "finished": time is too unreliable to judge by. Nothing built.
+- **Where Kavita loses time, three cases:** (1) reading without a connection (one call per chapter afterwards); (2) mark as
+  read; (3) reading online: yabai sends nothing when a book opens (`pushDirtyKavitaProgress` uploads only a changed page),
+  then at most one call per 15 s (`AUTO_REMOTE_ARTIFACT_FLUSH_THROTTLE_MILLIS`), and the call at a book's end waits until the
+  reader is left (`heldAtBookEnd`), so the first page and much of a short issue are not counted. The owner's bursts (10 April:
+  three books finished at 13:03 to 13:04; 25 April: three volumes at 11:23) fit case 1 or 2; which one is not known.
+- **Paused here by the owner (29 December 2026). Nothing built. To pick up:**
+  1. Ask the owner first: do they read downloaded Kavita comics while the server is out of reach, or mark them read? That
+     decides which case to work on.
+  2. Suggested for reading online: a progress call when a book opens and a steady one while it is open, so Kavita's clock
+     covers the sitting. Small. The iPhone mirrors this rule: tell its orchestrator when it changes.
+  3. Reading without a connection on Kavita, the owner chooses: accept "finished, no time"; or report the finish with
+     `mark-chapter-read` and `generateReadingSession`, so Kavita stores an estimate dated at the upload; or ask Kavita's
+     authors for a session upload like Grimmory's.
+  4. Suggested: the Journal shows only what the server holds, so every device agrees; then decide what becomes of the
+     `local:` sessions for Kavita.
+  5. Still undecided: what counts as finished (options above). Time is too unreliable to judge by.
