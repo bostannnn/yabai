@@ -288,6 +288,22 @@ over a partial one.
 7. **Pin the server's version?** The owner's server, the owner's call.
 8. **Kavita:** decide after the Comics scan is done and slice 5 has been tried.
 
+## The owner's answers (29 December 2026, evening)
+
+- **Go ahead** with BookOrbit as a server, books and comics, in the order of the slices.
+- **Accept the server's rules** for short sessions and finishing: nothing under 10 seconds, finished at 98 %.
+- **Grimmory and Kavita stay as they are today. Neither is removed.** So slice 8 loses its second half (removing
+  Kavita) and is no longer on the path; pushing Kavita's history to BookOrbit stays possible later.
+- Proposed to the owner the same evening, **not yet confirmed**:
+  - Sign in with an API key.
+  - Series: slice 3 shows every BookOrbit library flat, with the series as a filter, as Grimmory does. Slice 5 then
+    groups Comics and Manga by series as Kavita does and leaves Books flat (grouping per library, choice (b)).
+  - Comics without a unit show as issues by number ("#12"); Manga as the volumes the server names.
+  - A BookOrbit list keeps the order of adding; no reordering at first.
+  - Pin the server's version and update on purpose, after the contract check.
+  - With Grimmory staying: allow Grimmory and BookOrbit side by side and drop "one book server at a time", so
+    slice 7 (the switch) is not needed. This reverses the owner's earlier answer and needs their word.
+
 ## Not verified
 
 - User name and password sign-in, token renewal (code only; no password was entered anywhere).
