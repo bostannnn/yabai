@@ -13,6 +13,7 @@ fun RemoteSourceConnectionUiState.withStoredSession(
         availableLibraries = emptyList(),
         hasStoredSession = false,
         newerThanTested = false,
+        downloadWarning = null,
         isSessionKnown = true,
         activeAction = null,
         syncProgressFraction = null,
@@ -28,6 +29,7 @@ fun RemoteSourceConnectionUiState.withStoredSession(
         availableLibraries = emptyList(),
         hasStoredSession = true,
         newerThanTested = (session as? VersionedSourceSession)?.newerThanTested == true,
+        downloadWarning = (session as? VersionedSourceSession)?.downloadWarning,
         isSessionKnown = true,
         activeAction = null,
         syncProgressFraction = null,
@@ -36,9 +38,14 @@ fun RemoteSourceConnectionUiState.withStoredSession(
 }
 
 /** Check the normalized sign-in at publication, since library caching can suspend after the save. */
-fun RemoteSourceConnectionUiState.withCurrentStoredFlag(stored: StoredSourceSession?): RemoteSourceConnectionUiState =
-    copy(
-        hasStoredSession = stored != null && stored.sourceType == source &&
-            (!source.requiresUsername || stored.username == username.trim()) &&
-            stored.baseUrl == baseUrl && stored.backupBaseUrl.orEmpty() == backupBaseUrl,
+fun RemoteSourceConnectionUiState.withCurrentStoredFlag(stored: StoredSourceSession?): RemoteSourceConnectionUiState {
+    val matches = stored != null && stored.sourceType == source &&
+        (!source.requiresUsername || stored.username == username.trim()) &&
+        stored.baseUrl == baseUrl && stored.backupBaseUrl.orEmpty() == backupBaseUrl
+    val current = stored?.takeIf { matches } as? VersionedSourceSession
+    return copy(
+        hasStoredSession = matches,
+        newerThanTested = current?.newerThanTested == true,
+        downloadWarning = current?.downloadWarning,
     )
+}

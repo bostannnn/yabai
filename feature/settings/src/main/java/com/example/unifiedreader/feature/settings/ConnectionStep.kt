@@ -47,7 +47,8 @@ internal fun ConnectionStep(
             bar = bar,
             statement = {
                 SourceHeading(entry.sourceType, "Can't connect")
-                ServerProblemLead(serverProblem(entry.sourceType, connection.message ?: ConnectionFailedHint, signedIn = false))
+                val message = connection.message ?: "Check the server address and sign-in details, then try again."
+                ServerProblemLead(serverProblem(entry.sourceType, message, signedIn = false))
             },
         ) {
             LoopPrimaryAction("Try again", AppIcons.Refresh, submit, wide, enabled = connection.canSubmit)
@@ -58,7 +59,7 @@ internal fun ConnectionStep(
             startsAtTop = true,
             statement = {
                 SourceHeading(entry.sourceType)
-                SourceStartLead("Sign in with the account you use on your server.")
+                SourceStartLead(entry.sourceType.signIn.lead)
             },
         ) {
             ServerConnectionForm(
@@ -72,5 +73,3 @@ internal fun ConnectionStep(
         }
     }
 }
-
-private const val ConnectionFailedHint = "Check your server address and credentials, then try again."

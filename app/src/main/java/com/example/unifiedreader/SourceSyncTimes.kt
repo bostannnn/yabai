@@ -32,6 +32,10 @@ class SourceSyncTimeStore internal constructor(
         preferences?.edit { putLong(sourceType.name, atEpochMillis) }
     }
 
+    fun clear(sourceType: SourceType) {
+        preferences?.edit { remove(sourceType.name) }
+    }
+
     /** When [sourceType] last synced; null if it never has since sync times were kept (0.17.0). */
     fun lastSyncedAt(sourceType: SourceType): Long? =
         preferences?.getLong(sourceType.name, 0L)?.takeIf { it > 0L }

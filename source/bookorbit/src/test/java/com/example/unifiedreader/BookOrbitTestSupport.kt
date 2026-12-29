@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
+import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -34,13 +35,19 @@ internal class OrbitWriter : RemoteCatalogWriter {
     var commits = 0
 
     override suspend fun getStoredSourceCatalog(sourceType: SourceType) = rows
-    override suspend fun getItemsForSourceType(sourceType: SourceType): List<ReadableItem> = error("Expected delta")
+    override suspend fun getItemsForSourceType(sourceType: SourceType): List<ReadableItem> {
+        check(sourceType == SourceType.BOOKORBIT)
+        return rows.items.mapNotNull { it.toDomainOrNull() }
+    }
     override suspend fun replaceSourceCatalog(
         sourceType: SourceType,
         libraries: List<LibraryEntity>,
         items: List<ReadableItemEntity>,
         syncGroups: List<RemoteCatalogSyncGroupEntity>,
-    ): Unit = error("Expected delta")
+    ) {
+        check(sourceType == SourceType.BOOKORBIT && libraries.isEmpty() && items.isEmpty() && syncGroups.isEmpty())
+        rows = StoredRemoteCatalog(libraries, items)
+    }
 
     override suspend fun applySourceCatalogDelta(delta: RemoteCatalogDelta) {
         check(delta.sourceType == SourceType.BOOKORBIT)
@@ -91,7 +98,14 @@ internal class OrbitFixture : AutoCloseable {
     })
     val server = BookOrbitServer(client, store)
     private val service = BookOrbitCatalogSyncService(server, store, writer, null) { selection }
-    val source = AppBookOrbitRemoteSource(AppBookOrbitCoordinator(service, store, connectivity), store)
+    var filesCleared = false
+    val management = BookOrbitLibraryManagement(
+        store, writer, connectivity,
+        read = { selection.libraries },
+        write = { selection = LibraryFilterState(libraries = it) },
+        clearFiles = { filesCleared = true },
+    )
+    val source = AppBookOrbitRemoteSource(AppBookOrbitCoordinator(service, store, connectivity), store, management)
     val form = RemoteSourceConnectionUiState(SourceType.BOOKORBIT, baseUrl = address, password = key)
 
     suspend fun connect(backup: String = ""): SourceConnectExecutionResult {

@@ -8,6 +8,7 @@ import javax.inject.Inject
 class AppBookOrbitRemoteSource @Inject constructor(
     private val coordinator: AppBookOrbitCoordinator,
     store: BookOrbitCredentialStore,
+    override val libraryManagement: BookOrbitLibraryManagement? = null,
 ) : TypedRemoteSource<BookOrbitStoredSession, BookOrbitStoredSession>() {
     override val sourceType = SourceType.BOOKORBIT
     override val sessionFlow = store.sessionFlow

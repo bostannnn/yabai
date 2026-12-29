@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import javax.inject.Inject
@@ -23,6 +24,7 @@ class AppBookOrbitCoordinator @Inject constructor(
             username = "",
             hasStoredSession = session != null,
             newerThanTested = session?.newerThanTested == true,
+            downloadWarning = session?.downloadWarning,
         )
     }
 
@@ -33,7 +35,7 @@ class AppBookOrbitCoordinator @Inject constructor(
     internal fun prepareConnect(connection: RemoteSourceConnectionUiState): BookOrbitPreparation {
         val input = prepareRemoteConnectInput(
             connection = connection,
-            displayName = connection.displayName,
+            displayName = connection.displayName.ifBlank { SourceType.BOOKORBIT.displayName() },
             baseUrl = connection.baseUrl,
             backupBaseUrl = connection.backupBaseUrl,
             username = "",

@@ -118,6 +118,7 @@ internal fun rememberSourceSettingsEntries(
                 onPasswordChanged = { viewModel.onServerPasswordChanged(source, it) },
                 onCancelConnect = { viewModel.cancelConnect(source) },
                 onConnect = { viewModel.connectServer(source) },
+                libraries = viewModel.serverLibraryActions(source),
                 onSync = { viewModel.refreshServerLibrary(source) },
                 onFastSync = if (source.profile.showsSettingsFastSyncAction) {
                     { viewModel.fastSyncServerLibrary(source) }

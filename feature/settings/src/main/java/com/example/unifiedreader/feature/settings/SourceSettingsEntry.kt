@@ -31,15 +31,15 @@ data class RemoteSourceConnectionUiState(
     val message: String? = null,
     val isError: Boolean = false,
     val newerThanTested: Boolean = false,
+    val downloadWarning: String? = null,
+    val isRemoving: Boolean = false,
 ) {
     // A draft credential can be an API key. Never include it in diagnostic state dumps.
     override fun toString(): String = "RemoteSourceConnectionUiState(source=$source, hasStoredSession=$hasStoredSession)"
 
     val canSubmit: Boolean
-        get() = !isConnecting &&
-            displayName.isNotBlank() &&
-            baseUrl.isNotBlank() &&
-            (!source.requiresUsername || username.isNotBlank()) &&
+        get() = !isConnecting && !isRemoving && baseUrl.isNotBlank() &&
+            (!source.requiresUsername || (displayName.isNotBlank() && username.isNotBlank())) &&
             (password.isNotBlank() || hasStoredSession)
 }
 
@@ -64,6 +64,7 @@ data class RemoteSourceSettingsActions(
     val onCancelCoverPreload: () -> Unit,
     val onClearCoverCache: () -> Unit,
     val onCancelConnect: () -> Unit = {},
+    val libraries: ServerLibraryActions? = null,
 )
 
 /** One remote source as the settings hub and its page see it. */
@@ -86,7 +87,7 @@ data class SourceHubStatus(
 
 /**
  * The line under a source's name on the hub: what it is doing, or when it last synced. Connected
- * and reachable is the good dot; everything else (signed out, offline, busy) the neutral one.
+ * and reachable is the good dot. A missing download permission gets a problem dot.
  */
 fun remoteSourceHubStatus(
     connection: RemoteSourceConnectionUiState,
@@ -94,6 +95,7 @@ fun remoteSourceHubStatus(
     lastSyncedAtEpochMillis: Long?,
     nowEpochMillis: Long = System.currentTimeMillis(),
 ): SourceHubStatus = when {
+    connection.isRemoving -> SourceHubStatus("Removing", AppStatusTone.Neutral)
     connection.isConnecting -> when (connection.activeAction) {
         ServerConnectionAction.Connect, null -> SourceHubStatus("Connecting", AppStatusTone.Neutral)
         ServerConnectionAction.Sync,
@@ -103,6 +105,7 @@ fun remoteSourceHubStatus(
     !connection.hasStoredSession -> SourceHubStatus("Not connected", AppStatusTone.Neutral)
     connectivity == SourceConnectivityState.Offline -> SourceHubStatus("Offline", AppStatusTone.Neutral)
     connectivity == SourceConnectivityState.Checking -> SourceHubStatus("Checking", AppStatusTone.Neutral)
+    connection.downloadWarning != null -> SourceHubStatus("“Download books” is off", AppStatusTone.Problem)
     lastSyncedAtEpochMillis != null -> SourceHubStatus(
         "Synced ${formatSettingsShortMoment(lastSyncedAtEpochMillis, nowEpochMillis)}",
         AppStatusTone.Good,
@@ -117,7 +120,7 @@ internal fun RemoteSourceConnectionUiState.toFormState(): ServerConnectionFormSt
     username = username,
     password = password,
     hasStoredSession = hasStoredSession,
-    isConnecting = isConnecting,
+    isConnecting = isConnecting || isRemoving,
     activeAction = activeAction,
     syncProgressFraction = syncProgressFraction,
     syncProgressLabel = syncProgressLabel,

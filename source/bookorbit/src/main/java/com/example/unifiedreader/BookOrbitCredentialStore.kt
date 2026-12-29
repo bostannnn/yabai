@@ -22,6 +22,8 @@ data class BookOrbitStoredSession(
     override fun withActiveBaseUrl(activeBaseUrl: String) = copy(activeBaseUrl = activeBaseUrl)
     override fun toString() = "BookOrbitStoredSession"
 
+    override val downloadWarning: String? get() = DOWNLOAD_PERMISSION.takeUnless { canDownload }
+
     override val newerThanTested: Boolean
         get() = BookOrbitVersion.parse(serverVersion)?.let { it > tested } == true
 

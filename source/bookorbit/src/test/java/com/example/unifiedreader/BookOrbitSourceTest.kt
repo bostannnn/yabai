@@ -1,7 +1,6 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.entity.toDomainOrNull
-import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.profile
 import io.ktor.http.HttpStatusCode
@@ -51,23 +50,41 @@ class BookOrbitSourceTest {
         assertEquals(listOf("app-info", "app-info", "auth/me", "libraries", "books/query"), routes.takeLast(5))
     }
 
+    private suspend fun OrbitFixture.assertConnectProblem(expected: String) {
+        val failure = connect() as SourceConnectExecutionResult.Failure
+        assertEquals(expected, failure.message)
+        assertEquals(expected, failure.connection.message)
+        assertTrue(failure.connection.isError)
+        assertEquals("", failure.connection.password)
+    }
+
+    @Test
+    fun pastedKeyIsTrimmedBeforeSignInAndNeverBecomesAnAccountName() = orbitTest {
+        val pasted = form.copy(displayName = "", username = "ignored", password = "  ${form.password}\n")
+        val prepared = source.prepareConnect(pasted) as RemoteSourcePreparation.Ready
+        assertEquals("", prepared.activeConnection.password)
+        assertEquals("", prepared.request.username)
+        assertTrue(prepared.executeConnect() is SourceConnectExecutionResult.Success)
+        assertTrue(store.sessionFlow.value?.accessToken == form.password)
+    }
+
     @Test
     fun disabledKeysTakePrecedenceOverUnauthorized() = orbitTest {
         status = HttpStatusCode.Unauthorized
         me = "{}"
-        assertTrue((connect() as SourceConnectExecutionResult.Failure).message.contains("wrong or has expired"))
+        assertConnectProblem("The BookOrbit API key is wrong or has expired. Enter a new key.")
         me = """{"errorCode":"API_KEYS_DISABLED"}"""
-        assertTrue((connect() as SourceConnectExecutionResult.Failure).message.contains("turned off"))
+        assertConnectProblem("API keys are turned off on this BookOrbit server. Ask the administrator to enable them.")
         assertNull(store.sessionFlow.value)
     }
 
     @Test
     fun wrongServerAndOldVersionAreRejected() = orbitTest {
         info = "<html>"
-        val wrong = (connect() as SourceConnectExecutionResult.Failure).message
-        assertTrue(wrong.contains("address"))
+        val wrong = "This address doesn’t look like a BookOrbit server. Check the server address."
+        assertConnectProblem(wrong)
         info = """{"version":"3.13.99"}"""
-        assertTrue((connect() as SourceConnectExecutionResult.Failure).message.contains("Update BookOrbit"))
+        assertConnectProblem("Update BookOrbit to 3.14.0 or later to connect.")
         assertEquals(listOf("app-info", "app-info"), routes)
         info = fixture("app-info")
         status = HttpStatusCode.NotFound
@@ -80,17 +97,27 @@ class BookOrbitSourceTest {
         info = """{"version":"v3.15.0"}"""
         me = me.replace("library_download", "another_permission")
         val success = connect() as SourceConnectExecutionResult.Success
+        assertEquals(
+            "To open books, enable “Download books” for this API key in BookOrbit, then sync again.",
+            success.connection.downloadWarning,
+        )
+        assertEquals(DOWNLOAD_PERMISSION, form.withStoredSession(store.sessionFlow.value).downloadWarning)
         assertTrue(success.connection.newerThanTested)
         assertFalse(success.connection.isError)
         assertTrue(success.connection.message.orEmpty().contains(DOWNLOAD_PERMISSION))
         assertFalse(checkNotNull(store.sessionFlow.value).canDownload)
         assertTrue(source.refreshedConnectionState(form).newerThanTested)
+        me = fixture("auth-me")
+        pages += page(0, 1, card(1))
+        val restored = (sync() as SourceSyncExecutionResult.Success).connection
+        assertNull(restored.downloadWarning)
+        assertTrue(restored.newerThanTested)
     }
 
     @Test
     fun queryCountsAllPagesButCommitsOnlySelectedBooks() = orbitTest {
         connect()
-        selection = LibraryFilterState(libraries = setOf("bookorbit:library:2"))
+        checkNotNull(source.libraryManagement).select(setOf("bookorbit:library:2"))
         pages += page(0, 201, (1..200).joinToString { card(it, library = 3) })
         pages += page(1, 201, card(3090))
         val success = sync() as SourceSyncExecutionResult.Success

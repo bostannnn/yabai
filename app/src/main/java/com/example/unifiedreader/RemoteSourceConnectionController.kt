@@ -1,10 +1,9 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.Library
-import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
-import java.util.logging.Logger
+import com.example.unifiedreader.feature.settings.ServerLibraryActions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -22,16 +21,21 @@ class RemoteSourceConnectionController(
     val form = RemoteSourceConnectionForm(remoteSource)
     private val source = remoteSource.sourceType
     private val sessionFlow = remoteSource.sessionFlow
-    private val libraryLists = libraryLists.takeIf { SourceCapability.LIBRARY_LIST in remoteSource.capabilities }
+    private val libraries = RemoteServerLibraries(remoteSource, libraryLists, remoteCoverController, sourceSyncTimes)
+    private var signIn: Job? = null
 
     fun initialize(updateState: AppUiStateUpdater) {
         form.update(updateState) { connection -> connection.withStoredSession(sessionFlow.value) }
     }
 
-    private var signIn: Job? = null
-
-    /** The saved server's libraries, so a form put back to its saved values gets its reading defaults back too. */
-    private var savedLibraries: List<Library> = emptyList()
+    internal fun libraryActions(provider: AppUiStateProvider, update: AppUiStateUpdater, scope: CoroutineScope) =
+        libraries.management?.let { manager ->
+            ServerLibraryActions(
+                load = manager::selection,
+                sync = { ids -> sync(ServerConnectionAction.Sync, false, provider, update, scope, ids) },
+                remove = { libraries.remove(form, provider, update, scope) },
+            )
+        }
 
     /**
      * Ends a sign-in and puts the saved server back into the form; with no sign-in running it only drops what was
@@ -46,8 +50,8 @@ class RemoteSourceConnectionController(
             when {
                 !signingIn && (stored == null || current.isConnecting) -> current
                 stored == null -> current.ended()
-                current.hasStoredSession -> current.savedValues(stored, savedLibraries).let { if (signingIn) it.ended() else it }
-                else -> current.savedValues(stored, savedLibraries).ended()
+                current.hasStoredSession -> current.savedValues(stored, libraries.saved).let { if (signingIn) it.ended() else it }
+                else -> current.savedValues(stored, libraries.saved).ended()
             }
         }
     }
@@ -59,7 +63,7 @@ class RemoteSourceConnectionController(
     ) {
         // One sign-in or sync at a time: a second would interleave its progress and save over the first.
         val connection = form.connection(stateProvider())
-        if (connection.isConnecting) return
+        if (connection.isConnecting || connection.isRemoving) return
         when (val preparation = remoteSource.prepareConnect(connection)) {
             is RemoteSourcePreparation.Invalid -> form.update(updateState) {
                 preparation.connection.copy(activeAction = null)
@@ -89,7 +93,7 @@ class RemoteSourceConnectionController(
         currentCoroutineContext().ensureActive()
         when (result) {
             is SourceConnectExecutionResult.Success -> {
-                rememberLibraries(preparation.request, result.availableLibraries, clearPages = true)
+                libraries.remember(preparation.request, result.availableLibraries, clearPages = true)
                 currentCoroutineContext().ensureActive()
                 form.update(updateState) {
                     result.connection.copy(activeAction = null, availableLibraries = result.availableLibraries)
@@ -113,25 +117,14 @@ class RemoteSourceConnectionController(
     ) {
         scope.launch {
             sessionFlow.collectLatest { session ->
-                if (!form.connection(stateProvider()).isConnecting) {
+                val current = form.connection(stateProvider())
+                if (current.isRemoving || (current.isConnecting && libraries.management != null)) return@collectLatest
+                if (!current.isConnecting) {
                     form.update(updateState) { connection ->
                         remoteSource.refreshedConnectionState(connection.withStoredSession(session))
                     }
                 }
-                if (session == null || libraryLists == null) return@collectLatest
-                val cachedLibraries = libraryLists.libraryCacheStore.getCachedLibraries(
-                    sourceType = source,
-                    baseUrl = session.baseUrl,
-                    username = session.username,
-                )
-                savedLibraries = cachedLibraries
-                if (cachedLibraries.isEmpty()) return@collectLatest
-                form.update(updateState) { connection ->
-                    val isSameAccount = connection.hasStoredSession &&
-                        connection.baseUrl == session.baseUrl &&
-                        connection.username == session.username
-                    if (isSameAccount) connection.copy(availableLibraries = cachedLibraries) else connection
-                }
+                libraries.restore(session, form, updateState)
             }
         }
     }
@@ -162,9 +155,10 @@ class RemoteSourceConnectionController(
         stateProvider: AppUiStateProvider,
         updateState: AppUiStateUpdater,
         scope: CoroutineScope,
+        selection: Set<String>? = null,
     ) {
         val connection = form.connection(stateProvider())
-        if (connection.isConnecting) return
+        if (connection.isConnecting || connection.isRemoving) return
         when (val preparation = remoteSource.prepareRefresh(connection)) {
             RemoteSourcePreparation.MissingSession -> form.update(updateState) { current ->
                 current.copy(message = remoteSource.missingSessionMessage(action), activeAction = null, isError = true)
@@ -181,10 +175,21 @@ class RemoteSourceConnectionController(
                         syncProgressLabel = remoteSource.syncStartProgress.message,
                         message = remoteSource.syncingMessage(action),
                         isError = false,
-                        availableLibraries = connection.availableLibraries.ifEmpty { savedLibraries },
+                        availableLibraries = connection.availableLibraries.ifEmpty { libraries.saved },
                     )
                 }
-                scope.launch { finishSync(preparation, action, stayInPlace, updateState) }
+                scope.launch {
+                    if (selection != null && !libraries.select(selection)) {
+                        form.update(updateState) {
+                            it.copy(
+                                isConnecting = false, activeAction = null, syncProgressLabel = null, syncProgressFraction = null,
+                                isError = true, message = "Couldn’t save your library choices. Try again.",
+                            )
+                        }
+                        return@launch
+                    }
+                    finishSync(preparation, action, stayInPlace, updateState)
+                }
             }
         }
     }
@@ -215,7 +220,7 @@ class RemoteSourceConnectionController(
         when (result) {
             is SourceSyncExecutionResult.Success -> {
                 sourceSyncTimes.markSynced(source)
-                rememberLibraries(preparation.request, result.availableLibraries, clearPages = result.hasCatalogChanges)
+                libraries.remember(preparation.request, result.availableLibraries, clearPages = result.hasCatalogChanges)
                 val synced = result.connection.copy(activeAction = null, availableLibraries = result.availableLibraries)
                 updateState { state -> form.afterSync(state, synced, stayInPlace) }
             }
@@ -224,27 +229,6 @@ class RemoteSourceConnectionController(
                 result.connection.copy(activeAction = null, availableLibraries = current.availableLibraries)
             }
         }
-    }
-
-    /** Saves the library list a sign-in or sync returned, and drops cached pages that may be stale. */
-    private suspend fun rememberLibraries(
-        request: SourceSyncRequest,
-        libraries: List<Library>,
-        clearPages: Boolean,
-    ) {
-        val lists = libraryLists ?: return
-        savedLibraries = libraries
-        runSuspendCatching {
-            lists.libraryCacheStore.replaceCachedLibraries(
-                sourceType = source,
-                baseUrl = request.baseUrl,
-                username = request.username,
-                libraries = libraries,
-            )
-        }.onFailure { error ->
-            Logger.getLogger("RemoteSourceConnection").warning("Could not cache $source libraries (${error.javaClass.simpleName})")
-        }
-        if (clearPages) lists.pageCacheController.clearSourcePageCache(source)
     }
 }
 
