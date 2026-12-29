@@ -796,3 +796,14 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
   book's sheet in every case. The owner has not chosen yet.
 - **Found on the way, not looked into:** 26 books the owner rated carry a minute of reading or none, so reading time is
   missing for many comic issues and the year's 75 hours are too low.
+- **Why rated comics carry no time (looked at on 29 December 2026):** for Kavita the Journal shows Kavita's own reading
+  history, not yabai's stopwatch. Kavita measures a session from the progress calls it receives; when they arrive in a burst
+  it has almost nothing to measure. 25 June on the tablet: one issue "Finished 23:58, 28 pages, 20 min", the next "Finished
+  00:21, 26 pages" with no time, the next "Finished 00:20, 10 pages, 1 min". yabai does time Kavita reading on the device
+  (`RemoteAwareJournalReadingSessionRecorder`, kept as `local:` sessions), but `replaceCleanSourceJournalCache` in `JournalDao`
+  drops such a session as soon as any server session of the same book overlaps it, however short the server's is, and another
+  device never gets it at all. Not proven on the owner's data (a release build's database cannot be read); the code path is
+  certain, which of the two losses made these 26 is not.
+- **Proposed, not built:** on an overlap keep the longer of the two sessions; then look at how often progress is sent to
+  Kavita while reading. For "finished": time is too unreliable to judge by, so keep "the last page was shown" and add "Not
+  finished" to a book's sheet. The owner has not chosen.
