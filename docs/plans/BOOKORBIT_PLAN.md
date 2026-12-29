@@ -483,3 +483,17 @@ this plan's orchestrator runs it is the owner's to say.
 - Waiting for the owner: the achievements stamped by the tests (reset or keep); pinning the server's version; the
   account's time zone on BookOrbit; the dashboard question; the book face in `tokens.json` (Crimson Pro, reported as
   agreed, touches the iPhone's generated tokens, so not done here); who runs the iPhone's slices.
+- **29 December, about 16:40. A second build run, for screens.** The owner, away: "can you select the best ideas from
+  session which researches bookorbit and start implementing them while i am gone? I think journal, reading log and
+  hightlights are safe bet to start". Chosen by the orchestrator, Android only, Codex writes and reviews, nothing merged:
+  1. `screens/1-journal-figures`: rhythm by weekday and hour, sittings, days in a row, one sentence per panel.
+  2. `screens/2-journal-days`: a month as a list of days with sittings and gaps.
+  3. `screens/3-reading-log`: a book's reading log, read only.
+  4. `screens/4-highlights`: EPUB highlights kept on the device in the shape the servers take; no sync yet.
+  Why these: 1 to 3 are counted from sessions the Journal already holds, need no server call and no database change, and
+  are right on every server with real session times. Left out on purpose: "Not finished", "Read again" and date changes
+  (they need reads as records, which server slice 4 brings), the Journal's Books view (the same), the goal (where its
+  number lives is not verified), the dashboard (the owner's choice between four forms). Highlights need a Room
+  migration: the server run owns version 38 onwards until the orchestrator hands out a number. The mockups are not
+  accepted; the owner judges the built screens. Status of that run: `docs/plans/SCREENS_FROM_BOOKORBIT_PLAN.md` on its
+  branch (session local_17d27a88-a931-42d5-a42b-ba8239b8405f).
