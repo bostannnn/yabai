@@ -20,7 +20,9 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-29, night: the checks for the version, over everything since build 37 (`e5aa09f3`). The fixes are on local `main`, not yet on the owner's iPhone (build 40 lacks them)**
+**2026-12-29: build 41 is on the owner's iPhone (code of `7d3c52e6`): the checks for the version, their eight fixes, and search that ignores accents**
+
+Installed at 10:57 with the app's data; it starts and keeps running, nothing else was looked at there. The checks cover everything since build 37 (`e5aa09f3`). The signing still ends on 2 January 2027, 22:47 MSK; it can be renewed from 31 December, 22:47.
 
 - **The review:** one fresh Codex session, eight findings, all real, all fixed in one round ([review and answers](ios/reviews/iphone-build-40-review.md)). Put back for a moment, the old faults failed the new tests in all five bundles. What an owner could have met:
   - A page of Kavita's history or recent updates that comes twice made the sync drop the reading time the other page held. Now that sync fails and nothing is replaced.
