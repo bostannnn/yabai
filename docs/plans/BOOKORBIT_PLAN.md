@@ -540,3 +540,12 @@ this plan's orchestrator runs it is the owner's to say.
   background watch wakes the orchestrator on a new commit or ten quiet minutes.
 - **Joining the two stacks** is not done. Both change `JournalSheet.kt`, `app/build.gradle.kts`,
   `settings.gradle.kts` and this file; the server stack has no migration, so Room 38 (highlights) joins cleanly.
+- **Correction to the entry above (23:30, from the server run's final report, not seen by the orchestrator):** more
+  was tried on the owner's server than "sign-in and the first sync, no write". On the PC emulator: a full sync of
+  15,821 books in about 25 s, the Journal and Finished rebuilt from the server, an EPUB (book 2351) and a comic (5069)
+  read in the app with position and sittings sent, a reset on the server coming back, comics as series, a streamed
+  comic, "Show as", 34 collections as shelves. The writes were undone and checked by that session. Never tried from the
+  app: creating a shelf, adding or removing a book, Want to read, a rating or note, a finish, a PDF, an offline
+  download, a second device, two users. The app was not opened after slice 6's fix round or the detekt refactor.
+  An EPUB's place goes up as a percentage only. Parked for the owner: "Remove server", deleting a BookOrbit shelf,
+  pinning the server's version, Codex's wording and look in slices 3, 5 and 6, the test key.
