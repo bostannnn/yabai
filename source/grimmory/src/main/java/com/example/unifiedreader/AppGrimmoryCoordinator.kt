@@ -246,11 +246,10 @@ class AppGrimmoryCoordinator @Inject constructor(
             libraryCount = result.libraryCount,
             connection = preparation.activeConnection.copy(
                 password = "",
-                hasStoredSession = true,
                 isConnecting = false,
                 message = preparation.successConnectionMessage,
                 isError = false,
-            ),
+            ).withCurrentStoredFlag(grimmoryCredentialStore.sessionFlow.value),
         )
     }.getOrElse { throwable ->
         remoteSourceConnectivityPolicy.markFromFailure(SourceType.GRIMMORY, throwable)
@@ -260,7 +259,7 @@ class AppGrimmoryCoordinator @Inject constructor(
                 isConnecting = false,
                 message = "${preparation.failurePrefix}: ${throwable.userFacingMessage()}",
                 isError = true,
-            ),
+            ).withCurrentStoredFlag(grimmoryCredentialStore.sessionFlow.value),
         )
     }
 

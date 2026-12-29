@@ -1,8 +1,14 @@
 package com.example.unifiedreader
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import java.security.GeneralSecurityException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,8 +17,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.LooperMode
 
 @RunWith(RobolectricTestRunner::class)
+@LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST) // Keep the main looper free while the test waits for IO.
 class EncryptedSourceSessionStoreTest {
     @Test
     fun `store saves reloads and clears encrypted session`() = runBlocking {
@@ -99,6 +107,66 @@ class EncryptedSourceSessionStoreTest {
     }
 
     @Test
+    fun `already cancelled caller cannot start a save`() = runBlocking {
+        val disk = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences("encrypted_store_test_${System.nanoTime()}", Context.MODE_PRIVATE)
+        val store = createStore(disk, PrefixTestCredentialCipher())
+        launch(Dispatchers.IO) {
+            cancel()
+            store.save(TestEncryptedSession("Server", "access", null))
+        }.join()
+        assertTrue(disk.all.isEmpty())
+        assertNull(store.sessionFlow.value)
+    }
+
+    @Test
+    fun `cancellation at commit leaves save and clear consistent with disk`() = runBlocking {
+        val disk = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences("encrypted_store_test_${System.nanoTime()}", Context.MODE_PRIVATE)
+        lateinit var writer: Job
+        val preferences = disk.afterCommit { writer.cancel() }
+        val store = createStore(preferences, PrefixTestCredentialCipher())
+        val session = TestEncryptedSession("Server", "access", null)
+        writer = launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            store.save(session)
+            error("Cancelled save returned normally to its IO caller")
+        }
+        writer.join()
+        assertTrue(writer.isCancelled)
+        assertEquals(session, createStore(disk, PrefixTestCredentialCipher()).sessionFlow.value)
+        assertEquals(session, store.sessionFlow.value)
+
+        writer = launch(start = CoroutineStart.LAZY) { store.clear() }
+        writer.join()
+        assertTrue(writer.isCancelled)
+        assertTrue(disk.all.isEmpty())
+        assertNull(store.sessionFlow.value)
+    }
+
+    @Test
+    fun `update queued during a save sees the published session`() = runBlocking {
+        val disk = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences("encrypted_store_test_${System.nanoTime()}", Context.MODE_PRIVATE)
+        val session = TestEncryptedSession("Server", "access", null)
+        lateinit var store: EncryptedSourceSessionStore<TestEncryptedSession>
+        var update: Job? = null
+        val preferences = disk.afterCommit {
+            if (update == null) {
+                // Start before save publishes, without waiting on the writer from inside commit.
+                update = launch(start = CoroutineStart.UNDISPATCHED) {
+                    store.updateSession { it?.copy(displayName = "Renamed") }
+                }
+            }
+        }
+        store = createStore(preferences, PrefixTestCredentialCipher())
+        store.save(session)
+        checkNotNull(update).join()
+
+        assertEquals(session.copy(displayName = "Renamed"), store.sessionFlow.value)
+        assertEquals(store.sessionFlow.value, createStore(disk, PrefixTestCredentialCipher()).sessionFlow.value)
+    }
+
+    @Test
     fun `store keeps persisted session when decrypt fails`() {
         val preferences = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences("encrypted_store_test_${System.nanoTime()}", Context.MODE_PRIVATE)
@@ -140,8 +208,20 @@ class EncryptedSourceSessionStoreTest {
     }
 }
 
+private fun SharedPreferences.afterCommit(action: () -> Unit): SharedPreferences =
+    object : SharedPreferences by this {
+        override fun edit(): SharedPreferences.Editor {
+            val editor = this@afterCommit.edit()
+            return object : SharedPreferences.Editor by editor {
+                override fun clear(): SharedPreferences.Editor = apply { editor.clear() }
+
+                override fun commit(): Boolean = editor.commit().also { action() }
+            }
+        }
+    }
+
 private fun createStore(
-    preferences: android.content.SharedPreferences,
+    preferences: SharedPreferences,
     cipher: GrimmoryCredentialCipher,
 ): EncryptedSourceSessionStore<TestEncryptedSession> = EncryptedSourceSessionStore(
     preferences = preferences,
@@ -170,7 +250,7 @@ private data class TestEncryptedSession(
     val optionalSecret: String?,
 )
 
-private class PrefixTestCredentialCipher : GrimmoryCredentialCipher {
+internal class PrefixTestCredentialCipher : GrimmoryCredentialCipher {
     override fun encrypt(
         value: String,
     ): String = "encrypted:$value"

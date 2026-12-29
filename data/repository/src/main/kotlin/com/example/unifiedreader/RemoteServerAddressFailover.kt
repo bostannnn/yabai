@@ -58,6 +58,7 @@ suspend fun <Session : AddressedSession<Session>, Api, T> runWithStoredSessionAd
     createApi: (String) -> Api,
     block: suspend (api: Api, session: Session) -> T,
 ): T {
+    val revision = sessionStore.addressRevision
     val result = runWithServerAddressFailover(
         baseUrl = session.baseUrl,
         backupBaseUrl = session.backupBaseUrl,
@@ -66,9 +67,13 @@ suspend fun <Session : AddressedSession<Session>, Api, T> runWithStoredSessionAd
         val activeSession = session.withActiveBaseUrl(selectedBaseUrl)
         block(createApi(selectedBaseUrl), activeSession)
     }
-    val currentSession = sessionStore.sessionFlow.value ?: session
-    if (currentSession.activeBaseUrl != result.activeBaseUrl) {
-        sessionStore.save(currentSession.withActiveBaseUrl(result.activeBaseUrl))
+    if (result.activeBaseUrl != session.activeBaseUrl) {
+        sessionStore.updateIfCurrent(session) { current ->
+            // Compare under the writer lock, even if a reset restored the original address.
+            if (sessionStore.addressRevision == revision && current.activeBaseUrl == session.activeBaseUrl) {
+                current.withActiveBaseUrl(result.activeBaseUrl)
+            } else current
+        }
     }
     return result.value
 }

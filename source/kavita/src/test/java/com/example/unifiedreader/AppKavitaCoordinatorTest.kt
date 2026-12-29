@@ -30,6 +30,7 @@ class AppKavitaCoordinatorTest {
                 baseUrl = "https://kavita.example",
                 username = "reader",
                 password = "secret",
+                hasStoredSession = true,
             ),
         ) as SourceSyncPreparation.Ready
 
@@ -37,6 +38,9 @@ class AppKavitaCoordinatorTest {
 
         assertTrue(result is SourceSyncExecutionResult.Failure)
         assertEquals(SourceConnectivityState.Online, remoteSourceConnectivityPolicy.reachabilityFor(SourceType.KAVITA))
+
+        val failed = coordinator.executeConnect(preparation) as SourceConnectExecutionResult.Failure
+        assertEquals(false, failed.connection.hasStoredSession)
     }
 
     @Test

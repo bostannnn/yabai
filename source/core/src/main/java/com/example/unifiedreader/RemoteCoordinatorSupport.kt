@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
+
 data class RemoteConnectionInput<Session : StoredSourceSession>(
     val displayName: String,
     val baseUrl: String,
@@ -218,6 +220,13 @@ fun <Connection, Session : StoredSourceSession> prepareRemoteRefreshInput(
     )
 }
 
+/** Check the normalized sign-in at publication, since library caching can suspend after the save. */
+fun RemoteSourceConnectionUiState.withCurrentStoredFlag(stored: StoredSourceSession?): RemoteSourceConnectionUiState =
+    copy(
+        hasStoredSession = stored != null && stored.sourceType == source && stored.username == username.trim() &&
+            stored.baseUrl == baseUrl && stored.backupBaseUrl.orEmpty() == backupBaseUrl,
+    )
+
 suspend fun <StoredSession : StoredSourceSession, Session> persistRemoteSession(
     sessionStore: SourceSessionStore<StoredSession>,
     session: Session?,
@@ -259,7 +268,11 @@ suspend fun <StoredSession : StoredSourceSession, Session> persistRemoteSession(
         )
     }
     if (storedSession != null) {
+        // Fail early if another sign-in replaced this one during save. Publication checks again.
         sessionStore.save(storedSession)
+        check(sessionStore.sessionFlow.value?.sameAccountAndServer(storedSession) == true) {
+            "The saved sign-in changed. Please connect again."
+        }
     }
 }
 

@@ -93,10 +93,11 @@ class RemoteSourceConnectionController(
                 currentCoroutineContext().ensureActive()
                 form.update(updateState) {
                     result.connection.copy(activeAction = null, availableLibraries = result.availableLibraries)
+                        .withCurrentStoredFlag(sessionFlow.value)
                 }
             }
             is SourceConnectExecutionResult.Failure -> form.update(updateState) {
-                result.connection.copy(activeAction = null)
+                result.connection.copy(activeAction = null).withCurrentStoredFlag(sessionFlow.value)
             }
         }
     }

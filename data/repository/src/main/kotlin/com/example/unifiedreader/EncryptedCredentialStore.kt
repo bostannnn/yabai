@@ -35,6 +35,7 @@ abstract class EncryptedCredentialStore<S : AccessTokenStoredSession>(
         cipher = cipher,
         saveErrorMessage = "Unable to save $sourceName credentials.",
         clearErrorMessage = "Unable to clear $sourceName credentials.",
+        activeAddress = { it.activeBaseUrl },
         readSession = readSession@{ decrypt ->
             val fields = StoredSessionFields(
                 displayName = decrypt(CredentialKeys.DisplayName) ?: return@readSession null,
@@ -64,6 +65,11 @@ abstract class EncryptedCredentialStore<S : AccessTokenStoredSession>(
         get() = sessionStore.sessionFlow
 
     override suspend fun save(session: S) = sessionStore.save(session)
+
+    override val addressRevision: Long get() = sessionStore.addressRevision
+
+    override suspend fun updateSession(resetAddress: Boolean, transform: (S?) -> S?) =
+        sessionStore.updateSession(resetAddress, transform)
 
     override suspend fun clear() = sessionStore.clear()
 }

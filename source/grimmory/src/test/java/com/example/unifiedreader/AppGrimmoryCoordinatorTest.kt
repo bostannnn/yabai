@@ -32,6 +32,7 @@ class AppGrimmoryCoordinatorTest {
                 baseUrl = "https://grimmory.example",
                 username = "reader",
                 password = "secret",
+                hasStoredSession = true,
             ),
         ) as SourceSyncPreparation.Ready
 
@@ -39,6 +40,9 @@ class AppGrimmoryCoordinatorTest {
 
         assertTrue(result is SourceSyncExecutionResult.Failure)
         assertEquals(SourceConnectivityState.Online, remoteSourceConnectivityPolicy.reachabilityFor(SourceType.GRIMMORY))
+
+        val failed = coordinator.executeConnect(preparation) as SourceConnectExecutionResult.Failure
+        assertEquals(false, failed.connection.hasStoredSession)
     }
 
     @Test
