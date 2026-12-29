@@ -19,6 +19,8 @@ PAGES = [
     ("listening", "Listening"),
     ("companion", "AI, Discover"),
     ("year", "Year"),
+    ("lists", "Folders, authors"),
+    ("moments", "Small moments"),
 ]
 
 ICONS = {
@@ -288,6 +290,8 @@ def build_index():
         ("listening", "Listening and read aloud", "An audiobook player, a mini player over the dock, switching between reading and listening.", "Later, and only if audiobooks move to BookOrbit. Large."),
         ("companion", "AI help, Discover, requests", "Who is this, a recap without spoilers, missing volumes, asking the server for a book.", "Recap: maybe. Discover and requests: no, they belong on the server."),
         ("year", "Year in review, on this day", "The year as a few cards to swipe, and what you read on this day in earlier years.", "Cheap once the Journal has the data. Nice in January."),
+        ("lists", "Folders that fill themselves, authors", "Want to read, a filter kept as a folder, an author’s page.", "Take the two folders. Author page: maybe."),
+        ("moments", "Small moments", "The last page of a book, a line as a picture, panel by panel, a word, widgets.", "Take the last page. Widgets when there is time. Panels: no."),
     ]
     body = '<div class="cards">%s</div>' % "".join('<a href="%s.html"><b>%s</b><span>%s</span><em>%s</em></a>' % c for c in cards)
     body += ('<div class="verdict"><h3>How to read these</h3><ul>'
@@ -609,7 +613,118 @@ def build_year():
     page("year", "Year in review, on this day", '<p>BookOrbit closes the year with a story of cards and reminds you what you read on this day.</p>', body)
 
 
+def fan(a, b, c):
+    return ('<span style="position:relative;width:62px;height:58px;flex:none">%s%s%s</span>'
+            % (cov(c, "", "position:absolute;width:32px;left:28px;top:6px;rotate:8deg"), cov(b, "", "position:absolute;width:32px;left:15px;top:3px;rotate:2deg"),
+               cov(a, "", "position:absolute;width:34px;left:0;top:0;rotate:-5deg")))
+
+
+def folder(covers, name, sub, n, new=False):
+    return ('<div class="lrow">%s<div class="t"><b>%s%s</b><span class="small">%s</span></div><div class="r muted">%s</div></div>'
+            % (fan(*covers), name, " " + NEW if new else "", sub, n))
+
+
+def build_lists():
+    folders = (folder((1, 3, 26), "Finished", "Fills itself", 21)
+               + folder((16, 21, 28), "Want to read", "Fills itself · the server’s mark", 12, True)
+               + folder((9, 15, 1), "Notebook", "Fills itself · your marks", 61, True)
+               + folder((13, 18, 7), "Short and unread", "Rule: unread · under 200 pages", 9, True)
+               + folder((5, 17, 23), "Favourites", "Yours · 15 titles", 15)
+               + folder((6, 25, 12), "Comics for the train", "Yours · 8 titles", 8))
+    lists_sheet = ('<div class="grab"></div><div class="row" style="padding-top:26px"><span class="h2">Folders<small>6</small></span><span class="round">%s</span></div><div style="margin-top:6px">%s</div>' % (ic("plus"), folders))
+    p1 = phone('<div class="on-colour" style="padding:56px 16px 0"><div class="t-title" style="font-size:26px;line-height:30px;margin-top:6px">Lists</div>'
+               '<div class="small">Three of them fill themselves</div></div><div class="sheet" style="margin-top:20px;min-height:700px">%s</div>' % lists_sheet, 262, d="lists")
+    def grp(label, chips):
+        return '<div class="t-caption" style="margin-top:16px">%s</div><div class="chips" style="margin-top:8px">%s</div>' % (
+            label, "".join('<span class="chip"%s>%s</span>' % (' aria-current="true"' if on else "", t) for t, on in chips))
+    filt = ('<div class="grab" style="top:0;margin-bottom:18px"></div><div class="row"><span class="t-panel">Filters</span><span class="round">%s</span></div>%s%s%s'
+            '<div class="row" style="margin-top:22px"><span class="btn">%s Keep as a folder %s</span><span class="btn main">Show 9</span></div>'
+            '<div class="small" style="margin-top:12px">A kept filter is a folder in Lists that fills itself. It lives on the device; a server’s own smart list shows as a folder too, read only.</div>'
+            % (ic("close"), grp("State", [("Unread", 1), ("Reading", 0), ("Finished", 0)]), grp("Length", [("Under 200 pages", 1), ("200 to 400", 0), ("Longer", 0)]),
+               grp("Format", [("EPUB", 1), ("PDF", 0), ("Comics", 0)]), ic("plus"), NEW))
+    p2 = phone('<div class="on-colour" style="padding-top:56px">%s%s</div>%s<div class="scrim"></div><div class="panel-sheet edge">%s</div>' % (lib_top(), lib_front(), lib_sheet(26), filt), 262, d=None)
+    a_back = ('<div class="on-colour" style="padding:56px 16px 0"><div class="row"><span class="gbtn glass">%s</span><span class="gbtn glass">%s</span></div>'
+              '<div class="pile s" style="height:236px;margin-top:10px">%s%s%s</div><div style="text-align:center"><div class="t-title" style="font-size:26px;line-height:30px">Oona Fitch</div>'
+              '<div class="small">1 of 3 read · 14 h left to read them all</div></div></div>' % (ic("back"), ic("more"), cov(1, "l"), cov(15), cov(16, "r")))
+    a_sheet = ('<div class="grab"></div><div class="row" style="padding-top:26px"><span class="h2">3 books<small>Lantern, in order</small></span></div><div style="margin-top:6px">%s%s%s</div>'
+               '<div class="h2" style="margin-top:22px;font-size:17px">Read this author again?</div><div class="small" style="margin-top:4px">You gave both reads of the first book five stars.</div>'
+               % (brow(1, "The Lantern Keepers", "Read twice · last in December", STARS("★★★★★")),
+                  brow(15, "The Lantern Road", "34% · 5 h 9 left", "", '<span class="state act">Reading</span>'),
+                  brow(16, "The Last Lantern", "Unread · about 9 h", "", '<span class="state">Next</span>')))
+    p3 = phone(a_back + '<div class="sheet" style="margin-top:18px;min-height:420px">%s</div>' % a_sheet, 262)
+    t = tablet('<div class="backpane" style="width:400px">%s</div><div class="sheet side" style="left:488px">%s</div>'
+               % ('<div class="t-title" style="margin-top:12px">Lists</div><div class="small">Three of them fill themselves</div>'
+                  '<div style="position:relative;height:300px;margin-top:40px">%s%s%s</div>' % (cov(16, "", "position:absolute;width:150px;left:150px;top:30px;rotate:8deg"), cov(21, "", "position:absolute;width:150px;left:90px;top:14px;rotate:2deg"), cov(28, "", "position:absolute;width:156px;left:30px;top:0;rotate:-5deg")),
+                  lists_sheet.replace('<div class="grab"></div>', "").replace("padding-top:26px", "")), 262, "lists")
+    body = ('<div class="cap">Phone</div><div class="frames">%s%s%s</div>'
+            % (fig(p1, "<b>Folders that fill themselves.</b> Finished exists. New beside it: Want to read (the mark the server keeps), the Notebook, and any filter you kept. Their look in the drawer is the Lists drawer’s; only the rows are drawn here."),
+               fig(p2, "<b>Keep a filter as a folder.</b> BookOrbit’s smart collections, reduced to one button in the Filters sheet yabai already has."),
+               fig(p3, "<b>An author.</b> From a book’s details. The pile on the colour, what is read and what is left, in series order. BookOrbit’s “15 unread of 16” as a page.")))
+    body += '<div class="cap">Tablet</div><div class="frames">%s</div>' % fig(t, "<b>Lists on the tablet.</b> The open folder’s pile on the colour, the folders on the side sheet.", "tabletwrap")
+    body += ('<div class="verdict"><h3>Verdict</h3><ul>'
+             '<li><b>Want to read: take.</b> BookOrbit keeps it as a status of the book (code); to check on Grimmory. It keeps the server’s order.</li>'
+             '<li><b>A kept filter: take, small.</b> No server needed. BookOrbit’s own smart lists were read in its docs only; whether a key may list them is not checked.</li>'
+             '<li><b>Author page: maybe.</b> Cheap for books, and it gives “what else by her” a place. Useless for comics, where the series is the unit.</li></ul></div>')
+    page("lists", "Folders that fill themselves, and authors", '<p>From BookOrbit’s Want to read mark, its smart collections and its Your authors card.</p>', body)
+
+
+def build_moments():
+    fin = ('<div class="on-colour" style="padding:70px 24px 0;text-align:center">%s<div class="small" style="margin-top:22px;letter-spacing:.08em;text-transform:uppercase">Finished</div>'
+           '<div class="bk" style="font-size:32px;line-height:1.05;margin-top:4px">The Lantern Road</div><div class="small" style="margin-top:6px">9 days · 11 h 21 · 19 sittings · your 22nd this year</div>'
+           '<div style="font-size:34px;letter-spacing:8px;margin-top:22px;color:#ffffff66"><span style="color:#fff">★★★★</span>★</div><div class="small">Touch to rate</div>'
+           '<div style="display:flex;flex-direction:column;gap:10px;margin-top:28px"><span class="btn glass" style="height:52px">%s Next: The Last Lantern</span>'
+           '<div style="display:flex;gap:10px"><span class="btn glass" style="flex:1">Add a note</span><span class="btn glass" style="flex:1">Not finished</span></div></div></div>'
+           % (cov(15, "", "width:170px;margin:0 auto"), ic("book")))
+    p1 = phone(fin, 262, d=None)
+    card = ('<div class="on-colour" style="padding:64px 20px 0"><div class="row"><span class="gbtn glass">%s</span><span class="small">A picture of this line</span></div>'
+            '<div style="margin-top:22px;border-radius:28px;padding:34px 26px 26px;background:radial-gradient(ellipse 90%% 80%% at 90%% 0,hsl(52 60%% 40%%),transparent),hsl(38 46%% 22%%);box-shadow:0 26px 50px rgb(0 0 0/.45),inset 0 1px 0 #ffffff3d">'
+            '<div class="bk" style="font-size:29px;line-height:1.22">The fog does not hide the hill; it only asks you to remember it.</div>'
+            '<div style="display:flex;gap:12px;align-items:center;margin-top:28px">%s<div><div style="font:700 14px Manrope">A Field Guide to Fog</div><div class="small">Mae Blake</div></div></div></div>'
+            '<div class="chips" style="margin-top:22px;justify-content:center"><span class="chip" aria-current="true" style="background:#ffffff26;color:#fff;box-shadow:none">Book’s colour</span><span class="chip" style="background:#ffffff14;color:#fff">Paper</span><span class="chip" style="background:#ffffff14;color:#fff">Graphite</span></div>'
+            '<div style="display:flex;gap:10px;margin-top:22px"><span class="btn glass" style="flex:1">Save</span><span class="btn glass" style="flex:1">Share</span></div></div>' % (ic("close"), cov(9, "", "width:38px")))
+    p2 = phone(card, 38, d=None)
+    def pan(x, y, w, h, hue, on=False):
+        return '<i style="position:absolute;left:%dpx;top:%dpx;width:%dpx;height:%dpx;border-radius:3px;background:linear-gradient(140deg,hsl(%d 45%% %d%%),hsl(%d 50%% %d%%));%s"></i>' % (
+            x, y, w, h, hue, 46 if on else 20, hue + 30, 26 if on else 11, "box-shadow:0 0 0 2px #fff,0 18px 40px #000;z-index:2;scale:1.12" if on else "opacity:.55")
+    comic = ('<div style="position:absolute;inset:0;background:#08090a"></div><div style="position:absolute;left:24px;top:110px;width:342px;height:520px">%s%s%s%s%s</div>'
+             '<div class="rbar"><span>%s</span><span>Star Courier #4</span><span>%s</span></div>'
+             '<div class="rbar low"><span>Panel 2 of 5</span><span style="display:flex;gap:6px">%s</span><span>Page 9 of 24</span></div>'
+             % (pan(0, 0, 342, 150, 210), pan(0, 160, 200, 190, 20, True), pan(210, 160, 132, 190, 280), pan(0, 360, 130, 160, 150), pan(140, 360, 202, 160, 330),
+                ic("back"), ic("more"), "".join('<i style="width:6px;height:6px;border-radius:3px;background:currentColor;opacity:%s"></i>' % (1 if i == 1 else .3) for i in range(5))))
+    p3 = phone(comic, d=None, clock="#fff")
+    word = ('<div class="pop" style="left:22px;right:22px;top:452px;display:block;padding:16px 18px"><div class="row"><b class="bk" style="font-size:22px">wick</b><span class="small">noun</span></div>'
+            '<div style="font:520 14px/1.45 Manrope;margin-top:6px">The cord in a lamp or candle that draws the oil or wax up to the flame.</div>'
+            '<div class="row" style="margin-top:12px"><span class="small">From the dictionary on this device</span><span class="chip" aria-current="true">%s Keep %s</span></div></div>' % (ic("mark", "width:14px;height:14px;vertical-align:-2px"), NEW))
+    p4 = phone(reader_page(False).replace("from the wick.", '<mark class="sel">from the wick.</mark>') + '<div class="rbar"><span>%s</span><span>The Lantern Road</span><span>%s</span></div>%s' % (ic("back"), ic("more"), word), d=None, clock="var(--fg)")
+    w1 = ('<div style="border-radius:26px;padding:16px;color:#fff;display:flex;gap:14px;align-items:center;background:radial-gradient(ellipse 90%% 80%% at 90%% 0,hsl(276 60%% 40%%),transparent),hsl(262 46%% 22%%);box-shadow:0 10px 24px rgb(0 0 0/.3)">%s'
+          '<div style="flex:1"><div class="bk" style="font-size:21px;line-height:1.05">The Lantern Road</div><div class="small" style="color:#ffffffc8">34%% · 5 h 9 min left</div><div class="line" style="margin-top:10px"><i style="width:34%%"></i></div></div></div>' % cov(15, "", "width:62px"))
+    w2 = ('<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px"><div class="jc done" style="margin:0;padding:16px;border-radius:26px"><h3>This week</h3><div class="sum" style="font-size:30px">5 h 18</div>%s</div>'
+          '<div class="jc days" style="margin:0;padding:16px;border-radius:26px"><h3>In a row</h3><div class="sum" style="font-size:30px">4<small>days</small></div><div class="says">21 of 24 for 2026</div></div></div>' % week([53, 46, 0, 0, 22, 85, 112]))
+    apps = "".join('<i style="aspect-ratio:1;border-radius:16px;background:#ffffff1f;display:block"></i>' for _ in range(8))
+    p5 = ('<div class="phone" style="background:linear-gradient(160deg,#2b3350,#141722 60%%,#3a2a3f)"><div class="clock" style="color:#fff"><span>9:41</span><i></i></div>'
+          '<div style="padding:70px 22px 0">%s%s<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:26px;padding:0 6px">%s</div></div></div>' % (w1, w2, apps))
+    t = tablet('<div class="backpane" style="width:1140px;display:flex;gap:70px;align-items:center;padding:40px 80px">%s<div style="flex:1"><div class="small" style="letter-spacing:.08em;text-transform:uppercase">Finished</div>'
+               '<div class="bk" style="font-size:50px;line-height:1">The Lantern Road</div><div style="font:600 17px Manrope;margin-top:10px">9 days · 11 h 21 · 19 sittings · your 22nd this year</div>'
+               '<div style="font-size:40px;letter-spacing:10px;margin-top:26px;color:#ffffff66"><span style="color:#fff">★★★★</span>★</div>'
+               '<div style="display:flex;gap:10px;margin-top:30px"><span class="btn glass" style="height:52px">%s Next: The Last Lantern</span><span class="btn glass" style="height:52px">Add a note</span><span class="btn glass" style="height:52px">Not finished</span></div></div></div>'
+               % (cov(15, "", "width:300px"), ic("book")), 262)
+    body = ('<div class="cap">Phone</div><div class="frames">%s%s%s%s%s</div>'
+            % (fig(p1, "<b>The last page.</b> When the server’s rule says finished: how long it took, stars, the next book, and Not finished for when it was not. BookOrbit throws confetti here; this is the calm version."),
+               fig(p2, "<b>A line as a picture.</b> From a highlight’s menu or the Notebook. The card is the book’s colour, the line in Crimson Pro."),
+               fig(p3, "<b>Panel by panel.</b> A comic read one panel at a time on a phone; the page dims behind. BookOrbit has it. The comic reader’s bars are still Loop 1.0."),
+               fig(p4, "<b>A word.</b> Hold a word for its meaning; Keep puts it in the Notebook. BookOrbit serves dictionaries and a word review."),
+               fig(p5, "<b>Home-screen widgets.</b> The book on its colour, the week, the row. Not a yabai screen: the phone’s own.")))
+    body += '<div class="cap">Tablet</div><div class="frames">%s</div>' % fig(t, "<b>The last page on the tablet.</b> All of it on the colour.", "tabletwrap")
+    body += ('<div class="verdict"><h3>Verdict</h3><ul>'
+             '<li><b>The last page: take, with the reading log.</b> It is where stars and “not finished” are asked at the right moment, and it needs nothing the log does not need.</li>'
+             '<li><b>A line as a picture: small, after highlights.</b> Drawn on the device.</li>'
+             '<li><b>Widgets: small, either time.</b> They read what the app already holds. Two separate pieces of work, Android and iPhone.</li>'
+             '<li><b>A word: maybe.</b> Android and iOS both have a system dictionary; BookOrbit’s own dictionaries were read in its docs only, not tried.</li>'
+             '<li><b>Panel by panel: not recommended now.</b> Finding panels is the hard part; BookOrbit does it on the server and whether a key may fetch panels is not checked. Large, and a tablet does not need it.</li></ul></div>')
+    page("moments", "Small moments", '<p>Smaller things BookOrbit does around reading: finishing a book, sharing a line, comics on a phone, a word, widgets. The last three were read in its docs, not seen live.</p>', body)
+
+
 if __name__ == "__main__":
-    for f in (build_index, build_dashboard, build_journal, build_book_log, build_highlights, build_series, build_listening, build_companion, build_year):
+    for f in (build_index, build_dashboard, build_journal, build_book_log, build_highlights, build_series, build_listening, build_companion, build_year, build_lists, build_moments):
         f()
     print("wrote", ", ".join(s + ".html" for s, _ in PAGES))

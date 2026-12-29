@@ -3,7 +3,7 @@
 Research and a design proposal (track B of the BookOrbit work), second round, 29 December 2026. **Nothing here is built or
 decided; every design choice is the owner's.** Track A (BookOrbit as a server) is the orchestrator's `BOOKORBIT_PLAN.md`.
 
-**The mockups: `docs/design/bookorbit-ideas/index.html`.** Nine pages on the current look (`../loop.css`), phone and landscape
+**The mockups: `docs/design/bookorbit-ideas/index.html`.** Eleven pages on the current look (`../loop.css`), phone and landscape
 tablet, with a Graphite / Paper switch. Serve `docs/design` (`python3 -m http.server --directory docs/design`) and open
 `/bookorbit-ideas/`. They are written by `build.py` in that folder. The first round's three sketches were drawn on Loop 1.0
 and are gone; the long first version of this file is in git (`0c44c4ad`).
@@ -62,11 +62,18 @@ Decide when back; my recommendation is first in each line. Nothing waits on thes
 | 8 | Notebook: every mark from every book, a folder in Lists | `highlights.html` | the same | **?** | small after 7 |
 | 9 | Series ladder: read, now, not yet, missing | `series.html` | volume numbers (both have them) | yes | small |
 | 10 | What next: three picks with a reason, by the time you have | `series.html` | nothing; counted on the device | yes | small |
-| 10a | Want to read: a self-filling folder in Lists | not drawn | the book’s status (code) | **?** | small |
+| 10a | Want to read: a self-filling folder in Lists | `lists.html` | the book’s status (code) | **?** | small |
+| 10b | A filter kept as a folder | `lists.html` | nothing | yes | small |
+| 10c | The last page: time it took, stars, next book, Not finished | `moments.html` | the same reads as idea 1 | stars and next only | small, with idea 1 |
+| 10d | A highlight as a picture | `moments.html` | nothing | yes | small, after 7 |
+| 10e | Home-screen widgets: the book, the week | `moments.html` | nothing | yes | small, twice (Android, iPhone) |
+| 10f | An author's page | `lists.html` | nothing | yes | small; maybe |
+| 10g | A word's meaning, kept in the Notebook | `moments.html` | the device's dictionary; BookOrbit's own **?** | yes | small; maybe |
 | 11 | Year in review, On this day | `year.html` | nothing new | yes | small, after 1 to 4 |
 | 12 | Who is this, Where you were (AI, no spoilers) | `companion.html` | the server's AI routes (**?**) | no | medium, last |
 | 13 | Audiobook player, mini player, switch reading and listening | `listening.html` | audio routes (**?**) | no | large |
 | no | Home tab, achievements, challenges, Discover, requests | `dashboard.html` C, `companion.html` | closed to other apps or the server's own job | | |
+| no | Comics panel by panel | `moments.html` | panels found by the server (**?**) | no | large |
 
 Sizes are my guess from reading the code, not measured. Read aloud is already in `READER_FEATURES_PLAN.md` (nothing built
 there yet); BookOrbit adds only "listening counts as a sitting".
