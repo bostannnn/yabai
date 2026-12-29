@@ -549,3 +549,22 @@ this plan's orchestrator runs it is the owner's to say.
   download, a second device, two users. The app was not opened after slice 6's fix round or the detekt refactor.
   An EPUB's place goes up as a percentage only. Parked for the owner: "Remove server", deleting a BookOrbit shelf,
   pinning the server's version, Codex's wording and look in slices 3, 5 and 6, the test key.
+- **30 December, 02:30. Android is joined and walked; it waits for the owner.** On the owner's "yes" the server
+  session joined both stacks on the local branch `android/bookorbit-joined` (merge `7aae9cd3`, no conflict; tip
+  `ff701507`, whose copy of this file holds that session's own account). One Codex review of the late refactor, slice
+  6's fixes and the join: the refactor changed no behaviour; one critical and seven high findings elsewhere (another
+  account's rows uploaded after a key switch, six unsafe retries or overwrites, highlights lost when the server merges
+  two books), all in one fix round `f28dd76f`. A sitting over midnight at a month's end counted in both months: fixed,
+  test first (`d12c8c1b`, orchestrator's decision, the rule is "the period it starts in"). The walk found three
+  faults, all fixed: a saved EPUB place kept "waiting to upload", finish / Mark unread / finish on one day left the
+  server unread (`0f63eb3c`), and Done in the list editor under the system bar, which `main` has too (`b873e245`,
+  an inset, no change of look). Its report: 3,208 unit tests without a failure. Checked by the orchestrator: the last
+  pass's log ends `BUILD SUCCESSFUL`; 452 files against `main`, nothing under `ios/`, no token, one schema (38), no
+  `@Suppress`, no detekt config change, no address or key; books 2351 and 5069 on the server have no rating and no
+  dates, 34 collections, no `yabai-test`; three of the 70 screenshots (Journal Overview and comics on a tablet, Days
+  on a phone), which are in the current look. Not checked by the orchestrator: the code line by line, the test
+  reports. Open: the fix rounds after the review were not reviewed again; a finish day when the time zone changes
+  before upload; no slower retries; streamed pages without a size limit (as Kavita); an EPUB's place as a percentage
+  only; highlights are on the device only and not kept apart between two servers with the same book numbers; PDF,
+  an offline download, a second device and two users never tried live; nothing ran on the owner's tablet or phone;
+  no app tests or server walks (they come once before a version). The owner has not judged any screen.
