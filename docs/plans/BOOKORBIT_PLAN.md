@@ -527,6 +527,30 @@ PDF, a download for offline, the key without "Download books", a second device, 
 Slices 1 to 6 changed nothing in Room: no table, no column, no migration, and `screens/4a-annotations-db` (version 38)
 is not merged into this stack. Later work here that needs a migration merges that branch first and takes 39.
 
+## The joined branch (30 December 2026)
+
+`android/bookorbit-joined`, local only: slice 6 (`d386f14c`) with the screens stack (`screens/4-highlights`, `11a6adb8`)
+merged in. The merge had no conflicts; Room 38 (the `annotations` table) needs nothing from BookOrbit.
+
+- **With the new screens.** The Journal and Days show BookOrbit sittings; a BookOrbit book has its reading log; highlights and
+  notes work in a BookOrbit EPUB and are kept under `bookorbit:item:<id>` with source `BOOKORBIT`. Highlights stay on the device.
+- **One Codex review** of the detekt refactor, the slice 6 fix round and the merge: one critical finding (reading from another
+  account uploaded after a key switch), seven high, three medium, one low. All fixed in `f28dd76f`; the month boundary in the
+  Journal (a sitting over midnight counted in both months) in `d12c8c1b`.
+- **Three faults the walk found, fixed without a second review:** a saved place kept "waiting to upload" (the server answers
+  `superseded` with its own copy); finish, Mark unread, finish again on one day left the server unread (`0f63eb3c`, both tried
+  live on the test comic); Done in the list editor sat under the system bar (`b873e245`, `main` has the same bug).
+- **Full pass on the PC on `0f63eb3c`:** 3,219 tests, 46 skipped, none failed; the debug build, detekt and lint pass. No app tests.
+- **A first sync from empty** completes on the emulator: 228 requests on the tablet, 237 on the phone, about 20 seconds, no writes.
+- **Known limit:** highlights are not kept apart for two BookOrbit servers or users whose books share numbers (the same holds
+  for Kavita and Grimmory).
+- **Not tried:** the first upload of a book never read before (only the two test items may be written); an upload after the app
+  was updated in place stayed queued once and could not be repeated; PDF, downloads, a second device, a user switch, live.
+- **Writes on the server** were made only to book 2351 and comic 5069 and undone on 30 December, checked by reading: both unread,
+  no rating, note, place, attempts or sittings from the walk; 34 collections as before. "Last changed" times, achievements and the
+  audit log cannot be put back.
+- Screenshots of the walk were kept outside the repo; what looked wrong went to the orchestrator's report.
+
 ## Not verified
 
 - User name and password sign-in, token renewal (code only; no password was entered anywhere).
