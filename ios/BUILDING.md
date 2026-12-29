@@ -48,6 +48,11 @@ ios/scripts/kit-test.sh -j 3 --disable-automatic-resolution --no-parallel
 ios/scripts/ci-smoke.sh -jobs 3
 ```
 
+The Swift tests draw real windows, so two settings of the Mac matter. GitHub's has Reduce Motion on: a test that
+needs an animation sets `\._accessibilityReduceMotion` to `false` itself. It also has no trackpad, so its scroll bars
+would take room from the content; `kit-test.sh` turns that off there. On a Mac with only a mouse, set "Show scroll
+bars" to "When scrolling" before you run them.
+
 On a version tag the [Android release workflow](../.github/workflows/release-apk.yml)
 publishes the APK first. It then runs the iOS checks and attaches `yabai-ios-unsigned.ipa`
 to that release if they pass. The unsigned IPA is a build artifact. It cannot be installed

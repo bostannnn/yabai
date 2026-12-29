@@ -40,6 +40,8 @@ import YabaiUI
       }
       stage.still = pause ? 0 : nil
       return stage.frame(width: 393, height: 852).appTheme(DesignTokens.graphite)
+        // There is no flight with Reduce Motion, which GitHub's Mac has on.
+        .environment(\._accessibilityReduceMotion, false)
     }
 
     let host = NSHostingView(rootView: scene(false))
