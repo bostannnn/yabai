@@ -21,7 +21,7 @@ class BookOrbitLibraryManagement internal constructor(
         store.updateSession { saved ->
             val current = checkNotNull(saved)
             check(current.sameAccountAndServer(expected))
-            current.copy(librarySync = current.librarySync.copy(ids = ids.toSet(), confirmed = true))
+            current.copy(requestedLibraries = ids.toSet())
         }
     }
 }

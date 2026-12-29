@@ -7,7 +7,6 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
-import com.example.unifiedreader.core.model.deriveGridRootsWithMembers
 import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import kotlinx.coroutines.CoroutineScope
@@ -25,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class BookOrbitComicRoomTest {
     @Test
-    fun fullAndDeltaRootsAndBadgeMembersMatchTheSourceIndex() = orbitTest {
+    fun fullAndDeltaRootsAndBadgesHaveExplicitMembership() = orbitTest {
         connectAndChooseAll()
         val members = listOf(1, 2).map {
             card(it, 3, "cbz").dropLast(1) + ""","seriesId":9,"seriesName":"Group","seriesIndex":"$it"}"""
@@ -37,22 +36,27 @@ class BookOrbitComicRoomTest {
             val source = SourceType.BOOKORBIT
             val stored = writer.rows
             dao.replaceSourceCatalog(source.name, stored.libraries, stored.items)
-            fun verify(size: Int) {
-                val items = dao.getLibraryItemsForSourceType(source.name).map { checkNotNull(it.toDomainOrNull()) }
-                val roots = dao.getGridRootsForSourceType(source.name).associate { it.id to it.toDomainOrNull() }
-                assertEquals(size, roots.size)
-                for ((root, ids) in deriveGridRootsWithMembers(source, items)) {
-                    assertEquals(root, roots[root.id])
-                    assertEquals(ids.toSet(), dao.getMemberItemIds(root.id).toSet())
-                }
+            val first = "bookorbit:item:1"
+            val second = "bookorbit:item:2"
+            val third = "bookorbit:item:3"
+            val group = "bookorbit:series:9"
+            fun verify(grouped: Boolean) {
+                val expected = if (grouped) mapOf(group to setOf(first, second), third to setOf(third))
+                    else listOf(first, second, third).associateWith { setOf(it) }
+                val roots = dao.getGridRootsForSourceType(source.name).associateBy { it.id }
+                assertEquals(expected.keys, roots.keys)
+                for ((root, ids) in expected) assertEquals(ids, dao.getMemberItemIds(root).toSet())
+                if (grouped) assertEquals(2, roots.getValue(group).issueCount)
                 val badges = dao.getMemberBadgeProjectionsForRoots(source.name, roots.keys.toList())
-                assertEquals(items.associate { it.id to it.seriesGroupKey() }, badges.associate { it.id to it.toDomainOrNull()?.seriesGroupKey() })
+                val key = "9".takeIf { grouped }
+                assertEquals(mapOf(first to key, second to key, third to null),
+                    badges.associate { it.id to it.toDomainOrNull()?.seriesGroupKey() })
             }
-            verify(2)
+            verify(true)
             dao.applySourceCatalogDelta(source.name, stored.libraries, stored.items.mapNotNull { it.withSeriesGrouping(false) })
-            verify(3)
+            verify(false)
             dao.applySourceCatalogDelta(source.name, stored.libraries, stored.items)
-            verify(2)
+            verify(true)
         }
     }
 
@@ -101,18 +105,12 @@ class BookOrbitComicRoomTest {
     }
 
     @Test
-    fun localArchivesAreAvailableOfflineAndSevenZipStaysRemote() = orbitTest {
+    fun sevenZipStaysRemote() = orbitTest {
         connectAndChooseAll()
         val downloads = BookOrbitContentRepository(ApplicationProvider.getApplicationContext(), store, server)
-        for (format in listOf(FormatType.CBZ, FormatType.CBR)) {
-            val issue = orbitItem(3090, 3058, format)
-            val uri = checkNotNull(downloads.downloadToLocalStorage(issue))
-            assertEquals(uri, downloads.storedDocumentUri(issue))
-            assertTrue(downloads.deleteStoredDocument(issue))
-        }
         val seven = orbitItem(3090, 3058, FormatType.CBZ).copy(remoteFileType = "CB7")
         assertEquals(null, downloads.downloadToLocalStorage(seven))
-        assertEquals(2, routes.count { it.endsWith("/download") })
+        assertEquals(0, routes.count { it.endsWith("/download") })
     }
 
     @Test

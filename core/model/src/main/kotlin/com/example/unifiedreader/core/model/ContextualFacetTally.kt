@@ -35,15 +35,15 @@ internal class ContextualFacetTally(private val tagKindOf: (String) -> LibraryTa
         metadata: ReadableItemFacetMetadata,
     ) {
         // Views and the domains of the enum chips always describe the unfiltered catalog.
-        views.add(item.libraryId, location, status)
-        formats.putIfAbsent(item.format, 0)
+        views.add(item.facetLibraries, location, status)
+        item.facetFormats.forEach { formats.putIfAbsent(it, 0) }
         fileLocations.putIfAbsent(location, 0)
         if (missed.size <= 1) {
-            if (counts(LibraryFilterPanel.Format)) formats.merge(item.format, 1, Int::plus)
+            if (counts(LibraryFilterPanel.Format)) item.facetFormats.forEach { formats.merge(it, 1, Int::plus) }
             if (counts(LibraryFilterPanel.Location)) fileLocations.merge(location, 1, Int::plus)
             if (counts(LibraryFilterPanel.ReadingStatus) && status != null) readingStatuses.merge(status, 1, Int::plus)
             if (counts(LibraryFilterPanel.Pages)) pages.add(pageCount)
-            if (counts(LibraryFilterPanel.Library)) libraries.add(listOf(item.libraryId))
+            if (counts(LibraryFilterPanel.Library)) libraries.add(item.facetLibraries)
             addMetadata(metadata)
         }
         missed.clear()

@@ -6,7 +6,7 @@ internal val ItemProgressSummary.isComplete: Boolean
     get() = isFinished || fraction >= 0.999f
 
 internal val ItemProgressSummary.hasStarted: Boolean
-    get() = fraction > 0f
+    get() = fraction > 0f || (pageWithoutCount && !isJustStarted)
 
 /**
  * Not started, in progress or finished: the one answer for the reading shelf, the library's heading and

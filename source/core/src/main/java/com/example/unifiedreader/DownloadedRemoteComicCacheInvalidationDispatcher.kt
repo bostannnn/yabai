@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.remoteItemSourceType
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -10,10 +12,10 @@ import kotlinx.coroutines.flow.map
 
 @Singleton
 class DownloadedRemoteComicCacheInvalidationDispatcher @Inject constructor() {
+    private val sourceListeners = CopyOnWriteArrayList<(SourceType) -> Unit>()
+    private data class Invalidation(val itemId: String? = null, val source: SourceType? = null)
     private val listeners = CopyOnWriteArrayList<(String) -> Unit>()
-    private val invalidatedItemIds = MutableSharedFlow<String>(
-        extraBufferCapacity = 16,
-    )
+    private val invalidations = MutableSharedFlow<Invalidation>(extraBufferCapacity = 16)
 
     fun register(
         listener: (String) -> Unit,
@@ -23,14 +25,23 @@ class DownloadedRemoteComicCacheInvalidationDispatcher @Inject constructor() {
 
     fun observeInvalidations(
         itemId: String,
-    ): Flow<Unit> = invalidatedItemIds
-        .filter { invalidatedItemId -> invalidatedItemId == itemId }
-        .map { Unit }
+    ): Flow<Unit> = invalidations.filter {
+        it.itemId == itemId || (it.source != null && it.source == remoteItemSourceType(itemId))
+    }.map { Unit }
+
+    fun registerSource(listener: (SourceType) -> Unit) {
+        sourceListeners += listener
+    }
+
+    fun invalidateSource(source: SourceType) {
+        sourceListeners.forEach { it(source) }
+        invalidations.tryEmit(Invalidation(source = source))
+    }
 
     fun invalidate(
         itemId: String,
     ) {
-        invalidatedItemIds.tryEmit(itemId)
+        invalidations.tryEmit(Invalidation(itemId = itemId))
         listeners.forEach { listener -> listener(itemId) }
     }
 }

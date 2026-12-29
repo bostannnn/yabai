@@ -74,6 +74,7 @@ data class ReadableItem(
     val bookMetadata: BookMetadata? = null,
     val comicMetadata: ComicMetadata? = null,
     val remoteSeries: RemoteSeries? = null,
+    val seriesFacets: SeriesFacets? = null,
 )
 
 data class ReadingProgress(

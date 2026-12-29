@@ -81,7 +81,7 @@ fun countLibraryViews(
 ): Map<LibraryView, Int> {
     val tally = LibraryViewTally()
     items.forEach { item ->
-        tally.add(item.libraryId, item.fileLocation(downloadedRemoteItemIds), readingStatusProvider(item))
+        tally.add(item.facetLibraries, item.fileLocation(downloadedRemoteItemIds), readingStatusProvider(item))
     }
     return tally.counts()
 }
@@ -93,9 +93,9 @@ internal class LibraryViewTally {
     private var notStarted = 0
     private var onThisDevice = 0
 
-    fun add(libraryId: String, location: LibraryFileLocation, status: LibraryReadingStatus?) {
+    fun add(libraryIds: List<String>, location: LibraryFileLocation, status: LibraryReadingStatus?) {
         total++
-        byLibrary.merge(libraryId, 1, Int::plus)
+        libraryIds.forEach { byLibrary.merge(it, 1, Int::plus) }
         when (status) {
             LibraryReadingStatus.IN_PROGRESS -> inProgress++
             LibraryReadingStatus.NOT_STARTED -> notStarted++

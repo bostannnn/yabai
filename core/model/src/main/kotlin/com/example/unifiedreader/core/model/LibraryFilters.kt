@@ -127,8 +127,8 @@ fun applyLibraryFilters(
     if (filters.isEmpty) return items
     return items.filter { item ->
         val facetMetadata = item.facetMetadata()
-        filters.formats.matches(item.format) &&
-            filters.includesLibrary(item.libraryId) &&
+        item.facetFormats.any { filters.formats.matches(it) } &&
+            item.facetLibraries.any(filters::includesLibrary) &&
             filters.fileLocations.matches(item.fileLocation(downloadedRemoteItemIds)) &&
             filters.readingStatuses.matches(readingStatusProvider(item)) &&
             (filters.pages?.matches(pageCountProvider(item)) ?: true) &&
@@ -198,8 +198,8 @@ fun buildLibraryFilterFacets(
     items: List<ReadableItem>,
     downloadedRemoteItemIds: Set<String> = emptySet(),
 ): LibraryFilterFacets = LibraryFilterFacets(
-    formats = items.map(ReadableItem::format).distinctByEnumOrder(),
-    libraries = items.map(ReadableItem::libraryId).distinctByTextOrder(),
+    formats = items.flatMap(ReadableItem::facetFormats).distinctByEnumOrder(),
+    libraries = items.flatMap(ReadableItem::facetLibraries).distinctByTextOrder(),
     fileLocations = items.map { item -> item.fileLocation(downloadedRemoteItemIds) }.distinctByEnumOrder(),
     authors = items.flatMap { item -> item.facetMetadata().authors }.distinctByAuthorOrder(),
     series = items.flatMap { item -> item.facetMetadata().series }.distinctByTextOrder(),
@@ -224,8 +224,8 @@ fun buildContextualLibraryFilterFacets(
         val status = readingStatusProvider(item)
         val pages = pageCountProvider(item)
         val metadata = item.facetMetadata()
-        tally.check(LibraryFilterPanel.Format, filters.formats.matches(item.format))
-        tally.check(LibraryFilterPanel.Library, filters.includesLibrary(item.libraryId))
+        tally.check(LibraryFilterPanel.Format, item.facetFormats.any { filters.formats.matches(it) })
+        tally.check(LibraryFilterPanel.Library, item.facetLibraries.any(filters::includesLibrary))
         tally.check(LibraryFilterPanel.Location, filters.fileLocations.matches(location))
         tally.check(LibraryFilterPanel.ReadingStatus, filters.readingStatuses.matches(status))
         tally.check(LibraryFilterPanel.Pages, filters.pages?.matches(pages) ?: true)

@@ -15,6 +15,7 @@ internal fun LibraryBrowseOptionsSelector(
     fadeReadItems: Boolean,
     showSortOptions: Boolean,
     availableSortModes: List<LibrarySortMode> = LibrarySortMode.entries,
+    countSort: String = LibrarySortMode.ISSUE_COUNT.label,
     lockedSortLabel: String? = null,
     onSortModeChanged: (LibrarySortMode) -> Unit,
     onGridCellSizeDpChanged: (Int) -> Unit,
@@ -30,14 +31,14 @@ internal fun LibraryBrowseOptionsSelector(
         label = when {
             seriesOptions != null -> seriesOptions.first { it.selected }.label
             lockedSortLabel != null -> "Order"
-            showSortOptions -> sortMode.label
+            showSortOptions -> sortMode.caption(countSort)
             else -> "View"
         },
         selected = sanitizedGridCellSizeDp != defaultLibraryGridCellSizeDp || fadeReadItems ||
             sortChanged(series, showSortOptions, sortMode, sortReversed, lockedSortLabel),
         optionSections = when {
             seriesOptions != null -> listOf(LibraryBrowseOptionSection("series", "Sort by", seriesOptions))
-            catalogSort -> listOf(catalogOptions(availableSortModes, sortMode, sortReversed))
+            catalogSort -> listOf(catalogOptions(availableSortModes, sortMode, sortReversed, countSort))
             else -> emptyList()
         },
         lockedOption = lockedSortLabel?.let { label ->
@@ -69,17 +70,20 @@ private fun sortChanged(
     else -> showSort && (mode != defaultLibrarySortMode || reversed)
 }
 
+private fun LibrarySortMode.caption(countSort: String) = if (this == LibrarySortMode.ISSUE_COUNT) countSort else label
+
 private fun catalogOptions(
     modes: List<LibrarySortMode>,
     selected: LibrarySortMode,
     reversed: Boolean,
+    countSort: String,
 ) = LibraryBrowseOptionSection(
     id = LibraryBrowseSortSectionId,
     title = "Sort by",
     options = modes.map { mode ->
         LibraryBrowseOption(
             id = mode.name,
-            label = mode.label,
+            label = mode.caption(countSort),
             selected = mode == selected,
             order = mode.orderDescription(reversed).takeIf { mode == selected },
         )

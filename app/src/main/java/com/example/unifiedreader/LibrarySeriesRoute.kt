@@ -8,14 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.isStreamOnly
 import com.example.unifiedreader.feature.library.LibrarySeriesDownloads
 import com.example.unifiedreader.feature.library.LibrarySeriesOffers
 import com.example.unifiedreader.feature.library.LibrarySeriesPage
-import com.example.unifiedreader.feature.library.librarySeriesDownloadBatch
+import com.example.unifiedreader.feature.library.librarySeriesDownloadOffer
 import com.example.unifiedreader.feature.library.librarySeriesGrid
 import com.example.unifiedreader.feature.library.librarySeriesKind
-import com.example.unifiedreader.feature.library.librarySeriesMissing
 import com.example.unifiedreader.feature.library.librarySeriesRead
 import com.example.unifiedreader.feature.library.sortedInCanonicalSeriesIssueOrder
 import kotlinx.coroutines.Dispatchers
@@ -58,12 +56,11 @@ internal fun rememberLibrarySeriesPage(
     )
 }
 
-/** A series belongs to one source library. Its files can be known before the rest of the catalog. */
-internal fun AppUiState.seriesFilesKnown(): Boolean {
-    val first = sourceItems.firstOrNull() ?: return false
-    return selectedSource != SourceType.LOCAL && isSelectedSourceHydrated &&
-        (isRemoteItemLocalStateKnown || first.remoteItemLocalStateSourceLibraryScopeId() in remoteItemLocalStateKnownSourceLibraryScopeIds)
-}
+internal fun AppUiState.seriesFilesKnown(): Boolean =
+    selectedSource != SourceType.LOCAL && isSelectedSourceHydrated && sourceItems.isNotEmpty() &&
+        (isRemoteItemLocalStateKnown || sourceItems.all {
+            it.remoteItemLocalStateSourceLibraryScopeId() in remoteItemLocalStateKnownSourceLibraryScopeIds
+        })
 
 @Composable
 private fun rememberSeriesDownloads(
@@ -78,16 +75,9 @@ private fun rememberSeriesDownloads(
     val local = state.locallyAvailableRemoteItemIds
     val queued = state.downloadingRemoteItemIds
     val active = state.remoteDownloadActionAvailability.activeDownloadingItemIds
-    var remaining by remember(issues) { mutableStateOf<List<ReadableItem>?>(null) }
-    var busy by remember(issues) { mutableStateOf(false) }
+    var offer by remember(issues) { mutableStateOf<Pair<List<ReadableItem>, Boolean>?>(null) }
     LaunchedEffect(issues, progress, local, queued, active) {
-        val (missing, running) = withContext(Dispatchers.Default) {
-            val items = librarySeriesMissing(issues, progress, local)
-            librarySeriesDownloadBatch(items, queued, active)
-        }
-        remaining = missing
-        busy = running
+        offer = withContext(Dispatchers.Default) { librarySeriesDownloadOffer(issues, progress, local, queued, active) }
     }
-    if (remaining?.isEmpty() == true && issues.any(ReadableItem::isStreamOnly)) return null
-    return remaining?.let { LibrarySeriesDownloads(it, busy, download, ::downloadSizeLabel, sizeOf, openQueue) }
+    return offer?.let { (missing, busy) -> LibrarySeriesDownloads(missing, busy, download, ::downloadSizeLabel, sizeOf, openQueue) }
 }

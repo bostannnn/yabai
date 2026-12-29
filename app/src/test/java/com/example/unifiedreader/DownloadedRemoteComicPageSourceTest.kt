@@ -436,7 +436,7 @@ private fun File.rewriteStoredRar(
     writeBytes(storedRarBytes(*entries))
 }
 
-private fun storedRarBytes(
+internal fun storedRarBytes(
     vararg entries: Pair<String, ByteArray>,
 ): ByteArray = ByteArrayOutputStream().use { output ->
     output.write(byteArrayOf(0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00))
@@ -505,7 +505,7 @@ private fun ByteArray.rarCrc32(): Int {
     return crc.value.toInt()
 }
 
-private fun testPngBytes(): ByteArray {
+internal fun testPngBytes(): ByteArray {
     val bitmap = Bitmap.createBitmap(32, 48, Bitmap.Config.ARGB_8888)
     bitmap.eraseColor(Color.WHITE)
     return ByteArrayOutputStream().use { output ->

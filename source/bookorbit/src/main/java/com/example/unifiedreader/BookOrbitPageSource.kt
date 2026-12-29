@@ -16,7 +16,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -46,6 +47,8 @@ class BookOrbitPageSource @Inject constructor(
 ) {
     override val pagePreviewStrategy = RemoteComicPagePreviewStrategy.PageImagePreview
 
+    override fun pageCacheNamespace(session: BookOrbitStoredSession) = session.pageCacheIdentity
+
     override fun activeSessionFor(item: ReadableItem) = store.activeSessionFor(item)
 
     override suspend fun downloadPageBytes(
@@ -65,10 +68,9 @@ class BookOrbitPageSource @Inject constructor(
     private val counts = MutableStateFlow(Counts())
     private val countLock = Mutex()
 
-    private fun ReadableItem.key(): FileKey? {
+    private fun ReadableItem.key(session: BookOrbitStoredSession? = activeSessionFor(this)): FileKey? {
         if (sourceType != SourceType.BOOKORBIT || format !in ComicReaderFormats) return null
-        val session = activeSessionFor(this) ?: return null
-        return FileKey(session.instanceId ?: session.baseUrl, remoteFileId ?: return null)
+        return FileKey(session?.pageCacheIdentity ?: return null, remoteFileId ?: return null)
     }
 
     override fun getPages(item: ReadableItem): List<ComicPageSpec> {
@@ -76,27 +78,34 @@ class BookOrbitPageSource @Inject constructor(
         return super.getPages(item.copy(pageCount = count))
     }
 
-    override fun observePages(item: ReadableItem) = flow {
-        val session = activeSessionFor(item)
-        val key = item.key()
-        if (session != null && key != null) countLock.withLock {
-            val initial = counts.value
-            if ((initial.values[key] ?: 0) > 0) return@withLock
-            counts.update { it.copy(values = it.values - key) }
-            val count = runSuspendCatching {
-                server.withSession(session) { it.media.getPageCount(item.fileId) }.also {
-                    connectivity.recordReaderContentSuccess(SourceType.BOOKORBIT)
-                }
-            }.onFailure { onReaderContentFailure(item, it) }.getOrDefault(-1)
-            counts.update { state ->
-                if (state.generation != initial.generation) state else {
-                    val values = state.values + (key to count)
-                    state.copy(values = if (values.size > COUNT_CACHE_SIZE) values - values.keys.first() else values)
+    private fun BookOrbitStoredSession?.matches(other: BookOrbitStoredSession?): Boolean =
+        if (this == null) other == null else other != null &&
+            pageCacheIdentity == other.pageCacheIdentity && sameAccountAndServer(other)
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    override fun observePages(item: ReadableItem) = combine(
+        counts.map { it.generation }.distinctUntilChanged(),
+        store.sessionFlow.distinctUntilChanged { a, b -> a.matches(b) },
+    ) { generation, session -> generation to session }
+        .transformLatest { (generation, session) ->
+            val key = item.key(session)
+            if (session != null && key != null) countLock.withLock {
+                if (generation != counts.value.generation || !session.matches(store.sessionFlow.value)) return@withLock
+                if ((counts.value.values[key] ?: 0) > 0) return@withLock
+                val count = runSuspendCatching {
+                    server.withSession(session) { it.media.getPageCount(item.fileId) }.also {
+                        connectivity.recordReaderContentSuccess(SourceType.BOOKORBIT)
+                    }
+                }.onFailure { onReaderContentFailure(item, it) }.getOrDefault(-1).coerceAtLeast(-1)
+                counts.update { state ->
+                    if (state.generation != generation || !session.matches(store.sessionFlow.value)) state else {
+                        val values = state.values + (key to count)
+                        state.copy(values = if (values.size > COUNT_CACHE_SIZE) values - values.keys.first() else values)
+                    }
                 }
             }
-        }
-        emit(getPages(item))
-    }.flowOn(dispatchers.io)
+            if (generation == counts.value.generation && session.matches(store.sessionFlow.value)) emit(getPages(item))
+        }.flowOn(dispatchers.io)
 
     override fun pagesUnavailableDiagnostic(item: ReadableItem): ComicPagesUnavailableDiagnostic {
         val key = item.key()
@@ -110,7 +119,7 @@ class BookOrbitPageSource @Inject constructor(
     }
 
     override fun observePagesUnavailableDiagnostic(item: ReadableItem) =
-        counts.map { pagesUnavailableDiagnostic(item) }.distinctUntilChanged()
+        combine(counts, store.sessionFlow) { _, _ -> pagesUnavailableDiagnostic(item) }.distinctUntilChanged()
 
     override fun clear() {
         counts.update { Counts(it.generation + 1) }

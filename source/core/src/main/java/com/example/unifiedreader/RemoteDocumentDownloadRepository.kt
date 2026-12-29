@@ -65,6 +65,7 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
         downloadLocks.withLock(file) {
             storedDocumentUri(item)?.let { return@withLock }
             val session = sessionStore.activeSessionFor(item) ?: error(missingSessionMessage)
+            if (file != localFileFor(item, session)) return@withLock
             val remoteItemId = item.remoteId ?: error("Unable to resolve ${sourceType.displayName()} item id.")
             download(
                 session = session,
@@ -75,6 +76,7 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
             onStoredDocumentChanged(item)
             downloadedFromNetwork = true
         }
+        if (file != localFileFor(item)) return null
         return storedDocumentUri(item)?.let { uri ->
             RemoteItemDownloadResult(
                 uri = uri,
@@ -86,6 +88,7 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
     final override suspend fun storedDocumentItemIds(
         items: List<ReadableItem>,
     ): Set<String> = withContext(Dispatchers.IO) {
+        val session = sessionStore.sessionFlow.value
         val directory = downloadDirectory
         val names = documentFiles.listDocumentNames(directory)?.toHashSet()
         if (names == null) {
@@ -97,10 +100,10 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
         buildSet {
             for (item in items) {
                 if (!supports(item)) continue
-                val name = localFileFor(item).name
+                val name = localFileFor(item, session).name
                 if (name in names && documentFiles.isStoredDocument(File(directory, name))) add(item.id)
             }
-        }
+        }.takeIf { documentPrefix(session) == documentPrefix(sessionStore.sessionFlow.value) }.orEmpty()
     }
 
     final override suspend fun deleteStoredDocument(
@@ -131,8 +134,10 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
         extension: String,
     ): String = item.remoteDocumentCacheFileName(extension)
 
-    private fun localFileFor(item: ReadableItem): File =
-        File(downloadDirectory, cacheFileName(item, item.format.name.lowercase()))
+    protected open fun documentPrefix(session: Session?): String = ""
+
+    private fun localFileFor(item: ReadableItem, session: Session? = sessionStore.sessionFlow.value): File =
+        File(downloadDirectory, documentPrefix(session) + cacheFileName(item, item.format.name.lowercase()))
 }
 
 internal open class RemoteDocumentFiles {

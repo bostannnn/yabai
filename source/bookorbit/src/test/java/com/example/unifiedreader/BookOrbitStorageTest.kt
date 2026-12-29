@@ -56,7 +56,7 @@ class BookOrbitStorageTest {
         assertEquals(2, (sync() as SourceSyncExecutionResult.Success).itemCount)
         management.select(setOf(second))
         assertTrue(runSuspendCatching { management.select(emptySet()) }.isFailure)
-        assertEquals(setOf(second), store.sessionFlow.value?.librarySync?.ids)
+        assertEquals(setOf(first, second), store.sessionFlow.value?.librarySync?.ids)
         pages += books
         assertEquals(1, (sync() as SourceSyncExecutionResult.Success).itemCount)
         assertEquals(second, writer.rows.libraries.single().id)

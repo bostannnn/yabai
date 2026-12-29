@@ -96,6 +96,7 @@ internal fun LibraryFilterRow(
                         fadeReadItems = fadeReadItems,
                         showSortOptions = showSortControl,
                         availableSortModes = availableSortModes,
+                        countSort = heading?.countSort ?: LibrarySortMode.ISSUE_COUNT.label,
                         lockedSortLabel = lockedSortLabel,
                         onSortModeChanged = onSortModeChanged,
                         onGridCellSizeDpChanged = onGridCellSizeDpChanged,

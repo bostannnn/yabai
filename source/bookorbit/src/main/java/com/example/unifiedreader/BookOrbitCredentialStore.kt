@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.unifiedreader.core.model.LibrarySyncState
+import com.example.unifiedreader.core.model.sha256Hex
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.bookorbit.BookOrbitContract
 import com.example.unifiedreader.data.bookorbit.BookOrbitVersion
@@ -25,8 +26,13 @@ data class BookOrbitStoredSession(
     val userId: Long? = null,
     val cardRevisions: Map<Long, String> = emptyMap(),
     val progressEchoes: Map<Long, Long> = emptyMap(),
+    // Transient. Only the choice applied to Room is written to preferences.
+    internal val requestedLibraries: Set<String>? = null,
 ) : AccessTokenStoredSession, AddressedSession<BookOrbitStoredSession>, VersionedSourceSession,
     SourceSyncRequest, LibrarySyncSession {
+    internal val pageCacheIdentity = (instanceId?.trim()?.takeIf(String::isNotEmpty)?.let { "instance:$it" }
+        ?: "primary:" + (normalizeServerBaseUrl(baseUrl) ?: baseUrl.trim().trimEnd('/'))).sha256Hex()
+
     override val libraryCacheKey get() = listOfNotNull(instanceId, userId).joinToString(":")
     override val sourceType = SourceType.BOOKORBIT
     override val username = ""

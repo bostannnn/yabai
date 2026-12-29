@@ -14,6 +14,19 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LibraryRouteHeaderTest {
+    @Test
+    fun aCrossLibraryDownloadWaitsForEveryLibrary() {
+        val source = SourceType.BOOKORBIT
+        val issues = books.mapIndexed { i, book -> book.copy(sourceType = source, libraryId = "library-$i") }
+        val scopes = issues.map { it.remoteItemLocalStateSourceLibraryScopeId() }
+        val state = AppUiState(
+            selectedSource = source, sourceItems = issues, hydratedSources = setOf(source),
+            remoteItemLocalStateKnownSourceLibraryScopeIds = setOf(scopes.first()),
+        )
+        assertEquals(false, state.seriesFilesKnown())
+        assertEquals(true, state.copy(remoteItemLocalStateKnownSourceLibraryScopeIds = scopes.toSet()).seriesFilesKnown())
+    }
+
     private val books = listOf(
         sampleItem(id = "book-1", title = "First", format = FormatType.EPUB),
         sampleItem(id = "book-2", title = "Second", format = FormatType.EPUB),

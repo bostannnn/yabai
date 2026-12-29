@@ -40,6 +40,19 @@ fun librarySeriesDownloadBatch(
     return if (remaining.isEmpty()) missing to missing.isNotEmpty() else remaining to false
 }
 
+/** An empty batch means “On this device” only when the entire series can be saved. */
+fun librarySeriesDownloadOffer(
+    issues: List<ReadableItem>,
+    progress: Map<String, ItemProgressSummary>,
+    onDevice: Set<String>,
+    queued: Set<String>,
+    active: Set<String>,
+): Pair<List<ReadableItem>, Boolean>? {
+    val missing = librarySeriesMissing(issues, progress, onDevice)
+    if (missing.isEmpty() && issues.any(ReadableItem::isStreamOnly)) return null
+    return librarySeriesDownloadBatch(missing, queued, active)
+}
+
 class LibrarySeriesDownloads(
     val missing: List<ReadableItem>,
     val active: Boolean,

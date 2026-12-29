@@ -102,6 +102,7 @@ class BookOrbitFirstSyncTest {
 
         suspend fun openPicker() = coroutineScope { actions(this).open() }
         suspend fun cancel() = coroutineScope { actions(this).cancel() }
+        suspend fun group(id: String) = coroutineScope { actions(this).showSeries(id, true) }
         suspend fun confirm(id: String) = coroutineScope { actions(this).sync(setOf(id)) }
     }
 
@@ -143,7 +144,11 @@ class BookOrbitFirstSyncTest {
                 assertEquals(2, lists)
                 pending.release.complete(Unit)
 
-                val missing = App(this, http, catalog, FakeRemoteLibraryCacheStore())
+                val emptyCache = object : RemoteLibraryCacheStore by FakeRemoteLibraryCacheStore() {
+                    override suspend fun getCachedLibraries(sourceType: SourceType, baseUrl: String, username: String): List<Library> =
+                        emptyList()
+                }
+                val missing = App(this, http, catalog, emptyCache)
                 missing.libraryRefresh()
                 missing.cancelWithoutWriting()
                 assertEquals(3, lists)
@@ -157,6 +162,12 @@ class BookOrbitFirstSyncTest {
                 assertNotNull(missing.connection.libraryPicker)
                 missing.cancel()
                 assertEquals(confirmed, store.sessionFlow.value?.librarySync)
+                val offeredBefore = missing.connection.availableLibraries
+                assertEquals(3, offeredBefore.size)
+                missing.group(offered[1])
+                testScheduler.runCurrent()
+                assertTrue(checkNotNull(missing.connection.librarySync).showsSeries(offered[1]))
+                assertEquals(offeredBefore, missing.connection.availableLibraries)
                 assertEquals(1, queries)
 
                 ids = listOf(2, 3, 4)

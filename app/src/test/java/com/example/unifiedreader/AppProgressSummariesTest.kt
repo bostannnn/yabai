@@ -18,6 +18,24 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AppProgressSummariesTest {
+    @Test
+    fun firstStreamedPageKeepsItsStatusAndAnIndexAloneStillResumes() {
+        val issue = book.copy(format = FormatType.CBZ, sourceType = SourceType.BOOKORBIT)
+        val saved = ReaderProgressSnapshot(issue.id, LocatorType.PAGE, page = 0, percent = 0.125)
+        for (item in listOf(issue, issue.copy(pageCount = 8))) {
+            val first = summary(item, saved)
+            assertEquals(1, first.currentPage)
+            assertEquals(LibraryReadingStatus.NOT_STARTED, first.readingStatus())
+            assertNull(first.tileLabel)
+        }
+        val third = summary(issue, saved.copy(page = 2, percent = null))
+        assertEquals(3, third.currentPage)
+        assertEquals("Page 3", third.tileLabel)
+        assertEquals("Page 3", third.detailLabel)
+        assertNull(third.tileBarFraction)
+        assertEquals(LibraryReadingStatus.IN_PROGRESS, third.readingStatus())
+    }
+
     private val book = ReadableItem(
         id = "local:book",
         sourceType = SourceType.LOCAL,

@@ -51,10 +51,12 @@ class BookOrbitCatalogPreservationTest {
     private val first = book(1)
     private val second = book(2)
     private var books = listOf(first, second)
+    private var offline = false
     private fun book(id: Int) =
         """{"id":$id,"libraryId":$id,"hasCover":false,"files":[{"id":$id,"format":"epub","role":"primary"}]}"""
 
     private fun client() = HttpClient(MockEngine { request ->
+        if (offline) throw java.io.IOException()
         val route = request.url.encodedPath.removePrefix("/api/v1/")
         when (route) {
             "app-info" -> respond("""{"version":"3.14.0"}""")
@@ -141,8 +143,23 @@ class BookOrbitCatalogPreservationTest {
                 assertTrue(sync() is SourceSyncExecutionResult.Success)
                 verify(both)
 
+                val applied = checkNotNull(store.sessionFlow.value).librarySync
+                select(2)
+                offline = true
+                assertTrue(sync() is SourceSyncExecutionResult.Failure)
+                assertEquals(applied, store.sessionFlow.value?.librarySync)
+                verify(both)
+                offline = false
+                assertTrue(sync() is SourceSyncExecutionResult.Success)
+                verify(both)
+
                 select(99)
                 val failure = sync() as SourceSyncExecutionResult.Failure
+                assertEquals(setOf(a.libraryId, b.libraryId), applied.ids)
+                assertEquals(applied.ids, failure.connection.librarySync?.ids)
+                assertEquals(applied.ids, store.sessionFlow.value?.librarySync?.ids)
+                remote.libraryManagement.showSeries(a.libraryId, true)
+                remote.libraryManagement.showSeries(a.libraryId, false)
                 assertTrue(failure.message.isNotBlank())
                 verify(both)
                 select(1, 2)
@@ -159,7 +176,19 @@ class BookOrbitCatalogPreservationTest {
                 assertTrue(cancelled.isCancelled)
                 verify(both)
 
-                books = listOf(first, """{"id":2,"libraryId":2,"files":[]}""")
+                val stored = db.remoteCatalogDao().getItemsForSourceType(source.name).single { it.id == b.id }
+                for (incomplete in listOf(
+                    """{"id":2,"libraryId":2}""",
+                    """{"id":2,"libraryId":2,"files":[]}""",
+                    second.replace("primary", "extra"),
+                    second.replace("\"epub\"", "null"),
+                )) {
+                    books = listOf(first, incomplete, """{"id":3,"libraryId":2}""")
+                    assertTrue(sync() is SourceSyncExecutionResult.Success)
+                    verify(both)
+                    assertEquals(stored, db.remoteCatalogDao().getItemsForSourceType(source.name).single { it.id == b.id })
+                }
+                books = listOf(first, second.replace("epub", "unsupported"))
                 assertTrue(sync() is SourceSyncExecutionResult.Success)
                 verify(setOf(a.id))
                 books = listOf(first)

@@ -118,7 +118,10 @@ class RemoteSourceConnectionController(
                 if (current.isConnecting && libraries.management != null) return@collectLatest
                 if (!current.isConnecting) {
                     form.update(updateState) { connection ->
-                        remoteSource.refreshedConnectionState(connection.withStoredSession(session))
+                        val restored = connection.withStoredSession(session)
+                        remoteSource.refreshedConnectionState(
+                            if (libraries.management == null) restored else restored.copy(availableLibraries = libraries.saved),
+                        )
                     }
                 }
                 libraries.restore(session, form, updateState)

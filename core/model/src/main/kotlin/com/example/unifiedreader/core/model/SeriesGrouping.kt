@@ -41,6 +41,9 @@ fun buildSeriesContainer(
         id = seriesContainerId(sourceType, seriesKey),
         sourceType = sourceType,
         libraryId = firstIssue.libraryId,
+        seriesFacets = if (grouping.globalSeriesIds) SeriesFacets(
+            issues.map(ReadableItem::libraryId).distinct(), issues.map(ReadableItem::format).distinct(),
+        ) else null,
         remoteId = seriesKey,
         remoteFileId = firstIssue.remoteFileType.takeIf { grouping.usesRemoteFileId },
         title = seriesTitle,

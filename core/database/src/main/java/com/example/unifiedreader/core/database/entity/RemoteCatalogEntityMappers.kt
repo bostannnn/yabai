@@ -101,6 +101,7 @@ fun ReadableItem.toEntity(
 
 fun ReadableItemEntity.toDomainOrNull(): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
+    val series = remoteFileType.storedSeries(source)
     return ReadableItem(
         id = id,
         sourceType = source,
@@ -108,8 +109,8 @@ fun ReadableItemEntity.toDomainOrNull(): ReadableItem? {
         remoteId = remoteId,
         isLocalImport = isLocalImport,
         remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.fileType(),
-        remoteSeries = remoteFileType.storedSeries(),
+        remoteFileType = remoteFileType.fileType(series),
+        remoteSeries = series,
         title = title,
         format = format.toFormatType(),
         kind = kind.toReadableItemKind(),
@@ -126,6 +127,7 @@ fun ReadableItemEntity.toDomainOrNull(): ReadableItem? {
 
 fun ReadableItemLibraryEntity.toDomainOrNull(): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
+    val series = remoteFileType.storedSeries(source)
     return ReadableItem(
         id = id,
         sourceType = source,
@@ -133,8 +135,8 @@ fun ReadableItemLibraryEntity.toDomainOrNull(): ReadableItem? {
         remoteId = remoteId,
         isLocalImport = isLocalImport,
         remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.fileType(),
-        remoteSeries = remoteFileType.storedSeries(),
+        remoteFileType = remoteFileType.fileType(series),
+        remoteSeries = series,
         title = title,
         format = format.toFormatType(),
         kind = kind.toReadableItemKind(),
@@ -190,27 +192,20 @@ fun ReadableItem.toGridRootEntity(): LibraryGridRootEntity = LibraryGridRootEnti
 
 fun LibraryGridRoot.toMemberEntities(): List<LibraryRootMemberEntity> =
     memberItemIds.map { itemId ->
-        LibraryRootMemberEntity(
-            rootId = root.id,
-            itemId = itemId,
-            sourceType = root.sourceType.name,
-            libraryId = root.libraryId,
-        )
+        LibraryRootMemberEntity(rootId = root.id, itemId = itemId, sourceType = root.sourceType.name, libraryId = root.libraryId)
     }
 
 fun ReadableItem.toRootFacetEntities(): List<LibraryRootFacetEntity> =
     libraryRootFacetEntries().map { entry ->
         LibraryRootFacetEntity(
-            rootId = id,
-            sourceType = sourceType.name,
-            libraryId = libraryId,
-            dimension = entry.dimension.name,
-            value = entry.value,
+            rootId = id, sourceType = sourceType.name, libraryId = libraryId,
+            dimension = entry.dimension.name, value = entry.value,
         )
     }
 
 fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
+    val series = remoteFileType.storedSeries(source)
     return ReadableItem(
         id = id,
         sourceType = source,
@@ -218,8 +213,8 @@ fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? {
         remoteId = remoteId,
         isLocalImport = isLocalImport,
         remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.fileType(),
-        remoteSeries = remoteFileType.storedSeries(),
+        remoteFileType = remoteFileType.fileType(series),
+        remoteSeries = series,
         title = title,
         format = format.toFormatType(),
         kind = kind.toReadableItemKind(),
@@ -242,6 +237,7 @@ fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? {
  */
 fun LibraryMemberBadgeProjection.toDomainOrNull(): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
+    val series = remoteFileType.storedSeries(source)
     return ReadableItem(
         id = id,
         sourceType = source,
@@ -250,8 +246,8 @@ fun LibraryMemberBadgeProjection.toDomainOrNull(): ReadableItem? {
         // Part of the downloaded-file name ({id}-{remoteFileId}.{ext}); required so the window's download
         // scan finds members' downloaded files (else container download status lags to the full-catalog scan).
         remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.fileType(),
-        remoteSeries = remoteFileType.storedSeries(),
+        remoteFileType = remoteFileType.fileType(series),
+        remoteSeries = series,
         title = title,
         format = format.toFormatType(),
         kind = kind.toReadableItemKind(),

@@ -29,8 +29,8 @@ data class LibraryRootFacetEntry(
 fun ReadableItem.libraryRootFacetEntries(): List<LibraryRootFacetEntry> {
     val metadata = facetMetadata()
     return buildList {
-        add(LibraryRootFacetEntry(LibraryFacetDimension.FORMAT, format.name))
-        add(LibraryRootFacetEntry(LibraryFacetDimension.LIBRARY, libraryId))
+        facetFormats.forEach { add(LibraryRootFacetEntry(LibraryFacetDimension.FORMAT, it.name)) }
+        facetLibraries.forEach { add(LibraryRootFacetEntry(LibraryFacetDimension.LIBRARY, it)) }
         metadata.authors.forEach { value -> add(LibraryRootFacetEntry(LibraryFacetDimension.AUTHOR, value)) }
         metadata.series.forEach { value -> add(LibraryRootFacetEntry(LibraryFacetDimension.SERIES, value)) }
         metadata.publishers.forEach { value -> add(LibraryRootFacetEntry(LibraryFacetDimension.PUBLISHER, value)) }
@@ -39,3 +39,9 @@ fun ReadableItem.libraryRootFacetEntries(): List<LibraryRootFacetEntry> {
         metadata.languages.forEach { value -> add(LibraryRootFacetEntry(LibraryFacetDimension.LANGUAGE, value)) }
     }
 }
+
+/** A global root counts once in each distinct member library and format. */
+data class SeriesFacets(val libraries: List<String>, val formats: List<FormatType>)
+
+val ReadableItem.facetLibraries get() = seriesFacets?.libraries ?: listOf(libraryId)
+val ReadableItem.facetFormats get() = seriesFacets?.formats ?: listOf(format)

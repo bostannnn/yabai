@@ -19,7 +19,6 @@ import com.example.unifiedreader.core.database.entity.ReadingProgressEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemLibraryEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
 import com.example.unifiedreader.core.database.entity.RemoteLibraryCacheEntity
-import com.example.unifiedreader.core.database.entity.changedSeriesGrouping
 import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.database.entity.toGridRootEntity
 import com.example.unifiedreader.core.database.entity.toMemberEntities
@@ -32,48 +31,6 @@ import com.example.unifiedreader.core.model.deriveGridRootsWithMembers
 import com.example.unifiedreader.core.model.profile
 import kotlinx.coroutines.flow.Flow
 
-private const val READABLE_ITEM_LIBRARY_SELECT = """
-    SELECT
-        id,
-        sourceType,
-        libraryId,
-        remoteId,
-        isLocalImport,
-        remoteFileId,
-        remoteFileType,
-        title,
-        format,
-        kind,
-        pageCount,
-        coverUrl,
-        seriesCoverUrl,
-        CASE
-            WHEN description IS NULL THEN NULL
-            ELSE substr(description, 1, 512)
-        END AS description,
-        addedAtEpochMillis,
-        publishedYear,
-        bookAuthor,
-        bookAuthorsJson,
-        bookSeriesName,
-        bookPublishersJson,
-        bookGenresJson,
-        bookTagsJson,
-        bookLanguagesJson,
-        bookMoodsJson,
-        comicSeries,
-        comicIssueTitle,
-        comicVolume,
-        comicIssueNumber,
-        comicWritersJson,
-        comicPencillersJson,
-        comicPublishersJson,
-        comicGenresJson,
-        comicTagsJson,
-        comicLanguagesJson,
-        comicLocationsJson
-    FROM readable_items
-"""
 private const val SQLITE_BIND_SAFE_CHUNK_SIZE = 900
 
 @Dao
@@ -283,8 +240,8 @@ abstract class RemoteCatalogDao {
     @Query("DELETE FROM library_grid_roots WHERE sourceType = :sourceType")
     protected abstract fun deleteGridRootsForSourceType(sourceType: String)
 
-    @Query("DELETE FROM library_grid_roots WHERE libraryId = :libraryId")
-    protected abstract fun deleteGridRootsForLibrary(libraryId: String)
+    @Query("DELETE FROM library_grid_roots WHERE sourceType = :sourceType AND libraryId IN (:ids)")
+    protected abstract fun deleteGridRootsForLibraries(sourceType: String, ids: List<String>)
 
     @Query(
         "SELECT DISTINCT value FROM library_root_facets " +
@@ -298,8 +255,8 @@ abstract class RemoteCatalogDao {
     @Query("DELETE FROM library_root_facets WHERE sourceType = :sourceType")
     protected abstract fun deleteRootFacetsForSourceType(sourceType: String)
 
-    @Query("DELETE FROM library_root_facets WHERE libraryId = :libraryId")
-    protected abstract fun deleteRootFacetsForLibrary(libraryId: String)
+    @Query("DELETE FROM library_root_facets WHERE sourceType = :sourceType AND libraryId IN (:ids)")
+    protected abstract fun deleteRootFacetsForLibraries(sourceType: String, ids: List<String>)
 
     @Query(
         "SELECT itemId FROM library_root_members WHERE rootId = :rootId " +
@@ -313,8 +270,8 @@ abstract class RemoteCatalogDao {
     @Query("DELETE FROM library_root_members WHERE sourceType = :sourceType")
     protected abstract fun deleteRootMembersForSourceType(sourceType: String)
 
-    @Query("DELETE FROM library_root_members WHERE libraryId = :libraryId")
-    protected abstract fun deleteRootMembersForLibrary(libraryId: String)
+    @Query("DELETE FROM library_root_members WHERE sourceType = :sourceType AND libraryId IN (:ids)")
+    protected abstract fun deleteRootMembersForLibraries(sourceType: String, ids: List<String>)
 
     @Query(
         """
@@ -417,15 +374,11 @@ abstract class RemoteCatalogDao {
     /** Change only the grouping bit, preserving descriptions and every other catalog field. */
     @Transaction
     open fun regroupLibrary(sourceType: String, libraryId: String, grouped: Boolean) {
-        val files = seriesFiles(sourceType)
-        val changes = files.mapNotNull { file ->
-            if (file.libraryId != libraryId) return@mapNotNull null
-            file.remoteFileType.changedSeriesGrouping(grouped)?.let { SeriesUpdate(file.id, it) }
-        }
-        if (changes.isEmpty()) return
-        val affected = files.linkedLibraries(setOf(libraryId))
-        updateSeriesFiles(changes)
-        rebuildGridRootsForLibraries(sourceType, affected)
+        if (sourceType != SourceType.BOOKORBIT.name) return
+        val plan = seriesFiles(sourceType).regroupPlan(libraryId, grouped)
+        if (plan.updates.isEmpty()) return
+        updateSeriesFiles(plan.updates)
+        rebuildBatch(SourceType.BOOKORBIT, plan.libraries)
     }
 
     /** A global series can cross libraries. Rebuild the connected libraries together, including
@@ -447,17 +400,19 @@ abstract class RemoteCatalogDao {
         } else {
             libraryIds.map { setOf(it) }
         }
-        for (batch in batches) {
-            for (id in batch) {
-                deleteGridRootsForLibrary(id)
-                deleteRootFacetsForLibrary(id)
-                deleteRootMembersForLibrary(id)
-            }
-            val items = batch.flatMap { id ->
-                getLibraryItemsForLibrary(id).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
-            }
-            insertRoots(deriveGridRootsWithMembers(source, items))
+        for (batch in batches) rebuildBatch(source, batch)
+    }
+
+    private fun rebuildBatch(source: SourceType, libraries: Set<String>) {
+        libraries.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE).forEach { ids ->
+            deleteGridRootsForLibraries(source.name, ids)
+            deleteRootFacetsForLibraries(source.name, ids)
+            deleteRootMembersForLibraries(source.name, ids)
         }
+        val items = libraries.flatMap { id ->
+            getLibraryItemsForLibrary(id).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
+        }
+        insertRoots(deriveGridRootsWithMembers(source, items))
     }
 
     /**

@@ -4,6 +4,7 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.libraryPageCount
+import com.example.unifiedreader.core.model.profile
 
 /**
  * An item's length in pages, as the book page shows it and the Pages filter reads it: what the
@@ -40,7 +41,7 @@ internal fun buildPageCountByItemId(
             libraryItemPageCount(item, progressByItemId[item.id])
         } else {
             issues.mapNotNull { issue -> libraryItemPageCount(issue, progressByItemId[issue.id]) }
-                .takeIf(List<Int>::isNotEmpty)
+                .takeIf { it.isNotEmpty() && (it.size == issues.size || !item.sourceType.profile.comicPageCountOnOpen) }
                 ?.sum()
         }
         pageCount?.let { put(item.id, it) }

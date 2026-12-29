@@ -27,19 +27,19 @@ abstract class ServerDocumentReadCache<S : StoredSourceSession>(
 
     final override suspend fun documentUriForReading(item: ReadableItem): Uri? {
         if (!supports(item)) return null
-        val file = fileFor(item)
+        val session = store.activeSessionFor(item)
+        val file = fileFor(item, session)
         if (!file.hasReadableContent()) {
-            val session = store.activeSessionFor(item)
             if (session != null && item.remoteId != null && connectivity.canAttemptReaderContent(source)) {
                 fetch(item, session, file)
             }
         }
-        return Uri.fromFile(file).takeIf { file.hasReadableContent() }
+        return Uri.fromFile(file).takeIf { file == fileFor(item) && file.hasReadableContent() }
     }
 
     private suspend fun fetch(item: ReadableItem, session: S, file: File) {
         readCacheMutex.withLock {
-            if (file.hasReadableContent()) return@withLock
+            if (file != fileFor(item) || file.hasReadableContent()) return@withLock
             runSuspendCatching {
                 writeFileAtomically(file, "reader cache") { download(session, item, it) }
             }.onFailure { connectivity.recordReaderContentFailure(source, it) }.getOrThrow()
@@ -52,10 +52,18 @@ abstract class ServerDocumentReadCache<S : StoredSourceSession>(
     protected open fun cacheFileName(item: ReadableItem, extension: String) =
         item.remoteCacheFileName(extension, fileKey = item.remoteFileId)
 
-    private fun fileFor(item: ReadableItem) = File(
-        File(context.applicationContext.cacheDir, "${source.name.lowercase()}-reader-documents"),
-        cacheFileName(item, item.format.name.lowercase()),
-    )
+    protected open fun documentPrefix(session: S?): String = ""
+
+    private val directory get() = File(context.applicationContext.cacheDir, "${source.name.lowercase()}-reader-documents")
+
+    protected suspend fun clearDocuments(session: S) = readCacheMutex.withLock {
+        val prefix = documentPrefix(session)
+        require(prefix.isNotEmpty())
+        directory.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
+    }
+
+    private fun fileFor(item: ReadableItem, session: S? = store.sessionFlow.value) =
+        File(directory, documentPrefix(session) + cacheFileName(item, item.format.name.lowercase()))
 
     private fun File.hasReadableContent() = isFile && length() > 0L
 }

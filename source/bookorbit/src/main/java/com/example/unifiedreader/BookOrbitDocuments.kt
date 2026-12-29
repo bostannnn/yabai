@@ -24,6 +24,8 @@ private suspend fun BookOrbitServer.downloadFile(session: BookOrbitStoredSession
     }
 }
 
+private fun BookOrbitStoredSession?.documentPrefix() = (this?.pageCacheIdentity ?: "offline") + "-"
+
 @Singleton
 class BookOrbitDocumentReadCache @Inject constructor(
     @ApplicationContext context: Context,
@@ -31,6 +33,9 @@ class BookOrbitDocumentReadCache @Inject constructor(
     connectivity: RemoteSourceConnectivityPolicy,
     private val server: BookOrbitServer,
 ) : ServerDocumentReadCache<BookOrbitStoredSession>(context, SourceType.BOOKORBIT, store, connectivity) {
+    override fun documentPrefix(session: BookOrbitStoredSession?) = session.documentPrefix()
+    internal suspend fun discard(session: BookOrbitStoredSession) = clearDocuments(session)
+
     override fun cacheFileName(item: ReadableItem, extension: String) = item.remoteDocumentCacheFileName(extension)
 
     override suspend fun download(session: BookOrbitStoredSession, item: ReadableItem, temporaryFile: File) =
@@ -47,6 +52,7 @@ class BookOrbitContentRepository @Inject constructor(
     context, SourceType.BOOKORBIT, "bookorbit-documents", AppReadableFormats, store,
     "Connect to BookOrbit before opening books.",
 ) {
+    override fun documentPrefix(session: BookOrbitStoredSession?) = session.documentPrefix()
     override fun onStoredDocumentChanged(item: ReadableItem) = invalidation.invalidate(item.id)
 
     override suspend fun download(session: BookOrbitStoredSession, item: ReadableItem, remoteItemId: String, destination: File) =

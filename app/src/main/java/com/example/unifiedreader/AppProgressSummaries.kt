@@ -32,9 +32,14 @@ internal fun buildProgressSummaries(
             } else {
                 return@associateNotNull null
             }
-            if (comic && pageCount <= 0 && progress.percent != null && item.sourceType.profile.comicPageCountOnOpen) {
-                buildPercentProgressSummary(
-                    progress.percent, null, finished, progress.updatedAtEpochMillis,
+            if (comic && pageCount <= 0 && item.sourceType.profile.comicPageCountOnOpen && !finished) {
+                val page = pageIndex.coerceAtLeast(0) + 1
+                ItemProgressSummary(
+                    label = "Resume on page $page",
+                    fraction = progress.percent?.toFloat()?.coerceIn(0f, UnfinishedComicMaximum) ?: 0f,
+                    currentPage = page,
+                    lastReadAtEpochMillis = progress.updatedAtEpochMillis,
+                    pageWithoutCount = true,
                 )
             } else buildItemProgressSummary(
                 pageIndex = pageIndex,
