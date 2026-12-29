@@ -33,19 +33,26 @@ internal fun String?.orbitTime(): Long = toServerEpochMillisOrNull()
 internal fun ReadableItem.orbitSessions(
     remote: List<BookOrbitSession>,
     previous: List<JournalReadingSession>,
+    failedUpload: Boolean = false,
 ): List<JournalReadingSession> {
-    val pending = previous.filter { it.syncState != SyncState.CLEAN }
-    val local = previous.filter { it.syncState == SyncState.CLEAN && it.remoteSessionId?.toLongOrNull() == null }
-        .associateBy { it.startedAtEpochMillis }.toMutableMap()
-    val known = previous.associateBy { it.remoteSessionId }
-    return remote.filter { it.bookFileId == null || it.bookFileId == fileId }.distinctBy { it.id }.mapNotNull { row ->
+    val local = previous.filter {
+        it.syncState != SyncState.LOCAL_ONLY && it.remoteSessionId?.toLongOrNull() == null
+    }.toMutableList()
+    val known = previous.filter { it.syncState == SyncState.CLEAN }.associateBy { it.remoteSessionId }
+    val listed = remote.filter { it.bookId == bookId && (it.bookFileId == null || it.bookFileId == fileId) }.distinctBy { it.id }
+    val result = listed.map { row ->
         val start = row.startedAt.orbitTime()
         val end = row.endedAt.orbitTime()
         val seconds = row.durationSeconds ?: throw SerializationException("Missing BookOrbit duration.")
         requireOrbit(row.id != null && end >= start && seconds >= 0)
-        if (pending.any { it.startedAtEpochMillis == start }) return@mapNotNull null
         val remoteId = row.id.toString()
-        val existing = known[remoteId] ?: local.remove(start)
+        val existing = known[remoteId] ?: local.singleOrNull { it.startedAtEpochMillis == start }
+            ?: local.singleOrNull { kotlin.math.abs(it.startedAtEpochMillis - start) <= 60_000 }
+                ?.takeIf { candidate ->
+                    listed.count { kotlin.math.abs(it.startedAt.orbitTime() - candidate.startedAtEpochMillis) <= 60_000 } == 1
+                }
+        if (existing != null) local.remove(existing)
+        if (failedUpload && existing?.syncState == SyncState.DIRTY) return@map existing
         val to = row.endProgress ?: row.progressTo
         val from = row.progressFrom ?: to?.let { value -> row.progressDelta?.let { value - it } }
         JournalReadingSession(
@@ -70,4 +77,5 @@ internal fun ReadableItem.orbitSessions(
             remoteUpdatedAtEpochMillis = end,
         )
     }
+    return result + local.filter { it.remoteSessionId == null }.map { it.copy(syncState = SyncState.DIRTY) }
 }

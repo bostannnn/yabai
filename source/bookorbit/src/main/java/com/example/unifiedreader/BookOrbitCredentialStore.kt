@@ -22,14 +22,21 @@ data class BookOrbitStoredSession(
     val heldVersion: String? = null,
     val mergedBooks: Map<Long, Long> = emptyMap(),
     val features: List<String> = emptyList(),
+    val userId: Long? = null,
+    val cardRevisions: Map<Long, String> = emptyMap(),
+    val progressEchoes: Map<Long, Long> = emptyMap(),
 ) : AccessTokenStoredSession, AddressedSession<BookOrbitStoredSession>, VersionedSourceSession,
     SourceSyncRequest, LibrarySyncSession {
-    override val libraryCacheKey get() = instanceId.orEmpty()
+    override val libraryCacheKey get() = listOfNotNull(instanceId, userId).joinToString(":")
     override val sourceType = SourceType.BOOKORBIT
     override val username = ""
     override val refreshToken: String? = null
     override fun sameAccount(other: StoredSourceSession) =
-        other is BookOrbitStoredSession && accessToken == other.accessToken && sameInstance(other)
+        other is BookOrbitStoredSession && accessToken == other.accessToken && sameInstance(other) &&
+            (userId == null || other.userId == null || userId == other.userId)
+
+    internal fun sameOwner(other: BookOrbitStoredSession) = sameInstance(other) &&
+        if (userId != null) userId == other.userId else accessToken == other.accessToken
 
     internal fun sameInstance(other: BookOrbitStoredSession): Boolean {
         if (!instanceId.isNullOrBlank() && !other.instanceId.isNullOrBlank()) return instanceId == other.instanceId
@@ -79,6 +86,9 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         canDownload = decrypt(DOWNLOAD).toBoolean(),
         serverVersion = decrypt(VERSION),
         instanceId = decrypt(INSTANCE),
+        userId = decrypt(USER)?.toLongOrNull(),
+        cardRevisions = decrypt(REVISIONS).pairs(),
+        progressEchoes = decrypt(ECHOES).pairs().mapValues { it.value.toLong() },
         librarySync = LibrarySyncState(
             ids = decrypt(LIBRARIES).orEmpty().split(',').filter(String::isNotBlank).toSet(),
             confirmed = decrypt(CONFIRMED).toBoolean(),
@@ -97,6 +107,9 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         DOWNLOAD to session.canDownload.toString(),
         VERSION to session.serverVersion,
         INSTANCE to session.instanceId,
+        USER to session.userId?.toString(),
+        REVISIONS to session.cardRevisions.encodePairs(),
+        ECHOES to session.progressEchoes.encodePairs(),
         // BookOrbit library IDs are namespaced integers.
         LIBRARIES to session.librarySync.ids.joinToString(",").ifEmpty { null },
         CONFIRMED to session.librarySync.confirmed.toString(),
@@ -113,6 +126,9 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         const val MERGES = "merged_books"
         const val DOWNLOAD = "can_download"
         const val VERSION = "server_version"
+        const val USER = "user_id"
+        const val REVISIONS = "card_revisions"
+        const val ECHOES = "position_echoes"
         const val INSTANCE = "instance_id"
         const val LIBRARIES = "sync_libraries"
         const val CONFIRMED = "libraries_confirmed"
@@ -129,3 +145,9 @@ private fun Map<String, Boolean>.encodedChoices() =
 private fun String?.seriesChoices() = orEmpty().split(',').mapNotNull { entry ->
     entry.substringAfter('=').toBooleanStrictOrNull()?.let { entry.substringBefore('=') to it }
 }.toMap()
+
+private fun String?.pairs() = orEmpty().split(',').mapNotNull { pair ->
+    pair.substringBefore(':').toLongOrNull()?.let { it to pair.substringAfter(':') }
+}.toMap()
+
+private fun Map<Long, *>.encodePairs() = entries.joinToString(",") { "${it.key}:${it.value}" }.ifEmpty { null }

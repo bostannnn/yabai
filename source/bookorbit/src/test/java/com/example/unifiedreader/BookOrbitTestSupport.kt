@@ -100,7 +100,7 @@ internal class OrbitFixture : AutoCloseable {
             "series/6001/books" -> respond(seriesBooks)
             "cbz/files/5037/pages" -> respond(fixture("cbz-pages"))
             "books/3090/thumbnail" -> respond("image")
-            "books/3090" -> respond(fixture("book-detail-epub"))
+            "books/3090" -> respond(fixture("book-detail-epub").replaceFirst("2351", "3090"))
             "books/files/3058/download" -> respond("document", downloadStatus, downloadHeaders)
             else -> error("Unexpected route")
         }

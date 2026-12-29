@@ -29,7 +29,7 @@ class BookOrbitPositionSyncTest {
     )
 
     @Test
-    fun pageLocatorUsesTheRecordedIndexAndNotThePrintedNumber() {
+    fun pdfAssumesTheAnnotationIndexMatchesProgress() {
         // The position write fixture is a comic. The annotation fixture exposes both page conventions.
         val sample = Json.parseToJsonElement(fixture("annotations")).jsonArray[1].jsonObject
         val index = sample.getValue("page").jsonObject.getValue("page").jsonPrimitive.int
@@ -49,7 +49,7 @@ class BookOrbitPositionSyncTest {
             if (call.route == "PUT reading-progress") fixture("reading-progress-write") else "{}"
         }.use { device ->
             device.reader.put(pending.copy(locatorType = LocatorType.CFI, cfi = locator))
-            device.reader.put(pending.copy(itemId = pdf.id, locatorType = LocatorType.PAGE, page = 0))
+            device.reader.put(pending.copy(itemId = pdf.id, locatorType = LocatorType.PAGE, page = 0, updatedAtEpochMillis = time - 180_000))
             assertTrue(device.sync.pushPendingProgress(listOf(item, pdf)).isEmpty())
             val writes = device.calls.single { it.route.startsWith("PUT") }.json.getValue("writes").jsonArray
             val first = writes.first().jsonObject
@@ -98,7 +98,7 @@ class BookOrbitPositionSyncTest {
                 else -> "{}"
             }
         }.use { device ->
-            device.reader.put(pending.copy(updatedAtEpochMillis = time - 1))
+            device.reader.put(pending.copy(updatedAtEpochMillis = time - 180_000))
             device.sync.syncItem(item)
             val restored = checkNotNull(device.reader.getProgress(item))
             assertEquals(0.24, restored.percent)

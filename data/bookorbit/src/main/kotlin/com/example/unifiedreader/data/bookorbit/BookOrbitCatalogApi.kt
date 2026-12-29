@@ -56,7 +56,10 @@ internal class CatalogApi(private val http: BookOrbitHttp) : BookOrbitCatalogApi
 
     override suspend fun getLibraries() = http.read<List<LibraryDto>>("libraries").map { it.toDomain() }
 
-    override suspend fun getBook(bookId: Long) = http.read<BookDto>("books/$bookId").toDomain()
+    override suspend fun getBook(bookId: Long): BookOrbitBook {
+        val fields = http.read<kotlinx.serialization.json.JsonObject>("books/$bookId")
+        return http.bookDetail(fields)
+    }
 
     override suspend fun getBooksPage(query: BookOrbitQuery, page: Int, size: Int): BookOrbitPage<BookOrbitBook> {
         require(page >= 0 && size > 0)

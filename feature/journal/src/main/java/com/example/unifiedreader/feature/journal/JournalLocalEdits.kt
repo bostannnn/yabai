@@ -3,9 +3,11 @@ package com.example.unifiedreader.feature.journal
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.profile
 
-// For independent book fields, a missing acknowledgement on a pending entry means that
-// field changed. Preserve an earlier outstanding change across a second edit or a restart.
-internal fun ItemJournalEntry.forLocalEdit(previous: ItemJournalEntry?): ItemJournalEntry {
+// Independent fields share a row. Keep the acknowledged half-star value in the rating
+// receipt while it is pending, including through a second edit or process restart.
+internal fun ItemJournalEntry.forLocalEdit(
+    previous: ItemJournalEntry?, editRating: Boolean = true, editReview: Boolean = true,
+): ItemJournalEntry {
     val profile = sourceType.profile
     val edit = copy(
         remoteEntryId = previous?.remoteEntryId,
@@ -14,13 +16,23 @@ internal fun ItemJournalEntry.forLocalEdit(previous: ItemJournalEntry?): ItemJou
         syncState = profile.localJournalWriteSyncState,
     )
     if (!profile.independentJournalFields) return edit
-    val book = previous?.remoteEntryId ?: previous?.remoteReviewNoteId ?: itemId.substringAfterLast(':')
+    val book = itemId.substringAfterLast(':')
     val pending = previous?.syncState == SyncState.DIRTY
+    val changedRating = editRating && rating != previous?.rating
+    val changedText = editReview && reviewText.trim() != previous?.reviewText.orEmpty().trim()
+    if (!changedRating && !changedText && previous != null) return previous
+    val ratingReceipt = when {
+        pending && previous?.remoteEntryId?.startsWith("pending:") == true -> previous.remoteEntryId
+        changedRating -> "pending:${previous?.rating ?: 0}"
+        else -> book
+    }
     return edit.copy(
-        remoteEntryId = book.takeUnless { rating != previous?.rating || pending && previous?.remoteEntryId == null },
-        remoteReviewNoteId = book.takeUnless {
-            reviewText != previous?.reviewText.orEmpty() || pending && previous?.remoteReviewNoteId == null
-        },
+        syncState = if (changedRating || changedText) SyncState.DIRTY else SyncState.CLEAN,
+        rating = if (changedRating) rating else previous?.rating,
+        reviewText = if (changedText) reviewText else previous?.reviewText.orEmpty(),
+        reviewedAtEpochMillis = if (changedText) updatedAtEpochMillis else previous?.reviewedAtEpochMillis,
+        remoteEntryId = ratingReceipt,
+        remoteReviewNoteId = book.takeUnless { changedText || pending && previous?.remoteReviewNoteId == null },
     )
 }
 

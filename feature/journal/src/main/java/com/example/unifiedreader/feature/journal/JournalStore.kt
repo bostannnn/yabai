@@ -104,42 +104,32 @@ class RoomJournalRepository(
         }
     }
 
-    override suspend fun saveJournalEntry(
-        item: ReadableItem,
-        rating: Int?,
-        reviewText: String,
-    ) {
-        withContext(ioDispatcher) {
-            val now = nowEpochMillis()
-            val trimmedReview = reviewText.trim()
-            journalDao.updateJournalEntry(item.id) { row ->
-                val existingEntry = row?.toDomainOrNull()
-                item.toJournalEntry(
-                    rating = rating,
-                    reviewText = trimmedReview,
-                    reviewedAtEpochMillis = now.takeIf { trimmedReview.isNotBlank() },
-                    updatedAtEpochMillis = now,
-                ).forLocalEdit(existingEntry).toEntity()
-            }
+    override suspend fun saveJournalEntry(item: ReadableItem, rating: Int?, reviewText: String) =
+        saveEdit(item.id, rating, reviewText) { stars, text, date, now -> item.toJournalEntry(stars, text, date, now) }
+
+    override suspend fun saveJournalEntry(item: JournalItemRef, rating: Int?, reviewText: String) =
+        saveEdit(item.itemId, rating, reviewText, item.editRating, item.editReview) { stars, text, date, now ->
+            item.toJournalEntry(stars, text, date, now)
+        }
+
+    private suspend fun saveEdit(
+        id: String, rating: Int?, review: String, editRating: Boolean = true, editReview: Boolean = true,
+        entry: (Int?, String, Long?, Long) -> ItemJournalEntry,
+    ) = withContext(ioDispatcher) {
+        val now = nowEpochMillis()
+        journalDao.updateJournalEntry(id) { row ->
+            val old = row?.toDomainOrNull()
+            val text = review.trim()
+            entry(rating, text, now.takeIf { text.isNotEmpty() }, now).forLocalEdit(old, editRating, editReview).toEntity()
         }
     }
 
-    override suspend fun saveJournalEntry(
-        item: JournalItemRef,
-        rating: Int?,
-        reviewText: String,
-    ) {
-        withContext(ioDispatcher) {
-            val now = nowEpochMillis()
-            val trimmedReview = reviewText.trim()
-            journalDao.updateJournalEntry(item.itemId) { row ->
-                val existingEntry = row?.toDomainOrNull()
-                item.toJournalEntry(
-                    rating = rating,
-                    reviewText = trimmedReview,
-                    reviewedAtEpochMillis = now.takeIf { trimmedReview.isNotBlank() },
-                    updatedAtEpochMillis = now,
-                ).forLocalEdit(existingEntry).toEntity()
+    override suspend fun keepPendingEvents(itemIds: Set<String>) = withContext(ioDispatcher) {
+        itemIds.forEach { id ->
+            journalDao.updateReadingEvents(id) { events ->
+                journalDao.insertReadingEvents(events.filter { it.syncState == "DIRTY" || it.syncState == "FAILED" }
+                    .map { it.copy(syncState = SyncState.LOCAL_ONLY.name) })
+                null
             }
         }
     }

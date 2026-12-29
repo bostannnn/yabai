@@ -19,6 +19,8 @@ internal suspend fun BookOrbitApi.allHistory(): Map<Long?, List<BookOrbitHistory
         rows.addAll(page.items)
         requireOrbit(rows.size <= count && (page.items.isNotEmpty() || rows.size == count))
     } while (rows.size < count)
+    requireOrbit(rows.all { it.id != null && (it.bookId != null || it.removedAt != null) })
+    requireOrbit(rows.distinctBy { it.id }.size == rows.size)
     return rows.filter { it.removedAt == null }.groupBy { it.bookId }
 }
 
@@ -68,6 +70,18 @@ private fun BookOrbitTimeline.completeSessions(): List<BookOrbitSession>? {
     } else null
 }
 
-internal fun BookOrbitHistoryItem.asAttempt() = BookOrbitReadingAttempt(
-    id = id, bookId = bookId, startedOn = startedOn, endedOn = endedOn, outcome = outcome,
-)
+internal data class OrbitAttempts(val items: List<BookOrbitReadingAttempt>, val complete: Boolean)
+
+internal suspend fun BookOrbitApi.attemptsFor(book: Long): OrbitAttempts {
+    val page = sessions.getAttempts(book)
+    val valid = page.items.groupBy { it.id }.values.mapNotNull { group ->
+        group.singleOrNull()?.takeIf { it.id != null && it.bookId == book }
+    }
+    return OrbitAttempts(valid, valid.size == page.total && valid.size == page.items.size)
+}
+
+internal suspend fun BookOrbitApi.confirmedAttempts(book: Long): List<BookOrbitReadingAttempt> {
+    val page = attemptsFor(book)
+    requireOrbit(page.complete)
+    return page.items
+}

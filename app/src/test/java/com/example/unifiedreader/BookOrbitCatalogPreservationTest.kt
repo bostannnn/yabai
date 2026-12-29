@@ -15,6 +15,8 @@ import com.example.unifiedreader.feature.downloads.DownloadEntry
 import com.example.unifiedreader.feature.downloads.DownloadEntryStatus
 import com.example.unifiedreader.feature.downloads.QueuedDownloadItem
 import com.example.unifiedreader.feature.downloads.RoomDownloadQueueStore
+import com.example.unifiedreader.data.repository.JournalUploadLocks
+import com.example.unifiedreader.feature.journal.RoomJournalRepository
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
@@ -38,7 +40,7 @@ class BookOrbitCatalogPreservationTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val source = SourceType.BOOKORBIT
     private val session = BookOrbitStoredSession(
-        source.name, source.profile.serverUrlExample, accessToken = UUID.randomUUID().toString(), canDownload = true,
+        source.name, source.profile.serverUrlExample, readOnlyKey = true, accessToken = UUID.randomUUID().toString(), canDownload = true,
     )
     private val store = object : BookOrbitCredentialStore {
         override val sessionFlow = MutableStateFlow<BookOrbitStoredSession?>(session)
@@ -50,14 +52,20 @@ class BookOrbitCatalogPreservationTest {
     private val second = book(2)
     private var books = listOf(first, second)
     private fun book(id: Int) =
-        """{"id":$id,"libraryId":$id,"files":[{"id":$id,"format":"epub","role":"primary"}]}"""
+        """{"id":$id,"libraryId":$id,"hasCover":false,"files":[{"id":$id,"format":"epub","role":"primary"}]}"""
 
     private fun client() = HttpClient(MockEngine { request ->
         val route = request.url.encodedPath.removePrefix("/api/v1/")
         when (route) {
             "app-info" -> respond("""{"version":"3.14.0"}""")
-            "auth/me" -> respond("""{"authenticationMethod":"api_key","permissions":["library_download"]}""")
+            "auth/me" -> respond("""{"id":7,"authenticationMethod":"api_key","permissions":["library_download"]}""")
             "libraries" -> respond("""[{"id":1},{"id":2}]""")
+            "reading-history", "user-statistics/session-timeline", "reading-progress" -> respond("""{"items":[],"total":0}""")
+            "books/1", "books/2" -> {
+                val id = route.last()
+                if (books.none { it == book(id.digitToInt()) }) respond("", io.ktor.http.HttpStatusCode.NotFound)
+                else respond("""{"id":$id,"ratingExact":2}""")
+            }
             "books/query" -> respond("""{"items":[${books.joinToString()}],"total":${books.size}}""")
             "books/files/1/download", "books/files/2/download" -> respond("document")
             else -> error("Unexpected request")
@@ -75,7 +83,14 @@ class BookOrbitCatalogPreservationTest {
                 val writer = RoomRemoteCatalogRepository(db.remoteCatalogDao(), scope = backgroundScope)
                 val server = BookOrbitServer(http, store)
                 val downloads = BookOrbitContentRepository(context, store, server)
-                val service = BookOrbitCatalogSyncService(server, store, writer, reader)
+                val rows = BookOrbitJournalStore(db, RoomJournalRepository(db.journalDao(), db.remoteCatalogDao()))
+                val attempts = BookOrbitAttempts(rows)
+                val queueOwner = BookOrbitQueue(store, server)
+                val reading = BookOrbitProgressSyncService(
+                    queueOwner, reader, BookOrbitProgressUploads(reader, rows, queueOwner), attempts, rows,
+                    BookOrbitSourceJournalPusher(queueOwner, rows, attempts), BookOrbitJournalPull(queueOwner, rows), JournalUploadLocks(),
+                )
+                val service = BookOrbitCatalogSyncService(server, store, writer, reader, reading)
                 val coordinator = AppBookOrbitCoordinator(service, store, RemoteSourceConnectivityPolicy())
                 val remote = AppBookOrbitRemoteSource(coordinator, store)
                 suspend fun sync(onProgress: (SourceSyncProgress) -> Unit = {}): SourceSyncExecutionResult {
@@ -115,7 +130,7 @@ class BookOrbitCatalogPreservationTest {
                     assertEquals(positions.filterKeys { it in retained }, db.readingProgressDao().getAll().associateBy { it.itemId })
                     assertEquals(sessions.filterKeys { it in retained }, db.readerSessionStateDao().getAll().associateBy { it.itemId })
                     assertEquals(queue, db.downloadQueueDao().getAll().toSet())
-                    assertEquals(journal, db.journalDao().getJournalEntriesForSource(source.name).toSet())
+                    assertEquals(journal.filter { it.itemId in retained }.toSet(), db.journalDao().getJournalEntriesForSource(source.name).toSet())
                     assertEquals(both, downloads.storedDocumentItemIds(items))
                 }
 
@@ -163,7 +178,8 @@ class BookOrbitCatalogPreservationTest {
         journalDao().insertJournalEntry(
             ItemJournalEntryEntity(
                 item.id, source.name, item.libraryId, item.title, null, item.kind.name, item.format.name,
-                rating = 4, reviewText = "", reviewedAtEpochMillis = null, updatedAtEpochMillis = 1,
+                rating = 4, reviewText = "", reviewedAtEpochMillis = null, updatedAtEpochMillis = 0,
+                remoteEntryId = item.remoteId, remoteReviewNoteId = item.remoteId,
             ),
         )
         val file = QueuedDownloadItem(

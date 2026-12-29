@@ -9,6 +9,7 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.data.repository.JournalUploadLocks
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
 class BookOrbitProgressSyncService @Inject constructor(
     private val queue: BookOrbitQueue,
@@ -31,7 +32,7 @@ class BookOrbitProgressSyncService @Inject constructor(
                     val remote = api.reading.getBookProgress(item.bookId).singleOrNull { it.fileId == item.fileId }
                     val status = api.catalog.getBook(item.bookId).readStatus
                     queue.checkCurrent(session)
-                    progress.acceptOrbitPosition(item, status, remote)
+                    progress.acceptOrbitPosition(item, status, remote, echo = session.progressEchoes[item.fileId])
                 }
             }
         }
@@ -41,55 +42,96 @@ class BookOrbitProgressSyncService @Inject constructor(
     }
 
     override suspend fun pushPendingProgress(items: List<ReadableItem>): List<SourceProgressSyncFailure> {
+        val failures = OrbitFailures(queue)
         val result = runSuspendCatching {
             locks.withLock(sourceType) {
                 val current = queue.session ?: return@withLock
+                if (current.readOnlyKey || current.queueHeld) return@withLock
                 val pending = items.filter { supports(it) && current.canUpload(it) && reader.getProgress(it)?.syncState == SyncState.DIRTY }
-                if (pending.isEmpty() || current.queueHeld) return@withLock
-                if (current.readOnlyKey) throw BookOrbitMessage(READ_ONLY_KEY)
-                queue.run(current) { api -> upload(api, pending) }
+                if (pending.isNotEmpty()) queue.run(current) { api -> upload(api, pending, failures) }
             }
         }
-        return listOfNotNull(result.exceptionOrNull()?.let { SourceProgressSyncFailure(sourceType, it, blocksDependentArtifacts = true) })
+        val error = result.exceptionOrNull() ?: failures.problem() ?: return emptyList()
+        return listOf(SourceProgressSyncFailure(sourceType, error, blocksDependentArtifacts = result.isFailure))
     }
 
-    private suspend fun upload(api: BookOrbitApi, items: List<ReadableItem>) {
+    private suspend fun upload(api: BookOrbitApi, items: List<ReadableItem>, failures: OrbitFailures) {
         val dirty = items.filter { reader.getProgress(it)?.syncState == SyncState.DIRTY }
         if (dirty.isEmpty()) return
         val snapshot = rows.snapshot()
         dirty.forEach { item ->
             if (reader.getProgress(item)?.isExplicitUnreadReset == true) return@forEach
             val journal = snapshot[item.id] ?: return@forEach
-            queue.forBook(item) { attempts.startAgain(api, item, journal) }
+            failures.attempt(item) { attempts.startAgain(api, item, journal) }
         }
-        uploads.push(api, dirty)
+        uploads.push(api, dirty.filterNot(failures::failed), failures)
+    }
+
+    internal suspend fun publish(next: BookOrbitStoredSession, current: () -> Boolean, save: suspend () -> Unit) {
+        locks.withLock(sourceType) {
+            check(current())
+            if (queue.session?.sameOwner(next) != true) {
+                reader.isHydratedFlow.first { it }
+                check(current())
+                KeepUploadsOnDeviceUseCase(ReaderSessionProgressStoreAdapter(reader), rows.journal)(reader.pendingIds(rows))
+                reader.flushPendingWrites()
+            }
+            save()
+        }
+    }
+
+    internal suspend fun plan(api: BookOrbitApi, seen: Set<String>, cards: List<BookOrbitCatalogEntry>): OrbitPlan {
+        reader.isHydratedFlow.first { it }
+        return api.resolve(reader.pendingIds(rows), seen, cards)
     }
 
     internal suspend fun afterCatalog(
         expected: BookOrbitStoredSession,
         cards: List<BookOrbitCatalogEntry>,
+        old: Map<String, ReadableItem>,
         serverIds: Set<String>,
-    ) = locks.withLock(sourceType) {
-        queue.checkCurrent(expected)
-        val current = checkNotNull(queue.session)
-        if (current.queueHeld) return@withLock
-        rows.removeGone(serverIds)
-        val items = cards.map { it.item }
-        var edited = emptySet<String>()
-        if (!current.readOnlyKey) {
-            try {
-                queue.run(current) { api ->
-                    upload(api, items)
-                    edited = journal.push(api, items)
-                }
-            } catch (failure: BookOrbitMessage) {
-                if (failure.text != READ_ONLY_KEY) throw failure
+        plan: OrbitPlan,
+        commit: suspend () -> RemoteCatalogSyncOutcome<Unit>,
+    ): RemoteCatalogSyncOutcome<Unit> {
+        val failures = OrbitFailures(queue)
+        val scope = cards.filter { it.item.libraryId in expected.librarySync.ids || it.item.id in plan.pending }
+        val items = scope.map { it.item }.filter { it.id in plan.pending }
+        val edited = mutableSetOf<String>()
+        val outcome = locks.withLock(sourceType) {
+            queue.checkCurrent(expected)
+            // The network lookup ran without the upload lock. Retry if more work arrived
+            // for an item that has not been checked, including a changed primary file.
+            val unseen = reader.pendingIds(rows) - plan.pending - plan.moves.keys
+            requireOrbit(unseen.isEmpty())
+            reader.reconcileFiles(cards, old, expected, plan, rows)
+            if (plan.moves.isNotEmpty()) queue.update { saved ->
+                saved.copy(mergedBooks = saved.mergedBooks + plan.moves.entries.associate { (id, item) ->
+                    id.substringAfterLast(':').toLong() to item.bookId
+                })
             }
+            val result = commit()
+            rows.removeGone(serverIds, plan.removed)
+            if (!expected.queueHeld && !expected.readOnlyKey && items.isNotEmpty()) {
+                try {
+                    queue.run(expected) { api ->
+                        upload(api, items, failures)
+                        journal.push(api, items.filterNot(failures::failed), failures = failures,
+                            cards = scope.associateBy { it.item.id }, edited = edited)
+                    }
+                } catch (failure: BookOrbitMessage) {
+                    if (failure.text != READ_ONLY_KEY) throw failure
+                }
+            }
+            result
         }
-        reader.progressStoreForPull().use { progress ->
-            // Query ran before uploads. A cleared rating in details must override the old card.
-            val fresh = cards.map { if (it.item.id in edited) it.copy(personalRating = null) else it }
-            queue.run(current) { api -> pull.pull(api, current, fresh, progress) }
+        if (!expected.queueHeld) reader.progressStoreForPull().use { progress ->
+            val complete = queue.run(expected) { api ->
+                pull.pull(api, expected, scope, progress, plan.pending, failures, edited)
+            }
+            if (!complete) throw BookOrbitMessage(PARTIAL_READING_SYNC)
         }
+        failures.problem()?.let { throw it }
+        if (plan.retained.isNotEmpty()) throw BookOrbitMessage(PARTIAL_READING_SYNC)
+        return outcome
     }
 }

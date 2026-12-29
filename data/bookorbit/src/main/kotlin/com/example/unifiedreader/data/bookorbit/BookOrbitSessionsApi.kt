@@ -26,7 +26,7 @@ data class BookOrbitSessionWrite(
 }
 
 interface BookOrbitSessionsApi {
-    suspend fun createSession(fileId: Long, session: BookOrbitSessionWrite)
+    suspend fun createSession(fileId: Long, session: BookOrbitSessionWrite): Boolean
     suspend fun getSessions(bookId: Long, page: Int = 1, pageSize: Int = SESSION_PAGE_SIZE): BookOrbitSessionPage
     suspend fun deleteSession(bookId: Long, sessionId: Long)
     suspend fun getAttempts(bookId: Long): BookOrbitPage<BookOrbitReadingAttempt>
@@ -36,8 +36,8 @@ interface BookOrbitSessionsApi {
 }
 
 internal class SessionsApi(private val http: BookOrbitHttp) : BookOrbitSessionsApi {
-    override suspend fun createSession(fileId: Long, session: BookOrbitSessionWrite) {
-        http.write("books/files/$fileId/sessions", HttpMethod.Post, buildJsonObject {
+    override suspend fun createSession(fileId: Long, session: BookOrbitSessionWrite): Boolean {
+        return http.request("books/files/$fileId/sessions", HttpMethod.Post, buildJsonObject {
             put("sessionId", session.sessionId)
             put("startedAt", session.startedAt)
             put("endedAt", session.endedAt)
@@ -45,7 +45,7 @@ internal class SessionsApi(private val http: BookOrbitHttp) : BookOrbitSessionsA
             session.progressDelta?.let { put("progressDelta", it) }
             session.endProgress?.let { put("endProgress", it) }
             put("source", "android")
-        })
+        }).status.value == 204
     }
 
     override suspend fun getSessions(bookId: Long, page: Int, pageSize: Int) =
@@ -124,11 +124,11 @@ internal fun ReadingAttemptDto.toDomain() = BookOrbitReadingAttempt(
 @Serializable
 private data class AttemptsDto(
     val items: List<ReadingAttemptDto>,
-    val total: Int,
+    val total: Int? = null,
     val page: Int? = null,
     val pageSize: Int? = null,
 )
 
 // This route takes no paging arguments. Use the defaults recorded in both attempt fixtures.
 private fun AttemptsDto.toDomain() =
-    BookOrbitPage(items.map { it.toDomain() }, total, page ?: 1, pageSize ?: DEFAULT_ATTEMPT_PAGE_SIZE)
+    BookOrbitPage(items.map { it.toDomain() }, total ?: -1, page ?: 1, pageSize ?: DEFAULT_ATTEMPT_PAGE_SIZE)

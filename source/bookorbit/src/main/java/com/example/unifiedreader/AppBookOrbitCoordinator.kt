@@ -99,15 +99,23 @@ class AppBookOrbitCoordinator @Inject constructor(
         val isCurrent = checkNotNull(request.signInIsCurrent)
         val result = syncer.connect(request.session)
         currentCoroutineContext().ensureActive()
-        store.updateSession { current ->
-            check(isCurrent())
-            // Publish the sign-in and its sync state in the same encrypted preferences commit.
-            val next = current?.takeIf { it.sameInstance(result.session) }
-                ?.let { result.session.copy(librarySync = it.librarySync, mergedBooks = it.mergedBooks) } ?: result.session
-            if (store.addressRevision == request.addressRevision) next else {
-                // A network reset wins even when the previous preference was already primary.
-                val active = current?.takeIf { it.sameAccountAndServer(result.session) }?.activeBaseUrl
-                next.copy(activeBaseUrl = active)
+        syncer.publish(result.session, isCurrent) {
+            store.updateSession { current ->
+                check(isCurrent())
+                // Publish the sign-in and its sync state in the same encrypted preferences commit.
+                val next = current?.takeIf { it.sameOwner(result.session) }?.let {
+                    result.session.copy(
+                        librarySync = it.librarySync, mergedBooks = it.mergedBooks,
+                        cardRevisions = it.cardRevisions, progressEchoes = it.progressEchoes,
+                        readOnlyKey = it.readOnlyKey && it.accessToken == result.session.accessToken,
+                        heldVersion = it.heldVersion?.takeIf { version -> version == result.session.serverVersion },
+                    )
+                } ?: result.session
+                if (store.addressRevision == request.addressRevision) next else {
+                    // A network reset wins even when the previous preference was already primary.
+                    val active = current?.takeIf { it.sameAccountAndServer(result.session) }?.activeBaseUrl
+                    next.copy(activeBaseUrl = active)
+                }
             }
         }
         val saved = checkNotNull(store.sessionFlow.value)

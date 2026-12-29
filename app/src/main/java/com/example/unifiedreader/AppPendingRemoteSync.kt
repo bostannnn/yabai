@@ -6,6 +6,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.remoteItemSourceType
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
@@ -110,7 +111,7 @@ internal fun buildPendingRemoteSyncSummary(
             val catalogItem = catalogItemsById[progress.itemId]
             // Progress names no book of its own: without the book it shows only once it is gone.
             val sourceType = catalogItem?.sourceType
-                ?: remoteItemSourceType(progress.itemId)?.takeIf(sourcesWithBooks::contains)
+                ?: remoteItemSourceType(progress.itemId)?.takeIf { it in sourcesWithBooks || it.profile.uploadsHiddenItems }
                 ?: return@forEach
             if (sourceType == SourceType.LOCAL) return@forEach
             add(
@@ -141,7 +142,7 @@ internal fun buildPendingRemoteSyncSummary(
         }
         .sortedBy(AppPendingRemoteSyncItem::sortKey)
     val (goneItems, waitingItems) = items.partition { item ->
-        item.itemId !in catalogItemsById && item.sourceType in sourcesWithBooks
+        item.itemId !in catalogItemsById && item.sourceType in sourcesWithBooks && !item.sourceType.profile.uploadsHiddenItems
     }
 
     val groups = waitingItems
@@ -224,7 +225,7 @@ private fun JournalReadingSession.toPendingRemoteSyncItem(
 
 private fun JournalSnapshot.pendingEvents(items: Map<String, ReadableItem>) = events.mapNotNull { event ->
     val state = event.syncState.toPendingRemoteSyncItemState() ?: return@mapNotNull null
-    if (event.sourceType == SourceType.LOCAL) return@mapNotNull null
+    if (!event.sourceType.profile.syncReadingAttempts) return@mapNotNull null
     AppPendingRemoteSyncItem(
         RemoteSyncArtifact.JOURNAL_ENTRY, event.id, event.itemId,
         items[event.itemId]?.libraryPrimaryText() ?: event.itemTitle,

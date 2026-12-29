@@ -56,13 +56,22 @@ class BookOrbitContentRepository @Inject constructor(
 class BookOrbitBookDescriptionSource @Inject constructor(
     private val store: BookOrbitCredentialStore,
     private val server: BookOrbitServer,
+    private val rows: BookOrbitJournalStore? = null,
 ) : RemoteBookDescriptionSource {
     override suspend fun fetch(item: ReadableItem): FetchedDescription? {
         val session = store.activeSessionFor(item)
         val bookId = item.remoteId?.toLongOrNull()
         if (session == null || bookId == null || item.isSeriesContainer()) return null
         return runSuspendCatching {
-            server.withSession(session) { api -> FetchedDescription(api.catalog.getBook(bookId).description) }
+            val old = rows?.entry(item.id)
+            server.withSession(session) { api ->
+                val detail = api.catalog.getBook(bookId)
+                requireOrbit(detail.id == bookId)
+                if (store.sessionFlow.value?.sameAccountAndServer(session) == true) {
+                    rows?.acceptDetail(item.id, old, item.orbitEntry(detail, old?.rating?.div(2.0)))
+                }
+                FetchedDescription(detail.description)
+            }
         }.getOrNull()
     }
 }

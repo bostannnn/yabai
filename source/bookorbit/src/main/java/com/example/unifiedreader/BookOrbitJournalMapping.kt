@@ -18,8 +18,8 @@ import kotlin.math.roundToInt
 import kotlinx.serialization.SerializationException
 
 internal fun ReadableItem.orbitEntry(book: BookOrbitBook, cardRating: Double?): ItemJournalEntry? {
-    val stars = book.personalRating ?: cardRating
-    val note = book.personalNote.orEmpty()
+    val stars = if (book.hasRating) book.personalRating else cardRating?.takeIf { it > 0 }
+    val note = book.personalNote.orEmpty().trim()
     if (stars == null && note.isBlank()) return null
     val time = book.personalNoteUpdatedAt.toServerEpochMillisOrNull()
     return toJournalEntry(
@@ -53,10 +53,6 @@ internal fun ReadableItem.orbitEvents(
         add(event(key, time, true, attempt.id, attempt.updatedAt.toServerEpochMillisOrNull()))
     }
     attempts.currentStart(status, completed)?.let { add(event("start", it.midnight(), false)) }
-    val finish = status?.finishedAt
-    if (status?.status == BookOrbitStatus.READ.value && finish != null && completed.none { it.endedOn == finish.toString() }) {
-        add(event("finish", sessions.lastFinish(finish) ?: finish.midnight(), true))
-    }
 }
 
 private fun List<BookOrbitReadingAttempt>.currentStart(
@@ -96,6 +92,6 @@ private fun ReadableItem.event(
     toPage = if (finished) pageCount else null,
     pageCount = pageCount,
     occurredAtEpochMillis = time,
-    remoteEventId = attempt?.toString(),
+    remoteEventId = attempt?.toString() ?: key,
     remoteUpdatedAtEpochMillis = updated,
 )

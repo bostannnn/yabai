@@ -66,6 +66,7 @@ class BookOrbitServer @Inject constructor(
             val user = api.catalog.getMe().requireKeySignIn()
             block(
                 session.copy(
+                    userId = user.id,
                     instanceId = info.instanceId?.trim()?.takeIf(String::isNotEmpty),
                     serverVersion = info.version,
                     features = info.features,
@@ -88,7 +89,7 @@ private fun BookOrbitServerInfo.requireSupportedVersion() {
 }
 
 private fun BookOrbitUser.requireKeySignIn() = apply {
-    if (authenticationMethod != "api_key") throw BookOrbitMessage(WRONG_SERVER)
+    if (id == null || authenticationMethod != "api_key") throw BookOrbitMessage(WRONG_SERVER)
 }
 
 internal fun BookOrbitServerInfo.updateMessage() =

@@ -23,7 +23,7 @@ class BookOrbitQueueTest {
     private suspend fun OrbitReadingDevice.reject(): Throwable {
         reader.put(row)
         val problem = sync.pushPendingProgress(listOf(item)).single()
-        assertTrue(problem.blocksDependentArtifacts)
+        assertEquals(failure != HttpStatusCode.NotFound || session.newerThanTested, problem.blocksDependentArtifacts)
         assertEquals(row, reader.getProgress(item))
         return problem.throwable
     }
@@ -52,8 +52,8 @@ class BookOrbitQueueTest {
             assertEquals(READ_ONLY_KEY, device.reject().message)
             assertEquals(READ_ONLY_KEY, device.session.uploadWarning)
             device.journal.saveJournalEntry(item, 5, "memo")
-            assertEquals(READ_ONLY_KEY, device.push().single().message)
-            assertEquals(READ_ONLY_KEY, device.reject().message)
+            assertTrue(device.push().isEmpty())
+            assertTrue(device.sync.pushPendingProgress(listOf(item)).isEmpty())
             assertEquals(1, device.calls.size)
             assertEquals(SyncState.DIRTY, device.rows.snapshot().getValue(item.id).entry?.syncState)
         }
@@ -64,7 +64,7 @@ class BookOrbitQueueTest {
         var fail = true
         OrbitReadingDevice { call ->
             if (call.route.endsWith("personal-note") && fail) throw ConnectException()
-            null
+            if (call.route == "GET books/2351") """{"id":2351,"rating":null}""" else null
         }.use { device ->
             device.journal.saveJournalEntry(item, 7, "memo")
             assertTrue(device.push().single() is ConnectException)
@@ -97,16 +97,19 @@ class BookOrbitQueueTest {
     }
 
     @Test
-    fun mergeKeepsTheLocalKeyAndRetriesAgainstTheNewBookOnlyAfterCatalog() = runTest {
+    fun mergeMovesTheLocalKeyAndRetriesAgainstTheNewBookOnlyAfterCatalog() = runTest {
         OrbitReadingDevice { call ->
             when (call.route) {
                 "GET app-info" -> """{"version":"3.14.0"}"""
                 "GET auth/me" -> fixture("auth-me")
                 "GET libraries" -> fixture("libraries")
                 "POST books/query" -> page(0, 1, card(42))
+                "GET books/2351" -> throw OrbitHttpFailure(HttpStatusCode.NotFound,
+                    """{"errorCode":"BOOK_MERGED","errorMeta":{"targetBookId":42}}""")
                 "GET books/42" -> """{"id":42}"""
                 "PUT reading-progress" -> """{"results":[{"fileId":3058,"status":"saved"}]}"""
                 "GET reading-progress" -> """{"items":[]}"""
+                "GET user-statistics/session-timeline" -> """{"items":[]}"""
                 "GET reading-history" -> """{"items":[],"total":0}"""
                 else -> error(call.route)
             }
@@ -117,9 +120,9 @@ class BookOrbitQueueTest {
             assertEquals(42L, device.session.mergedBooks[2351L])
             device.failure = null
             device.refresh()
-            assertEquals(item.id, device.item().id)
+            assertEquals(42L.localKey(), device.item().id)
             assertEquals("42", device.item().remoteId)
-            assertEquals(SyncState.CLEAN, device.reader.getProgress(item)?.syncState)
+            assertEquals(SyncState.CLEAN, device.reader.getProgress(device.item())?.syncState)
             device.refresh()
             assertEquals(1, device.calls.count { it.route.startsWith("PUT") })
         }
@@ -133,6 +136,8 @@ class BookOrbitQueueTest {
                 "GET auth/me" -> fixture("auth-me")
                 "GET libraries" -> fixture("libraries")
                 "POST books/query" -> page(0, 0, "")
+                "GET books/2351" -> throw OrbitHttpFailure(HttpStatusCode.NotFound)
+                "GET user-statistics/session-timeline" -> """{"items":[]}"""
                 "GET reading-history" -> """{"items":[],"total":0}"""
                 else -> error(call.route)
             }

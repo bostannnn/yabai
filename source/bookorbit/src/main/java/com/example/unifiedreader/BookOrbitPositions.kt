@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.ReadingProgress
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.progress.ProgressSyncLocator
 import com.example.unifiedreader.core.model.progress.ProgressSyncSnapshot
@@ -61,6 +62,7 @@ internal fun ProgressSyncStore.acceptOrbitPosition(
     status: BookOrbitReadStatus?,
     position: BookOrbitReadingProgress?,
     cardFraction: Double? = null,
+    echo: Long? = null,
 ) {
     val local = getProgress(item)
     val statusTime = status?.updatedAt.toServerEpochMillisOrNull()
@@ -69,6 +71,7 @@ internal fun ProgressSyncStore.acceptOrbitPosition(
         if (local.canClear(statusTime)) clearProgress(item.id)
         return
     }
+    if (local?.syncState == SyncState.DIRTY && remoteTime != null && echo == remoteTime) return
     val read = status?.status == BookOrbitStatus.READ.value
     val precise = position?.takeIf { remoteTime != null }?.position(item, read)
     val next = choosePosition(item, local, precise, status, cardFraction ?: 1.0.takeIf { read }) ?: return
@@ -93,15 +96,23 @@ private fun choosePosition(
     val incoming = precise ?: cardFraction?.let {
         ReaderProgressSnapshot(item.id, LocatorType.PERCENT, percent = it, isFinished = read, updatedAtEpochMillis = statusTime)
     }
-    // A status edit is not a position edit. Never use its timestamp to replace a queued locator.
-    val newer = local == null || (incoming != null && incoming.updatedAtEpochMillis > local.updatedAtEpochMillis)
     return when {
         local == null -> incoming
-        local.syncState != SyncState.CLEAN -> precise?.takeIf { newer }
-        incoming != null && newer -> incoming
+        precise != null && precise.winsOver(local) -> precise
+        local.syncState != SyncState.CLEAN -> null
         status != null && local.isFinished != read && statusTime >= local.updatedAtEpochMillis -> ReaderProgressSnapshot(
             item.id, local.locatorType, local.page, local.cfi, local.percent, read, updatedAtEpochMillis = local.updatedAtEpochMillis,
         )
         else -> null
     }
 }
+
+internal fun ReaderProgressSnapshot.winsOver(local: ProgressSyncSnapshot): Boolean =
+    decideRemoteProgressSync(
+        local, ReadingProgress(itemId, locatorType, page, cfi, percent, isFinished, updatedAtEpochMillis = updatedAtEpochMillis),
+        nowEpochMillis = updatedAtEpochMillis,
+    ) is RemoteProgressSyncDecision.ApplyRemote
+
+internal fun ReaderProgressSnapshot.asLocal() = ProgressSyncSnapshot(
+    itemId, locatorType, page, cfi, percent, isFinished, isExplicitUnreadReset, syncState, updatedAtEpochMillis,
+)

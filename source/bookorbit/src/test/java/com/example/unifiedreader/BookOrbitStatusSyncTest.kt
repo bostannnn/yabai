@@ -36,6 +36,17 @@ class BookOrbitStatusSyncTest {
     }
 
     @Test
+    fun explicitFinishWhileOnHoldIsSentOnceAndWaitsForAnAttempt() = runTest {
+        server("""{"status":"on_hold"}""").use { device ->
+            device.journal.recordReaderProgress(JournalProgressInput(item, null, 1.0, null, true, time))
+            repeat(2) { assertTrue(device.push().isEmpty()) }
+            val patch = device.calls.single { it.route.startsWith("PATCH") }
+            assertEquals("read", patch.json.getValue("status").jsonPrimitive.content)
+            assertTrue(device.rows.snapshot().values.single().pending)
+        }
+    }
+
+    @Test
     fun offlineStartCannotUndoExplicitUnread() = runTest {
         server("""{"status":"reading"}""").use { device ->
             device.journal.recordReaderProgress(start)
@@ -43,7 +54,7 @@ class BookOrbitStatusSyncTest {
             assertTrue(device.sync.pushPendingProgress(listOf(item)).isEmpty())
             assertNull(device.reader.getProgress(item))
             assertTrue(device.push().isEmpty())
-            assertTrue(device.calls.any { it.route == "DELETE reading-progress/2319" })
+            assertTrue(device.calls.none { it.route == "DELETE reading-progress/2319" })
             assertEquals("""{"status":"unread"}""", device.calls.single { it.route.startsWith("PATCH") }.body)
         }
     }
@@ -83,9 +94,10 @@ class BookOrbitStatusSyncTest {
         OrbitReadingDevice { call ->
             when (call.route) {
                 "GET books/2351" -> """{"id":2351,"readStatus":{"status":"$status","finishedAt":"$prior"}}"""
+                "GET user-statistics/session-timeline" -> """{"items":[]}"""
                 "GET reading-history", "GET books/2351/sessions" -> """{"items":[],"total":0}"""
                 "GET books/2351/reading-attempts" ->
-                    """{"total":1,"items":[{"id":23,"startedOn":"$prior","endedOn":"$prior","outcome":"completed"}]}"""
+                    """{"total":1,"items":[{"id":23,"bookId":2351,"startedOn":"$prior","endedOn":"$prior","outcome":"completed"}]}"""
                 "POST books/2351/reading-attempts/start-reread" -> null.also { status = "rereading" }
                 else -> error(call.route)
             }
@@ -99,14 +111,24 @@ class BookOrbitStatusSyncTest {
     }
 
     @Test
-    fun protectedStatesAreNeitherFinishedNorPatchedByAProgressWrite() = runTest {
+    fun progressAcceptsTheServersStatusChangeWithoutRestoringIt() = runTest {
         for (status in listOf("on_hold", "skimmed", "abandoned", "want_to_read")) {
-            server("""{"status":"$status"}""").use { device ->
+            var current = status
+            OrbitReadingDevice { call ->
+                when (call.route) {
+                    "GET books/2351" -> """{"id":2351,"readStatus":{"status":"$current"}}"""
+                    "PUT reading-progress" -> {
+                        current = "read"
+                        """{"results":[{"fileId":2319,"status":"saved"}]}"""
+                    }
+                    else -> error(call.route)
+                }
+            }.use { device ->
                 device.reader.put(row.copy(percent = 0.99))
                 device.journal.recordReaderProgress(start)
                 assertTrue(device.sync.pushPendingProgress(listOf(item)).isEmpty())
                 assertTrue(device.push().isEmpty())
-                assertEquals(false, device.reader.getProgress(item)?.isFinished)
+                assertEquals(true, device.reader.getProgress(item)?.isFinished)
                 assertTrue(device.calls.none { it.route.startsWith("PATCH") })
             }
         }

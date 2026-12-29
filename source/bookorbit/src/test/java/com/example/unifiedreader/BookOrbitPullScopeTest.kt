@@ -1,0 +1,130 @@
+package com.example.unifiedreader
+
+import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.journal.JournalReadingSessionInput
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class BookOrbitPullScopeTest {
+    @Test
+    fun descriptionAlsoPullsNoteAndDistinguishesMissingRatingFromNull() = runTest {
+        var rating = ""","ratingExact":3"""
+        OrbitReadingDevice { call ->
+            assertEquals("GET books/2351", call.route)
+            """{"id":2351,"personalNote":" memo "$rating}"""
+        }.use { device ->
+            val source = BookOrbitBookDescriptionSource(device.credentials, device.server, device.rows)
+            val item = orbitItem()
+            source.fetch(item)
+            assertEquals("memo", device.rows.entry(item.id)?.reviewText)
+            rating = ""
+            source.fetch(item)
+            assertEquals(6, device.rows.entry(item.id)?.rating)
+            rating = ""","ratingExact":null"""
+            source.fetch(item)
+            assertEquals(null, device.rows.entry(item.id)?.rating)
+            assertEquals(3, device.calls.size)
+        }
+    }
+
+    @Test
+    fun fiveActiveOfFourHundredThenNoPerBookRequests() = runTest {
+        var changed = false
+        OrbitReadingDevice { call ->
+            val route = call.route
+            when {
+                route == "GET app-info" -> """{"version":"3.14.0","features":["reading-timeline"]}"""
+                route == "GET auth/me" -> fixture("auth-me")
+                route == "GET libraries" -> fixture("libraries")
+                route == "POST books/query" -> {
+                    val number = call.json.getValue("pagination").jsonObject.getValue("page").toString().toInt()
+                    page(number, 400, (1..200).joinToString { index ->
+                        val id = number * 200 + index
+                        when {
+                            id <= 5 -> card(id).dropLast(1) + ""","readingProgress":20}"""
+                            id == 400 && changed -> card(id).dropLast(1) + ""","updatedAt":"2026-01-03T00:00:00Z"}"""
+                            else -> card(id)
+                        }
+                    })
+                }
+                route == "GET reading-timeline/days" -> """{"days":[]}"""
+                route == "GET reading-history" || route.endsWith("reading-attempts") -> """{"items":[],"total":0}"""
+                route == "GET reading-progress" -> """{"items":[]}"""
+                route.startsWith("GET books/") -> """{"id":${route.substringAfterLast('/')},"personalNote":"memo"}"""
+                else -> error(route)
+            }
+        }.use { device ->
+            device.refresh()
+            assertEquals(22, device.calls.size)
+            assertEquals(5, device.rows.snapshot().size)
+            device.calls.clear()
+            device.refresh()
+            assertEquals(5, device.calls.size)
+            assertEquals(2, device.calls.count { it.route == "POST books/query" })
+            assertTrue(device.calls.none { it.route.startsWith("GET books/") })
+            changed = true
+            device.calls.clear()
+            device.refresh()
+            assertEquals(8, device.calls.size)
+            assertEquals("memo", device.rows.snapshot()[400L.localKey()]?.entry?.reviewText)
+        }
+    }
+
+    @Test
+    fun weeklyDiscoveryFindsASittingWithoutPositionOrAttempt() = runTest {
+        for (incomplete in listOf(false, true)) {
+            var weeks = 0
+            OrbitReadingDevice { call ->
+                when (call.route) {
+                    "GET app-info" -> if (incomplete) """{"version":"3.14.0","features":["reading-timeline"]}"""
+                        else """{"version":"3.14.0"}"""
+                    "GET auth/me" -> fixture("auth-me")
+                    "GET libraries" -> fixture("libraries")
+                    "POST books/query" -> page(0, 2, card(2351).replace("3058", "2319") + "," + card(2))
+                    "GET reading-timeline/days" -> """{"days":[{"more":{"count":1}}]}"""
+                    "GET user-statistics/session-timeline" -> {
+                        assertTrue("year=" in call.query && "week=" in call.query)
+                        if (++weeks == 2) """{"items":[{"bookId":2351}]}""" else """{"items":[]}"""
+                    }
+                    "GET books/2351" -> """{"id":2351,"readStatus":{"status":"unread"}}"""
+                    "GET books/2351/sessions" -> fixture("book-sessions")
+                    "GET reading-history", "GET books/2351/reading-attempts" -> """{"total":0,"items":[]}"""
+                    else -> error(call.route)
+                }
+            }.use { device ->
+                device.refresh()
+                assertEquals("10", device.rows.snapshot().values.single().sessions.single().remoteSessionId)
+                assertEquals(1, device.calls.count { it.route.endsWith("sessions") })
+            }
+        }
+    }
+
+    @Test
+    fun pullMatchesUnlinkedSittingOnceAndQueuesTheOther() = runTest {
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET reading-history", "GET books/2351/reading-attempts" -> """{"total":0,"items":[]}"""
+                "GET reading-timeline/days" -> """{"days":[{"sittings":[{"bookId":2351,"sessions":[
+                    {"id":5,"format":"pdf","startedAt":"1970-01-01T00:00:20Z","endedAt":"1970-01-01T00:00:50Z","durationSeconds":30}
+                ]}]}]}"""
+                "GET books/2351" -> """{"id":2351}"""
+                else -> error(call.route)
+            }
+        }.use { device ->
+            for (start in listOf(1000L, 200_000L)) {
+                device.journal.recordReadingSession(JournalReadingSessionInput(orbitItem(), start, start + 30_000, syncState = SyncState.CLEAN))
+            }
+            device.pull(timeline = true)
+            val sessions = device.rows.snapshot().values.single().sessions
+            assertEquals(2, sessions.size)
+            assertEquals("5", sessions.single { it.syncState == SyncState.CLEAN }.remoteSessionId)
+            assertEquals(200_000L, sessions.single { it.syncState == SyncState.DIRTY }.startedAtEpochMillis)
+        }
+    }
+}

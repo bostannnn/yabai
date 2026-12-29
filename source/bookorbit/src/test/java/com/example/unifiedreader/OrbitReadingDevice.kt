@@ -41,6 +41,8 @@ internal data class OrbitCall(val route: String, val body: String, val query: St
     val json: JsonObject get() = Json.parseToJsonElement(body).jsonObject
 }
 
+internal class OrbitHttpFailure(val status: HttpStatusCode, val body: String = "{}") : RuntimeException()
+
 internal class OrbitReadingDevice(
     private val answer: (OrbitCall) -> String?,
 ) : AutoCloseable {
@@ -58,7 +60,11 @@ internal class OrbitReadingDevice(
         val call = OrbitCall("${request.method.value} $path", request.body.toByteArray().decodeToString(), request.url.encodedQuery)
         calls += call
         failure?.let { return@MockEngine respond(error, it) }
-        val body = answer(call)
+        val body = try {
+            answer(call)
+        } catch (problem: OrbitHttpFailure) {
+            return@MockEngine respond(problem.body, problem.status)
+        }
         if (body == null) respond("", HttpStatusCode.NoContent) else respond(body)
     })
     val credentials = OrbitStore().apply {
@@ -68,7 +74,7 @@ internal class OrbitReadingDevice(
         )
     }
     val session get() = checkNotNull(credentials.sessionFlow.value)
-    private val server = BookOrbitServer(client, credentials)
+    val server = BookOrbitServer(client, credentials)
     private val queue = BookOrbitQueue(credentials, server)
     private val attempts = BookOrbitAttempts(rows)
     val pusher = BookOrbitSourceJournalPusher(queue, rows, attempts)
@@ -76,8 +82,8 @@ internal class OrbitReadingDevice(
         queue, reader, BookOrbitProgressUploads(reader, rows, queue), attempts, rows, pusher,
         BookOrbitJournalPull(queue, rows), JournalUploadLocks(),
     )
-    private val writer = OrbitWriter()
-    private val catalog = BookOrbitCatalogSyncService(server, credentials, writer, reader, sync)
+    val writer = OrbitWriter()
+    val catalog = BookOrbitCatalogSyncService(server, credentials, writer, reader, sync)
     suspend fun refresh() {
         check(catalog.sync(session) {} is BookOrbitSyncResult.Synced)
     }
@@ -85,7 +91,7 @@ internal class OrbitReadingDevice(
         val info = session.copy(features = if (timeline) listOf("reading-timeline") else emptyList())
         val card = com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry(item, null, null, null, null)
         reader.progressStoreForPull().use { progress ->
-            queue.run(info) { api -> BookOrbitJournalPull(queue, rows).pull(api, info, listOf(card), progress) }
+            queue.run(info) { api -> BookOrbitJournalPull(queue, rows).pull(api, info, listOf(card), progress, setOf(item.id)) }
         }
     }
     fun item() = checkNotNull(writer.rows.items.single().toDomainOrNull())

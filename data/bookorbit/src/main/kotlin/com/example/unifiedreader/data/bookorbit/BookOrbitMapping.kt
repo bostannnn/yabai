@@ -47,6 +47,9 @@ data class BookOrbitCatalogEntry(
     val readStatus: BookOrbitReadStatus?,
     val personalRating: Double?,
     val seriesIndex: String?,
+    val updatedAt: String? = null,
+    val lastReadAt: String? = null,
+    val rawProgress: Double? = progress?.percent?.times(PERCENT_SCALE),
 )
 
 fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatalogEntry? {
@@ -106,7 +109,7 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         ),
     )
     return BookOrbitCatalogEntry(
-        item, readingProgressFor(item.id), readStatus, personalRating, index,
+        item, readingProgressFor(item.id), readStatus, personalRating, index, updatedAt, lastReadAt, readingProgress,
     )
 }
 

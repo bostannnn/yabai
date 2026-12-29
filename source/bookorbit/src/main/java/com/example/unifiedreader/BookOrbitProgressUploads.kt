@@ -11,6 +11,7 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
+import com.example.unifiedreader.journal.JournalReadingEvent
 import javax.inject.Inject
 import kotlinx.serialization.SerializationException
 
@@ -19,99 +20,122 @@ private data class Upload(
     val item: ReadableItem,
     val local: ReaderProgressSnapshot,
     val write: BookOrbitProgressWrite,
-    val status: BookOrbitReadStatus?,
+    val finish: JournalReadingEvent?,
+    val journal: OrbitJournal?,
 )
-
-internal val BookOrbitReadStatus?.protectedStatus: BookOrbitStatus?
-    get() = BookOrbitStatus.entries.firstOrNull { it.value == this?.status }?.takeIf {
-        it == BookOrbitStatus.ON_HOLD || it == BookOrbitStatus.SKIMMED ||
-            it == BookOrbitStatus.ABANDONED || it == BookOrbitStatus.WANT_TO_READ
-    }
 
 class BookOrbitProgressUploads @Inject constructor(
     private val reader: ReaderSessionStore,
     private val rows: BookOrbitJournalStore,
     private val queue: BookOrbitQueue,
 ) {
-    internal suspend fun push(api: BookOrbitApi, items: List<ReadableItem>) {
-        val pending = items.mapNotNull { item ->
-            val row = reader.getProgress(item)?.takeIf { it.syncState == SyncState.DIRTY } ?: return@mapNotNull null
-            item to row
-        }
-        for (batch in pending.chunked(BATCH_SIZE)) {
-            val writes = batch.mapNotNull { (item, row) ->
-                queue.forBook(item) {
+    internal suspend fun push(api: BookOrbitApi, items: List<ReadableItem>, failures: OrbitFailures) {
+        val history = rows.snapshot()
+        for (batch in items.chunked(BATCH_SIZE)) {
+            val writes = batch.mapNotNull { item ->
+                val row = reader.getProgress(item)?.takeIf { it.syncState == SyncState.DIRTY } ?: return@mapNotNull null
+                failures.attempt(item) {
+                    val status = api.catalog.getBook(item.bookId).readStatus
                     if (row.isExplicitUnreadReset) {
-                        reset(api, item, row)
+                        reset(api, item, row, status)
+                        null
+                    } else if (status?.status == BookOrbitStatus.UNREAD.value && status.newerThan(row.updatedAtEpochMillis)) {
+                        rows.supersedeThrough(item.id, row.updatedAtEpochMillis)
+                        reader.replaceProgressIfCurrent(row, null)
                         null
                     } else {
-                        val status = api.catalog.getBook(item.bookId).readStatus
                         val write = row.orbitWrite(item, reader.getSession(item)?.pageCount ?: item.pageCount)
-                        Upload(item, row, write, status)
+                        val finish = if (write.percentage >= FINISHED_PERCENT) {
+                            rows.beforeCompletion(api, item, history[item.id], status)
+                        } else null
+                        Upload(item, row, write, finish, history[item.id])
                     }
                 }
             }.filter { reader.getProgress(it.item) == it.local }
-            if (writes.isNotEmpty()) send(api, writes)
+            if (writes.isNotEmpty()) send(api, writes, failures)
         }
     }
 
-    private suspend fun reset(api: BookOrbitApi, item: ReadableItem, local: ReaderProgressSnapshot) {
+    private suspend fun reset(
+        api: BookOrbitApi, item: ReadableItem, local: ReaderProgressSnapshot, status: BookOrbitReadStatus?,
+    ) {
+        rows.supersedeThrough(item.id, local.updatedAtEpochMillis)
         val remote = api.reading.getFileProgress(item.fileId).singleOrNull { it.fileId == item.fileId }
-        val newer = (remote?.updatedAt.toServerEpochMillisOrNull() ?: 0L) > local.updatedAtEpochMillis
-        if (newer && remote != null) {
-            val read = api.catalog.getBook(item.bookId).readStatus?.status == BookOrbitStatus.READ.value
-            reader.replaceProgressIfCurrent(local, remote.position(item, read))
+        val stamp = remote?.updatedAt.toServerEpochMillisOrNull() ?: remote?.textUpdatedAt.toServerEpochMillisOrNull()
+        val newer = stamp != null && stamp != queue.session?.progressEchoes?.get(item.fileId) && stamp > local.updatedAtEpochMillis
+        if (newer || status.newerThan(local.updatedAtEpochMillis)) {
+            val read = status?.status == BookOrbitStatus.READ.value
+            val replacement = when {
+                status?.status == BookOrbitStatus.UNREAD.value && !newer -> null
+                remote != null -> remote.position(item, read)
+                read -> local.copy(isFinished = true, percent = 1.0, syncState = SyncState.CLEAN,
+                    isExplicitUnreadReset = false, updatedAtEpochMillis = status?.updatedAt.toServerEpochMillisOrNull() ?: local.updatedAtEpochMillis)
+                else -> null
+            }
+            reader.replaceProgressIfCurrent(local, replacement)
         } else if (reader.getProgress(item) == local) {
-            api.reading.deleteProgress(item.fileId)
-            api.reading.updateStatus(item.bookId, BookOrbitStatus.UNREAD)
-            rows.settleStartsThrough(item.id, local.updatedAtEpochMillis)
+            if (remote != null) api.reading.deleteProgress(item.fileId)
+            if (status?.status != BookOrbitStatus.UNREAD.value) api.reading.updateStatus(item.bookId, BookOrbitStatus.UNREAD)
             reader.replaceProgressIfCurrent(local, null)
         }
     }
 
-    private suspend fun send(api: BookOrbitApi, batch: List<Upload>) {
+    private suspend fun send(api: BookOrbitApi, batch: List<Upload>, failures: OrbitFailures) {
         val results = if (batch.size == 1) {
-            queue.forBook(batch.single().item) { api.reading.writeProgress(batch.map { it.write }) }
+            failures.attempt(batch.single().item) { api.reading.writeProgress(batch.map { it.write }) } ?: return
         } else {
             try {
                 api.reading.writeProgress(batch.map { it.write })
             } catch (error: BookOrbitApiException) {
-                if (error.targetBookId == null || queue.session?.newerThanTested == true) throw error
-                for (upload in batch) send(api, listOf(upload))
+                if (!error.itemFailure(checkNotNull(queue.session))) throw error
+                for (upload in batch) send(api, listOf(upload), failures)
                 return
             }
         }
-        val byFile = results.associateBy { it.fileId }
-        requireOrbit(results.size == batch.size && byFile.keys == batch.map { it.item.fileId }.toSet())
+        val byFile = results.groupBy { it.fileId }
         for (upload in batch) {
-            queue.forBook(upload.item) { settle(api, upload, byFile.getValue(upload.item.fileId)) }
+            failures.attempt(upload.item) {
+                val result = byFile[upload.item.fileId]?.singleOrNull()
+                    ?: throw SerializationException("Missing BookOrbit position.")
+                settle(api, upload, result)
+            }
         }
     }
 
     private suspend fun settle(api: BookOrbitApi, upload: Upload, result: BookOrbitProgressResult) {
-        val (item, local, write) = upload
-        val status = upload.status
+        val (item, local, _, finish) = upload
         val remote = result.progress
+        val saved = result.status == "saved"
+        val stamp = remote?.updatedAt.toServerEpochMillisOrNull() ?: remote?.textUpdatedAt.toServerEpochMillisOrNull()
+        val automatic = if (saved && finish != null) {
+            rows.mark(finish, finish.remoteEventId.orEmpty().replaceFirst("put:", "auto:"))
+        } else null
+        val status = api.catalog.getBook(item.bookId).readStatus
+        val read = status?.status == BookOrbitStatus.READ.value
         val replacement = when (result.status) {
-            "saved" -> {
-                val protected = status.protectedStatus
-                if (protected != null && api.catalog.getBook(item.bookId).readStatus?.status != protected.value) {
-                    api.reading.updateStatus(item.bookId, protected, status?.startedAt, status?.finishedAt)
-                }
-                val read = status?.status == BookOrbitStatus.READ.value || write.percentage >= FINISHED_PERCENT
-                local.copy(
-                    syncState = SyncState.CLEAN,
-                    isFinished = protected == null && (local.isFinished || read),
-                    updatedAtEpochMillis = remote?.updatedAt.toServerEpochMillisOrNull() ?: local.updatedAtEpochMillis,
-                )
-            }
+            "saved" -> local.copy(
+                syncState = SyncState.CLEAN, isFinished = status?.let { read } ?: local.isFinished,
+                updatedAtEpochMillis = stamp ?: local.updatedAtEpochMillis,
+            )
             "superseded" -> {
-                val current = api.catalog.getBook(item.bookId).readStatus
-                remote?.position(item, current?.status == BookOrbitStatus.READ.value)
-                    ?: throw SerializationException("Missing newer BookOrbit position.")
+                if (finish?.remoteEventId?.startsWith("put:") == true) rows.mark(finish, null)
+                val precise = remote?.position(item, read) ?: throw SerializationException("Missing newer BookOrbit position.")
+                if (!precise.winsOver(local.asLocal()) || precise.updatedAtEpochMillis == queue.session?.progressEchoes?.get(item.fileId)) return
+                precise
             }
             else -> throw SerializationException("Unknown BookOrbit write result.")
         }
-        reader.replaceProgressIfCurrent(local, replacement)
+        val settled = reader.replaceProgressIfCurrent(local, replacement)
+        val ahead = stamp != null && stamp > local.updatedAtEpochMillis + PENDING_LOCAL_PROGRESS_CLOCK_TOLERANCE_MILLIS
+        if (saved && stamp != null && (!settled || ahead)) {
+            queue.update { it.copy(progressEchoes = it.progressEchoes + (item.fileId to stamp)) }
+        } else if (settled && queue.session?.progressEchoes?.containsKey(item.fileId) == true) {
+            queue.update { it.copy(progressEchoes = it.progressEchoes - item.fileId) }
+        }
+        if (automatic != null) {
+            val journal = checkNotNull(upload.journal)
+            val claimed = journal.events.mapNotNull { it.remoteEventId?.toLongOrNull() }.toSet()
+            rows.reconcileCompletion(api, item.bookId, automatic, startedOn(automatic, journal), claimed)
+        }
     }
 }

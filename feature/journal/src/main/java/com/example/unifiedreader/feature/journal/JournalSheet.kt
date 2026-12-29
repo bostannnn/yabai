@@ -364,7 +364,7 @@ private fun JournalItemPage(
     )
     val latestSave by rememberUpdatedState {
         if (reviewState.editedText && reviewState.reviewText.trim() != entry?.reviewText.orEmpty().trim()) {
-            onSaveJournalEntry(item, reviewState.selectedRating, reviewState.reviewText.trim())
+            onSaveJournalEntry(item.copy(editRating = false), reviewState.selectedRating, reviewState.reviewText.trim())
         }
     }
     // A review still being typed is kept when the page or the sheet goes away.
@@ -406,7 +406,7 @@ private fun JournalItemPage(
         }
         JournalItemRating(reviewState.selectedRating) { rating ->
             reviewState.selectedRating = rating
-            onSaveJournalEntry(item, rating, reviewState.reviewText.trim())
+            onSaveJournalEntry(item.copy(editReview = false), rating, reviewState.reviewText.trim())
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ItemPageLabel("Review")

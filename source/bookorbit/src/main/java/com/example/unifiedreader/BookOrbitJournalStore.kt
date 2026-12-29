@@ -19,12 +19,19 @@ internal data class OrbitJournal(
     val events: List<JournalReadingEvent> = emptyList(),
     val sessions: List<JournalReadingSession> = emptyList(),
     val entry: ItemJournalEntry? = null,
-)
+    val attemptsComplete: Boolean = true,
+) {
+    val pending get() = entry?.syncState == SyncState.DIRTY || events.any { it.syncState == SyncState.DIRTY } ||
+        sessions.any { it.syncState == SyncState.DIRTY }
+    val unlinked get() = sessions.any { it.remoteSessionId == null && it.syncState == SyncState.CLEAN } ||
+        events.any { it.remoteEventId == null && it.syncState == SyncState.CLEAN } ||
+        (entry?.syncState == SyncState.CLEAN && entry.remoteEntryId == null && entry.remoteReviewNoteId == null)
+}
 
 /** BookOrbit returns server IDs, not client IDs. An overlap is never a receipt for a pending sitting. */
 class BookOrbitJournalStore @Inject constructor(
     private val database: UnifiedReaderDatabase,
-    private val journal: JournalRepository,
+    internal val journal: JournalRepository,
 ) {
     internal suspend fun snapshot(): Map<String, OrbitJournal> = withContext(Dispatchers.IO) {
         val rows = journal.observeWriteState().first()
@@ -36,19 +43,34 @@ class BookOrbitJournalStore @Inject constructor(
         }
     }
 
-    private suspend fun write(block: JournalDao.() -> Unit) = withContext(Dispatchers.IO) {
+    internal suspend fun write(block: JournalDao.() -> Unit) = withContext(Dispatchers.IO) {
         database.runInTransaction(Runnable { database.journalDao().block() })
     }
 
-    internal suspend fun settle(row: JournalReadingSession, sentId: String) = write {
+    internal suspend fun settle(row: JournalReadingSession, sentId: String, noContent: Boolean) = write {
         if (row.toEntity() in getReadingSessionsForItem(row.itemId)) {
-            insertReadingSession(row.copy(remoteSessionId = sentId, syncState = SyncState.CLEAN).toEntity())
+            if (noContent && row.durationMillis < 10_000) deleteReadingSessionsByIds(listOf(row.id))
+            else insertReadingSession(row.copy(remoteSessionId = sentId, syncState = SyncState.CLEAN).toEntity())
         }
     }
 
-    internal suspend fun settle(row: JournalReadingEvent, attemptId: Long?) = write {
-        if (row.toEntity() in getReadingEventsForItem(row.itemId)) {
-            insertReadingEvent(row.copy(remoteEventId = attemptId?.toString(), syncState = SyncState.CLEAN).toEntity())
+    internal suspend fun mark(row: JournalReadingEvent, receipt: String?, clean: Boolean = false): JournalReadingEvent {
+        val next = row.copy(remoteEventId = receipt, syncState = if (clean) SyncState.CLEAN else SyncState.DIRTY)
+        write {
+            requireOrbit(row.toEntity() in getReadingEventsForItem(row.itemId))
+            insertReadingEvent(next.toEntity())
+        }
+        return next
+    }
+
+    internal suspend fun entry(id: String) = withContext(Dispatchers.IO) {
+        database.journalDao().getJournalEntry(id)?.toDomainOrNull()
+    }
+
+    internal suspend fun acceptDetail(id: String, old: ItemJournalEntry?, next: ItemJournalEntry?) = write {
+        if (old != null && (old.syncState != SyncState.CLEAN || old.remoteEntryId == null)) return@write
+        if (getJournalEntry(id) == old?.toEntity() && old != next) {
+            if (next == null) deleteJournalEntry(id) else insertJournalEntry(next.toEntity())
         }
     }
 
@@ -56,16 +78,28 @@ class BookOrbitJournalStore @Inject constructor(
         if (row.toEntity() == getJournalEntry(row.itemId)) insertJournalEntry(next.toEntity())
     }
 
-    internal suspend fun settleStartsThrough(itemId: String, resetAt: Long) = write {
-        val starts = getReadingEventsForItem(itemId).filter {
-            it.eventType == "STARTED" && it.syncState == SyncState.DIRTY.name && it.occurredAtEpochMillis <= resetAt
+    internal suspend fun supersedeThrough(itemId: String, resetAt: Long) = write {
+        val pending = getReadingEventsForItem(itemId).filter {
+            it.syncState == SyncState.DIRTY.name && it.occurredAtEpochMillis <= resetAt
         }
-        insertReadingEvents(starts.map { it.copy(syncState = SyncState.CLEAN.name) })
+        insertReadingEvents(pending.map { it.copy(syncState = SyncState.CLEAN.name, remoteEventId = "reset") })
     }
 
-    internal suspend fun removeGone(serverIds: Set<String>) {
+    internal suspend fun removeGone(serverIds: Set<String>, confirmed: Set<String>) {
         val gone = snapshot().keys - serverIds
-        if (gone.isNotEmpty()) write { gone.forEach { deleteItemJournal(it) } }
+        if (gone.isNotEmpty()) write {
+            gone.forEach { id ->
+                fun preserve(state: String) = state == SyncState.LOCAL_ONLY.name ||
+                    id !in confirmed && state != SyncState.CLEAN.name
+                val events = getReadingEventsForItem(id).filter { preserve(it.syncState) }
+                val sessions = getReadingSessionsForItem(id).filter { preserve(it.syncState) }
+                val entry = getJournalEntry(id)?.takeIf { preserve(it.syncState) }
+                deleteItemJournal(id)
+                insertReadingEvents(events)
+                insertReadingSessions(sessions)
+                if (entry != null) insertJournalEntry(entry)
+            }
+        }
     }
 
     // Stage every page before entering Room. Compare each group again inside the transaction
@@ -73,7 +107,7 @@ class BookOrbitJournalStore @Inject constructor(
     internal suspend fun replace(before: Map<String, OrbitJournal>, incoming: Map<String, OrbitJournal>) = write {
         for ((id, next) in incoming) {
             val old = before[id] ?: OrbitJournal()
-            if (old.events.toSet() != next.events.toSet() && old.events.all { it.syncState == SyncState.CLEAN } &&
+            if (old.events.toSet() != next.events.toSet() &&
                 getReadingEventsForItem(id).mapNotNull { it.toDomainOrNull() }.toSet() == old.events.toSet()
             ) {
                 deleteCleanReadingEventsForSourceItems(SourceType.BOOKORBIT.name, listOf(id))

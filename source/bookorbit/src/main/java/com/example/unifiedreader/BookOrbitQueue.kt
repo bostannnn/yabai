@@ -49,11 +49,14 @@ class BookOrbitQueue @Inject constructor(
                     BookOrbitMessage(expected.info.updateMessage())
                 }
                 failure is BookOrbitApiException ->
-                    BookOrbitMessage("BookOrbit could not sync your reading. Try syncing the library again.")
+                    BookOrbitMessage(PARTIAL_READING_SYNC)
                 else -> failure
             }
         }
     }
+
+    internal suspend fun update(change: (BookOrbitStoredSession) -> BookOrbitStoredSession) =
+        store.updateIfCurrent(checkNotNull(session), change)
 
     internal fun checkCurrent(expected: BookOrbitStoredSession) {
         check(session?.sameAccountAndServer(expected) == true)
@@ -78,5 +81,5 @@ class BookOrbitQueue @Inject constructor(
 
 internal fun BookOrbitStoredSession.canUpload(item: ReadableItem): Boolean {
     val target = mergedBooks[item.id.substringAfterLast(':').toLongOrNull()]
-    return !librarySync.needsChoice && item.libraryId in librarySync.ids && (target == null || item.bookId == target)
+    return !librarySync.needsChoice && (target == null || item.bookId == target)
 }

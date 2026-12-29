@@ -81,6 +81,10 @@ internal class BookOrbitHttp(
         throw SerializationException("Invalid BookOrbit response.")
     }
 
+    fun bookDetail(fields: JsonObject): BookOrbitBook = decode<BookDto>(fields.toString()).toDomain().copy(
+        hasRating = "ratingExact" in fields || "rating" in fields,
+    )
+
     suspend fun write(path: String, method: HttpMethod, body: JsonObject? = null) {
         request(path, method, body)
     }

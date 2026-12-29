@@ -17,7 +17,7 @@ class JournalReviewState(
     private var rating by mutableStateOf(initialRating)
     private var text by mutableStateOf(initialReviewText)
     private var editedRating = false
-    internal var editedText = false
+    var editedText = false
         private set
 
     var selectedRating: Int?

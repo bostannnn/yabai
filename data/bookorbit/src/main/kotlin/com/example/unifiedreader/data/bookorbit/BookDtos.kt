@@ -154,6 +154,7 @@ internal data class BookDto(
     val hasCover: Boolean? = null,
     val addedAt: String? = null,
     val updatedAt: String? = null,
+    val lastReadAt: String? = null,
 )
 
 internal fun BookDto.toDomain() = BookOrbitBook(
@@ -194,5 +195,6 @@ internal fun BookDto.toDomain() = BookOrbitBook(
     coverVersion = coverVersion,
     hasCover = hasCover,
     addedAt = addedAt,
+    lastReadAt = lastReadAt,
     updatedAt = updatedAt,
 )

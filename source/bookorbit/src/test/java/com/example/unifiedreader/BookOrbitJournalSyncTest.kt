@@ -29,6 +29,7 @@ class BookOrbitJournalSyncTest {
         OrbitReadingDevice { call ->
             when (call.route) {
                 "POST books/files/2319/sessions" -> null
+                "GET user-statistics/session-timeline" -> """{"items":[]}"""
                 "GET reading-history" -> """{"total":0,"items":[]}"""
                 "GET reading-progress" -> """{"items":[]}"""
                 "GET books/2351/sessions" -> if (complete) listed else listed.replaceFirst("\"total\": 1", "\"total\": 2")
@@ -48,6 +49,7 @@ class BookOrbitJournalSyncTest {
             val writes = device.calls.filter { it.route.startsWith("POST") }
             assertEquals(2, writes.size)
             val sent = device.journal.getReadingSessionsForItem(item.id)
+            assertEquals(1, sent.size)
             assertTrue(sent.all { it.syncState == SyncState.CLEAN && it.remoteSessionId == it.id })
             val first = writes.first().json
             assertEquals(sent.minBy { it.startedAtEpochMillis }.id, first.getValue("sessionId").jsonPrimitive.content)
@@ -57,7 +59,14 @@ class BookOrbitJournalSyncTest {
             assertEquals("2025-03-13T06:18:10Z", first.getValue("endedAt").jsonPrimitive.content)
             val long = sent.first().copy(id = "s".repeat(90))
             assertEquals(64, long.orbitWrite().sessionId.length)
-            assertEquals(long.orbitWrite(), long.orbitWrite())
+            assertEquals("c345d593a98265706351c04b28068b2d71abbe11453996608334b4166db3e74e", long.orbitWrite().sessionId)
+            val client = long.copy(remoteSessionId = long.orbitWrite().sessionId)
+            val numeric = item.orbitSessions(listOf(com.example.unifiedreader.data.bookorbit.BookOrbitSession(
+                id = 10, bookId = item.bookId, startedAt = long.orbitWrite().startedAt,
+                endedAt = long.orbitWrite().endedAt, durationSeconds = 11,
+            )), listOf(client)).single()
+            assertEquals(client.id, numeric.id)
+            assertEquals("10", numeric.remoteSessionId)
             assertTrue(runSuspendCatching { device.pull() }.isFailure)
             assertEquals(sent, device.journal.getReadingSessionsForItem(item.id))
             complete = true
@@ -88,6 +97,7 @@ class BookOrbitJournalSyncTest {
         }.use { device ->
             device.journal.recordReaderProgress(JournalProgressInput(item, null, 1.0, null, true, midnight))
             assertTrue(device.push().isEmpty())
+            assertEquals(SyncState.DIRTY, device.rows.snapshot().getValue(item.id).events.single().syncState)
             val patch = device.calls.single { it.route.startsWith("PATCH") }
             assertEquals(midnight.localDay().toString(), patch.json.getValue("finishedAt").jsonPrimitive.content)
             device.journal.recordReaderProgress(JournalProgressInput(item, null, 0.02, null, false, midnight + 1000))
@@ -103,6 +113,7 @@ class BookOrbitJournalSyncTest {
         OrbitReadingDevice { call ->
             when (call.route) {
                 "GET books/2351" -> """{"id":2351,"rating":4,"ratingExact":3.5,"personalNote":"memo"}"""
+                "GET user-statistics/session-timeline" -> """{"items":[]}"""
                 "GET reading-history" -> """{"total":0,"items":[]}"""
                 "PATCH books/2351/personal-note", "PATCH books/2351/personal-rating" -> null
                 else -> error(call.route)
@@ -126,6 +137,7 @@ class BookOrbitJournalSyncTest {
     fun truncatedTimelineFallsBackToCompleteBookSessions() = runTest {
         OrbitReadingDevice { call ->
             when (call.route) {
+                "GET user-statistics/session-timeline" -> """{"items":[]}"""
                 "GET reading-history" -> """{"total":0,"items":[]}"""
                 "GET reading-timeline/days" -> """{"days":[{"sittings":[],"more":{"count":1}}]}"""
                 "GET books/2351" -> """{"id":2351,"readStatus":{"status":"reading"}}"""
@@ -146,8 +158,9 @@ class BookOrbitJournalSyncTest {
         val book = orbitItem(3090, 3058)
         OrbitReadingDevice { call ->
             when (call.route) {
+                "GET user-statistics/session-timeline" -> """{"items":[]}"""
                 "GET reading-history" -> if ("offset=0" in call.query) fixture("reading-history")
-                else """{"offset":3,"total":8,"items":[{"id":4},{"id":5},{"id":6},{"id":7},{"id":8}]}"""
+                else """{"offset":3,"total":8,"items":[{"id":4,"bookId":1},{"id":5,"bookId":1},{"id":6,"bookId":1},{"id":7,"bookId":1},{"id":8,"bookId":1}]}"""
                 "GET reading-timeline/days" -> if ("cursor=" in call.query) """{"days":[]}""" else fixture("reading-timeline-days")
                 "GET books/3090" -> """{"id":3090}"""
                 "GET books/3090/reading-attempts" -> fixture("reading-attempts").replace("5069", "3090")

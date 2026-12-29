@@ -22,6 +22,19 @@ class AppPendingRemoteSyncTest {
     private val inLibrary = grimmoryBook(id = "grimmory:item:1", title = "Still here")
 
     @Test
+    fun uploadsForHiddenBooksStayCounted() {
+        val visible = inLibrary.copy(id = "bookorbit:item:1", sourceType = SourceType.BOOKORBIT)
+        val hidden = "bookorbit:item:2"
+        val summary = buildPendingRemoteSyncSummary(
+            mapOf(hidden to progress(hidden)),
+            JournalSnapshot(entries = listOf(entry(hidden).copy(sourceType = SourceType.BOOKORBIT))),
+            listOf(visible), emptyMap(), emptyMap(), isCatalogComplete = true,
+        )
+        assertEquals(2, summary.totalCount)
+        assertTrue(summary.goneItems.isEmpty())
+    }
+
+    @Test
     fun pendingAttemptAloneAppearsInSummaryAndTriggersAnUpload() {
         val book = inLibrary.copy(id = "bookorbit:item:1", sourceType = SourceType.BOOKORBIT)
         val event = JournalReadingEvent(

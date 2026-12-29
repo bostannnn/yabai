@@ -22,6 +22,7 @@ class BookOrbitRebuildTest {
     private val start = Instant.parse("2025-03-13T06:17:59Z").toEpochMilli()
     private val day = start.localDay()
     private val time = Instant.ofEpochMilli(start + 11_000)
+    private val upload = time.plusSeconds(3600)
     private var percentage = "0"
     private var status = """{"status":"unread"}"""
     private var position = ""
@@ -42,9 +43,9 @@ class BookOrbitRebuildTest {
         "PUT reading-progress" -> {
             val write = call.json.getValue("writes").jsonArray.single().jsonObject
             percentage = write.getValue("percentage").jsonPrimitive.content
-            position = """{"fileId":3058,"percentage":$percentage,"updatedAt":"$time"}"""
+            position = """{"fileId":3058,"percentage":$percentage,"updatedAt":"$upload"}"""
             if (percentage.toDouble() >= 98) {
-                status = """{"status":"read","startedAt":"$day","finishedAt":"$day","updatedAt":"$time"}"""
+                status = """{"status":"read","startedAt":"$day","finishedAt":"$day","updatedAt":"$upload"}"""
                 attempt = """{"id":23,"bookId":2351,"startedOn":"$day","endedOn":"$day","outcome":"completed"}"""
             }
             """{"results":[{"fileId":3058,"status":"saved","progress":$position}]}"""
@@ -53,6 +54,7 @@ class BookOrbitRebuildTest {
     }
 
     private fun journal(call: OrbitCall): String? = when (call.route) {
+        "GET user-statistics/session-timeline" -> """{"items":[]}"""
         "GET reading-progress" -> """{"items":[$position]}"""
         "PATCH books/2351/personal-rating" -> null.also { rating = call.json["rating"].toString() }
         "PATCH books/2351/personal-note" -> null.also { note = call.json["note"].toString() }
@@ -96,7 +98,7 @@ class BookOrbitRebuildTest {
             a.refresh()
             assertTrue(a.calls.none { it.route.endsWith("/status") })
             val written = a.rows.snapshot().getValue(item.id)
-            assertEquals("23", written.events.single { it.remoteEventId != null }.remoteEventId)
+            assertEquals("23", written.events.single { it.remoteEventId?.toLongOrNull() != null }.remoteEventId)
             assertEquals(time.toEpochMilli(), written.events.maxOf { it.occurredAtEpochMillis })
             assertEquals("10", written.sessions.single().remoteSessionId)
             assertEquals(7, written.entry?.rating)

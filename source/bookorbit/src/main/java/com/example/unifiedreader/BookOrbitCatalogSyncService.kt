@@ -27,6 +27,7 @@ sealed interface BookOrbitSyncResult {
 }
 
 interface BookOrbitCatalogSyncer {
+    suspend fun publish(next: BookOrbitStoredSession, current: () -> Boolean, save: suspend () -> Unit) = save()
     suspend fun showSeries(libraryId: String, grouped: Boolean) = Unit
     suspend fun connect(request: BookOrbitStoredSession): BookOrbitConnection
     suspend fun sync(request: BookOrbitStoredSession, onProgress: (SourceSyncProgress) -> Unit): BookOrbitSyncResult
@@ -68,6 +69,12 @@ class BookOrbitCatalogSyncService @Inject constructor(
         }
     }
 
+    override suspend fun publish(next: BookOrbitStoredSession, current: () -> Boolean, save: suspend () -> Unit) {
+        catalogLock.withLock {
+            if (reading == null) save() else reading.publish(next, current, save)
+        }
+    }
+
     override suspend fun connect(request: BookOrbitStoredSession): BookOrbitConnection = withContext(Dispatchers.IO) {
         runWithServerAddressFailover(request.baseUrl, request.backupBaseUrl, request.activeBaseUrl) { address ->
             val api = server.api(address, request)
@@ -92,16 +99,17 @@ class BookOrbitCatalogSyncService @Inject constructor(
         onProgress: (SourceSyncProgress) -> Unit,
     ): BookOrbitSyncResult = reader?.progressStoreForPull().use { progress ->
         onProgress(SourceSyncProgress("Getting the book list", null))
-        val (connection, fetch, serverIds) = withContext(Dispatchers.Default) {
+        val catalog = withContext(Dispatchers.Default) {
             server.withSession(request) { api ->
                 server.inspect(api, request) { verified ->
-                    if (!request.sameInstance(verified)) throw BookOrbitMessage(INCOMPLETE_SYNC)
+                    if (!request.sameOwner(verified)) throw BookOrbitMessage(INCOMPLETE_SYNC)
                     // Remember a server update even if a later page can no longer be decoded.
                     store.updateIfCurrent(request) { current ->
                         current.copy(
                             canDownload = verified.canDownload, serverVersion = verified.serverVersion,
                             features = verified.features,
                             heldVersion = current.heldVersion?.takeIf { it == verified.serverVersion },
+                            userId = verified.userId,
                             instanceId = verified.instanceId ?: current.instanceId,
                         )
                     }
@@ -109,6 +117,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 }
             }
         }
+        val (connection, visible, serverIds, cards, plan) = catalog
         onProgress(SourceSyncProgress("Saving the library", null))
         withContext(Dispatchers.Default) {
             val current = checkNotNull(store.sessionFlow.value)
@@ -116,7 +125,16 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 "The BookOrbit connection or library selection changed."
             }
             currentCoroutineContext().ensureActive()
-            val outcome = finalizeRemoteCatalogSync<BookOrbitCatalogEntry, Unit>(
+            val old = if (plan?.pending.isNullOrEmpty()) emptyMap()
+                else writer.getItemsForSourceType(SourceType.BOOKORBIT).associateBy { it.id }
+            val retained = plan?.retained.orEmpty()
+            val fetch = visible.copy(entries = visible.entries + retained.mapNotNull { id ->
+                old[id]?.takeIf { it.libraryId in current.librarySync.ids }?.let {
+                    BookOrbitCatalogEntry(it, null, null, null, null)
+                }
+            })
+            val keep = serverIds + retained
+            suspend fun commit() = finalizeRemoteCatalogSync<BookOrbitCatalogEntry, Unit>(
                 sourceType = SourceType.BOOKORBIT,
                 fetch = fetch,
                 remoteCatalogWriter = writer,
@@ -129,15 +147,20 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 // Card status.updatedAt is not the file position's edit time.
                 progressOf = { null },
                 writeOnlyChanges = true,
-                progressRemovals = { removed -> vanishedBooks(removed, serverIds) },
+                progressRemovals = { removed -> vanishedBooks(removed, keep) },
             ) { RemoteCatalogProgressPushResult(session = null, failures = emptyList()) }
-            if (reading == null) {
-                fetch.entries.forEach { progress?.acceptOrbitPosition(it.item, it.readStatus, null, it.progress?.percent) }
+            val outcome = if (reading == null) {
+                commit().also {
+                    fetch.entries.forEach { progress?.acceptOrbitPosition(it.item, it.readStatus, null, it.progress?.percent) }
+                }
             } else {
-                reading.afterCatalog(current, fetch.entries, serverIds)
+                val sync = checkNotNull(plan)
+                reading.afterCatalog(current, cards, old, keep, sync, ::commit)
             }
+            val revisions = cards.filter { it.item.libraryId in current.librarySync.ids || it.item.id in plan?.pending.orEmpty() }
+                .associate { it.item.bookId to it.revision() }
             store.updateIfCurrent(current) { saved ->
-                saved.copy(librarySync = saved.librarySync.copy(
+                saved.copy(cardRevisions = revisions, librarySync = saved.librarySync.copy(
                     lastSyncedAt = System.currentTimeMillis(),
                     seriesDefaults = connection.session.librarySync.seriesDefaults,
                     comicLibraries = connection.session.librarySync.comicLibraries,
@@ -160,6 +183,8 @@ class BookOrbitCatalogSyncService @Inject constructor(
         val connection: BookOrbitConnection,
         val visible: RemoteCatalogFetch<BookOrbitCatalogEntry>,
         val serverIds: Set<String>,
+        val cards: List<BookOrbitCatalogEntry>,
+        val plan: OrbitPlan?,
     )
 
     private suspend fun fetchCatalog(
@@ -172,31 +197,22 @@ class BookOrbitCatalogSyncService @Inject constructor(
         if (libraries.isEmpty()) {
             throw BookOrbitMessage(INCOMPLETE_SYNC)
         }
-        val selected = libraries.mapTo(mutableSetOf()) { it.remoteId }
         // Query all pages before filtering. The server's total includes other libraries and unsupported files.
         val seen = mutableSetOf<String>()
         val books = api.catalog.getAllBooks()
-        val aliases = session.mergedBooks.entries.associate { (old, target) -> target to SourceType.BOOKORBIT.remoteItemId(old.toString()) }
-        val entries = books.mapNotNull { book ->
+        val cards = books.mapNotNull { book ->
             val id = book.id?.let { SourceType.BOOKORBIT.remoteItemId(it.toString()) }
             if (id == null || !seen.add(id) || book.libraryId?.toString() !in known) {
                 throw SerializationException("Incomplete BookOrbit book list.")
             }
-            if (book.libraryId.toString() !in selected) return@mapNotNull null
-            val card = book.toCatalogEntry(api.media::thumbnailUrl) ?: return@mapNotNull null
-            // Keep the existing local key (and all pending rows) when a merge changes the remote key.
-            val localId = aliases[book.id] ?: return@mapNotNull card
-            card.copy(item = card.item.copy(id = localId), progress = card.progress?.copy(itemId = localId))
+            book.toCatalogEntry(api.media::thumbnailUrl)
         }
-        requireOrbit(entries.distinctBy { it.item.id }.size == entries.size)
-        aliases.forEach { (target, localId) ->
-            if (SourceType.BOOKORBIT.remoteItemId(target.toString()) in seen) seen.add(localId)
-        }
+        val entries = cards.filter { it.item.libraryId in session.librarySync.ids }
         val choice = session.librarySync.withContent(libraries, entries)
         return Catalog(
             BookOrbitConnection(session.copy(librarySync = choice), available.map { it.withContent(choice) }),
             RemoteCatalogFetch(libraries.map { it.withContent(choice) }, api.withSeries(entries, choice)),
-            seen,
+            seen, cards, reading?.plan(api, seen, cards),
         )
     }
 }

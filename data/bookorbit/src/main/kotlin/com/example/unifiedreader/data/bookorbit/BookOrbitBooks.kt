@@ -84,7 +84,9 @@ data class BookOrbitBook(
     val hasCover: Boolean? = null,
     val addedAt: String? = null,
     val updatedAt: String? = null,
+    val lastReadAt: String? = null,
+    val hasRating: Boolean = ratingExact != null || rating != null,
 ) {
     val primaryFile: BookOrbitBookFile? get() = files.firstOrNull { it.role == "primary" }
-    val personalRating: Double? get() = ratingExact ?: rating
+    val personalRating: Double? get() = (ratingExact ?: rating)?.takeIf { it > 0 }
 }

@@ -45,7 +45,7 @@ class BookOrbitFirstSyncTest {
     private fun client() = HttpClient(MockEngine { request ->
         when (request.url.encodedPath.removePrefix("/api/v1/")) {
             "app-info" -> respond("""{"version":"3.14.0","instanceId":"$instance"}""")
-            "auth/me" -> respond("""{"authenticationMethod":"api_key","permissions":["library_download"]}""")
+            "auth/me" -> respond("""{"id":7,"authenticationMethod":"api_key","permissions":["library_download"]}""")
             "libraries" -> {
                 lists++
                 respond(ids.joinToString(prefix = "[", postfix = "]") { """{"id":$it}""" })
