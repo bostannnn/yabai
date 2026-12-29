@@ -354,6 +354,57 @@ afterwards.
 |---|---|---|
 | 1 | `bookorbit/1-signin-store` | Done, `e97a2528`. A sign-in is now saved by one writer at a time, so an older request cannot overwrite a newer one. Unit tests of `data:repository`, `source:core`, `source:grimmory`, `source:kavita` and the connection tests of `app` passed on the PC, and were repeated after the PC's restart on 29 December. The review found three ways a late or cancelled request could still win; all three fixed in the one fix round, which was not reviewed again. |
 | 2 | `bookorbit/2-data` | Done, `49285693`. The module `data:bookorbit`: every route of slices 3 to 6, tested against 30 recorded answers of 3.14.0 with the owner's titles and dates replaced. 44 tests and detekt passed on the PC after the restart. The review found eight things, among them two ways the key could end up in an error text and a half-read catalogue passing as complete; all fixed. Left: a download starts over after a break (the shared helper cannot resume), and `check-contract.main.kts` has not yet run against the live server. |
+| 3 | `bookorbit/3-source-readonly` | Done, `88289455` (four commits from `b7a9fcb1`; `main` of 29 December merged in first). BookOrbit is a third server: sign in with an address and a key, choose libraries, see the books, open EPUB and PDF. Comics are left out until slice 5. All unit tests and the debug build passed on the PC after each round. Two reviews, both "not ready", one fix round each: see below. No change to the database. |
+
+### Slice 3: what the reviews found
+
+Fixed: un-ticking a library would have wiped the reading position of its books; the key could show in a debug dump of
+two objects; a late sign-in could overwrite a newer one; a book downloaded through the main address was not found after a
+sync through the backup address; a cut-off download could be kept as a whole book; a changed cover stayed stale; the
+library choice could be skipped on the first sync (Library's "Sync now", a restart in the middle of setup); a second
+BookOrbit server inherited the first one's library choice (the choice now belongs to the server's `instanceId`).
+
+Left, known:
+
+- Reading a BookOrbit book queued an upload nothing sent: slice 4 adds the sender.
+- The saved sign-in is read from the keystore at start, on the main thread, as Grimmory's is. A change for all servers.
+- A book downloaded with the first build of this slice has the old file name. Nothing shipped, so no one has such a file.
+- The Journal knows a book by `bookorbit:item:<number>`. After a move to a different BookOrbit server, old Journal rows
+  could show another book with the same number. Needs the server's identity kept with each row. Grimmory has the same gap.
+- `check-contract.main.kts` has still not run against the live server: this Mac has no Kotlin script runner.
+
+### Slice 3: choices the owner has not seen
+
+Codex had to choose these; each follows what Kavita and Grimmory do beside it.
+
+- BookOrbit stands third: Kavita, Grimmory, BookOrbit, Local. A saved order of servers is kept and BookOrbit is added
+  at its end. It uses Grimmory's cloud icon in the accent colour.
+- The form: server address, backup address, then one field "API key", hidden like a password, with Show and Hide. No name
+  and no user name. Under it: "Create it in BookOrbit under Settings, API keys. Tick Read and write, your libraries and
+  Download books."
+- First launch: "Books and comics from a BookOrbit server". Connection page: "Sign in with your BookOrbit API key."
+  Settings: "Sign in to read your BookOrbit library here."
+- Errors, in the place Kavita's and Grimmory's appear: "The BookOrbit API key is wrong or has expired. Enter a new key.",
+  "API keys are turned off on this BookOrbit server. Ask the administrator to enable them.", "This address doesn't look
+  like a BookOrbit server. Check the server address.", "Update BookOrbit to 3.14.0 or later to connect."
+- A key without "Download books": the server's entry gets the problem dot and "'Download books' is off", and the line
+  "To open books, enable 'Download books' for this API key in BookOrbit, then sync again."
+- A server newer than 3.14.0: a quiet line, "This BookOrbit is newer than yabai knows. If something stops working,
+  update yabai."
+- "Libraries to sync": a row in the server's settings with its count ("All 3 libraries", "2 of 3 libraries"), opening a
+  dialog with a round tick per library, Cancel and Sync now. All are ticked at first and one must stay. The same dialog
+  comes before the first sync. A library the server gains later stays off until ticked.
+- The first sync says "Getting your books from BookOrbit."
+- Oldest server accepted: 3.14.0, the only version with recorded answers.
+
+**Parked for the owner: no "Remove server".** Codex built one for BookOrbit, because neither Kavita nor Grimmory has a
+way to sign out. The review found it could stop half way and leave the key in place with the books gone. It was taken
+out. Whether every server gets a "Remove server", and what it deletes, is the owner's to decide.
+
+### The database
+
+Slices 1 to 3 changed nothing in Room. Version 38 belongs to the screens run (`screens/4a-annotations-db`); a slice of
+this stack that needs a migration merges that branch first and takes 39.
 
 ## Not verified
 
