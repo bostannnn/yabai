@@ -3,10 +3,10 @@ package com.example.unifiedreader.feature.lists
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,7 +25,8 @@ fun ListEditorFrame(
     modifier: Modifier = Modifier,
     editor: @Composable () -> Unit,
 ) {
-    Column(modifier.windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))) {
+    // The larger of the keyboard and the system bar: the save action never sits under either.
+    Column(modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
         Box(Modifier.weight(1f)) {
             editor()
             AppToastHost(modifier = Modifier.matchParentSize(), aboveNavigationBar = false)
