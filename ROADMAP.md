@@ -25,10 +25,11 @@ again (R7). The owner confirmed R7 for Android on 28 December and it is built on
 ## BookOrbit
 
 - [BookOrbit](docs/plans/BOOKORBIT_PLAN.md) — Researched on 29 December against the owner's server (3.14.0): it can be
-  the server for books and comics and holds everything the "server is the source of truth" rule names. The plan has nine
-  server slices and the screen ideas taken from BookOrbit ([research](docs/plans/BOOKORBIT_IDEAS.md), three sketches in
-  `docs/design/bookorbit-ideas/`). Nothing is built. Next: the owner's yes and choices, then slice 1 (the sign-in
-  store's safe write) on Android. One book server at a time: Grimmory or BookOrbit.
+  the server for books and comics and holds everything the "server is the source of truth" rule names. The owner said
+  yes the same evening: Grimmory and Kavita stay, BookOrbit comes beside them, sign-in with an API key. Android slices
+  1 to 6 are being built on branches `bookorbit/*` (Codex writes and reviews); nothing is on `main`. The screen ideas
+  ([research](docs/plans/BOOKORBIT_IDEAS.md)) are being redrawn in the current look and wait for the owner. Next: read
+  the run's result, then the owner tries it on the emulator.
 
 ## Ideas without a date
 
