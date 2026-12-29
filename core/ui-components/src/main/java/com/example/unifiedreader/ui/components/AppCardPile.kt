@@ -72,7 +72,6 @@ fun <T : Any> AppCardPile(
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
     val moves = scale?.scaleFactor != 0f && !animationsOff()
     val stacks = appCardPileStacks(columns, items.size, moves)
-    val end = remember { derivedStateOf { appCardPileEnd(measurements.value) } }
     Layout(
         modifier = modifier,
         content = {
@@ -81,10 +80,14 @@ fun <T : Any> AppCardPile(
                     val slot by rememberUpdatedState(AppCardSlot(index % columns, index / columns, stacks))
                     val pose = remember {
                         derivedStateOf<AppCardPose?>(structuralEqualityPolicy()) {
-                            // Read all three before the first measurement too: what a pose depends on never changes.
-                            val at = distance.value
-                            val last = end.value
-                            val pile = measurements.value.getOrNull(slot.column)
+                            // Read the scroll and the measurements themselves, never through another derived state:
+                            // behind one, a card kept from the period before stopped hearing of the scroll after the
+                            // page jumped back to its place, and stayed where it was drawn last (0.64.1). Read both
+                            // before the first measurement too: what a pose depends on never changes.
+                            val at = latestScroll()
+                            val piles = measurements.value
+                            val last = appCardPileEnd(piles)
+                            val pile = piles.getOrNull(slot.column)
                             if (slot.stacks) pile?.pose(slot.row, at, last) else null
                         }
                     }

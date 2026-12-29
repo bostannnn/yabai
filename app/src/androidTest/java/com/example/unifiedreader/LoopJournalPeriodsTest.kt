@@ -30,6 +30,8 @@ import com.example.unifiedreader.journal.JournalSnapshot
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
 import java.util.Calendar
+import kotlin.math.abs
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -84,6 +86,84 @@ class LoopJournalPeriodsTest {
             next()
             look("next-again")
         }
+    }
+
+    /** The owner's way: taps and swipes that land while the page still moves. */
+    @Test
+    fun turningPeriodsQuickly() {
+        journal()
+        rule.waitForIdle()
+        var shot = 0
+        fun look(what: String) {
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            rule.onRoot().captureLoop("quick-%02d-%s".format(shot++, what))
+            rule.mainClock.autoAdvance = false
+        }
+        fun tap(name: String, wait: Long = 90) {
+            rule.onNodeWithContentDescription(name).performClick()
+            rule.mainClock.advanceTimeBy(wait)
+        }
+        fun word(name: String, wait: Long = 90) {
+            rule.onNodeWithText(name).performClick()
+            rule.mainClock.advanceTimeBy(wait)
+        }
+        fun up(distance: Float, wait: Long = 60) {
+            rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(bottom - 40f, bottom - 40f - distance, 120) }
+            rule.mainClock.advanceTimeBy(wait)
+        }
+        fun down(distance: Float, wait: Long = 60) {
+            rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown(top + 40f, top + 40f + distance, 120) }
+            rule.mainClock.advanceTimeBy(wait)
+        }
+        rule.mainClock.autoAdvance = false
+        up(900f)
+        repeat(4) { tap("Previous period") }
+        look("four-back")
+        up(700f)
+        repeat(3) { tap("Previous period", 40) }
+        repeat(2) { tap("Next period", 40) }
+        look("three-back-two-forth")
+        up(1200f)
+        word("Year", 50)
+        word("Month", 50)
+        look("year-month")
+        up(1200f)
+        word("Year", 120)
+        up(900f)
+        tap("Previous period", 50)
+        word("Month", 50)
+        repeat(3) { tap("Previous period", 30) }
+        look("year-previous-month-back")
+        up(1500f)
+        repeat(6) { tap("Previous period", 20) }
+        down(400f)
+        repeat(6) { tap("Next period", 20) }
+        look("six-back-six-forth")
+        up(1500f)
+        repeat(3) {
+            word("Year", 30)
+            word("Month", 30)
+        }
+        tap("Previous period", 30)
+        down(2000f, 30)
+        tap("Previous period", 30)
+        look("flips-then-down")
+        repeat(8) {
+            up(600f, 20)
+            tap("Previous period", 20)
+        }
+        look("swipe-tap")
+        // Back at the top every card stands where an unscrolled page puts it: the two columns start level.
+        rule.mainClock.autoAdvance = true
+        repeat(6) {
+            rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown(top + 40f, bottom - 40f, 200) }
+            rule.waitForIdle()
+        }
+        rule.onRoot().captureLoop("quick-top")
+        val left = rule.onNodeWithText("Reading time").fetchSemanticsNode().boundsInRoot.top
+        val right = rule.onNodeWithText("days read").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("The first cards are not level: $left and $right", abs(left - right) < 80f)
     }
 
     private fun journal() {
