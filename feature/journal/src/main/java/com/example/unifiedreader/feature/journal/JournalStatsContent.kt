@@ -39,6 +39,7 @@ import com.example.unifiedreader.ui.components.LocalAppDockInset
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.AppMotion
+import java.time.ZoneId
 
 /**
  * The journal: the period's name with its arrows and Month / Year, then the period in lit panels
@@ -77,10 +78,11 @@ fun JournalStatsContent(
         computePeriodOverview(snapshot = snapshot, period = period, referenceEpochMillis = start, sourceOrder = sourceOrder)
     }
     val covers = remember(coverImageUrlProvider, onCoverVisible) { JournalCovers(coverImageUrlProvider, onCoverVisible) }
-    val page = remember(overview, snapshot, covers, finishedLists, listCover, selection) {
+    val history = remember(snapshot, ZoneId.systemDefault()) { JournalHistory(snapshot) }
+    val page = remember(overview, history, covers, finishedLists, listCover, selection) {
         val lists = finishedLists.filter { it.finishedAtEpochMillis in overview.periodStartEpochMillis until overview.periodEndEpochMillis }
         val actions = JournalPageActions(open = { sheetPages = listOf(it) }, openMonth = selection::openMonth)
-        JournalPage(overview, snapshot, covers, lists, listCover, actions)
+        JournalPage(overview, history, covers, lists, listCover, actions)
     }
     JournalPageColumn(
         page, selection, now, contentTopInset, besideMenuButton, onScrolledChanged, onOpenLibrary, modifier.fillMaxSize(),

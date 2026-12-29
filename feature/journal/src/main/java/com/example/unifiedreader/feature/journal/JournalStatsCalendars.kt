@@ -97,6 +97,7 @@ internal fun JournalMonthReadingDaysPanel(
                 }
             }
         }
+        JournalStreakLine(summary.streak)
     }
 }
 
@@ -128,6 +129,7 @@ internal fun JournalYearReadingDaysPanel(
                 }
             }
         }
+        JournalStreakLine(summary.streak)
     }
 }
 

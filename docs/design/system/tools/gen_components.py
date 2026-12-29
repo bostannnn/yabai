@@ -1058,6 +1058,37 @@ Nothing to list, on a page or in a sheet: what is missing, one plain sentence of
   <button class="yb-btn is-filled" style="width:100%;margin-top:8px">Clear search<span data-icon="arrow_forward"></span></button>
 </div>""", width=468)
 
+def heat_grid(ink="var(--primary)"):
+    rows = []
+    for day, label in enumerate("MTWTFSS"):
+        cells = []
+        for hour in range(24):
+            weight = {(5, 22): .8, (5, 23): 1, (6, 0): .75, (6, 1): .3}.get((day, hour), 0)
+            if 17 <= hour < 22 and (day + hour) % 3:
+                weight = (hour - 16) / 12
+            alpha = .36 + .64 * weight if weight else .06
+            cells.append(f'<i style="aspect-ratio:1;border-radius:3px;background:{ink};opacity:{alpha:.3f}"></i>')
+        rows.append(f'<div style="display:grid;grid-template-columns:16px repeat(24,1fr);align-items:center;gap:2px">'
+                    f'<b style="opacity:.82">{label}</b>{"".join(cells)}</div>')
+    axis = "".join(f"<span>{h:02d}</span>" for h in range(0, 25, 6))
+    return (f'<div style="display:grid;gap:2px;font:600 11px/16px var(--font-sans)">{"".join(rows)}'
+            f'<div style="margin:6px 0 0 18px;display:flex;justify-content:space-between;opacity:.82">{axis}</div></div>')
+
+
+comp("AppHeatGrid", "Data", 260, """
+# AppHeatGrid
+
+Compare the same columns across several rows. [Your rhythm](../JournalScreen/README.md) uses seven weekdays and 24 hours.
+
+- Pass `AppHeatGrid(rows, axisLabels)`. Each `AppHeatGridRow` has a short label, a weight from 0 to 1 per column and a full spoken description. Use the same scale for all rows.
+- A 16 sp label column grows with text. Leave 2 dp between cells and rows. Cells are squares with a 3 dp radius, centred beside the label. Row labels and axis use the muted small label style.
+- Use the local action colour. Empty cells stay visible at 6% opacity. Positive weights rise linearly from 36% to 100%, or from 60% to 100% in High Contrast.
+- Place equally spaced axis labels 8 dp below the cells, from the first boundary to the last. For a day use 00, 06, 12, 18, 24.
+- TalkBack reads one description per row. Include the full label and the values it represents. The visible initials and axis are silent.
+""", f"""
+<div class="yb yb-ground" style="padding:20px;max-width:480px">{heat_grid()}</div>""")
+
+
 comp("AppTimeline", "Selection", 480, """
 # AppTimeline
 

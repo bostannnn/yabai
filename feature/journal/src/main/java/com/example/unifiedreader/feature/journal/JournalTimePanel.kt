@@ -41,13 +41,15 @@ import com.example.unifiedreader.ui.theme.LoopLight
 internal fun JournalWhenYouReadPanel(
     buckets: List<JournalTimeBucket>,
     pace: String?,
+    readingDays: Int,
     wide: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val peak = buckets.maxByOrNull { it.totalMillis }?.takeIf { it.totalMillis > 0 } ?: return
+    val peak = remember(buckets) { buckets.maxByOrNull { it.totalMillis }?.takeIf { it.totalMillis > 0 } } ?: return
+    val conclusion = remember(buckets, readingDays) { readingTimeConclusion(buckets, readingDays) }
     var details by remember(buckets) { mutableStateOf(false) }
     var selectedHour by remember(buckets) { mutableStateOf<Int?>(null) }
-    val total = journalOverviewDuration(buckets.sumOf { it.totalMillis })
+    val total = remember(buckets) { journalOverviewDuration(buckets.sumOf { it.totalMillis }) }
     val chart = @Composable { chartModifier: Modifier ->
         HoursOfReading(buckets, peak, selectedHour, { selectedHour = it }, { details = true }, chartModifier)
     }
@@ -70,6 +72,7 @@ internal fun JournalWhenYouReadPanel(
             TotalAndPace(total, pace)
             chart(Modifier.padding(top = AppLayout.headingGap))
         }
+        JournalConclusion(conclusion)
     }
     if (details) {
         val values = buckets.map { bucket -> JournalValue(bucket.hourRange(), bucket.totalMillis) }
@@ -168,18 +171,7 @@ private fun enlargedText(): Boolean = LocalDensity.current.fontScale > LargeFont
 
 private fun JournalTimeBucket.hourRange(): String = "$label:00–${(key + 1).toString().padStart(2, '0')}:00"
 
-internal fun journalOverviewDuration(millis: Long): String {
-    val seconds = java.time.Duration.ofMillis(millis).seconds
-    return when {
-        millis <= 0L -> "0 sec"
-        seconds == 0L -> "<1 sec"
-        seconds < ClockBase -> "$seconds sec"
-        else -> formatJournalMinutes(millis).removeSuffix(" 0 min")
-    }
-}
-
 internal const val LargeFontScale = 1.25f
-private const val ClockBase = 60
 private const val LongTotal = 12
 private const val TotalWeight = 0.35f
 private const val ChartWeight = 0.65f

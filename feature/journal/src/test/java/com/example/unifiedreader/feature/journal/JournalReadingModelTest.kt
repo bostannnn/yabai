@@ -53,15 +53,15 @@ class JournalReadingModelTest {
         val running = overview(days = (17..25).map { day(it, minutes = 10) }).summary(now)
         assertEquals(9, running.readingDays)
         assertEquals(25, running.daysSoFar)
-        assertEquals("Every day since 17 Oct", running.daysLine(JournalPeriod.MONTH))
+        assertEquals("9 days · best 9", running.streak.value)
 
         // Nothing yet today: the run up to yesterday still counts.
         val yesterday = overview(days = (20..24).map { day(it, minutes = 10) }).summary(now)
-        assertEquals("Every day since 20 Oct", yesterday.daysLine(JournalPeriod.MONTH))
+        assertEquals("5 days · best 5", yesterday.streak.value)
 
         val broken = overview(days = listOf(day(3), day(4), day(5), day(6), day(20))).summary(now)
         assertNull(broken.currentRun)
-        assertEquals("Longest run 4 days, 3–6 Oct", broken.daysLine(JournalPeriod.MONTH))
+        assertEquals("0 days · best 4", broken.streak.value)
 
         val scattered = overview(days = listOf(day(3), day(20))).summary(now)
         assertEquals("Of 25 so far", scattered.daysLine(JournalPeriod.MONTH))
@@ -79,7 +79,7 @@ class JournalReadingModelTest {
 
         assertEquals(21, summary.longestRun!!.length)
         assertEquals("13 Apr – 3 May", summary.longestRun!!.rangeLabel())
-        assertEquals("Longest run 21 days, 13 Apr – 3 May", summary.daysLine(JournalPeriod.YEAR))
+        assertEquals("Of 298 so far this year", summary.daysLine(JournalPeriod.YEAR))
         val scattered = overview(period = JournalPeriod.YEAR, days = listOf(day(3), day(20))).summary(epochMillis(2026, Calendar.OCTOBER, 25, 9))
         assertEquals("Of 298 so far this year", scattered.daysLine(JournalPeriod.YEAR))
     }

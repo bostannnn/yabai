@@ -1,7 +1,7 @@
 # Screen mocks for the yabai design system (dp = px). Run after gen_components.py.
 import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES, folder, drawer  # noqa: E402
+from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES, folder, drawer, heat_grid  # noqa: E402
 
 TOGGLE_SCRIPT = """<script>
 (function(){
@@ -929,15 +929,41 @@ def jpanel(title, caption, body, span, style=""):
             f'<div style="font:600 17px/24px var(--font-sans)">{title}</div><div class="yb-caption">{caption}</div>{body}</div>')
 
 
-def length_bars(values, labels):
-    top = max(values)
-    cols = "".join(
-        f'<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%">'
-        f'<span class="yb-caption" style="font-variant-numeric:tabular-nums">{v}</span>'
-        f'<i style="width:100%;flex:0 0 {max(3, v * 96 // top)}px;margin-top:auto;border-radius:6px 6px 2px 2px;background:{"var(--primary)" if v == top else "var(--outline)"}"></i>'
-        f'<span class="yb-caption" style="white-space:nowrap">{label}</span></div>'
-        for v, label in zip(values, labels))
-    return f'<div style="flex:1;min-height:150px;display:flex;align-items:stretch;gap:12px;margin-top:16px">{cols}</div>'
+def sitting_rows():
+    counts = [9, 24, 14, 5]
+    labels = ["Under 15 min", "15–30 min", "30–60 min", "Over an hour"]
+    return "".join(
+        f'<div style="display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:0 8px;'
+        f'font:600 14px/20px var(--font-sans);position:relative">'
+        f'<i style="position:absolute;inset:0 auto 0 0;width:{count * 100 / max(counts):.2f}%;background:#ffffff24;'
+        f'border-radius:var(--radius-cover)"></i>{label}<b>{count}</b></div>'
+        for label, count in zip(labels, counts))
+
+
+journal_figures = f"""<div class="yb-ground" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:24px;align-items:start;max-width:1188px">
+  <div style="padding:20px;border-radius:24px;background:linear-gradient(145deg,#301b61,#131555,#171822);color:white">
+    <strong>Reading time</strong>
+    <div style="margin-top:16px;font-size:14px">Most of your reading was between 19:00 and 23:00.</div>
+  </div>
+  <div style="padding:20px;border-radius:24px;background:linear-gradient(145deg,#124d56,#12333f,#171822);color:white">
+    <strong>Days</strong>
+    <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:14px">
+      <span style="opacity:.82">In a row now</span><b>4 days · best 12</b>
+    </div>
+  </div>
+  <div style="padding:20px;border-radius:24px;background:linear-gradient(145deg,#702044,#421533,#171822);color:white">
+    <strong style="font-size:22px">Your rhythm</strong>
+    <div style="font-size:34px;font-weight:800;color:#ff9bd0;margin:8px 0 16px">Saturday nights</div>
+    {heat_grid("#ff9bd0")}
+    <div style="margin-top:16px;font-size:14px">Almost none of your reading is on weekday mornings.</div>
+  </div>
+  <div style="padding:20px;border-radius:24px;background:linear-gradient(145deg,#13634d,#0d4540,#171822);color:white">
+    <strong style="font-size:22px">Sittings</strong>
+    <div style="color:#72f9e1;font-weight:700;font-size:20px"><b style="font-size:54px">38 min</b> a typical sitting</div>
+    <div style="display:grid;gap:8px;margin-top:16px">{sitting_rows()}</div>
+    <div style="margin-top:16px;font-size:14px">Of 52 sittings, the longest was 2 h 40 min on Sunday 27 December.</div>
+  </div>
+</div>"""
 
 
 def pace_line(values, labels, width=560, height=110):
@@ -984,8 +1010,7 @@ journal_added = f"""
 <div class="yb-ground" style="width:1192px;padding:24px;display:flex;flex-direction:column;gap:24px">
   <div class="yb-group-label" style="margin-bottom:-8px">Time <span class="yb-caption" style="font-weight:500">· after Reading days</span></div>
   <div style="{GRID}">
-    {jpanel("Session lengths", "Most often 5 to 15 minutes · 14 min on average", length_bars([9, 21, 14, 6, 2], ["Under 5 min", "5–15", "15–30", "30–60", "Over an hour"]), 5)}
-    {jpanel("Pace", "38 pages an hour · 33 in September", pace_line([31, 36, 34, 41, 38], ["1–7 Oct", "8–14", "15–21", "22–28", "29–31"]), 7)}
+    {jpanel("Pace", "38 pages an hour · 33 in September", pace_line([31, 36, 34, 41, 38], ["1–7 Oct", "8–14", "15–21", "22–28", "29–31"]), 12)}
   </div>
   <div class="yb-group-label" style="margin-bottom:-8px">Books <span class="yb-caption" style="font-weight:500">· after What you read</span></div>
   <div style="{GRID}">
@@ -1112,21 +1137,25 @@ One book's reading, session by session: a page of the book sheet (`AppSideSheet`
   <div class="yb-ground" style="display:flex;gap:40px;align-items:flex-start;padding:24px">{reading_log_entry}{reading_log}</div>
 </div>""", width=920, page=True)
 
-comp("JournalScreen", "Screens", 2100, """
+comp("JournalScreen", "Screens", 2600, """
 # Journal
 
-The journal's month or year: the period with its arrows and Month / Year, then one lit panel for each thing it knows. Rebuilt on Loop on 25 December 2026. The panels' light and figures are Loop 1.0's scene `Yabai.html?view=journal`; how the panels pile as you scroll is [AppCardPile](../AppCardPile/README.md) and [the current prototype](../../../../loop-system/motion/index.html?idea=journal), which that scene does not show.
+The journal's month or year: the period with its arrows and Month / Year, then one lit panel for each thing it knows. Rebuilt on Loop on 25 December 2026. The original panels take their light and figures from Loop 1.0’s scene `Yabai.html?view=journal`; how the panels pile as you scroll is [AppCardPile](../AppCardPile/README.md) and [the current prototype](../../../../loop-system/motion/index.html?idea=journal), which that scene does not show.
 
 - **The period is the title.** "December 2026", its year quieter, then two round arrows; Month / Year is solid, at the end of the line, or on a line of its own on phones. No "Journal" above it and no bar. Where a phone lies on its side the round menu button stands on the same line.
-- **Every panel has its own light**, the same in every theme except High Contrast: a dark ground with glows of one colour, and that colour for its figure. Reading time violet, days teal, ratings red to yellow, pages rose, What you read blue, Finished copper, Most read plum. The light carries dark text colours of its own, so in Paper the panels stay dark on the light page. Text on any point of a light keeps 4.5:1. High Contrast draws black panels with an outline, white bars and one blue.
-- **A figure says what the panel is about** and replaces a heading: "12 days read", "1,113 pages", "1 finished", with one line under it. Details, or See all, sits at the end of that line and opens a side sheet (a bottom sheet on phones).
-- **Two piles on a wide Android tablet.** The owner chose [K · Two piles](../../../../loop-system/polish/src/round4-journal-pile.html) on 28 December 2026. From 880 dp of content width, two equal columns start together under the period. Read across in pairs — Reading time and Days, Ratings and What you read, Finished and Pages, Most read and Lists finished. In Year, Reading time by month comes just before Most read. Skip missing panels before pairing. Each card keeps its own height.
-- **One pile** on phones, below 880 dp or with text above 125%. Read down through Reading time, Days, Ratings, Pages, What you read, Finished, Reading time by month in Year, Most read and Lists finished.
+- **Every panel has its own light**, the same in every theme except High Contrast: a dark ground with glows of one colour, and that colour for its figure. Reading time violet, days teal, ratings red to yellow, pages and Your rhythm rose, What you read blue, Finished copper, Most read and Sittings green with teal figures. The light carries dark text colours of its own, so in Paper the panels stay dark on the light page. Text on any point of a light keeps 4.5:1. High Contrast draws black panels with an outline, white bars and one blue.
+- **A figure says what the panel is about** and usually replaces a heading: "12 days read", "1,113 pages", "1 finished", with one line under it. Details, or See all, sits at the end of that line and opens a side sheet (a bottom sheet on phones).
+- **Two piles on a wide Android tablet.** The owner chose [K · Two piles](../../../../loop-system/polish/src/round4-journal-pile.html) on 28 December 2026. Use two equal columns when content is at least 880 dp wide, the window is at least 480 dp tall (`height != AppWindowHeight.Compact`) and text is at most 125%, as in `journalWide`. Both start together under the period. Read across in pairs — Reading time and Days, Your rhythm and Sittings, Ratings and What you read, Finished and Pages, Most read and Lists finished. In Year, Reading time by month comes just before Most read. Skip missing panels before pairing. Each card keeps its own height.
+- **One pile** below 880 dp of content width, in a window under 480 dp tall or with text above 125%. Read down through Reading time, Days, Your rhythm, Sittings, Ratings, Pages, What you read, Finished, Reading time by month in Year, Most read and Lists finished.
 - **One scroll position.** The period, its arrows and Month / Year stay at the top (the owner, 28 December 2026: "so I can scroll a card and still see the Month / Year toggle"); the panels pile up under that line. Each column of [AppCardPile](../AppCardPile/README.md) stops and covers its own cards at its own pace. The page ends when the last card of each column lies on top of its pile. Android's Remove animations leaves the layout in place and scrolls it plainly.
 - **On iPhone** the [Journal motion study](../../../../loop-system/motion/index.html?idea=journal) led to a single pile on 27 December. Reduce Motion and High Contrast keep the overlap without shrinking or dimming. Accessibility text sizes, VoiceOver, Switch Control and the wide grid use plain scrolling. Sideways transitions between months remain a prototype.
 - **A panel with nothing in it steps aside.** A period with nothing at all, and a new journal, show one panel in the reading time's light: the outline of a day's hours, one line, and a button to the latest period that has reading or to the library.
 - **Reading time:** the total large, the pace per day read under it (from two days on), and the hours of the day on a round scale (4h, 2h, 0). The peak hour is yellow and named under the chart; a tap on a bar names that hour instead.
 - **Days:** a day read is lit, brighter the longer it was, with its time and a short bar; a day with a finish is amber with a star; today has an outline. A day with little reading is still clearly brighter than an empty one. The year shows twelve months of dots, four to a row, three on phones, and a month opens.
+- **Days in a row** ends both calendars. Only a day with reading time or progress beyond a finish counts. Marking a book as read alone breaks a run. In the current period show “In a row now” opposite “4 days · best 12”. Count back from today, or yesterday if today is empty, across month and year boundaries. Best counts only days inside the period. In another period show “Longest run” and “12 days”. The heading gives the number of days in the period so far.
+- **Your rhythm** appears from two hours and five reading days. [AppHeatGrid](../AppHeatGrid/README.md) shows Monday to Sunday, midnight to midnight, scaled to the busiest cell. Split active time across local hours in proportion to elapsed time within the period. The figure names the busiest weekday and part of day. It starts at 34 sp and can use two lines, shrinking to keep each word whole. Morning starts at 05, afternoon at 12, evening at 17 and night at 22. “Saturday nights” includes Sunday before 05. The grid keeps those hours on Sunday. Ties go to the first weekday from Monday, then the first part from morning.
+- **Sittings** replaces the five groups of the Session lengths study with four. Join sessions of one book across gaps shorter than ten minutes, even across midnight. Count the whole sitting where it starts, including short reads. From three sittings, show “a typical sitting”, the shortest duration at which the accumulated reading time reaches half when ordered shortest first. Gaps contribute no time. Give a long duration or enlarged text its own line above the label. Use Most read rows scaled to the largest count. Under 15 min, 15–30 min, 30–60 min, Over an hour. Exactly 15 and 30 start a group and exactly 60 stays in the third.
+- **One conclusion at most** below each of these charts. Use the first fact that holds for that panel and leave no space if none does. Set it in semibold body text 16 dp below the chart. Reading time needs an hour over at least three reading days. Prefer a majority from 22 to midnight, then before 09, then the shortest stretch of up to six hours holding at least 60%. Your rhythm prefers weekday mornings below 3% after ten days with recorded reading time, then a weekend share of at least half, rounded down to a whole percent. Sittings gives the count and date of a unique longest sitting of at least an hour or twice the typical length, then a majority under 15 minutes.
 - **Ratings:** one rated book shows its score, ten half-star blocks and its cover; more show the average over how many got each half star. What was finished and has no rating waits in a row at the bottom, one tap from rating it.
 - **Pages** and **Reading time by month** are curves that end today. The highest point has a dot.
 - **What you read** and **Finished** stand covers side by side, as many as fit at a readable size; phones scroll them to the edge of the panel. Under a cover: title, author, time and days, or the date and the rating. The rest is behind See all, where the ones "opened for a minute or two" come last.
@@ -1135,20 +1164,21 @@ The journal's month or year: the period with its arrows and Month / Year, then o
 - **Numbers** are written out: "3 h 41 min", "1,113 pages", never 0:08:00.
 - **Motion.** The light drifts slowly and stands still with reduced motion. On Android a covered panel pauses its light and hourly bars.
 
-Not built. These four were drawn before Loop and need a Loop mock first:
+Not built. These three were drawn before Loop and need a Loop mock first:
 
-- **Session lengths**: how many sessions were under 5 minutes, 5 to 15, 15 to 30, 30 to 60 and over an hour: five bars with the count over each and the length under it, the tallest in `primary`, the rest `outline`. The caption names the tallest and the average. Sessions under a minute don't count.
 - **Pace**: pages an hour as a 2 wide `primary` line with a dot and its figure at each point: the month's weeks, the year's months. The caption gives the period's pace and the one before. It counts only sessions that moved forward in a book with pages (an EPUB's pages are its share read times its page count); a point with under 30 minutes of such reading is left out and the line passes over it, and the panel steps aside under two points.
 - **Time to finish**: the period's finished books, the latest first: cover, title, "9 days · 6 h 40 min" (first session to the finish, and the time in sessions), and under them a 4 tall `outline` bar as long as the days against the longest. Five, then Show all. A book with a finish and no sessions shows the days alone; "The same day" for one day.
 - **Time by genre**: the period's reading time under each genre, the longest first: name, a 12 tall bar against the longest (the first `primary`, the rest `outline`), the time. Six, then Show all. A book counts under each of its genres, so the bars add up to more than the reading time, and the caption says so. Books without genres are left out. Bars, not a treemap: the theme has one accent, and names and times stay readable at every size.
 - A book row in any of them opens the book page, where Reading log has its sessions (see Reading log).
 """, f"""
 <div class="yb" style="padding:16px;display:flex;flex-direction:column;gap:24px">
+  <div><div class="yb-caption" style="margin-bottom:8px">Android Overview · the foot of Reading time and Days, then Your rhythm and Sittings</div>
+    {journal_figures}</div>
   <div><div class="yb-caption" style="margin-bottom:8px">Before K · a month on a tablet, 1280 × 800</div>
     <img src="month-tablet.jpg" alt="The journal's month on a tablet" style="width:1280px;border-radius:16px"></div>
-  <div><div class="yb-caption" style="margin-bottom:8px">A month on a phone, top to bottom</div>
+  <div><div class="yb-caption" style="margin-bottom:8px">Earlier phone layout · before the new figures</div>
     <img src="phone.jpg" alt="The journal month on a phone" style="width:1280px;border-radius:16px"></div>
-  <div><div class="yb-caption" style="margin-bottom:8px">Not built, drawn before Loop: Session lengths, Pace, Time to finish, Time by genre</div>
+  <div><div class="yb-caption" style="margin-bottom:8px">Not built, drawn before Loop: Pace, Time to finish, Time by genre</div>
   {journal_added}</div>
 </div>""", width=1312, page=True)
 

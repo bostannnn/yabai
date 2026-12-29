@@ -16,20 +16,30 @@ import com.example.unifiedreader.ui.components.rememberAppCardPileAnchor
 /** What a tap in a panel does: [open] a page of the side sheet, or turn the journal to a month of its year. */
 internal class JournalPageActions(val open: (JournalSheetPage) -> Unit, val openMonth: (Int) -> Unit)
 
+/** Both figures can reach across the selected month or year. */
+internal class JournalHistory(val snapshot: JournalSnapshot) {
+    val sittings = journalSittings(snapshot.sessions)
+    val daysRead = snapshot.readingEpochDays()
+}
+
 /** One period's panels: what they show, and what a tap in them opens. */
 internal class JournalPage(
     val overview: JournalPeriodOverview,
-    val snapshot: JournalSnapshot,
+    history: JournalHistory,
     val covers: JournalCovers,
     val lists: List<JournalFinishedList>,
     val listCover: JournalListCover?,
     actions: JournalPageActions,
 ) {
+    val snapshot = history.snapshot
+    val daysRead = history.daysRead
     val open = actions.open
     val openMonth = actions.openMonth
     val month = overview.period == JournalPeriod.MONTH
     val loading = snapshot.booksLoading
     val hours = overview.hourlyReading(snapshot.sessions)
+    val rhythm = overview.rhythm(snapshot.sessions)
+    val sittings = sittingFigures(history.sittings.startingIn(overview))
     val mostRead =
         if (overview.showsMostRead) journalMostReadGroups(overview.topFacets, overview.mediaByItemId()) else emptyList()
 
@@ -38,6 +48,8 @@ internal class JournalPage(
         val reading = overview.whatYouRead()
         val months = overview.averageReadingTimeBuckets
         add(JournalSlot.ReadingDays)
+        if (rhythm != null) add(JournalSlot.Rhythm)
+        if (sittings != null) add(JournalSlot.Sittings)
         if (loading || reading.read.isNotEmpty() || reading.opened.isNotEmpty()) add(JournalSlot.WhatYouRead)
         if (months.any { bucket -> bucket.totalMillis > 0L }) add(JournalSlot.WhenYouRead)
         if (!month && journalBusiestMonth(months) != null) add(JournalSlot.TimeByMonth)
@@ -60,6 +72,7 @@ internal fun JournalPagePanels(page: JournalPage, now: Long, width: Dp, viewport
     val wide = journalWide(width, currentAppWindowHeight(), LocalDensity.current.fontScale)
     val slots = remember(page, wide) { journalLayout(page.month, wide, page.slots) }
     val columnWidth = if (wide) (width - AppLayout.gridGap) / 2 else width
+    val summary = remember(page.overview, page.daysRead, now) { page.overview.summary(now, page.daysRead) }
     AppCardPile(
         items = slots,
         columns = if (wide) 2 else 1,
@@ -73,17 +86,23 @@ internal fun JournalPagePanels(page: JournalPage, now: Long, width: Dp, viewport
         anchor = rememberAppCardPileAnchor(),
         onReturn = { pixels -> listState.dispatchRawDelta(pixels) },
     ) { slot ->
-        JournalPagePanel(page, slot, now, columnWidth - AppLayout.inset * 2)
+        JournalPagePanel(page, slot, summary, now, columnWidth - AppLayout.inset * 2)
     }
 }
 
 @Composable
-private fun JournalPagePanel(page: JournalPage, slot: JournalSlot, now: Long, innerWidth: Dp, modifier: Modifier = Modifier) {
+private fun JournalPagePanel(
+    page: JournalPage,
+    slot: JournalSlot,
+    summary: JournalSummary,
+    now: Long,
+    innerWidth: Dp,
+    modifier: Modifier = Modifier,
+) {
     val overview = page.overview
-    val summary = remember(overview, now) { overview.summary(now) }
     when (slot) {
         JournalSlot.WhenYouRead -> JournalWhenYouReadPanel(
-            buckets = page.hours, pace = summary.paceLine(),
+            buckets = page.hours, pace = summary.paceLine(), readingDays = summary.readingDays,
             wide = innerWidth >= JournalSideBySideMinWidth, modifier = modifier,
         )
         JournalSlot.ReadingDays -> if (page.month) {
@@ -91,6 +110,8 @@ private fun JournalPagePanel(page: JournalPage, slot: JournalSlot, now: Long, in
         } else {
             JournalYearReadingDaysPanel(overview, summary, onMonthSelected = page.openMonth, modifier = modifier)
         }
+        JournalSlot.Rhythm -> JournalRhythmPanel(checkNotNull(page.rhythm), modifier)
+        JournalSlot.Sittings -> JournalSittingsPanel(checkNotNull(page.sittings), modifier)
         JournalSlot.Ratings -> JournalRatingsPanel(overview, page.covers, page.openItem, page.open, modifier)
         JournalSlot.Pages -> JournalPagesPanel(overview, summary, now, page.openDay, page.openMonth, modifier)
         JournalSlot.TimeByMonth -> JournalTimeByMonthPanel(overview, now, page.openMonth, modifier)
