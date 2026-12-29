@@ -735,3 +735,101 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
    and opens the list that names it (now in `AppSearchPanel`'s rules).
 7. Lists' search: a found book shows its author and is found by it.
 8. "Search Kavita for …" right after a cold start on Lists: the words must wait until the Library is there.
+
+## The Journal after turning months and years (reported 29 December 2026 on 0.64.1, fixed the same day)
+
+- **Seen by the owner on the tablet:** after going through several months and years, April 2026 showed its cards in the wrong
+  places: the first card of the left column was missing from the top and lay under the third one, and the second card of the
+  right column stood too low. The other cards stood where an unscrolled page puts them.
+- **Cause:** each card's place in `AppCardPile` was a derived state that read the scroll and the end of the pile through two
+  more derived states. After a period was turned and the page jumped back to its remembered card (`KeepCardPilePlace`), the
+  cards kept from the period before no longer heard of the scroll: their place was computed right, but their layer was not
+  run again, so they stayed where they were drawn last. Measured with a check in the pile: computed and derived place agreed,
+  the applied one was stale, 28 times in one run. It needs taps or swipes while the page still moves; with a pause after every
+  tap it never showed.
+- **Fix:** a card's place reads the scroll and the measurements themselves, in one step. Same run after it: no stale place.
+- **Test:** `LoopJournalPeriodsTest` (two walks through eighteen months, one with pauses and one quick). The quick one fails on
+  the old code ("The first cards are not level: 1007 and 187") and passes on the new. Also run on the PC's tablet emulator:
+  `LoopJournalReviewTest` 10, `LoopJournalTest` 3, `LoopListsOverviewTest` 2, `LoopListsReviewTest` 7; all unit tests, detekt
+  and lint pass. Also passes at phone size. In 0.64.2; not seen on the owner's tablet yet.
+- **Why exactly Compose 1.12.1 drops the update is not known.** 0.62.0 had a fault of the same family. If a third one shows,
+  look for other places that read one derived state inside another and then in a layer.
+- **The dates (looked at on the owner's tablet, 29 December 2026, 0.64.1):** April 2026 holds 25 days and 17 h 39 min.
+  - 1, 2, 5, 6 and 7 April are sessions of one book, Tropic of Cancer, with a time of day and a length (1 April: 10 pages,
+    13 min). They are real sessions. The first commit of yabai (7 April, 114 files) was already a working app, so they can be
+    its own; a server's reader could have written them too. The day's sheet does not name the source.
+  - 10 April: three whole books (930 pages) finished at 13:03 and 13:04 with no reading time. 25 April: three Chainsaw Man
+    volumes finished at 11:23. That is marking as read (or progress arriving from elsewhere), shown as "finished" on the day
+    the server changed it. The Journal cannot tell it from reading: a finish without a session takes the day its progress
+    last changed (`toFinishedProgressJournalEvent` in both sources).
+  - 14 April: five volumes of one series finished in two to six minutes each. Skimming or testing, with real sessions.
+  - Nothing found that puts a real session on a wrong day. Server times are read as UTC and shown in the tablet's zone.
+- **Two small things seen there, not fixed:** a day's cell rounds minutes up and its sheet rounds them down (1 April: "14m" and
+  "13 min"; 6 April: "18m" and "17 min"); a session that runs past midnight shows as "Read 23:59" on its first day.
+- **The owner's choice (29 December 2026):** a finish with no reading time is not a day read. In 0.64.2 a day that holds
+  nothing but finishes and no time weighs 0 (`JournalActivityDay.heatValue`): no square on the calendar, no star, not in
+  "days read" or in a run. Its books stay under Finished and in the counts of finished books. A day with reading time keeps
+  its star, also when some of its finishes were only marked. Not changed: the pages of such a finish still count in Pages.
+  The iPhone's session is told.
+
+## Open: what the Journal calls finished (the owner, 29 December 2026)
+
+- **Seen:** Ведьма (Надежда Тэффи) stands under Finished on 1 November 2026, and the owner did not read it. Its sheet on the
+  tablet: two sessions, 26 October 01:01 (4 pages, 12 sec) and 1 November 18:12 (16 sec), 28 seconds in all.
+- **Cause:** finished means "the last page was on screen", nothing more. In the EPUB reader `EpubReaderProgress.record` saves
+  `isFinished = isAtBookEnd` as soon as the last screen shows after a touch (the comics and PDF readers do the same with their
+  last page), and `buildJournalEvent` turns that into a FINISHED event. A Grimmory session that ends at 99.5 % or more does
+  the same on the way in, and a book marked as read on a server arrives as a finish too. Time spent is never asked.
+- **Same family, seen on 29 December:** three whole books finished within a minute (10 April), five volumes in two to six
+  minutes each (14 April), the pages of marked books counted in Pages.
+- **Proposed, not built, the owner chooses:** (A) a finish counts in the Journal only when the book's reading time is plausible
+  for its length, otherwise the book shows as opened and its sheet offers "Mark as finished"; this also settles marked books
+  and their pages. (B) the readers finish a book only on the turn past its last page. (C) "Not finished" in a book's sheet, so
+  one finish can be taken back without removing the sessions.
+- **Counted on the owner's tablet (29 December 2026, the year's Finished list, 165 books):** 134 rated, 31 not. Reading time
+  of 1 minute or less: 33 books, of them 26 rated (single issues of comics the owner did read and rate). So time alone is a
+  bad judge: a time rule would drop books that were read. Not rated: 31, of them 19 with 9 to 49 minutes (Chainsaw Man
+  volumes, read and never rated) and 12 with 5 minutes or less: The Secret History, Normal People, Carmilla, Ведьма, Lust,
+  Caution, Chainsaw Man 21 to 23 and four chapters of one series. Those 12 are the doubtful ones.
+- **Proposed after the count:** a rated finish always counts; an unrated one counts when it has more than a few minutes of
+  reading; the rest wait under "Did you finish these?" with Yes and No, next to "Waiting for a rating". "Not finished" in a
+  book's sheet in every case. The owner has not chosen yet.
+- **Found on the way, not looked into:** 26 books the owner rated carry a minute of reading or none, so reading time is
+  missing for many comic issues and the year's 75 hours are too low.
+- **Why rated comics carry no time (looked at on 29 December 2026):** for Kavita the Journal shows Kavita's own reading
+  history, not yabai's stopwatch. Kavita measures a session from the progress calls it receives; when they arrive in a burst
+  it has almost nothing to measure. 25 June on the tablet: one issue "Finished 23:58, 28 pages, 20 min", the next "Finished
+  00:21, 26 pages" with no time, the next "Finished 00:20, 10 pages, 1 min". yabai does time Kavita reading on the device
+  (`RemoteAwareJournalReadingSessionRecorder`, kept as `local:` sessions), but `replaceCleanSourceJournalCache` in `JournalDao`
+  drops such a session as soon as any server session of the same book overlaps it, however short the server's is, and another
+  device never gets it at all. Not proven on the owner's data (a release build's database cannot be read); the code path is
+  certain, which of the two losses made these 26 is not.
+- **Withdrawn:** "on an overlap keep the longer of the two sessions". The owner's rule (29 December 2026): **the server is
+  the source of truth, yabai is a client that pushes and pulls; a new device must be able to rebuild everything from the
+  server.** A fix that prefers what only this device knows is the wrong direction.
+- **What each server can hold (read in Kavita's code, branch `develop`, and in yabai's upload code):**
+  - Grimmory takes whole sessions from the client (`GrimmoryReadingSessionRequestDto`: start, end, seconds, progress), so
+    reading without a connection arrives later with its real times. A new device gets it back.
+  - Kavita takes no session and no time. `POST /api/Reader/progress` carries a page only; `ReadingSessionService.UpdateProgress`
+    stamps it with the server's clock. A chapter's time is the span between the first and the last progress call that reach
+    the server within 10 minutes of each other. One call gives a chapter no time. So reading without a connection, pushed
+    afterwards in one call per chapter, is stored with the upload's date and no time, and nothing yabai sends later can
+    correct it. The only other source is `mark-*-read` with `generateReadingSession`, which writes an estimate (from the
+    chapter's length, ending at the moment of the call, `IsGenerated = true`).
+  - yabai's `local:` sessions for Kavita exist only on the device: there is no call to send them with.
+- **Where Kavita loses time, three cases:** (1) reading without a connection (one call per chapter afterwards); (2) mark as
+  read; (3) reading online: yabai sends nothing when a book opens (`pushDirtyKavitaProgress` uploads only a changed page),
+  then at most one call per 15 s (`AUTO_REMOTE_ARTIFACT_FLUSH_THROTTLE_MILLIS`), and the call at a book's end waits until the
+  reader is left (`heldAtBookEnd`), so the first page and much of a short issue are not counted. The owner's bursts (10 April:
+  three books finished at 13:03 to 13:04; 25 April: three volumes at 11:23) fit case 1 or 2; which one is not known.
+- **Paused here by the owner (29 December 2026). Nothing built. To pick up:**
+  1. Ask the owner first: do they read downloaded Kavita comics while the server is out of reach, or mark them read? That
+     decides which case to work on.
+  2. Suggested for reading online: a progress call when a book opens and a steady one while it is open, so Kavita's clock
+     covers the sitting. Small. The iPhone mirrors this rule: tell its orchestrator when it changes.
+  3. Reading without a connection on Kavita, the owner chooses: accept "finished, no time"; or report the finish with
+     `mark-chapter-read` and `generateReadingSession`, so Kavita stores an estimate dated at the upload; or ask Kavita's
+     authors for a session upload like Grimmory's.
+  4. Suggested: the Journal shows only what the server holds, so every device agrees; then decide what becomes of the
+     `local:` sessions for Kavita.
+  5. Still undecided: what counts as finished (options above). Time is too unreliable to judge by.
