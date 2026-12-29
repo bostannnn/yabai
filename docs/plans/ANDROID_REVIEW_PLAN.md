@@ -786,3 +786,13 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
   for its length, otherwise the book shows as opened and its sheet offers "Mark as finished"; this also settles marked books
   and their pages. (B) the readers finish a book only on the turn past its last page. (C) "Not finished" in a book's sheet, so
   one finish can be taken back without removing the sessions.
+- **Counted on the owner's tablet (29 December 2026, the year's Finished list, 165 books):** 134 rated, 31 not. Reading time
+  of 1 minute or less: 33 books, of them 26 rated (single issues of comics the owner did read and rate). So time alone is a
+  bad judge: a time rule would drop books that were read. Not rated: 31, of them 19 with 9 to 49 minutes (Chainsaw Man
+  volumes, read and never rated) and 12 with 5 minutes or less: The Secret History, Normal People, Carmilla, Ведьма, Lust,
+  Caution, Chainsaw Man 21 to 23 and four chapters of one series. Those 12 are the doubtful ones.
+- **Proposed after the count:** a rated finish always counts; an unrated one counts when it has more than a few minutes of
+  reading; the rest wait under "Did you finish these?" with Yes and No, next to "Waiting for a rating". "Not finished" in a
+  book's sheet in every case. The owner has not chosen yet.
+- **Found on the way, not looked into:** 26 books the owner rated carry a minute of reading or none, so reading time is
+  missing for many comic issues and the year's 75 hours are too low.
