@@ -100,11 +100,22 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
     guard policy.reachabilityFor(source) == .Unknown,
       askedForScreen.withLock({ $0.insert(source).inserted }) else { return }
     do {
-      _ = try await retrySource(sourceType: source)
+      try await checkIfUnknown(source)
     } catch {
       _ = askedForScreen.withLock { $0.remove(source) }
       throw error
     }
+  }
+
+  /// Asks a server nobody has talked to yet. Several callers can find it unknown at once: a download asks when it is
+  /// queued and again when it is scheduled. Looking and registering are one step, so only the first of them asks.
+  func checkIfUnknown(_ source: SourceType) async throws {
+    try Task.checkCancellation()
+    guard let check = healthChecks.first(where: { $0.sourceType == source }) else { return }
+    let probe = active.withLock { active in
+      policy.reachabilityFor(source) == .Unknown ? register(source, in: &active) : nil
+    }
+    if let probe { _ = try await start(check, probe).result() }
   }
 
   public func retrySource(sourceType: SourceType, askedByUser: Bool = false) async throws -> RemoteSourceConnectivityProbeResult {
@@ -135,19 +146,26 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
 
   // Register probes in list order, before their first suspension. The policy keeps insertion order.
   private func beginCheck(_ check: any RemoteSourceHealthCheck, askedByUser: Bool = false) -> RemoteSourceProbe<RemoteSourceConnectivityProbeResult> {
+    start(check, active.withLock { register(check.sourceType, in: &$0) }, askedByUser: askedByUser)
+  }
+
+  private func register(_ source: SourceType, in active: inout [SourceType: [Active]]) -> Probe {
+    // An overlapping retry inherits the last stable state, never another probe's Checking.
+    let state = policy.reachabilityFlow.value[source]
+    let checking = state == .Checking
+    let joined = checking ? active[source]?.last?.probe.round : nil
+    let probe = Probe(joined ?? Round(
+      previous: checking ? nil : state, error: checking ? nil : sourceErrorsFlow.value[source]))
+    active[source, default: []].append(Active(probe: probe))
+    policy.markChecking(source)
+    sourceErrorsFlow.state.update { $0[source] = nil }
+    return probe
+  }
+
+  private func start(
+    _ check: any RemoteSourceHealthCheck, _ probe: Probe, askedByUser: Bool = false
+  ) -> RemoteSourceProbe<RemoteSourceConnectivityProbeResult> {
     let source = check.sourceType
-    let probe = active.withLock { active in
-      // An overlapping retry inherits the last stable state, never another probe's Checking.
-      let state = policy.reachabilityFlow.value[source]
-      let checking = state == .Checking
-      let joined = checking ? active[source]?.last?.probe.round : nil
-      let probe = Probe(joined ?? Round(
-        previous: checking ? nil : state, error: checking ? nil : sourceErrorsFlow.value[source]))
-      active[source, default: []].append(Active(probe: probe))
-      policy.markChecking(source)
-      sourceErrorsFlow.state.update { $0[source] = nil }
-      return probe
-    }
     let deadline = ContinuousClock.now.advanced(by: .milliseconds(600))
     switch check.beginCheck() {
     case .immediate(let value):

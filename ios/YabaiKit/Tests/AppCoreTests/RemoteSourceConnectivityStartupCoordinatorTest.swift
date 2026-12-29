@@ -46,6 +46,20 @@ struct RemoteSourceConnectivityStartupCoordinatorTest {
     .init(healthChecks: checks, remoteSourceConnectivityPolicy: policy)
   }
 
+  @Test func manyWhoFindAServerUnknownAskItOnce() async throws {
+    for _ in 0..<200 {
+      policy.clear(.KAVITA)
+      let check = FakeRemoteSourceHealthCheck { await Task.yield(); return .online }
+      let c = coordinator(check)
+      try await withThrowingTaskGroup(of: Void.self) { group in
+        for _ in 0..<8 { group.addTask { try await c.checkIfUnknown(.KAVITA) } }
+        try await group.waitForAll()
+      }
+      #expect(check.callCount == 1)
+      #expect(policy.reachabilityFor(.KAVITA) == .Online)
+    }
+  }
+
   @Test func cancelledRetryRestoresOffline() async throws {
     policy.markUnavailable(.KAVITA)
     let c = coordinator(FakeRemoteSourceHealthCheck { throw CancellationError() })
