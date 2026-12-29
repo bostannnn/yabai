@@ -517,3 +517,7 @@ this plan's orchestrator runs it is the owner's to say.
   owner's word of 28 December) and adds Overview / Days beside it; Books, the goal and "Where books stop" are not
   built. The choices made without the owner, 1 to 27, are in `docs/plans/SCREENS_FROM_BOOKORBIT_PLAN.md` on
   `screens/4-highlights`. Nothing is merged, pushed or installed; the owner judges the screens first.
+- **29 December, the owner on the order of the two apps:** "let's finish android, finalize it and port to ios next".
+  So no iPhone slice starts until Android is finished and the owner has judged it; the iPhone orchestrator keeps
+  `ios/` until then. The same day the owner asked the ideas session for two things: the drawings brought in line with
+  what was built, and a ranked list of what else BookOrbit's data can add to the Journal.
