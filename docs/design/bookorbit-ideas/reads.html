@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sketch 3 · Reads of a book</title>
+<link rel="stylesheet" href="sketch.css">
+<style>
+.sheet{background:#17191d;border-radius:34px 34px 0 0;padding:10px 20px 28px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.grab{width:38px;height:4px;border-radius:4px;background:rgba(255,255,255,.3);margin:0 auto 14px}
+.bk{display:flex;gap:14px;align-items:center}
+.bk .cover{width:64px}
+.read{border-radius:20px;background:#1f2127;padding:16px;margin-top:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.read.now{background:radial-gradient(at 87% 14%,rgba(8,154,157,.3),transparent 79%),linear-gradient(134deg,#1b1d25,#16353f)}
+.read h3{font-size:15px;font-weight:800}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.facts div{font-size:11px;font-weight:700;color:var(--muted)}
+.facts b{display:block;font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.sit{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--muted);padding:9px 0;border-top:1px solid var(--line)}
+.sit b{color:var(--ink);font-weight:700}
+.acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.acts .btn{height:38px;font-size:13px;padding:0 14px}
+.ask{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.ask:first-of-type{border-top:0}
+.ask .cover{width:40px}
+.ask .t{flex:1;min-width:0}
+.yn{display:flex;gap:6px}
+.yn span{font-size:12px;font-weight:800;padding:8px 13px;border-radius:100px;background:rgba(255,255,255,.1)}
+.yn span:first-child{background:var(--action);color:var(--on-action)}
+.side{width:400px;flex:none;background:#17191d;border-left:1px solid var(--line);padding:44px 20px 20px;overflow:hidden}
+.fin{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.fin .cover{width:44px}
+</style>
+<div class="doc">
+<nav><a href="home.html">1 · Today in the Library</a><a href="journal.html">2 · Goal and rhythm in the Journal</a><a class="on" href="reads.html">3 · Reads of a book</a></nav>
+<h1>Sketch 3 · Reads of a book, and "Not finished"</h1>
+<p>BookOrbit keeps every reading of a book as its own record: a start day, an end day and how it ended. Shown in a book's
+history, this gives re-reads their own line and gives the Journal's open question an answer: a finish is a record the reader
+can take back, and a doubtful one can be asked about. Proposal only; numbers and books are made up.</p>
+
+<div class="cap">Phone · a book's history, and the Journal asking about doubtful finishes</div>
+<div style="display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start">
+<div class="phone">
+  <div class="status"><span>9:41</span><span>•••</span></div>
+  <div style="height:36px"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="row"><span class="label">History</span><span class="small">✕</span></div>
+    <div class="bk" style="margin-top:14px">
+      <span class="cover" style="background-image:url(assets/15.jpg)"></span>
+      <span><span class="book" style="font-size:24px;line-height:1.05;display:block">The Lantern Road</span><span class="small">Oona Fitch · read twice · 11 h 20 min in all</span></span>
+    </div>
+
+    <div class="read now">
+      <div class="row"><h3>Second read <span class="new">new</span></h3><span class="pill ok">Finished 7 Dec 2026</span></div>
+      <div class="facts"><div><b>5 h 46</b>reading</div><div><b>9</b>sittings</div><div><b>★ 4.5</b>this read</div></div>
+      <div style="margin-top:12px">
+        <div class="sit"><span><b>7 Dec</b> · 21:40 to 23:05</span><span>78% to 100% · 1 h 25</span></div>
+        <div class="sit"><span><b>6 Dec</b> · 22:10 to 22:54</span><span>66% to 78% · 44 min</span></div>
+        <div class="sit"><span>7 earlier sittings</span><span>›</span></div>
+      </div>
+      <div class="acts"><span class="btn">Not finished</span><span class="btn">Change dates</span></div>
+    </div>
+
+    <div class="read">
+      <div class="row"><h3>First read</h3><span class="pill">Finished 2 Mar 2025</span></div>
+      <div class="facts"><div><b>5 h 34</b>reading</div><div><b>12</b>sittings</div><div><b>★ 4</b>this read</div></div>
+    </div>
+
+    <div class="acts" style="margin-top:18px"><span class="btn main">Read again</span><span class="btn">Remove a read</span></div>
+    <div class="small" style="margin-top:12px">Read again starts a third read at page 1 and keeps both finishes.</div>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="status"><span>9:41</span><span>•••</span></div>
+  <div class="page">
+    <div class="row" style="padding:8px 0 12px"><span class="h" style="font-size:26px">2026</span><span class="small">‹ &nbsp; ›</span></div>
+    <div class="seg"><span>Month</span><span class="on">Year</span></div>
+    <div class="panel p-amber">
+      <div class="row"><span class="num c-amber">41<small>finished</small></span><span class="link">See all</span></div>
+      <div class="small" style="margin-top:6px">2 re-reads · 3 stopped early</div>
+    </div>
+    <div class="panel p-plain">
+      <div class="row"><span class="label">Did you finish these? <span class="new">new</span></span><span class="small">3</span></div>
+      <div class="small" style="margin:4px 0 10px">Marked finished with almost no reading time and no rating.</div>
+      <div class="ask"><span class="cover" style="background-image:url(assets/23.jpg)"></span>
+        <span class="t"><span class="book" style="font-size:16px;display:block">A Parliament of Ravens</span><span class="small">1 Nov · 28 sec</span></span>
+        <span class="yn"><span>Yes</span><span>No</span></span></div>
+      <div class="ask"><span class="cover" style="background-image:url(assets/30.jpg)"></span>
+        <span class="t"><span class="book" style="font-size:16px;display:block">Nine Rooms in the Dark</span><span class="small">14 Apr · 2 min</span></span>
+        <span class="yn"><span>Yes</span><span>No</span></span></div>
+      <div class="ask"><span class="cover" style="background-image:url(assets/9.jpg)"></span>
+        <span class="t"><span class="book" style="font-size:16px;display:block">A Field Guide to Fog</span><span class="small">10 Apr · no time</span></span>
+        <span class="yn"><span>Yes</span><span>No</span></span></div>
+    </div>
+    <div class="panel p-plain small" style="text-align:center">Waiting for a rating · the Journal's other panels<br>(unchanged)</div>
+  </div>
+  <div class="dock"><div class="bar"><span><i></i>Library</span><span><i></i>Lists</span><span class="on"><i></i>Journal</span><span><i></i>Settings</span></div><div class="find"></div></div>
+</div>
+</div>
+<p class="note"><b>Yes</b> keeps the finish. <b>No</b> turns the read into "stopped early" on the server, so every device agrees and the
+goal stops counting it. The sittings stay.</p>
+
+<div class="cap">Tablet, landscape · the history as the side sheet</div>
+<div class="tablet">
+  <div class="status"><span>9:41</span><span>•••</span></div>
+  <div class="rail"><span><i></i>BookOrbit</span><span><i></i>Local</span><span><i></i>Add</span><span class="gap"></span><span><i></i>Lists</span><span class="on"><i></i>Journal</span><span><i></i>Settings</span></div>
+  <div class="pane" style="flex:1;padding-top:40px;opacity:.55">
+    <div class="row" style="padding-bottom:10px"><span class="h" style="font-size:26px">Finished in 2026 <span class="small" style="font-size:15px">41</span></span><span class="pill">Books · Comics</span></div>
+    <div class="fin"><span class="cover" style="background-image:url(assets/15.jpg)"></span><span style="flex:1"><span class="book" style="font-size:18px;display:block">The Lantern Road</span><span class="small">7 Dec · second read · 5 h 46 min</span></span><span class="small">★ 4.5</span></div>
+    <div class="fin"><span class="cover" style="background-image:url(assets/20.jpg)"></span><span style="flex:1"><span class="book" style="font-size:18px;display:block">How to Lose a Moon</span><span class="small">29 Nov · 4 h 32 min</span></span><span class="small">★ 4</span></div>
+    <div class="fin"><span class="cover" style="background-image:url(assets/3.jpg)"></span><span style="flex:1"><span class="book" style="font-size:18px;display:block">The Salt Orchard</span><span class="small">16 Nov · 6 h 02 min</span></span><span class="small">★ 5</span></div>
+    <div class="fin"><span class="cover" style="background-image:url(assets/4.jpg)"></span><span style="flex:1"><span class="book" style="font-size:18px;display:block">Дом у реки</span><span class="small">2 Nov · 4 h 07 min</span></span><span class="small">★ 3.5</span></div>
+    <div class="fin"><span class="cover" style="background-image:url(assets/1.jpg)"></span><span style="flex:1"><span class="book" style="font-size:18px;display:block">The Lantern Keepers</span><span class="small">20 Oct · second read · 5 h 10 min</span></span><span class="small">★ 5</span></div>
+  </div>
+  <div class="side">
+    <div class="row"><span class="label">History</span><span class="small">✕</span></div>
+    <div class="bk" style="margin-top:14px">
+      <span class="cover" style="background-image:url(assets/15.jpg)"></span>
+      <span><span class="book" style="font-size:22px;line-height:1.05;display:block">The Lantern Road</span><span class="small">Oona Fitch · read twice</span></span>
+    </div>
+    <div class="read now">
+      <div class="row"><h3>Second read <span class="new">new</span></h3><span class="pill ok">Finished 7 Dec 2026</span></div>
+      <div class="facts"><div><b>5 h 46</b>reading</div><div><b>9</b>sittings</div><div><b>★ 4.5</b>this read</div></div>
+      <div style="margin-top:12px">
+        <div class="sit"><span><b>7 Dec</b> · 21:40 to 23:05</span><span>1 h 25</span></div>
+        <div class="sit"><span><b>6 Dec</b> · 22:10 to 22:54</span><span>44 min</span></div>
+        <div class="sit"><span>7 earlier sittings</span><span>›</span></div>
+      </div>
+      <div class="acts"><span class="btn">Not finished</span><span class="btn">Change dates</span></div>
+    </div>
+    <div class="read">
+      <div class="row"><h3>First read</h3><span class="pill">Finished 2 Mar 2025</span></div>
+      <div class="facts"><div><b>5 h 34</b>reading</div><div><b>12</b>sittings</div><div><b>★ 4</b>this read</div></div>
+    </div>
+    <div class="acts" style="margin-top:16px"><span class="btn main">Read again</span><span class="btn">Remove a read</span></div>
+  </div>
+</div>
+</div>
+</html>
