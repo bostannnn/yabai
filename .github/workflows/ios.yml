@@ -1,29 +1,16 @@
 name: iOS
 
+# By hand only (Actions > iOS > Run workflow). The iPhone's tests run on the owner's Mac: GitHub seldom has a free Mac, and
+# on its macOS 26.7 five scrolling tests fail that pass there and on macOS 27. See ios/BUILDING.md.
 on:
   workflow_dispatch:
-  workflow_call:
-  push:
-    branches: ['**']
-    paths:
-      - 'ios/**'
-      - '.github/workflows/ios.yml'
-      - 'feature/reader-epub/src/main/assets/fonts/**'
-      - 'docs/design/system/project/tokens.json'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'ios/**'
-      - '.github/workflows/ios.yml'
-      - 'feature/reader-epub/src/main/assets/fonts/**'
-      - 'docs/design/system/project/tokens.json'
 
 permissions:
   contents: read
 
 concurrency:
   group: ios-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: true
 
 jobs:
   kit:
